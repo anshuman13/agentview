@@ -4,7 +4,19 @@ export type ExecOptions = {
   timeout?: number;
   maxBuffer?: number;
   input?: string;
+  // Called with each piece of stdout and stderr as it arrives.
+  onOutput?: (stream: 'stdout' | 'stderr', text: string) => void;
 };
+
+async function readAll(stream: ReadableStream<Uint8Array>, on?: (text: string) => void) {
+  if (!on) return new Response(stream).text();
+  let all = '';
+  await eachChunk(stream, (s) => {
+    all += s;
+    on(s);
+  });
+  return all;
+}
 export type ExecError = Error & { code?: number | string; stdout?: string; stderr?: string; killed?: boolean };
 
 // Runs a command to its end. Rejects like Node's execFile: code is the exit code, or 'ENOENT' for a missing command,
@@ -20,8 +32,8 @@ export async function exec(cmd: string, args: string[], opts: ExecOptions = {}) 
     maxBuffer: opts.maxBuffer ?? 1024 * 1024,
   });
   const [stdout, stderr, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
+    readAll(proc.stdout, opts.onOutput && ((s) => opts.onOutput?.('stdout', s))),
+    readAll(proc.stderr, opts.onOutput && ((s) => opts.onOutput?.('stderr', s))),
     proc.exited,
   ]);
   // Bun sets proc.killed after any exit; a signal is what tells a stopped command apart.

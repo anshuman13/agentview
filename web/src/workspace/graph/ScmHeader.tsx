@@ -241,6 +241,23 @@ const applyPatch = async (run: (action: string, body: object) => Promise<boolean
   };
 };
 
+// While Push or Pull runs, a slow hook or remote can be followed in Git Output.
+function SyncBusy({ busy }: { busy: string }) {
+  if (!/^(push|pull)/.test(busy)) return null;
+  return (
+    <Banner
+      className="scm-banner"
+      action={
+        <Button small icon="output" onClick={showGitOutput}>
+          Show Output
+        </Button>
+      }
+    >
+      {busy.startsWith('push') ? 'Pushing...' : 'Pulling...'}
+    </Banner>
+  );
+}
+
 function ScmMore({
   auto,
   run,
@@ -398,6 +415,7 @@ export function ScmHeader({
           />
         </div>
       )}
+      <SyncBusy busy={busy} />
       {page?.operation && (
         <OperationBanner
           op={page.operation}

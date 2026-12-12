@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { gitRoute } from '../git.js';
 import type { GitRun } from '../../../../shared/protocol.js';
-import { git } from './gitExec.js';
+import { chmodSync } from 'node:fs';
+import { git, gitOutput, writeGit } from './gitExec.js';
 import { post, route, tempRepo, write } from './testRepo.js';
 
 describe('git output', () => {
@@ -33,5 +34,21 @@ describe('git output', () => {
     expect(runs.find((r) => r.args[0] === 'checkout')).toMatchObject({ write: true, code: 128 });
     expect(runs.filter((r) => !r.write)).toHaveLength(200);
     expect(runs[0].args).toEqual(['rev-parse', 'HEAD']);
+  });
+
+  it('shows a running hook its first line before it ends', async () => {
+    const { dir, sh } = tempRepo();
+    write(dir, 'a.txt', 'a\n');
+    write(dir, '.git/hooks/pre-commit', '#!/bin/sh\necho first\nsleep 1\necho second\n');
+    chmodSync(`${dir}/.git/hooks/pre-commit`, 0o755);
+    sh(['add', 'a.txt']);
+    const commit = writeGit(dir, ['commit', '-qm', 'first']);
+    const running = () => gitOutput(dir).runs.find((r) => r.args[0] === 'commit');
+    for (let i = 0; i < 50 && !`${running()?.stdout}${running()?.stderr}`.includes('first'); i++) await Bun.sleep(20);
+    expect(running()).toMatchObject({ running: true });
+    expect(`${running()?.stdout}${running()?.stderr}`).toContain('first');
+    expect(`${running()?.stdout}${running()?.stderr}`).not.toContain('second');
+    await commit;
+    expect(`${running()?.stderr}`).toContain('second');
   });
 });

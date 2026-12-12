@@ -22,10 +22,14 @@ function track(cwd: string, args: string[], write: boolean) {
   list.push(run);
   if (list.length > KEEP) list.splice(0, list.length - KEEP);
   runs.set(cwd, list);
-  return (code: number | null, stdout?: string, stderr?: string) => {
+  const output = (stream: 'stdout' | 'stderr', text: string) => {
+    run[stream] = tail((run[stream] ?? '') + text);
+  };
+  const done = (code: number | null, stdout?: string, stderr?: string) => {
     delete run.running;
     Object.assign(run, { ms: Date.now() - run.at, code, stdout: tail(stdout), stderr: tail(stderr) });
   };
+  return { done, output };
 }
 
 export const git = (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
@@ -43,12 +47,13 @@ async function run(
   input: string | undefined,
   write: boolean,
 ) {
-  const done = track(cwd, args, write);
+  const { done, output } = track(cwd, args, write);
   try {
     // Long enough for a signing prompt or a slow hook, short enough that a request never hangs for good.
     const r = await exec('git', args, {
       cwd,
       input,
+      ...(write && { onOutput: output }),
       maxBuffer: 64 * 1024 * 1024,
       timeout: 300_000,
       // biome-ignore lint/style/noProcessEnv: git inherits the server's environment

@@ -353,10 +353,11 @@ test('Git: Stage Selected Ranges stages two lines of a three-line change', async
   expect((await staged).postDataJSON()).toEqual({ path: 'src/login.ts', content: 'a\nb\nC\nD\ne\nf\n' });
 });
 
-test('Show Git Output lists runs newest first, polls a running one, and opens from a failed push', async ({
+test('Show Git Output lists runs newest first, polls a running one, and opens from a running and a failed push', async ({
   page,
 }, info) => {
   let gets = 0;
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
   await page.route(
     (u) => u.pathname === '/api/git/output',
     async (r) => {
@@ -366,7 +367,10 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
   );
   await page.route(
     (u) => u.pathname === '/api/git/push',
-    (r) => r.fulfill({ status: 409, json: { error: 'error: failed to push some refs' } }),
+    async (r) => {
+      await held;
+      return r.fulfill({ status: 409, json: { error: 'error: failed to push some refs' } });
+    },
   );
   await screens['source-control'](page);
   await page.locator('.scm-more').getByRole('button', { name: 'More' }).click();
@@ -392,6 +396,13 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
   await expect(dialog).toBeHidden();
 
   await page.getByRole('button', { name: 'Push', exact: true }).click();
+  await page
+    .locator('.scm-banner.bn-info', { hasText: 'Pushing...' })
+    .getByRole('button', { name: 'Show Output' })
+    .click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  release();
   await page.locator('.scm-banner.bn-err').getByRole('button', { name: 'Show Output' }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
