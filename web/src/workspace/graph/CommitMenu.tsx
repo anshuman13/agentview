@@ -1,9 +1,11 @@
-import type { GraphCommit, GraphPage } from '../../../../shared/protocol';
-import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
+import type { GitRevTree, GraphCommit, GraphPage } from '../../../../shared/protocol';
+import { setUi } from '../../app/store';
+import { type ConfirmRequest, MenuItem, MenuSeparator, QuickPick, toast } from '../../ui';
+import { createStore } from '../../ui/hooks/createStore';
 import { copyText } from '../../ui/util';
 import { rebaseAsk } from '../refs/mergeAsk';
 import { commitChanges, openAllChanges } from './CommitDetails';
-import { fetchDetails, fetchPatch } from './gitApi';
+import { fetchDetails, fetchPatch, fetchTree } from './gitApi';
 import { githubCommit, githubPull } from './github';
 
 type Run = (action: string, body: object) => Promise<boolean>;
@@ -208,6 +210,34 @@ export const restoreFile = (hash: string, path: string, run: Run): ConfirmReques
   run: () => run('restore-file', { hash, path }),
 });
 
+// Browse Files at Revision...'s open quick pick: every file in the commit's tree.
+const browsePick = createStore<(GitRevTree & { hash: string }) | null>(null);
+
+const browseFiles = (hash: string) =>
+  fetchTree(hash).then(
+    (tree) => browsePick.set({ ...tree, hash }),
+    () => toast('Could not list the files'),
+  );
+
+// Picking a file opens it read-only as it was at the commit, blame at that revision included.
+export function BrowsePick() {
+  const shown = browsePick.use();
+  if (!shown) return null;
+  const short = shown.hash.slice(0, 7);
+  return (
+    <QuickPick
+      title={`Files at ${short}`}
+      note={shown.truncated ? `The first ${shown.paths.length} files` : undefined}
+      items={shown.paths.map((p) => ({ value: p, label: p }))}
+      onPick={(path) => {
+        browsePick.set(null);
+        setUi({ openFile: path, openRev: { hash: shown.hash, path, base: null, view: 'file' }, follow: false });
+      }}
+      onClose={() => browsePick.set(null)}
+    />
+  );
+}
+
 // A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
 // The items for two or more selected commits.
 function SelectedItems({
@@ -326,6 +356,9 @@ export function CommitMenuItems({
         }
       >
         Open All Changes
+      </MenuItem>
+      <MenuItem icon="files" onClick={() => void browseFiles(hash)}>
+        Browse Files at Revision...
       </MenuItem>
       <MenuSeparator />
       <MenuItem icon="copy" onClick={() => copy(hash)}>

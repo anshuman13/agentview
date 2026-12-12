@@ -930,6 +930,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/prs': () => [{ branch: 'fix-login', number: 7, url: 'https://github.com/o/r/pull/7', state: 'open' }],
   '/api/git/details': commitDetails,
   '/api/git/file': revFile,
+  '/api/git/tree': () => ({ paths: ['README.md', 'src/login.ts', 'src/old-auth.ts'], truncated: false }),
   '/api/git/log': fileLog,
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
   '/api/git/compare': () => ({

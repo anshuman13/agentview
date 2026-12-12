@@ -3,7 +3,14 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../../testing.js';
-import type { GitCommitDetail, GitRevFile, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol.js';
+import type {
+  GitCommitDetail,
+  GitRevFile,
+  GitRevTree,
+  GraphPage,
+  GraphSearch,
+  GraphStats,
+} from '../../../../shared/protocol.js';
 import { route, tempDir, tempRepo } from './testRepo.js';
 import { parseRefs, parseSearch } from './graph.js';
 
@@ -381,5 +388,14 @@ describe('commit details', () => {
     const root = await route<GitCommitDetail>(merge.dir, 'details', { hash: init.hash });
     expect(root.files).toEqual([{ status: 'A', path: 'a.txt', add: 1, del: 0 }]);
     await expect(route(merge.dir, 'details', { hash: '--all' })).rejects.toThrow('hash');
+  });
+
+  it('lists every file at a revision, a later moved file at its old path', async () => {
+    const [move, mergeC] = await commits();
+    const old = await route<GitRevTree>(merge.dir, 'tree', { rev: mergeC.hash });
+    expect(old).toEqual({ paths: ['a.txt', 'b.txt'], truncated: false });
+    const now = await route<GitRevTree>(merge.dir, 'tree', { rev: move.hash.slice(0, 7) });
+    expect(now.paths).toEqual(['a.txt', 'src/Widget.ts']);
+    await expect(route(merge.dir, 'tree', { rev: '--all' })).rejects.toThrow('rev');
   });
 });

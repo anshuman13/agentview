@@ -5,6 +5,7 @@ import type {
   GitCommitDetail,
   GitRefs,
   GitRevFile,
+  GitRevTree,
   GraphPage,
   GraphSearch,
   GraphStats,
@@ -31,6 +32,7 @@ export const fetchSearch = (q: string, skip: number, scope?: string, hide?: stri
 export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchBranchPrs = () => get<BranchPr[]>('prs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
+export const fetchTree = (rev: string) => get<GitRevTree>('tree', { rev });
 // A commit's changes as a patch; `work` the working tree against HEAD.
 export const fetchPatch = (rev: string) => get<{ patch: string }>('patch', { rev }).then((r) => r.patch);
 

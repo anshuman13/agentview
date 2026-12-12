@@ -278,6 +278,23 @@ test('a picked commit shows its details and a file opens its diff at that commit
   await page.screenshot({ path: info.outputPath('revision.png') });
 });
 
+test('Browse Files at Revision lists the tree and opens a file as it was', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await graph.locator('.graph-row').filter({ hasText: 'Add a test' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Browse Files at Revision...' }).click();
+  const pick = page.getByRole('dialog', { name: 'Files at def5678' });
+  await expect(pick.getByRole('option')).toHaveText(['README.md', 'src/login.ts', 'src/old-auth.ts']);
+  await page.keyboard.type('old');
+  await page.screenshot({ path: info.outputPath('browse.png') });
+  await page.keyboard.press('Enter');
+  await expect(pick).toHaveCount(0);
+  await expect(page.getByRole('tablist', { name: 'Editor' }).getByRole('tab', { name: /^old-auth\.ts\b/ })).toHaveCount(
+    1,
+  );
+  await expect(page.locator('.cd-crumbs')).toContainText('old-auth.ts (def5678)');
+});
+
 test('Open All Changes opens a tab per file of a commit with its diff', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });
@@ -465,6 +482,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   const items = page.getByRole('menuitem');
   await expect(items).toHaveText([
     'Open All Changes',
+    'Browse Files at Revision...',
     'Copy SHA',
     'Copy Message',
     'Copy Changes (Patch)',

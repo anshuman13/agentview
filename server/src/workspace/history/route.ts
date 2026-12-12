@@ -1,6 +1,6 @@
 import { historyAction } from './actions.js';
 import { blame, fileLog } from './blame.js';
-import { commitDetail } from './commit.js';
+import { commitDetail, revTree } from './commit.js';
 import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
 import { branchPrs } from '../../integrations/github.js';
 import { patchOf } from './patch.js';
@@ -15,6 +15,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   refs: gitRefs,
   blame,
   details: commitDetail,
+  tree: revTree,
   patch: patchOf,
   prs: branchPrs,
 };

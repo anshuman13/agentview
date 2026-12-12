@@ -1,4 +1,4 @@
-import type { CoAuthor, CommitFile, GitCommitDetail } from '../../../../shared/protocol.js';
+import type { CoAuthor, CommitFile, GitCommitDetail, GitRevTree } from '../../../../shared/protocol.js';
 import { safeGit } from '../git.js';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
@@ -90,4 +90,15 @@ export async function commitDetail(cwd: string, query: URLSearchParams): Promise
     message: message.join('\x1f').trim(),
     files: [...parseCommitFiles(names, numstat), ...untracked],
   };
+}
+
+const MAX_TREE = 5000;
+
+// Every file in a commit's tree, for browsing the repository as it was at that commit.
+export async function revTree(cwd: string, query: URLSearchParams): Promise<GitRevTree> {
+  const rev = query.get('rev') ?? '';
+  if (!HASH.test(rev)) throw new Error('rev must be a commit hash');
+  const out = await safeGit(cwd, ['ls-tree', '-r', '-z', '--name-only', `${rev}^{commit}`]);
+  const paths = out.split('\0').filter(Boolean);
+  return { paths: paths.slice(0, MAX_TREE), truncated: paths.length > MAX_TREE };
 }
