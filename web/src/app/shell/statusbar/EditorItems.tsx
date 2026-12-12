@@ -10,6 +10,7 @@ import {
   tsProblems,
   type EditorStatus,
 } from '../../../workspace/editor/commands';
+import { changeEol, eolPick, pickEol } from '../../../workspace/editor/eol';
 
 // VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems of the file, or of the whole
 // project while the Problems panel shows it (opens the Problems panel), Ln/Col
@@ -21,6 +22,7 @@ export function EditorItems() {
   const project = projectCounts.use();
   const [pick, setPick] = useState<'indent' | 'spaces' | 'tabs' | null>(null);
   const picking = languagePick.use();
+  const pickingEol = eolPick.use();
   if (!status) return null;
   const { line, col, selected, selections, indent, eol, language } = status;
   const sel =
@@ -63,7 +65,11 @@ export function EditorItems() {
         <span className="item">UTF-8</span>
       </span>
       <span data-drop="-3">
-        <span className="item">{eol}</span>
+        <Tooltip text="Select End of Line Sequence" describe={false}>
+          <Pressable className="item" onClick={() => changeEol(status.view)}>
+            {eol}
+          </Pressable>
+        </Tooltip>
       </span>
       <span data-drop="-2">
         <Tooltip text="Select Language Mode" describe={false}>
@@ -74,6 +80,7 @@ export function EditorItems() {
       </span>
       {pick && <IndentPick status={status} step={pick} setStep={setPick} />}
       {picking && <LanguagePick status={status} />}
+      {pickingEol && <EolPick status={status} />}
     </>
   );
 }
@@ -147,6 +154,29 @@ function LanguagePick({ status }: { status: EditorStatus }) {
       items={LANGUAGE_MODES}
       onPick={(v) => {
         languageModes.set(new Map(languageModes.get()).set(status.path, v));
+        close();
+      }}
+      onClose={close}
+    />
+  );
+}
+
+// Change End of Line Sequence: the file is written with the picked line endings on its next save.
+function EolPick({ status }: { status: EditorStatus }) {
+  const close = () => {
+    eolPick.set(false);
+    status.view.focus();
+  };
+  return (
+    <QuickPick
+      title="Select End of Line Sequence"
+      current={status.eol}
+      items={[
+        { value: 'LF', label: 'LF' },
+        { value: 'CRLF', label: 'CRLF' },
+      ]}
+      onPick={(v) => {
+        pickEol(status.path, v === 'CRLF' ? 'CRLF' : 'LF');
         close();
       }}
       onClose={close}

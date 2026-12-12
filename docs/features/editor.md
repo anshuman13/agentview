@@ -180,9 +180,8 @@ While the file tab is shown the status bar adds VS Code's editor items (`app/she
 Line; `Spaces: 2` or `Tab Size: 4`, detected from the file (tabs when more lines start with a tab, else the most common
 indent step; the Tab size and Insert spaces settings when no line is indented), which opens Indent Using Spaces or Tabs (then a tab size), Detect Indentation from Content and, in an
 editable file, Convert Indentation to Spaces or Tabs; a picked indent holds for that file until the page reloads. Then
-`UTF-8`, `LF` or `CRLF` (detected from the file on disk) and the language name, which opens Change Language Mode (also ⌘K M): the picked language highlights that file until the page reloads. They have negative `data-drop` values,
-so a narrow bar hides them before its own items: encoding first, then EOL, language, indent and Ln/Col. The editor
-still saves CRLF files with LF line endings.
+`UTF-8`, `LF` or `CRLF` (detected from the file on disk; saves, rename edits and Replace All write the file's own line endings back), which opens Change End of Line Sequence: the picked one marks the file dirty and is written on the next save. Then the language name, which opens Change Language Mode (also ⌘K M): the picked language highlights that file until the page reloads. They have negative `data-drop` values,
+so a narrow bar hides them before its own items: encoding first, then EOL, language, indent and Ln/Col.
 
 ## Breadcrumbs and sticky scroll
 

@@ -4,6 +4,7 @@ import type { TsFileEdits } from '../../../../../shared/protocol';
 import { getState } from '../../../app/store';
 import { FILES_CHANGED, fileRequest } from '../../fileApi';
 import { bufferKey, getBuffer, setBuffer } from '../buffers';
+import { detectEol, readEol, withEol } from '../eol';
 import { formatTarget } from '../format';
 import { getGroups, getTabs } from '../tabs/tabStore';
 import { changesOf, tsViews } from './tsClient';
@@ -27,7 +28,7 @@ async function editBuffer(f: TsFileEdits, readChat?: string) {
   const buffer = getBuffer(key);
   const d = buffer ? null : await readFile(f.path, readChat);
   setBuffer(key, {
-    text: edited(buffer?.text ?? d?.content ?? '', f),
+    text: buffer ? edited(buffer.text, f) : readEol(f.path, edited(d?.content ?? '', f)),
     mtime: buffer?.mtime ?? d?.mtime,
     from: buffer?.from ?? readChat,
   });
@@ -35,7 +36,12 @@ async function editBuffer(f: TsFileEdits, readChat?: string) {
 
 async function editOnDisk(f: TsFileEdits, readChat?: string) {
   const d = await readFile(f.path, readChat);
-  const r = await fileRequest(f.path, { method: 'PUT', body: edited(d.content, f) }, readChat, { mtime: d.mtime });
+  const r = await fileRequest(
+    f.path,
+    { method: 'PUT', body: withEol(edited(d.content, f), detectEol(d.content)) },
+    readChat,
+    { mtime: d.mtime },
+  );
   if (!r.ok) throw new Error(`Could not write ${f.path}`);
 }
 

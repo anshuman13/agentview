@@ -13,6 +13,7 @@ import { IconButton, ListRow, RowList } from '../../../ui';
 import { languageFor } from '../../../ui/code/codeHighlight';
 import { fileRequest } from '../../fileApi';
 import { bufferKey, getBuffer, setBuffer } from '../buffers';
+import { readEol } from '../eol';
 import { formatTarget } from '../format';
 import { sharedDoc, viewOf } from '../sharedDoc';
 import { getGroups, getTabs, setTabs } from '../tabs/tabStore';
@@ -32,7 +33,7 @@ async function loadFile(host: EditorView, path: string): Promise<PeekFile> {
   const r = await fileRequest(path, undefined, chat);
   if (!r.ok) throw new Error(`Cannot read ${path}`);
   const d = (await r.json()) as { content: string; mtime?: number };
-  return { key: bufferKey(getState().session.id, path), path, chat, disk: d.content, mtime: d.mtime };
+  return { key: bufferKey(getState().session.id, path), path, chat, disk: readEol(path, d.content), mtime: d.mtime };
 }
 
 // An edit in the peek is unsaved text of its file, which gets a tab when it has none.

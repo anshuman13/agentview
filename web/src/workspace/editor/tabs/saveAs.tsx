@@ -3,6 +3,7 @@ import { Confirm, Overlay, TextField, toast } from '../../../ui';
 import { createStore } from '../../../ui/hooks/createStore';
 import { FILES_CHANGED, fileRequest } from '../../fileApi';
 import { bufferKey, setBuffer } from '../buffers';
+import { eolOf, withEol } from '../eol';
 import { isUntitled, tabName } from './tabs';
 import { getTabs, swapPath } from './tabStore';
 
@@ -34,7 +35,9 @@ const askPath = (from: string, chat?: string) =>
 export async function saveAs(chat: string, from: string, text: string, readChat?: string, swap = true) {
   const to = await askPath(from, readChat);
   if (!to) return null;
-  const r = await fileRequest(to, { method: 'PUT', body: text }, readChat, { force: true }).catch(() => null);
+  const r = await fileRequest(to, { method: 'PUT', body: withEol(text, eolOf(from)) }, readChat, { force: true }).catch(
+    () => null,
+  );
   if (!r?.ok) {
     const reply = (await r?.json().catch(() => null)) as { error?: string } | null;
     toast(`Not saved: ${reply?.error ?? 'the file could not be written'}`);

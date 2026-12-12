@@ -319,3 +319,39 @@ test('Format on type re-indents the line after ;', async ({ page }) => {
   await page.keyboard.type(';');
   await expect(page.locator('.cd-pane .cm-line').nth(1)).toHaveText('  return a + b;;');
 });
+
+test('a CRLF file is saved with CRLF, and the status bar converts it', async ({ page }) => {
+  const path = 'server/src/session/compaction.ts';
+  const puts: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() === 'PUT') {
+        puts.push(r.request().postData() ?? '');
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      const disk = puts.at(-1) ?? 'export const a = 1;\r\nexport const b = 2;\r\n';
+      return r.fulfill({ json: { content: disk, mtime: puts.length + 1 } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('b = 2');
+  const bar = page.locator('footer.statusbar');
+  await expect(bar.getByRole('button', { name: 'CRLF' })).toBeVisible();
+
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// c');
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts).toEqual(['export const a = 1;\r\nexport const b = 2;\r\n// c']);
+
+  await bar.getByRole('button', { name: 'CRLF' }).click();
+  await page.getByRole('option', { name: 'LF', exact: true }).click();
+  const row = page.locator('.ex-editors [data-path="server/src/session/compaction.ts"]');
+  await expect(row.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'LF', exact: true })).toBeVisible();
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts[1]).toBe('export const a = 1;\nexport const b = 2;\n// c');
+});

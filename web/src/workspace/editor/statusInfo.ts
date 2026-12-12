@@ -2,7 +2,8 @@ import { Compartment, EditorState, type Extension, countColumn } from '@codemirr
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { getIndentUnit, indentUnit, syntaxTree } from '@codemirror/language';
 import { scopeChain } from './nav/scopes';
-import { type Eol, type Indent, editorStatus } from './commands';
+import { type Indent, editorStatus } from './commands';
+import { eolOf, eolPicks } from './eol';
 
 const FALLBACK: Indent = { spaces: true, size: 2 };
 
@@ -39,13 +40,6 @@ export function detectIndent(text: string, fallback: Indent = FALLBACK): Indent 
   let best = 0;
   for (const [step, n] of steps) if (n > best || (n === best && step < size)) [size, best] = [step, n];
   return { spaces: true, size };
-}
-
-// CRLF when more lines end with \r\n than with a bare \n; an empty or one-line file is LF.
-export function detectEol(text: string): Eol {
-  const crlf = text.split('\r\n').length - 1;
-  const lf = text.split('\n').length - 1 - crlf;
-  return crlf > lf ? 'CRLF' : 'LF';
 }
 
 // The edits that rewrite each line's leading whitespace to `to` (tabs expanded at size).
@@ -103,7 +97,6 @@ export function setIndent(view: EditorView, path: string, indent: Indent, conver
 // The file's indent as tab size and indent unit, and a plugin that publishes the status on the next frame after a
 // selection, doc or indent change.
 export function statusInfo(path: string, text: string, language: string, fallback = FALLBACK): Extension {
-  const eol = detectEol(text);
   const plugin = ViewPlugin.define((view) => {
     let frame = 0;
     const publish = () => {
@@ -113,7 +106,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
         path,
         ...caretInfo(view.state),
         indent: indentOf(view.state),
-        eol,
+        eol: eolOf(path),
         language,
         scopes: scopeChain(view.state, view.state.selection.main.head),
       });
@@ -122,6 +115,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
       if (!frame) frame = requestAnimationFrame(publish);
     };
     schedule();
+    const unsubscribe = eolPicks.subscribe(schedule);
     return {
       update: (u: ViewUpdate) => {
         if (
@@ -133,6 +127,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
           schedule();
       },
       destroy: () => {
+        unsubscribe();
         if (frame) cancelAnimationFrame(frame);
         if (editorStatus.get()?.view === view) editorStatus.set(null);
       },

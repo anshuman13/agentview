@@ -26,6 +26,7 @@ import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 import { isLargeFile } from './editor/largeFile';
 import { editorStatus } from './editor/commands';
+import { diskText, eolChanged, eolPicks, readEol, withEol } from './editor/eol';
 import { headingIndexAt } from './docs/markdownRender';
 
 import { saveAs } from './editor/tabs/saveAs';
@@ -103,15 +104,16 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       .then((r) => r.json())
       .then((d: FileReply) => {
         if (cancelled) return;
+        const content = d.content === undefined ? undefined : readEol(path, d.content);
         const before = shown.current;
-        if (before?.path === path && d.content !== undefined && before.content !== d.content && !before.error)
+        if (before?.path === path && content !== undefined && before.content !== content && !before.error)
           keepAgentEdit(path, before.content, chat);
         loaded.current = path;
         mtime.current = d.mtime;
         const next: FileData = {
           path,
-          content: d.content ?? '',
-          original: d.original ?? '',
+          content: content ?? '',
+          original: withEol(d.original ?? '', 'LF'),
           image: d.image,
           binary: d.binary,
           error: d.error,
@@ -322,6 +324,14 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
     setTabs(openFile ? openTab(tabs, openFile, takePreview(openFile), dirtyPaths) : tabs);
   }, [openFile, chat, focused]);
 
+  // Change End of Line Sequence marks the file dirty (or clean again when the pick matches the disk).
+  const changedEol = useRef<((text: string) => void) | null>(null);
+  const pickedEol = eolPicks.use((m) => (openFile ? m.get(openFile) : undefined));
+  useEffect(() => {
+    const view = viewRef.current;
+    if (pickedEol && view) changedEol.current?.(view.state.doc.toString());
+  }, [pickedEol]);
+
   if (!openFile) return null;
   const setPreview = (on: boolean) => setDocView(group, openFile, on);
 
@@ -344,16 +354,19 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const onChange = (text: string) => {
     if (!file) return;
     const base = getBuffer(key)?.mtime ?? mtime.current;
-    setBuffer(key, text === file.content ? null : { text, mtime: base, from: readChat });
-    if (text !== file.content) keepFile(openFile);
+    const same = text === file.content && !eolChanged(openFile);
+    setBuffer(key, same ? null : { text, mtime: base, from: readChat });
+    if (!same) keepFile(openFile);
   };
+  changedEol.current = onChange;
 
   const saveText = async (text: string, force = false) => {
     if (!openFile) return false;
     setSaving('saving');
     try {
       const base = getBuffer(key)?.mtime ?? mtime.current;
-      const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat, { mtime: base, force });
+      const body = diskText(openFile, text);
+      const r = await fileRequest(openFile, { method: 'PUT', body }, readChat, { mtime: base, force });
       if (r.status === 409) {
         setSaving('');
         setConflict(text);

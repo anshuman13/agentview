@@ -115,6 +115,7 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌘K V | Markdown: Open Preview to the Side |
 | ⌥Z | Toggle Word Wrap |
 | ⌃J | Join Lines |
+| - | Change End of Line Sequence |
 | - | Sort Lines Ascending |
 | - | Sort Lines Descending |
 | - | Delete Duplicate Lines |

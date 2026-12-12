@@ -8,6 +8,7 @@ import { fileRequest, FILES_CHANGED, searchFiles } from '../fileApi';
 import { errText } from '../../../../shared/util';
 import { replaceIn, searchRegex } from '../../../../shared/text/searchQuery';
 import { bufferKey, getBuffer } from '../editor/buffers';
+import { detectEol, withEol } from '../editor/eol';
 import type { SearchInput } from './SearchForm';
 
 type Found = (SearchReply & { key: string }) | { key: string; error: string };
@@ -64,7 +65,9 @@ async function replaceInFiles(paths: string[], s: SearchInput, chat: string) {
     const d = (await (await fileRequest(path)).json()) as { content?: string; mtime?: number };
     const next = replaceIn(d.content ?? '', re, s.replace, s.regex);
     if (next === d.content) continue;
-    const r = await fileRequest(path, { method: 'PUT', body: next }, undefined, { mtime: d.mtime });
+    const r = await fileRequest(path, { method: 'PUT', body: withEol(next, detectEol(d.content ?? '')) }, undefined, {
+      mtime: d.mtime,
+    });
     if (r.ok) done++;
     else skipped.push(path);
   }

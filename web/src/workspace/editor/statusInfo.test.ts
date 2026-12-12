@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { EditorSelection, EditorState } from '@codemirror/state';
-import { caretInfo, convertIndent, detectEol, detectIndent } from './statusInfo';
+import { caretInfo, convertIndent, detectIndent } from './statusInfo';
 
 describe('detectIndent', () => {
   test('two spaces', () => {
@@ -25,15 +25,6 @@ describe('detectIndent', () => {
   test('empty or flat file uses the fallback', () => {
     expect(detectIndent('')).toEqual({ spaces: true, size: 2 });
     expect(detectIndent('a\nb\n', { spaces: true, size: 4 })).toEqual({ spaces: true, size: 4 });
-  });
-});
-
-describe('detectEol', () => {
-  test('LF, CRLF and empty', () => {
-    expect(detectEol('a\nb\n')).toBe('LF');
-    expect(detectEol('a\r\nb\r\n')).toBe('CRLF');
-    expect(detectEol('a\r\nb\nc\r\n')).toBe('CRLF');
-    expect(detectEol('')).toBe('LF');
   });
 });
 
