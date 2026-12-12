@@ -477,6 +477,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Cherry-pick Commit',
     'Revert Commit',
     'Reword...',
+    'Edit Commit...',
     'Move Later',
     'Drop Commit...',
     'Reset Current Branch to Here...',
