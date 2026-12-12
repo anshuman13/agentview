@@ -518,6 +518,40 @@ test('live tsserver: reference CodeLens counts uses above symbols and a click li
   }
 });
 
+test('live tsserver: implementations CodeLens counts classes, a click lists them, and unsaved classes count', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.context().addCookies([{ name: 'av-ts', value: '1', domain: 'localhost', path: '/' }]);
+  await page.addInitScript(() => localStorage.setItem('agentview.implementationsCodeLens', 'true'));
+  const path = 'server/src/session/shapes.ts';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: TS_PROJECT[path], mtime: 1 } }),
+  );
+  const session = tree['server/src/session'] as unknown[];
+  await openExplorer(page, {
+    ...tree,
+    'server/src/session': [...session, { name: 'shapes.ts', dir: false, hidden: false }],
+  });
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const lenses = page.locator('.cd-pane .cd-lens');
+  await expect(lenses).toHaveText(['2 implementations', '1 implementation', '1 implementation'], {
+    timeout: 20_000,
+  });
+  await lenses.first().getByText('2 implementations').click();
+  const refs = page.getByRole('region', { name: 'References' });
+  await expect(refs.getByRole('listitem')).toHaveCount(2);
+  await expect(refs).toContainText('shapes.ts:5');
+  await expect(refs).toContainText('shapes.ts:11');
+
+  const content = page.locator('.cd-pane .cm-content');
+  await content.locator('.cm-line').last().click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('\nexport class Triangle implements Shape {\n  area() {\n    return 2;\n  }\n}\n');
+  await expect(lenses.first()).toHaveText('3 implementations', { timeout: 20_000 });
+});
+
 test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes or disables the rule', async ({
   page,
 }, info) => {
