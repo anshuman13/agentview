@@ -4,21 +4,11 @@ import path from 'node:path';
 import { safeResolve } from './paths.js';
 import type { GitCommit, GitFile, GitStatus } from '../../../shared/protocol.js';
 import { exec } from '../../../shared/node/exec.js';
-import { execText } from '../execText.js';
 import { NotFound } from '../../../shared/node/http.js';
+import { guardedGit } from './history/guard.js';
 
-export async function git(cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) {
-  // Long enough for a signing prompt or a slow hook, short enough that a request never hangs for good.
-  return execText('git', args, {
-    cwd,
-    input,
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: 300_000,
-    ok,
-    // biome-ignore lint/style/noProcessEnv: git inherits the server's environment
-    ...(env && { env: { ...process.env, ...env } }),
-  });
-}
+export { git } from './history/gitExec.js';
+import { git } from './history/gitExec.js';
 
 // For a folder an agent wrote in: no hooks and no fsmonitor command from its config.
 const SAFE_GIT = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'diff.ignoreSubmodules=all'];
@@ -133,8 +123,8 @@ async function diff(cwd: string, file: string, staged: boolean) {
 async function discard(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
   const tracked = paths.filter((p) => !loose.has(p));
-  if (loose.size) await git(cwd, ['clean', '-f', '-q', '--', ...loose]);
-  if (tracked.length) await git(cwd, ['checkout', '-q', '--', ...tracked]);
+  if (loose.size) await guardedGit(cwd, ['clean', '-f', '-q', '--', ...loose]);
+  if (tracked.length) await guardedGit(cwd, ['checkout', '-q', '--', ...tracked]);
 }
 
 async function revert(cwd: string, paths: string[]) {
@@ -146,14 +136,14 @@ async function revert(cwd: string, paths: string[]) {
   );
   const tracked = paths.filter((p) => !loose.has(p) && inHead.has(p));
   const added = paths.filter((p) => !loose.has(p) && !inHead.has(p));
-  if (loose.size) await git(cwd, ['clean', '-f', '-q', '--', ...loose]);
+  if (loose.size) await guardedGit(cwd, ['clean', '-f', '-q', '--', ...loose]);
   // A staged rename's new path counts as added; its old path comes back with it.
   const renamed = added.length
     ? renamedFrom(await git(cwd, ['diff', '--cached', '-M', '--name-status', '-z', 'HEAD'], [0, 128]))
     : new Map<string, string>();
   const olds = added.flatMap((p) => renamed.get(p) ?? []);
-  if (added.length) await git(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
-  if (tracked.length || olds.length) await git(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
+  if (added.length) await guardedGit(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
+  if (tracked.length || olds.length) await guardedGit(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
 }
 
 // New path to old path of each rename in `git diff --name-status -z` output.
@@ -377,12 +367,12 @@ async function gitWrite(cwd: string, route: string, body: Record<string, unknown
   if (route === 'commit') {
     const message = String(body.message ?? '');
     if (!message.trim()) throw new Error('Commit message is empty');
-    await git(cwd, ['commit', '-q', '-m', message]);
+    await guardedGit(cwd, ['commit', '-q', '-m', message]);
     return { ok: true };
   }
   const paths = relPaths(cwd, body.paths);
-  if (route === 'stage') await git(cwd, ['add', '-A', '--', ...paths]);
-  else if (route === 'unstage') await git(cwd, ['reset', '-q', '--', ...paths]);
+  if (route === 'stage') await guardedGit(cwd, ['add', '-A', '--', ...paths]);
+  else if (route === 'unstage') await guardedGit(cwd, ['reset', '-q', '--', ...paths]);
   else if (route === 'revert') await revert(cwd, paths);
   else if (route === 'discard') await discard(cwd, paths);
   else throw new NotFound(`Unknown git action: ${route}`);

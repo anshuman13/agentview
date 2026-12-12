@@ -230,3 +230,27 @@ describe('branch commits and one commit', () => {
     }
   });
 });
+
+describe('deny rules on Source Control writes', () => {
+  const guarded = mkdtempSync(path.join(os.tmpdir(), 'agentview-git-deny-'));
+  const run = (...args: string[]) => execFileSync('git', args, { cwd: guarded, env: gitEnv() });
+  run('init', '-q', '-b', 'main');
+  afterAll(() => rmSync(guarded, { recursive: true, force: true }));
+  const deny = (file: string, rule: string) => {
+    mkdirSync(path.join(guarded, '.claude'), { recursive: true });
+    writeFileSync(path.join(guarded, '.claude', file), JSON.stringify({ permissions: { deny: [rule] } }));
+  };
+
+  it('refuses a denied discard and honours settings.local.json', async () => {
+    deny('settings.json', 'Bash(git clean*)');
+    writeFileSync(path.join(guarded, 'loose.txt'), 'x\n');
+    await expect(gitRoute(guarded, 'discard', new URLSearchParams(), { paths: ['loose.txt'] })).rejects.toThrow(
+      'Blocked by the deny rules: git clean*',
+    );
+    expect(existsSync(path.join(guarded, 'loose.txt'))).toBe(true);
+    deny('settings.local.json', 'Bash(git add:*)');
+    await expect(gitRoute(guarded, 'stage', new URLSearchParams(), { paths: ['loose.txt'] })).rejects.toThrow(
+      'Blocked by the deny rules: git add:*',
+    );
+  });
+});

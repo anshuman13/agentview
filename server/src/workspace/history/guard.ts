@@ -1,12 +1,16 @@
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { git } from '../git.js';
+import { git } from './gitExec.js';
 
-// The `Bash(git ...)` deny patterns from the repo's and the user's .claude/settings.json.
+// The `Bash(git ...)` deny patterns from the repo's .claude/settings.json and settings.local.json, and the user's .claude/settings.json.
 export function denyPatterns(repo: string, home = os.homedir()) {
   const patterns: string[] = [];
-  for (const file of [path.join(repo, '.claude/settings.json'), path.join(home, '.claude/settings.json')]) {
+  for (const file of [
+    path.join(repo, '.claude/settings.json'),
+    path.join(repo, '.claude/settings.local.json'),
+    path.join(home, '.claude/settings.json'),
+  ]) {
     let deny: unknown;
     try {
       deny = JSON.parse(readFileSync(file, 'utf8'))?.permissions?.deny;
