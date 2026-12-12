@@ -9,7 +9,7 @@ import { parseRulers } from './rulers';
 function depths(doc: string) {
   const state = EditorState.create({ doc, extensions: javascript({ typescript: true }) });
   ensureSyntaxTree(state, doc.length, 5000);
-  return bracketDepths(state)
+  return bracketDepths(state.update({}).state)
     .map((b) => `${doc[b.from]}${b.depth}`)
     .join(' ');
 }
@@ -25,8 +25,9 @@ describe('bracketDepths', () => {
 
   it('gives the same depths from a resumed range as from a full scan', () => {
     const doc = Array.from({ length: 2000 }, (_, i) => `f(${'{'.repeat(i % 4)}[${i}]${'}'.repeat(i % 4)});`).join('\n');
-    const state = EditorState.create({ doc, extensions: javascript({ typescript: true }) });
-    ensureSyntaxTree(state, doc.length, 5000);
+    const parsed = EditorState.create({ doc, extensions: javascript({ typescript: true }) });
+    ensureSyntaxTree(parsed, doc.length, 5000);
+    const state = parsed.update({}).state;
     const full = bracketDepths(state);
     for (const from of [doc.length - 500, 30_000, 10_000, 0]) {
       const to = from + 400;

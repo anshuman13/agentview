@@ -9,7 +9,7 @@ import { allScopes, scopeChain, stickyLines, topScopes } from './scopes';
 function state(doc: string, lang: Extension) {
   const s = EditorState.create({ doc, extensions: lang });
   ensureSyntaxTree(s, doc.length, 5000);
-  return s;
+  return s.update({}).state;
 }
 const at = (s: EditorState, text: string) => s.doc.toString().indexOf(text);
 const names = (list: { name: string; icon: string }[]) => list.map((x) => `${x.icon.slice(7)} ${x.name}`);

@@ -57,7 +57,7 @@ describe('treeFromScopes', () => {
   const tree = (text: string, lang: typeof markdown) => {
     const s = EditorState.create({ doc: text, extensions: lang() });
     ensureSyntaxTree(s, text.length, 5000);
-    return treeFromScopes(allScopes(s));
+    return treeFromScopes(allScopes(s.update({}).state));
   };
 
   it('nests Markdown headings by level', () => {
