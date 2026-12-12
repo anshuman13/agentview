@@ -16,6 +16,9 @@ import { buffersOf } from '../buffers';
 export type FileTarget = { path: string; chat?: string };
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
+export const isPyFile = (path: string) => /\.pyi?$/.test(path);
+// TypeScript and JavaScript files go to tsserver, Python files to the project's pyright, both through /api/ts.
+export const hasLanguageServer = (path: string) => isTsFile(path) || isPyFile(path);
 
 // The offset of a 1-based line and column, clamped to the document.
 export function offsetOf(doc: Text, line: number, col: number) {
@@ -38,10 +41,12 @@ export const applyFileEdits = (text: string, f: TsFileEdits) => {
   return changesOf(doc, f).apply(doc).toString();
 };
 
-// The unsaved text of the other TS files read through the same chat, so cross-file answers match it.
+// The unsaved text of the other files of the same language read through the same chat, so cross-file answers match it.
 const otherBuffers = (path: string, chat?: string) =>
   buffersOf(getState().session.id)
-    .filter((b) => b.path !== path && b.from === chat && isTsFile(b.path))
+    .filter(
+      (b) => b.path !== path && b.from === chat && isPyFile(b.path) === isPyFile(path) && hasLanguageServer(b.path),
+    )
     .map((b) => ({ path: b.path, text: b.text }));
 
 const routeUrl = (route: string, chat?: string) =>
@@ -60,7 +65,7 @@ async function post<T>(url: string, body: unknown): Promise<T | null> {
   }
 }
 
-// tsserver's answer for the text of a TS file, or null for other files or when the server is unreachable.
+// tsserver's or pyright's answer for the text of a TS or Python file, or null for other files or when the server is unreachable.
 export function requestTsText(
   target: FileTarget,
   op: TsOp,
@@ -74,7 +79,7 @@ export function requestTsText(
     refactor?: TsRefactorPick;
   } = {},
 ): Promise<TsReply | null> {
-  if (!isTsFile(target.path)) return Promise.resolve(null);
+  if (!hasLanguageServer(target.path)) return Promise.resolve(null);
   const others = otherBuffers(target.path, target.chat);
   return post<TsReply>(routeUrl('/api/ts', target.chat), { path: target.path, text, op, ...extra, others });
 }

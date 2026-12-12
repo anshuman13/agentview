@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import type { LintReply, TsReply } from '../../../../../shared/protocol';
+import type { LintReply, TsDiagnostic, TsReply } from '../../../../../shared/protocol';
 import { api, getState } from '../../../app/store';
 import { createStore } from '../../../ui/hooks/createStore';
 import { readText } from '../../fileApi';
@@ -103,7 +103,7 @@ export async function refreshProject() {
   if (run !== projectRun) return;
   const byFile = new Map<string, Problem[]>();
   for (const d of r && 'problems' in r ? r.problems : [])
-    byFile.set(d.path, [...(byFile.get(d.path) ?? []), { ...d, source: `ts(${d.code})` }]);
+    byFile.set(d.path, [...(byFile.get(d.path) ?? []), { ...d, source: diagSource(d) }]);
   projectProblems.set({ byFile, running: false, more: r && 'problems' in r ? (r.more ?? 0) : 0 });
 }
 
@@ -132,6 +132,10 @@ savedFiles.subscribe(() => {
 const openFiles = () => [...new Set([...getTabs().files, ...getGroups().other.tabs.files])];
 const isLintable = (path: string) => /\.([cm]?[jt]sx?|jsonc?|css|pyi?)$/.test(path);
 const isTs = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
+const hasServer = (path: string) => isTs(path) || /\.pyi?$/.test(path);
+
+// A language server diagnostic's Problems source: "ts(2322)" or "pyright reportAttributeAccessIssue".
+export const diagSource = (d: TsDiagnostic) => (d.rule ? `pyright ${d.rule}` : `ts(${d.code})`);
 
 // The /api/lint reply as problems: source "biome <rule>", "eslint <rule>" or "ruff <code>".
 export const lintProblems = (path: string, r: LintReply | null): Problem[] =>
@@ -154,13 +158,13 @@ async function fetchProblems(path: string) {
   const text = getBuffer(bufferKey(getState().session.id, path))?.text ?? (await readText(path).catch(() => null));
   if (text === null) return;
   const [ts, lint] = await Promise.all([
-    isTs(path) ? post<TsReply>('/api/ts', { path, text, op: 'diagnostics', others: [] }) : null,
+    hasServer(path) ? post<TsReply>('/api/ts', { path, text, op: 'diagnostics', others: [] }) : null,
     post<LintReply>('/api/lint', { path, text }),
   ]);
   const list: Problem[] = (ts && 'diagnostics' in ts ? ts.diagnostics : []).map((d) => ({
     ...d,
     path,
-    source: `ts(${d.code})`,
+    source: diagSource(d),
   }));
   setFileProblems(path, [...list, ...jsonProblems(path, text), ...lintProblems(path, lint)]);
 }

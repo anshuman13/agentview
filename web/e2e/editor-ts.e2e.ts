@@ -1190,3 +1190,52 @@ test('Problems Whole project lists an unopened file and opens it on click', asyn
   await panel.getByRole('button', { name: 'Whole project' }).click();
   await expect(panel.locator('.cd-refs-bar > .small')).toHaveText('No problems');
 });
+
+test('Python: pyright hover card and error squiggle', async ({ page }, info) => {
+  const code = 'def greet(name):\n    return nme\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op, path } = r.request().postDataJSON() as { op: string; path: string };
+      expect(path).toBe('server/src/session/jobs.py');
+      const replies: Record<string, unknown> = {
+        diagnostics: {
+          diagnostics: [
+            {
+              line: 2,
+              col: 12,
+              endLine: 2,
+              endCol: 15,
+              message: '"nme" is not defined',
+              code: 0,
+              rule: 'reportUndefinedVariable',
+              severity: 'error',
+            },
+          ],
+        },
+        quickinfo: { info: { kind: '', text: '(function) def greet(name) -> None', docs: 'Says hello.' } },
+      };
+      return r.fulfill({ json: replies[op] ?? { spans: [] } });
+    },
+  );
+  const session = tree['server/src/session'];
+  await openExplorer(page, {
+    ...tree,
+    'server/src/session': [...session, { name: 'jobs.py', dir: false, hidden: false }],
+  });
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/jobs.py"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('def greet');
+  await expect(pane.locator('.cm-lintRange-error')).toHaveText('nme');
+  await expect(page.locator('footer.statusbar').getByRole('button', { name: /^1 errors, 0 warnings/ })).toBeVisible();
+  await content.getByText('greet', { exact: true }).hover();
+  const card = pane.locator('.cd-ts-hover');
+  await expect(card).toContainText('(function) def greet(name) -> None');
+  await expect(card).toContainText('Says hello.');
+  await pane.screenshot({ path: info.outputPath('editor-py-hover.png') });
+});

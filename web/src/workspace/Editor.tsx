@@ -55,7 +55,15 @@ import { parseRulers, rulers } from './editor/rulers';
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
-import { TS_COMMANDS, isTsFile, tsFeatures, tsInlayHints, tsLinkedRanges } from './editor/ts/tsClient';
+import {
+  PY_COMMANDS,
+  TS_COMMANDS,
+  isPyFile,
+  isTsFile,
+  tsFeatures,
+  tsInlayHints,
+  tsLinkedRanges,
+} from './editor/ts/tsClient';
 import { CallHierarchy } from './editor/ts/CallHierarchy';
 import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
@@ -101,7 +109,14 @@ type EditorProps = {
 };
 
 const publish = (view: EditorView, path: string) => {
-  setActiveEditor(view, isTsFile(path) ? [...EDITOR_COMMANDS, ...TS_COMMANDS] : EDITOR_COMMANDS);
+  setActiveEditor(
+    view,
+    isTsFile(path)
+      ? [...EDITOR_COMMANDS, ...TS_COMMANDS]
+      : isPyFile(path)
+        ? [...EDITOR_COMMANDS, ...PY_COMMANDS]
+        : EDITOR_COMMANDS,
+  );
   trackView(view, path);
 };
 const PRESS_MS = 500;

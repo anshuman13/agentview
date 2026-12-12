@@ -28,7 +28,7 @@ import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { keyOverrides, withOverrides } from '../keys/keybindings';
-import { changesOf, isTsFile, offsetOf, requestLintText, requestTsText } from './tsApi';
+import { changesOf, isPyFile, isTsFile, offsetOf, requestLintText, requestTsText } from './tsApi';
 import { recordNav } from '../nav/navHistory';
 import { hoverKey } from './showHover';
 import { signatureHelp } from './signatureHelp';
@@ -37,9 +37,16 @@ import { inlayHints } from './inlayHints';
 import { applySnippet, snippetSource } from '../snippets/snippets';
 import { emmetSource } from '../emmet/emmet';
 import { peekWidget, setPeek } from './peek';
-import { lintProblems, nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
+import {
+  diagSource,
+  lintProblems,
+  nextProblemCmd,
+  prevProblemCmd,
+  setFileProblems,
+  type Problem,
+} from '../problems/problemStore';
 
-export { changesOf, isTsFile, offsetOf } from './tsApi';
+export { changesOf, hasLanguageServer, isPyFile, isTsFile, offsetOf } from './tsApi';
 
 // The references panel under the editor: the spans of the symbol at the caret, or null when closed.
 export const tsReferences = createStore<{ view: EditorView; name: string; spans: TsSpan[] } | null>(null);
@@ -174,11 +181,11 @@ const highlights = symbolHighlights(async (view, pos) => {
 });
 
 // The signature as highlighted code, then the docs.
-async function hoverCard(text: string, docs: string) {
+async function hoverCard(text: string, docs: string, lang = 'ts') {
   const dom = document.createElement('div');
   dom.className = 'cd-ts-hover';
   const code = dom.appendChild(document.createElement('pre'));
-  const parser = await parserFor('hover.ts');
+  const parser = await parserFor(`hover.${lang}`);
   const lines = parser ? highlightLines(text, parser) : text.split('\n').map((t) => [{ text: t, cls: '' }]);
   lines.forEach((line, n) => {
     if (n) code.append('\n');
@@ -195,7 +202,8 @@ async function hoverCard(text: string, docs: string) {
 const quickInfo = async (view: EditorView, pos: number) => {
   const r = await requestTs(view, 'quickinfo', pos);
   if (!r || !('info' in r) || !r.info?.text) return null;
-  const dom = await hoverCard(r.info.text, r.info.docs);
+  const py = isPyFile(view.state.facet(formatTarget)?.path ?? '');
+  const dom = await hoverCard(r.info.text, r.info.docs, py ? 'py' : 'ts');
   const w = view.state.wordAt(pos);
   return { pos: w?.from ?? pos, end: w?.to ?? pos, create: () => ({ dom }) };
 };
@@ -297,7 +305,7 @@ const diagnostics = linter(
     const quickFix = [{ name: 'Quick Fix...', apply: (v: EditorView, from: number) => void openFixes(v, from) }];
     const lintReply = lint && 'diagnostics' in lint ? lint : null;
     const problems: Problem[] = [
-      ...(r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: `ts(${d.code})` })),
+      ...(r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: diagSource(d) })),
       ...lintProblems(path, lintReply),
     ];
     if (lintReply?.fixed)
@@ -435,50 +443,83 @@ export const TS_KEYS = [
   { key: 'Shift-F8', run: prevProblemCmd, id: 'prevProblem', label: 'Go to Previous Problem' },
 ];
 
-// The TypeScript keys with the Keyboard Shortcuts page's changes, rebound in mounted views when they change.
+// The keys pyright answers in Python files: definition, references, peek, rename, problems and Quick Fix (ruff's fix all).
+const PY_IDS = new Set([
+  'definition',
+  'references',
+  'findAllReferences',
+  'peekDefinition',
+  'rename',
+  'quickFix',
+  'nextProblem',
+  'prevProblem',
+]);
+const PY_KEYS = TS_KEYS.filter((k) => PY_IDS.has(k.id));
+
+// The language's keys with the Keyboard Shortcuts page's changes, rebound in mounted views when they change.
 const tsKeys = new Compartment();
-const tsKeymap = () => {
-  const bindings = withOverrides(TS_KEYS, keyOverrides.get());
+const tsKeymap = (path: string) => {
+  const bindings = withOverrides(isPyFile(path) ? PY_KEYS : TS_KEYS, keyOverrides.get());
   return [keymap.of(bindings), altLetters(bindings)];
 };
 const rebindTsKeys = ViewPlugin.define((view) => {
-  const off = keyOverrides.subscribe(() => view.dispatch({ effects: tsKeys.reconfigure(tsKeymap()) }));
+  const off = keyOverrides.subscribe(() =>
+    view.dispatch({ effects: tsKeys.reconfigure(tsKeymap(view.state.facet(formatTarget)?.path ?? '')) }),
+  );
   return { destroy: off };
 });
 
+const commandOf = (b: (typeof TS_KEYS)[number]): EditorCommand => ({
+  id: `editor:${b.id}`,
+  label: `Editor: ${b.label}`,
+  key: keyLabel(b.key),
+  run: b.run,
+});
+const typeDefinitionCommand = {
+  id: 'editor:typeDefinition',
+  label: 'Editor: Go to Type Definition',
+  key: '',
+  run: typeDefinitionCmd,
+};
+
 export const TS_COMMANDS: EditorCommand[] = [
-  ...TS_KEYS.map((b) => ({ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: keyLabel(b.key), run: b.run })),
-  { id: 'editor:typeDefinition', label: 'Editor: Go to Type Definition', key: '', run: typeDefinitionCmd },
+  ...TS_KEYS.map(commandOf),
+  typeDefinitionCommand,
   { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
 ];
+export const PY_COMMANDS: EditorCommand[] = [...PY_KEYS.map(commandOf), typeDefinitionCommand];
+
+const gotoOnClick = EditorView.domEventHandlers({
+  mousedown(e, view) {
+    if (!(e.metaKey || e.ctrlKey) || e.button !== 0) return false;
+    const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+    if (pos == null) return false;
+    e.preventDefault();
+    void goToDefinition(view, pos);
+    return true;
+  },
+});
 
 // Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), call
 // hierarchy (Shift+Alt+H), quick fixes (Cmd+.), refactors (Ctrl+Shift+R), organize imports (Shift+Alt+O), signature
 // help and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
-export const tsFeatures = (path: string) =>
-  isTsFile(path)
-    ? [
-        hoverTooltip(quickInfo),
-        hoverKey(quickInfo),
-        signatures.extension,
-        highlights,
-        peek,
-        EditorView.editorAttributes.of({ class: 'cd-ts' }),
-        autocompletion({ override: [tsCompletions, snippetSource, emmetSource] }),
-        diagnostics,
-        lintGutter(),
-        track,
-        tsKeys.of(tsKeymap()),
-        rebindTsKeys,
-        EditorView.domEventHandlers({
-          mousedown(e, view) {
-            if (!(e.metaKey || e.ctrlKey) || e.button !== 0) return false;
-            const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
-            if (pos == null) return false;
-            e.preventDefault();
-            void goToDefinition(view, pos);
-            return true;
-          },
-        }),
-      ]
-    : [];
+// Python files get hover, definition, references, peek, rename and diagnostics from the project's pyright.
+export const tsFeatures = (path: string) => {
+  const ts = isTsFile(path);
+  if (!ts && !isPyFile(path)) return [];
+  return [
+    hoverTooltip(quickInfo),
+    hoverKey(quickInfo),
+    ts ? signatures.extension : [],
+    highlights,
+    peek,
+    EditorView.editorAttributes.of({ class: 'cd-ts' }),
+    ts ? autocompletion({ override: [tsCompletions, snippetSource, emmetSource] }) : [],
+    diagnostics,
+    lintGutter(),
+    track,
+    tsKeys.of(tsKeymap(path)),
+    rebindTsKeys,
+    gotoOnClick,
+  ];
+};

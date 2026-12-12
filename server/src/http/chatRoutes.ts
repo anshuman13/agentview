@@ -26,6 +26,7 @@ import { formatFile, listFormatters } from '../workspace/format.js';
 import { lintFile } from '../workspace/lint.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
+import { PY_FILE, pyRequest } from '../workspace/pyright.js';
 import { projectSnippets } from '../workspace/snippets.js';
 import { localHistory } from '../workspace/localHistory.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
@@ -257,19 +258,21 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     ),
     'POST /api/ts': entry(
       ({ body, chat }) =>
-        tsRequest(
-          codeDir(chat),
-          body.path,
-          body.text,
-          body.op,
-          body.pos,
-          body.entry,
-          body.name,
-          body.others,
-          body.end,
-          body.item,
-          body.refactor,
-        ),
+        PY_FILE.test(body.path)
+          ? pyRequest(codeDir(chat), body.path, body.text, body.op, body.pos, body.name, body.others)
+          : tsRequest(
+              codeDir(chat),
+              body.path,
+              body.text,
+              body.op,
+              body.pos,
+              body.entry,
+              body.name,
+              body.others,
+              body.end,
+              body.item,
+              body.refactor,
+            ),
       z.object({
         path: z.string(),
         text: z.string(),

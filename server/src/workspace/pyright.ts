@@ -1,0 +1,454 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import type { Subprocess } from 'bun';
+import type { TsBuffer } from './tsserver.js';
+import type { TsDiagnostic, TsFileEdits, TsOp, TsReply, TsSpan } from '../../../shared/protocol.js';
+import { errText, inside } from '../../../shared/util.js';
+import { safeResolve } from './paths.js';
+
+type Pos = { line: number; character: number };
+type Range = { start: Pos; end: Pos };
+type Location = { uri: string; range: Range };
+type LocationLink = { targetUri: string; targetSelectionRange: Range };
+type TextEdit = { range: Range; newText: string };
+type WorkspaceEdit = {
+  changes?: Record<string, TextEdit[]>;
+  documentChanges?: { textDocument?: { uri: string }; edits?: TextEdit[] }[];
+};
+type LspDiagnostic = { range: Range; message: string; severity?: number; code?: string | number };
+type Pending = { resolve: (v: unknown) => void; reject: (err: Error) => void; timer: Timer };
+type Message = {
+  id?: number | string;
+  method?: string;
+  params?: unknown;
+  result?: unknown;
+  error?: { message: string };
+};
+
+const IDLE_MS = 10 * 60_000;
+const REQUEST_MS = 30_000;
+const DIAGNOSTICS_MS = 15_000;
+export const PY_FILE = /\.pyi?$/;
+const BINARIES = ['pyright-langserver', 'basedpyright-langserver'];
+const PROJECT_FILES = ['pyrightconfig.json', 'pyproject.toml', 'setup.py', 'setup.cfg'];
+
+// The folder a Python file's language server runs in: the nearest one with a project file, else the repo root.
+export function projectFolder(root: string, file: string) {
+  for (let dir = path.dirname(file); inside(dir, root); dir = path.dirname(dir)) {
+    if (PROJECT_FILES.some((f) => existsSync(path.join(dir, f)))) return dir;
+    if (dir === root) break;
+  }
+  return root;
+}
+
+// The project's pyright or basedpyright language server: .venv/bin, then node_modules/.bin (in the project folder,
+// then the repo root), then PATH; null when there is none.
+export function langserverPath(folder: string, root: string) {
+  const dirs = [...new Set([folder, root])].flatMap((d) => [
+    path.join(d, '.venv/bin'),
+    path.join(d, 'node_modules/.bin'),
+  ]);
+  for (const name of BINARIES) for (const d of dirs) if (existsSync(path.join(d, name))) return path.join(d, name);
+  for (const name of BINARIES) {
+    const found = Bun.which(name);
+    if (found) return found;
+  }
+  return null;
+}
+
+const parsed = (body: string): Message | null => {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+};
+
+const uriOf = (file: string) => pathToFileURL(file).href;
+const fileOf = (uri: string) => (uri.startsWith('file:') ? fileURLToPath(uri) : uri);
+
+const posAt = (text: string, offset: number): Pos => {
+  const before = text.slice(0, offset).split('\n');
+  return { line: before.length - 1, character: before[before.length - 1].length };
+};
+
+const offsetAt = (text: string, p: Pos) => {
+  let at = 0;
+  for (let n = 0; n < p.line; n++) at = text.indexOf('\n', at) + 1;
+  return at + p.character;
+};
+
+const spanOf = (r: Range) => ({
+  line: r.start.line + 1,
+  col: r.start.character + 1,
+  endLine: r.end.line + 1,
+  endCol: r.end.character + 1,
+});
+
+// One language server for a Python project folder, speaking LSP over stdio; it stops when idle.
+export class PyServer {
+  private proc: Subprocess<'pipe', 'pipe', 'ignore'>;
+  private seq = 0;
+  private pending = new Map<number, Pending>();
+  private versions = new Map<string, number>();
+  private texts = new Map<string, string>();
+  private published = new Map<string, { version?: number; diagnostics: LspDiagnostic[] }>();
+  private waiters = new Set<() => void>();
+  private idle: Timer | undefined;
+  private queue: Promise<unknown> = Promise.resolve();
+  private ready: Promise<unknown>;
+  exited: Promise<number>;
+
+  constructor(
+    readonly root: string,
+    readonly folder: string,
+    bin: string,
+    private idleMs = IDLE_MS,
+    onExit?: () => void,
+  ) {
+    this.proc = Bun.spawn([bin, '--stdio'], { cwd: folder, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' });
+    this.exited = this.proc.exited.then((code) => {
+      clearTimeout(this.idle);
+      for (const p of this.pending.values()) {
+        clearTimeout(p.timer);
+        p.reject(new Error('Python language server stopped'));
+      }
+      this.pending.clear();
+      for (const w of this.waiters) w();
+      onExit?.();
+      return code;
+    });
+    void this.read();
+    const folderUri = uriOf(folder);
+    this.ready = this.request('initialize', {
+      processId: process.pid,
+      rootUri: folderUri,
+      workspaceFolders: [{ uri: folderUri, name: path.basename(folder) }],
+      capabilities: {
+        workspace: { configuration: true, workspaceFolders: true },
+        textDocument: {
+          hover: { contentFormat: ['markdown', 'plaintext'] },
+          publishDiagnostics: { versionSupport: true },
+          definition: { linkSupport: true },
+          typeDefinition: { linkSupport: true },
+          rename: {},
+          references: {},
+          documentHighlight: {},
+        },
+      },
+    }).then(() => this.notify('initialized', {}));
+    this.ready.catch(() => undefined);
+  }
+
+  get running() {
+    return this.proc.exitCode === null && !this.proc.killed;
+  }
+
+  stop() {
+    this.proc.kill();
+  }
+
+  private touch() {
+    clearTimeout(this.idle);
+    this.idle = setTimeout(() => this.stop(), this.idleMs);
+  }
+
+  private send(msg: object) {
+    const body = Buffer.from(JSON.stringify({ jsonrpc: '2.0', ...msg }));
+    this.proc.stdin.write(`Content-Length: ${body.length}\r\n\r\n`);
+    this.proc.stdin.write(body);
+    this.proc.stdin.flush();
+  }
+
+  // Each message is a Content-Length header block, then that many bytes of JSON.
+  private async read() {
+    let buf = Buffer.alloc(0);
+    for await (const chunk of this.proc.stdout) {
+      buf = Buffer.concat([buf, chunk]);
+      for (;;) {
+        const head = buf.indexOf('\r\n\r\n');
+        if (head < 0) break;
+        const length = Number(/Content-Length:\s*(\d+)/i.exec(buf.subarray(0, head).toString())?.[1] ?? -1);
+        if (length < 0 || buf.length < head + 4 + length) break;
+        const body = buf.subarray(head + 4, head + 4 + length).toString();
+        buf = buf.subarray(head + 4 + length);
+        const msg = parsed(body);
+        if (msg) this.receive(msg);
+      }
+    }
+  }
+
+  private receive(msg: Message) {
+    if (msg.method && msg.id !== undefined) return this.answer(msg);
+    if (msg.method === 'textDocument/publishDiagnostics') {
+      const p = msg.params as { uri: string; version?: number; diagnostics: LspDiagnostic[] };
+      this.published.set(fileOf(p.uri), { version: p.version, diagnostics: p.diagnostics });
+      for (const w of this.waiters) w();
+      return;
+    }
+    const p = typeof msg.id === 'number' ? this.pending.get(msg.id) : undefined;
+    if (!p) return;
+    this.pending.delete(msg.id as number);
+    clearTimeout(p.timer);
+    if (msg.error) p.reject(new Error(msg.error.message));
+    else p.resolve(msg.result);
+  }
+
+  // The server's own requests: empty settings for each configuration section, null for the rest.
+  private answer(msg: Message) {
+    const items = (msg.params as { items?: unknown[] } | undefined)?.items;
+    this.send({ id: msg.id, result: msg.method === 'workspace/configuration' ? (items ?? []).map(() => ({})) : null });
+  }
+
+  notify(method: string, params: object) {
+    this.send({ method, params });
+  }
+
+  request<T>(method: string, params: object): Promise<T> {
+    this.touch();
+    const id = ++this.seq;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`The Python language server gave no ${method} reply in ${REQUEST_MS / 1000} seconds`));
+      }, REQUEST_MS);
+      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer });
+      this.send({ id, method, params });
+    });
+  }
+
+  // Runs fn after the queries before it, so one query's open files are not closed by another until it is answered.
+  exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  // Opens each file with the editor's text (didOpen, then didChange with the whole text) and closes the ones the
+  // editor no longer holds, so the server reads them from disk again.
+  async syncAll(open: Map<string, string>) {
+    await this.ready;
+    this.touch();
+    for (const file of [...this.texts.keys()].filter((f) => !open.has(f))) {
+      this.texts.delete(file);
+      this.versions.delete(file);
+      this.published.delete(file);
+      this.notify('textDocument/didClose', { textDocument: { uri: uriOf(file) } });
+    }
+    for (const [file, text] of open) {
+      const last = this.texts.get(file);
+      if (last === text) continue;
+      const version = (this.versions.get(file) ?? 0) + 1;
+      this.texts.set(file, text);
+      this.versions.set(file, version);
+      const uri = uriOf(file);
+      if (last === undefined)
+        this.notify('textDocument/didOpen', { textDocument: { uri, languageId: 'python', version, text } });
+      else this.notify('textDocument/didChange', { textDocument: { uri, version }, contentChanges: [{ text }] });
+    }
+  }
+
+  textOf(file: string) {
+    return this.texts.get(file) ?? readFileSync(file, 'utf8');
+  }
+
+  // The diagnostics published for the file's current text, waiting up to ms for them; the last ones after that.
+  diagnostics(file: string, ms = DIAGNOSTICS_MS): Promise<LspDiagnostic[]> {
+    const fresh = () => {
+      const p = this.published.get(file);
+      return p && (p.version === undefined || p.version >= (this.versions.get(file) ?? 0)) ? p.diagnostics : null;
+    };
+    return new Promise((resolve) => {
+      const check = () => {
+        const d = fresh();
+        if (d === null && this.running) return;
+        this.waiters.delete(check);
+        clearTimeout(timer);
+        resolve(d ?? this.published.get(file)?.diagnostics ?? []);
+      };
+      const timer = setTimeout(() => {
+        this.waiters.delete(check);
+        resolve(this.published.get(file)?.diagnostics ?? []);
+      }, ms);
+      this.waiters.add(check);
+      check();
+    });
+  }
+}
+
+const servers = new Map<string, PyServer>();
+
+function serverFor(root: string, file: string) {
+  const folder = projectFolder(root, file);
+  let s = servers.get(folder);
+  if (s?.running) return s;
+  const bin = langserverPath(folder, root);
+  if (!bin) return null;
+  const fresh = new PyServer(root, folder, bin, IDLE_MS, () => servers.get(folder) === fresh && servers.delete(folder));
+  servers.set(folder, fresh);
+  s = fresh;
+  return s;
+}
+
+const relSpan = (server: PyServer, file: string, range: Range, text?: string): TsSpan => ({
+  path: path.relative(server.root, file),
+  ...spanOf(range),
+  ...(text !== undefined && { text }),
+});
+
+// Hover markdown as the signature (the first code block) and the docs after it.
+function hoverOf(contents: unknown) {
+  const parts = Array.isArray(contents) ? contents : [contents];
+  const md = parts
+    .map((c) => (typeof c === 'string' ? c : ((c as { value?: string })?.value ?? '')))
+    .join('\n\n')
+    .trim();
+  const code = /```\w*\n([\s\S]*?)\n```/.exec(md);
+  if (!code) return md ? { kind: '', text: md, docs: '' } : null;
+  const docs = md
+    .slice(code.index + code[0].length)
+    .replace(/^\s*---\s*/, '')
+    .trim();
+  return { kind: '', text: code[1].trim(), docs };
+}
+
+const locations = (r: unknown): { file: string; range: Range }[] =>
+  (Array.isArray(r) ? r : r ? [r] : []).map((l: Location | LocationLink) =>
+    'targetUri' in l
+      ? { file: fileOf(l.targetUri), range: l.targetSelectionRange }
+      : { file: fileOf(l.uri), range: l.range },
+  );
+
+const diagnosticOf = (d: LspDiagnostic): TsDiagnostic => ({
+  ...spanOf(d.range),
+  message: d.message,
+  code: typeof d.code === 'number' ? d.code : 0,
+  ...(typeof d.code === 'string' && { rule: d.code }),
+  severity: d.severity === 1 ? 'error' : d.severity === 2 ? 'warning' : 'info',
+});
+
+function editsOf(root: string, edit: WorkspaceEdit | null): TsFileEdits[] {
+  const byUri: [string, TextEdit[]][] = edit?.documentChanges
+    ? edit.documentChanges.flatMap((c) => (c.textDocument && c.edits ? [[c.textDocument.uri, c.edits]] : []))
+    : Object.entries(edit?.changes ?? {});
+  return byUri
+    .map(([uri, edits]) => ({ file: fileOf(uri), edits }))
+    .filter((f) => inside(f.file, root))
+    .map((f) => ({
+      path: path.relative(root, f.file),
+      edits: f.edits.map((e) => ({ ...spanOf(e.range), insert: e.newText })),
+    }));
+}
+
+type Ask = { server: PyServer; file: string; text: string; pos: number; name?: string };
+const docAt = (a: Ask) => ({ textDocument: { uri: uriOf(a.file) }, position: posAt(a.text, a.pos) });
+
+async function spans(a: Ask, method: string, withText = false): Promise<TsReply> {
+  const r = await a.server.request<unknown>(method, {
+    ...docAt(a),
+    ...(method === 'textDocument/references' && { context: { includeDeclaration: true } }),
+  });
+  return {
+    spans: locations(r)
+      .filter((l) => inside(l.file, a.server.root))
+      .map((l) =>
+        relSpan(
+          a.server,
+          l.file,
+          l.range,
+          withText ? (a.server.textOf(l.file).split('\n')[l.range.start.line] ?? '').trim() : undefined,
+        ),
+      ),
+  };
+}
+
+const OPS: Partial<Record<TsOp, (a: Ask) => Promise<TsReply>>> = {
+  quickinfo: async (a) => ({
+    info: hoverOf((await a.server.request<{ contents: unknown } | null>('textDocument/hover', docAt(a)))?.contents),
+  }),
+  definition: (a) => spans(a, 'textDocument/definition'),
+  typeDefinition: (a) => spans(a, 'textDocument/typeDefinition'),
+  references: (a) => spans(a, 'textDocument/references', true),
+  highlights: async (a) => {
+    const r = await a.server.request<{ range: Range; kind?: number }[] | null>(
+      'textDocument/documentHighlight',
+      docAt(a),
+    );
+    return {
+      highlights: (r ?? []).map((h) => ({
+        from: offsetAt(a.text, h.range.start),
+        to: offsetAt(a.text, h.range.end),
+        write: h.kind === 3,
+      })),
+    };
+  },
+  rename: async (a) => {
+    if (!a.name) return { error: 'rename needs a name' };
+    const r = await a.server.request<WorkspaceEdit | null>('textDocument/rename', { ...docAt(a), newName: a.name });
+    const files = editsOf(a.server.root, r);
+    return files.length ? { rename: files } : { error: 'This symbol cannot be renamed' };
+  },
+  diagnostics: async (a) => ({
+    diagnostics: (await a.server.diagnostics(a.file)).filter((d) => (d.severity ?? 1) <= 3).map(diagnosticOf),
+  }),
+  // Quick Fix asks for these too; ruff's fix all comes from /api/lint.
+  codeFixes: async () => ({ fixes: [] }),
+  refactors: async () => ({ refactors: [] }),
+};
+
+// The answer when no language server is found: nothing to show, so the editor stays quiet.
+const NONE: Partial<Record<TsOp, TsReply>> = {
+  quickinfo: { info: null },
+  definition: { spans: [] },
+  typeDefinition: { spans: [] },
+  references: { spans: [] },
+  highlights: { highlights: [] },
+  diagnostics: { diagnostics: [] },
+  codeFixes: { fixes: [] },
+  refactors: { refactors: [] },
+};
+
+// Answers one language request for a Python file in root through its project's pyright, using the editor's unsaved
+// text for it and the other unsaved Python files in others.
+export async function pyQuery(
+  server: PyServer | null,
+  rel: string,
+  text: string,
+  op: TsOp,
+  pos = 0,
+  name?: string,
+  others: TsBuffer[] = [],
+): Promise<TsReply> {
+  const run = OPS[op];
+  if (!server) return NONE[op] ?? { error: 'No Python language server (pyright-langserver) found' };
+  if (!run) return { error: `${op} is not available for Python` };
+  const file = safeResolve(server.root, rel);
+  return server.exclusive(async () => {
+    try {
+      const open = new Map<string, string>();
+      for (const o of others) {
+        const f = safeResolve(server.root, o.path);
+        if (PY_FILE.test(f) && inside(f, server.folder)) open.set(f, o.text);
+      }
+      open.set(file, text);
+      await server.syncAll(open);
+      return await run({ server, file, text, pos, name });
+    } catch (err) {
+      return { error: errText(err) };
+    }
+  });
+}
+
+export function pyRequest(
+  root: string,
+  rel: string,
+  text: string,
+  op: TsOp,
+  pos?: number,
+  name?: string,
+  others?: TsBuffer[],
+) {
+  const abs = path.resolve(root);
+  return pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others);
+}

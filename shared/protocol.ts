@@ -912,6 +912,8 @@ export type TsSpan = { path: string; line: number; col: number; endLine: number;
 export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
   message: string;
   code: number;
+  // A Python language server's rule name (reportAttributeAccessIssue); TypeScript diagnostics have only code.
+  rule?: string;
   severity: 'error' | 'warning' | 'info';
 };
 // projectDiagnostics: a diagnostic of any file of the asking file's tsserver project.

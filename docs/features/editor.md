@@ -381,6 +381,20 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   diagnostics; a spinner shows while it runs, it runs again after each save, and the status bar count shows the
   project's totals while the chip is on.
 
+## Python
+
+- `.py` and `.pyi` files get hover, F12 and ⌘click Go to Definition, Go to Type Definition, ⇧F12 Peek References,
+  ⇧⌥F12 Find All References, ⌥F12 Peek Definition, symbol highlights, F2 rename and diagnostics from the project's
+  `pyright-langserver` or `basedpyright-langserver`, using the TypeScript UI above (`server/src/workspace/pyright.ts`,
+  through `POST /api/ts`). Completions, signature help, inlay hints, refactors and the Outline stay TypeScript only.
+- The server is looked up in `.venv/bin`, then `node_modules/.bin` (the project folder, then the repo root), then
+  PATH. With none found the features return nothing and show no error. The project folder is the nearest folder
+  holding `pyrightconfig.json`, `pyproject.toml`, `setup.py` or `setup.cfg`, else the repo root; each gets one server
+  over LSP stdio, started on first use and stopped after 10 idle minutes.
+- Unsaved Python buffers are sent as `didOpen` / `didChange` with their whole text. Diagnostics are the ones the
+  server publishes for the current version (waited for up to 15 s); hints are left out, and the Problems source is
+  `pyright <rule>`. ruff's diagnostics from `/api/lint` show alongside, and Quick Fix (⌘.) offers ruff's fix all.
+
 ## Go to Symbol
 
 The ⌘P switcher (`web/src/workspace/files/FileSwitcher.tsx`, modes in `files/symbolPick.ts`) reads its first
