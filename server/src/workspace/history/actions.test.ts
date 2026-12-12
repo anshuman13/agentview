@@ -593,6 +593,17 @@ describe('stashes and the deny guard', () => {
     await expect(post(r.dir, 'stash-drop', { ref: 'HEAD' })).rejects.toThrow('stash@');
   });
 
+  it('keeps a stash whose pop conflicts and says so', async () => {
+    const r = stashed();
+    write(r.dir, 'a.txt', 'committed\n');
+    r.sh(['commit', '-q', '-am', 'change a']);
+    await expect(post(r.dir, 'stash-pop', { ref: 'stash@{1}' })).rejects.toThrow(
+      'Applying stash@{1} stopped on conflicts; the stash is kept',
+    );
+    expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(2);
+    expect(r.sh(['diff', '--name-only', '--diff-filter=U'])).toBe('a.txt');
+  });
+
   it('creates a branch from a stash at its base, restoring and dropping it', async () => {
     const r = stashed();
     const base = r.sh(['rev-parse', 'HEAD']);

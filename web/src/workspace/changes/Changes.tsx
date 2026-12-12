@@ -32,6 +32,7 @@ import { CommitGraph } from '../graph/CommitGraph';
 import { BrowsePick } from '../graph/CommitMenu';
 import { UpstreamPick, branchFromAsk } from '../refs/refMenus';
 import { useScmCommand } from './scmCommands';
+import { useKeptStash } from './KeptStash';
 import { History } from '../graph/History';
 import { RefLists } from '../refs/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
@@ -402,9 +403,11 @@ export function Changes() {
     setFailed('');
     try {
       await postGit(action, body);
+      kept.note(action);
       return true;
     } catch (err) {
       const text = errText(err);
+      kept.note(action, text);
       if (!onError?.(text)) setFailed(text);
       return false;
     } finally {
@@ -416,6 +419,7 @@ export function Changes() {
   const files = status?.files ?? [];
   const staged = files.filter((f) => f.staged);
   const conflicts = files.filter((f) => f.conflict);
+  const kept = useKeptStash(conflicts.length, (action, body) => run(action, body));
   const changes = files.filter((f) => !f.staged && !f.conflict);
   // A staged row opens HEAD against the index; any other row the working file.
   const open = (f: GitFile) =>
@@ -500,6 +504,7 @@ export function Changes() {
             {failed || error}
           </div>
         ))}
+      {kept.banner}
       <RowList label="Source control" className="scm-tree">
         <Section
           label="Merge changes"

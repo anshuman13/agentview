@@ -127,6 +127,18 @@ async function merging(cwd: string, args: string[], what: string) {
   }
 }
 
+// A stash apply or pop that conflicts exits non-zero and keeps the stash; the unmerged paths say why.
+async function stashRestore(cwd: string, body: Body, verb: 'apply' | 'pop') {
+  const ref = stashRef(body);
+  try {
+    return await guardedGit(cwd, ['stash', verb, ref]);
+  } catch (err) {
+    const unmerged = await git(cwd, ['diff', '--name-only', '--diff-filter=U']).catch(() => '');
+    if (unmerged.trim()) throw new Error(`Applying ${ref} stopped on conflicts; the stash is kept`);
+    throw err;
+  }
+}
+
 // Undo HEAD with a soft reset so its changes come back staged; only a local, single-parent commit.
 async function undoCommit(cwd: string, body: Body) {
   const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim();
@@ -601,8 +613,8 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   rewrite,
   'apply-patch': applyPatch,
   'stash-push': stashPush,
-  'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
-  'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),
+  'stash-apply': (cwd, body) => stashRestore(cwd, body, 'apply'),
+  'stash-pop': (cwd, body) => stashRestore(cwd, body, 'pop'),
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
   'stash-file': stashFile,
   'stash-branch': async (cwd, body) => {
