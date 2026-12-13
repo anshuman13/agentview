@@ -5,9 +5,8 @@ import { AskCard, Button, IconButton, Kbd, Menu, MenuItem, ShowToggle, TextField
 import { pressable, useOnUnmount } from '../../ui/util';
 import { Markdown } from '../Chat';
 import { str } from '../transcript/rows/steps';
-import { Shell } from '../transcript/rows/StepRows';
+import { Diff, Shell } from '../transcript/rows/StepDetail';
 import type { ChatEvent, PendingPermission, PendingRequest, Provider } from '../../../../shared/protocol';
-import { lineDiff } from '../../../../shared/text/lineDiff';
 import {
   blockedRule,
   canSwitchToAuto,
@@ -20,7 +19,6 @@ import { QuestionAsk } from './QuestionCard';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
 import { editPairs } from '../../../../shared/workspace/edits';
-import { type Span, Spans, useCodeLines } from '../../ui/code/codeHighlight';
 
 export function Pending() {
   const pending = useStore((s) => s.pending);
@@ -343,38 +341,6 @@ function Row({ k, v }: { k: string; v: string }) {
         {long && <ShowToggle open={open} onClick={() => setOpen(!open)} />}
       </span>
     </>
-  );
-}
-
-const MAX_LINES = 200;
-
-// The highlighted line when it still matches the diff's text, else the plain text.
-const lineOf = (h: Span[] | undefined, l: string) =>
-  h && h.map((s) => s.text).join('') === l ? <Spans key="h" line={h} /> : l;
-
-export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
-  const lines = useMemo(() => lineDiff(a, b), [a, b]);
-  const ha = useCodeLines(path, a);
-  const hb = useCodeLines(path, b);
-  let i = 0,
-    j = 0;
-  const code = lines.slice(0, MAX_LINES).map(([t, l]) => {
-    // A context line moves through both sides.
-    if (t === '+') return lineOf(hb?.[j++], l);
-    if (t === '-') return lineOf(ha?.[i++], l);
-    j++;
-    return lineOf(ha?.[i++], l);
-  });
-  return (
-    <pre className="pd-diff">
-      {lines.slice(0, MAX_LINES).map(([t], n) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: diff lines are fixed for the given text and hold no state
-        <div key={n} className={t === '+' ? 'add' : t === '-' ? 'del' : undefined}>
-          {t} {code[n]}
-        </div>
-      ))}
-      {lines.length > MAX_LINES && <div className="pd-cut">{lines.length - MAX_LINES} more lines</div>}
-    </pre>
   );
 }
 

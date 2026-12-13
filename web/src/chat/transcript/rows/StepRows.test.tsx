@@ -16,7 +16,8 @@ vi.mock('react', () => ({
   useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get),
 }));
 
-const { Detail, Step } = await import('./StepRows');
+const { Step } = await import('./StepRows');
+const { Detail } = await import('./StepDetail');
 
 const use = { kind: 'tool_use', id: 't1', name: 'Bash', input: { command: 'ls' }, at: 1 } as never;
 const html = (text: string) =>

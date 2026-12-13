@@ -1,16 +1,14 @@
-import { Fragment, useMemo, useState } from 'react';
-import { Code, Output, type Span, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
+import { useState } from 'react';
 import { setUi } from '../../../app/store';
 import { stopTask } from '../../chatActions';
 import { Icon } from '../../../ui/Icon';
 import { Markdown } from '../../Chat';
 import { CopyPathItems } from '../../../workspace/files/CopyPathItems';
 import { FileIcon } from '../../../workspace/files/FileIcon';
-import { Diff } from '../../cards/Pending';
 import { editPairs } from '../../../../../shared/workspace/edits';
-import { shellTokens } from '../../../../../shared/text/shellTokens';
 import { LinkAction, TranscriptBox } from './Box';
-import { Badge, CopyButton, Tooltip } from '../../../ui';
+import { Detail, Diff, EditMarks, Shell } from './StepDetail';
+import { Badge, Tooltip } from '../../../ui';
 import { agentSummary } from '../../../sessions/agents';
 import {
   denied,
@@ -27,7 +25,6 @@ import {
   type ToolUse,
 } from './steps';
 import { clickOnKey, plural } from '../../../ui/util';
-import { editMarks, type EditCount } from '../../../../../shared/workspace/edits';
 import { useCan } from '../../useCan';
 import { Row } from '../Transcript';
 import { chatTranscriptViewNow } from '../transcriptView';
@@ -118,94 +115,6 @@ export function Step({
       {state === 'denied' && !open && <span className="tr-err">Denied</span>}
       {open && <Detail use={use} result={result} />}
     </div>
-  );
-}
-
-export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
-  const command = typeof use.input.command === 'string' ? use.input.command : undefined;
-  const input = command ?? JSON.stringify(use.input, null, 2);
-  const pairs = editPairs(use.name, use.input);
-  const path = typeof use.input.file_path === 'string' ? use.input.file_path : undefined;
-  return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops clicks in the detail from folding the row
-    <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
-      {pairs ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a tool call's edit pairs never change
-        pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />)
-      ) : (
-        <pre>{command ? <Shell src={command} /> : <Code lang="json" text={input} />}</pre>
-      )}
-      {result && (
-        <div className="tr-out">
-          <pre className={result.isError && !denied(result) ? 'err' : ''}>
-            {use.name === 'Read' && !result.isError && result.text ? (
-              <ReadOut path={path} text={result.text} />
-            ) : result.text ? (
-              <Output text={result.text} />
-            ) : (
-              '(no output)'
-            )}
-          </pre>
-          {result.text && <CopyButton text={result.text} label="Copy output" className="tr-out-copy" />}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const codeOr = (line: Span[] | undefined, text: string) => (line ? <Spans line={line} /> : text);
-
-// Read output is "N<tab>line" per line; the numbers go muted and the code gets its file's colours.
-function ReadOut({ path, text }: { path?: string; text: string }) {
-  const rows = useMemo(() => text.split('\n').map((l) => /^(\s*\d+(?:\t|→))(.*)$/.exec(l) ?? l), [text]);
-  const code = useMemo(() => rows.flatMap((m) => (typeof m === 'string' ? [] : [m[2]])).join('\n'), [rows]);
-  const lines = useCodeLines(path, code);
-  let k = 0;
-  // Each numbered row takes the next highlighted line, whether or not it has one.
-  const next = () => lines?.[k++];
-  return (
-    <>
-      {rows.map((m, n) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: output lines are fixed text with no state
-        <Fragment key={n}>
-          {n > 0 && '\n'}
-          {typeof m === 'string' ? (
-            m
-          ) : (
-            <>
-              <span className="tr-ln">{m[1]}</span>
-              {codeOr(next(), m[2])}
-            </>
-          )}
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-export function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
-  return (
-    <>
-      {shellTokens(src).map((t, n) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: shell tokens are fixed text with no state
-        <span key={n} className={`sh-${t.kind}`}>
-          {oneLine ? t.text.replace(/\n/g, ' ⏎ ') : t.text}
-        </span>
-      ))}
-    </>
-  );
-}
-
-// "+12 −3" in the diff colours, each part left out when 0.
-export function EditMarks({ count }: { count: EditCount }) {
-  const { add, del } = editMarks(count);
-  if (!add && !del) return null;
-  return (
-    <span className="tr-count">
-      {add && <span className="add">{add}</span>}
-      {add && del && ' '}
-      {del && <span className="del">{del}</span>}
-    </span>
   );
 }
 
