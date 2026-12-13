@@ -19,6 +19,7 @@ export function Line({
   state,
   text,
   end,
+  actions,
   startOpen = false,
   className,
   children,
@@ -26,6 +27,7 @@ export function Line({
   state: StepState;
   text: ReactNode;
   end?: ReactNode;
+  actions?: ReactNode;
   startOpen?: boolean;
   className?: string;
   children?: ReactNode;
@@ -34,14 +36,17 @@ export function Line({
   return (
     <li className={`tr-tl-row ${state}${open ? ' open' : ''}${className ? ` ${className}` : ''}`}>
       <Dot state={state} />
-      <Pressable
-        className="tr-tl-line"
-        aria-expanded={children ? open : undefined}
-        onClick={() => children && setOpen((v) => !v)}
-      >
-        <span className="tr-tl-text">{text}</span>
-        {end}
-      </Pressable>
+      <div className="tr-tl-bar">
+        <Pressable
+          className="tr-tl-line"
+          aria-expanded={children ? open : undefined}
+          onClick={() => children && setOpen((v) => !v)}
+        >
+          <span className="tr-tl-text">{text}</span>
+          {end}
+        </Pressable>
+        {actions}
+      </div>
       {open && children}
     </li>
   );

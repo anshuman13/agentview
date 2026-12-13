@@ -1050,10 +1050,52 @@ a.tr-obj:hover {
   font-size: var(--text-small);
   color: var(--err);
 }
-.tr-tl-row.failed > .tr-tl-line .tr-tl-text {
+.tr-tl-row.failed > .tr-tl-bar .tr-tl-text {
   color: var(--err);
 }
 .tr-tl-row > .tr-detail,
 .tr-tl-row > .tr-diffs {
   margin: var(--space-2) 0 var(--space-4);
+}
+.tr-tl-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.tr-tl-bar > .tr-tl-line {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Agents a turn started together sit one step in, on their own rail, with no dot of their own on the turn's rail. */
+.tr-tl-group {
+  padding-left: var(--space-16);
+}
+.tr-tl-name {
+  color: var(--fg);
+}
+.tr-tl-meta {
+  padding-left: var(--space-8);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.tr-tl-more > .tr-tl-bar .tr-tl-text,
+.tr-tl-more .tr-tl-text {
+  color: var(--fg-muted);
+}
+.tr-tl-more .tr-tl-line:hover .tr-tl-text {
+  color: var(--fg);
+}
+.tr-tl-combined {
+  min-height: var(--h-tree);
+  line-height: var(--h-tree);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.tr-tl-report {
+  padding: var(--space-2) 0 var(--space-6);
+}
+.tr-tl-progress {
+  color: var(--fg-muted);
 }

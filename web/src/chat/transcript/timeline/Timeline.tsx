@@ -142,7 +142,7 @@ export const Timeline = memo(function Timeline({
           {rows.map((r) => {
             const items = r.ids.flatMap((i) => byId.get(i) ?? []);
             if (r.kind === 'agents')
-              return <AgentRows key={r.ids[0]} agents={items.filter((it) => it.kind === 'agent')} cwd={cwd} />;
+              return <AgentRows key={r.ids[0]} agents={items.filter((it) => it.kind === 'agent')} />;
             if (r.kind === 'explored')
               return (
                 <Line key={r.ids[0]} state={r.state} text={r.label}>

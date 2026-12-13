@@ -59,6 +59,14 @@ class ChatScreenshotTest {
         snap("running")
     }
 
+    @Test fun agentsInline() {
+        fx.show(agentsTurn(), running = true)
+        start()
+        rule.waitUntilAtLeastOneExists(hasText("+2 more agents"))
+        rule.onNodeWithText("Survey the docs", substring = true).performClick()
+        snap("agents")
+    }
+
     @Test fun composerWithDraft() {
         fx.show(finishedTurn(), draft = "Add a test for the file sheet")
         start()

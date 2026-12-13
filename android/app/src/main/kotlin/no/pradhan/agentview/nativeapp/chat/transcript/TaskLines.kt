@@ -57,7 +57,14 @@ import no.pradhan.agentview.nativeapp.ui.select
 // The turn's tasks from set_status as small lines, then its tool steps as a timeline (web TaskLines.tsx Tasks).
 // A long press opens the turn row menu with the claims the turn read and proposed and the memories it wrote.
 @Composable
-internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -> Unit) {
+internal fun TaskLines(
+    hub: Hub,
+    fold: FoldRow.Fold,
+    cwd: String,
+    live: Boolean,
+    onOpenWork: (String) -> Unit,
+    onOpenAgent: (String) -> Unit,
+) {
     val steps = shownSteps(fold, live)
     hub.transcriptView.collectAsStateWithLifecycle().value
     hub.chatViews.collectAsStateWithLifecycle().value
@@ -66,13 +73,11 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
     if (taskLinesEmpty(fold, steps, thinking)) return
     var shown by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
-        TurnHead(fold, shown, { shown = if (shown == it) "" else it }) {
-            if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
-        }
+        TurnHead(fold, shown, { shown = if (shown == it) "" else it }) { StepsLabel(steps) }
         if (thinking.isNotEmpty()) ThoughtLine(thinking)
         ClaimLists(hub, fold, cwd, shown) { shown = "" }
-        if (steps.isNotEmpty()) StepList(fold, steps, live)
-        TurnSteps(hub, fold, cwd, live, onOpenWork)
+        StepList(fold, steps, live)
+        TurnSteps(hub, fold, cwd, live, onOpenWork, onOpenAgent)
     }
 }
 
@@ -153,7 +158,13 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
 
 // The task checklist sits in a framed list with a line between rows, as the Claude apps show a step's details.
 @Composable
+private fun StepsLabel(steps: List<StatusStep>) {
+    if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
+}
+
+@Composable
 private fun StepList(fold: FoldRow.Fold, steps: List<StatusStep>, live: Boolean) {
+    if (steps.isEmpty()) return
     val current = if (live) steps.firstOrNull { !it.done } else null
     val spin = @Composable { WorkDots() }
     Column(

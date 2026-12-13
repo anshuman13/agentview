@@ -387,8 +387,8 @@ private fun TimelineRail(icon: String?, last: Boolean) {
     }
 }
 
-// One line of a chat's step timeline (web .tr-tl-row): an 8dp status dot on a hairline rail that runs the row's
-// height, a still ring around a running dot (never a pulse), then the row's content.
+// One line of a chat's step timeline (web .tr-tl-row): an 8dp status dot, centred on the first touch-high line, on a
+// hairline rail that runs the row's height, a still ring around a running dot (never a pulse), then the row's content.
 @Composable
 fun RailRow(
     dot: Color,
@@ -401,7 +401,7 @@ fun RailRow(
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Box(Modifier.width(Tokens.dot + Tokens.sp2).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.fillMaxHeight().width(Tokens.hairline).background(c.border))
-            Box(Modifier.height(Tokens.sizeXl), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(Tokens.touch), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(Tokens.dot + Tokens.sp2).clip(CircleShape).background(ring ?: Color.Transparent)
                         .semantics { contentDescription = label },

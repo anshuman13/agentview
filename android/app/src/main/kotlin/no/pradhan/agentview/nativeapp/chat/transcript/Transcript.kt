@@ -314,7 +314,7 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
             it?.let { row -> days[row.id]?.let { DayDivider(it) } }
             if (r.key == newKey) NewLine()
             when {
-                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, onOpenWork)
+                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, onOpenWork, onOpenAgent)
                 it == null || it.id in folded -> {}
                 else -> {
                     val run = runs[it.id]

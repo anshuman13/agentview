@@ -20,19 +20,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.net.billing
+import no.pradhan.agentview.nativeapp.ops.Agent
+import no.pradhan.agentview.nativeapp.ops.withLiveAgents
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.RailRow
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lineDiff
+import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
@@ -94,25 +99,24 @@ internal fun RailLine(
     text: AnnotatedString,
     end: @Composable () -> Unit = {},
     textColor: Color = av.fg,
+    sub: String = "",
     body: (@Composable () -> Unit)? = null,
 ) {
     var open by rememberSaveable(key) { mutableStateOf(false) }
     RailRow(dotColor(state)(), if (state == StepState.Running) av.accentSoft else null, STATE_WORD.getValue(state)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Tokens.sizeXl).then(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touch).then(
                 if (body != null) Modifier.clickable { open = !open } else Modifier
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
-            Text(
-                text,
-                Modifier.weight(1f),
-                style = Type.subheadline,
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(Modifier.weight(1f)) {
+                Text(text, style = Type.subheadline, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (sub.isNotEmpty()) {
+                    Text(sub, style = Type.footnote, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             end()
         }
         if (open && body != null) body()
@@ -185,7 +189,14 @@ private fun StepLine(it: Item.Step, live: Boolean, cwd: String) {
 }
 
 @Composable
-internal fun TurnSteps(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -> Unit) {
+internal fun TurnSteps(
+    hub: Hub,
+    fold: FoldRow.Fold,
+    cwd: String,
+    live: Boolean,
+    onOpenWork: (String) -> Unit,
+    onOpenAgent: (String) -> Unit,
+) {
     if (fold.work.tools == 0) return
     val kv = remember(hub) { PrefsKeyValue(hub.prefs) }
     val key = "timeline:${fold.id}"
@@ -206,7 +217,7 @@ internal fun TurnSteps(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
             }
             IconBtn("link-external", "Tool calls", { onOpenWork(fold.id) }, iconSize = Tokens.iconSm)
         }
-        if (open) TurnStepRows(fold, cwd, live)
+        if (open) TurnStepRows(hub, fold, cwd, live, onOpenAgent)
     }
 }
 
@@ -240,14 +251,14 @@ private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Bool
 }
 
 @Composable
-private fun TurnStepRows(fold: FoldRow.Fold, cwd: String, live: Boolean) {
+private fun TurnStepRows(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenAgent: (String) -> Unit) {
     val rows = remember(fold.hidden, live) { timelineRows(timelineInput(fold.hidden, live)) }
     val byId = remember(fold.hidden) { fold.hidden.associateBy { it.id } }
     Column {
         for (r in rows) {
             val items = r.ids.mapNotNull { byId[it] }
             when (r) {
-                is TimelineRow.Agents -> TurnAgents(items.filterIsInstance<Item.Agent>())
+                is TimelineRow.Agents -> TurnAgents(hub, items.filterIsInstance<Item.Agent>(), onOpenAgent)
                 is TimelineRow.Explored -> RailLine(
                     "tl:${r.ids.first()}",
                     StepState.Done,
@@ -261,14 +272,61 @@ private fun TurnStepRows(fold: FoldRow.Fold, cwd: String, live: Boolean) {
     }
 }
 
-// The agents a turn started together, at the place they started.
+// What an inline agent row counts: web timelineItems.ts agentRow says the same.
+fun agentFacts(a: Agent, now: Long) = AgentFacts(
+    a.type,
+    a.item.steps.count { it is Item.Step || it is Item.File || it is Item.Agent },
+    a.info?.usage?.tokens,
+    maxOf(0L, (a.endedAt ?: now) - a.startedAt),
+)
+
+// The agents a turn started together, at the place they started: an indented row each (up to 3, then "+N more
+// agents"), live while they run, the report folded under each, and one combined line for two or more.
 @Composable
-internal fun TurnAgents(agents: List<Item.Agent>) {
-    agents.forEach { a ->
-        RailLine(
-            "tl:${a.id}",
-            itemState(a, false),
-            AnnotatedString(a.use.input.s("description").ifEmpty { "Sub-agent" })
-        )
+internal fun TurnAgents(hub: Hub, items: List<Item.Agent>, onOpenAgent: (String) -> Unit) {
+    val view by hub.transcript.view.collectAsStateWithLifecycle()
+    val liveList by hub.store.state.select { st -> st.live.firstOrNull { it.id == st.shownId }?.agentList.orEmpty() }
+    val known = remember(view.agents, liveList) { withLiveAgents(view.agents, liveList).associateBy { it.id } }
+    val now by rememberNow(items.any { it.running })
+    var all by rememberSaveable(items.firstOrNull()?.id) { mutableStateOf(false) }
+    val rows = items.mapNotNull { known[it.id] }
+    val group = agentGroup(rows.map { agentFacts(it, now) })
+    Column(Modifier.padding(start = Tokens.sp8)) {
+        (if (all) rows else rows.take(group.shown)).forEach { a -> AgentLine(a, now, onOpenAgent) }
+        if (group.more.isNotEmpty() && !all) {
+            Text(
+                group.more,
+                Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { all = true }
+                    .padding(start = Tokens.dot + Tokens.sp2 + Tokens.sp4, top = Tokens.sp2),
+                style = Type.subheadline,
+                color = av.fgMuted
+            )
+        }
+        if (group.combined.isNotEmpty()) {
+            Text(
+                group.combined,
+                Modifier.padding(start = Tokens.dot + Tokens.sp2 + Tokens.sp4, top = Tokens.sp2),
+                style = Type.footnote,
+                color = av.fgMuted
+            )
+        }
+    }
+}
+
+@Composable
+private fun AgentLine(a: Agent, now: Long, onOpenAgent: (String) -> Unit) {
+    val muted = av.fgMuted
+    RailLine(
+        "tl:${a.id}",
+        itemState(a.item, false),
+        AnnotatedString(a.description),
+        end = { IconBtn("link-external", "Open in Agents", { onOpenAgent(a.id) }, iconSize = Tokens.iconSm) },
+        sub = agentMeta(agentFacts(a, now)),
+    ) {
+        if (a.status == "running") {
+            Text(a.info?.progress ?: a.lastStep.ifEmpty { "Starting\u2026" }, style = Type.footnote, color = muted)
+        } else {
+            Markdown(a.item.result?.text?.ifEmpty { null } ?: "(no report)")
+        }
     }
 }
