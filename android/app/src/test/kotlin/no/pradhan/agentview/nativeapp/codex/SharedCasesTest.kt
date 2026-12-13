@@ -96,6 +96,14 @@ import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
 import no.pradhan.agentview.nativeapp.chat.transcript.dayDividers
 import no.pradhan.agentview.nativeapp.chat.transcript.diagramSummary
+import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
+import no.pradhan.agentview.nativeapp.chat.transcript.StepState
+import no.pradhan.agentview.nativeapp.chat.transcript.TimelineInput
+import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
+import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
+import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
+import no.pradhan.agentview.nativeapp.chat.transcript.stepState
+import no.pradhan.agentview.nativeapp.chat.transcript.timelineRows
 import no.pradhan.agentview.nativeapp.chat.transcript.duration
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
@@ -429,6 +437,52 @@ class SharedCasesTest {
                     n.getValue("del").jsonPrimitive.int
                 )
             )
+        }
+    }
+
+    @Test fun timelineRows() {
+        val f = Json.parseToJsonElement(File("../../shared/fixtures/timeline-rows.json").readText()).jsonObject
+        fun flag(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.boolean ?: false
+        for (c in f.getValue("states").jsonArray.map { it.jsonObject }) {
+            val i = c.getValue("in").jsonObject
+            val got = stepState(flag(i, "ended"), flag(i, "error"), flag(i, "denied"), flag(i, "stopped"), flag(i, "live"))
+            assertEquals(c.str("name"), c.str("state"), got.wire)
+        }
+        for (c in f.getValue("rows").jsonArray.map { it.jsonObject }) {
+            val input = c.getValue("in").jsonArray.map { it.jsonObject }.map { r ->
+                TimelineInput(r.str("id"), r.str("name"), StepState.entries.first { it.wire == r.str("state") }, flag(r, "agent"))
+            }
+            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { r ->
+                val ids = r.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
+                when (r.str("kind")) {
+                    "explored" -> TimelineRow.Explored(ids, r.str("label"))
+                    "agents" -> TimelineRow.Agents(ids)
+                    else -> TimelineRow.Step(ids, StepState.entries.first { it.wire == r.str("state") })
+                }
+            }
+            assertEquals(c.str("name"), want, timelineRows(input))
+        }
+    }
+
+    @Test fun agentRows() {
+        val f = Json.parseToJsonElement(File("../../shared/fixtures/agent-rows.json").readText()).jsonObject
+        fun facts(o: JsonObject) = AgentFacts(
+            o.str("type"),
+            o.getValue("steps").jsonPrimitive.int,
+            o.getValue("tokens").takeIf { it !is JsonNull }?.jsonPrimitive?.long,
+            o.getValue("ms").jsonPrimitive.long,
+        )
+        for (c in f.getValue("meta").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("name"), c.str("text"), agentMeta(facts(c.getValue("in").jsonObject)))
+        }
+        for (c in f.getValue("groups").jsonArray.map { it.jsonObject }) {
+            val g = agentGroup(c.getValue("in").jsonArray.map { facts(it.jsonObject) })
+            assertEquals(c.str("name"), c.getValue("shown").jsonPrimitive.int, g.shown)
+            assertEquals(c.str("name"), c.str("more"), g.more)
+            assertEquals(c.str("name"), c.str("combined"), g.combined)
+        }
+        for (c in f.getValue("elapsed").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("text"), no.pradhan.agentview.nativeapp.ops.elapsed(c.getValue("ms").jsonPrimitive.long))
         }
     }
 

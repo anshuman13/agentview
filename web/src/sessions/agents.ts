@@ -1,4 +1,5 @@
 import type { AgentEvent, AgentStatus, ChatEvent, TurnMeter } from '../../../shared/protocol';
+import { elapsed, tokens } from '../../../shared/chat/timeline';
 import {
   createTranscriptBuilder,
   denied,
@@ -108,21 +109,14 @@ export function agentCounts(agents: Agent[]) {
   return { running, done: agents.length - running };
 }
 
+export { elapsed, tokens };
+
 let cache: { events: ChatEvent[]; agents: Agent[] } | null = null;
 const build = createTranscriptBuilder();
 export function agentsOf(events: ChatEvent[]) {
   if (cache?.events !== events) cache = { events, agents: buildAgents(events, build) };
   return cache.agents;
 }
-
-export function elapsed(ms: number) {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-}
-
-export const tokens = (n: number) => (n < 1000 ? `${n} tokens` : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k tokens`);
 
 // "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some. Android AgentsLogic.kt turnMeter says the same.
 export const turnMeter = (turn: TurnMeter | null | undefined, now: number) =>

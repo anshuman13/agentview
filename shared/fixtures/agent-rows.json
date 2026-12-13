@@ -1,0 +1,43 @@
+{
+  "meta": [
+    {"name": "running with tokens", "in": {"type": "Explore", "steps": 8, "tokens": 52000, "ms": 90000}, "text": "Explore · 8 steps · 52k tokens · 1m 30s"},
+    {"name": "no tokens yet", "in": {"type": "Explore", "steps": 1, "tokens": null, "ms": 4000}, "text": "Explore · 1 step · 4s"},
+    {"name": "general-purpose is Agent", "in": {"type": "general-purpose", "steps": 0, "tokens": 900, "ms": 0}, "text": "Agent · 0 steps · 900 tokens · 0s"},
+    {"name": "small thousands keep a decimal", "in": {"type": "Plan", "steps": 12, "tokens": 12345, "ms": 3725000}, "text": "Plan · 12 steps · 12k tokens · 1h 2m"}
+  ],
+  "groups": [
+    {"name": "one agent has no combined line", "in": [{"type": "Explore", "steps": 3, "tokens": 1000, "ms": 5000}], "shown": 1, "more": "", "combined": ""},
+    {
+      "name": "two agents",
+      "in": [{"type": "Explore", "steps": 3, "tokens": 1200, "ms": 5000}, {"type": "Explore", "steps": 4, "tokens": null, "ms": 60000}],
+      "shown": 2, "more": "", "combined": "1.2k tokens · 7 tools · 1m 5s combined"
+    },
+    {
+      "name": "five agents fold to three",
+      "in": [
+        {"type": "Explore", "steps": 10, "tokens": 2000, "ms": 20000},
+        {"type": "Explore", "steps": 10, "tokens": 3000, "ms": 25000},
+        {"type": "Explore", "steps": 10, "tokens": 2300, "ms": 20000},
+        {"type": "Explore", "steps": 10, "tokens": 2500, "ms": 30000},
+        {"type": "Explore", "steps": 5, "tokens": 2500, "ms": 30000}
+      ],
+      "shown": 3, "more": "+2 more agents", "combined": "12k tokens · 45 tools · 2m 5s combined"
+    },
+    {
+      "name": "four agents without tokens",
+      "in": [
+        {"type": "Explore", "steps": 1, "tokens": null, "ms": 1000},
+        {"type": "Explore", "steps": 1, "tokens": null, "ms": 1000},
+        {"type": "Explore", "steps": 1, "tokens": null, "ms": 1000},
+        {"type": "Explore", "steps": 1, "tokens": null, "ms": 1000}
+      ],
+      "shown": 3, "more": "+1 more agent", "combined": "4 tools · 4s combined"
+    }
+  ],
+  "elapsed": [
+    {"ms": 0, "text": "0s"},
+    {"ms": 18400, "text": "18s"},
+    {"ms": 245000, "text": "4m 5s"},
+    {"ms": 7500000, "text": "2h 5m"}
+  ]
+}

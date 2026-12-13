@@ -10,6 +10,16 @@ import { TABLES } from '../../shared/tables';
 import { editCount, stripRound } from '../../shared/workspace/edits';
 import { exploreLabelOf, exploreRunsOf, type ExploreRow } from '../../shared/workspace/explore';
 import {
+  agentGroup,
+  agentMeta,
+  elapsed,
+  stepState,
+  timelineRows,
+  type AgentFacts,
+  type TimelineInput,
+  type TimelineRow,
+} from '../../shared/chat/timeline';
+import {
   FEATURES,
   featureRows,
   paletteFeature,
@@ -469,6 +479,28 @@ describe('cases shared with the Android app', () => {
       expect(runs.map((r) => exploreLabelOf(c.rows.slice(r.start, r.end).map((x) => x.name!)))).toEqual(c.labels);
     });
   }
+
+  const timeline = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/timeline-rows.json', import.meta.url), 'utf8'),
+  ) as {
+    states: { name: string; in: Parameters<typeof stepState>[0]; state: string }[];
+    rows: { name: string; in: TimelineInput[]; out: TimelineRow[] }[];
+  };
+  for (const c of timeline.states) it(`stepState: ${c.name}`, () => expect(stepState(c.in)).toBe(c.state as never));
+  for (const c of timeline.rows) it(`timelineRows: ${c.name}`, () => expect(timelineRows(c.in)).toEqual(c.out));
+
+  const agentRows = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/agent-rows.json', import.meta.url), 'utf8'),
+  ) as {
+    meta: { name: string; in: AgentFacts; text: string }[];
+    groups: { name: string; in: AgentFacts[]; shown: number; more: string; combined: string }[];
+    elapsed: { ms: number; text: string }[];
+  };
+  for (const c of agentRows.meta) it(`agentMeta: ${c.name}`, () => expect(agentMeta(c.in)).toBe(c.text));
+  for (const c of agentRows.groups)
+    it(`agentGroup: ${c.name}`, () =>
+      expect(agentGroup(c.in)).toEqual({ shown: c.shown, more: c.more, combined: c.combined }));
+  for (const c of agentRows.elapsed) it(`elapsed: ${c.ms}`, () => expect(elapsed(c.ms)).toBe(c.text));
 
   for (const c of cases<{
     name: string;
