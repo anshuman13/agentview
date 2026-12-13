@@ -1,9 +1,9 @@
 import { memo, useRef, useState, type MouseEvent } from 'react';
 import { useStore } from '../../../app/store';
 import { Icon } from '../../../ui/Icon';
-import { Button, cssVars, Menu, MenuItem, Pressable, Tooltip } from '../../../ui';
+import { Button, cssVars, Menu, MenuItem } from '../../../ui';
+import { Timeline } from '../timeline/Timeline';
 import { proposalState, usedClaimState, type Claim, type FoldRow, type Proposal } from '../rows/workFold';
-import { shownWork, toggleWork } from '../../chatActions';
 import { foldOpen, runningStep } from '../rows/steps';
 import { useChatTranscriptView } from '../transcriptView';
 import { editMarks } from '../../../../../shared/workspace/edits';
@@ -53,7 +53,7 @@ export function claimItems({
   ].filter((i) => !!i);
 }
 
-// A turn's tasks as small lines, and on the right a button that opens the turn's tool calls in their own tab.
+// A turn's tasks as small lines, then its tool steps as a timeline.
 // A finished turn shows only the tasks it marked done: the steps it never reached are no longer next.
 export const Tasks = memo(function Tasks({
   row: { id, hidden, steps: all, now, thought, work, claims, proposed, remembered },
@@ -70,7 +70,7 @@ export const Tasks = memo(function Tasks({
     claims.length > 0 && `used ${plural(claims.length, 'claim')}`,
     proposed.length > 0 && `proposed ${plural(proposed.length, 'claim')}`,
     remembered.length > 0 && `remembered ${plural(remembered.length, 'memory', 'memories')}`,
-  ].filter(Boolean);
+  ].filter((e): e is string => Boolean(e));
   const readOnly = useStore((s) => s.session.readOnly);
   const items = claimItems({ claims, proposed, remembered, readOnly });
   const [shown, setShown] = useState<ClaimList | null>(null);
@@ -81,8 +81,6 @@ export const Tasks = memo(function Tasks({
     e.preventDefault();
     setMenu({ x: e.clientX, y: e.clientY });
   };
-  const cwd = useStore((s) => s.session.cwd);
-  const open = shownWork.use((s) => Object.values(s).includes(id));
   const steps = live ? all : all.filter((s) => s.done);
   const done = steps.filter((s) => s.done).length;
   const current = live ? steps.find((s) => !s.done) : undefined;
@@ -92,35 +90,16 @@ export const Tasks = memo(function Tasks({
       <i />
     </span>
   );
-  const doing = live ? runningStep(hidden, cwd) : '';
-  const rowSpin = live && steps.length > 0 && (!!current || !!now);
   const view = useChatTranscriptView();
   const thinking = live || foldOpen(view, 'thinking') ? thought : '';
   if (!tools && !steps.length && !thinking) return null;
   return (
     <div id={`turn-work:${id}`} className="tr-steps" role="group" onContextMenu={onMenu}>
-      <div className="tr-steps-head">
-        {steps.length > 0 && (
+      {steps.length > 0 && (
+        <div className="tr-steps-head">
           <span>{done < steps.length ? `Tasks · ${done} of ${steps.length}` : plural(steps.length, 'task')}</span>
-        )}
-        {tools > 0 && (
-          <Tooltip
-            text={`${open ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}${extra.map((e) => `, ${e}`).join('')}`}
-          >
-            <Pressable className={`tr-tools${open ? ' on' : ''}`} aria-pressed={open} onClick={() => toggleWork(id)}>
-              {doing ? (
-                <>
-                  {!rowSpin && spin}
-                  <span className="tr-doing">{doing}</span>
-                </>
-              ) : (
-                `Used ${plural(tools, 'tool')}`
-              )}
-              <Icon name="chevron-right" small />
-            </Pressable>
-          </Tooltip>
-        )}
-      </div>
+        </div>
+      )}
       {thinking && <div className="tr-thought">{thinking}</div>}
       {shown === 'used' && <UsedClaims claims={claims} />}
       {shown === 'proposed' && <ProposedClaims proposed={proposed} />}
@@ -164,6 +143,7 @@ export const Tasks = memo(function Tasks({
           )}
         </ul>
       )}
+      <Timeline id={id} hidden={hidden} work={work} live={live} extra={extra} />
     </div>
   );
 });

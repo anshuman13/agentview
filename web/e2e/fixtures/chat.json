@@ -38,6 +38,12 @@
     { "id": "t1", "kind": "tool_use", "name": "mcp__agentview__set_status", "input": { "text": "Reading the code", "next": ["Read the code", "Fix the bug"] }, "summary": "", "at": 1000 },
     { "id": "t2", "kind": "tool_use", "name": "mcp__agentview__wiki_search", "input": { "query": "login" }, "summary": "login", "at": 2000 },
     { "id": "r2", "kind": "tool_result", "toolUseId": "t2", "text": "- [k1] (work) Login uses one session cookie (on Auth)\n- [k2] (work) Sessions last one day", "isError": false, "at": 2500 },
+    { "id": "t2s", "kind": "tool_use", "name": "ToolSearch", "input": { "query": "select:mcp__agentview__wiki_search" }, "summary": "", "at": 2600 },
+    { "id": "r2s", "kind": "tool_result", "toolUseId": "t2s", "text": "1 tool", "isError": false, "at": 2650 },
+    { "id": "t2g", "kind": "tool_use", "name": "Grep", "input": { "pattern": "ttl", "path": "/repo/src" }, "summary": "ttl", "at": 2700 },
+    { "id": "r2g", "kind": "tool_result", "toolUseId": "t2g", "text": "src/login.ts", "isError": false, "at": 2800 },
+    { "id": "t2l", "kind": "tool_use", "name": "Glob", "input": { "pattern": "src/**/*.test.ts" }, "summary": "", "at": 2850 },
+    { "id": "r2l", "kind": "tool_result", "toolUseId": "t2l", "text": "src/login.test.ts", "isError": false, "at": 2900 },
     { "id": "t3", "kind": "tool_use", "name": "Read", "input": { "file_path": "/repo/src/login.ts" }, "summary": "src/login.ts", "at": 3000 },
     { "id": "r3", "kind": "tool_result", "toolUseId": "t3", "text": "export function login() {}", "isError": false, "at": 3500 },
     { "id": "t4", "kind": "tool_use", "name": "Edit", "input": { "file_path": "/repo/src/login.ts", "old_string": "const ttl = 0;\nreturn null;", "new_string": "const ttl = 3600;\nconst user = find(id);\nreturn user;" }, "summary": "src/login.ts", "at": 4000 },
@@ -52,6 +58,10 @@
     { "id": "t7", "kind": "tool_use", "name": "mcp__agentview__set_status", "input": { "text": "Running the tests", "next": ["Run the tests", "Report"] }, "summary": "", "at": 11000 },
     { "id": "t8", "kind": "tool_use", "name": "Bash", "input": { "command": "bun test", "description": "Run tests" }, "summary": "bun test", "at": 12000 },
     { "id": "r8", "kind": "tool_result", "toolUseId": "t8", "text": "12 pass", "isError": false, "at": 13000 },
+    { "id": "t8b", "kind": "tool_use", "name": "Bash", "input": { "command": "bun run lint", "description": "Lint the code" }, "summary": "bun run lint", "at": 13100 },
+    { "id": "r8b", "kind": "tool_result", "toolUseId": "t8b", "text": "error: 2 lint findings above the baseline", "isError": true, "at": 13400 },
+    { "id": "t8c", "kind": "tool_use", "name": "Bash", "input": { "command": "git push", "description": "Push the fix" }, "summary": "git push", "at": 13500 },
+    { "id": "r8c", "kind": "tool_result", "toolUseId": "t8c", "text": "User denied this action", "isError": true, "at": 13600 },
     { "id": "t9", "kind": "tool_use", "name": "Bash", "input": { "command": "bun run e2e", "description": "Run e2e" }, "summary": "bun run e2e", "at": 14000 }
   ]
 }

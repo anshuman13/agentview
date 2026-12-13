@@ -84,28 +84,25 @@ import no.pradhan.agentview.nativeapp.chat.startModeFor
 import no.pradhan.agentview.nativeapp.chat.startTexts
 import no.pradhan.agentview.nativeapp.chat.statusLine
 import no.pradhan.agentview.nativeapp.chat.transcript.ALARM_TOOL
+import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
+import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
 import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.Proposal
 import no.pradhan.agentview.nativeapp.chat.transcript.RestorePlan
 import no.pradhan.agentview.nativeapp.chat.transcript.StatusStep
+import no.pradhan.agentview.nativeapp.chat.transcript.StepState
+import no.pradhan.agentview.nativeapp.chat.transcript.TimelineInput
+import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
 import no.pradhan.agentview.nativeapp.chat.transcript.WorkTitle
+import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
+import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
 import no.pradhan.agentview.nativeapp.chat.transcript.alarmCard
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
 import no.pradhan.agentview.nativeapp.chat.transcript.dayDividers
 import no.pradhan.agentview.nativeapp.chat.transcript.diagramSummary
-import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
-import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
-import no.pradhan.agentview.nativeapp.chat.transcript.StepState
-import no.pradhan.agentview.nativeapp.chat.transcript.TimelineInput
-import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
-import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
-import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
-import no.pradhan.agentview.nativeapp.chat.transcript.stepState
-import no.pradhan.agentview.nativeapp.chat.transcript.timelineRows
-import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.chat.transcript.duration
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
@@ -127,10 +124,13 @@ import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.transcript.sentAt
 import no.pradhan.agentview.nativeapp.chat.transcript.shipStep
 import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
+import no.pradhan.agentview.nativeapp.chat.transcript.stepState
 import no.pradhan.agentview.nativeapp.chat.transcript.stepTone
 import no.pradhan.agentview.nativeapp.chat.transcript.stripRound
+import no.pradhan.agentview.nativeapp.chat.transcript.timelineRows
 import no.pradhan.agentview.nativeapp.chat.transcript.turnAnswers
 import no.pradhan.agentview.nativeapp.chat.transcript.usedClaimState
+import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.chat.transcript.workTitle
 import no.pradhan.agentview.nativeapp.chat.trimHeld
 import no.pradhan.agentview.nativeapp.chat.turnEnd
@@ -447,12 +447,23 @@ class SharedCasesTest {
         fun flag(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.boolean ?: false
         for (c in f.getValue("states").jsonArray.map { it.jsonObject }) {
             val i = c.getValue("in").jsonObject
-            val got = stepState(flag(i, "ended"), flag(i, "error"), flag(i, "denied"), flag(i, "stopped"), flag(i, "live"))
+            val got = stepState(
+                flag(i, "ended"),
+                flag(i, "error"),
+                flag(i, "denied"),
+                flag(i, "stopped"),
+                flag(i, "live")
+            )
             assertEquals(c.str("name"), c.str("state"), got.wire)
         }
         for (c in f.getValue("rows").jsonArray.map { it.jsonObject }) {
             val input = c.getValue("in").jsonArray.map { it.jsonObject }.map { r ->
-                TimelineInput(r.str("id"), r.str("name"), StepState.entries.first { it.wire == r.str("state") }, flag(r, "agent"))
+                TimelineInput(
+                    r.str("id"),
+                    r.str("name"),
+                    StepState.entries.first { it.wire == r.str("state") },
+                    flag(r, "agent")
+                )
             }
             val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { r ->
                 val ids = r.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
@@ -483,7 +494,11 @@ class SharedCasesTest {
             assertEquals(c.str("name"), c.str("more"), g.more)
             assertEquals(c.str("name"), c.str("combined"), g.combined)
         }
-        fun names(o: JsonObject) = AgentNames(o.getValue("startedAt").jsonPrimitive.long, o.str("description"), o.str("type"))
+        fun names(o: JsonObject) = AgentNames(
+            o.getValue("startedAt").jsonPrimitive.long,
+            o.str("description"),
+            o.str("type")
+        )
         for (c in f.getValue("live").jsonArray.map { it.jsonObject }) {
             val live = c.getValue("live").takeIf { it !is JsonNull }?.jsonObject?.let { names(it) }
             val got = withLive(names(c.getValue("own").jsonObject), c.getValue("known").jsonPrimitive.boolean, live)

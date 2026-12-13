@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -383,5 +384,31 @@ private fun TimelineRail(icon: String?, last: Boolean) {
             )
         }
         if (!last) Box(Modifier.weight(1f).width(Tokens.hairline).background(c.border))
+    }
+}
+
+// One line of a chat's step timeline (web .tr-tl-row): an 8dp status dot on a hairline rail that runs the row's
+// height, a still ring around a running dot (never a pulse), then the row's content.
+@Composable
+fun RailRow(
+    dot: Color,
+    ring: Color?,
+    label: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val c = av
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Box(Modifier.width(Tokens.dot + Tokens.sp2).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxHeight().width(Tokens.hairline).background(c.border))
+            Box(Modifier.height(Tokens.sizeXl), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(Tokens.dot + Tokens.sp2).clip(CircleShape).background(ring ?: Color.Transparent)
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center
+                ) { Box(Modifier.size(Tokens.dot).clip(CircleShape).background(dot)) }
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = Tokens.sp4), content = content)
     }
 }

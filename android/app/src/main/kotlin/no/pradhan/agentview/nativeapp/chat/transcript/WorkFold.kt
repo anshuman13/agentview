@@ -383,9 +383,6 @@ fun stepsLabel(steps: List<StatusStep>): String {
 fun taskLinesEmpty(fold: FoldRow.Fold, steps: List<StatusStep>, thinking: String) =
     fold.work.tools == 0 && steps.isEmpty() && thinking.isEmpty()
 
-// The dot between the task count and the tools link.
-fun stepsToolsDot(fold: FoldRow.Fold, steps: List<StatusStep>) = steps.isNotEmpty() && fold.work.tools > 0
-
 // A claim the turn read: its line with where it sits and what became of it, and the claim to open (the replacement when
 // replaced, none when gone).
 data class UsedClaim(val text: String, val open: Row?)

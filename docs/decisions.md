@@ -81,3 +81,5 @@ dialog does not come back.
 **Writes never run in another chat's repo.** A git, GitHub or file write whose `chat=` names a closed chat answers 404 instead of falling back to the last viewed chat, since a push or reset in the wrong repo cannot be taken back; reads keep the fallback (11 Dec 2026).
 
 **Emmet uses the `emmet` core package with own CodeMirror glue.** `@emmetio/codemirror6-plugin` fits the CodeMirror version but brings its own abbreviation tracker UI; the core expander behind it (about 180 kB unminified) plus a Tab key, a completion source and a wrap prompt gives the VS Code behaviour with the editor's own snippet fields (11 Dec 2026).
+
+**A finished turn folds its timeline.** The inline tool timeline is open while its turn runs and folds to one summary line when the turn ends, like the Claude apps' "Worked for" row, so long chats stay short; Claude's text between tool calls stays in the Tool calls tab rather than the timeline (13 Dec 2026).

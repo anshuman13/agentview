@@ -7,7 +7,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.Work
 import no.pradhan.agentview.nativeapp.chat.transcript.claimItems
 import no.pradhan.agentview.nativeapp.chat.transcript.shownSteps
 import no.pradhan.agentview.nativeapp.chat.transcript.stepsLabel
-import no.pradhan.agentview.nativeapp.chat.transcript.stepsToolsDot
 import no.pradhan.agentview.nativeapp.chat.transcript.taskLinesEmpty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,12 +28,10 @@ class TaskLinesTest {
         assertEquals("1 task", stepsLabel(steps.take(1)))
     }
 
-    @Test fun emptyAndDotFollowToolsAndSteps() {
+    @Test fun emptyFollowsToolsStepsAndThinking() {
         assertTrue(taskLinesEmpty(fold(), emptyList(), ""))
         assertFalse(taskLinesEmpty(fold(), emptyList(), "hmm"))
-        val tools = none.copy(tools = 3)
-        assertTrue(stepsToolsDot(fold(tools), steps))
-        assertFalse(stepsToolsDot(fold(), steps))
+        assertFalse(taskLinesEmpty(fold(none.copy(tools = 3)), emptyList(), ""))
     }
 
     @Test fun rowMenuListsClaimsAndMemoriesAboveZero() {

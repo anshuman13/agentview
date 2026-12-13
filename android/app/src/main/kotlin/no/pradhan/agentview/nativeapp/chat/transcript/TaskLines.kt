@@ -13,10 +13,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,13 +51,11 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The turn's tasks from set_status as small lines, and on the right a button that opens the turn's tool calls on their
-// own screen (web Transcript.tsx Tasks). A long press opens the turn row menu with the claims the turn read and
-// proposed and the memories it wrote.
+// The turn's tasks from set_status as small lines, then its tool steps as a timeline (web TaskLines.tsx Tasks).
+// A long press opens the turn row menu with the claims the turn read and proposed and the memories it wrote.
 @Composable
 internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -> Unit) {
     val steps = shownSteps(fold, live)
@@ -72,11 +67,12 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
     var shown by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
         TurnHead(fold, shown, { shown = if (shown == it) "" else it }) {
-            TaskChips(fold, steps, if (live) runningStep(fold.hidden, cwd) else "", onOpenWork)
+            if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
         }
         if (thinking.isNotEmpty()) ThoughtLine(thinking)
         ClaimLists(hub, fold, cwd, shown) { shown = "" }
         if (steps.isNotEmpty()) StepList(fold, steps, live)
+        TurnSteps(hub, fold, cwd, live, onOpenWork)
     }
 }
 
@@ -122,56 +118,6 @@ private fun ClaimLists(hub: Hub, fold: FoldRow.Fold, cwd: String, shown: String,
             MemorySheet(hub, cwd, files, fold.remembered.singleOrNull(), onClose)
         }
     }
-}
-
-// The task count and the tools link with the edit marks.
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TaskChips(
-    fold: FoldRow.Fold,
-    steps: List<StatusStep>,
-    doing: String,
-    onOpenWork: (String) -> Unit
-) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) {
-        if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
-        if (stepsToolsDot(fold, steps)) Text("·", style = Type.footnote, color = av.fgMuted)
-        if (fold.work.tools > 0) {
-            Row(
-                Modifier.weight(1f, fill = false).heightIn(min = Tokens.touchSm).clickable { onOpenWork(fold.id) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) { ToolsLink(fold.work.tools, doing) }
-            EditMarks(fold.work.add, fold.work.del)
-        }
-    }
-}
-
-@Composable
-private fun RowScope.ToolsLink(tools: Int, doing: String) {
-    if (doing.isNotEmpty()) {
-        WorkDots()
-        Text(
-            doing,
-            Modifier.padding(start = Tokens.sp2).weight(1f, fill = false),
-            style = Type.footnote,
-            color = av.fgStrong,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    } else {
-        Text(
-            "Used ${plural(tools, "tool")}",
-            style = Type.footnote,
-            color = av.fgMuted,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-    AvIcon("chevron-right", null, Tokens.sp6, tint = av.fgMuted)
 }
 
 // The claims the turn read; a tap opens the claim (or what replaced it).

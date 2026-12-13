@@ -809,21 +809,6 @@ a.tr-obj:hover {
 .tr-alarm-status.error {
   color: var(--err);
 }
-.tr-steps-head > span + .tr-tools::before {
-  content: '\00b7';
-  margin-right: var(--space-6);
-}
-/* With the dot, the tools button stays on the tasks line and shortens, so no line starts with the dot. */
-.tr-steps-head:has(> span + .tr-tools) {
-  flex-wrap: nowrap;
-}
-.tr-steps-head > span:has(+ .tr-tools) {
-  flex: none;
-}
-.tr-steps-head > span + .tr-tools {
-  overflow: hidden;
-  white-space: nowrap;
-}
 .tr-steps-head .tr-count {
   font-size: inherit;
 }
@@ -923,4 +908,152 @@ a.tr-obj:hover {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* A turn's tool steps as a timeline: a summary line that folds them, then one var(--h-tree) line per step on a 1px
+   rail with a 7px status dot. The running halo is a still ring: no dot blinks or pulses. */
+.tr-tl-host {
+  display: flex;
+  flex-direction: column;
+}
+.tr-tl-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--h-tree);
+  color: var(--fg-muted);
+}
+.tr-tl-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+.tr-tl-sum:hover,
+.tr-tools:hover {
+  color: var(--fg);
+}
+.tr-tl-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-tl-failed {
+  color: var(--err);
+}
+.tr-tl-head > .tr-tools {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--h-tree);
+  height: var(--h-tree);
+  border-radius: var(--r-control);
+}
+.tr-tl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-tl-row {
+  --dot: calc(var(--space-8) - 1px);
+  position: relative;
+  padding-left: calc(var(--dot) + var(--space-8));
+}
+.tr-tl-row::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--dot) / 2 - 0.5px);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+.tr-tl > .tr-tl-row:first-child::before {
+  top: calc(var(--h-tree) / 2);
+}
+.tr-tl > .tr-tl-row:last-child::before {
+  bottom: auto;
+  height: calc(var(--h-tree) / 2);
+}
+.tr-tl > .tr-tl-row:only-child::before {
+  display: none;
+}
+.tr-tl-dot {
+  position: absolute;
+  left: 0;
+  top: calc((var(--h-tree) - var(--dot)) / 2);
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--r-round);
+  background: var(--fg-faint);
+}
+.tr-tl-dot.done {
+  background: var(--ok);
+}
+.tr-tl-dot.failed {
+  background: var(--err);
+}
+.tr-tl-dot.blocked {
+  background: var(--warn);
+}
+.tr-tl-dot.running {
+  background: var(--accent-fill);
+  box-shadow: 0 0 0 var(--space-2) var(--accent-soft);
+}
+.tr-tl-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--h-tree);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.tr-tl-line:hover .tr-tl-text {
+  color: var(--fg-strong);
+}
+.tr-tl-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-tl-text .tr-verb {
+  color: var(--fg-muted);
+}
+.tr-tl-text .tr-obj {
+  color: inherit;
+}
+.tr-tl-line > :is(.tr-dur, .tr-note, .tr-count, .tr-tl-err) {
+  flex: none;
+  padding-left: 0;
+}
+.tr-tl-err {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-small);
+  color: var(--err);
+}
+.tr-tl-row.failed > .tr-tl-line .tr-tl-text {
+  color: var(--err);
+}
+.tr-tl-row > .tr-detail,
+.tr-tl-row > .tr-diffs {
+  margin: var(--space-2) 0 var(--space-4);
 }

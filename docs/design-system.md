@@ -541,6 +541,15 @@ codicon) on a hairline rail that joins consecutive rows, then the title and one 
 with `onClick` the whole row is the target. Group the rows under a SectionHeader per day. Do: an itinerary as rows by
 day. Don't: a card per step, or a second meta line.
 
+### Chat timeline
+`<Timeline id hidden work live>` (`chat/transcript/timeline/Timeline.tsx`, `.tr-tl`, Android `TurnSteps` in
+`chat/transcript/Timeline.kt` on `RailRow` in `ui/Data.kt`): a turn's tool steps. Anatomy: a summary line with a twistie
+and the Tool calls icon at its end, then one `--h-tree` line per step on a 1px `--border` rail with a 7px status dot
+(`--ok`, `--err`, `--warn`, `--fg-faint`, and `--accent-fill` with a still `--accent-soft` ring while running; no
+animation). The label is body text with the verb in `--fg-muted`, the duration muted at the end; a line opens in place
+to its detail. Unlike TimelineRow it has no time column and no icon. Do: one line per step, the command on open. Don't:
+a second line for the command, or a pulsing dot.
+
 ### ApprovalCard
 `<ApprovalCard title facts text act onAct onNotNow onEdit busy error quiet extra>` (`ui/ApprovalCard.tsx`,
 `.approval`, Android `ApprovalCard` in `ui/Cards.kt`): every yes or no Codex asks. Anatomy: one `--surf-panel` panel, a

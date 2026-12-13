@@ -273,7 +273,7 @@ private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(
 }
 
 @Composable
-private fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
+internal fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
     val command = use.input.s("command")
     Column(
         Modifier.fillMaxWidth().padding(start = Tokens.leadWidth, top = Tokens.gapXs, bottom = Tokens.sp4),

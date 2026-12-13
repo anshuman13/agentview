@@ -11,7 +11,8 @@ enum class StepState(val wire: String) {
     Running("running"), Done("done"), Failed("failed"), Blocked("blocked"), Stopped("stopped"),
 }
 
-// A step's dot: running until it has a result (stopped when the turn ended without one), amber when denied, red when it failed.
+// A step's dot: running until it has a result (stopped when the turn ended without one), amber when denied, red
+// when it failed.
 fun stepState(ended: Boolean, error: Boolean, denied: Boolean, stopped: Boolean, live: Boolean): StepState = when {
     !ended -> if (live) StepState.Running else StepState.Stopped
     stopped -> StepState.Stopped
@@ -33,7 +34,8 @@ sealed interface TimelineRow {
     data class Agents(override val ids: List<String>) : TimelineRow
 }
 
-// A turn's rows: noise dropped, runs of 3 or more good reads and searches as one Explored row, next-door agents as one group.
+// A turn's rows: noise dropped, runs of 3 or more good reads and searches as one Explored row, next-door agents as
+// one group.
 fun timelineRows(input: List<TimelineInput>): List<TimelineRow> {
     val rows = input.filterNot { isNoise(it.name) }
     val runs = exploreRunsOf(rows.map { (if (it.agent) null else it.name) to (it.state == StepState.Done) })
@@ -71,7 +73,8 @@ fun agentMeta(a: AgentFacts): String = listOfNotNull(
 
 data class AgentGroup(val shown: Int, val more: String, val combined: String)
 
-// A group of agents started together: how many rows show, the "+N more agents" row, and one combined line for two or more.
+// A group of agents started together: how many rows show, the "+N more agents" row, and one combined line for two
+// or more.
 fun agentGroup(list: List<AgentFacts>, max: Int = 3): AgentGroup {
     val shown = minOf(list.size, max)
     val rest = list.size - shown

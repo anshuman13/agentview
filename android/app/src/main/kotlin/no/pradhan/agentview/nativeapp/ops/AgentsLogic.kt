@@ -100,7 +100,8 @@ fun buildAgents(events: List<ChatEvent>, items: List<Item> = buildTranscript(eve
     return out
 }
 
-// The agents with the live list's true start, also when their Agent call is not loaded; web agents.ts buildAgents says the same.
+// The agents with the live list's true start, also when their Agent call is not loaded; web agents.ts buildAgents
+// says the same.
 fun withLiveAgents(agents: List<Agent>, live: List<LiveAgent>): List<Agent> = if (live.isEmpty()) {
     agents
 } else {

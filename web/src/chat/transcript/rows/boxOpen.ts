@@ -18,3 +18,9 @@ export function saveBox(id: string, open: boolean) {
   boxes = Object.fromEntries(Object.entries(b).slice(-KEEP));
   save(KEY, boxes);
 }
+
+// What this device last chose for a box, or undefined when it never opened or closed it.
+export const boxSaved = (id: string) => {
+  const open = all()[id];
+  return open === undefined ? undefined : open === 1;
+};

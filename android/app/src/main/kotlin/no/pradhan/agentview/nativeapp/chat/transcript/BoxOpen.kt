@@ -28,3 +28,6 @@ fun saveBox(kv: KeyValue, id: String, open: Boolean) {
     while (map.size > KEEP) map.remove(map.keys.first())
     kv.put(KEY, protocolJson.encodeToString(serializer, map))
 }
+
+// What this device last chose for a box, or null when it never opened or closed it.
+fun savedBox(kv: KeyValue, id: String): Boolean? = boxes(kv)[id]?.let { it == 1 }
