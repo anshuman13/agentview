@@ -127,3 +127,23 @@ test.describe('dragging in a narrow window', () => {
     expect((await widths(page)).chat).toBe(360);
   });
 });
+
+// The review saw the chat squeezed to about 150px with the Tool calls tab and the Agents rail open at 1492px: the rail
+// sat beside the chat inside its pane. The chat keeps --chat-min, and the rail opens over it when both do not fit.
+test.describe('the chat beside tool calls and the agents rail', () => {
+  test.use({ viewport: { width: 1492, height: 900 } });
+  test('keeps the chat at its minimum width', async ({ page }) => {
+    await screens.chat(page);
+    await page.locator('.activitybar [data-view="sessions"]').click();
+    await expect(page.locator('.workbench > .body > .sidebar')).toBeVisible();
+    await page.locator('.brief .tr [id="turn-work:u1"] .tr-tools').click();
+    await expect(page.locator('.page-work').last()).toBeVisible();
+    await page.locator('.brief .tl-agents').click();
+    await expect(page.locator('.brief-rail')).toBeVisible();
+    const brief = await widthOf(page.locator('.brief'));
+    expect(brief).toBeGreaterThanOrEqual(360);
+    await page.locator('.brief-rail').getByRole('button', { name: 'Close the agents' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.brief-rail')).toHaveCount(0);
+  });
+});

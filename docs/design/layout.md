@@ -16,6 +16,9 @@
   the sidebar folds away (below 968px with a chat open) and the chat stays at its minimum: 1100px shows 252, 360 and
   440, 900px shows the chat at 360 and the page at 492. The saved widths stay as dragged and come back on a wider
   window; a drag keeps `--page-fit` for the page and never saves a width under a minimum.
+- The Agents rail (300px) sits beside the chat inside the chat's pane while both fit; under `--chat-min` plus the rail
+  (660px) it opens over the chat's right edge with `--shadow-md`, and its close button or Escape closes it, so the chat
+  never drops under `--chat-min` (`.brief-row` container query in `brief.css`).
 - Panes respond to their own width, not the window: a Pane is a size container, and a fold is a `@container` query
   on it. No `@media` width query in feature CSS.
 - When a row or header runs out of room, the description cuts first, then the label, both with an ellipsis. Counts,

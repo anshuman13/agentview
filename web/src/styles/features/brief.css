@@ -39,9 +39,12 @@
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
+  position: relative;
+  container: brief-row / inline-size;
 }
+/* The chat keeps --chat-min beside the Agents rail; the rail goes over it when both do not fit (below). */
 .brief-row > .brief {
-  min-width: 0;
+  min-width: min(var(--chat-min), 100%);
 }
 .brief-rail {
   flex: none;
@@ -411,4 +414,17 @@ a.tl-pr:hover {
 .brief-input > .cp {
   max-width: 90ch;
   margin-inline: auto;
+}
+
+/* Under --chat-min (360px) plus the rail (300px) the rail opens over the chat's right edge instead of squeezing it. */
+@container brief-row (width < 660px) {
+  .brief-rail {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    max-width: 100%;
+    box-shadow: var(--shadow-md);
+  }
 }

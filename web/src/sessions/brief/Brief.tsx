@@ -121,7 +121,19 @@ export function Brief() {
           {readOnly ? <EmptyState look="line" title="Folder missing: this chat is read-only" /> : <Composer />}
         </div>
       </div>
-      {side && !railClosed && <aside className="brief-rail">{rail}</aside>}
+      {side && !railClosed && (
+        <aside
+          className="brief-rail"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            if (agentsBack) agentsBack();
+            else setRailClosed(true);
+          }}
+        >
+          {rail}
+        </aside>
+      )}
     </div>
   );
 }
