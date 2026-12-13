@@ -32,7 +32,8 @@ async function compressed(file: string, body: Buffer, mtime: number) {
   if (hit?.mtime === mtime) return hit.packing;
   // Requests that come while it compresses share the one compression.
   const packing = Promise.all([
-    brotli(body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }),
+    // Quality 5 packs the first-load files in 20 ms where 11 takes 800 ms after every restart, for 8% more bytes.
+    brotli(body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 5 } }),
     gz(body, { level: 9 }),
   ]).then(([br, gzip]) => ({ br, gzip }));
   packed.set(file, { mtime, packing });
