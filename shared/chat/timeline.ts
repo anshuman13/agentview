@@ -102,3 +102,15 @@ export function agentGroup(list: AgentFacts[], max = 3) {
           .join(' · ');
   return { shown, more: rest > 0 ? `+${plural(rest, 'more agent')}` : '', combined };
 }
+
+export type AgentNames = { startedAt: number; description: string; type: string };
+
+// A running agent as the server's live list knows it: the earlier start wins, and an agent whose start event is not loaded (a stand-in) takes the live name and type.
+export function withLive(own: AgentNames, known: boolean, live?: AgentNames): AgentNames {
+  if (!live) return own;
+  return {
+    startedAt: Math.min(own.startedAt, live.startedAt),
+    description: known ? own.description : live.description || own.description,
+    type: known ? own.type : live.type || own.type,
+  };
+}

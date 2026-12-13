@@ -1,14 +1,18 @@
 package no.pradhan.agentview.nativeapp.ops
 
 import androidx.compose.runtime.Immutable
+import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.chat.transcript.isDenied
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.transcript.standIn
 import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
+import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.TurnMeter
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.plural
@@ -94,6 +98,21 @@ fun buildAgents(events: List<ChatEvent>, items: List<Item> = buildTranscript(eve
     }
     walk(items)
     return out
+}
+
+// The agents with the live list's true start, also when their Agent call is not loaded; web agents.ts buildAgents says the same.
+fun withLiveAgents(agents: List<Agent>, live: List<LiveAgent>): List<Agent> = if (live.isEmpty()) {
+    agents
+} else {
+    agents.map { a ->
+        val l = live.firstOrNull { it.id == a.id } ?: return@map a
+        val n = withLive(
+            AgentNames(a.startedAt, a.description, a.type),
+            a.info != null || !standIn(a.item.use),
+            AgentNames(l.startedAt, l.description, l.type),
+        )
+        a.copy(startedAt = n.startedAt, description = n.description, type = n.type)
+    }
 }
 
 fun reportText(a: Agent): String {

@@ -41,6 +41,7 @@ import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.branchPr
 import no.pradhan.agentview.nativeapp.ops.checkDot
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
+import no.pradhan.agentview.nativeapp.ops.withLiveAgents
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -261,7 +262,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
             Composer(hub, live.id, live.sessionId, session, running, pending.isNotEmpty())
         }
     }
-    ChatSheets(hub, live, session, view.agents, panels, cwd, onOpenAgent, run)
+    ChatSheets(hub, live, session, withLiveAgents(view.agents, live.agentList), panels, cwd, onOpenAgent, run)
 }
 
 @Composable

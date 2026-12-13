@@ -87,3 +87,17 @@ fun agentGroup(list: List<AgentFacts>, max: Int = 3): AgentGroup {
     }
     return AgentGroup(shown, if (rest > 0) "+${plural(rest, "more agent")}" else "", combined)
 }
+
+data class AgentNames(val startedAt: Long, val description: String, val type: String)
+
+// A running agent as the server's live list knows it: the earlier start wins, and an agent whose start event is not
+// loaded (a stand-in) takes the live name and type.
+fun withLive(own: AgentNames, known: Boolean, live: AgentNames?): AgentNames = if (live == null) {
+    own
+} else {
+    AgentNames(
+        minOf(own.startedAt, live.startedAt),
+        if (known) own.description else live.description.ifEmpty { own.description },
+        if (known) own.type else live.type.ifEmpty { own.type },
+    )
+}

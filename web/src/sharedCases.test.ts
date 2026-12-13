@@ -16,6 +16,8 @@ import {
   stepState,
   timelineRows,
   type AgentFacts,
+  type AgentNames,
+  withLive,
   type TimelineInput,
   type TimelineRow,
 } from '../../shared/chat/timeline';
@@ -495,11 +497,14 @@ describe('cases shared with the Android app', () => {
     meta: { name: string; in: AgentFacts; text: string }[];
     groups: { name: string; in: AgentFacts[]; shown: number; more: string; combined: string }[];
     elapsed: { ms: number; text: string }[];
+    live: { name: string; own: AgentNames; known: boolean; live: AgentNames | null; out: AgentNames }[];
   };
   for (const c of agentRows.meta) it(`agentMeta: ${c.name}`, () => expect(agentMeta(c.in)).toBe(c.text));
   for (const c of agentRows.groups)
     it(`agentGroup: ${c.name}`, () =>
       expect(agentGroup(c.in)).toEqual({ shown: c.shown, more: c.more, combined: c.combined }));
+  for (const c of agentRows.live)
+    it(`withLive: ${c.name}`, () => expect(withLive(c.own, c.known, c.live ?? undefined)).toEqual(c.out));
   for (const c of agentRows.elapsed) it(`elapsed: ${c.ms}`, () => expect(elapsed(c.ms)).toBe(c.text));
 
   for (const c of cases<{

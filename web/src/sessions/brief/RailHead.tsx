@@ -16,7 +16,7 @@ export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: (
   const chat = useStore((s) => s.session.id);
   const run = useChatRun(chat);
   const live = useStore((s) => s.live.find((c) => c.id === chat));
-  const agents = useStore((s) => agentsOf(s.events));
+  const agents = useStore((s) => agentsOf(s.events, live?.agentList));
   const canStop = useCan('stopTask');
   const [board, setBoard] = useState(false);
   const back = onBack && <IconButton icon="arrow-left" label="Back to agents" onClick={onBack} />;

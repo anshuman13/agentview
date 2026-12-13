@@ -251,9 +251,12 @@ export function buildTranscript(events: ChatEvent[]): Item[] {
 
 // Steps of a sub-agent whose Agent call is on an earlier page get a stand-in for that call; its hand-back call ends it.
 const HANDBACK = 'SubagentHandback';
+const STAND_IN = 'Sub-agent started earlier';
 function orphanAgent(id: string, at: number): ToolUse {
-  return { kind: 'tool_use', id, at, name: 'Agent', input: { description: 'Sub-agent started earlier' }, summary: '' };
+  return { kind: 'tool_use', id, at, name: 'Agent', input: { description: STAND_IN }, summary: '' };
 }
+// Whether an Agent call is the stand-in for one on an earlier page.
+export const standIn = (use: ToolUse) => use.input.description === STAND_IN && Object.keys(use.input).length === 1;
 
 // open holds the agent calls being expanded, so a step that names an ancestor as its parent cannot loop.
 function itemsFrom(

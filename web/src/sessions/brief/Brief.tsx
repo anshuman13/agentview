@@ -38,13 +38,13 @@ export function Brief() {
   const [agentSel, setAgentSel] = useState<string | null>(null);
   const doneSteps = useMemo(() => doneStepsOf(turns), [turns]);
   const run = useChatRun(sessionId);
-  const agentCount = agentChipCount(agentsOf(events).length, live?.agentList?.length ?? 0);
+  const agentCount = agentChipCount(agentsOf(events, live?.agentList).length, live?.agentList?.length ?? 0);
   // The agents and the run's controls live beside the chat.
   const side = agentCount > 0 || Boolean(run);
   // The rail starts closed in every chat and opens only from an agent, tool calls or the agents button in the status line.
   const [railClosed, setRailClosed] = useState(true);
   // An open agent replaces the list in the rail; Back returns to it.
-  const agentsBack = agentBack(agentsOf(events), agentSel, () => setAgentSel(null));
+  const agentsBack = agentBack(agentsOf(events, live?.agentList), agentSel, () => setAgentSel(null));
   const rail = side && (
     <BriefRail
       agentCount={agentCount}

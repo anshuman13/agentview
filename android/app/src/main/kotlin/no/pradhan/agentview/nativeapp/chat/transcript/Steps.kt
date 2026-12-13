@@ -339,14 +339,19 @@ fun buildTranscript(events: List<ChatEvent>): List<Item> {
 // Steps of a sub-agent whose Agent call is on an earlier page get a stand-in for that call.
 private const val HANDBACK = "SubagentHandback"
 
+private const val STAND_IN = "Sub-agent started earlier"
+
 private fun orphanAgent(id: String, at: Long) =
     ChatEvent(
         id = id,
         kind = "tool_use",
         at = at,
         name = "Agent",
-        input = JsonObject(mapOf("description" to JsonPrimitive("Sub-agent started earlier")))
+        input = JsonObject(mapOf("description" to JsonPrimitive(STAND_IN)))
     )
+
+// Whether an Agent call is the stand-in for one on an earlier page.
+fun standIn(use: ChatEvent) = use.input.size == 1 && use.input.s("description") == STAND_IN
 
 // open holds the agent calls being expanded, so a step that names an ancestor as its parent cannot loop.
 private fun itemsFrom(

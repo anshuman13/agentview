@@ -11,7 +11,7 @@ import { plural, useTick } from '../ui/util';
 import { useCan } from '../chat/useCan';
 import type { AgentStatus } from '../../../shared/protocol';
 
-const useAgents = () => useStore((s) => agentsOf(s.events));
+const useAgents = () => useStore((s) => agentsOf(s.events, s.live.find((c) => c.id === s.session.id)?.agentList));
 
 const STATUS_LABEL: Record<AgentStatus, string> = {
   running: 'Running',

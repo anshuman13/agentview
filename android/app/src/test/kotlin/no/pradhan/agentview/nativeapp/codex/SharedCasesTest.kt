@@ -97,6 +97,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
 import no.pradhan.agentview.nativeapp.chat.transcript.dayDividers
 import no.pradhan.agentview.nativeapp.chat.transcript.diagramSummary
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
+import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
 import no.pradhan.agentview.nativeapp.chat.transcript.StepState
 import no.pradhan.agentview.nativeapp.chat.transcript.TimelineInput
 import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
@@ -104,6 +105,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
 import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
 import no.pradhan.agentview.nativeapp.chat.transcript.stepState
 import no.pradhan.agentview.nativeapp.chat.transcript.timelineRows
+import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.chat.transcript.duration
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
@@ -480,6 +482,12 @@ class SharedCasesTest {
             assertEquals(c.str("name"), c.getValue("shown").jsonPrimitive.int, g.shown)
             assertEquals(c.str("name"), c.str("more"), g.more)
             assertEquals(c.str("name"), c.str("combined"), g.combined)
+        }
+        fun names(o: JsonObject) = AgentNames(o.getValue("startedAt").jsonPrimitive.long, o.str("description"), o.str("type"))
+        for (c in f.getValue("live").jsonArray.map { it.jsonObject }) {
+            val live = c.getValue("live").takeIf { it !is JsonNull }?.jsonObject?.let { names(it) }
+            val got = withLive(names(c.getValue("own").jsonObject), c.getValue("known").jsonPrimitive.boolean, live)
+            assertEquals(c.str("name"), names(c.getValue("out").jsonObject), got)
         }
         for (c in f.getValue("elapsed").jsonArray.map { it.jsonObject }) {
             assertEquals(c.str("text"), no.pradhan.agentview.nativeapp.ops.elapsed(c.getValue("ms").jsonPrimitive.long))

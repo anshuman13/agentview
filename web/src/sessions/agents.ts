@@ -1,9 +1,10 @@
-import type { AgentEvent, AgentStatus, ChatEvent, TurnMeter } from '../../../shared/protocol';
-import { elapsed, tokens } from '../../../shared/chat/timeline';
+import type { AgentEvent, AgentStatus, ChatEvent, LiveAgent, TurnMeter } from '../../../shared/protocol';
+import { elapsed, tokens, withLive } from '../../../shared/chat/timeline';
 import {
   createTranscriptBuilder,
   denied,
   firstLine,
+  standIn,
   stepLabel,
   type Item,
   type ToolResult,
@@ -39,25 +40,39 @@ function stepText(it: Item | undefined): string {
   return '';
 }
 
-function agentOf(it: Extract<Item, { kind: 'agent' }>, info: AgentEvent | undefined, lastAt: number): Agent {
+function agentOf(
+  it: Extract<Item, { kind: 'agent' }>,
+  info: AgentEvent | undefined,
+  lastAt: number,
+  live?: LiveAgent,
+): Agent {
   const { use, result, steps } = it;
   // The server can end a task (task_updated) before or without a tool result; trust it unless the agent was resumed.
   const running = it.running && !(info && info.status !== 'running' && !result);
   const s = (k: string) => (typeof use.input[k] === 'string' ? (use.input[k] as string) : '');
   const ended: AgentStatus = result?.stopped || denied(result) ? 'stopped' : result?.isError ? 'failed' : 'done';
+  const names = withLive(
+    {
+      startedAt: info?.startedAt ?? use.at,
+      description: info?.description || s('description') || 'Sub-agent',
+      type: info?.subagentType || s('subagent_type') || 'general-purpose',
+    },
+    Boolean(info) || !standIn(use),
+    live,
+  );
   return {
     id: use.id,
     use,
     info,
     result,
     steps,
-    description: info?.description || s('description') || 'Sub-agent',
-    type: info?.subagentType || s('subagent_type') || 'general-purpose',
+    description: names.description,
+    type: names.type,
     group: info?.group,
     model: info?.model ?? (s('model') || null),
     prompt: info?.prompt || s('prompt'),
     status: running ? 'running' : info && info.status !== 'running' ? info.status : ended,
-    startedAt: info?.startedAt ?? use.at,
+    startedAt: names.startedAt,
     endedAt: running ? null : (info?.endedAt ?? result?.at ?? null),
     lastStep: stepText(steps[steps.length - 1]),
     lastAt: Math.max(lastAt, use.at),
@@ -85,7 +100,8 @@ export function agentSummary(it: Extract<Item, { kind: 'agent' }>): string {
   return cleanLine(result?.text ?? '').slice(0, 200) || 'No report';
 }
 
-export function buildAgents(events: ChatEvent[], build = createTranscriptBuilder()): Agent[] {
+// The live list names the running agents with their true start, also when their Agent call is not loaded.
+export function buildAgents(events: ChatEvent[], build = createTranscriptBuilder(), live: LiveAgent[] = []): Agent[] {
   const info = new Map<string, AgentEvent>();
   const lastAt = new Map<string, number>();
   for (const e of events) {
@@ -96,7 +112,14 @@ export function buildAgents(events: ChatEvent[], build = createTranscriptBuilder
   const walk = (items: Item[]) => {
     for (const it of items) {
       if (it.kind !== 'agent') continue;
-      out.push(agentOf(it, info.get(it.id), lastAt.get(it.id) ?? 0));
+      out.push(
+        agentOf(
+          it,
+          info.get(it.id),
+          lastAt.get(it.id) ?? 0,
+          live.find((l) => l.id === it.id),
+        ),
+      );
       walk(it.steps);
     }
   };
@@ -111,10 +134,11 @@ export function agentCounts(agents: Agent[]) {
 
 export { elapsed, tokens };
 
-let cache: { events: ChatEvent[]; agents: Agent[] } | null = null;
+let cache: { events: ChatEvent[]; live?: LiveAgent[]; agents: Agent[] } | null = null;
 const build = createTranscriptBuilder();
-export function agentsOf(events: ChatEvent[]) {
-  if (cache?.events !== events) cache = { events, agents: buildAgents(events, build) };
+export function agentsOf(events: ChatEvent[], live?: LiveAgent[]) {
+  if (cache?.events !== events || cache.live !== live)
+    cache = { events, live, agents: buildAgents(events, build, live) };
   return cache.agents;
 }
 

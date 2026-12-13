@@ -148,3 +148,25 @@ describe('turnMeter', () => {
     expect(turnMeter(null, 6_000)).toBe('');
   });
 });
+
+describe('agent start outside the loaded events', () => {
+  // A long agent's Agent call scrolls out of the loaded window; its start then came from the first loaded step, so
+  // the pane read 18s, then 30s, for an agent that had run for minutes.
+  const steps: ChatEvent[] = [
+    { id: 's1', kind: 'tool_use', name: 'Read', input: { file_path: 'a.ts' }, summary: '', at: 300_000, parent: 'a1' },
+    { id: 's2', kind: 'tool_use', name: 'Read', input: { file_path: 'b.ts' }, summary: '', at: 312_000, parent: 'a1' },
+  ];
+  const live = [{ id: 'a1', description: 'Survey the docs', type: 'Explore', startedAt: 60_000 }];
+
+  it('takes the start and name from the live agent list', () => {
+    const [a] = buildAgents(steps, undefined, live);
+    expect(a.startedAt).toBe(60_000);
+    expect(a.description).toBe('Survey the docs');
+    expect(a.type).toBe('Explore');
+  });
+
+  it('keeps its own start when it is the earlier one', () => {
+    const own: ChatEvent[] = [use('a1', { description: 'Survey' }, 50_000), ...steps];
+    expect(buildAgents(own, undefined, live)[0].startedAt).toBe(50_000);
+  });
+});
