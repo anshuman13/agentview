@@ -114,3 +114,12 @@ Refresh, New, Filter, Collapse, Sort, Settings
   `scripts/start.sh` installs it. It goes as soon as the stream is back. No Banner, no error fill, no dialog.
 - Panes keep the last data they had. A count that cannot be known is hidden, never shown as 0.
 - Core controls stay usable: a prompt sent while reconnecting goes to the outbox and is sent on reconnect.
+
+## Step timeline
+`<TurnSteps id hidden work live>` (`chat/transcript/timeline/Timeline.tsx`, `.tr-tl`, Android `TurnSteps` in
+`chat/transcript/Timeline.kt` on `RailRow` in `ui/Data.kt`): a turn's tool steps. Anatomy: a summary line with a twistie
+and the Tool calls icon at its end, then one `--h-tree` line per step on a 1px `--border` rail with a 7px status dot
+(`--ok`, `--err`, `--warn`, `--fg-faint`, and `--accent-fill` with a still `--accent-soft` ring while running; no
+animation). The label is body text with the verb in `--fg-muted`, the duration muted at the end; a line opens in place
+to its detail. Unlike TimelineRow it has no time column and no icon. Do: one line per step, the command on open. Don't:
+a second line for the command, or a pulsing dot.

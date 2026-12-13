@@ -14,7 +14,7 @@ vi.mock('react', () => ({
   useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get),
 }));
 
-const { StepLine, Timeline } = await import('./Timeline');
+const { StepLine, TurnSteps } = await import('./Timeline');
 
 const step = {
   kind: 'step',
@@ -50,7 +50,7 @@ describe('timeline step line', () => {
 describe('timeline fold', () => {
   const work = { tools: 1, files: 0, agents: 0, failed: 0, ms: 2000, cost: 0, add: 0, del: 0 };
   const fold = (id: string, live: boolean) =>
-    renderToStaticMarkup(<Timeline id={id} hidden={[step]} work={work} live={live} />);
+    renderToStaticMarkup(<TurnSteps id={id} hidden={[step]} work={work} live={live} />);
 
   it('is open while the turn runs and folded to its summary once it ends', () => {
     expect(fold('f1', true)).toContain('class="tr-tl"');

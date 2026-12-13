@@ -73,7 +73,7 @@ export function StepLine({
 
 // A turn's tool steps as a timeline under its tasks: one summary line that folds them, open while the turn runs and
 // closed once it ends unless this device opened or closed it, and an icon that opens them in the Tool calls tab.
-export const Timeline = memo(function Timeline({
+export const TurnSteps = memo(function TurnSteps({
   id,
   hidden,
   work,
@@ -105,7 +105,7 @@ export const Timeline = memo(function Timeline({
   };
   return (
     <div className="tr-tl-host">
-      <div className="tr-tl-head">
+      <div className="tr-tl-top">
         <Pressable className="tr-tl-sum" aria-expanded={open} onClick={toggle}>
           <Icon name={open ? 'chevron-down' : 'chevron-right'} small />
           {doing ? (
@@ -117,7 +117,7 @@ export const Timeline = memo(function Timeline({
               <span className="tr-doing">{doing}</span>
             </>
           ) : (
-            <span className="tr-tl-title">
+            <span className="tr-tl-sumtext">
               {title.failed && <span className="tr-tl-failed">{title.failed}</span>}
               {title.failed && title.text && ' · '}
               {title.text}

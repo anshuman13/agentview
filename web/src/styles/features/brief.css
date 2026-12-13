@@ -423,7 +423,7 @@ a.tl-pr:hover {
     top: 0;
     right: 0;
     bottom: 0;
-    z-index: 2;
+    z-index: var(--z-raised);
     max-width: 100%;
     box-shadow: var(--shadow-md);
   }

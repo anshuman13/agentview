@@ -2,7 +2,7 @@ import { memo, useRef, useState, type MouseEvent } from 'react';
 import { useStore } from '../../../app/store';
 import { Icon } from '../../../ui/Icon';
 import { Button, cssVars, Menu, MenuItem } from '../../../ui';
-import { Timeline } from '../timeline/Timeline';
+import { TurnSteps } from '../timeline/Timeline';
 import { proposalState, usedClaimState, type Claim, type FoldRow, type Proposal } from '../rows/workFold';
 import { foldOpen, runningStep } from '../rows/steps';
 import { useChatTranscriptView } from '../transcriptView';
@@ -143,7 +143,7 @@ export const Tasks = memo(function Tasks({
           )}
         </ul>
       )}
-      <Timeline id={id} hidden={hidden} work={work} live={live} extra={extra} />
+      <TurnSteps id={id} hidden={hidden} work={work} live={live} extra={extra} />
     </div>
   );
 });

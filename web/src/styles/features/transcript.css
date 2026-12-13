@@ -916,7 +916,7 @@ a.tr-obj:hover {
   display: flex;
   flex-direction: column;
 }
-.tr-tl-head {
+.tr-tl-top {
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -939,7 +939,7 @@ a.tr-obj:hover {
 .tr-tools:hover {
   color: var(--fg);
 }
-.tr-tl-title {
+.tr-tl-sumtext {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -948,7 +948,7 @@ a.tr-obj:hover {
 .tr-tl-failed {
   color: var(--err);
 }
-.tr-tl-head > .tr-tools {
+.tr-tl-top > .tr-tools {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -970,7 +970,7 @@ a.tr-obj:hover {
 .tr-tl-row::before {
   content: '';
   position: absolute;
-  left: calc(var(--dot) / 2 - 0.5px);
+  left: calc((var(--dot) - 1px) / 2);
   top: 0;
   bottom: 0;
   width: 1px;
@@ -1006,7 +1006,7 @@ a.tr-obj:hover {
 }
 .tr-tl-dot.running {
   background: var(--accent-fill);
-  box-shadow: 0 0 0 var(--space-2) var(--accent-soft);
+  outline: var(--space-2) solid var(--accent-soft);
 }
 .tr-tl-line {
   display: flex;
