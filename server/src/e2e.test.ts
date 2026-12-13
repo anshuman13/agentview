@@ -243,7 +243,11 @@ const lan = Object.values(os.networkInterfaces())
 
 describe.skipIf(!lan)('peers', () => {
   it('refuses a request from an address outside NetBird', async () => {
-    const r = await fetch(`http://${lan}:${port}/api/runs`, { headers: { host: `127.0.0.1:${port}` } }).then(
+    // A firewall in stealth mode answers nothing, so the wait is cut short and counts as dropped.
+    const r = await fetch(`http://${lan}:${port}/api/runs`, {
+      headers: { host: `127.0.0.1:${port}` },
+      signal: AbortSignal.timeout(2000),
+    }).then(
       (x) => x.status,
       () => 'dropped',
     );
