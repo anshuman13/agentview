@@ -80,7 +80,7 @@ export function AgentsPane({
       <div className="ag-side">
         {groups.map(([name, rows]) => (
           <Fragment key={name ?? ''}>
-            {(name || !stack) && <SectionHeader label={name ?? 'Agents'} count={rows.length} />}
+            {name && <SectionHeader label={name} count={rows.length} />}
             <div className="as-group">{rows.map((a) => agentRow(a))}</div>
           </Fragment>
         ))}

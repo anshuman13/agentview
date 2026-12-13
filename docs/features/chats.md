@@ -286,7 +286,7 @@ with that sub-chat expanded and scrolled to the hit (web and phone).
 ## Agents
 
 Agents in the More menu of the task box header opens a pane that lists the subagents of the chat with their status, elapsed time and tokens.
-Click one for its report, prompt and steps. On the phone it is the Agents sheet of the chat.
+The plain list has no section header of its own (the rail head or the tab already says Agents; workflow and Running groups keep theirs), and a row's name and meta get a tooltip only when they are cut. Click one for its report, prompt and steps. On the phone it is the Agents sheet of the chat.
 In the Agents rail and sheet (web and Android) an open agent replaces the list, and a back arrow at the left of the head returns to it; Escape on the web and system Back on Android do the same before they close the sheet.
 Agents started by a Workflow call are listed under a section named after the workflow, and update live while it runs, while the chat is open, also during a turn.
 A running agent's elapsed time counts from its Agent call: when that call has scrolled out of the loaded events, the start, name and type come from the server's live agent list instead of the first loaded step, which made a long agent read 18s, then 30s (`withLive` in `shared/chat/timeline.ts` and `TimelineLogic.kt`, cases in `shared/fixtures/agent-rows.json`). An agent the chat reports as running but whose start is not in the loaded events shows as a Running row on both clients, so the web pane says "No agents yet" only when none runs, and the phone's agent chip shows while one runs.

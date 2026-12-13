@@ -36,12 +36,12 @@ export function AgentRow({
         </span>
       }
       label={
-        <Tooltip text={description}>
+        <Tooltip text={description} whenTruncated>
           <span>{description}</span>
         </Tooltip>
       }
       description={
-        <Tooltip text={meta}>
+        <Tooltip text={meta} whenTruncated>
           <span>{meta}</span>
         </Tooltip>
       }
