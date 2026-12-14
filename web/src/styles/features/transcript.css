@@ -562,15 +562,6 @@ a.tr-obj:hover {
   gap: var(--space-2);
   font-size: var(--text-body);
 }
-.tr-steps-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-6);
-  min-height: var(--h-tree);
-  color: var(--fg-muted);
-  font-size: var(--text-body);
-}
 .tr-review {
   align-self: flex-start;
   margin-left: var(--space-16);
@@ -631,42 +622,6 @@ a.tr-obj:hover {
 }
 .tr-tools.on > .codicon:last-child {
   transform: rotate(180deg);
-}
-.tr-tasks {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-body);
-}
-.tr-tasks > li {
-  display: flex;
-  gap: var(--space-8);
-  align-items: flex-start;
-  padding: 1px 0;
-  color: var(--fg-muted);
-  line-height: calc(var(--space-16) + var(--space-4));
-}
-.tr-tasks > li > .icon {
-  flex: none;
-  width: var(--space-16);
-  margin-top: calc(var(--space-2) + 1px);
-  color: var(--fg-faint);
-}
-.tr-tasks > li > .tr-dots {
-  width: var(--space-16);
-  height: calc(var(--space-16) + var(--space-4));
-  justify-content: center;
-}
-.tr-tasks > li.done {
-  color: var(--fg);
-}
-.tr-tasks > li.done > .icon {
-  color: var(--ok);
-}
-.tr-tasks > li.now {
-  color: var(--fg-strong);
 }
 .tr-dots {
   display: inline-flex;
@@ -808,9 +763,6 @@ a.tr-obj:hover {
 }
 .tr-alarm-status.error {
   color: var(--err);
-}
-.tr-steps-head .tr-count {
-  font-size: inherit;
 }
 .tr-subs {
   display: flex;

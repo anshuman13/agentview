@@ -96,7 +96,6 @@
  "complexity/noExcessiveCognitiveComplexity web/src/chat/composer/ComposerFoot.tsx": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/chat/composer/useComposerEvents.ts": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/chat/composer/Voice.tsx": 2,
- "complexity/noExcessiveCognitiveComplexity web/src/chat/transcript/build/TaskLines.tsx": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/chat/transcript/rows/StepRows.tsx": 2,
  "complexity/noExcessiveCognitiveComplexity web/src/chat/transcript/rows/steps.ts": 4,
  "complexity/noExcessiveCognitiveComplexity web/src/chat/transcript/rows/workFold.ts": 2,

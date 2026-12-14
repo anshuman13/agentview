@@ -178,7 +178,6 @@ test('the chat has no cards and flat rows', async ({ page }) => {
         return { border: s.borderTopWidth, radius: s.borderTopLeftRadius, shadow: s.boxShadow };
       });
   expect(await style('.brief')).toEqual({ border: '0px', radius: '0px', shadow: 'none' });
-  expect((await style('.tr-tasks')).border).toBe('0px');
   expect((await style('.cp-card')).shadow).toBe('none');
   expect((await style('.page-work .tr-detail pre')).border).toBe('0px');
   const brief = (await page.locator('.brief').boundingBox())!;
