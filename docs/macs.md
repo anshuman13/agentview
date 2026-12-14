@@ -164,3 +164,9 @@ The start scripts used to sit at the repo root. A Mac set up before they moved t
 run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). When the launchd
 job still runs a binary from another folder (the repo moved, or a second clone ran `scripts/start.sh`), the script boots
 it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).
+
+The launchd job (`no.pradhan.agentview.bar`) has `KeepAlive` true: launchd starts the menu bar app again within 30
+seconds of any exit, also after Quit in its menu or when a copy opened outside launchd goes away, since a Mac reached
+only over NetBird has nobody at it to start the server. To stop it for good, run
+`launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar`. A Mac set up before 14 Dec 2026 keeps the old job until
+its plist in `~/Library/LaunchAgents` is replaced and the job loaded again.

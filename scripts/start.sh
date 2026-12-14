@@ -70,7 +70,8 @@ if [ "$STATE" = stale ]; then
   launchctl bootout "$JOB" 2>/dev/null || true
   STATE=missing
 fi
-# launchd starts AgentView at login and again whenever it crashes or is killed. Quit in the menu stops it until the next login or scripts/start.sh.
+# launchd starts AgentView at login and again whenever it exits, also after Quit in the menu or when a copy opened
+# outside launchd goes away: a Mac reached only over NetBird has nobody at it to start the server again.
 if [ "$STATE" = missing ]; then
   [ -n "$RUNNING" ] && kill $RUNNING && sleep 2
   mkdir -p "$(dirname "$AGENT")"
@@ -82,7 +83,8 @@ if [ "$STATE" = missing ]; then
   <key>Label</key><string>$LABEL</string>
   <key>Program</key><string>$PWD/$BIN</string>
   <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
   <key>ProcessType</key><string>Interactive</string>
 </dict>
 </plist>
