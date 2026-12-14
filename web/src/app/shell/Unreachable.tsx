@@ -3,6 +3,8 @@ import { apiBase, apiUrl } from '../api';
 import { Button, EmptyState, Inline } from '../../ui';
 import { tauriInvoke } from '../runtime/tauri';
 import { useMacName } from './statusbar/macName';
+import { chooseMac } from './statusbar/MacsPopover';
+import { thisComputer } from './statusbar/macApi';
 import { retryNow, useStore } from '../store';
 
 // The window keeps its shell when the server goes away (the desktop app loads its UI from the bundle), so after 5 s
@@ -82,7 +84,16 @@ export function Unreachable() {
       icon="plug"
       title={`Can't reach ${name}`}
       hint="NetBird must be connected and AgentView running on that Mac"
-      action={retry}
+      action={
+        <Inline gap="8" justify="center">
+          {thisComputer(apiBase(), []).map((m) => (
+            <Button key={m.url} small variant="primary" onClick={() => chooseMac(m.url)}>
+              Use this computer
+            </Button>
+          ))}
+          {retry}
+        </Inline>
+      }
     />
   );
 }

@@ -3,7 +3,7 @@ import { IconButton, TextField } from '../../../ui';
 import { pressable, stored, useEscape } from '../../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../../api';
 import { switchedMac } from '../../store';
-import { connectInfo, pingMac } from './macApi';
+import { connectInfo, pingMac, thisComputer } from './macApi';
 import type { Mac } from '../../../../../shared/protocol';
 import { loadMacName, useMacName } from './macName';
 import '../../../styles/features/connect.css';
@@ -31,7 +31,7 @@ async function switchMac(m: Mac) {
   return true;
 }
 
-function chooseMac(url: string) {
+export function chooseMac(url: string) {
   setApiBase(url);
   loadMacName();
   switchedMac();
@@ -70,6 +70,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
       if (!bundled) return list;
       const seen = new Set([base, name]);
       return [
+        ...thisComputer(base, list),
         ...list,
         ...knownMacs().map((k) => ({ name: k.name || k.url, url: k.url, running: 0, self: false })),
       ].filter((m) => {

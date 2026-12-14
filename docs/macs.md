@@ -73,6 +73,10 @@ probe runs, so a sleeping Mac does not hold the list for the probe timeout of 6 
 The desktop window app bundles the web UI and calls the chosen Mac (the server accepts the origins
 `http://tauri.localhost` and `tauri://localhost` only from this Mac and NetBird peers); the web UI shows an offline state
 with Retry and the Mac list when that Mac cannot be reached.
+In the desktop window the list always has a This computer row unless the window is already on it or the connected
+Mac lists it, and the "Can't reach" screen has a Use this computer button: the list comes from the connected Mac, so
+without the row a Mac that stopped answering would leave nothing to switch to.
+
 An address typed into the Macs popover must be a NetBird name (`name.netbird.cloud`) or `localhost`: the content
 security policy cannot name an IP range, so IP addresses are refused with "Use your Mac's NetBird name, like
 name.netbird.cloud." The phone app is native and still takes NetBird IPs.
