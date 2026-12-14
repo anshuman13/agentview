@@ -17,9 +17,6 @@
   "chat/transcript/build/BuildCard.tsx": {
     "local-part": 1
   },
-  "chat/transcript/build/TaskLines.tsx": {
-    "ad-hoc-header": 1
-  },
   "chat/transcript/diagram/SketchCard.tsx": {
     "local-part": 1
   },
