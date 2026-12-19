@@ -450,6 +450,8 @@ export type ServerMessage =
   | { type: 'attention'; items: AttentionItem[] }
   | { type: 'restarting'; waitingOn?: RestartWait[] }
   | { type: 'restart_cancelled'; text: string }
+  // A new phone APK is ready at /api/app.apk (server/src/integrations/apkBuild.ts); the phone app installs it.
+  | { type: 'app_update' }
   // To one phone app: set this alarm. The phone answers with phone_alarm_result.
   | { type: 'phone_alarm'; id: string; time: string; day?: string; label?: string }
   | { type: 'error'; text: string };

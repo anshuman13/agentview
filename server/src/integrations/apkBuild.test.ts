@@ -33,6 +33,7 @@ const setup = (o: { diff?: string; heads?: string[] } = {}) => {
       return { pid: process.pid, exited };
     },
     notify: (t: string) => notes.push(t),
+    built: () => notes.push('built'),
     keystore,
     sdk,
     stamp: path.join(dir, 'apk-built.sha'),
@@ -99,13 +100,14 @@ describe('apkBuilder', () => {
     expect(b.building()).toBe(false);
   });
 
-  it('writes the start commit on success and builds once more when HEAD moved', async () => {
+  it('writes the start commit and tells phones on success, and builds again when HEAD moved', async () => {
     const t = setup({ heads: ['head1', 'head2', 'head2'] });
     const done = apkBuilder(t.deps).buildIfStale();
     await tick();
     t.finish(0);
     await tick();
     expect(readFileSync(t.deps.stamp, 'utf8')).toBe('head1');
+    expect(t.notes).toEqual(['built']);
     // The stamp is head1 and the fake diff says nothing changed, so a third build would be a bug.
     expect(t.spawns).toHaveLength(1);
     await done;

@@ -11,6 +11,8 @@ type ApkDeps = {
   run: RunCommand;
   spawn: Spawn;
   notify: (text: string) => unknown;
+  // After each good build: the server sends app_update so connected phones install it.
+  built: () => unknown;
   keystore: string;
   sdk: string;
   stamp: string;
@@ -29,6 +31,7 @@ export function apkBuilder(over: Partial<ApkDeps> = {}) {
     run: sh,
     spawn: spawnLogged,
     notify: notifyMac,
+    built: () => undefined,
     keystore: path.join(HOME, '.android-keys/agentview.keystore'),
     sdk: '/opt/homebrew/share/android-commandlinetools',
     stamp: path.join(HOME, '.agentview/apk-built.sha'),
@@ -74,6 +77,7 @@ export function apkBuilder(over: Partial<ApkDeps> = {}) {
           return;
         }
         writeFileSync(d.stamp, from);
+        d.built();
         if ((await head()) === from) return;
       }
     })()
@@ -88,7 +92,11 @@ export function apkBuilder(over: Partial<ApkDeps> = {}) {
 
   const building = () => Boolean(current) || job.running();
 
-  return { enabled, stale, buildIfStale, afterPull, building };
+  const onBuilt = (fn: () => unknown) => {
+    d.built = fn;
+  };
+
+  return { enabled, stale, buildIfStale, afterPull, building, onBuilt };
 }
 
 export const phoneApp = apkBuilder();
