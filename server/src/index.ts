@@ -29,11 +29,17 @@ import { Peer, type SocketData } from './peer.js';
 import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../../shared/node/access.js';
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';
-import { applyAccountLabels, expandHome, profileOf } from './settings.js';
+import { applyAccountLabels, askSettings, expandHome, profileOf } from './settings.js';
 import { createPresence, isPhone } from './presence.js';
 import type { Hello } from './host/protocol.js';
 import { protocolHash } from './http/protocolHash.js';
 import { PORT } from './config.js';
+import { log } from './log.js';
+import { ask } from './agent/ask.js';
+import { askHandler } from './ask/handler.js';
+import { askLimits } from './ask/limits.js';
+import { startAskListener } from './ask/listener.js';
+import { ensureAskToken, tokenReader } from './ask/token.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Without a folder given, chats start in the repo root, not in server/ where the start scripts run.
@@ -474,6 +480,20 @@ if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
     );
   } catch {
     /* port 5173 is taken: old bookmarks simply stay broken */
+  }
+}
+// The ask endpoint for apps on this Mac, on its own loopback-only listener; only the main server on 7777 starts it,
+// so a dev server never holds its port.
+const askPort = askSettings().port;
+if (PORT === 7777 && askPort > 0) {
+  try {
+    ensureAskToken();
+    startAskListener(
+      askPort,
+      askHandler({ run: ask, token: tokenReader(), settings: askSettings, limits: askLimits() }),
+    );
+  } catch (err) {
+    log('ask', 'no token, ask endpoint off', err);
   }
 }
 void Promise.all([ntfyTopic(), ntfyToken()]).then(([t, token]) =>
