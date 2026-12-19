@@ -220,6 +220,46 @@ describe('routes', () => {
     }
   });
 
+  it('answers the phone APK version from AgentView.json, null without it', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'apk-'));
+    try {
+      const APK = path.join(dir, 'AgentView.apk');
+      const deps = { APK } as Partial<RouteDeps>;
+      const none = { versionCode: null, versionName: null, commit: null, building: false };
+      expect((await call('GET', '/api/apk/version', undefined, deps)).json).toEqual(none);
+      await Bun.write(APK, 'apk bytes');
+      expect((await call('GET', '/api/apk/version', undefined, deps)).json).toEqual(none);
+      await Bun.write(path.join(dir, 'AgentView.json'), '{"versionCode":5036,"versionName":"0.2.14","commit":"abc"}');
+      expect((await call('GET', '/api/apk/version', undefined, deps)).json).toEqual({
+        versionCode: 5036,
+        versionName: '0.2.14',
+        commit: 'abc',
+        building: false,
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('streams the APK with its size, 404 when none is built', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'apk-'));
+    try {
+      const APK = path.join(dir, 'AgentView.apk');
+      const deps = { APK } as Partial<RouteDeps>;
+      const missing = await call('GET', '/api/app.apk', undefined, deps);
+      expect(missing.code).toBe(404);
+      expect(missing.json).toHaveProperty('error');
+      await Bun.write(APK, 'apk bytes');
+      const { dispatch } = createRoutes({ ...deps, serveWeb: async () => null } as unknown as RouteDeps);
+      const res = await dispatch(new Request('http://x/api/app.apk'), new URL('http://x/api/app.apk'), '127.0.0.1');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-length')).toBe('9');
+      expect(await res.text()).toBe('apk bytes');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('streams the chat of the latest sub-chat for any session of its group', async () => {
     mocks.groupOf.mockResolvedValue(['root', 'kid']);
     const openEvents = vi.fn(() => new Response(''));

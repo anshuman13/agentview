@@ -165,6 +165,14 @@ export type PublicSettings = {
   macLabel?: string;
 };
 
+// GET /api/apk/version: the phone APK in dist/ (versionCode null when none is built) and whether a rebuild runs.
+export type ApkVersion = {
+  versionCode: number | null;
+  versionName: string | null;
+  commit: string | null;
+  building: boolean;
+};
+
 // What runs a chat: the Claude login, Claude Code on OpenRouter models, or the Codex CLI on a ChatGPT plan.
 export type Provider = 'claude' | 'openrouter' | 'codex';
 // A provider a new chat can pick; a disabled one says what is missing.

@@ -101,6 +101,15 @@ data class AppSettings(
     val hiddenFeatures: List<String> = emptyList()
 )
 
+// shared/protocol.ts ApkVersion, from GET /api/apk/version: versionCode is null when the Mac has no APK built.
+@Serializable
+data class ApkVersion(
+    val versionCode: Long? = null,
+    val versionName: String? = null,
+    val commit: String? = null,
+    val building: Boolean = false
+)
+
 // POST /api/feature-use: false when the setting is off on the server.
 @Serializable
 data class TrackReply(val recorded: Boolean = false)

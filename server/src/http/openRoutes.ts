@@ -29,6 +29,7 @@ import { hideableIds } from '../../../shared/workspace/featureUse.js';
 import {
   ACCOUNT_LABEL,
   type Account,
+  type ApkVersion,
   type BuildCardState,
   type ChatRun,
   type SavedSession,
@@ -541,15 +542,32 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'GET /api/update': entry(async () => ({ app: await desktopApp.state(), built: desktopApp.built() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
-    'ANY /api/app.apk': entry(
-      async () =>
-        new Response(await readFile(d.APK), {
-          headers: {
-            'content-type': 'application/vnd.android.package-archive',
-            'content-disposition': 'attachment; filename="AgentView.apk"',
-          },
-        }),
-    ),
+    // The phone app asks this on start and resume; AgentView.json is written by android/build.sh next to the APK.
+    'GET /api/apk/version': entry(async (): Promise<ApkVersion> => {
+      const none: ApkVersion = { versionCode: null, versionName: null, commit: null, building: false };
+      const apk = Bun.file(d.APK);
+      const meta = Bun.file(path.join(path.dirname(d.APK), 'AgentView.json'));
+      if (!(await apk.exists()) || !(await meta.exists())) return none;
+      const j = (await meta.json().catch(() => ({}))) as Partial<ApkVersion>;
+      if (typeof j.versionCode !== 'number') return none;
+      return {
+        ...none,
+        versionCode: j.versionCode,
+        versionName: typeof j.versionName === 'string' ? j.versionName : null,
+        commit: typeof j.commit === 'string' ? j.commit : null,
+      };
+    }),
+    'ANY /api/app.apk': entry(async () => {
+      const file = Bun.file(d.APK);
+      if (!(await file.exists())) return failed(404, 'no phone app build here');
+      return new Response(file, {
+        headers: {
+          'content-type': 'application/vnd.android.package-archive',
+          'content-length': String(file.size),
+          'content-disposition': 'attachment; filename="AgentView.apk"',
+        },
+      });
+    }),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
       const port =
         [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find(
