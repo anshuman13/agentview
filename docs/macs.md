@@ -60,9 +60,9 @@ and the outbox is sent on every connect.
   password `android`, alias `androiddebugkey`; override the path with `-PagentviewKeystore=<path>`). On Labrat it is a
   copy of the Mac mini's debug key (SHA-256 starting `C4:42:91:67`), folder mode 700 and file mode 600. Android refuses
   an update signed with any other key, so to build on another Mac copy that file to the same path. Without it a release
-  build stops with "AgentView signing: no key at <path>"; debug builds and `android/check.sh` do not need it. No
+  build stops with "AgentView signing: no key at <path>"; debug builds and `android/check.sh` do not need it. A debug build (`build.sh --fast`) also signs with it when it is there, so it installs over a release build, and falls back to the default debug key when it is not. No
   keystore is committed (`.gitignore` lists `*.keystore` and `*.jks`). `versionCode` is `git rev-list --count HEAD`, so
-  each commit's build is newer than the last; a release build fails when git cannot answer, a debug build uses 1. Labrat is paired with the phone for wireless debugging, which
+  each commit's build is newer than the last; a debug build gets the same count, and only outside git does a release build fail and a debug build use 1. Labrat is paired with the phone for wireless debugging, which
   survives restarts, but the port changes each time wireless debugging is switched on and mDNS does not cross NetBird:
   read "IPv4" under Wireless debugging on the phone (its NetBird address and port), then
   `android/build.sh <address>:<port>`.

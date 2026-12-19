@@ -43,6 +43,8 @@ android {
     }
 
     buildTypes {
+        // The fixed key when this Mac has it, so a --fast build installs over a release one; else the default debug key.
+        debug { if (signingKey.isFile) signingConfig = signingConfigs.getByName("release") }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
