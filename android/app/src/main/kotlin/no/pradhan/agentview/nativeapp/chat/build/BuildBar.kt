@@ -35,7 +35,7 @@ fun BuildBar(hub: Hub, sessionId: String?, events: List<ChatEvent>) {
     if (!open) return
     for (b in rows) {
         ListRow(
-            b.title, b.meta.ifEmpty { null }, lines = Int.MAX_VALUE, metaLines = Int.MAX_VALUE, compact = true,
+            b.title, b.meta.ifEmpty { null }, lines = 1, metaLines = 1, compact = true,
             leading = { AvIcon("tools", null, Tokens.iconSm) },
             state = { Badge(b.status, if (b.needs) BadgeTone.Waiting else BadgeTone.Quiet) },
             trailing = { AvIcon("chevron-right", tint = av.fgMuted) },
