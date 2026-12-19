@@ -126,8 +126,17 @@ internal fun ChatHeader(
         }
     if (from != null) {
         val scope = rememberCoroutineScope()
-        // Back in a build chat returns to the chat that started it, like the link, instead of leaving for Codex.
-        BackHandler { scope.launch { hub.openSaved(from.sessionId) } }
+        // Back in a build chat returns to the chat that started it, like the link. Only on the one-chat route (onChats
+        // set), so the Sessions pane keeps its own Back on wide windows; if the switch fails, Back goes to the list.
+        var switching by remember { mutableStateOf(false) }
+        BackHandler(enabled = onChats != null && !switching) {
+            scope.launch {
+                switching = true
+                val ok = hub.openSaved(from.sessionId)
+                switching = false
+                if (!ok) onChats?.invoke()
+            }
+        }
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touchSm).clickable {
                 scope.launch { hub.openSaved(from.sessionId) }

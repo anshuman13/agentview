@@ -64,10 +64,10 @@ and the outbox is sent on every connect.
   `android/build.sh <address>:<port>`.
 - Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
-  -no-window -no-audio &`, wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and
+  -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and
   `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
   Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
-  change and stop it with `a emu kill` when done.
+  change and stop it with `a emu kill` as soon as the check is done; never leave it running.
 
 ## Macs
 
