@@ -60,7 +60,6 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.WordClamp
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
@@ -239,7 +238,7 @@ private fun ChatSubtitle(live: LiveChat, session: SessionInfo?, replyAt: Long?) 
             }?.let { withStyle(SpanStyle(color = if (usageHigh(usage)) warn else muted)) { append(" · $it") } }
         }
     }
-    WordClamp(line, Type.subheadline, muted, Int.MAX_VALUE)
+    Text(line, style = Type.subheadline, color = muted)
 }
 
 @Composable

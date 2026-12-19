@@ -51,10 +51,7 @@ class LayoutScreenshotTest {
                         Text("Room 4", tone = TextTone.Muted)
                         Text("Failed to send", tone = TextTone.Danger)
                         Text("Sent", tone = TextTone.Ok)
-                        Text(
-                            "Share the outline of the two planning sessions with the team before Friday",
-                            truncate = true
-                        )
+                        OneLine("Share the outline of the two planning sessions with the team before Friday")
                     }
                     Row(
                         Modifier.fillMaxWidth(),

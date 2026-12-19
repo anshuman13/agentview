@@ -1,5 +1,5 @@
-import { Heading } from '../../ui';
-import { Story } from '../parts';
+import { Heading } from '../../../ui';
+import { Story } from '../../parts';
 
 export default function HeadingDemo() {
   return (
@@ -22,9 +22,9 @@ export default function HeadingDemo() {
           Settings
         </Heading>
       </Story>
-      <Story label="truncate">
+      <Story label="wraps">
         <div className="ds-narrow">
-          <Heading truncate>A very long meeting title that does not fit</Heading>
+          <Heading>A very long meeting title that does not fit</Heading>
         </div>
       </Story>
     </>

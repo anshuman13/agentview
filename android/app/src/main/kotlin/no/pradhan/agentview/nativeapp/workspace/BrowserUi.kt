@@ -350,7 +350,7 @@ private fun LazyListScope.devServersSection(
                         "${d.name} :${d.port}",
                         devServerStarted(d.startedAt, now),
                         leading = { AvIcon("server-process") },
-                        lines = 1,
+                        oneLine = true,
                         onClick = if (readOnly) null else ({ open(d) })
                     )
                 }

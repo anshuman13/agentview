@@ -176,7 +176,7 @@ private fun StatusSettings(hub: Hub, st: CodexState, now: Long) {
         })
         st.scans.sortedBy { scanOrder(it.scan) }.forEach { h ->
             val (text, bad) = scanText(h, now)
-            ListRow(if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text, lines = 2)
+            ListRow(if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text)
         }
     }
 }

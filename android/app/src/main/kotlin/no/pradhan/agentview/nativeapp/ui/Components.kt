@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,17 +47,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 
 private const val CODE_FONT_MIN = 11
 private const val CODE_FONT_MAX = 16
@@ -300,8 +306,9 @@ fun SwipeLabel(
     }
 }
 
-// List row (web Row): leading slot, a title of one or two lines, a meta line, a fixed-width state slot, trailing
-// content and a More menu.
+// List row (web Row): leading slot, a title and a meta line that wrap, a fixed-width state slot, trailing content and
+// a More menu. oneLine keeps title and meta to one line each through OneLine (file paths in tree rows); clamp cuts the
+// title only where a tap on the row shows it all (wiki claims, More rows).
 // The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
 // width. fitState drops the minimum. A long press opens the menu unless onLongClick is set. With toggle the whole row
 // is a switch with the Switch at its end; TalkBack reads it as one item.
@@ -317,8 +324,8 @@ fun ListRow(
     fitState: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
-    lines: Int = 2,
-    metaLines: Int = 2,
+    oneLine: Boolean = false,
+    clamp: Int = Int.MAX_VALUE,
     below: (@Composable RowScope.() -> Unit)? = null,
     belowGap: Dp = Tokens.sp4,
     strike: Boolean = false,
@@ -368,15 +375,23 @@ fun ListRow(
         Column(Modifier.weight(1f)) {
             val color = if (strike || muted) av.fgMuted else av.fg
             val deco = if (strike) TextDecoration.LineThrough else null
-            WordClamp(title.toAnnotated(), Type.body, color, lines, deco)
-            if (!meta.isNullOrEmpty()) {
-                WordClamp(
-                    meta.toAnnotated(),
-                    Type.meta,
-                    if (selected) av.fgMutedSelected else av.metaFg,
-                    metaLines,
-                    null
+            val metaColor = if (selected) av.fgMutedSelected else av.metaFg
+            if (oneLine) {
+                val inRow = onClick != null || longClick != null || toggle != null
+                OneLine(title, style = Type.body, color = color, deco = deco, inRow = inRow, popup = longClick == null)
+                if (!meta.isNullOrEmpty()) {
+                    OneLine(meta, style = Type.meta, color = metaColor, inRow = inRow, popup = longClick == null)
+                }
+            } else {
+                Text(
+                    title.toAnnotated(),
+                    style = Type.body,
+                    color = color,
+                    maxLines = clamp,
+                    overflow = TextOverflow.Ellipsis,
+                    textDecoration = deco
                 )
+                if (!meta.isNullOrEmpty()) Text(meta.toAnnotated(), style = Type.meta, color = metaColor)
             }
             if (below != null) {
                 Row(
@@ -437,56 +452,70 @@ internal fun rowEndShift(): Modifier = if (LocalRowEnd.current) Modifier.offset(
 
 private fun CharSequence.toAnnotated() = this as? AnnotatedString ?: AnnotatedString(toString())
 
-// Clamped text that ends at a word boundary with an ellipsis instead of cutting a word.
+// Text that must stay on one line: a tab, a status item, a chip, a chart label, a file path in a tree row. A cut
+// text opens to wrap on tap and folds on a second tap. In a clickable row (inRow) the row keeps its tap and a
+// long-press shows the full text in a popup; popup = false where the row's long-press is its menu. Text that fits is
+// plain text.
 @Composable
-fun WordClamp(
-    text: AnnotatedString,
-    style: TextStyle,
-    color: Color,
-    maxLines: Int,
+fun OneLine(
+    text: CharSequence,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Type.body,
+    color: Color = av.fg,
     deco: TextDecoration? = null,
-    modifier: Modifier = Modifier
+    inRow: Boolean = false,
+    popup: Boolean = inRow,
 ) {
-    var end by remember(text, maxLines) { mutableIntStateOf(text.length) }
-    val width = remember(text, maxLines) { IntArray(1) }
-    val shown = if (end >= text.length) {
-        text
-    } else {
-        buildAnnotatedString {
-            append(text.subSequence(0, end))
-            append("\u2026")
-        }
+    val full = text.toAnnotated()
+    var cut by remember(full) { mutableStateOf(false) }
+    var open by remember(full) { mutableStateOf(false) }
+    var shown by remember(full) { mutableStateOf(false) }
+    val act = when {
+        inRow && popup && cut -> Modifier.pointerInput(full) { onLongPressOnly { shown = true } }
+        !inRow && (cut || open) -> Modifier.clickable(onClickLabel = foldLabel(open)) { open = !open }
+        else -> Modifier
     }
-    Text(
-        shown,
-        modifier,
-        style = style,
-        color = color,
-        maxLines = maxLines,
-        overflow = TextOverflow.Clip,
-        textDecoration = deco,
-        onTextLayout = { r ->
-            val w = r.layoutInput.constraints.maxWidth
-            val grew = w > width[0] && width[0] > 0
-            width[0] = w
-            if (grew && end < text.length) {
-                end = text.length
-                return@Text
-            }
-            if (r.hasVisualOverflow && end > 0) {
-                val e = if (end >= text.length) {
-                    r.getLineEnd(minOf(maxLines, r.lineCount) - 1, visibleEnd = true)
-                } else {
-                    text.text.lastIndexOf(' ', end - 1).let {
-                        if (it > 0) it else end - 1
-                    }
-                }
-                // A cut meta line ends on a word, never on a separator ("Cron weekly ·…").
-                end = text.text.substring(0, e.coerceIn(0, text.length))
-                    .trimEnd { it.isWhitespace() || it == '·' }.length
-            }
-        }
-    )
+    Box(modifier) {
+        Text(
+            full,
+            act,
+            style = style,
+            color = color,
+            maxLines = if (open) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis,
+            textDecoration = deco,
+            onTextLayout = { r -> if (!open) cut = r.hasVisualOverflow || r.isLineEllipsized(0) },
+        )
+        if (shown) FullTextPopup(full, style) { shown = false }
+    }
+}
+
+private fun foldLabel(open: Boolean) = if (open) "Fold" else "Show all"
+
+// A OneLine's full text on a raised card above it, closed by a tap outside or Back.
+@Composable
+private fun FullTextPopup(text: AnnotatedString, style: TextStyle, onDismiss: () -> Unit) =
+    Popup(onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        Text(
+            text,
+            Modifier.widthIn(max = Tokens.sidebarW).background(av.raised, RoundedCornerShape(Tokens.radiusSm))
+                .border(Tokens.hairline, av.border, RoundedCornerShape(Tokens.radiusSm)).padding(Tokens.sp8),
+            style = style,
+            color = av.fg,
+        )
+    }
+
+// Sees a long-press without taking a short tap from the row underneath; after a long-press it takes the rest of
+// the gesture, so the row does not also count it as a tap.
+private suspend fun PointerInputScope.onLongPressOnly(onLong: () -> Unit) = awaitEachGesture {
+    awaitFirstDown(requireUnconsumed = false)
+    val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() }
+    if (up != null) return@awaitEachGesture
+    onLong()
+    do {
+        val e = awaitPointerEvent()
+        e.changes.forEach { it.consume() }
+    } while (e.changes.any { it.pressed })
 }
 
 // Small status word at the end of a row, in a status colour.

@@ -75,7 +75,7 @@ internal fun WeekBoard(
                                     meetingTitle(m),
                                     m.startsAt?.let { clock(it) },
                                     leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
-                                    lines = 1,
+                                    oneLine = true,
                                     muted = true,
                                     onClick = { onMeeting(m) }
                                 )

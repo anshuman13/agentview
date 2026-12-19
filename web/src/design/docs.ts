@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
-import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
+import type { HeadingProps, InlineProps, LinkProps, OneLineProps, StackProps, TextProps } from '../ui';
 import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
 import type { DialogProps, PopoverProps, ToastProps, TooltipProps } from '../ui';
 import type {
@@ -264,15 +264,15 @@ export const COMPONENTS: ComponentDoc[] = [
     name: 'Text',
     slug: 'text',
     exports: ['Text'],
-    summary: 'Running text in one type role and tone. Two sizes per screen: body for titles and text, meta for values.',
+    summary:
+      'Running text in one type role and tone. Two sizes per screen: body for titles and text, meta for values. It wraps; text that must stay on one line is OneLine.',
     props: [
       p('role', "'body' | 'meta' | 'caption' | 'label' | 'reading'", 'Type role; meta and caption are muted', "'body'"),
       p('tone', "'default' | 'muted' | 'danger' | 'ok'", 'Text colour role', "'default'"),
       p('as', "'p' | 'span' | 'div'", 'Element', "'p'"),
-      p('truncate', 'boolean', 'One line with an ellipsis'),
     ],
-    keys: keysOf<TextProps, NativeP>()('role', 'tone', 'as', 'truncate'),
-    variants: ['body', 'meta', 'caption', 'label', 'reading', 'muted', 'danger', 'ok', 'truncate'],
+    keys: keysOf<TextProps, NativeP>()('role', 'tone', 'as'),
+    variants: ['body', 'meta', 'caption', 'label', 'reading', 'muted', 'danger', 'ok', 'wraps'],
     do: 'The value as meta under its title: "Away" under "Autopilot"',
     dont: 'A third and fourth size on one screen, or colour as the only sign of an error',
   },
@@ -289,12 +289,28 @@ export const COMPONENTS: ComponentDoc[] = [
         "'large-title' | 'title' | 'headline' | 'section'",
         'Type role; by default one per level (1 large-title, 2 title, 3 headline, 4 section)',
       ),
-      p('truncate', 'boolean', 'One line with an ellipsis'),
     ],
-    keys: keysOf<HeadingProps, NativeH>()('level', 'role', 'truncate'),
-    variants: ['large-title', 'title', 'headline', 'section', 'level 3 with title look', 'truncate'],
+    keys: keysOf<HeadingProps, NativeH>()('level', 'role'),
+    variants: ['large-title', 'title', 'headline', 'section', 'level 3 with title look', 'wraps'],
     do: 'One title per page, then SectionHeaders over groups',
     dont: 'Bold body text standing in for a heading, or a heading on every row',
+  },
+  {
+    name: 'OneLine',
+    slug: 'oneline',
+    exports: ['OneLine'],
+    summary:
+      'Text that must stay on one line: an editor or terminal tab, a status bar item, a quick input row, a chart label, a button, badge or chip, a file path in a tree row. When it is cut, a Tooltip shows the full text on hover or keyboard focus, and a click or Enter opens it in place to wrap; a second one folds it. Text that fits is plain text. Everything else wraps.',
+    props: [
+      p('children', 'ReactNode', 'The text'),
+      p('full', 'string', 'The full text for the Tooltip when children is not a string'),
+      p('inRow', 'boolean', 'In a row that opens a page: the row is the route, so only the Tooltip applies'),
+      p('className', 'string', 'Extra class on the span'),
+    ],
+    keys: keysOf<OneLineProps>()('children', 'full', 'inRow', 'className'),
+    variants: ['fits', 'cut', 'in a row'],
+    do: 'An editor tab "Composer.tsx" that shows its full path on hover',
+    dont: 'A task title, chat title or status line on one line: those wrap',
   },
   {
     name: 'Link',

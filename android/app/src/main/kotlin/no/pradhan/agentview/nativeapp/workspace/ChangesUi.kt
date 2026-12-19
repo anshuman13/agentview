@@ -474,7 +474,7 @@ private fun LazyListScope.committedSection(
                 ListRow(
                     "All changes",
                     plural(b.commits.size, "commit"),
-                    lines = 1,
+                    oneLine = true,
                     selected = pick == null,
                     onClick = {
                         picked.hash.value = null
@@ -486,8 +486,7 @@ private fun LazyListScope.committedSection(
                     ListRow(
                         c.subject,
                         "${c.hash} · ${agoShort(c.at, now)}",
-                        lines = 1,
-                        metaLines = 1,
+                        oneLine = true,
                         selected = pick == c.hash,
                         onClick = {
                             picked.hash.value = if (pick == c.hash) null else c.hash
@@ -558,7 +557,9 @@ private fun FileGroup(
             val open = remember(f.path) { mutableStateOf(false) }
             val viewed = ops.isViewed(f)
             ListRow(
-                name, parentOf(f.path).ifEmpty { null }, lines = 2, metaLines = 2, strike = f.status == "D",
+                name,
+                parentOf(f.path).ifEmpty { null },
+                strike = f.status == "D",
                 muted = viewed,
                 leading = { FileTag(name) },
                 trailing = {

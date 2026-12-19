@@ -96,7 +96,6 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.WordClamp
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
@@ -503,12 +502,7 @@ private fun ComposerInput(s: ComposerState, placeholder: String, modifier: Modif
         decorationBox = { inner ->
             Box(Modifier.heightIn(min = Tokens.touch - Tokens.sp4), contentAlignment = Alignment.CenterStart) {
                 if (s.text.text.isEmpty()) {
-                    WordClamp(
-                        androidx.compose.ui.text.AnnotatedString(placeholder),
-                        Type.body,
-                        c.fgMuted,
-                        1
-                    )
+                    Text(placeholder, style = Type.body, color = c.fgMuted)
                 }
                 inner()
             }

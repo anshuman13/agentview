@@ -58,11 +58,10 @@ fun Text(
     modifier: Modifier = Modifier,
     role: TextRole = TextRole.Body,
     tone: TextTone = TextTone.Default,
-    truncate: Boolean = false,
     style: TextStyle = textStyle(role),
     color: Color = textColor(role, tone, av),
-    maxLines: Int = if (truncate) 1 else Int.MAX_VALUE,
-    overflow: TextOverflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
     softWrap: Boolean = true,
     minLines: Int = 1,
     fontWeight: FontWeight? = null,
@@ -116,14 +115,11 @@ fun Heading(
     text: String,
     modifier: Modifier = Modifier,
     role: HeadingRole = HeadingRole.Title,
-    truncate: Boolean = false
 ) = M3Text(
     text,
     modifier.semantics { heading() },
     style = headingStyle(role),
     color = headingColor(role, av),
-    maxLines = if (truncate) 1 else Int.MAX_VALUE,
-    overflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip,
 )
 
 // A link in av.link that opens something; an action that changes something is a Button.

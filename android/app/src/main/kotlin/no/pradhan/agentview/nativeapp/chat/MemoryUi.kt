@@ -279,7 +279,6 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
                         memoryWhere(f, cwd),
                         if (f.at > 0) since(f.at, now) else ""
                     ).filter { it.isNotEmpty() }.joinToString(" · "),
-                    lines = 2,
                     state = mark?.let { { MarkBadge(it) } },
                     stateSlot = true,
                     trailing = { AvIcon("chevron-right", tint = av.fgMuted) },

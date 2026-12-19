@@ -166,8 +166,7 @@ internal fun ClaimRow(
         ListRow(
             f.str("text") ?: "",
             meta,
-            lines = if (expanded) Int.MAX_VALUE else 3,
-            metaLines = 1,
+            clamp = if (expanded) Int.MAX_VALUE else 3,
             selected = flash,
             onClick = { expanded = !expanded },
             onLongClick = if (acts.menu.isEmpty()) null else ({ menu.value = true }),

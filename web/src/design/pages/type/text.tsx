@@ -1,5 +1,5 @@
-import { Text } from '../../ui';
-import { Story } from '../parts';
+import { Text } from '../../../ui';
+import { Story } from '../../parts';
 
 export default function TextDemo() {
   return (
@@ -14,9 +14,9 @@ export default function TextDemo() {
           <Text tone={tone}>{tone === 'danger' ? 'Failed to send' : tone === 'ok' ? 'Sent' : 'Room 4'}</Text>
         </Story>
       ))}
-      <Story label="truncate">
+      <Story label="wraps">
         <div className="ds-narrow">
-          <Text truncate>Share the outline of the two planning sessions with the team before Friday</Text>
+          <Text>Share the outline of the two planning sessions with the team before Friday</Text>
         </div>
       </Story>
       <Story label="span in a row">

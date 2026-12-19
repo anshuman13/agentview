@@ -51,7 +51,7 @@ private fun BuildBarHead(count: Int, needs: Int, shown: Boolean, onToggle: () ->
     ListRow(
         buildsTitle(count),
         null,
-        lines = 1,
+        oneLine = true,
         compact = true,
         state = { if (needs > 0) Badge("$needs need you", BadgeTone.Waiting) },
         trailing = { AvIcon(if (shown) "chevron-up" else "chevron-down", if (shown) "Hide builds" else "Show builds") },
@@ -62,7 +62,7 @@ private fun BuildBarHead(count: Int, needs: Int, shown: Boolean, onToggle: () ->
 @Composable
 private fun BuildBarRow(b: BuildRow, onOpen: () -> Unit) {
     ListRow(
-        b.title, b.meta.ifEmpty { null }, lines = 1, metaLines = 1, compact = true,
+        b.title, b.meta.ifEmpty { null }, oneLine = true, compact = true,
         leading = { AvIcon("tools", null, Tokens.iconSm) },
         state = { Badge(b.status, if (b.needs) BadgeTone.Waiting else BadgeTone.Quiet) },
         trailing = { AvIcon("chevron-right", tint = av.fgMuted) },

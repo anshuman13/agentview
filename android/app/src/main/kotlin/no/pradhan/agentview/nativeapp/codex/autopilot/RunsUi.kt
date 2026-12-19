@@ -91,7 +91,6 @@ fun RunRows(hub: Hub, run: ChatRun, live: LiveChat) {
         ListRow(
             state.title,
             nowMeta(state).ifEmpty { null },
-            lines = 2,
             compact = true,
             leading = {
                 StatusDot(

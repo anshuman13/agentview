@@ -359,7 +359,7 @@ private fun PullSummary(pr: PullRequest, now: Long) {
             append(" ")
             withStyle(SpanStyle(color = av.diffDel)) { append("-${pr.deletions}") }
         }
-        ListRow(pr.title, meta, lines = 3, leading = { StatusDot(checkDot(pr.checks)) }, trailing = { PrState(pr) })
+        ListRow(pr.title, meta, leading = { StatusDot(checkDot(pr.checks)) }, trailing = { PrState(pr) })
         pr.autoMerge?.let {
             Hairline(lead = true)
             ListRow("Auto-merge", it.autoMergeMeta())

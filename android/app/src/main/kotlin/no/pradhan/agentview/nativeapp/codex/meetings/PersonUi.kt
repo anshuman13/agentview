@@ -292,7 +292,7 @@ internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decis
             Group {
                 again.forEachIndexed { i, (t, meta) ->
                     if (i > 0) Hairline()
-                    ListRow(t, meta, lines = 2, onClick = { onMeeting(last) })
+                    ListRow(t, meta, onClick = { onMeeting(last) })
                 }
             }
         }
@@ -302,7 +302,7 @@ internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decis
             Group(Modifier.padding(top = Tokens.sp4)) {
                 decisions.forEachIndexed { i, (x, t) ->
                     if (i > 0) Hairline()
-                    ListRow(t, "Decided ${date(x)}", lines = 2, onClick = { onMeeting(x) })
+                    ListRow(t, "Decided ${date(x)}", onClick = { onMeeting(x) })
                 }
             }
         }
@@ -312,7 +312,7 @@ internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decis
             Group(Modifier.padding(top = Tokens.sp4)) {
                 undone.forEachIndexed { i, (x, r) ->
                     if (i > 0) Hairline()
-                    ListRow(shownTitle(r), "Still open from ${date(x)}", lines = 2, onClick = { onMeeting(x) })
+                    ListRow(shownTitle(r), "Still open from ${date(x)}", onClick = { onMeeting(x) })
                 }
             }
         }

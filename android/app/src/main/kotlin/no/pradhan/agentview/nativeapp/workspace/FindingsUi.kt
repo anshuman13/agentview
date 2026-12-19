@@ -70,7 +70,6 @@ fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
             ListRow(
                 f.summary,
                 "${f.file}:${f.line}",
-                lines = 3,
                 leading = { StatusDot(if (f.verdict == "CONFIRMED") DotState.Bad else DotState.Warn) },
                 trailing = if (hub.readOnly) {
                     null

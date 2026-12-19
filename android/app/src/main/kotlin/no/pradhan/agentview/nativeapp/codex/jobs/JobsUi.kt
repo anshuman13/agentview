@@ -424,8 +424,7 @@ fun JobsListPage(
                                 jobMeta(j, own, st.paused, now),
                                 if (profile == null) profileLabel(j.profile) else null
                             ).joinToString(" · "),
-                            lines = 1,
-                            metaLines = 1,
+                            oneLine = true,
                             onClick = { onOpen(j) },
                             onLongClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)

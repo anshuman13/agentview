@@ -7,8 +7,15 @@ package no.pradhan.agentview.nativeapp.ui
 // BASELINE marks cuts found on 19 Dec 2026 with no route yet: later tasks make them wrap or move them to OneLine
 // and delete the entry.
 private const val BASELINE = "none yet: baseline, to wrap or move to OneLine"
+private const val ONE_LINE = "OneLine: a tap opens it to wrap; in a row a long-press shows a popup"
+private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, More rows)"
 
 internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
+    "ui/Components.kt: maxLines = if (open) Int.MAX_VALUE else 1," to ONE_LINE,
+    "ui/Components.kt: overflow = TextOverflow.Ellipsis," to ONE_LINE,
+    "ui/Components.kt: maxLines = clamp," to CLAMP,
+    "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,
+    "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to "default only: Text wraps unless a caller passes maxLines",
     "WaitingWidget.kt: maxLines = 1," to BASELINE,
     "chat/ChatHeader.kt: maxLines = 1," to BASELINE,
     "chat/ChatHeader.kt: overflow = TextOverflow.Ellipsis" to BASELINE,
@@ -118,8 +125,6 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Components.kt: if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted, maxLines = 1)" to BASELINE,
     "ui/Components.kt: maxLines = 1," to BASELINE,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to BASELINE,
-    "ui/Components.kt: maxLines = maxLines," to BASELINE,
-    "ui/Components.kt: overflow = TextOverflow.Clip," to BASELINE,
     "ui/Components.kt: fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.label, color = color, maxLines = 1)" to BASELINE,
     "ui/Data.kt: M3Text(t.label, style = Type.subheadline, color = if (on) c.fg else c.fgMuted, maxLines = 1)" to BASELINE,
     "ui/Data.kt: maxLines = 2," to BASELINE,
@@ -133,14 +138,11 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Fields.kt: singleLine = singleLine, minLines = minLines, maxLines = maxLines," to BASELINE,
     "ui/Fields.kt: maxLines = if (singleLine) 1 else Int.MAX_VALUE," to BASELINE,
     "ui/Fields.kt: overflow = TextOverflow.Ellipsis" to BASELINE,
-    "ui/Layout.kt: overflow: TextOverflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip," to BASELINE,
     "ui/Layout.kt: text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap," to BASELINE,
     "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip" to BASELINE,
     "ui/Layout.kt: M3Text(text, modifier, color = color, fontWeight = fontWeight, maxLines = maxLines, overflow = overflow)" to BASELINE,
     "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to BASELINE,
     "ui/Layout.kt: text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap," to BASELINE,
-    "ui/Layout.kt: maxLines = if (truncate) 1 else Int.MAX_VALUE," to BASELINE,
-    "ui/Layout.kt: overflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip," to BASELINE,
     "ui/Sheets.kt: maxLines = 1," to BASELINE,
     "ui/Sheets.kt: overflow = TextOverflow.Ellipsis" to BASELINE,
     "workspace/BrowserUi.kt: PageHeader(\"Browser\", onBack, subtitle = tab?.let { { SlotText(tabTitle(it), maxLines = 1) } }) {" to BASELINE,

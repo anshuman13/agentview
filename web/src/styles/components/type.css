@@ -59,10 +59,19 @@
   font-weight: 400;
   color: var(--fg-muted);
 }
-.ui-truncate {
+.ui-oneline {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.ui-oneline-cut:not(.ui-oneline-row) {
+  cursor: pointer;
+}
+.ui-oneline-open {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ui-link {
   color: var(--link);

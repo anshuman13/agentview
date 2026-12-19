@@ -137,7 +137,7 @@ fun NewChatSheet(
                             s.lastModified
                         ),
                         leading = { AvIcon("history") },
-                        lines = 1,
+                        oneLine = true,
                         onClick = {
                             scope.launch {
                                 if (hub.openSaved(

@@ -146,8 +146,7 @@ private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
             ListRow(
                 c.title.ifBlank { "Untitled" },
                 AnnotatedString(c.cwd.substringAfterLast('/')),
-                lines = 1,
-                metaLines = 1,
+                oneLine = true,
                 onClick = {
                     hub.nest(id, c.sessionId)
                     onDismiss()
@@ -169,8 +168,7 @@ private fun SectionSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
             ListRow(
                 name,
                 AnnotatedString(n.toString()),
-                lines = 1,
-                metaLines = 1,
+                oneLine = true,
                 onClick = {
                     hub.section(id, name)
                     onDismiss()
@@ -330,7 +328,7 @@ class ChatRows(
             Box(Modifier.padding(start = Tokens.sp16)) {
                 ListRow(
                     c.title.ifBlank { "Untitled" },
-                    lines = 1,
+                    oneLine = true,
                     leading = { AvIcon("indent", tint = av.fgMuted) },
                     trailing = { RowAge(c.lastModified) },
                     onClick = { openSaved(c.sessionId) },
@@ -452,7 +450,7 @@ internal fun ChatListRow(
     val unread = row.shown == ChatState.Done || row.shown == ChatState.Needs
     ListRow(
         boldIf(unread, row.title),
-        null, lines = 1, selected = row.selected, onClick = onClick,
+        null, oneLine = true, selected = row.selected, onClick = onClick,
         onLongClick = if (actions.canPin) actions.onRename else null,
         leading = { StateIcon(row.shown?.row()) }, leadMin = Tokens.sp4,
         state = rowState(row, actions.muted),

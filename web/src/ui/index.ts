@@ -8,6 +8,7 @@ import type { Listbox, Overlay, QuickPick } from './overlays/QuickPick';
 import type { Loading, LoadingBar, Skeleton } from './Skeleton';
 import type { Inline, Stack } from './Layout';
 import type { Heading, Link, Text } from './Text';
+import type { OneLine } from './OneLine';
 import type { Checkbox, FieldFrame, Radio, RadioGroup, Select, Switch, TextField } from './Forms';
 import type { Dialog } from './overlays/Dialog';
 import type { Popover } from './overlays/Popover';
@@ -37,6 +38,7 @@ export { Listbox, Overlay, QuickPick } from './overlays/QuickPick';
 export { Loading, LoadingBar, Skeleton } from './Skeleton';
 export { cssVars, GAPS, Inline, Stack, type Gap } from './Layout';
 export { Heading, Link, Text, type HeadingRole, type TextRole, type TextTone } from './Text';
+export { OneLine } from './OneLine';
 export {
   Checkbox,
   FieldFrame,
@@ -126,6 +128,7 @@ export type InlineProps = ComponentProps<typeof Inline>;
 export type TextProps = ComponentProps<typeof Text>;
 export type HeadingProps = ComponentProps<typeof Heading>;
 export type LinkProps = ComponentProps<typeof Link>;
+export type OneLineProps = ComponentProps<typeof OneLine>;
 export type FieldFrameProps = ComponentProps<typeof FieldFrame>;
 export type TextFieldProps = ComponentProps<typeof TextField>;
 export type SelectProps = ComponentProps<typeof Select>;

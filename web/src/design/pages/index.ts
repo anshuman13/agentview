@@ -10,9 +10,10 @@ import QuickPick from './overlays/quickpick';
 import Skeleton from './skeleton';
 import Stack from './stack';
 import Inline from './inline';
-import Text from './text';
-import Heading from './heading';
-import Link from './link';
+import Text from './type/text';
+import Heading from './type/heading';
+import Link from './type/link';
+import OneLine from './type/oneline';
 import TextField from './forms/textfield';
 import Select from './forms/select';
 import Checkbox from './forms/checkbox';
@@ -69,6 +70,7 @@ export const DEMOS: Record<string, ComponentType> = {
   text: Text,
   heading: Heading,
   link: Link,
+  oneline: OneLine,
   textfield: TextField,
   select: Select,
   checkbox: Checkbox,

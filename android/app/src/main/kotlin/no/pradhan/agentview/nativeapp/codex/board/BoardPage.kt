@@ -309,7 +309,7 @@ private fun CardRow(s: BoardScope, c: ItemRow) {
                 if (chip != null) Text(chip.text, style = Type.meta, color = if (chip.over) av.warn else av.fgMuted)
                 MoreButton { dismiss -> CardMenu(c, s.readOnly, s.ops, dismiss) }
             },
-            lines = 1,
+            oneLine = true,
             onClick = { s.ops.open(c) }
         )
     }

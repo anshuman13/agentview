@@ -254,8 +254,7 @@ fun SettingsRow(
     ListRow(
         title = label,
         meta = hint,
-        lines = 1,
-        metaLines = 1,
+        oneLine = true,
         trailing = trailing,
         modifier = modifier,
         onClick = onClick,

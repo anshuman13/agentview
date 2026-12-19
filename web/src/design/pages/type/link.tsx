@@ -1,5 +1,5 @@
-import { Link, Text } from '../../ui';
-import { Story } from '../parts';
+import { Link, Text } from '../../../ui';
+import { Story } from '../../parts';
 
 export default function LinkDemo() {
   return (

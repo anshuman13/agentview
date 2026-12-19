@@ -68,7 +68,6 @@ import no.pradhan.agentview.nativeapp.ui.Spinner
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.WordClamp
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.lineDiff
@@ -238,16 +237,11 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
                 )
             }
             if (state == "err") {
-                WordClamp(
-                    androidx.compose.ui.text.AnnotatedString(
-                        firstLine(result!!.text).ifEmpty {
-                            "Failed"
-                        }
-                    ),
-                    Type.footnote,
-                    av.err,
-                    2,
-                    modifier = Modifier.padding(start = Tokens.leadWidth)
+                Text(
+                    firstLine(result!!.text).ifEmpty { "Failed" },
+                    Modifier.padding(start = Tokens.leadWidth),
+                    style = Type.footnote,
+                    color = av.err
                 )
             }
             if (state == "denied") {
@@ -513,12 +507,11 @@ internal fun FileCard(hub: Hub, it: Item.File, cwd: String) {
             onLongClick = { copying = true },
             state = {
                 if (it.error != null) {
-                    WordClamp(
-                        androidx.compose.ui.text.AnnotatedString(it.error),
-                        Type.footnote,
-                        if (it.denied) av.fgMuted else av.err,
-                        1,
-                        modifier = Modifier.widthIn(max = Tokens.fileError)
+                    Text(
+                        it.error,
+                        Modifier.widthIn(max = Tokens.fileError),
+                        style = Type.footnote,
+                        color = if (it.denied) av.fgMuted else av.err
                     )
                 } else {
                     EditMarks(it.add, it.del)

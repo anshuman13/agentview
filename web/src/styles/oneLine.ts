@@ -8,19 +8,9 @@ const TOOLTIP = 'Tooltip on hover or focus (whenTruncated)';
 
 export const ONE_LINE: OneLineSite[] = [
   {
-    file: 'design/pages/heading.tsx',
-    selector: '<Heading truncate>A very long meeting title that does not fit</Heading>',
-    route: BASELINE,
-  },
-  {
     file: 'design/pages/overlays/tooltip.tsx',
     selector: '<Tooltip text="A label too long for its box shows in full" whenTruncated>',
     route: TOOLTIP,
-  },
-  {
-    file: 'design/pages/text.tsx',
-    selector: '<Text truncate>Share the outline of the two planning sessions with the team before Friday</Text>',
-    route: BASELINE,
   },
   {
     file: 'finance/Finance.tsx',
@@ -154,8 +144,8 @@ export const ONE_LINE: OneLineSite[] = [
   },
   {
     file: 'styles/components/type.css',
-    selector: '.ui-truncate',
-    route: BASELINE,
+    selector: '.ui-oneline',
+    route: 'OneLine: Tooltip on hover or focus, a click or Enter opens it to wrap (ui/OneLine.tsx)',
   },
   {
     file: 'styles/features/assistant.css',

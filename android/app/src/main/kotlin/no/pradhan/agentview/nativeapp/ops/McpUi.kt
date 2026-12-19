@@ -427,8 +427,7 @@ private fun McpGroup(hub: Hub, rows: List<McpRow>, personal: Set<String>, onOpen
                     mcpMeta(r, mcpKey(r) in personal),
                     leading = { McpIcon(hub, r) },
                     trailing = { McpStatus(r) },
-                    lines = 1,
-                    metaLines = 1,
+                    oneLine = true,
                     muted = mcpStatusGroup(r) == "Off",
                     onClick = { onOpen(r) },
                 )
@@ -513,7 +512,7 @@ private fun McpLoginRow(hub: Hub, r: McpRow, kind: McpLogin, recheck: () -> Unit
         else -> "Opens the login page in Chrome on the Mac."
     }
     val label = if (opened && kind != McpLogin.ClaudeAi) "Open again" else "Connect"
-    ListRow("Connect", hint, metaLines = 3, trailing = {
+    ListRow("Connect", hint, trailing = {
         Button(label, {
             busy = true
             if (kind == McpLogin.ClaudeAi) {
@@ -706,7 +705,7 @@ private fun McpDetailInfo(
         })
         r.server.error?.takeIf { st.showError }?.let {
             Hairline()
-            ListRow("Error", it, lines = 3)
+            ListRow("Error", it)
         }
         if (!hub.readOnly) {
             st.login?.let { kind ->
@@ -771,7 +770,6 @@ private fun LazyListScope.mcpDetailTools(r: McpRow, tools: List<McpTool>, q: Str
                     ListRow(
                         t.title ?: t.name,
                         firstLine(t.description).ifEmpty { null },
-                        metaLines = 2,
                         below = mcpToolInputs(
                             t.inputSchema
                         )?.let { ins ->

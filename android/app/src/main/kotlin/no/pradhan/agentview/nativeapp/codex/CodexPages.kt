@@ -462,7 +462,7 @@ internal fun SearchPage(
                             ListRow(
                                 queryTitle(q),
                                 leading = { AvIcon("history", null, tint = av.fgMuted) },
-                                lines = 1,
+                                oneLine = true,
                                 onClick = { onQuery(q) }
                             )
                         }

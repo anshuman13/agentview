@@ -39,11 +39,11 @@ describe('Text, Heading and Link', () => {
     expect(html(<Text>Hi</Text>)).toBe('<p class="ui-text ui-text-body">Hi</p>');
     expect(
       html(
-        <Text role="meta" tone="danger" as="span" truncate>
+        <Text role="meta" tone="danger" as="span">
           x
         </Text>,
       ),
-    ).toBe('<span class="ui-text ui-text-meta ui-tone-danger ui-truncate">x</span>');
+    ).toBe('<span class="ui-text ui-text-meta ui-tone-danger">x</span>');
     for (const role of ['caption', 'label', 'reading'] as const)
       expect(html(<Text role={role} />)).toContain(`ui-text-${role}`);
     for (const tone of ['muted', 'ok'] as const) expect(html(<Text tone={tone} />)).toContain(`ui-tone-${tone}`);

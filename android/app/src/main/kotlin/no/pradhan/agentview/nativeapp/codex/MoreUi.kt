@@ -66,7 +66,7 @@ fun ExpandRow(
     ListRow(
         title,
         meta,
-        lines = if (open) Int.MAX_VALUE else 2,
+        clamp = if (open) Int.MAX_VALUE else 2,
         onClick = onClick ?: { open = !open },
         trailing = trailing
     )
@@ -162,7 +162,6 @@ fun PinSheet(m: Row, ops: CodexOps, onDismiss: () -> Unit) {
                 if (i > 0) Hairline()
                 ListRow(
                     l,
-                    lines = 4,
                     onClick = {
                         ops.points.pin(l, m)
                         onDismiss()
@@ -184,7 +183,7 @@ fun GroupList(foldKey: String, group: DigestGroup, capOpen: Boolean = false, pla
     Group {
         rows.forEachIndexed { i, r ->
             if (i > 0) Hairline()
-            if (plain) ListRow(r.title, lines = 2) else ListRow(r.title, r.meta, onClick = r.open)
+            if (plain) ListRow(r.title) else ListRow(r.title, r.meta, onClick = r.open)
         }
     }
     if (!all && rows.size < group.rows.size) {

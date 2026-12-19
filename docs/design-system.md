@@ -392,7 +392,7 @@ the shortcuts list use it); `<Listbox>` is the `role="listbox"` list of a combob
 border and `--shadow-sm` after `TOOLTIP_DELAY` (500ms) of hover, at once on keyboard focus; once one has hidden,
 another within `TOOLTIP_SKIP` (300ms) shows at once. It sits in the top layer and is placed in script from the
 trigger's box (`placeTip`: centred on the preferred side, flipped when that side has no room, kept 2px inside the
-viewport). `whenTruncated` shows it only while the child's text is cut off. Esc hides it. The text is wired to the
+viewport). `whenTruncated` shows it only while the child's text is cut off; `OneLine` uses it for its full text. Esc hides it. The text is wired to the
 child through `aria-describedby` (`describe={false}` when the label already says it). Only for icon-only buttons and
 truncated text, never the only copy of needed information. The 500ms delay is not checked against VS Code.
 
@@ -470,12 +470,30 @@ drag position, a fill percentage) reach CSS only through `style={cssVars({ '--x'
 chip runs, `justify="between"` for a title and its one action.
 
 ### Text
-`<Text role tone as truncate>` (`ui/Text.tsx`, `components/type.css`): body 13px, meta 12px muted, caption 11px
-muted, label 12px 600, reading 15/21px; tones default, muted, danger, ok. Danger and ok always pair with a word.
+`<Text role tone as>` (`ui/Text.tsx`, `components/type.css`): body 13px, meta 12px muted, caption 11px
+muted, label 12px 600, reading 15/21px; tones default, muted, danger, ok. Danger and ok always pair with a word. Text
+wraps; it has no truncate prop. Text that must stay on one line is a `OneLine`.
 
 ### Heading
-`<Heading level role truncate>` (`ui/Text.tsx`): `level` sets h1 to h4, `role` the look: `title` (and `large-title`)
-16px 600, `headline` 13px 600, `section` 12px muted. One title per page; SectionHeaders carry the groups.
+`<Heading level role>` (`ui/Text.tsx`): `level` sets h1 to h4, `role` the look: `title` (and `large-title`)
+16px 600, `headline` 13px 600, `section` 12px muted. One title per page; SectionHeaders carry the groups. A heading
+wraps; Android `Heading` and `Text` lost their `truncate` parameter too.
+
+### OneLine
+`<OneLine full inRow>` (`ui/OneLine.tsx`, `.ui-oneline` in `components/type.css`): text wraps by default, and
+`OneLine` is the one way to keep text on one line. Allowed kinds: editor and terminal tabs, status bar items, quick
+input rows, chart axis and legend labels, heatmap tiles, buttons, badges, chips, and file paths in tree rows. When the
+text is cut it shows in full in a Tooltip on hover or keyboard focus, and a click or Enter on the text opens it in
+place to wrap (`.ui-oneline-open`); a second one folds it. With `inRow`, in a row that already opens a page, the row
+is the route and only the Tooltip applies. Text that fits is plain text: no Tooltip, no toggle. `full` gives the
+Tooltip text when the children are not a string. `OneLineView` is its markup for a known state, so a test
+renders it without a browser. Android `OneLine(text, style, color, inRow, popup)`
+(`ui/Components.kt`) does the same by touch: a tap opens a cut text to wrap and a second tap folds it; inside a
+clickable row (`inRow`) the row keeps its tap and a long-press shows the full text in a popup (`popup = false` where
+the row's long-press is its menu). Android `ListRow` wraps its title and meta; `oneLine = true` puts both through
+`OneLine`, and `clamp` cuts the title only where a tap on the row shows it all (wiki claim rows, More rows). Every cut
+is listed with its route in `web/src/styles/oneLine.ts` and Android `OneLineAllow.kt`, and `oneLine.test.ts` and
+`OneLineTest.kt` fail on a cut that is not.
 
 ### Link
 `<Link href external quiet>` (`ui/Text.tsx`): an inline `<a>` in `--link`, underline on hover, the focus ring.
@@ -809,7 +827,6 @@ Android composables with no web twin of the same name:
 - `StatusDot`: web `.dot`, running and busy pulse.
 - `SwipeLabel`: the colour, icon and label behind a swiped row.
 - `Tag`: a static status word on its status container (pull request review state).
-- `WordClamp`: text clamped to N lines that ends at a word with an ellipsis.
 
 ### Worked example: Wiki page
 The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, title, meta line and summary are 8dp apart. Claim rows clamp to 3 lines and a tap expands the row in place. The index shows one ListRow "N claims to review" with a Chevron that opens Review claims. Older becomes a collapsible SectionHeader "Not used by Claude" (chevron, 48dp, no Show/Hide button and no hint sentence).

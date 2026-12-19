@@ -269,7 +269,6 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
             Group {
                 ListRow(
                     "Counts per feature per day, kept on this Mac for 90 days, never sent anywhere.",
-                    lines = 3
                 )
             }
         }

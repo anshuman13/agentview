@@ -159,8 +159,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
                         ListRow(
                             h.text,
                             meta = hitPlace(h),
-                            lines = 1,
-                            metaLines = 1,
+                            oneLine = true,
                             leading = { AvIcon("file", null, Tokens.iconMd, tint = av.fgMuted) },
                             onClick = {
                                 openLine = h.line

@@ -576,8 +576,7 @@ private fun ResumeRow(rows: ChatRows) {
     ListRow(
         chat.title.ifBlank { UNTITLED },
         folderName(folderKey(chat.cwd, ws.repos, ws.trees)),
-        lines = 1,
-        metaLines = 1,
+        oneLine = true,
         leading = { AvIcon("history", tint = av.fgMuted) },
         trailing = { RowAge(chat.at) },
         onClick = {
