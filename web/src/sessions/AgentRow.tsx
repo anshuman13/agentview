@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../ui/Icon';
-import { ListRow, Tooltip } from '../ui';
+import { ListRow } from '../ui';
 import type { AgentStatus } from '../../../shared/protocol';
 
 export const STATUS_ICON: Record<AgentStatus, string> = {
@@ -35,16 +35,8 @@ export function AgentRow({
           <Icon name={STATUS_ICON[status]} small spin={status === 'running'} />
         </span>
       }
-      label={
-        <Tooltip text={description} whenTruncated>
-          <span>{description}</span>
-        </Tooltip>
-      }
-      description={
-        <Tooltip text={meta} whenTruncated>
-          <span>{meta}</span>
-        </Tooltip>
-      }
+      label={description}
+      description={meta}
       trailing={trailing}
       onClick={onClick}
       tabIndex={0}

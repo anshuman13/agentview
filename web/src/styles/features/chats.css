@@ -37,11 +37,26 @@
   margin-bottom: var(--space-8);
 }
 
+/* Folder, worktree and chat rows: the height is a minimum, the name wraps, and the icons, age and actions stay on
+   the first line. */
 .sessions .row {
+  --line-row: var(--line-sm);
   flex-wrap: nowrap;
-  height: var(--h-nav);
-  padding: 0 var(--pane-inset);
+  align-items: flex-start;
+  height: auto;
+  min-height: var(--h-nav);
+  padding: calc((var(--h-nav) - var(--line-row)) / 2) var(--pane-inset);
   font-size: var(--text-body);
+  line-height: var(--line-row);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sessions .row > :is(.twistie, .icon, .acts, .busy) {
+  height: var(--line-row);
+  align-items: center;
+}
+.sessions .row > .icon {
+  display: inline-flex;
 }
 .sessions .row.project {
   font-weight: 600;
@@ -49,8 +64,7 @@
 }
 .sessions .row.project .name {
   flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 .sessions .row.project.here .name {
   color: var(--accent-text);
@@ -74,16 +88,6 @@
 }
 .sessions .row .when {
   min-width: var(--h-nav);
-}
-.sessions .row .branch {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-left: var(--space-4);
-  font-size: var(--text-meta);
-  font-weight: 400;
-  color: var(--fg-muted);
 }
 .sessions .row.worktree {
   gap: var(--space-6);
@@ -140,59 +144,6 @@
   color: var(--fg-muted);
 }
 
-.sessions .row.live {
-  padding-left: var(--space-8);
-  gap: var(--space-6);
-}
-.sessions.chats .row:is(.live, .recent) {
-  padding-left: var(--space-24);
-  gap: var(--space-6);
-}
-.sessions.chats .row.recent {
-  padding-left: calc(calc(var(--space-24) + var(--space-16)) + var(--space-2));
-}
-.sessions.chats .row.recent .name {
-  color: var(--fg-muted);
-}
-.sessions .row.live .state {
-  display: inline-flex;
-  width: var(--icon);
-  justify-content: center;
-  color: var(--fg-muted);
-  flex: none;
-}
-.sessions .row.live .state.running {
-  color: var(--accent-text);
-}
-.sessions .row.live .state.waiting {
-  color: var(--warn);
-}
-.sessions .row.live .state:is(.ci, .deploy) {
-  color: var(--err);
-}
-.sessions .row.live .state:is(.changes, .review) {
-  color: var(--warn);
-}
-.sessions .row.live .state.ready {
-  color: var(--ok);
-}
-.sessions .row.live .repo {
-  flex: none;
-  font-weight: 400;
-  color: var(--fg);
-}
-.sessions .row.live .name {
-  color: var(--fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sessions.chats .row.live .name,
-.sessions .row.live.selected .name {
-  color: var(--fg);
-}
-.sessions .row.live .when:empty {
-  display: none;
-}
 .sessions .needs {
   flex: none;
   max-height: 30%;
@@ -206,82 +157,7 @@
   align-items: center;
   gap: var(--space-6);
 }
-.sessions .needs .row.live,
-.sessions .needs .row.recent {
-  padding-left: var(--space-8);
-}
-.sessions .row.recent .repo {
-  flex: none;
-  color: var(--fg);
-}
-
-.sessions .row.live.two {
-  height: auto;
-  min-height: calc(var(--space-24) + var(--space-16));
-  padding: var(--space-4) 0 calc(2.5 * var(--space-2)) var(--space-8);
-  align-items: flex-start;
-}
-.sessions.chats .row.live.two {
-  padding-left: var(--space-24);
-}
-.sessions .needs .row.live.two {
-  padding-left: var(--space-8);
-}
-.sessions .row.live.two > .acts {
-  margin-top: var(--space-2);
-}
-.sessions .lines {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: var(--line-sm);
-}
-.sessions .lines :is(.l1, .l2) {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-}
-.sessions .lines .l1 {
-  gap: var(--space-6);
-}
-.sessions .lines .l1 .repo {
-  flex: none;
-  font-weight: 600;
-  color: var(--fg);
-}
-.sessions .lines .l1 .name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--fg);
-}
-.sessions .lines .l1 .when {
-  flex: none;
-  margin: 0;
-  padding: 0 var(--space-8) 0 0;
-  min-width: 0;
-  font-size: var(--text-meta);
-  color: var(--fg-faint);
-}
-.sessions .lines .l2 {
-  gap: var(--space-8);
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-}
-.sessions .lines .l2 .sub {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sessions .lines .l2 .sub.fixing {
-  flex: 0 1 auto;
-  white-space: nowrap;
-  color: var(--accent-text);
-}
-.sessions .row.live.two:has(.acts):hover .l2 .gh-state {
+.gh-state {
   display: none;
 }
 .gh-state {
@@ -343,24 +219,12 @@
 }
 .sessions.workspace .row.repo-row .name {
   flex: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .sessions.workspace .row.repo-row.dim .name {
   color: var(--fg-muted);
 }
 .sessions.workspace .row.repo-row.here .name {
   color: var(--accent-text);
-}
-.sessions.workspace .row.repo-row.two {
-  height: auto;
-  min-height: var(--h-tree);
-  padding-top: var(--space-2);
-  padding-bottom: calc(1.5 * var(--space-2));
-  align-items: flex-start;
-}
-.sessions.workspace .row.repo-row.two > :is(.twistie, .icon, .acts) {
-  margin-top: calc(1.5 * var(--space-2));
 }
 .sessions.workspace .row.repo-row .branch-chip {
   display: block;
@@ -490,7 +354,7 @@
 }
 /* A project header: the folder icon (open or shut stands in for the twistie) and the name in the strong text style. */
 .repo-sh {
-  height: var(--h-nav);
+  min-height: var(--h-nav);
 }
 .repo-sh .sh-head {
   gap: var(--space-6);
@@ -525,11 +389,6 @@
 }
 .lr-desc .chat-run {
   display: inline;
-}
-/* The meta fades out over its last 24px, so a description with room for one letter shows none. */
-.chat-row .lr-desc {
-  text-overflow: clip;
-  mask-image: linear-gradient(to left, transparent var(--space-8), currentColor var(--space-24));
 }
 .tb-grid {
   display: grid;

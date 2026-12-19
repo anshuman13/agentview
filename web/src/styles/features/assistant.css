@@ -583,17 +583,6 @@ button.as-check:hover {
 }
 .as-nav-scan > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.as-nav-scan > span {
-  cursor: pointer;
-}
-.as-nav-scan > span.open {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
   overflow-wrap: anywhere;
 }
 .as-nav-scan.bad {

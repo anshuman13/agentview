@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useAssistantStore } from './data';
 import { Icon } from '../ui/Icon';
-import { ListRow, MenuItem, MoreMenu, Pressable, RowList, SectionHeader, Tooltip } from '../ui';
+import { ListRow, MenuItem, MoreMenu, Pressable, RowList, SectionHeader } from '../ui';
 import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, setView, useView, type Filter, type List } from './view';
@@ -74,7 +74,6 @@ export function scanText(h: ScanHealth) {
 export function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean }) {
   const store = useAssistantStore();
   const [busy, setBusy] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
   const [failed, setFailed] = useState<Record<string, string>>({});
   const scan = (name: ScanNowName) => {
     setBusy(name);
@@ -94,11 +93,7 @@ export function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean 
     const label = scanNowLabel(h, busy === h.scan);
     return (
       <div key={h.scan} className={`as-nav-scan${bad ? ' bad' : ''}`}>
-        <Tooltip text={text}>
-          <span className={open === h.scan ? 'open' : ''} onClick={() => setOpen(open === h.scan ? null : h.scan)}>
-            {text}
-          </span>
-        </Tooltip>
+        <span>{text}</span>
         {label && (
           <Pressable className="as-scan-now" disabled={busy !== null} onClick={() => scan(h.scan as ScanNowName)}>
             {label}

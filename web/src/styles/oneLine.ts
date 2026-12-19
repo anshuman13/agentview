@@ -23,16 +23,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: TOOLTIP,
   },
   {
-    file: 'sessions/AgentRow.tsx',
-    selector: '<Tooltip text={description} whenTruncated>',
-    route: TOOLTIP,
-  },
-  {
-    file: 'sessions/AgentRow.tsx',
-    selector: '<Tooltip text={meta} whenTruncated>',
-    route: TOOLTIP,
-  },
-  {
     file: 'styles/components/charts.css',
     selector: '.chart-bars-label',
     route: BASELINE,
@@ -118,11 +108,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: BASELINE,
   },
   {
-    file: 'styles/components/panels.css',
-    selector: '.rewind-file',
-    route: BASELINE,
-  },
-  {
     file: 'styles/components/type.css',
     selector: '.ui-oneline',
     route: 'OneLine: Tooltip on hover or focus, a click or Enter opens it to wrap (ui/OneLine.tsx)',
@@ -135,16 +120,6 @@ export const ONE_LINE: OneLineSite[] = [
   {
     file: 'styles/features/assistant.css',
     selector: '.as-focus-name',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/assistant.css',
-    selector: '.as-nav-scan > span',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/assistant.css',
-    selector: '.as-nav-scan > span.open',
     route: BASELINE,
   },
   {
@@ -169,43 +144,8 @@ export const ONE_LINE: OneLineSite[] = [
   },
   {
     file: 'styles/features/chats.css',
-    selector: '.sessions .row.project .name',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
-    selector: '.sessions .row .branch',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
-    selector: '.sessions .row.live .name',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
-    selector: '.sessions .lines .l1 .name',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
-    selector: '.sessions .lines .l2 .sub',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
-    selector: '.sessions.workspace .row.repo-row .name',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
     selector: '.sessions.workspace .row.repo-row .branch-chip',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/chats.css',
-    selector: '.chat-row .lr-desc',
-    route: BASELINE,
+    route: 'chip: Tooltip on hover (sessions/pickers/RepoRow.tsx)',
   },
   {
     file: 'styles/features/code.css',

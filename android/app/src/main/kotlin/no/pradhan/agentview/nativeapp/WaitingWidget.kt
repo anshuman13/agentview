@@ -77,7 +77,6 @@ private fun WaitingContent(context: Context, snap: WaitingSnapshot) {
                 line.text(),
                 modifier = GlanceModifier.fillMaxWidth().padding(top = Tokens.sp3).clickable(actionStartActivity(chat)),
                 style = TextStyle(color = pick { it.fgMuted }, fontSize = Tokens.fsSubheadline),
-                maxLines = 1,
             )
         }
     }

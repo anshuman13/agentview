@@ -25,7 +25,7 @@ export function RepoRow({ d, active, here, open, icon, creating, toggle, newTree
   return (
     <Tooltip text={dirty ? `${d.cwd}\n${dirty} uncommitted` : d.cwd}>
       <div
-        className={`row project repo-row ${active ? '' : 'dim'} ${branch ? 'two' : ''} ${here ? 'here' : ''}`}
+        className={`row project repo-row ${active ? '' : 'dim'} ${here ? 'here' : ''}`}
         style={cssVars({ '--h': nameHueVar(d.name) })}
         {...pressable(() => kids && toggle())}
       >

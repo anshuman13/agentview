@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
@@ -161,9 +160,7 @@ private fun TriesSheet(hub: Hub, run: ChatRun, live: List<LiveChat>, onDismiss: 
                             c.branch,
                             Modifier.weight(1f),
                             style = Type.callout,
-                            color = av.fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = av.fg
                         )
                         Badge(
                             c.state,

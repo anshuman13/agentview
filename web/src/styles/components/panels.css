@@ -131,9 +131,7 @@ body:has(.titlebar) {
   font-size: var(--text-small);
 }
 .rewind-file {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .rewind-total {
   margin-top: var(--space-4);

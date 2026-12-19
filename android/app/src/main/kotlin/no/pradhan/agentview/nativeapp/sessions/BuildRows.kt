@@ -66,7 +66,6 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
     for (b in builds.list) {
         ListRow(
             b.title.ifBlank { "Build" }, buildFact(b.state, b.done, b.total).ifEmpty { null },
-            oneLine = true,
             leading = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
@@ -117,7 +116,6 @@ private fun openBuild(hub: Hub, b: SpawnedBuild, scope: CoroutineScope, onOpen: 
 @Composable
 fun ContinuationRow(c: Continuation, onClick: () -> Unit, modifier: Modifier = Modifier) = ListRow(
     c.title,
-    oneLine = true,
     leading = { StateIcon(null) },
     leadMin = Tokens.sp4,
     trailing = { RowAge(c.lastActive) },
