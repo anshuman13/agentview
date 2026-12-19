@@ -124,6 +124,13 @@ class Api(
         AppSettings.serializer(),
         call(url("/api/settings")).decodeToString()
     )
+
+    // The phone APK the Mac serves (server/src/http/openRoutes.ts), for the in-app update banner.
+    suspend fun apkVersion() = protocolJson.decodeFromString(
+        ApkVersion.serializer(),
+        call(url("/api/apk/version"), quick).decodeToString()
+    )
+
     suspend fun sessions() = list("/api/sessions", SavedSession.serializer())
     suspend fun repos() = list("/api/repos", Repo.serializer())
     suspend fun worktrees() = list("/api/worktrees", Worktree.serializer())

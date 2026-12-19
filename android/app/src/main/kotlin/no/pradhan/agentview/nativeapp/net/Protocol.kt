@@ -490,6 +490,9 @@ sealed interface ServerMessage {
     // waitingOn is null from an older server, which sends no list.
     data class Restarting(val waitingOn: List<RestartWait>?) : ServerMessage
     data class RestartCancelled(val text: String) : ServerMessage
+
+    // A new phone APK is ready on the Mac (server/src/integrations/apkBuild.ts).
+    data object AppUpdate : ServerMessage
     data class Other(val type: String) : ServerMessage
 }
 
@@ -560,6 +563,7 @@ fun parseMessage(data: String): ServerMessage {
             }
         )
         "restart_cancelled" -> ServerMessage.RestartCancelled(o["text"]?.jsonPrimitive?.contentOrNull ?: "")
+        "app_update" -> ServerMessage.AppUpdate
         in IGNORED -> ServerMessage.Other(type)
         else -> ServerMessage.Other(type)
     }

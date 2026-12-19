@@ -12,17 +12,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.App
 import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.checkUpdate
 import no.pradhan.agentview.nativeapp.app.hub.loadFixture
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
 import no.pradhan.agentview.nativeapp.app.parseDeepLink
+import no.pradhan.agentview.nativeapp.app.update.UpdateEvents
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 
 class MainActivity : ComponentActivity() {
@@ -38,6 +43,16 @@ class MainActivity : ComponentActivity() {
             )
         }
         lifecycleScope.launch { hub.wantsPermission.collect { askNotifications(true) } }
+        // The installer's confirm screen and the "Install unknown apps" setting, shown only while in front (Android
+        // 14+ blocks them from the background).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                UpdateEvents.launch.filterNotNull().collect {
+                    UpdateEvents.launch.value = null
+                    runCatching { startActivity(it) }
+                }
+            }
+        }
         // Reconnect each time the app returns to the foreground; close the stream in the background.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(
@@ -49,6 +64,7 @@ class MainActivity : ComponentActivity() {
                     Dispatchers.IO
                 ) { hub.notifier.clearChats() }
                 hub.connect()
+                hub.checkUpdate()
             }
 
             // With notifications on the stream stays open for as long as the system keeps the process.

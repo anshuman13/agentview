@@ -64,10 +64,9 @@ and the outbox is sent on every connect.
   an update signed with any other key, so to build on another Mac copy that file to the same path. Without it a release
   build stops with "AgentView signing: no key at <path>"; debug builds and `android/check.sh` do not need it. A debug build (`build.sh --fast`) also signs with it when it is there, so it installs over a release build, and falls back to the default debug key when it is not. No
   keystore is committed (`.gitignore` lists `*.keystore` and `*.jks`). `versionCode` is `git rev-list --count HEAD`, so
-  each commit's build is newer than the last; a debug build gets the same count, and only outside git does a release build fail and a debug build use 1. Labrat is paired with the phone for wireless debugging, which
-  survives restarts, but the port changes each time wireless debugging is switched on and mDNS does not cross NetBird:
-  read "IPv4" under Wireless debugging on the phone (its NetBird address and port), then
-  `android/build.sh <address>:<port>`.
+  each commit's build is newer than the last; a debug build gets the same count, and only outside git does a release build fail and a debug build use 1. The first install that
+  sets up in-app updates goes over adb once (`android/build.sh <serial>`, or a browser download of `/api/app.apk`);
+  every later one is in-app (below). adb stays the route for the emulator.
 - A Mac with the AgentView keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
   `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/apkBuild.ts`). When
   `android/` changed since the commit in `~/.agentview/apk-built.sha` (or that file is missing), the server runs
@@ -78,6 +77,18 @@ and the outbox is sent on every connect.
   `/api/apk/version` serves the new `dist/AgentView.json`; while it runs that route says `building: true`. A failed or
   stopped build sends one notification, "Phone app build failed, see ~/.agentview/apk-build.log", and the old APK stays
   served until the next pull or start. The count needs a full clone, since a shallow one counts low.
+- In-app updates (`app/update/` on the phone). After a good build the server sends `app_update` on `/api/events`, and
+  the app also asks `GET /api/apk/version` on start and each return to the foreground, at most once a minute. When the
+  Mac's `versionCode` is newer than the installed one, the app downloads `/api/app.apk` into its cache on its own
+  (also in the background while its stream is connected; the banner reads "Downloading update 42%"), checks that the
+  APK is this app, signed with the installed app's key ("Update is signed with another key" otherwise) and newer than
+  the installed build, and commits a `PackageInstaller` session that needs no tap (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`,
+  Android 12+). The first self-update after an adb install still asks once, since the app is not yet the installer of
+  record: the banner reads "Update ready" with Install, and Android's confirm screen opens when the app is in front
+  (Android 14+ blocks it from the background). Once, Android also asks to allow installs from AgentView: the banner
+  reads "Allow installs from AgentView, then tap again" and its tap opens the "Install unknown apps" setting. A failed
+  download or install shows the reason with Retry; the banner says "Building update" while the Mac builds, and is
+  hidden in readonly mode.
 - Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and

@@ -85,3 +85,5 @@ dialog does not come back.
 **A finished turn folds its timeline.** The inline tool timeline is open while its turn runs and folds to one summary line when the turn ends, like the Claude apps' "Worked for" row, so long chats stay short; Claude's text between tool calls stays in the Tool calls tab rather than the timeline (13 Dec 2026).
 
 **The ask endpoint has its own loopback listener.** `POST /api/ask` lets apps on this Mac run a read-only Claude query on the user's plan, so it listens on `127.0.0.1:7791` with its own `Bun.serve` instead of a route on :7777, which NetBird peers can reach; a token, caller checks and limits come on top (19 Dec 2026).
+
+**Phone APKs are signed outside the repo and versioned by commit count.** Release (and debug, when the file is there) builds sign with `~/.android-keys/agentview.keystore`, never committed, and `versionCode` is `git rev-list --count HEAD`, so the phone can update itself from the Mac's `/api/app.apk` without adb and Android accepts each build as newer from the same key (19 Dec 2026).

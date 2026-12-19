@@ -65,7 +65,9 @@ import kotlinx.coroutines.flow.collectLatest
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.notify
+import no.pradhan.agentview.nativeapp.app.hub.startUpdate
 import no.pradhan.agentview.nativeapp.app.hub.track
+import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.WorkScreen
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
@@ -465,7 +467,10 @@ fun App(hub: Hub) {
                 if (rail) SideRail(dests)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (banner == OfflineState.Shown) OfflineBanner(onRetry = hub::retry)
-                    if (connected) RestartBanner(hub)
+                    if (connected) {
+                        RestartBanner(hub)
+                        ShellUpdateBanner(hub)
+                    }
                     CompositionLocalProvider(
                         LocalNotice provides notify,
                         LocalCodeColors provides { t, l -> codeColors(t, l) }
@@ -511,6 +516,12 @@ private fun OfflineBanner(onRetry: () -> Unit) {
         Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
         Button("Retry", onRetry, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
     }
+}
+
+@Composable
+private fun ShellUpdateBanner(hub: Hub) {
+    val update by hub.update.collectAsStateWithLifecycle()
+    UpdateBanner(update, { hub.startUpdate() })
 }
 
 @Composable

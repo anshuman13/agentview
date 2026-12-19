@@ -39,6 +39,8 @@ import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
+import no.pradhan.agentview.nativeapp.app.update.UpdateState
 import no.pradhan.agentview.nativeapp.app.waitingSnapshot
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
@@ -184,6 +186,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is
     // cancelled.
     val restart = MutableStateFlow<ServerMessage.Restarting?>(null)
+
+    // The in-app update (app/update, HubUpdate.kt), from GET /api/apk/version on start and resume and app_update.
+    val update = MutableStateFlow<UpdateState>(UpdateState.Hidden)
+    internal var updateCheckedAt = 0L
+    internal var updateName: String? = null
+    internal val installer by lazy { UpdateInstaller(app, client) }
+
+    init { watchInstaller() }
 
     // Elements picked in the Browser screen, shown as chips in the composer and added to the next prompt (web
     // agentview:element).
@@ -412,6 +422,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
         if (m is ServerMessage.Restarting) restart.value = m
+        if (m is ServerMessage.AppUpdate) checkUpdate(force = true)
         if (m is ServerMessage.RestartCancelled) {
             restart.value = null
             notify(m.text)
