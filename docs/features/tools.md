@@ -49,3 +49,37 @@ On web a mermaid block in a reply renders as a diagram once its fence is closed 
 Markdown files in the file view (`MarkdownDoc.tsx`, specs and docs) render closed mermaid blocks the same way with Source and Copy and no Edit, since the file is the source; task notes in the Codex task editor do too. `specPrompt` (`shared/build/specTasks.ts`, and its Kotlin mirror) asks for one Mermaid flowchart at the top of Design when the change has a flow of three or more steps, so `/build` specs open with their process as a diagram.
 
 The web build has a second page, `diagram.html` (`web/src/diagramPage.ts`), served by the server like the other built files: `window.render(src, dark)` renders one diagram at full width in the given theme, or the error's first line, and the page allows pinch-zoom up to 6x. On Android a closed mermaid block in an assistant reply shows as a diagram card (`chat/transcript/DiagramCard.kt`): a "Diagram" header, a one-line summary of the first three flowchart node labels ("Parse → Validate → Save", else "Mermaid diagram", `diagramSummary` in `shared/text/diagram.ts` and `chat/transcript/DiagramLogic.kt` on `shared/fixtures/diagram-summary.json`), Copy and a Source toggle. A tap opens a full-screen viewer (`chat/transcript/DiagramViewer.kt`) over the chat with the summary, Copy and a WebView on `<origin>/diagram.html` (JavaScript on, link taps ignored, pinch zoom) that follows the app theme; Back returns to the chat at the same scroll. The phone has no Edit; editing is on web. The viewer only reads, so it works in read-only runs.
+
+## Ask
+
+Apps on this Mac (first Novel Reader) can run one read-only Claude query on the user's plan with `POST
+http://127.0.0.1:7791/api/ask`. The server on :7777 starts a separate listener for it after it binds, on `127.0.0.1`
+only and on `ask.port` from `~/.agentview/settings.json` (default 7791, 0 turns it off; a dev server on another port
+never starts it). A taken port logs `ask: port <n> in use, ask endpoint off` and the server runs on. The listener serves
+only this path: any other path is 404 and another method is 405, both `{ "error" }`.
+
+At start the server creates `~/.agentview/ask-token` when missing (32 random bytes as hex, mode 600) and tightens a
+wider mode to 600; it rereads the file when it changes, so a new token works without a restart. Each request must come
+from loopback with `Host: 127.0.0.1:<port>` or `localhost:<port>` and no `Origin` header (else 403), then carry
+`Authorization: Bearer <token>` (else 401).
+
+The body is `{ "prompt": string (1 to 200,000 chars), "webSearch": boolean, "schema"?: JSON schema, "timeoutSec"?:
+1 to 300 (default 120) }`; unknown fields are ignored and a bad field, a body that is not JSON or a schema zod cannot
+read is 400 naming the field. An optional `X-Ask-Caller` header (`[a-z0-9-]{1,40}`, else `unknown`) names the caller.
+The query runs on the account a new personal chat would use, with `ask.model` (default `haiku`), no chat, no session
+files, no MCP servers and no AgentView tools; its only tools are WebSearch and WebFetch when `webSearch` is true. With
+a `schema` the SDK returns structured output, which is checked against the schema again.
+
+Replies: 200 `{ "text", "json" }` (`json` is the checked structured output, else null), or `{ "error" }` with 400,
+401, 403, 429 (2 asks already running, `ask.perHour` accepted asks in the last 60 minutes (default 60), or the account
+at its usage limit), 504 (no answer within `timeoutSec`; the query is aborted) or 500 (the query failed or its output
+did not match the schema). Limits are in memory and reset with the server. Each call writes one `ask` log line
+(caller, status, ms, model, input and output tokens) and its tokens go to `usage.db` as chat `ask:<caller>`, so they
+show on the Usage page. Code: `server/src/ask/` (token, limits, handler, listener) and `server/src/agent/ask.ts`.
+
+```sh
+curl -s http://127.0.0.1:7791/api/ask \
+  -H "Authorization: Bearer $(cat ~/.agentview/ask-token)" \
+  -H 'X-Ask-Caller: novel-reader' -H 'Content-Type: application/json' \
+  -d '{"prompt":"Name one Norwegian novel.","webSearch":false,"schema":{"type":"object","properties":{"title":{"type":"string"}},"required":["title"]}}'
+```

@@ -83,3 +83,5 @@ dialog does not come back.
 **Emmet uses the `emmet` core package with own CodeMirror glue.** `@emmetio/codemirror6-plugin` fits the CodeMirror version but brings its own abbreviation tracker UI; the core expander behind it (about 180 kB unminified) plus a Tab key, a completion source and a wrap prompt gives the VS Code behaviour with the editor's own snippet fields (11 Dec 2026).
 
 **A finished turn folds its timeline.** The inline tool timeline is open while its turn runs and folds to one summary line when the turn ends, like the Claude apps' "Worked for" row, so long chats stay short; Claude's text between tool calls stays in the Tool calls tab rather than the timeline (13 Dec 2026).
+
+**The ask endpoint has its own loopback listener.** `POST /api/ask` lets apps on this Mac run a read-only Claude query on the user's plan, so it listens on `127.0.0.1:7791` with its own `Bun.serve` instead of a route on :7777, which NetBird peers can reach; a token, caller checks and limits come on top (19 Dec 2026).

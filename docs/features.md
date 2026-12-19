@@ -9,5 +9,5 @@ What each feature does, one file per area:
 - [Models and accounts](features/models.md): models, Claude accounts, usage
 - [Workspace and notifications](features/workspace.md): workspace folders, notifications
 - [Runs](features/runs.md): tries, build runs
-- [Tools](features/tools.md): travel, finance, sketches, diagrams
+- [Tools](features/tools.md): travel, finance, sketches, diagrams, the ask endpoint
 - [Keyboard](features/keyboard.md): shortcuts, keyboard and screen readers

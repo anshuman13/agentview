@@ -298,6 +298,12 @@ server (:7777 and the :5173 redirect) and the hub (:7790) listen only on `127.0.
 addresses (`listenOn`); when NetBird is down at start they listen on loopback and add its addresses within a minute of
 it coming up.
 
+One listener is loopback only: the ask endpoint (`POST /api/ask`, `server/src/ask/`) binds `127.0.0.1` on `ask.port`
+(default 7791) with its own `Bun.serve`, never `listenOn`, so NetBird peers and the LAN cannot reach it, and no setting
+changes the hostname. It also refuses a peer that is not loopback, a `Host` other than `127.0.0.1:<port>` or
+`localhost:<port>`, and any request with an `Origin` header, then checks the Bearer token in `~/.agentview/ask-token`
+(see Ask in `docs/features/tools.md`).
+
 The web page and the desktop window run under a content security policy (CSP) from one source, `csp(target)` in
 `web/csp.ts`: scripts only from the app itself (no inline script; the theme boot script is `web/public/theme.js`),
 inline styles allowed, and `connect-src` limited to the same origin, `localhost` and `*.netbird.cloud` on any port
@@ -324,6 +330,7 @@ replaced by the defaults. Keys, all optional:
 | `featureUse` | `false` | Opt-in counts of which features are used. On, the web and Android apps post a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
 | `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/workspace/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
 | `macLabel` | `''` | The name this Mac shows in place of its hostname. `/api/connect` answers it as `hostname`, read on each request, so this Mac's status bar and other Macs' lists (within their 5 s probe cache) show it without a restart. `POST /api/settings` takes `{ macLabel }`: trimmed, at most 64 characters, no control characters; empty clears it, anything else is 400. |
+| `ask` | `{ "port": 7791, "model": "haiku", "perHour": 60 }` | The loopback ask endpoint (`POST /api/ask`). `port` is read at start (0 turns it off; only the server on :7777 starts it), `model` and `perHour` on each request. A bad value falls back to its default. Not in the app's settings. |
 | `unattended` | `{ "allowWrite": [], "allowedDomains": ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org"] }` | Limits of a scheduled coding chat: folders it may write besides its worktree and the temp folder, and the hosts its sandbox and WebFetch may reach. `localhost`, IP addresses and `*.netbird.cloud` entries are dropped; github.com is not a default. |
 
 The server reads the file on each request, `roots` included, and the host process applies the labels at start, so restart the
