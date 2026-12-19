@@ -56,6 +56,12 @@ and the outbox is sent on every connect.
   change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
   ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or `'*BoardScreenshotTest'`), look at the images and
   commit them.
+- Phone installs are done from Labrat. As of 19 Dec 2026 Labrat signs with the Mac mini's debug key
+  (`~/.android/debug.keystore`, SHA-256 starting `C4:42:91:67`); Android refuses an update signed with any other key, so a
+  Mac with its own key cannot update the phone app. Labrat is paired with the phone for wireless debugging, which
+  survives restarts, but the port changes each time wireless debugging is switched on and mDNS does not cross NetBird:
+  read "IPv4" under Wireless debugging on the phone (its NetBird address and port), then
+  `android/build.sh <address>:<port>`.
 - Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio &`, wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and
