@@ -61,7 +61,17 @@ export type ReviewFile = {
 };
 
 export type ChatEvent =
-  | { id: string; kind: 'user'; text: string; at: number; stopping?: boolean; queued?: boolean; voice?: boolean }
+  | {
+      id: string;
+      kind: 'user';
+      text: string;
+      at: number;
+      stopping?: boolean;
+      queued?: boolean;
+      voice?: boolean;
+      // Sent while the agent was working and read at its next step: it joins the running turn.
+      midTurn?: boolean;
+    }
   | { id: string; kind: 'assistant'; text: string; streaming: boolean; at: number; parent?: string }
   | {
       id: string;

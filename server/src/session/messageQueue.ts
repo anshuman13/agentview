@@ -44,11 +44,19 @@ export class MessageQueue {
   }
 
   holdMidTurn(text: string, id: string, voice = false) {
-    this.hold(this.pending, text, id, voice);
+    this.hold(this.pending, text, id, voice, true);
   }
 
-  private hold(list: UserEvent[], text: string, id: string, voice: boolean) {
-    const ev: UserEvent = { id, kind: 'user', text, at: Date.now(), queued: true, ...(voice && { voice }) };
+  private hold(list: UserEvent[], text: string, id: string, voice: boolean, midTurn = false) {
+    const ev: UserEvent = {
+      id,
+      kind: 'user',
+      text,
+      at: Date.now(),
+      queued: true,
+      ...(voice && { voice }),
+      ...(midTurn && { midTurn }),
+    };
     list.push(ev);
     this.s.pushEvent(ev);
   }

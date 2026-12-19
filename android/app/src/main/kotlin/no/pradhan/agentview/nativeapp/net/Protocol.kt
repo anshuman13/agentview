@@ -36,6 +36,8 @@ data class ChatEvent(
     val isError: Boolean = false,
     val error: Boolean = false,
     val queued: Boolean = false,
+    // Sent while the agent was working and read at its next step: it joins the running turn.
+    val midTurn: Boolean = false,
     val voice: Boolean = false,
     val at: Long = 0,
     val input: JsonObject = JsonObject(emptyMap()),
@@ -257,6 +259,8 @@ data class RunTry(
 data class ChatRun(
     val id: String,
     val kind: String = "job",
+    // A build's spec, relative to its folder.
+    val spec: String? = null,
     val sessionId: String = "",
     val chatId: String = "",
     val title: String = "",

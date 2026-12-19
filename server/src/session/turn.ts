@@ -81,6 +81,7 @@ export class Turn {
   private resend(ev: UserEvent) {
     const s = this.s;
     ev.queued = false;
+    delete ev.midTurn;
     ev.at = Date.now();
     s.log.moveToEnd([ev]);
     s.enqueue(ev.text, ev.id);

@@ -138,12 +138,17 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 type Tasks = { done: StatusStep[]; next: StatusStep[]; now: string };
 
+// The prompts that start a turn. A message sent while the agent works (midTurn) joins the running turn, so its task
+// list, time and cost stay one. Android WorkFold.kt turnStarts says the same.
+export const turnStarts = (events: ChatEvent[]) =>
+  new Set(events.flatMap((e) => (e.kind === 'user' && !e.midTurn ? [e.id] : [])));
+
 // Each prompt's tasks from its top-level set_status calls: the finished ones (a repeated title keeps its first place), then the latest call's next list that is not done yet, and the latest status text.
-function stepsByTurn(events: ChatEvent[]) {
+function stepsByTurn(events: ChatEvent[], starts: Set<string>) {
   const out = new Map<string, Tasks>();
   let key = '';
   for (const e of events) {
-    if (e.kind === 'user') key = e.id;
+    if (starts.has(e.id)) key = e.id;
     if (e.kind !== 'tool_use' || e.parent || !e.name.endsWith('__set_status')) continue;
     const t = out.get(key) ?? { done: [], next: [], now: '' };
     out.set(key, t);
@@ -160,11 +165,11 @@ function stepsByTurn(events: ChatEvent[]) {
 }
 
 // Each prompt's latest thinking line; Android WorkFold.kt thoughtsByTurn says the same.
-function thoughtsByTurn(events: ChatEvent[]) {
+function thoughtsByTurn(events: ChatEvent[], starts: Set<string>) {
   const out = new Map<string, string>();
   let key = '';
   for (const e of events) {
-    if (e.kind === 'user') key = e.id;
+    if (starts.has(e.id)) key = e.id;
     if (e.kind === 'thinking') out.set(key, e.text);
   }
   return out;
@@ -176,12 +181,12 @@ const taskList = (t: Tasks | undefined): StatusStep[] =>
 type Span = { at: number; end: number; cost: number };
 
 // Each prompt's time, the time of its last result and the cost of its results' tokens; rows before the first prompt belong to ''.
-function spans(events: ChatEvent[]) {
+function spans(events: ChatEvent[], starts: Set<string>) {
   const out = new Map<string, Span>([['', { at: events[0]?.at ?? 0, end: 0, cost: 0 }]]);
   // biome-ignore lint/style/noNonNullAssertion: the map was just made with the '' entry
   let cur = out.get('')!;
   for (const e of events) {
-    if (e.kind === 'user') {
+    if (starts.has(e.id)) {
       cur = { at: e.at, end: 0, cost: 0 };
       out.set(e.id, cur);
     } else if (e.kind === 'result') {
@@ -235,18 +240,19 @@ export function foldTurns(items: Item[], events: ChatEvent[], cards = docCards(i
 // foldTurns over a run of whole turns; endsChat says whether the run's last turn is the chat's last.
 function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, endsChat: boolean): FoldRow[] {
   const prompts = new Set(events.filter((e) => e.kind === 'user').map((e) => e.id));
-  const span = spans(events);
-  const steps = stepsByTurn(events);
-  const thoughts = thoughtsByTurn(events);
+  const starts = turnStarts(events);
+  const span = spans(events, starts);
+  const steps = stepsByTurn(events, starts);
+  const thoughts = thoughtsByTurn(events, starts);
   const groups: Item[][] = [];
   for (const it of items) {
-    if (prompts.has(it.id) || groups.length === 0) groups.push([]);
+    if (starts.has(it.id) || groups.length === 0) groups.push([]);
     groups[groups.length - 1].push(it);
   }
   const out: FoldRow[] = [];
   groups.forEach((group, g) => {
     const first = group[0];
-    const key = prompts.has(first.id) ? first.id : '';
+    const key = starts.has(first.id) ? first.id : '';
     const reply = group.map((it) => it.kind).lastIndexOf('assistant');
     const hidden: Item[] = [];
     const rows: FoldRow[] = [];

@@ -51,13 +51,18 @@ private class Tasks(
     fun list() = done + next.filter { n -> done.none { it.title == n.title } }
 }
 
+// web workFold.ts turnStarts: the prompts that start a turn. A message sent while the agent works (midTurn) joins the
+// running turn, so its task list, time and cost stay one.
+fun turnStarts(events: List<ChatEvent>): Set<String> =
+    events.filter { it.kind == "user" && !it.midTurn }.mapTo(HashSet()) { it.id }
+
 // web workFold.ts stepsByTurn: the finished tasks (a repeated title keeps its first place), then the latest call's next
 // list that is not done yet, and the latest status text.
-private fun stepsByTurn(events: List<ChatEvent>): Map<String, Tasks> {
+private fun stepsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<String, Tasks> {
     val out = HashMap<String, Tasks>()
     var key = ""
     for (e in events) {
-        if (e.kind == "user") key = e.id
+        if (e.id in starts) key = e.id
         if (e.kind != "tool_use" || e.parent != null || !e.name.endsWith("__set_status")) continue
         val t = out.getOrPut(key) { Tasks() }
         val title = e.input.s("done").trim()
@@ -75,11 +80,11 @@ private fun stepsByTurn(events: List<ChatEvent>): Map<String, Tasks> {
 }
 
 // web workFold.ts thoughtsByTurn: each prompt's latest thinking line.
-private fun thoughtsByTurn(events: List<ChatEvent>): Map<String, String> {
+private fun thoughtsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<String, String> {
     val out = HashMap<String, String>()
     var key = ""
     for (e in events) {
-        if (e.kind == "user") key = e.id
+        if (e.id in starts) key = e.id
         if (e.kind == "thinking") out[key] = e.text
     }
     return out
@@ -202,11 +207,11 @@ private class Span(val at: Long) {
 
 // Each prompt's time, the time of its last result and the cost of its results' tokens; rows before the first prompt
 // belong to "".
-private fun spans(events: List<ChatEvent>): Map<String, Span> {
+private fun spans(events: List<ChatEvent>, starts: Set<String>): Map<String, Span> {
     val out = HashMap<String, Span>()
     var cur = Span(events.firstOrNull()?.at ?: 0L).also { out[""] = it }
     for (e in events) {
-        if (e.kind == "user") {
+        if (e.id in starts) {
             cur = Span(e.at).also { out[e.id] = it }
         } else if (e.kind == "result") {
             cur.end = e.at
@@ -305,18 +310,19 @@ private fun foldGroups(
     endsChat: Boolean
 ): List<FoldRow> {
     val prompts = events.filter { it.kind == "user" }.mapTo(HashSet()) { it.id }
-    val span = spans(events)
-    val steps = stepsByTurn(events)
-    val thoughts = thoughtsByTurn(events)
+    val starts = turnStarts(events)
+    val span = spans(events, starts)
+    val steps = stepsByTurn(events, starts)
+    val thoughts = thoughtsByTurn(events, starts)
     val groups = mutableListOf<MutableList<Item>>()
     for (it in items) {
-        if (it.id in prompts || groups.isEmpty()) groups.add(mutableListOf())
+        if (it.id in starts || groups.isEmpty()) groups.add(mutableListOf())
         groups.last() += it
     }
     val out = mutableListOf<FoldRow>()
     groups.forEachIndexed { g, group ->
         val first = group.first()
-        val key = if (first.id in prompts) first.id else ""
+        val key = if (first.id in starts) first.id else ""
         val reply = group.indexOfLast { it is Item.Assistant }
         val hidden = mutableListOf<Item>()
         val rows = mutableListOf<FoldRow>()
