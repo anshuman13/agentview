@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -31,13 +32,14 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// web BuildCard.tsx: a build the agent started with start_build, with its spec, state, task and last round, and Open
-// for the build chat.
+// web BuildCard.tsx: a build the agent started with start_build, with its spec, state, task and last round, Open spec
+// for its spec in the file panel and Open for the build chat.
 @Composable
 internal fun BuildCard(hub: Hub, it: Item.Step) {
     val state by hub.store.state.collectAsStateWithLifecycle()
@@ -51,6 +53,7 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
     val card = buildCard(it.use.input.s("spec"), it.use.input.s("request"), it.result?.text, index, builds)
     val active = card.status != "Done" && card.status != "Stopped"
     val scope = rememberCoroutineScope()
+    val openFile = LocalOpenFile.current
 
     LaunchedEffect(sessionId, tick, active) {
         if (sessionId == null) return@LaunchedEffect
@@ -58,37 +61,24 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
         pollBuilds(hub.api, sessionId, again = active) { b -> builds = b }
     }
 
-    val open = card.open
     var sent by remember { mutableStateOf<String?>(null) }
     val resume = card.resume?.takeIf { r -> sent != "${r.run}:${card.status}" }
+    val actions = cardActions(hub, card, resume, openFile, scope) { sent = it }
     val meta = listOf(card.tasks, card.round).filter { s -> s.isNotEmpty() }.joinToString(" · ")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
         ListRow(
             if (card.title.isNotEmpty()) "Build: ${card.title}" else "Build",
             leading = { AvIcon("tools", null, Tokens.icon) },
-            trailing = if (open == null && resume == null) {
+            trailing = if (actions.isEmpty()) {
                 null
             } else {
-                (
-                    {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                            if (resume != null) {
-                                Button(resume.label, {
-                                    hub.post(runCmd(resume.run, "resume"), resume.chat)
-                                    sent = "${resume.run}:${card.status}"
-                                }, size = ButtonSize.Sm)
-                            }
-                            if (open != null) {
-                                Button("Open", {
-                                    when (open) {
-                                        is BuildCardOpen.Chat -> hub.open(open.id)
-                                        is BuildCardOpen.Session -> scope.launch { hub.openSaved(open.id) }
-                                    }
-                                }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                            }
+                {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                        for ((label, variant, action) in actions) {
+                            Button(label, action, variant = variant, size = ButtonSize.Sm)
                         }
                     }
-                    )
+                }
             },
         )
         Column(
@@ -105,6 +95,36 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
             }
         }
     }
+}
+
+private typealias CardAction = Triple<String, ButtonVariant, () -> Unit>
+
+// Build all or Resume, Open spec and Open, each a small button in the card's trailing slot.
+private fun cardActions(
+    hub: Hub,
+    card: BuildCardText,
+    resume: BuildCardResume?,
+    openFile: ((String, Int?) -> Unit)?,
+    scope: CoroutineScope,
+    onSent: (String) -> Unit
+): List<CardAction> {
+    val go: (() -> Unit)? = when (val open = card.open) {
+        is BuildCardOpen.Chat -> ({ hub.open(open.id) })
+        is BuildCardOpen.Session -> ({ scope.launch { hub.openSaved(open.id) } })
+        null -> null
+    }
+    return listOfNotNull(
+        resume?.let { r ->
+            CardAction(r.label, ButtonVariant.Gray) {
+                hub.post(runCmd(r.run, "resume"), r.chat)
+                onSent("${r.run}:${card.status}")
+            }
+        },
+        card.spec?.let { spec ->
+            openFile?.let { f -> CardAction("Open spec", ButtonVariant.Plain) { f(spec, null) } }
+        },
+        go?.let { CardAction("Open", ButtonVariant.Plain, it) },
+    )
 }
 
 private const val BUILD_POLL_DELAY_MS = 500L

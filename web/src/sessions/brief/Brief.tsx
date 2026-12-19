@@ -19,6 +19,7 @@ import { HeadState } from './HeadState';
 import { useGit } from '../../workspace/changes/gitStatus';
 import { briefHasChanges, briefState, briefTitle, doneStepsOf, lastReplyOf } from './briefLogic';
 import { BriefHead, BriefRail } from './BriefParts';
+import { SpecButton, specPath } from '../../app/openSpec';
 
 export function Brief() {
   const events = useStore((s) => s.events);
@@ -107,7 +108,7 @@ export function Brief() {
               cwd={cwd ?? ''}
               build={run && (buildHead(run, true) ?? buildHead(run))}
             />
-            {run && <BuildResume run={run} />}
+            {run && <BuildActions run={run} cwd={cwd} />}
             {side && railClosed && (
               <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>
                 {agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}
@@ -143,12 +144,17 @@ export function Brief() {
   );
 }
 
-// Build all on a build chat waiting for approval of its spec, Resume on a paused or blocked one.
-function BuildResume({ run }: { run: ChatRun }) {
-  if (run.kind !== 'build' || run.state !== 'paused') return null;
+// Open spec on a build chat, and Build all while it waits for approval of its spec or Resume on a paused or blocked one.
+function BuildActions({ run, cwd }: { run: ChatRun; cwd: string | null | undefined }) {
+  if (run.kind !== 'build') return null;
   return (
-    <Button small onClick={() => send({ type: 'run', run: run.id, op: 'resume' })}>
-      {run.why === APPROVE ? 'Build all' : 'Resume'}
-    </Button>
+    <>
+      {run.spec && <SpecButton path={specPath(run.spec, run.cwd ?? cwd ?? '')} />}
+      {run.state === 'paused' && (
+        <Button small onClick={() => send({ type: 'run', run: run.id, op: 'resume' })}>
+          {run.why === APPROVE ? 'Build all' : 'Resume'}
+        </Button>
+      )}
+    </>
   );
 }

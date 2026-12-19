@@ -432,7 +432,16 @@ describe('routes', () => {
     mocks.listSpawned.mockResolvedValue({});
     rmSync(dir, { recursive: true });
     expect(r.json).toEqual([
-      { chatId: 'c1', sessionId: 'b1', title: 'Build one', state: 'running', done: 1, total: 3, round: 'Added it' },
+      {
+        chatId: 'c1',
+        sessionId: 'b1',
+        title: 'Build one',
+        state: 'running',
+        done: 1,
+        total: 3,
+        round: 'Added it',
+        spec: `${dir}/.claude/specs/x.md`,
+      },
       { sessionId: 'b2', title: 'Build: y', state: 'stopped', done: 0, total: 0 },
     ]);
   });

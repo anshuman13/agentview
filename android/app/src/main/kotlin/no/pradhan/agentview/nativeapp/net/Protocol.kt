@@ -243,6 +243,8 @@ data class SpawnedBuild(
     val done: Int = 0,
     val total: Int = 0,
     val round: String? = null,
+    // The full path of the build's spec, for Open spec.
+    val spec: String? = null,
     val provider: String? = null,
     // The short model while the build's chat is open.
     val model: String? = null,

@@ -580,6 +580,8 @@ export type SpawnedBuild = {
   done: number;
   total: number;
   round?: string;
+  // The full path of the build's spec, for Open spec.
+  spec?: string;
   provider?: Provider;
   // The short model while the build's chat is open.
   model?: string;

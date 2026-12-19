@@ -221,9 +221,8 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         children.map(async (sessionId): Promise<SpawnedBuild | null> => {
           const members = await groupOf(sessionId);
           const run = runs.filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);
-          const tasks = run?.spec
-            ? specTasks(await readFile(path.resolve(run.cwd ?? '', run.spec), 'utf8').catch(() => ''))
-            : [];
+          const spec = run?.spec ? path.resolve(run.cwd ?? '', run.spec) : undefined;
+          const tasks = spec ? specTasks(await readFile(spec, 'utf8').catch(() => '')) : [];
           // The list holds only the newest chats, so an older build's chat is looked up by id.
           const s = byId.get(sessionId) ?? (await savedChat(sessionId).catch(() => null)) ?? undefined;
           const chatId = run && d.chats().has(run.chatId) ? run.chatId : undefined;
@@ -258,6 +257,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
             done: tasks.filter((t) => t.done).length,
             total: tasks.length,
             ...(round && { round }),
+            ...(spec && { spec }),
             ...(provider && { provider }),
             ...(live?.model && { model: live.model }),
             ...(lastActive && { lastActive }),

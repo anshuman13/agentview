@@ -182,7 +182,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
             }
         }
         Hairline()
-        BuildBar(hub, session?.sessionId, view.events)
+        BuildBar(hub, session?.sessionId, view.events, { spec -> panels.openFile(spec, null, live.id, live.sessionId) })
         if (panels.find) {
             BackHandler { panels.find = false }
             FindBar(hub, view.events, earlier, findRequest) { panels.find = false }

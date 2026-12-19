@@ -865,9 +865,10 @@ class SharedCasesTest {
                     want.str("round"),
                     open,
                     want.getValue("found").jsonPrimitive.boolean,
-                    resume
+                    resume,
+                    want.nullable("spec")?.jsonPrimitive?.content
                 ),
-                listOf(got.title, got.status, got.tasks, got.round, got.open, got.found, got.resume)
+                listOf(got.title, got.status, got.tasks, got.round, got.open, got.found, got.resume, got.spec)
             )
         }
     }
@@ -988,13 +989,14 @@ class SharedCasesTest {
                     w.str("title"),
                     w.str("status"),
                     w.getValue("needs").jsonPrimitive.boolean,
-                    w.str("meta")
+                    w.str("meta"),
+                    w.nullable("spec")?.jsonPrimitive?.content
                 )
             }
             assertEquals(
                 c.str("name"),
                 want,
-                got.map { listOf(it.sessionId, it.chatId, it.title, it.status, it.needs, it.meta) }
+                got.map { listOf(it.sessionId, it.chatId, it.title, it.status, it.needs, it.meta, it.spec) }
             )
         }
     }

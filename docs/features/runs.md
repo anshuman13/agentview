@@ -42,10 +42,14 @@ refreshed when the chat's events change and every 30 s until the build ends. Whi
 waiting for approval has Build all and a paused or blocked one Resume (the row's `runId`), which sends the run's resume
 to the build chat. The MCP tool `approve_build` does the same from the calling chat: every paused build it (or an
 earlier sub-chat of it) started resumes, or only the one its `chat` names; agents call it when you say a waiting build
-looks good. A card whose build is not found shows the
+looks good. Once the build's run has a spec, the card, the bar row and the build chat's status line (web; Android
+under its status line) offer Open spec: `GET /api/chat/spawned` gives each build its spec's full path (`spec`, checked
+in `build-card.json` and `build-rows.json`), and Open spec opens it in the editor on web (`app/openSpec.tsx`,
+`setUi({ openFile })`) and in the file panel on Android (`panels.openFile`), so the spec can be read while the build
+runs. A card whose build is not found shows the
 tool's result text. While a build the chat started is open (not Done or Stopped), a bar pinned under the chat header
-(`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows its spec, "Task n of N", the last round and the state; a
-tap opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
+(`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows its spec, "Task n of N", the last round, Open spec and the state;
+a tap on the row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
 arrow at the left of the header), and a tap opens the parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`);
 before the build chat's session is saved it reads "Started from another chat" from the live chat's `spawnedBy`. A paused
 build chat shows Build all (waiting for approval) or Resume beside its status line on web. On Android under its status line, and on web in the status tooltip, it shows what the build is doing

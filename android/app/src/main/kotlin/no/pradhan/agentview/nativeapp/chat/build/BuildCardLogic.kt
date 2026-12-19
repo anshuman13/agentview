@@ -21,7 +21,9 @@ data class BuildCardText(
     val round: String,
     val open: BuildCardOpen?,
     val found: Boolean,
-    val resume: BuildCardResume? = null
+    val resume: BuildCardResume? = null,
+    // The full path of the build's spec once its run has one, for Open spec.
+    val spec: String? = null
 )
 
 private fun resumeOf(b: SpawnedBuild): BuildCardResume? =
@@ -76,6 +78,7 @@ fun buildCard(spec: String, request: String, result: String?, index: Int, builds
         build.chatId?.let { BuildCardOpen.Chat(it) } ?: BuildCardOpen.Session(build.sessionId),
         true,
         resumeOf(build),
+        build.spec,
     )
 }
 
@@ -85,7 +88,8 @@ data class BuildRow(
     val title: String,
     val status: String,
     val needs: Boolean,
-    val meta: String
+    val meta: String,
+    val spec: String? = null
 )
 
 fun openBuilds(builds: List<SpawnedBuild>) = builds.filter { it.state != "done" && it.state != "stopped" }
@@ -106,7 +110,8 @@ fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
             b.round.orEmpty()
         ).filter {
             it.isNotEmpty()
-        }.joinToString(" · ")
+        }.joinToString(" · "),
+        b.spec
     )
 }
 

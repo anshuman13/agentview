@@ -13,6 +13,8 @@ export type BuildCard = {
   open: BuildCardOpen;
   found: boolean;
   resume: BuildCardResume;
+  // The full path of the build's spec once its run has one, for Open spec.
+  spec: string | null;
 };
 
 const STATUS: Record<BuildCardState, string> = {
@@ -61,6 +63,7 @@ export function buildCard(
       open: chat ? { chat } : null,
       found: false,
       resume: null,
+      spec: null,
     };
   return {
     title,
@@ -70,6 +73,7 @@ export function buildCard(
     open: build.chatId ? { chat: build.chatId } : { session: build.sessionId },
     found: true,
     resume: resumeOf(build),
+    spec: build.spec ?? null,
   };
 }
 
@@ -80,6 +84,7 @@ export type BuildRow = {
   status: string;
   needs: boolean;
   meta: string;
+  spec?: string;
 };
 
 export const openBuilds = (builds: SpawnedBuild[]) => builds.filter((b) => b.state !== 'done' && b.state !== 'stopped');
@@ -93,4 +98,5 @@ export const buildRows = (builds: SpawnedBuild[]): BuildRow[] =>
     status: STATUS[b.state],
     needs: b.state === 'needs' || b.state === 'approval',
     meta: [taskText(b), b.round].filter(Boolean).join(' · '),
+    ...(b.spec && { spec: b.spec }),
   }));
