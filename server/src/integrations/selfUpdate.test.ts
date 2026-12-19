@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { appStale, appUpdater, needsRestart, pullMain, SIGNING_FAILURE, type RunCommand } from './selfUpdate.js';
+import type { RunCommand } from './buildJob.js';
+import { appStale, appUpdater, needsRestart, pullMain, SIGNING_FAILURE } from './selfUpdate.js';
 
 const git =
   (answers: Record<string, string>, calls: string[] = []): RunCommand =>

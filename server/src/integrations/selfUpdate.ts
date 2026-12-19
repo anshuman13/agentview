@@ -1,22 +1,12 @@
-import { existsSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { AppState } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { hubBase } from './assistant.js';
+import { notifyMac, pidGuard, REPO, type RunCommand, runJob, type Spawn, sh, spawnLogged } from './buildJob.js';
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const APP = '/Applications/AgentView.app';
-
-export type RunCommand = (cmd: string[]) => Promise<string>;
-
-const sh: RunCommand = async (cmd) => {
-  const p = Bun.spawn(cmd, { cwd: REPO, stdout: 'pipe', stderr: 'pipe' });
-  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-  if (code !== 0) throw new Error(`${cmd.join(' ')}: ${err.trim() || code}`);
-  return out;
-};
 
 // Fast-forwards a clean main to origin/main and returns the changed files; [] when there is nothing to take.
 // Local commits or edits are left alone: the merge would not be a fast-forward, or the tree is dirty.
@@ -48,42 +38,6 @@ export async function appStale(run: RunCommand = sh, stamp = STAMP) {
     ).trim(),
   );
 }
-
-export type Spawn = (
-  cmd: string[],
-  opts: { cwd: string; env: Record<string, string | undefined>; log: string; signal?: AbortSignal },
-) => { pid: number; exited: Promise<number> };
-
-// Its own process group, so an abort stops the whole build (cargo, vite), not only the shell.
-const spawnLogged: Spawn = (cmd, { cwd, env, log, signal }) => {
-  const fd = openSync(log, 'w');
-  const proc = Bun.spawn(cmd, { cwd, env, stdout: fd, stderr: fd, detached: true });
-  signal?.addEventListener('abort', () => {
-    try {
-      process.kill(-proc.pid, 'SIGTERM');
-    } catch {
-      /* the build already ended */
-    }
-  });
-  return { pid: proc.pid, exited: proc.exited };
-};
-
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'EPERM';
-  }
-};
-
-const notifyMac = (text: string) =>
-  sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).then(
-    () => undefined,
-    () => {
-      // The notification only echoes what the log says; a Mac with osascript blocked still updates.
-    },
-  );
 
 // app/env.sh stops a build that would be signed ad hoc and says why on a line starting "AgentView signing:"; the
 // notification names that reason, since "build failed" would send the user to a log for a certificate step.
@@ -129,20 +83,11 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   };
   let cached: { at: number; stale: boolean } | null = null;
   let building: Promise<boolean> | null = null;
-  // The build outlives a server restart (its own process group), so its pid is kept on disk: a new server sees it
-  // and does not start a second build over the same folders. A dead pid, or one older than the limit, is stale.
-  const pidFile = path.join(path.dirname(d.stamp), 'app-build.pid');
-  const running = () => {
-    if (!existsSync(pidFile)) return false;
-    const pid = Number(readFileSync(pidFile, 'utf8').trim());
-    if (pid > 0 && alive(pid) && d.now() - statSync(pidFile).mtimeMs <= d.limit) return true;
-    rmSync(pidFile, { force: true });
-    return false;
-  };
+  const job = pidGuard(path.join(path.dirname(d.stamp), 'app-build.pid'), d.limit, d.now);
 
   async function state(): Promise<AppState> {
     if (d.off() || !existsSync(d.app)) return 'none';
-    if (building || running()) return 'building';
+    if (building || job.running()) return 'building';
     if (!cached || d.now() - cached.at > 60_000) cached = { at: d.now(), stale: await appStale(d.run, d.stamp) };
     return cached.stale ? 'ready' : 'current';
   }
@@ -159,33 +104,26 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
 
   // Builds the desktop app at low priority and replaces the installed copy; one build at a time, also across restarts.
   function build() {
-    if (!building && running()) return Promise.resolve(false);
+    if (!building && job.running()) return Promise.resolve(false);
     building ??= (async () => {
       // The new app is copied beside the installed one first, so a failed copy leaves the old app in place.
       const next = `${d.app}.new`;
       const script = `bun run --cwd app build && rm -rf "${next}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${next}" && rm -rf "${d.app}" && mv "${next}" "${d.app}"`;
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
       // A build that hangs is stopped, or the status bar would say "Building desktop app" for good.
-      const stop = new AbortController();
-      const timer = setTimeout(() => stop.abort(), d.limit);
-      const proc = d.spawn(['nice', '-n', '15', 'sh', '-c', script], {
+      const end = await runJob(d.spawn, job, ['nice', '-n', '15', 'sh', '-c', script], {
         cwd: REPO,
         // biome-ignore lint/style/noProcessEnv: cargo inherits the server's environment
         env: { ...process.env, CARGO_BUILD_JOBS: '2' },
         log: d.log,
-        signal: stop.signal,
+        limit: d.limit,
       });
-      writeFileSync(pidFile, String(proc.pid));
-      const code = await proc.exited.finally(() => {
-        clearTimeout(timer);
-        rmSync(pidFile, { force: true });
-      });
-      const ok = code === 0 && !stop.signal.aborted;
+      const ok = end === 'ok';
       if (ok) writeFileSync(d.stamp, head);
       await d.notify(
         ok
           ? 'New desktop app installed: reopen AgentView.'
-          : stop.signal.aborted
+          : end === 'stopped'
             ? 'Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.'
             : failure(d.log),
       );
