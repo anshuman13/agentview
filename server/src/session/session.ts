@@ -212,6 +212,7 @@ export class AgentSession implements AgentHost {
     this.emit({ type: 'open_file', path: file, ...(line && { line }) });
   }
   startBuild?: (cwd: string, line: string, from?: string | null) => Promise<string>;
+  approveBuild?: (from: string, chat?: string) => Promise<string>;
 
   private setResumeCommand() {
     const { sessionId, account } = this.state.session;

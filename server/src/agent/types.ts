@@ -143,6 +143,8 @@ export interface AgentHost {
   openFile(path: string, line?: number): void;
   // Opens a new chat in cwd and starts a /build line there, linked under the calling chat's session from; returns the chat id.
   startBuild?: (cwd: string, line: string, from?: string | null) => Promise<string>;
+  // Approves the waiting specs and resumes the paused builds the session from started; returns what the tool says.
+  approveBuild?: (from: string, chat?: string) => Promise<string>;
   // Sets an alarm on the phone and returns what the tool tells Claude.
   phoneAlarm(a: { time: string; day?: string; label?: string }): Promise<string>;
   setSession(patch: Partial<SessionInfo>): void;

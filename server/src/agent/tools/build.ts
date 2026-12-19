@@ -7,6 +7,7 @@ import { defineTool } from './tool.js';
 export const BUILD_RULES = [
   'When the user asks to build something task by task, overnight or until a time, start it with mcp__agentview__start_build instead of telling them to type /build.',
   'It opens a new chat in the project, linked under this chat and shown here as a build card with its state and progress, that writes a spec and builds its tasks one by one, each in a fresh context, committing without pushing. Without auto it waits for the user to approve the spec and stops on a blocked task; with until it finds more work for the goal until that time.',
+  'When the user says a waiting build looks good or to go ahead, approve it with mcp__agentview__approve_build instead of messaging the build chat or telling the user to tap Approve.',
 ].join(' ');
 
 export const buildTool = defineTool({
@@ -45,5 +46,18 @@ export const buildTool = defineTool({
     } catch (err) {
       return `Build not started: ${errText(err)}`;
     }
+  },
+});
+
+export const approveBuildTool = defineTool({
+  name: 'approve_build',
+  description:
+    'Approve the spec of a build this chat started, or resume one that is paused or blocked, as Build all or Resume on its build card does. Without chat it approves every waiting build this chat started.',
+  schema: {
+    chat: z.string().optional().describe('The build chat id from the start_build result, to approve only that build.'),
+  },
+  async handler({ chat }, { chatId, host }) {
+    if (!host.approveBuild || !chatId) return 'This chat cannot approve builds.';
+    return host.approveBuild(chatId, chat);
   },
 });

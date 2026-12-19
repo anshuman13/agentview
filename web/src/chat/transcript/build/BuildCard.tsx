@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SpawnedBuild } from '../../../../../shared/protocol';
-import { useStore } from '../../../app/store';
+import { send, useStore } from '../../../app/store';
 import { Button, ListRow } from '../../../ui';
 import { showChat } from '../../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../../chatApi';
@@ -46,6 +46,8 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
 
   const open = card.open;
   const go = open ? () => showChat('chat' in open ? { chatId: open.chat } : { sessionId: open.session }) : undefined;
+  const resume = card.resume;
+  const [sent, setSent] = useState<string | null>(null);
   const meta = [card.status, card.tasks, card.round].filter(Boolean).join(' · ');
   return (
     <div className="tr-build tr-act">
@@ -57,19 +59,34 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
         label={card.title ? `Build: ${card.title}` : 'Build'}
         description={meta}
         trailing={
-          go && (
-            <Button
-              variant="ghost"
-              small
-              tabIndex={-1}
-              onClick={(e) => {
-                e.stopPropagation();
-                go();
-              }}
-            >
-              Open
-            </Button>
-          )
+          <>
+            {resume && sent !== `${resume.run}:${card.status}` && (
+              <Button
+                small
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  send({ type: 'run', run: resume.run, op: 'resume' }, resume.chat);
+                  setSent(`${resume.run}:${card.status}`);
+                }}
+              >
+                {resume.label}
+              </Button>
+            )}
+            {go && (
+              <Button
+                variant="ghost"
+                small
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  go();
+                }}
+              >
+                Open
+              </Button>
+            )}
+          </>
         }
         onClick={go}
       />

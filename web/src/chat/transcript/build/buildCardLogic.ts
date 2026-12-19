@@ -3,6 +3,8 @@ import type { BuildCardState, SpawnedBuild } from '../../../../../shared/protoco
 
 export type BuildCardInput = { spec?: string; request?: string };
 export type BuildCardOpen = { chat: string } | { session: string } | null;
+// Build all on a spec waiting for approval, Resume on a paused or blocked build, while its chat is open.
+export type BuildCardResume = { chat: string; run: string; label: 'Build all' | 'Resume' } | null;
 export type BuildCard = {
   title: string;
   status: string;
@@ -10,6 +12,7 @@ export type BuildCard = {
   round: string;
   open: BuildCardOpen;
   found: boolean;
+  resume: BuildCardResume;
 };
 
 const STATUS: Record<BuildCardState, string> = {
@@ -32,6 +35,11 @@ function taskText({ state, done, total }: SpawnedBuild) {
   return `${total} tasks`;
 }
 
+const resumeOf = (b: SpawnedBuild): BuildCardResume =>
+  b.chatId && b.runId && (b.state === 'approval' || b.state === 'paused' || b.state === 'needs')
+    ? { chat: b.chatId, run: b.runId, label: b.state === 'approval' ? 'Build all' : 'Resume' }
+    : null;
+
 // The card for the index-th start_build call in a chat: matched by the chat id its result names, else by order.
 export function buildCard(
   input: BuildCardInput,
@@ -45,7 +53,15 @@ export function buildCard(
   const chat = chatIdOf(result);
   const build = (chat && builds.find((b) => b.chatId === chat)) || builds[index];
   if (!build)
-    return { title, status: result ?? 'Starting', tasks: '', round: '', open: chat ? { chat } : null, found: false };
+    return {
+      title,
+      status: result ?? 'Starting',
+      tasks: '',
+      round: '',
+      open: chat ? { chat } : null,
+      found: false,
+      resume: null,
+    };
   return {
     title,
     status: STATUS[build.state],
@@ -53,6 +69,7 @@ export function buildCard(
     round: build.round ?? '',
     open: build.chatId ? { chat: build.chatId } : { session: build.sessionId },
     found: true,
+    resume: resumeOf(build),
   };
 }
 

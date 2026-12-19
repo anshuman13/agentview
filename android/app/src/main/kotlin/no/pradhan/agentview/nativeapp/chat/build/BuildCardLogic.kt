@@ -10,14 +10,28 @@ sealed interface BuildCardOpen {
     data class Session(val id: String) : BuildCardOpen
 }
 
+// web BuildCardResume: Build all on a spec waiting for approval, Resume on a paused or blocked build, while its chat
+// is open.
+data class BuildCardResume(val chat: String, val run: String, val label: String)
+
 data class BuildCardText(
     val title: String,
     val status: String,
     val tasks: String,
     val round: String,
     val open: BuildCardOpen?,
-    val found: Boolean
+    val found: Boolean,
+    val resume: BuildCardResume? = null
 )
+
+private fun resumeOf(b: SpawnedBuild): BuildCardResume? =
+    if (b.chatId != null && b.runId != null && b.state in RESUMABLE) {
+        BuildCardResume(b.chatId, b.runId, if (b.state == "approval") "Build all" else "Resume")
+    } else {
+        null
+    }
+
+private val RESUMABLE = setOf("approval", "paused", "needs")
 
 private val STATUS = mapOf(
     "spec" to "Writing spec",
@@ -61,6 +75,7 @@ fun buildCard(spec: String, request: String, result: String?, index: Int, builds
         build.round ?: "",
         build.chatId?.let { BuildCardOpen.Chat(it) } ?: BuildCardOpen.Session(build.sessionId),
         true,
+        resumeOf(build),
     )
 }
 

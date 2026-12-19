@@ -41,6 +41,7 @@ import no.pradhan.agentview.nativeapp.chat.START_MODES
 import no.pradhan.agentview.nativeapp.chat.agentChipCount
 import no.pradhan.agentview.nativeapp.chat.appendRule
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
+import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
 import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.can
@@ -852,6 +853,9 @@ class SharedCasesTest {
                     BuildCardOpen.Chat(it.jsonPrimitive.content)
                 } ?: BuildCardOpen.Session(o.str("session"))
             }
+            val resume = (want["resume"] as? JsonObject)?.let { r ->
+                BuildCardResume(r.str("chat"), r.str("run"), r.str("label"))
+            }
             assertEquals(
                 c.str("name"),
                 listOf(
@@ -860,9 +864,10 @@ class SharedCasesTest {
                     want.str("tasks"),
                     want.str("round"),
                     open,
-                    want.getValue("found").jsonPrimitive.boolean
+                    want.getValue("found").jsonPrimitive.boolean,
+                    resume
                 ),
-                listOf(got.title, got.status, got.tasks, got.round, got.open, got.found)
+                listOf(got.title, got.status, got.tasks, got.round, got.open, got.found, got.resume)
             )
         }
     }

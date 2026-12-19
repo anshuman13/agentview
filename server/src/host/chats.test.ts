@@ -34,9 +34,10 @@ vi.mock('../session/build/subChats.js', () => ({
   linkSubChat,
   latestOf: async (id: string) => latest[id] ?? id,
   rootOf: async (id: string) => id,
+  groupOf: async (id: string) => [id],
 }));
 const linkSpawned = vi.fn(async () => ({}));
-vi.mock('../session/build/spawned.js', () => ({ linkSpawned }));
+vi.mock('../session/build/spawned.js', () => ({ linkSpawned, spawnedOf: async () => [] }));
 vi.mock('./watchFiles.js', () => ({
   watchFiles: () => ({
     close() {
@@ -61,9 +62,8 @@ const { removeChat } = await import('../agent/claude/sessions/pins.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { UNATTENDED_INSTRUCTION } = await import('../session/prompts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
-const { buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } = await import(
-  './chats.js'
-);
+const { approveBuilds, buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } =
+  await import('./chats.js');
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -233,6 +233,21 @@ describe('buildChat', () => {
     chat.setSession({ sessionId: 'child-2' });
     expect<unknown>(linkSpawned.mock.calls).toEqual([['child-1', 'parent-1']]);
     expect(pendingSpawns.has(id)).toBe(false);
+  });
+
+  it('approves the paused builds the calling chat started and leaves the others', async () => {
+    const mine = chatOf(await buildChat(PROJECT, '/build a small thing', 'approver'));
+    const other = chatOf(await buildChat(PROJECT, '/build a small thing', 'someone-else'));
+    for (const c of [mine, other]) {
+      const run = mocks.runs.buildFor(c.id);
+      if (run) mocks.runs.update(run.id, { state: 'paused', why: 'Approve the spec: Build all' });
+    }
+    const resumed = vi.spyOn(mine, 'runControl');
+    const untouched = vi.spyOn(other, 'runControl');
+    expect(await approveBuilds('approver')).toStartWith('Approved: ');
+    expect<unknown>(resumed.mock.calls).toEqual([[mocks.runs.buildFor(mine.id)?.id, 'resume']]);
+    expect(untouched).not.toHaveBeenCalled();
+    expect(await approveBuilds('nobody')).toBe('This chat has no open build to approve.');
   });
 
   it('records nothing for a build without a calling chat', async () => {

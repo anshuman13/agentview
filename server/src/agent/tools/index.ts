@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BUILD_RULES, buildTool } from './build.js';
+import { BUILD_RULES, approveBuildTool, buildTool } from './build.js';
 import { chatSearchTool } from './chats.js';
 import { DATA_RULES, dataFindTool, dataWriteTool } from './data.js';
 import { FINANCE_RULES, financeTool } from './finance.js';
@@ -24,6 +24,7 @@ export const TOOLS: Tool[] = [
   dataWriteTool,
   findingsTool,
   buildTool,
+  approveBuildTool,
   runCodeTool,
   travelTool,
   financeTool,

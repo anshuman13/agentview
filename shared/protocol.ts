@@ -552,6 +552,8 @@ export type BuildCardState = 'spec' | 'approval' | 'running' | 'paused' | 'needs
 // One build a chat started, as GET /api/chat/spawned returns it for the transcript's build card.
 export type SpawnedBuild = {
   chatId?: string;
+  // The build's run, for Build all and Resume on the card.
+  runId?: string;
   sessionId: string;
   title: string;
   state: BuildCardState;

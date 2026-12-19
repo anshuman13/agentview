@@ -250,6 +250,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           ).filter((c): c is Continuation => c !== null);
           return {
             ...(chatId && { chatId }),
+            ...(run && { runId: run.id }),
             sessionId,
             title: s?.title || run?.title || '',
             state: buildCardState(run),

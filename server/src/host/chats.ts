@@ -13,8 +13,8 @@ import {
 import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
-import { latestOf, linkSubChat, rootOf } from '../session/build/subChats.js';
-import { linkSpawned } from '../session/build/spawned.js';
+import { groupOf, latestOf, linkSubChat, rootOf } from '../session/build/subChats.js';
+import { linkSpawned, spawnedOf } from '../session/build/spawned.js';
 import { linkBuild } from '../board/link.js';
 import { UNATTENDED_INSTRUCTION } from '../session/prompts.js';
 import { hasWork } from '../workspace/git.js';
@@ -117,6 +117,7 @@ export async function createChat(
   if (job) runs.update(job.id, { chatId: chat.id });
   chat.onJobTurn = (id, failed) => void reviewJob(chat, id, failed);
   chat.startBuild = buildChat;
+  chat.approveBuild = approveBuilds;
   chat.phoneAlarm = phoneAlarm;
   await chat.loadHistory();
   await chat.hooks.load();
@@ -280,6 +281,30 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   }
   chat.build.start(line, args);
   return chat.id;
+}
+
+// The open build chats the session from started (also those its earlier sub-chats started), or the one named by chat
+// (its chat id or session id): each paused run resumes, as Build all or Resume on its card does.
+export async function approveBuilds(from: string, chat?: string) {
+  const parents = await groupOf(from);
+  const children = (await Promise.all(parents.map(spawnedOf))).flat();
+  const members = new Set((await Promise.all(children.map(groupOf))).flat());
+  const builds = [...live.values()]
+    .map((l) => l.chat)
+    .filter(
+      (c) =>
+        (c.spawnedBy && parents.includes(c.spawnedBy)) ||
+        (c.state.session.sessionId && members.has(c.state.session.sessionId)),
+    )
+    .filter((c) => !chat || c.id === chat || c.state.session.sessionId === chat);
+  const paused = builds.flatMap((c) => {
+    const run = runs.buildFor(c.id);
+    return run && run.state === 'paused' ? [{ c, run }] : [];
+  });
+  if (paused.length === 0)
+    return builds.length ? 'No build is waiting: they are running or done.' : 'This chat has no open build to approve.';
+  for (const { c, run } of paused) c.runControl(run.id, 'resume');
+  return `Approved: ${paused.map(({ run }) => run.title).join('; ')}`;
 }
 
 // A scheduled coding job: a chat on the job's provider in a worktree the server made, on the job's account when it picked one (Claude only), with a run that holds the job's branch and worktree.

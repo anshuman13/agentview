@@ -224,6 +224,8 @@ data class RewindPreview(
 @Serializable
 data class SpawnedBuild(
     val chatId: String? = null,
+    // The build's run, for Build all and Resume on the card.
+    val runId: String? = null,
     val sessionId: String = "",
     val title: String = "",
     val state: String = "spec",
