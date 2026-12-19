@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -125,6 +126,8 @@ internal fun ChatHeader(
         }
     if (from != null) {
         val scope = rememberCoroutineScope()
+        // Back in a build chat returns to the chat that started it, like the link, instead of leaving for Codex.
+        BackHandler { scope.launch { hub.openSaved(from.sessionId) } }
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touchSm).clickable {
                 scope.launch { hub.openSaved(from.sessionId) }

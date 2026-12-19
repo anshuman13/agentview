@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -33,17 +34,38 @@ fun BuildBar(hub: Hub, sessionId: String?, events: List<ChatEvent>) {
         pollBuilds(hub.api, sessionId, again = open) { builds = it }
     }
     if (!open) return
-    for (b in rows) {
-        ListRow(
-            b.title, b.meta.ifEmpty { null }, lines = 1, metaLines = 1, compact = true,
-            leading = { AvIcon("tools", null, Tokens.iconSm) },
-            state = { Badge(b.status, if (b.needs) BadgeTone.Waiting else BadgeTone.Quiet) },
-            trailing = { AvIcon("chevron-right", tint = av.fgMuted) },
-            onClick = {
-                val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
-                if (chat != null) hub.open(chat) else scope.launch { hub.openSaved(b.sessionId) }
-            },
-        )
+    // A header row folds the bar to one line, so the builds never crowd out the chat; kept per chat.
+    var shown by rememberSaveable(sessionId) { mutableStateOf(true) }
+    BuildBarHead(rows.size, rows.count { it.needs }, shown) { shown = !shown }
+    if (shown) {
+        for (b in rows) BuildBarRow(b) {
+            val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
+            if (chat != null) hub.open(chat) else scope.launch { hub.openSaved(b.sessionId) }
+        }
     }
     Hairline()
+}
+
+@Composable
+private fun BuildBarHead(count: Int, needs: Int, shown: Boolean, onToggle: () -> Unit) {
+    ListRow(
+        buildsTitle(count),
+        null,
+        lines = 1,
+        compact = true,
+        state = { if (needs > 0) Badge("$needs need you", BadgeTone.Waiting) },
+        trailing = { AvIcon(if (shown) "chevron-up" else "chevron-down", if (shown) "Hide builds" else "Show builds") },
+        onClick = onToggle,
+    )
+}
+
+@Composable
+private fun BuildBarRow(b: BuildRow, onOpen: () -> Unit) {
+    ListRow(
+        b.title, b.meta.ifEmpty { null }, lines = 1, metaLines = 1, compact = true,
+        leading = { AvIcon("tools", null, Tokens.iconSm) },
+        state = { Badge(b.status, if (b.needs) BadgeTone.Waiting else BadgeTone.Quiet) },
+        trailing = { AvIcon("chevron-right", tint = av.fgMuted) },
+        onClick = onOpen,
+    )
 }

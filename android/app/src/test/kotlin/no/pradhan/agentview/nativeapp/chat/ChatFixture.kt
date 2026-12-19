@@ -25,7 +25,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.net.AgentUsage
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -228,28 +227,3 @@ val BUILD_RUN = ChatRun(
     progress = "1 of 3",
     task = "Add screen tests"
 )
-
-// A running turn that started five agents at once: the first one done with a report, the second still running.
-fun agentsTurn(e: Events = Events()): List<ChatEvent> {
-    val out = finishedTurn(e).toMutableList()
-    out += e.user("Survey the code before the fix")
-    val kinds = listOf("Explore", "Explore", "Plan", "Explore", "general-purpose")
-    val names = listOf("Survey the docs", "Find the login tests", "Plan the cookie fix", "Check the store", "Review")
-    names.forEachIndexed { i, name ->
-        val use = e.use("Agent", "description" to name, "subagent_type" to kinds[i], "prompt" to "Look")
-        out += use
-        val running = i == 1
-        out += ChatEvent(
-            "${use.id}:agent", "agent", toolUseId = use.id, description = name, subagentType = kinds[i],
-            status = if (running) "running" else "done", startedAt = use.at,
-            endedAt = if (running) null else use.at + 60_000L * (i + 1),
-            progress = if (running) "Reading LoginTest.kt" else null,
-            usage = AgentUsage(tokens = 12_000L + i * 900), at = use.at
-        )
-        repeat(3 + i) { k ->
-            out += ChatEvent("${use.id}s$k", "tool_use", name = "Read", parent = use.id, at = use.at + 1 + k)
-        }
-        if (!running) out += e.result(use, "The ${name.lowercase()} found nothing unusual.")
-    }
-    return out
-}
