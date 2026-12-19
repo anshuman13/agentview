@@ -227,24 +227,6 @@
   margin-right: var(--space-6);
   vertical-align: middle;
 }
-.wk-claims .wk-src {
-  display: inline;
-  height: auto;
-  padding: 0;
-  margin-right: var(--space-6);
-  border-radius: 0;
-  background: none;
-  color: var(--fg-muted);
-  text-decoration: underline dotted var(--fg-faint);
-  text-underline-offset: var(--space-2);
-}
-.wk-claims .wk-src .codicon.icon {
-  display: none;
-}
-.wk-claims a.wk-src:hover {
-  background: none;
-  color: var(--fg);
-}
 .wk-claim-foot {
   display: flex;
   flex-wrap: wrap;
@@ -253,28 +235,6 @@
   margin-top: var(--space-8);
   font-size: var(--text-small);
   color: var(--fg-faint);
-}
-.wk-src {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: var(--h-tree);
-  padding: 0 var(--space-8);
-  border-radius: var(--r-pill);
-  background: var(--list-hover);
-  color: var(--fg-muted);
-  text-decoration: none;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wk-src .codicon.icon {
-  font-size: var(--text-small);
-}
-a.wk-src:hover {
-  color: var(--fg);
-  background: var(--border-strong);
 }
 .wk-claim-date {
   margin-left: var(--space-4);

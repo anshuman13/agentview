@@ -81,7 +81,6 @@ internal fun LazyListScope.taskSearchSection(
                     ListRow(
                         queryTitle(q),
                         leading = { AvIcon("history", null, tint = av.fgMuted) },
-                        oneLine = true,
                         onClick = { setQuery(q) }
                     )
                 }

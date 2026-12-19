@@ -160,7 +160,7 @@ fun DateSheet(
                         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
                     ) {
                         AvIcon(icon, null, tint = av.fgMuted)
-                        Text(label, style = Type.caption, color = av.fg, textAlign = TextAlign.Center, maxLines = 2)
+                        Text(label, style = Type.caption, color = av.fg, textAlign = TextAlign.Center)
                     }
                 }
             }

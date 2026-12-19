@@ -9,7 +9,7 @@ async function box(l: Locator) {
 
 // The planning board's measured design rules (docs/design-system.md, Board): one left edge per column for the header
 // label, context line, title icon and first meta item; equal card widths and gaps; meta items on one baseline; no
-// text cut without an ellipsis; nothing wider than the pane.
+// text cut, titles wrap in full; nothing wider than the pane.
 
 function measure(page: Page) {
   return page.evaluate(() => {
@@ -39,10 +39,10 @@ function measure(page: Page) {
             }),
           ).size;
         }),
-        // A title cut by its two-line clamp ends in an ellipsis; nothing else in a card is taller than its box.
+        // No title, context line or meta item is cut, with or without an ellipsis.
         cut: cards.flatMap((c) =>
-          [...c.querySelectorAll<HTMLElement>('.bd-context, .bd-meta-item')]
-            .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')
+          [...c.querySelectorAll<HTMLElement>('.bd-text, .bd-context, .bd-meta-item')]
+            .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
             .map((el) => el.textContent),
         ),
       };
@@ -91,6 +91,13 @@ for (const width of [1920, 1600]) {
         expect(col.baselines.every((n) => n <= 1)).toBe(true);
         expect(col.cut).toEqual([]);
       }
+      // The long title wraps past two lines and shows all of it.
+      const title = page.locator('[data-card="c3"] .bd-text');
+      await expect(title).toContainText('with progress');
+      const lines = await title.evaluate((el) =>
+        Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+      );
+      expect(lines).toBeGreaterThan(2);
       await expect(page.locator('.bd-col').first()).toBeVisible();
       const page_ = await overflow(page);
       expect(page_.sideways).toBeLessThanOrEqual(0);

@@ -95,5 +95,5 @@ How much a list row may carry. The eye should find the one thing to do without r
   (Open, Snooze, Tomorrow, Move, Delete). A task the done check closed has the meta "Closed by Codex · <reason>" and an Evidence link in Done. A task the done check doubts has the meta "Maybe done · <reason>" with an Evidence link in its open row, in the same calm meta style (no badge, no warning color), and its task page has a secondary "Not done" Button beside Done. A day group is a SectionHeader over its rows; the round + is the only add control. The checklist is read and toggled on the task page.
 - Meetings as built: a meeting row is the title with the profile dot, a meta line (time with the weekday beyond today,
   room, N people), at most one Badge (Live) in the state slot, which every row passes, and one More Menu (Open calendar, Notes). No avatars, tile or
-  count badges; a transcript hit replaces the meta as a 2-line clamp.
+  count badges; a transcript hit replaces the meta and wraps in full.
 

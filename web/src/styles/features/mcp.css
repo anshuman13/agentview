@@ -36,9 +36,7 @@
   margin: 0;
   font-size: var(--text-title);
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .mcp-bar .page-search {
   flex: 0 1 calc(14 * var(--space-16));
@@ -128,9 +126,7 @@
 }
 .mcp-tr .c-name .sub {
   display: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
@@ -141,19 +137,13 @@
   gap: var(--space-6);
   min-width: 0;
   color: var(--fg-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mcp-tr :is(.c-type, .c-src) .t {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .mcp-tr .c-st {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
@@ -172,8 +162,8 @@
 .mcp-tr .c-st .mcp-st-text {
   display: block;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .mcp-tr .c-st .bad {
   color: var(--err);
@@ -313,9 +303,7 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   vertical-align: top;
   cursor: pointer;
 }
@@ -393,9 +381,7 @@
   font-size: var(--text-title);
   font-weight: 600;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .mcp-detail-st {
   font-size: var(--text-small);
@@ -655,9 +641,7 @@
 .mcp-call .name {
   flex: none;
   max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .mcp-call .in {
   flex: 1;

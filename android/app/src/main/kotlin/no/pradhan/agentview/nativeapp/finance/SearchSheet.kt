@@ -144,7 +144,6 @@ fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
             ListRow(
                 "${h.symbol} ${h.name}".trim(),
                 hitMeta(h.exchange, h.secType),
-                oneLine = true,
                 state = if (opening == h.conid) busy("Opening…") else null,
                 onClick = if (opening != null) null else { { open(h) } },
             )
@@ -159,7 +158,6 @@ fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
                         o.exchange,
                         o.secType
                     ),
-                    oneLine = true,
                     onClick = {
                         go(o.key)
                     }
@@ -198,7 +196,6 @@ internal fun AddSymbolSheet(hub: Hub, held: List<String>, onClose: () -> Unit, o
         ListRow(
             "${h.symbol} ${h.name}".trim(),
             hitMeta(h.exchange, h.secType),
-            oneLine = true,
             muted = on,
             state = when {
                 on -> busy("On watchlist")

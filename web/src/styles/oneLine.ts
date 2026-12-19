@@ -13,24 +13,9 @@ export const ONE_LINE: OneLineSite[] = [
     route: TOOLTIP,
   },
   {
-    file: 'finance/Finance.tsx',
-    selector: '<Tooltip text={failed} whenTruncated>',
-    route: TOOLTIP,
-  },
-  {
-    file: 'ops/McpServiceRow.tsx',
-    selector: '<Tooltip text={failed ? row.error : reason} whenTruncated={!failed} describe={failed}>',
-    route: TOOLTIP,
-  },
-  {
     file: 'styles/components/charts.css',
     selector: '.chart-bars-label',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/components/charts.css',
-    selector: '.chart-share-name',
-    route: BASELINE,
+    route: 'chart axis label: the row Tooltip shows the full label and value',
   },
   {
     file: 'styles/components/data.css',
@@ -113,31 +98,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: 'OneLine: Tooltip on hover or focus, a click or Enter opens it to wrap (ui/OneLine.tsx)',
   },
   {
-    file: 'styles/features/assistant.css',
-    selector: '.as-ghost',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/assistant.css',
-    selector: '.as-focus-name',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/assistant.css',
-    selector: '.tk-strip-day',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/assistant.css',
-    selector: '.tk-col-meeting',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/board.css',
-    selector: '.bd-context',
-    route: BASELINE,
-  },
-  {
     file: 'styles/features/changes.css',
     selector: '.scm-commit textarea::placeholder',
     route: BASELINE,
@@ -210,16 +170,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: BASELINE,
   },
   {
-    file: 'styles/features/finance.css',
-    selector: '.fn-error-text',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/finance.css',
-    selector: '.fn-macro-name',
-    route: BASELINE,
-  },
-  {
     file: 'styles/features/graph.css',
     selector: '.graph-ref-name',
     route: BASELINE,
@@ -244,58 +194,15 @@ export const ONE_LINE: OneLineSite[] = [
     selector: '.scm-output-args',
     route: BASELINE,
   },
-  { file: 'styles/features/jobs.css', selector: '.jb-name', route: BASELINE },
-  { file: 'styles/features/mcp.css', selector: '.mcp-bar h2', route: BASELINE },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-tr .c-name .sub',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-tr .c-type, .mcp-tr .c-src',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-tr :is(.c-type, .c-src) .t',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-tr .c-st',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-tr .c-st .mcp-st-text',
-    route: BASELINE,
-  },
-  { file: 'styles/features/mcp.css', selector: '.mcp-hit', route: BASELINE },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-detail-name',
-    route: BASELINE,
-  },
   {
     file: 'styles/features/mcp.css',
     selector: '.mcp-tool .d',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/mcp.css',
-    selector: '.mcp-call .name',
-    route: BASELINE,
+    route: 'Show more under the description expands it in place',
   },
   {
     file: 'styles/features/mcp.css',
     selector: '.mcp-call .in',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/meetings.css',
-    selector: '.mt-said',
-    route: BASELINE,
+    route: 'Tooltip on hover; a click on the call row opens its full input',
   },
   {
     file: 'styles/features/palette.css',
@@ -330,7 +237,7 @@ export const ONE_LINE: OneLineSite[] = [
   {
     file: 'styles/features/pending.css',
     selector: '.pd-clip',
-    route: BASELINE,
+    route: 'Show more under the value expands it in place',
   },
   {
     file: 'styles/features/terminal.css',
@@ -347,7 +254,6 @@ export const ONE_LINE: OneLineSite[] = [
     selector: '.tr-user-text.folded',
     route: 'Show more under the message expands it in place (Folded)',
   },
-  { file: 'styles/features/wiki.css', selector: '.wk-src', route: BASELINE },
   {
     file: 'styles/features/workbench.css',
     selector: '.titlebar-title',

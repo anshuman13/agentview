@@ -38,10 +38,10 @@ export function StatusCell({ row }: { row: Row }) {
         </span>
       </Tooltip>
     );
-  // A failed status always shows its error; any other status shows its full text once the column cuts it.
+  // A failed status shows its error on hover; the status text itself wraps.
   const failed = row.status === 'failed';
   return (
-    <Tooltip text={failed ? row.error : reason} whenTruncated={!failed} describe={failed}>
+    <Tooltip text={failed ? row.error : undefined} describe>
       <span className={cx('mcp-st-text', status === 'failed' ? 'bad' : status === 'waiting' ? 'warn' : 'muted')}>
         {reason}
       </span>

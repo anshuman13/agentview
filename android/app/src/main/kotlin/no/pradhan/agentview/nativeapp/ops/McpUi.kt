@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -427,7 +426,6 @@ private fun McpGroup(hub: Hub, rows: List<McpRow>, personal: Set<String>, onOpen
                     mcpMeta(r, mcpKey(r) in personal),
                     leading = { McpIcon(hub, r) },
                     trailing = { McpStatus(r) },
-                    oneLine = true,
                     muted = mcpStatusGroup(r) == "Off",
                     onClick = { onOpen(r) },
                 )
@@ -479,8 +477,7 @@ private fun McpStatus(r: McpRow) {
         else -> Text(
             label,
             style = Type.footnote,
-            color = if (tone == BadgeTone.Failed) av.err else av.fgMuted,
-            maxLines = 1
+            color = if (tone == BadgeTone.Failed) av.err else av.fgMuted
         )
     }
 }
@@ -777,9 +774,7 @@ private fun LazyListScope.mcpDetailTools(r: McpRow, tools: List<McpTool>, q: Str
                                 Text(
                                     ins,
                                     style = Type.footnote,
-                                    color = av.fgMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = av.fgMuted
                                 )
                             }
                         },

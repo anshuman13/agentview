@@ -513,11 +513,12 @@ Rules in [Charts](#charts).
 `<BarChart rows format label onSelect plain>` (`ui/charts/BarChart.tsx`): signed horizontal bars from one zero line; with
 `onSelect` each row is a button (48dp on Android) that opens its key, as the Finance sector bars do. `plain` drops the
 sign and gain or loss colour for amounts such as tokens per day (one accent-fill bar). `PairBars` puts
-one thin bar per series in each row. Rules in [Charts](#charts).
+one thin bar per series in each row. A row label stays one line: on web the row Tooltip shows it with its value, on
+Android it is a `OneLine`. Rules in [Charts](#charts).
 
 ### ShareBar
 `<ShareBar label rows format min>` (`ui/charts/ShareBar.tsx`): shares of a whole as one split bar and a row per share;
-used in place of a donut.
+used in place of a donut. Each share's name is a `OneLine`.
 
 ### Sparkline
 `<Sparkline closes up>` (`ui/charts/Sparkline.tsx`): a small trend line in a row, gain or loss by direction.
@@ -632,8 +633,8 @@ today's meetings and the open tasks due today or overdue, seven rows, then "Show
 The planning board (`web/src/hub/board/`, [Board](features/hub.md)) is columns of tiles on `--surf-bg`, each column
 a SectionHeader with its state icon, count and limit over a list with one tab stop.
 - **Tile**: the `ui` [Tile](#tile): `--surf-sidebar` fill, `--r-dialog` radius, `--space-12` padding, `--list-hover` on hover and
-  `--list-focus-selected` on keyboard focus. A muted one-line context row (repo, spec), then the 16px state icon and
-  a two-line `--text-body` title (a cut title shows the full text in a Tooltip). The More button shows on hover or
+  `--list-focus-selected` on keyboard focus. A muted context row (repo, spec), then the 16px state icon and
+  the `--text-body` title; both wrap in full and the tile grows. The More button shows on hover or
   focus at the top right over the tile colour, so nothing reflows. Every tile in a column has the same width.
 - **Meta row**: `--space-8` under the title, plain `--fg-muted` text, never filled chips (a filled chip vanishes on a
   hovered tile). Each item is a 14px icon, `--space-4`, `--text-small` text, `--space-12` apart on one baseline with

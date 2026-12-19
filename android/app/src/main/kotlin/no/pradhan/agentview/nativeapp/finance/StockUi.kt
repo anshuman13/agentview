@@ -147,7 +147,7 @@ fun StockScreen(
             onBack,
             subtitle = stock?.entry?.name?.takeIf {
                 it.isNotEmpty() && it != symbol
-            }?.let { name -> { SlotText(name, maxLines = 1) } },
+            }?.let { name -> { SlotText(name) } },
         ) {
             if (stock != null && !hub.readOnly) {
                 IconBtn("sparkle", "Ask Claude", {

@@ -171,9 +171,7 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
       {failed && (
         <div className="fn-error" role="alert">
           <Icon name="error" />
-          <Tooltip text={failed} whenTruncated>
-            <span className="fn-error-text">{failed}</span>
-          </Tooltip>
+          <span className="fn-error-text">{failed}</span>
         </div>
       )}
     </div>

@@ -34,8 +34,7 @@ internal fun WeekStrip(cells: List<WeekCell>, picking: Int?, onTap: (Int) -> Uni
                     Text(
                         stripWeekday(c, i),
                         style = Type.caption,
-                        color = if (i == 0) av.accentText else av.fgMuted,
-                        maxLines = 1
+                        color = if (i == 0) av.accentText else av.fgMuted
                     )
                     Text("${dayOfMonth(c.day)}", style = Type.body, color = av.fg)
                     if (picking == null) CellCounts(c)

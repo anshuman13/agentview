@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.BarChart
 import no.pradhan.agentview.nativeapp.ui.BarRow
@@ -405,13 +404,11 @@ private fun MacroCell(r: WorldRow, act: MarketsActs, modifier: Modifier = Modifi
             r.name,
             style = Type.caption,
             color = av.fgMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         Column(horizontalAlignment = Alignment.End) {
-            Text(lastText(r), style = Type.subheadline.merge(tnum), color = av.fg, maxLines = 1)
-            Text(pctText(r.changes.day), style = Type.caption.merge(tnum), color = tone(r.changes.day), maxLines = 1)
+            Text(lastText(r), style = Type.subheadline.merge(tnum), color = av.fg)
+            Text(pctText(r.changes.day), style = Type.caption.merge(tnum), color = tone(r.changes.day))
         }
     }
 }

@@ -287,10 +287,6 @@
 }
 .chart-share-name {
   flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .chart-pct {
   width: 3.5em;

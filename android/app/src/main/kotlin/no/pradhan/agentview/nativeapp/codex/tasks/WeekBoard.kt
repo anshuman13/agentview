@@ -60,8 +60,7 @@ internal fun WeekBoard(
                         Text(
                             stripWeekday(d.cell, i),
                             style = Type.label,
-                            color = if (i == 0) av.accentText else av.fgMuted,
-                            maxLines = 1
+                            color = if (i == 0) av.accentText else av.fgMuted
                         )
                         Text("${dayOfMonth(d.cell.day)}", style = Type.headline, color = av.fg)
                         Spacer(Modifier.weight(1f))
@@ -75,7 +74,6 @@ internal fun WeekBoard(
                                     meetingTitle(m),
                                     m.startsAt?.let { clock(it) },
                                     leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
-                                    oneLine = true,
                                     muted = true,
                                     onClick = { onMeeting(m) }
                                 )

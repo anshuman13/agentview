@@ -242,9 +242,7 @@ button.as-check:hover {
   border: 1px solid var(--accent);
   box-shadow: var(--shadow-lg);
   font-size: var(--text-body);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   pointer-events: none;
 }
 
@@ -402,9 +400,7 @@ button.as-check:hover {
 .as-focus-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .as-focus-time {
   font-variant-numeric: tabular-nums;
@@ -677,10 +673,8 @@ button.as-check:hover {
 .tk-strip-day {
   font-size: var(--text-meta);
   color: var(--fg-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .tk-strip-date {
   font-size: var(--text-body);
@@ -750,9 +744,7 @@ button.as-check:hover {
   font: inherit;
   font-size: var(--text-small);
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .tk-col-meeting:hover {

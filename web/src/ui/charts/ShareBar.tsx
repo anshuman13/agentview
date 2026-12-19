@@ -1,4 +1,5 @@
 import { cssVars } from '../Layout';
+import { OneLine } from '../OneLine';
 import { Swatch } from './parts';
 import { chartColor } from './plot';
 
@@ -28,7 +29,7 @@ export function ShareBar({
       {rows.map((r, i) => (
         <span key={r.key} className="chart-share-row">
           <Swatch color={chartColor(i)} />
-          <span className="chart-share-name">{r.label}</span>
+          <OneLine className="chart-share-name">{r.label}</OneLine>
           <span className="chart-num">{format(r.value)}</span>
           <span className="chart-num chart-pct">{Math.round(r.share * 100)}%</span>
         </span>

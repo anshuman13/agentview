@@ -56,12 +56,10 @@
 
 .bd-context {
   margin-bottom: var(--space-4);
-  overflow: hidden;
   color: var(--fg-muted);
   font-size: var(--text-meta);
   line-height: var(--lh-snug);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .bd-created {
   margin: var(--space-8) 0 0;

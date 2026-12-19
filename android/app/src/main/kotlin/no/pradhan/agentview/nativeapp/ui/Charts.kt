@@ -459,7 +459,13 @@ private fun BarLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
+        OneLine(
+            r.label,
+            Modifier.width(Tokens.leadWidth * 3),
+            style = Type.caption,
+            color = av.fg,
+            inRow = onSelect != null
+        )
         Canvas(Modifier.weight(1f).height(BAR_H)) { drawBar(r.value, zero, span, bar, base) }
         Text(
             if (tone > 0) "+$value" else value,
@@ -486,12 +492,12 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
-                    Text(
+                    OneLine(
                         r.label,
                         Modifier.width(Tokens.leadWidth * 3),
                         style = Type.caption,
                         color = av.fg,
-                        maxLines = 1
+                        inRow = true
                     )
                     Canvas(Modifier.weight(1f).height(BAR_H + Tokens.gapXs * 3)) {
                         val h = (size.height - Tokens.gapXs.toPx()) / series.size.coerceAtLeast(1)

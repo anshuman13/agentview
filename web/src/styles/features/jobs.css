@@ -67,9 +67,6 @@
   color: var(--fg-strong);
   border: 0;
   background: transparent;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .jb-when {
   display: flex;

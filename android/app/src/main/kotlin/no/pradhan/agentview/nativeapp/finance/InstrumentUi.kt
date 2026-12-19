@@ -139,7 +139,7 @@ fun DetailScreen(
     val title = r?.symbol?.takeIf { it.isNotEmpty() } ?: symbol
     val name = r?.name?.takeIf { it.isNotEmpty() } ?: page?.opened?.name
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack, subtitle = name?.takeIf { it != title }?.let { n -> { SlotText(n, maxLines = 1) } })
+        PageHeader(title, onBack, subtitle = name?.takeIf { it != title }?.let { n -> { SlotText(n) } })
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 item { ErrorHint(load.error) }

@@ -346,7 +346,7 @@ internal fun WikiPageHead(
                 }
             }
         }
-        Text(pageMeta(stat, page, now), style = Type.subheadline, color = av.fgMuted, maxLines = 1)
+        Text(pageMeta(stat, page, now), style = Type.subheadline, color = av.fgMuted)
         page.str("summary")?.takeIf { it.isNotEmpty() }?.let {
             Text(
                 it,

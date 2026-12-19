@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -18,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -90,7 +90,7 @@ private fun MetaItem(icon: String, text: String, warn: Boolean = false) {
     val tint = if (warn) av.warn else av.fgMuted
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         AvIcon(icon, null, Tokens.iconSm, tint = tint)
-        Text(text, style = Type.meta, color = tint, maxLines = 1)
+        Text(text, style = Type.meta, color = tint)
     }
 }
 
@@ -188,7 +188,7 @@ internal fun BoardItem(
         trailing = { MoreButton(expanded = open) { dismiss -> CardMenu(card, readOnly, act, dismiss) } },
     ) {
         if (context != null) {
-            Text(context, style = Type.meta, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(context, style = Type.meta, color = av.fgMuted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             Box(Modifier.height(Tokens.sp12), contentAlignment = Alignment.Center) {
@@ -197,17 +197,14 @@ internal fun BoardItem(
             Text(
                 card.title?.ifBlank { null } ?: "Untitled",
                 style = Type.body,
-                color = av.fg,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = av.fg
             )
         }
         if (meta.isNotEmpty()) {
             FlowRow(
                 Modifier.padding(top = Tokens.sp4),
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
-                maxLines = 2
+                verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
             ) { meta.forEach { MetaFor(it, card, info) } }
         }
         if (Field.Created in fields) {
@@ -248,20 +245,19 @@ internal fun ColumnHeader(
         Modifier
     }
     Row(
-        modifier.fillMaxWidth().height(Tokens.touch).then(toggle),
+        modifier.fillMaxWidth().heightIn(min = Tokens.touch).then(toggle),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         AvIcon(h.col.icon, null, Tokens.iconLg, tint = av.fgMuted)
-        Text(h.col.label, style = Type.headline, color = av.fg, maxLines = 1)
+        Text(h.col.label, Modifier.weight(1f, fill = false), style = Type.headline, color = av.fg)
         Text(
             w?.text ?: "${h.cards.size}",
             style = Type.meta,
-            color = if (w?.over == true) av.warn else av.fgMuted,
-            maxLines = 1
+            color = if (w?.over == true) av.warn else av.fgMuted
         )
         Spacer(Modifier.weight(1f))
-        if (tokens != null) Text(tokens, style = Type.meta, color = av.fgMuted, maxLines = 1)
+        if (tokens != null) Text(tokens, style = Type.meta, color = av.fgMuted)
         if (menu != null) MoreButton(label = "${h.col.label} actions") { dismiss -> menu(dismiss) }
     }
 }

@@ -245,7 +245,7 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
         PageHeader(
             "Finance",
             onBack,
-            subtitle = asOf?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted, maxLines = 1) } },
+            subtitle = asOf?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted) } },
             icon = "graph-line",
             hue = av.cFinance
         ) {

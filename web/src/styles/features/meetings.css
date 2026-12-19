@@ -31,10 +31,6 @@
 }
 .mt-said {
   font-style: italic;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   white-space: normal;
 }
 .lr.past .lr-label {
