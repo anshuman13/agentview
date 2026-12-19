@@ -544,7 +544,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
     // The phone app asks this on start and resume; AgentView.json is written by android/build.sh next to the APK.
     'GET /api/apk/version': entry(async (): Promise<ApkVersion> => {
-      const none: ApkVersion = { versionCode: null, versionName: null, commit: null, building: false };
+      const none: ApkVersion = { versionCode: null, versionName: null, commit: null, building: d.apkBuilding() };
       const apk = Bun.file(d.APK);
       const meta = Bun.file(path.join(path.dirname(d.APK), 'AgentView.json'));
       if (!(await apk.exists()) || !(await meta.exists())) return none;

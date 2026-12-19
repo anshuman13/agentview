@@ -15,6 +15,7 @@ import { forgetPrs, gh, onPrsChanged, useAutoMerge } from './integrations/github
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';
+import { phoneApp } from './integrations/apkBuild.js';
 import { startSelfUpdate } from './integrations/selfUpdate.js';
 import { startFinanceSync } from './integrations/financeSync.js';
 import { startSampler } from './usage/sampler.js';
@@ -170,6 +171,8 @@ const fixChat = (item: AttentionItem) =>
   host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
 startAttention(attentionSources, fixChat);
 startBackupPull();
+// Also on the main Mac, which never pulls but can still have a stale APK.
+void phoneApp.buildIfStale();
 startSelfUpdate(
   () => restart(false, false),
   () => peerMacs(String(PORT)),
@@ -208,6 +211,7 @@ const { dispatch } = createRoutes({
   networkInterfaces: os.networkInterfaces,
   PORT,
   APK,
+  apkBuilding: phoneApp.building,
 });
 
 async function handle(req: Request, server: Bun.Server<SocketData>): Promise<Response | undefined> {

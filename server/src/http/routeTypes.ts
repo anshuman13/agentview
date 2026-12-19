@@ -22,6 +22,8 @@ export type RouteDeps = {
   networkInterfaces: typeof os.networkInterfaces;
   PORT: number;
   APK: string;
+  // Whether a background phone app build runs (apkBuild.ts).
+  apkBuilding: () => boolean;
 };
 
 // ip: the address the request comes from, as requester() works it out.

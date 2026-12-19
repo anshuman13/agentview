@@ -68,6 +68,16 @@ and the outbox is sent on every connect.
   survives restarts, but the port changes each time wireless debugging is switched on and mDNS does not cross NetBird:
   read "IPv4" under Wireless debugging on the phone (its NetBird address and port), then
   `android/build.sh <address>:<port>`.
+- A Mac with the AgentView keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
+  `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/apkBuild.ts`). When
+  `android/` changed since the commit in `~/.agentview/apk-built.sha` (or that file is missing), the server runs
+  `nice -n 15 android/build.sh` in the background once at start and after a self-update pull that touches `android/`,
+  with its Gradle daemon stopping after a minute idle. The log is `~/.agentview/apk-build.log` and the pid
+  `~/.agentview/apk-build.pid`, so a restarted server starts no second build; a build is stopped after 20 minutes. On
+  success the start commit goes into `apk-built.sha` (a pull during the build gets one more build) and
+  `/api/apk/version` serves the new `dist/AgentView.json`; while it runs that route says `building: true`. A failed or
+  stopped build sends one notification, "Phone app build failed, see ~/.agentview/apk-build.log", and the old APK stays
+  served until the next pull or start. The count needs a full clone, since a shallow one counts low.
 - Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and

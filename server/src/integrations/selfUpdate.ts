@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AppState } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
+import { type apkBuilder, phoneApp } from './apkBuild.js';
 import { hubBase } from './assistant.js';
 import { notifyMac, pidGuard, REPO, type RunCommand, runJob, type Spawn, sh, spawnLogged } from './buildJob.js';
 
@@ -165,11 +166,14 @@ let updating: Promise<void> | null = null;
 export function selfUpdate(
   restart: () => unknown,
   app: Pick<ReturnType<typeof appUpdater>, 'notifyReady'> = desktopApp,
+  phone: Pick<ReturnType<typeof apkBuilder>, 'afterPull'> = phoneApp,
 ) {
   if (isMain() || off()) return Promise.resolve();
   updating ??= (async () => {
     const files = await pullMain();
     await app.notifyReady();
+    // The phone build is detached, so the restart below does not stop it.
+    void phone.afterPull(files);
     if (needsRestart(files)) restart();
   })()
     .catch((err) => console.error('self update:', errText(err)))

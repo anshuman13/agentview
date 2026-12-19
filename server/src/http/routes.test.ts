@@ -220,11 +220,12 @@ describe('routes', () => {
     }
   });
 
-  it('answers the phone APK version from AgentView.json, null without it', async () => {
+  it('answers the phone APK version from AgentView.json, null without it, and a running build', async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'apk-'));
     try {
       const APK = path.join(dir, 'AgentView.apk');
-      const deps = { APK } as Partial<RouteDeps>;
+      let building = false;
+      const deps = { APK, apkBuilding: () => building } as Partial<RouteDeps>;
       const none = { versionCode: null, versionName: null, commit: null, building: false };
       expect((await call('GET', '/api/apk/version', undefined, deps)).json).toEqual(none);
       await Bun.write(APK, 'apk bytes');
@@ -236,6 +237,8 @@ describe('routes', () => {
         commit: 'abc',
         building: false,
       });
+      building = true;
+      expect((await call('GET', '/api/apk/version', undefined, deps)).json).toMatchObject({ building: true });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
