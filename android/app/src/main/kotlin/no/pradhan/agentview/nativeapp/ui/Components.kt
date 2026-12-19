@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -79,8 +80,8 @@ val Mono: TextStyle get() = TextStyle(
     lineHeight = (codeFontSize + 7).sp
 )
 
-// Page header with an optional back or Lists button: 64dp, a one-line title ending in an ellipsis, optional muted text
-// right after it and an optional muted subtitle.
+// Page header with an optional back or Lists button: at least 64dp, a title that wraps (the header grows), optional
+// muted text right after it and an optional muted subtitle.
 @Composable
 fun PageHeader(
     title: String,
@@ -96,8 +97,8 @@ fun PageHeader(
     }
 ) {
     Row(
-        Modifier.fillMaxWidth().height(
-            Tokens.tabbarH
+        Modifier.fillMaxWidth().heightIn(
+            min = Tokens.tabbarH
         ).padding(start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2, end = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
@@ -126,11 +127,9 @@ fun PageHeader(
                     title,
                     style = if (greeting || serif) SerifTitle else Type.title,
                     color = av.fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted, maxLines = 1)
+                if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted)
             }
             if (subtitle != null) {
                 CompositionLocalProvider(LocalContentColor provides av.fgMuted) {
@@ -190,8 +189,6 @@ fun SectionHeader(
                 if (caps) label.uppercase() else label,
                 style = if (serif) SerifHeading else if (caps) Type.label else Type.callout,
                 color = if (serif || icon != null) av.fg else color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
             if (count != null) Badge(count, BadgeTone.Quiet)
@@ -307,7 +304,8 @@ fun SwipeLabel(
 }
 
 // List row (web Row): leading slot, a title and a meta line that wrap, a fixed-width state slot, trailing content and
-// a More menu. oneLine keeps title and meta to one line each through OneLine (file paths in tree rows); clamp cuts the
+// a More menu. Text centres in the row's minimum height; once it wraps the row grows and the slots stay in that first
+// band. oneLine keeps title and meta to one line each through OneLine (file paths in tree rows); clamp cuts the
 // title only where a tap on the row shows it all (wiki claims, More rows).
 // The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
 // width. fitState drops the minimum. A long press opens the menu unless onLongClick is set. With toggle the whole row
@@ -352,27 +350,28 @@ fun ListRow(
         else -> Modifier
     }
     val merge = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier
+    val minH = if (compact) 44.dp else if (meta.isNullOrEmpty()) Tokens.rowOne else Tokens.rowTwo
+    val pad = if (compact) Tokens.sp2 else Tokens.sp6
+    // The band a one-line row fills. Short text centres the row as before; once the title or meta wraps, the row
+    // aligns to its top and the slots stay centred in this first band.
+    val band = Modifier.heightIn(min = minH - pad * 2)
+    var titleLines by remember { mutableIntStateOf(1) }
+    var metaLines by remember { mutableIntStateOf(1) }
+    val wrapped = titleLines > 1 || metaLines > 1
     Row(
         modifier.fillMaxWidth().background(
             if (selected) av.selected else Color.Transparent
-        ).heightIn(
-            min = if (compact) 44.dp else if (meta.isNullOrEmpty()) Tokens.rowOne else Tokens.rowTwo
-        ).then(click).then(merge)
-            .padding(
-                start = Tokens.listPad,
-                end = Tokens.listPad,
-                top = if (compact) Tokens.sp2 else Tokens.sp6,
-                bottom = if (compact) Tokens.sp2 else Tokens.sp6
-            ),
-        verticalAlignment = Alignment.CenterVertically,
+        ).heightIn(min = minH).then(click).then(merge)
+            .padding(start = Tokens.listPad, end = Tokens.listPad, top = pad, bottom = pad),
+        verticalAlignment = if (wrapped) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp8),
     ) {
         if (leading != null) {
-            Box(Modifier.widthIn(min = leadMin), contentAlignment = Alignment.Center) {
+            Box(band.widthIn(min = leadMin), contentAlignment = Alignment.Center) {
                 CompositionLocalProvider(LocalContentColor provides av.fgMuted) { leading() }
             }
         }
-        Column(Modifier.weight(1f)) {
+        Column(band.weight(1f), verticalArrangement = Arrangement.Center) {
             val color = if (strike || muted) av.fgMuted else av.fg
             val deco = if (strike) TextDecoration.LineThrough else null
             val metaColor = if (selected) av.fgMutedSelected else av.metaFg
@@ -389,9 +388,17 @@ fun ListRow(
                     color = color,
                     maxLines = clamp,
                     overflow = TextOverflow.Ellipsis,
-                    textDecoration = deco
+                    textDecoration = deco,
+                    onTextLayout = { r: TextLayoutResult -> titleLines = r.lineCount }
                 )
-                if (!meta.isNullOrEmpty()) Text(meta.toAnnotated(), style = Type.meta, color = metaColor)
+                if (!meta.isNullOrEmpty()) {
+                    Text(
+                        meta.toAnnotated(),
+                        style = Type.meta,
+                        color = metaColor,
+                        onTextLayout = { metaLines = it.lineCount }
+                    )
+                }
             }
             if (below != null) {
                 Row(
@@ -405,7 +412,7 @@ fun ListRow(
         }
         if (stateSlot && state != null) {
             Row(
-                if (fitState) Modifier else Modifier.widthIn(min = Tokens.rowStateW),
+                if (fitState) band else band.widthIn(min = Tokens.rowStateW),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -414,6 +421,7 @@ fun ListRow(
         }
         if (trailing != null) {
             Row(
+                band,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
@@ -424,20 +432,22 @@ fun ListRow(
             }
         }
         if (toggle != null) {
-            Switch(
-                toggle.checked,
-                null,
-                enabled = toggle.enabled,
-                colors = SwitchDefaults.colors(
-                    disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-                    disabledCheckedThumbColor = av.onAccent
+            Box(band, contentAlignment = Alignment.Center) {
+                Switch(
+                    toggle.checked,
+                    null,
+                    enabled = toggle.enabled,
+                    colors = SwitchDefaults.colors(
+                        disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
+                        disabledCheckedThumbColor = av.onAccent
+                    )
                 )
-            )
+            }
         }
         if (menu != null) {
-            CompositionLocalProvider(
-                LocalRowEnd provides true
-            ) { MoreButton(expanded = menuOpen, content = menu) }
+            Box(band, contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalRowEnd provides true) { MoreButton(expanded = menuOpen, content = menu) }
+            }
         }
     }
 }

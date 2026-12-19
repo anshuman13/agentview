@@ -179,6 +179,7 @@ export function CommitRow({
   };
   return (
     <ListRow
+      oneLine
       className={mark ? `graph-row graph-row-${mark}` : 'graph-row'}
       menu={
         menu && refAt && (hideable(refAt) || labelMenu?.(refAt)) ? (
@@ -234,6 +235,7 @@ export function WorkRow({
 }) {
   return (
     <ListRow
+      oneLine
       className="graph-row graph-work"
       menu={menu}
       data-key="work"

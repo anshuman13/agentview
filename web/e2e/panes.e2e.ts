@@ -3,7 +3,7 @@ import { codexList, row, screens, tasks, wiki } from './screens';
 
 // The page beside the sidebar and a chat in a narrow window (docs/design/layout.md, Min sizes): the chat shrinks to its
 // minimum first, then the sidebar, and the sidebar folds when the page would drop under --page-min. The saved widths
-// come back on a wide window and after a reload, and no title is cut without an ellipsis.
+// come back on a wide window and after a reload, and no row or header text is cut unless it is a OneLine.
 
 const longTitle =
   'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a holiday';
@@ -38,8 +38,8 @@ function widths(page: Page) {
   });
 }
 
-// Text cut at a box's edge: the box must end in an ellipsis, and no inline-block child (a button) may run past it,
-// since an ellipsis cannot cut inside one and its text is clipped mid-letter instead.
+// Row and header text cut at a box's edge. Text wraps by default; only a OneLine (or a ListRow oneLine in a windowed
+// list) may cut, and it shows its full text on hover.
 function clipped(page: Page) {
   return page.evaluate(() => {
     const cutBox = (el: HTMLElement) => {
@@ -52,15 +52,12 @@ function clipped(page: Page) {
         el.scrollWidth > el.clientWidth + 1
       );
     };
-    const bad = (el: HTMLElement) => {
-      const right = el.getBoundingClientRect().right;
-      const atomic = [...el.children].some(
-        (k) => getComputedStyle(k).display !== 'inline' && k.getBoundingClientRect().right > right + 1,
-      );
-      return getComputedStyle(el).textOverflow !== 'ellipsis' || atomic;
-    };
-    return [...document.querySelectorAll<HTMLElement>('.pane :is(.lr-label, .lr-label *, .ph-title, .sh-label)')]
-      .filter((el) => cutBox(el) && bad(el))
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        '.pane :is(.lr-label, .lr-label *, .lr-desc, .ph-title, .ph-title *, .sh-label)',
+      ),
+    ]
+      .filter((el) => cutBox(el) && !el.closest('.ui-oneline, .lr-one'))
       .map((el) => `${el.className || el.tagName} "${el.textContent?.trim().slice(0, 30)}"`);
   });
 }

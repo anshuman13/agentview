@@ -84,7 +84,7 @@ export function WikiPageHead({
   return (
     <PageHeader
       lead={<IconButton icon="arrow-left" label="Back" onClick={back} />}
-      title={renaming === null ? <span className="ph-rest">{pageTitle(page)}</span> : undefined}
+      title={renaming === null ? pageTitle(page) : undefined}
       actions={
         <>
           <IconButton icon="add" label={isMemory ? 'Remember' : 'Propose claim'} onClick={onPropose} />

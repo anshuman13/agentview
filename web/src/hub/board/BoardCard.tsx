@@ -10,7 +10,7 @@ import {
   type Column,
   type Field,
 } from '../../../../shared/board/board';
-import { IconButton, Menu, MenuItem, MenuSeparator, Progress, Tile, Tooltip } from '../../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, Progress, Tile } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { cx } from '../../ui/util';
 import type { Card } from './boardData';
@@ -161,9 +161,7 @@ export function CardFace({
       {context && <span className="bd-context">{context}</span>}
       <span className="bd-name">
         {stateIcon(card.column)}
-        <Tooltip text={card.title} whenTruncated>
-          <span className="bd-text">{card.title || 'Untitled'}</span>
-        </Tooltip>
+        <span className="bd-text">{card.title || 'Untitled'}</span>
       </span>
       <CardMeta card={card} info={info} fields={fields} pr={pr} />
       {fields.includes('created') && <span className="bd-context bd-created">Created {created(card.made)}</span>}

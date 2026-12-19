@@ -23,7 +23,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// Text, Heading and Link in every role and tone; images in src/test/screenshots.
+// Text, Heading and Link in every role and tone, and a page header, section header and row with long text that
+// wraps; images in src/test/screenshots.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
@@ -74,6 +75,18 @@ class LayoutScreenshotTest {
                             "Later",
                             "Someday"
                         ).forEach { Text(it, role = TextRole.Label) }
+                    }
+                    Column {
+                        PageHeader("Plan the release of the new sync engine for every account", onBack = {})
+                        SectionHeader("Waiting on review from the design and the platform teams", count = "3")
+                        ListRow(
+                            "Read the whole spec of the running build without opening the file",
+                            "agentview · task 3 of 9 · until 18:00",
+                            leading = { AvIcon("file") },
+                            trailing = { Text("2h", tone = TextTone.Muted) },
+                            menu = { },
+                            onClick = {}
+                        )
                     }
                 }
             }

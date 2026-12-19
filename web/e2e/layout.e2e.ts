@@ -46,9 +46,6 @@ function problems(page: Page) {
       if (!clip || clip === document.body || !shown(clip)) continue;
       const oy = getComputedStyle(clip).overflowY;
       if (oy === 'auto' || oy === 'scroll') continue;
-      // A line clamp cuts its last line with an ellipsis on purpose (board card titles).
-      const clamp = getComputedStyle(clip).getPropertyValue('-webkit-line-clamp');
-      if (clamp && clamp !== 'none') continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const t = range.getBoundingClientRect();
@@ -60,7 +57,7 @@ function problems(page: Page) {
         );
     }
 
-    // List rows match their size token.
+    // List rows are at least their size token; a long label wraps and the row grows.
     const css = getComputedStyle(document.documentElement);
     const token = {
       'lr-tree': parseFloat(css.getPropertyValue('--h-tree')),
@@ -70,7 +67,7 @@ function problems(page: Page) {
       if (!shown(row)) continue;
       const size = row.classList.contains('lr-nav') ? 'lr-nav' : 'lr-tree';
       const h = row.getBoundingClientRect().height;
-      if (Math.abs(h - token[size]) > 0.5) out.push(`row height: ${name(row)} is ${h}px, ${size} is ${token[size]}px`);
+      if (h < token[size] - 0.5) out.push(`row height: ${name(row)} is ${h}px, under ${size} ${token[size]}px`);
     }
 
     // Tree anatomy: a row starts at the pane inset plus its level times --indent, and its icon sits --icon-gap before
@@ -751,7 +748,7 @@ test('Home, Tasks and Meetings rows share one shape', async ({ page }) => {
     const row = page.locator('.lr-nav', { hasText: title }).first();
     await expect(row).toBeVisible();
     const box = await row.boundingBox();
-    const first = await row.locator('> :is(.lr-icon, .lr-label)').first().boundingBox();
+    const first = await row.locator(':is(.lr-icon, .lr-label)').first().boundingBox();
     const edge = (await heading.boundingBox())?.x;
     if (!box || !first || edge === undefined) throw new Error(`${list}: no row`);
     expect(box.height, list).toBe(28);

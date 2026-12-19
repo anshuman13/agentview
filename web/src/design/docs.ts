@@ -694,9 +694,14 @@ export const COMPONENTS: ComponentDoc[] = [
     slug: 'listrow',
     exports: ['ListRow', 'RowList'],
     summary:
-      'The design language list row: 22px (tree) or 28px (nav), square and full width. Twistie, a bare 16px icon, the label and a dimmed description on one line, and a 44px trailing slot that shows a badge or status at rest and actions on hover or keyboard focus in the same place. Hover is instant. RowList holds the rows: one tab stop, arrows, Home, End and type-ahead.',
+      'The design language list row: at least 22px (tree) or 28px (nav), square and full width. Twistie, a bare 16px icon, the label and a dimmed description that wrap as one flow, and a 44px trailing slot that shows a badge or status at rest and actions on hover or keyboard focus in the same place, all on the first line. Hover is instant. oneLine keeps a windowed row (file tree, commit graph) to one cut line with a tooltip. RowList holds the rows: one tab stop, arrows, Home, End and type-ahead.',
     props: [
-      p('size', "'tree' | 'nav'", '22px tree row or 28px nav row', "'tree'"),
+      p('size', "'tree' | 'nav'", 'At least 22px tree row or 28px nav row', "'tree'"),
+      p(
+        'oneLine',
+        'boolean',
+        'One cut line with a tooltip, for windowed rows of a fixed height (file tree, commit graph)',
+      ),
       p('indent', 'number', 'Indent in --indent (8px) steps'),
       p(
         'expanded',
@@ -706,8 +711,8 @@ export const COMPONENTS: ComponentDoc[] = [
       p('loading', 'boolean', 'Spinner in the twistie'),
       p('onTwistie', '() => void', 'A click on the twistie calls this instead of onClick'),
       p('icon', 'string | ReactNode', 'Codicon name or an icon element (16px, 6px --icon-gap to the label)'),
-      p('label', 'ReactNode', 'The row text; truncates after the description'),
-      p('description', 'ReactNode', 'Dimmed text after the label; truncates first'),
+      p('label', 'ReactNode', 'The row text; wraps'),
+      p('description', 'ReactNode', 'Dimmed text after the label, in the same flow; wraps'),
       p('trailing', 'ReactNode', 'Badge, status letter or counts shown at rest'),
       p('actions', 'ReactNode', 'IconButtons shown on hover or focus in place of trailing'),
       p(
@@ -725,6 +730,7 @@ export const COMPONENTS: ComponentDoc[] = [
     ],
     keys: keysOf<ListRowProps, Omit<NativeDiv, 'onClick'>>()(
       'size',
+      'oneLine',
       'indent',
       'expanded',
       'loading',
@@ -743,16 +749,16 @@ export const COMPONENTS: ComponentDoc[] = [
       'onClick',
       'ref',
     ),
-    variants: ['tree', 'nav', 'twistie and indent', 'trailing and actions', 'selected', 'truncation', 'keyboard'],
-    do: 'One line per item: name, folder dimmed, status in the slot, actions on hover',
-    dont: 'A coloured icon tile, a second line, or actions outside the row highlight',
+    variants: ['tree', 'nav', 'twistie and indent', 'trailing and actions', 'selected', 'wrapping', 'keyboard'],
+    do: 'One row per item: name, folder dimmed, status in the slot, actions on hover; long text wraps',
+    dont: 'A coloured icon tile, a cut label outside a windowed list, or actions outside the row highlight',
   },
   {
     name: 'SectionHeader',
     slug: 'sectionheader',
     exports: ['SectionHeader'],
     summary:
-      'A 22px uppercase 11px 600 header over a list: twistie, label, meta on the right, a count badge, and actions on hover or focus. Folds instantly.',
+      'An uppercase 11px 600 header over a list, at least 22px: twistie, label, meta on the right, a count badge, and actions on hover or focus. A long label wraps; the rest stays on the first line. Folds instantly.',
     props: [
       p('label', 'ReactNode', 'Section name, shown uppercase'),
       p('count', 'number | string', 'Count badge on the right'),
@@ -788,7 +794,7 @@ export const COMPONENTS: ComponentDoc[] = [
     slug: 'pageheader',
     exports: ['PageHeader'],
     summary:
-      'Title, search and actions on one 35px line on the pane inset. It never wraps: the search shrinks first, then the title cuts.',
+      'Title, search and actions on a 35px first line on the pane inset. The search shrinks first, then a long title wraps and the header grows; search and actions stay on the first line.',
     props: [
       p('title', 'ReactNode', 'The heading, 16px 600'),
       p('lead', 'ReactNode', 'A control before the title (the Lists menu)'),
@@ -801,7 +807,7 @@ export const COMPONENTS: ComponentDoc[] = [
     keys: keysOf<PageHeaderProps>()('title', 'lead', 'search', 'actions', 'className', 'children', 'ref'),
     variants: ['title', 'search and actions'],
     do: 'One PageHeader per pane: "Tasks", search, then up to 3 icon actions',
-    dont: 'A header that wraps to a second line or adds its own padding',
+    dont: 'A header that cuts its title or adds its own padding',
   },
   {
     name: 'Toolbar',

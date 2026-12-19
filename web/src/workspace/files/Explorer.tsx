@@ -147,6 +147,7 @@ function TreeRow(p: TreeRowProps) {
       {...drag}
       id={id}
       role="treeitem"
+      oneLine
       indent={r.depth}
       aria-level={r.depth + 1}
       expanded={r.dir || r.nest ? open : null}

@@ -18,11 +18,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: TOOLTIP,
   },
   {
-    file: 'hub/board/BoardCard.tsx',
-    selector: '<Tooltip text={card.title} whenTruncated>',
-    route: TOOLTIP,
-  },
-  {
     file: 'ops/McpServiceRow.tsx',
     selector: '<Tooltip text={failed ? row.error : reason} whenTruncated={!failed} describe={failed}>',
     route: TOOLTIP,
@@ -64,18 +59,13 @@ export const ONE_LINE: OneLineSite[] = [
   },
   {
     file: 'styles/components/language.css',
-    selector: '.lr-label',
-    route: BASELINE,
+    selector: '.lr-one .lr-label',
+    route: 'Row label tooltip (ListRow oneLine: file tree and commit graph rows only)',
   },
   {
     file: 'styles/components/language.css',
-    selector: '.lr-desc',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/components/language.css',
-    selector: '.sh-label',
-    route: BASELINE,
+    selector: '.lr-one .lr-desc',
+    route: 'Row label tooltip (ListRow oneLine: file tree and commit graph rows only)',
   },
   {
     file: 'styles/components/language.css',
@@ -95,11 +85,6 @@ export const ONE_LINE: OneLineSite[] = [
   {
     file: 'styles/components/language.css',
     selector: '.tok-label',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/components/language.css',
-    selector: '.ph-rest',
     route: BASELINE,
   },
   {
@@ -182,7 +167,6 @@ export const ONE_LINE: OneLineSite[] = [
     selector: '.bd-context',
     route: BASELINE,
   },
-  { file: 'styles/features/board.css', selector: '.bd-text', route: BASELINE },
   {
     file: 'styles/features/brief.css',
     selector: '.tl-name b',

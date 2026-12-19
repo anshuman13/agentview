@@ -29,19 +29,7 @@ export function Pane({
   );
 }
 
-// A string title keeps its first word; the rest cuts with an ellipsis.
-const titleText = (title: ReactNode) => {
-  if (typeof title !== 'string') return title;
-  const [first, ...rest] = title.split(' ');
-  return (
-    <>
-      <span>{first}</span>
-      {rest.length > 0 && <span className="ph-rest">{` ${rest.join(' ')}`}</span>}
-    </>
-  );
-};
-
-// Title, then search and actions on one 35px line that never wraps; the search shrinks first, then the title cuts.
+// Title, then search and actions on a 35px first line; the search shrinks first, then the title wraps.
 export function PageHeader({
   title,
   lead,
@@ -64,7 +52,7 @@ export function PageHeader({
       {lead}
       {title != null && (
         <span role="heading" aria-level={1} className="ph-title">
-          {titleText(title)}
+          {title}
         </span>
       )}
       {children}

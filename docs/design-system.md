@@ -221,11 +221,13 @@ inside `ui/` (Biome `noRestrictedImports`), and each component has a `<Name>Prop
 a doc record, a demo page and a section here; `design/stories.test.tsx` checks all four.
 
 ### ListRow
-`<ListRow size indent expanded icon label description trailing actions menu selected tip href disabled onClick>`
-(`ui/ListRow.tsx`, `.lr`): one line, square and full width, 22px (`tree`) or 28px (`nav`). Indent in 8px steps, a
-twistie when `expanded` is set, a bare 16px icon 8px before the label, the label, then the description dimmed on the
-same line; the description truncates before the label, and a cut-off label or description shows its full text (or
-`tip`) as a Tooltip. The trailing slot is at least `--w-trail`: `trailing` (badge, status letter, +/- counts) at rest and
+`<ListRow size oneLine indent expanded icon label description trailing actions menu selected tip href disabled onClick>`
+(`ui/ListRow.tsx`, `.lr`): square and full width, at least 22px (`tree`) or 28px (`nav`). Indent in 8px steps, a
+twistie when `expanded` is set, a bare 16px icon 8px before the label, the label, then the description dimmed right
+after it in the same flow. A long label and description wrap and the row grows; the twistie, icon and trailing slot
+stay on the first line, and nothing reflows on hover. `oneLine` keeps a row to one cut line, only in windowed lists of
+fixed-height rows (the file tree, the commit graph): there a cut label shows its full text (or `tip`) as a Tooltip.
+The trailing slot is at least `--w-trail`: `trailing` (badge, status letter, +/- counts) at rest and
 `actions` (IconButtons) on hover or keyboard focus in the same place over the row colour, so nothing reflows; an
 action slot holding an open menu stays shown. `menu` adds a More button and the same menu on right-click at the
 pointer. The whole row is one hover and click target; Enter and Space click it. Hover is instant (`--list-hover`);
@@ -235,10 +237,10 @@ Home, End and type-ahead (`ui/a11y`). Never stop keydown propagation inside a ro
 handler.
 
 ### SectionHeader
-`<SectionHeader label count meta actions open onToggle>` (`.sh`): 22px, uppercase `--text-meta` 600, a twistie when
-it folds (instantly), `meta` always on the right (a branch, a base picker, a total), a count badge (`sectionCount`),
+`<SectionHeader label count meta actions open onToggle>` (`.sh`): at least 22px, uppercase `--text-meta` 600, a
+twistie when it folds (instantly); a long label wraps and the header grows, the rest staying on the first line, `meta` always on the right (a branch, a base picker, a total), a count badge (`sectionCount`),
 and `actions` on hover or focus. It is the only group separator: no boxes, no dividers. Android `SectionHeader` uses
-the callout style; `caps = true` gives the uppercase `Type.label` the Sessions tab uses.
+the callout style and wraps its label too; `caps = true` gives the uppercase `Type.label` the Sessions tab uses.
 
 ### Pane
 `<Pane header bodyRef>` (`ui/Pane.tsx`, `.pane`): every sidebar pane and page. The header (a PageHeader) sits outside
@@ -247,9 +249,10 @@ own. It sets `container-type: inline-size`, so container queries answer to the p
 groups, a SectionHeader after other content gets `--section-gap` (12px) above it.
 
 ### PageHeader
-`<PageHeader title lead search actions>` (`.ph`): title (16px 600), search and actions on one 35px (`--h-header`)
-line on the pane inset. It never wraps: the search shrinks first, then the title cuts with an ellipsis. `lead` holds a
-control before the title (the Lists menu on the phone width).
+`<PageHeader title lead search actions>` (`.ph`): title (16px 600), search and actions on a 35px (`--h-header`) first
+line on the pane inset. The search shrinks first, then a long title wraps and the header grows; search and actions
+stay on the first line. `lead` holds a control before the title (the Lists menu on the phone width). Android
+`PageHeader` is at least 64dp and wraps its title the same way.
 
 ### Toolbar
 `<Toolbar actions label>` (`.tb`): header actions from a list of `{ icon, label, onClick, disabled }`; the first 3
@@ -726,7 +729,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 | Mono | 14/20 | 400 |
 
 - **Chat header** (`ChatHeader`) is 64dp: a hamburger that opens the Sessions tab, a centred one-line headline title over the muted repo, New chat (the Sessions New chat sheet for this chat's repo) and the chat menu. The Sessions tab bar (`PillTabBar` below 840dp) is a floating `surface` pill with a 1px `border`, icon above label and a neutral `selected` pill on the active tab (#E0E0E0 light, #444545 dark measured); the rail from 840dp takes the same indicator. A selected ListRow is `selected` too, with `fgMutedSelected` meta. The composer is a pill: round Add, field, mic, SendAt when typed, and the round Send, Stop or Talk button (hold or tap; `HOLD_MS`).
-- **Header** is 64dp with a 22sp one-line title and an optional muted subheadline subtitle, and at most one action on a page (more go in a More menu). The scope chip shows only on tab roots, never on a page with a back button. Codex roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
+- **Header** is at least 64dp with a 22sp title that wraps and an optional muted subheadline subtitle, and at most one action on a page (more go in a More menu). The scope chip shows only on tab roots, never on a page with a back button. Codex roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
 - **Sheet** opens with a title row (56dp, 22sp, an optional count and one trailing icon action), and its rows sit in Groups.
 - **Menu icons** are 24dp, and a menu opened from a kebab keeps 12dp from the screen edge.
 - **Show all and Copy**: a folded list ends in `ShowAll` (plain small "Show all N" button after the Group, never a row inside it). Copying goes through `rememberCopyText()`, which shows "<what> copied"; only `ui/` calls `setText` (`UiRulesTest`).

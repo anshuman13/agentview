@@ -21,9 +21,10 @@
   never drops under `--chat-min` (`.brief-row` container query in `brief.css`).
 - Panes respond to their own width, not the window: a Pane is a size container, and a fold is a `@container` query
   on it. No `@media` width query in feature CSS.
-- When a row or header runs out of room, the description cuts first, then the label, both with an ellipsis. Counts,
-  badges and actions are `flex: none` and stay inside the pane. A label that is cut has a Tooltip with the full text.
-  Headers never wrap: PageHeader and SectionHeader stay one line and cut their title.
+- Text wraps by default. When a row or header runs out of room, its label and description wrap and it grows; the
+  icon, counts, badges and actions are `flex: none`, stay inside the pane and sit on the first line. PageHeader and
+  SectionHeader wrap their title the same way. Only a `OneLine` (and a ListRow `oneLine` in a windowed list) cuts,
+  and it shows the full text on hover.
 
 ## Status bar
 - Items are 22px tall (`--h-tree`) with `0 5px` padding (`--statusbar-item-pad`) and a 3px margin
@@ -57,10 +58,10 @@ example: boxed-groups
 ```
 
 ## Density
-- Rows are 22px in trees (Source control, explorer, transcript boxes) and 28px in navigation lists (chats, builds,
-  Codex, wiki, settings). Controls are 26px, 22px small. Menu items are 24px.
-- Rows are one line: label and dimmed description side by side. Two-line rows only where the text is the content
-  (wiki claims, search hits).
+- Rows are at least 22px in trees (Source control, explorer, transcript boxes) and 28px in navigation lists (chats,
+  builds, Codex, wiki, settings), and grow when their text wraps. Controls are 26px, 22px small. Menu items are 24px.
+- A row is one flow: the label, then the dimmed description after it. Short text fits on one line; long text wraps
+  rather than cuts.
 
 ## Folding
 - A screen holds 5 to 7 rows before anything folds; a list shows 5 rows, then a "Show all N" ghost Button (`ShowAll`).
@@ -76,8 +77,8 @@ example: long-list
 
 ## Row density
 How much a list row may carry. The eye should find the one thing to do without reading.
-- One line: the label, then the description dimmed beside it. Draft or quoted text in a row is cut short in the
-  description, not shown in a separate box. The full text lives on the item's page.
+- The label, then the description dimmed after it; both wrap. Keep the description short: draft or quoted text is
+  shortened to a phrase when it is written, not shown in a separate box. The full text lives on the item's page.
 - At most two visible actions per row, in the trailing slot: the primary (a small Button or an IconButton) and one
   More IconButton opening a Menu with the rest (Edit, Skip, History, Open thread).
   Destructive items go last in the Menu. A row never shows Edit as a button; editing happens on the page or

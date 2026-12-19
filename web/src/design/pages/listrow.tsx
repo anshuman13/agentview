@@ -66,11 +66,12 @@ export default function ListRowDemo() {
           <ListRow icon="file" label="selected.ts" selected />
         </RowList>
       </Story>
-      <Story label="truncation">
+      <Story label="wrapping">
         <RowList label="Narrow" className="ds-list ds-narrow">
           <ListRow
+            className="ds-wrap"
             icon="file"
-            label="a-rather-long-file-name-that-truncates.ts"
+            label="a-rather-long-file-name-that-wraps-to-a-second-line.ts"
             description="src/session/a-rather-long-folder"
             trailing="A"
           />

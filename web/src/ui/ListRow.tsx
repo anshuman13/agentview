@@ -27,6 +27,7 @@ function Twistie({ expanded, loading }: { expanded: boolean | null; loading?: bo
 
 export function ListRow({
   size = 'tree',
+  oneLine,
   indent = 0,
   expanded,
   loading,
@@ -49,6 +50,9 @@ export function ListRow({
 }: {
   ref?: Ref<HTMLDivElement>;
   size?: 'tree' | 'nav';
+  // Keeps the row at one line, for windowed lists of fixed-height rows (file tree, commit graph); the label's
+  // tooltip shows its whole text.
+  oneLine?: boolean;
   indent?: number;
   expanded?: boolean | null;
   loading?: boolean;
@@ -113,7 +117,7 @@ export function ListRow({
       aria-expanded={expanded ?? undefined}
       aria-disabled={disabled || undefined}
       {...rest}
-      className={cx('lr', `lr-${size}`, selected && 'selected', className)}
+      className={cx('lr', `lr-${size}`, oneLine && 'lr-one', selected && 'selected', className)}
       style={{ ...rest.style, '--lr-indent': indent } as CSSProperties}
       onClick={onClick}
       onKeyDown={key}
@@ -129,19 +133,21 @@ export function ListRow({
     >
       {expanded !== undefined && <Twistie expanded={expanded} loading={loading} />}
       {icon !== undefined && <span className="lr-icon">{typeof icon === 'string' ? <Icon name={icon} /> : icon}</span>}
-      <Tooltip
-        text={tip ?? (typeof label === 'string' ? label : undefined)}
-        whenTruncated={!tipAlways}
-        describe={false}
-      >
-        <span className="lr-label">{label}</span>
-      </Tooltip>
-      {description != null && description !== false && (
-        // A row with its own tip (a file's full path) shows it from a cut description too.
-        <Tooltip text={tip} whenTruncated describe={false}>
-          <span className="lr-desc">{description}</span>
+      <span className="lr-text">
+        <Tooltip
+          text={tip ?? (typeof label === 'string' ? label : undefined)}
+          whenTruncated={!tipAlways}
+          describe={false}
+        >
+          <span className="lr-label">{label}</span>
         </Tooltip>
-      )}
+        {description != null && description !== false && (
+          // A row with its own tip (a file's full path) shows it from a cut description too.
+          <Tooltip text={tip} whenTruncated describe={false}>
+            <span className="lr-desc">{description}</span>
+          </Tooltip>
+        )}
+      </span>
       {(trailing != null || acts != null) && (
         <span className="lr-trail">
           {trailing != null && <span className="lr-rest">{trailing}</span>}

@@ -20,7 +20,6 @@ test('tooltips sit beside their trigger', async ({ page }) => {
   await screens['source-control'](page);
   await page.locator('.scm .ph').hover();
   await besideTrigger(page, page.getByRole('button', { name: 'Refresh', exact: true }));
-  await besideTrigger(page, page.locator('.scm-commit-row .lr-label').filter({ hasText: 'Keep the user signed in' }));
   await page.route('**/api/openrouter', (r) =>
     r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: {} } }),
   );
@@ -183,11 +182,36 @@ test('the chat has no cards and flat rows', async ({ page }) => {
   const brief = (await page.locator('.brief').boundingBox())!;
   for (const row of await page.locator('.tr-buildbar .lr').all()) {
     const b = (await row.boundingBox())!;
-    expect(b.height).toBe(28);
+    expect(b.height).toBeGreaterThanOrEqual(28);
     expect(Math.abs(b.width - brief.width)).toBeLessThanOrEqual(1);
   }
+  expect(
+    await page
+      .locator('.lr-nav')
+      .first()
+      .evaluate((n) => n.getBoundingClientRect().height),
+  ).toBeGreaterThanOrEqual(28);
   const fold = (await page.locator('.page-work .tr-box > .lr').first().boundingBox())!;
-  expect(fold.height).toBe(22);
+  expect(fold.height).toBeGreaterThanOrEqual(22);
+});
+
+test('a row with a long label wraps, its icon and trailing slot on the first line', async ({ page }) => {
+  await page.goto('/design/listrow');
+  const row = page.locator('.lr.ds-wrap');
+  const box = async (l: Locator) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error('not shown');
+    return b;
+  };
+  const r = await box(row);
+  expect(r.height).toBeGreaterThan(22 + 10);
+  expect((await box(row.locator('.lr-label'))).height).toBeGreaterThan(30);
+  for (const slot of [row.locator('.lr-rest'), row.locator('.lr-icon')]) {
+    const b = await box(slot);
+    expect(Math.abs(b.y + b.height / 2 - (r.y + 11))).toBeLessThanOrEqual(1);
+  }
+  await row.hover();
+  expect((await box(row)).height).toBe(r.height);
 });
 
 test('wiki rows highlight their full width, More included, with a bare icon 6px from the label', async ({ page }) => {

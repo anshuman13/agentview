@@ -1,29 +1,31 @@
 /* Design language components (5 Dec 2026): ListRow, SectionHeader, Button, IconButton, SplitButton, and the
    look="dl" Menu and TextField. They sit beside the old ones until the old system is deleted. */
 
-/* ListRow: square, full width; hover is instant, the trailing slot keeps its place. */
+/* ListRow: square, full width; hover is instant, the trailing slot keeps its place. The row height is a minimum:
+   label and description wrap as one flow, and the twistie, icon and trailing slot stay on the first line. */
 .lr {
   --row-bg: transparent;
+  --lr-h: var(--h-tree);
+  --lr-line: 18px;
   position: relative;
   display: flex;
-  align-items: center;
-  height: var(--h-tree);
-  padding: 0 var(--pane-inset) 0 calc(var(--pane-inset) + var(--lr-indent, 0) * var(--indent));
+  align-items: flex-start;
+  min-height: var(--lr-h);
+  padding: calc((var(--lr-h) - var(--lr-line)) / 2) var(--pane-inset) calc((var(--lr-h) - var(--lr-line)) / 2)
+    calc(var(--pane-inset) + var(--lr-indent, 0) * var(--indent));
   background: var(--row-bg);
   color: var(--fg);
   font-family: var(--font-ui);
   font-size: var(--text-body);
   font-weight: 400;
-  line-height: var(--h-tree);
-  white-space: nowrap;
+  line-height: var(--lr-line);
   cursor: default;
   user-select: none;
   outline: none;
   transition: none;
 }
 .lr-nav {
-  height: var(--h-nav);
-  line-height: var(--h-nav);
+  --lr-h: var(--h-nav);
 }
 .lr[aria-disabled='true'] {
   opacity: var(--disabled);
@@ -44,8 +46,10 @@
 .lr-twistie {
   flex: none;
   display: inline-flex;
+  align-items: center;
   justify-content: center;
   width: var(--twistie);
+  height: var(--lr-line);
   color: var(--fg-muted);
 }
 .lr-twistie > .codicon.icon {
@@ -57,27 +61,46 @@
   align-items: center;
   justify-content: center;
   width: var(--icon);
-  height: var(--icon);
+  height: var(--lr-line);
   margin-right: var(--icon-gap);
   color: var(--fg-muted);
 }
 .lr-icon .codicon.icon {
   font-size: 16px;
 }
-.lr-label {
+.lr-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The description's own line height stays under the row's, so a smaller font does not grow the line. */
+.lr-desc {
+  padding-left: var(--space-6);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  line-height: 1;
+}
+/* A one-line row (file tree, commit graph): rows are windowed at a fixed height, so the label cuts and its
+   tooltip shows the whole text. */
+.lr-one {
+  height: var(--lr-h);
+  white-space: nowrap;
+}
+.lr-one .lr-text {
+  display: flex;
+  overflow-wrap: normal;
+}
+.lr-one .lr-label {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lr-desc {
+.lr-one .lr-desc {
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: var(--space-6);
-  color: var(--fg-muted);
-  font-size: var(--text-small);
 }
 .lr-trail {
   flex: none;
@@ -86,7 +109,7 @@
   align-items: center;
   justify-content: flex-end;
   min-width: var(--w-trail);
-  height: 100%;
+  height: var(--lr-line);
   margin-left: auto;
   padding-left: var(--space-6);
 }
@@ -124,30 +147,38 @@
   visibility: hidden;
 }
 
-/* SectionHeader: 22px, uppercase 11px 600, folds instantly. */
+/* SectionHeader: at least 22px, uppercase 11px 600, folds instantly. A long label wraps; the chevron, actions,
+   meta and count stay on the first line. */
 .sh {
+  --sh-line: 16px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
-  height: var(--h-tree);
+  min-height: var(--h-tree);
   padding: 0 var(--pane-inset);
   color: var(--fg);
   font-family: var(--font-ui);
   user-select: none;
 }
+.sh > :is(.sh-acts, .sh-meta) {
+  min-height: var(--h-tree);
+}
+.sh > .sh-count {
+  margin-top: calc((var(--h-tree) - 18px) / 2);
+}
 .sh-head {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  align-items: center;
-  height: 100%;
-  padding: 0;
+  align-items: flex-start;
+  padding: calc((var(--h-tree) - var(--sh-line)) / 2) 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   font-size: var(--text-meta);
   font-weight: 600;
+  line-height: var(--sh-line);
   text-transform: uppercase;
   text-align: left;
   cursor: default;
@@ -155,6 +186,7 @@
 .sh-head > .codicon.icon {
   flex: none;
   width: var(--twistie);
+  height: var(--sh-line);
   font-size: var(--icon);
 }
 .sh-head:focus-visible {
@@ -163,9 +195,7 @@
 }
 .sh-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sh-acts {
   display: none;
@@ -733,45 +763,42 @@ input.ui-textfield.ui-text {
   padding: 0 calc(var(--pane-inset) - var(--space-4));
 }
 
-/* PageHeader: title, search and actions on one 35px line that never wraps. */
+/* PageHeader: title, search and actions on a 35px first line; a long title wraps and the header grows, while
+   search and actions stay on the first line. The search shrinks first, then the title wraps. */
 .ph {
   container: ph / inline-size;
   position: relative;
   flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-8);
   width: 100%;
-  height: var(--h-header);
-  padding: 0 var(--pane-inset);
-  white-space: nowrap;
+  min-height: var(--h-header);
+  padding: calc((var(--h-header) - var(--h-control)) / 2) var(--pane-inset);
 }
 .ph-title {
-  display: grid;
-  grid-template-columns: auto minmax(0, max-content);
+  flex: 0 1 auto;
   min-width: 0;
+  padding-block: calc((var(--h-control) - var(--ph-line)) / 2);
   font-family: var(--font-ui);
   font-size: var(--text-title);
   font-weight: 600;
-  line-height: var(--h-control);
+  line-height: var(--ph-line);
   color: var(--fg);
-}
-.ph-rest {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
+  overflow-wrap: anywhere;
+  --ph-line: 20px;
 }
 .ph > .muted {
   flex: none;
+  line-height: var(--h-control);
 }
 .ph-end {
   flex: 1 1000 auto;
-  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-6);
+  min-height: var(--h-control);
 }
 
 /* Toolbar: up to 3 icon actions, then More. */
