@@ -990,13 +990,16 @@ class SharedCasesTest {
                     w.str("status"),
                     w.getValue("needs").jsonPrimitive.boolean,
                     w.str("meta"),
-                    w.nullable("spec")?.jsonPrimitive?.content
+                    w.nullable("spec")?.jsonPrimitive?.content,
+                    (w["resume"] as? JsonObject)?.let { r ->
+                        BuildCardResume(r.str("chat"), r.str("run"), r.str("label"))
+                    }
                 )
             }
             assertEquals(
                 c.str("name"),
                 want,
-                got.map { listOf(it.sessionId, it.chatId, it.title, it.status, it.needs, it.meta, it.spec) }
+                got.map { listOf(it.sessionId, it.chatId, it.title, it.status, it.needs, it.meta, it.spec, it.resume) }
             )
         }
     }

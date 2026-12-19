@@ -757,10 +757,15 @@ a.tr-obj:hover {
   padding: var(--space-8) 0 var(--space-12) var(--space-16);
 }
 
-/* The build bar: full-width var(--h-nav) rows under the chat header. */
+/* The build bar: full-width wrapped rows under the chat header, at most a third of the transcript, scrolling inside. */
 .tr-buildbar {
   flex: none;
+  max-height: 33%;
+  overflow-y: auto;
   padding-bottom: var(--space-8);
+}
+.tr-buildbar-more {
+  margin-left: var(--space-16);
 }
 .tr-buildbar .lr {
   --pane-inset: var(--space-16);

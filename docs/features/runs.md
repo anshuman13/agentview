@@ -48,8 +48,12 @@ in `build-card.json` and `build-rows.json`), and Open spec opens it in the edito
 `setUi({ openFile })`) and in the file panel on Android (`panels.openFile`), so the spec can be read while the build
 runs. A card whose build is not found shows the
 tool's result text. While a build the chat started is open (not Done or Stopped), a bar pinned under the chat header
-(`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows its spec, "Task n of N", the last round, Open spec and the state;
-the spec name and description wrap instead of being cut, as the card's text does. A tap on the row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
+(`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows one wrapped line per build: its spec, "Task n of N" and the
+last round, with the state, Open spec and Build all (or Resume) beside it on web and under it on Android, so a build is
+approved without opening its chat. The count comes from the spec's task lines; while the spec waits or is written the
+round is left out, since the spec agent's own summary can name a stale count. The bar shows three builds with Show all,
+and never takes more than a third of the transcript (web) or screen (Android); past that it scrolls inside. A tap on the
+row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
 arrow at the left of the header), and a tap opens the parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`);
 before the build chat's session is saved it reads "Started from another chat" from the live chat's `spawnedBy`. A paused
 build chat shows Build all (waiting for approval) or Resume beside its status line on web. On Android under its status line, and on web in the status tooltip, it shows what the build is doing

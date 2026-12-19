@@ -33,6 +33,10 @@ private fun resumeOf(b: SpawnedBuild): BuildCardResume? =
         null
     }
 
+// web roundOf: the last round, left out while the spec waits or is written, since that round's line is the spec
+// agent's own summary, whose task count can be stale beside the count read from the spec's task lines.
+private fun roundOf(b: SpawnedBuild) = if (b.state == "approval" || b.state == "spec") "" else b.round.orEmpty()
+
 private val RESUMABLE = setOf("approval", "paused", "needs")
 
 private val STATUS = mapOf(
@@ -74,7 +78,7 @@ fun buildCard(spec: String, request: String, result: String?, index: Int, builds
         title,
         STATUS[build.state] ?: build.state,
         taskText(build),
-        build.round ?: "",
+        roundOf(build),
         build.chatId?.let { BuildCardOpen.Chat(it) } ?: BuildCardOpen.Session(build.sessionId),
         true,
         resumeOf(build),
@@ -89,13 +93,14 @@ data class BuildRow(
     val status: String,
     val needs: Boolean,
     val meta: String,
-    val spec: String? = null
+    val spec: String? = null,
+    val resume: BuildCardResume? = null
 )
 
 fun openBuilds(builds: List<SpawnedBuild>) = builds.filter { it.state != "done" && it.state != "stopped" }
 
-// web buildCardLogic.ts buildRows: every build a chat started, finished ones too, as indented rows under its Sessions
-// row.
+// web buildCardLogic.ts buildRows: every build a chat started, finished ones too, as rows in the build bar with Build
+// all or Resume.
 fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
     BuildRow(
         b.sessionId,
@@ -107,11 +112,12 @@ fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
         b.state == "needs" || b.state == "approval",
         listOf(
             taskText(b),
-            b.round.orEmpty()
+            roundOf(b)
         ).filter {
             it.isNotEmpty()
         }.joinToString(" · "),
-        b.spec
+        b.spec,
+        resumeOf(b)
     )
 }
 

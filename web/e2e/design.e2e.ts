@@ -185,6 +185,13 @@ test('the chat has no cards and flat rows', async ({ page }) => {
     expect(b.height).toBeGreaterThanOrEqual(28);
     expect(Math.abs(b.width - brief.width)).toBeLessThanOrEqual(1);
   }
+  // The waiting build is approved from the bar, its count read from the spec, and the bar keeps to a third.
+  const waiting = page.locator('.tr-buildbar .lr').filter({ hasText: 'Polish the sidebar build rows' });
+  await expect(waiting.getByRole('button', { name: 'Build all' })).toBeVisible();
+  await expect(waiting).toContainText('5 tasks');
+  await expect(waiting).not.toContainText('8 tasks');
+  const height = (sel: string) => page.locator(sel).evaluate((n) => n.getBoundingClientRect().height);
+  expect(await height('.tr-buildbar')).toBeLessThanOrEqual((await height('.brief .tr-host')) / 3 + 1);
   expect(
     await page
       .locator('.lr-nav')

@@ -37,6 +37,10 @@ function taskText({ state, done, total }: SpawnedBuild) {
   return `${total} tasks`;
 }
 
+// The last round, left out while the spec waits or is written: that round's line is the spec agent's own summary, whose
+// task count can be stale beside the count read from the spec's task lines.
+const roundOf = (b: SpawnedBuild) => (b.state === 'approval' || b.state === 'spec' ? '' : (b.round ?? ''));
+
 const resumeOf = (b: SpawnedBuild): BuildCardResume =>
   b.chatId && b.runId && (b.state === 'approval' || b.state === 'paused' || b.state === 'needs')
     ? { chat: b.chatId, run: b.runId, label: b.state === 'approval' ? 'Build all' : 'Resume' }
@@ -69,7 +73,7 @@ export function buildCard(
     title,
     status: STATUS[build.state],
     tasks: taskText(build),
-    round: build.round ?? '',
+    round: roundOf(build),
     open: build.chatId ? { chat: build.chatId } : { session: build.sessionId },
     found: true,
     resume: resumeOf(build),
@@ -85,11 +89,13 @@ export type BuildRow = {
   needs: boolean;
   meta: string;
   spec?: string;
+  resume: BuildCardResume;
 };
 
 export const openBuilds = (builds: SpawnedBuild[]) => builds.filter((b) => b.state !== 'done' && b.state !== 'stopped');
 
-// Every build a chat started, finished ones too, as indented rows under its Sessions row: title, task, state and last round.
+// Every build a chat started, finished ones too, as indented rows under its Sessions row and in the build bar: title,
+// task, state and last round, with Build all or Resume.
 export const buildRows = (builds: SpawnedBuild[]): BuildRow[] =>
   builds.map((b) => ({
     sessionId: b.sessionId,
@@ -97,6 +103,7 @@ export const buildRows = (builds: SpawnedBuild[]): BuildRow[] =>
     title: b.title || 'Build',
     status: STATUS[b.state],
     needs: b.state === 'needs' || b.state === 'approval',
-    meta: [taskText(b), b.round].filter(Boolean).join(' · '),
+    meta: [taskText(b), roundOf(b)].filter(Boolean).join(' · '),
     ...(b.spec && { spec: b.spec }),
+    resume: resumeOf(b),
   }));
