@@ -20,3 +20,5 @@ app/www/fonts
 web/test-results
 web/playwright-report
 .agentview/
+*.keystore
+*.jks

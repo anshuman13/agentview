@@ -6,6 +6,21 @@ plugins {
     id("io.gitlab.arturbosch.detekt")
 }
 
+val signingKey = file(
+    providers.gradleProperty("agentviewKeystore")
+        .getOrElse("${System.getProperty("user.home")}/.android-keys/agentview.keystore"),
+)
+
+// Every commit's build is newer than the last; null when git cannot answer (release fails, debug uses 1).
+val commitCount: Int? = runCatching {
+    val git = providers.exec {
+        workingDir = rootDir
+        commandLine("git", "rev-list", "--count", "HEAD")
+        isIgnoreExitValue = true
+    }
+    if (git.result.get().exitValue == 0) git.standardOutput.asText.get().trim().toIntOrNull() else null
+}.getOrNull()
+
 android {
     namespace = "no.pradhan.agentview.nativeapp"
     compileSdk = 36
@@ -14,8 +29,17 @@ android {
         applicationId = "no.pradhan.agentview.native"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = commitCount ?: 1
         versionName = "0.2.14"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = signingKey
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
@@ -23,7 +47,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -42,6 +66,18 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    // Locals only: the configuration cache cannot hold references to the script.
+    val key = signingKey
+    val count = commitCount
+    doFirst {
+        check(key.isFile) {
+            "AgentView signing: no key at $key. Copy the AgentView keystore there (see docs/macs.md, Phone app updates)."
+        }
+        checkNotNull(count) { "AgentView version: git rev-list --count HEAD failed" }
     }
 }
 

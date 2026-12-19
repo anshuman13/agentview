@@ -33,7 +33,7 @@ Each running chat has an ongoing, silent notification on the channel "Running ch
 or Allow and Deny while it waits on a permission request (any other request shows "Needs you" and opens the chat). It has
 no actions in read-only mode and goes when the turn ends or notifications are off.
 
-`bun run native` runs the unit tests and builds a minified release APK signed with the debug key;
+`bun run native` runs the unit tests and builds a minified release APK signed with the AgentView key (below);
 `bun run native -- <adb serial>` also installs it. It needs JDK 17 and the Android SDK
 (`/opt/homebrew/share/android-commandlinetools`). On the emulator, `adb reverse tcp:7777 tcp:7777` lets the app reach
 the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
@@ -56,9 +56,13 @@ and the outbox is sent on every connect.
   change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
   ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or `'*BoardScreenshotTest'`), look at the images and
   commit them.
-- Phone installs are done from Labrat. As of 19 Dec 2026 Labrat signs with the Mac mini's debug key
-  (`~/.android/debug.keystore`, SHA-256 starting `C4:42:91:67`); Android refuses an update signed with any other key, so a
-  Mac with its own key cannot update the phone app. Labrat is paired with the phone for wireless debugging, which
+- Phone installs are done from Labrat. A release build signs with `~/.android-keys/agentview.keystore` (store and key
+  password `android`, alias `androiddebugkey`; override the path with `-PagentviewKeystore=<path>`). On Labrat it is a
+  copy of the Mac mini's debug key (SHA-256 starting `C4:42:91:67`), folder mode 700 and file mode 600. Android refuses
+  an update signed with any other key, so to build on another Mac copy that file to the same path. Without it a release
+  build stops with "AgentView signing: no key at <path>"; debug builds and `android/check.sh` do not need it. No
+  keystore is committed (`.gitignore` lists `*.keystore` and `*.jks`). `versionCode` is `git rev-list --count HEAD`, so
+  each commit's build is newer than the last; a release build fails when git cannot answer, a debug build uses 1. Labrat is paired with the phone for wireless debugging, which
   survives restarts, but the port changes each time wireless debugging is switched on and mDNS does not cross NetBird:
   read "IPv4" under Wireless debugging on the phone (its NetBird address and port), then
   `android/build.sh <address>:<port>`.
