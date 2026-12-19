@@ -42,13 +42,15 @@ import no.pradhan.agentview.nativeapp.chat.composer.usageText
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.sessions.StartedFrom
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.sessions.startedFrom
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
@@ -157,7 +159,6 @@ private fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
 internal fun ChatStatus(
     live: LiveChat,
     session: SessionInfo?,
-    viewCost: Double,
     replyAt: Long?,
     agents: Int?,
     onAgents: () -> Unit
@@ -166,7 +167,7 @@ internal fun ChatStatus(
         Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2, bottom = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f, fill = false)) { ChatSubtitle(live, session, viewCost, replyAt) }
+        Column(Modifier.weight(1f, fill = false)) { ChatSubtitle(live, session, replyAt) }
         if (agents != null) {
             Row(
                 Modifier.heightIn(
@@ -188,33 +189,27 @@ internal fun ChatStatus(
     }
 }
 
-// The build chat's task line under the status (web Brief.tsx tl-build).
+// The build chat's task line under the status (web Brief.tsx tl-build), in full, with Spec to read the spec and Build
+// all or Resume while the run is paused.
 @Composable
-internal fun BuildHead(text: String, full: String = text) {
-    var open by remember(full) { mutableStateOf(false) }
-    Text(
-        if (open) full else text,
-        Modifier.fillMaxWidth().clickable(enabled = full != text) {
-            open = !open
-        }.padding(
-            start = Tokens.listPad,
-            end = Tokens.sp2,
-            bottom = Tokens.sp2
-        ),
-        style = Type.footnote,
-        color = av.fgMuted,
-        maxLines = if (open) Int.MAX_VALUE else 1,
-        overflow = TextOverflow.Ellipsis
-    )
+internal fun BuildHead(text: String, onSpec: (() -> Unit)?, resume: Pair<String, () -> Unit>?) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2, bottom = Tokens.sp2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        Text(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+        if (onSpec != null) Button("Spec", onSpec, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
+    }
 }
 
 @Composable
-private fun ChatSubtitle(live: LiveChat, session: SessionInfo?, viewCost: Double, replyAt: Long?) {
+private fun ChatSubtitle(live: LiveChat, session: SessionInfo?, replyAt: Long?) {
     val status = statusLine(live, session)
     val idleAt = replyAt.takeIf { status.text == "Idle" }
     val now = rememberNow(idleAt != null)
     val replied by remember(idleAt) { derivedStateOf { idleAt?.let { replyTime(it, now.value) } } }
-    val cost = live.cost ?: viewCost
     val toneColor = when (status.tone) { ChatTone.Running -> av.agent
         ChatTone.Needs -> av.warn
         ChatTone.Failed -> av.err
@@ -223,19 +218,16 @@ private fun ChatSubtitle(live: LiveChat, session: SessionInfo?, viewCost: Double
     val muted = av.fgMuted
     val usage = session?.usage
     val warn = av.warn
-    val line = remember(status, replied, cost, toneColor, muted, usage) {
+    val line = remember(status, replied, toneColor, muted, usage) {
         buildAnnotatedString {
             withStyle(SpanStyle(color = toneColor)) { append(status.text) }
             replied?.let { withStyle(SpanStyle(color = muted)) { append(" · $it") } }
-            costLabel(cost, billing(live.provider)).takeIf {
-                it.isNotEmpty()
-            }?.let { withStyle(SpanStyle(color = muted)) { append(" · $it") } }
             usageText(usage).takeIf {
                 it.isNotEmpty()
             }?.let { withStyle(SpanStyle(color = if (usageHigh(usage)) warn else muted)) { append(" · $it") } }
         }
     }
-    WordClamp(line, Type.subheadline, muted, 1)
+    WordClamp(line, Type.subheadline, muted, Int.MAX_VALUE)
 }
 
 @Composable

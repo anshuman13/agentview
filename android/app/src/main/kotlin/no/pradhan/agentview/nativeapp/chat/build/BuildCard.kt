@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -100,15 +99,9 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
             ),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
         ) {
-            Text(card.status, style = Type.body, color = av.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(card.status, style = Type.body, color = av.fg)
             if (meta.isNotEmpty()) {
-                Text(
-                    meta,
-                    style = Type.meta,
-                    color = av.metaFg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Text(meta, style = Type.meta, color = av.metaFg)
             }
         }
     }

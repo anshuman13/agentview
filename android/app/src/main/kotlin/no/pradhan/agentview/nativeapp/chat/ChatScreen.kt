@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.pulls
+import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.build.BuildBar
@@ -31,6 +32,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
@@ -156,7 +158,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
         ChatStatus(
             live,
             session,
-            view.cost,
             remember(view.events) { lastReplyAt(view.events) },
             if (view.agents.isNotEmpty() || live.agentList.isNotEmpty() || run != null) {
                 agentChipCount(
@@ -167,7 +168,19 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
                 null
             }
         ) { panels.agents = true }
-        run?.let { r -> buildHead(r)?.let { BuildHead(it, buildHead(r, true) ?: it) } }
+        run?.let { r ->
+            (buildHead(r, true) ?: buildHead(r))?.let { text ->
+                BuildHead(
+                    text,
+                    r.spec?.let { spec -> { panels.openFile(spec, null, live.id, live.sessionId) } },
+                    if (r.kind == "build" && r.state == "paused") {
+                        (if (r.why == BUILD_APPROVE) "Build all" else "Resume") to { hub.runControl(r, "resume") }
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
         Hairline()
         BuildBar(hub, session?.sessionId, view.events)
         if (panels.find) {

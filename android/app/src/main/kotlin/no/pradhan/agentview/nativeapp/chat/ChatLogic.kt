@@ -78,6 +78,5 @@ fun failedLine(events: List<ChatEvent>, label: String): String? {
 // What a running chat is doing: its status, or Working while it has none.
 fun runningText(live: LiveChat) = live.status.takeIf { it != "Idle" }.orEmpty().ifBlank { "Working" }
 
-fun costLabel(cost: Double, billing: String = "usd") = unbilledText(billing) ?: if (cost > 0) money(cost) else ""
 
 private const val HOUR_MS = 3_600_000
