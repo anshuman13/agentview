@@ -65,7 +65,8 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
     }
     for (b in builds.list) {
         ListRow(
-            b.title.ifBlank { "Build" }, buildFact(b.state, b.done, b.total).ifEmpty { null },
+            b.title.ifBlank { "Build" },
+            buildFact(b.state, b.done, b.total).ifEmpty { null },
             leading = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
