@@ -32,7 +32,13 @@ export type Settings = {
   featureUse: boolean;
   hiddenFeatures: string[];
   macLabel: string;
+  ask: Partial<AskSettings>;
 };
+
+// ask: the loopback ask endpoint. port is read at start (0 turns it off), model and perHour per request.
+export type AskSettings = { port: number; model: string; perHour: number };
+
+export const ASK_DEFAULTS: AskSettings = { port: 7791, model: 'haiku', perHour: 60 };
 
 export const UNATTENDED_DOMAINS = ['registry.npmjs.org', 'pypi.org', 'files.pythonhosted.org'];
 
@@ -49,6 +55,7 @@ export const EMPTY_SETTINGS: Settings = {
   featureUse: false,
   hiddenFeatures: [],
   macLabel: '',
+  ask: {},
 };
 
 // Paths go to the hub Mac relative to the home folder, so they resolve under its own home.
@@ -89,6 +96,19 @@ export function unattendedLimits(raw: unknown, log: (line: string) => void = con
   return {
     allowWrite: strings(o.allowWrite, [], 'allowWrite', log).map(resolveHome),
     allowedDomains: domains.filter((d) => !reachesThisMac(d)),
+  };
+}
+
+const wholeIn = (v: unknown, min: number, max: number) =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+
+// Each bad or missing value falls back to its default on its own.
+export function askSettings(s: Pick<Settings, 'ask'> = loadSettings()): AskSettings {
+  const o = (s.ask && typeof s.ask === 'object' ? s.ask : {}) as Record<string, unknown>;
+  return {
+    port: wholeIn(o.port, 0, 65535) ? (o.port as number) : ASK_DEFAULTS.port,
+    model: typeof o.model === 'string' && o.model.trim() ? o.model.trim() : ASK_DEFAULTS.model,
+    perHour: wholeIn(o.perHour, 1, 100_000) ? (o.perHour as number) : ASK_DEFAULTS.perHour,
   };
 }
 
