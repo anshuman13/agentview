@@ -51,7 +51,9 @@ and the outbox is sent on every connect.
   it until it changes nothing), and `./gradlew :app:detektBaseline` rewrites the baseline after fixing old findings.
 - `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools android/build.sh` runs the unit tests and builds the minified
   release APK; test that build, since R8 can strip classes the debug build keeps. `build.sh --fast` builds the debug APK
-  in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile.
+  in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile. It holds
+  `~/.android-keys/build.lock` while it runs, a lock Novel Reader's build shares, so two phone builds on one Mac queue
+  instead of running at once.
 - The unit tests compare the chat screen and the Board page with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
   change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
   ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or `'*BoardScreenshotTest'`), look at the images and

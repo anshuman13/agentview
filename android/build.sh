@@ -5,9 +5,23 @@ set -e
 cd "$(dirname "$0")"
 [ -n "$JAVA_HOME" ] || export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 export PATH="$PATH:/opt/homebrew/share/android-commandlinetools/platform-tools"
+# One phone build at a time on this Mac: Novel Reader's build takes the same lock, so the two queue. A lock whose
+# owner is gone (killed with -9) is taken over.
+lock="$HOME/.android-keys/build.lock"
+mkdir -p -m 700 "$HOME/.android-keys"
+until mkdir "$lock" 2>/dev/null; do
+  owner=$(cat "$lock/pid" 2>/dev/null || true)
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then rm -rf "$lock"; continue; fi
+  sleep 5
+done
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
+trap 'exit 1' INT TERM HUP
 variant=release
 [ "$1" = "--fast" ] && { variant=debug; shift; }
-if [ $variant = debug ]; then ./gradlew -q testDebugUnitTest assembleDebug; else ./gradlew -q testDebugUnitTest assembleRelease; fi
+# The server's background rebuild sets GRADLE_IDLE_MS, so its Gradle daemon does not stay in memory for hours.
+idle=${GRADLE_IDLE_MS:+-Dorg.gradle.daemon.idletimeout=$GRADLE_IDLE_MS}
+if [ $variant = debug ]; then ./gradlew -q $idle testDebugUnitTest assembleDebug; else ./gradlew -q $idle testDebugUnitTest assembleRelease; fi
 apk="$PWD/app/build/outputs/apk/$variant/app-$variant.apk"
 if [ $variant = release ]; then
   # Copy then mv, so the server never serves a half-written APK; AgentView.json is what /api/apk/version answers.
