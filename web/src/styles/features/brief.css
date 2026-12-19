@@ -198,14 +198,13 @@ button.rail-s {
   flex: 1 1 0;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-6);
+  gap: 0 var(--space-6);
 }
 .tl-name b {
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   font-size: var(--text-title);
   font-weight: 600;
   color: var(--fg-strong);
@@ -227,9 +226,8 @@ button.rail-s {
   margin-bottom: var(--space-4);
   font: inherit;
   max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  text-align: left;
   padding: 0;
   border: 0;
   background: none;
@@ -254,11 +252,9 @@ a.tl-pr:hover {
   text-decoration: underline;
 }
 .tl-name small {
-  flex: 0 0 auto;
-  max-width: 40%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-small);
   color: var(--fg-muted);
 }
@@ -276,7 +272,7 @@ a.tl-pr:hover {
   font: inherit;
   font-size: var(--text-small);
   color: var(--fg-muted);
-  white-space: nowrap;
+  text-align: left;
   cursor: default;
 }
 .tl-state:hover {
@@ -300,8 +296,7 @@ a.tl-pr:hover {
 }
 .tl-state .text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .tl-state .when {
   flex: none;
@@ -358,18 +353,9 @@ a.tl-pr:hover {
 }
 .tl-now .tool {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--text-small);
   color: var(--fg-muted);
-}
-.tl-pop :is(.tl-now .tool, .step .text) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 .tl-pop .step {
   padding: var(--space-2) 0;
@@ -401,9 +387,7 @@ a.tl-pr:hover {
 .step .text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .step.done::before {
   display: none;

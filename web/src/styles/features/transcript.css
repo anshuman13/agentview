@@ -270,9 +270,7 @@
 }
 .tr-failed-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* Tool calls: var(--h-tree) rows (twistie, icon, verb and object, duration) on the same edges as a ListRow fold;
@@ -281,7 +279,7 @@
   display: grid;
   grid-template-columns: var(--twistie) calc(var(--icon) + var(--icon-gap)) minmax(0, 1fr) auto;
   padding-left: calc(var(--pane-inset) - var(--space-8));
-  align-items: center;
+  align-items: start;
   min-height: var(--h-tree);
   line-height: var(--h-tree);
   font-size: var(--text-body);
@@ -329,9 +327,7 @@
 }
 .tr-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tr-text:focus-visible {
   outline: var(--focus-ring);
@@ -373,9 +369,8 @@ a.tr-obj:hover {
   font-family: var(--font-code);
   font-size: var(--text-small);
   color: var(--fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .sh-command {
   color: var(--syn-definition);
@@ -411,9 +406,7 @@ a.tr-obj:hover {
   font-size: var(--text-small);
   line-height: var(--space-16);
   color: var(--err);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   padding-bottom: var(--space-4);
 }
 /* Tool input, output and reports sit on the panel colour, with no border or card. */
@@ -532,10 +525,6 @@ a.tr-obj:hover {
   border-left: 1px solid color-mix(in srgb, var(--agent) 45%, transparent);
 }
 .tr-box-summary {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   overflow-wrap: anywhere;
   margin: 0 0 var(--space-4) var(--tr-body-indent);
   font-size: var(--text-small);
@@ -599,18 +588,14 @@ a.tr-obj:hover {
 }
 .tr-doing {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--fg-strong);
 }
 .tr-dots + .tr-doing {
   margin-left: var(--space-4);
 }
 .tr-thought {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   font-style: italic;
 }
@@ -705,9 +690,7 @@ a.tr-obj:hover {
 .work-head b {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 .work-head span {
@@ -747,9 +730,7 @@ a.tr-obj:hover {
   color: var(--fg-strong);
 }
 .tr-alarm-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--text-body);
   line-height: var(--lh);
 }
@@ -870,14 +851,14 @@ a.tr-obj:hover {
 }
 .tr-tl-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
   min-height: var(--h-tree);
   color: var(--fg-muted);
 }
 .tr-tl-sum {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
   min-width: 0;
   padding: 0;
@@ -885,7 +866,15 @@ a.tr-obj:hover {
   background: none;
   color: inherit;
   font: inherit;
+  line-height: var(--h-tree);
   cursor: default;
+}
+/* Icons and dots sit on the first line when the summary wraps. */
+.tr-tl-sum > :is(.codicon, .tr-dots) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-tree);
 }
 .tr-tl-sum:hover,
 .tr-tools:hover {
@@ -893,9 +882,7 @@ a.tr-obj:hover {
 }
 .tr-tl-sumtext {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tr-tl-failed {
   color: var(--err);
@@ -962,7 +949,7 @@ a.tr-obj:hover {
 }
 .tr-tl-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-8);
   width: 100%;
   min-height: var(--h-tree);
@@ -971,6 +958,7 @@ a.tr-obj:hover {
   background: none;
   color: var(--fg);
   font: inherit;
+  line-height: var(--h-tree);
   text-align: left;
   cursor: default;
 }
@@ -980,9 +968,7 @@ a.tr-obj:hover {
 .tr-tl-text {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tr-tl-text .tr-verb {
   color: var(--fg-muted);
@@ -996,9 +982,7 @@ a.tr-obj:hover {
 }
 .tr-tl-err {
   max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--text-small);
   color: var(--err);
 }
@@ -1011,7 +995,7 @@ a.tr-obj:hover {
 }
 .tr-tl-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
 }
 .tr-tl-bar > .tr-tl-line {

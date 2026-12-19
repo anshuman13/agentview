@@ -59,7 +59,6 @@ private fun BuildRows(hub: Hub, rows: List<BuildRow>, openSpec: (String) -> Unit
         ListRow(
             b.title,
             b.meta.ifEmpty { null },
-            oneLine = true,
             compact = true,
             leading = { AvIcon("tools", null, Tokens.iconSm) },
             state = { Badge(b.status, if (b.needs) BadgeTone.Waiting else BadgeTone.Quiet) },

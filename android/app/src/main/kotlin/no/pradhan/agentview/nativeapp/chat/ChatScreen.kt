@@ -169,7 +169,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
             }
         ) { panels.agents = true }
         run?.let { r ->
-            (buildHead(r, true) ?: buildHead(r))?.let { text ->
+            buildHead(r)?.let { text ->
                 BuildHead(
                     text,
                     r.spec?.let { spec -> { panels.openFile(spec, null, live.id, live.sessionId) } },

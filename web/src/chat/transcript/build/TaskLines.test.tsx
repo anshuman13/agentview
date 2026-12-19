@@ -106,3 +106,14 @@ describe('turn row menu', () => {
     ).toEqual([]);
   });
 });
+
+describe('running task text', () => {
+  it('renders a long thought whole, with no cut in its CSS', async () => {
+    const long = `Reading the spec and the notes, then ${'checking every row of the build bar '.repeat(8)}before the commit`;
+    const out = renderToStaticMarkup(<Tasks row={{ ...(row('t3') as object), thought: long } as never} live />);
+    expect(out).toContain(long);
+    const css = await Bun.file(new URL('../../../styles/features/transcript.css', import.meta.url)).text();
+    const rule = css.slice(css.indexOf('\n.tr-thought {'), css.indexOf('}', css.indexOf('\n.tr-thought {')));
+    expect(rule).not.toMatch(/ellipsis|nowrap|line-clamp/);
+  });
+});

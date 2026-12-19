@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -225,9 +224,7 @@ fun Transcript(
                             failed,
                             Modifier.weight(1f),
                             style = Type.footnote,
-                            color = av.err,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = av.err
                         )
                         if (!retried) {
                             Button("Retry", {
@@ -591,7 +588,7 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
 private fun RewindFiles(p: RewindPreview) {
     if (p.error != null) return Text(p.error, style = Type.footnote, color = av.fgMuted)
     Column(Modifier.heightIn(max = Tokens.sp20 * 4.5f).verticalScroll(rememberScrollState())) {
-        p.files.forEach { Text(it, style = Mono, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        p.files.forEach { Text(it, style = Mono, color = av.fg) }
         Text(
             buildAnnotatedString {
                 append(rewindTotal(p.files.size) + " ")

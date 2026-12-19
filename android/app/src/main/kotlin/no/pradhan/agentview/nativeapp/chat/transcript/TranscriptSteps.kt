@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -197,16 +196,13 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
                     }
                 ),
                 style = Type.subheadline,
-                color = av.fgMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                color = av.fgMuted
             )
             if (label.note != null) {
                 Text(
                     label.note,
                     style = Type.subheadline,
                     color = av.fgMuted,
-                    maxLines = 1,
                     modifier = Modifier.padding(start = Tokens.sp4)
                 )
             } else if (dur.isNotEmpty()) {
@@ -231,9 +227,7 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
                     shellText(cmdPreviewSpans(it)),
                     Modifier.padding(start = Tokens.leadWidth),
                     style = Mono,
-                    color = av.fgMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = av.fgMuted
                 )
             }
             if (state == "err") {
@@ -407,9 +401,7 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
                 Text(
                     card.label,
                     style = Type.body,
-                    color = av.fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = av.fg
                 )
             }
             Row(

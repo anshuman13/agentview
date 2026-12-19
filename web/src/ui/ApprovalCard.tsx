@@ -2,7 +2,6 @@ import { useEffect, useState, type ComponentPropsWithoutRef, type ReactNode, typ
 import { Button, IconButton } from './Button';
 import { TextField } from './Forms';
 import { Icon } from './Icon';
-import { Tooltip } from './overlays/Tooltip';
 import { cx, reveal } from './util';
 
 export type ApprovalFact = { label: string; value: string };
@@ -144,17 +143,10 @@ export function AskHead({
   meta?: ReactNode;
   muted?: boolean;
 }) {
-  const label = <span className={cx('ask-card-title', muted && 'muted')}>{title}</span>;
   return (
     <div className="ask-card-head">
       {icon && <Icon name={icon} small />}
-      {typeof title === 'string' && !muted ? (
-        <Tooltip text={title} whenTruncated>
-          {label}
-        </Tooltip>
-      ) : (
-        label
-      )}
+      <span className={cx('ask-card-title', muted && 'muted')}>{title}</span>
       {meta != null && <span className="ask-card-meta">{meta}</span>}
     </div>
   );

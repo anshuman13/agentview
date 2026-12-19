@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
@@ -80,9 +79,7 @@ private fun ThoughtLine(thinking: String) = Text(
     thinking,
     style = Type.footnote,
     color = av.fgMuted,
-    fontStyle = FontStyle.Italic,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis
+    fontStyle = FontStyle.Italic
 )
 
 // The task head; a long press opens the turn row menu, one item per claim or memory list, checked while that
@@ -163,7 +160,7 @@ internal fun Working(hub: Hub) {
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         WorkDots()
-        if (meta.isNotEmpty()) Text(meta, style = Type.footnote, color = av.fgMuted, maxLines = 1)
+        if (meta.isNotEmpty()) Text(meta, style = Type.footnote, color = av.fgMuted)
     }
 }
 

@@ -1278,7 +1278,7 @@ class SharedCasesTest {
             assertEquals(
                 c.str("name"),
                 c.nullable("expected")?.jsonPrimitive?.content,
-                buildHead(run, c.nullable("full")?.jsonPrimitive?.boolean ?: false)
+                buildHead(run)
             )
         }
     }

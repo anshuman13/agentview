@@ -49,12 +49,12 @@ in `build-card.json` and `build-rows.json`), and Open spec opens it in the edito
 runs. A card whose build is not found shows the
 tool's result text. While a build the chat started is open (not Done or Stopped), a bar pinned under the chat header
 (`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows its spec, "Task n of N", the last round, Open spec and the state;
-a tap on the row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
+the spec name and description wrap instead of being cut, as the card's text does. A tap on the row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
 arrow at the left of the header), and a tap opens the parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`);
 before the build chat's session is saved it reads "Started from another chat" from the live chat's `spawnedBy`. A paused
 build chat shows Build all (waiting for approval) or Resume beside its status line on web. On Android under its status line, and on web in the status tooltip, it shows what the build is doing
-now: "Task n of N · <task title> · until HH:MM" (the title is the first open task's text before its first "(" or ":", one
-line with an ellipsis; hover on web or a tap on Android shows the full task), or Writing the spec, Finding more work,
+now: "Task n of N · <task> · until HH:MM" with the whole first line of the first open task, wrapped over as many
+lines as it needs, or Writing the spec, Finding more work,
 Writing the recap, All N tasks done. The line closes the header block with its own background and the border under it,
 so the transcript starts below it (`buildHead` in `sessions/runs/runLogic.ts` and `RunsLogic.kt`, `shared/fixtures/build-head.json`; the run's `task`
 is set with its progress from the spec).

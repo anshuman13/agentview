@@ -1643,7 +1643,7 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<{ name: string; run: Partial<ChatRun>; full?: boolean; expected: string | null }>(
     'build-head',
   )) {
-    it(`buildHead: ${c.name}`, () => expect(buildHead(run(c.run), c.full)).toBe(c.expected));
+    it(`buildHead: ${c.name}`, () => expect(buildHead(run(c.run))).toBe(c.expected));
   }
 
   for (const c of cases<{ name: string; task: Parameters<typeof taskChatPrompt>[0]; expected: string }>(

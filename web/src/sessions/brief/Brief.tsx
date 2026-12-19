@@ -106,7 +106,7 @@ export function Brief() {
               done={doneSteps}
               next={next}
               cwd={cwd ?? ''}
-              build={run && (buildHead(run, true) ?? buildHead(run))}
+              build={run && buildHead(run)}
             />
             {run && <BuildActions run={run} cwd={cwd} />}
             {side && railClosed && (

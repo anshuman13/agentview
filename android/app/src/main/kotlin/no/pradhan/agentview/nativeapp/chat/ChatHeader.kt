@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -25,7 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -80,7 +79,7 @@ internal fun ChatHeader(
     val ws by hub.workspace.collectAsStateWithLifecycle()
     var newChat by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().height(Tokens.tabbarH).padding(horizontal = Tokens.sp2),
+        Modifier.fillMaxWidth().heightIn(min = Tokens.tabbarH).padding(horizontal = Tokens.sp2, vertical = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
@@ -98,15 +97,13 @@ internal fun ChatHeader(
                     fontWeight = FontWeight.Medium
                 ),
                 color = av.fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                textAlign = TextAlign.Center
             )
             Text(
                 chatPlace(ws, cwd),
                 style = Type.footnote,
                 color = av.fgMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                textAlign = TextAlign.Center
             )
         }
         IconBtn("edit", "New chat", { newChat = true }, tint = av.fg)
@@ -147,9 +144,7 @@ internal fun ChatHeader(
             Text(
                 from.text,
                 style = Type.footnote,
-                color = av.fgMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = av.fgMuted
             )
         }
     }

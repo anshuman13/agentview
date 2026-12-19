@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
@@ -111,9 +110,9 @@ internal fun RailLine(
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
             Column(Modifier.weight(1f)) {
-                Text(text, style = Type.subheadline, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text, style = Type.subheadline, color = textColor)
                 if (sub.isNotEmpty()) {
-                    Text(sub, style = Type.footnote, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(sub, style = Type.footnote, color = av.fgMuted)
                 }
             }
             end()
@@ -137,9 +136,7 @@ private fun EndText(text: String, color: Color = av.fgMuted) =
         text,
         Modifier.widthIn(max = Tokens.fieldW / 2),
         style = Type.footnote,
-        color = color,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        color = color
     )
 
 // A step or an edited file as one line; the command, input and output only show open.
@@ -227,7 +224,7 @@ private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Bool
     val doing = if (live) runningStep(fold.hidden, cwd) else ""
     if (doing.isNotEmpty()) {
         WorkDots()
-        Text(doing, style = Type.footnote, color = av.fgStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(doing, style = Type.footnote, color = av.fgStrong)
         return
     }
     val title = workTitle(fold.work, live)
@@ -243,9 +240,7 @@ private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Bool
             append(listOf(title.text, title.detail).filter { s -> s.isNotEmpty() }.joinToString(" \u00b7 "))
         },
         style = Type.footnote,
-        color = av.fgMuted,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        color = av.fgMuted
     )
 }
 

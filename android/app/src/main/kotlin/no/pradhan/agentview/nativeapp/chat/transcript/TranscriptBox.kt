@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -61,7 +60,6 @@ internal fun TranscriptBox(
     action: (@Composable RowScope.() -> Unit)? = null,
     summary: String? = null,
     reserveSummary: Boolean = false,
-    fitState: Boolean = false,
     defaultOpen: Boolean = false,
     open: Boolean? = null,
     onToggle: (() -> Unit)? = null,
@@ -95,18 +93,16 @@ internal fun TranscriptBox(
             if (title is AnnotatedString) {
                 Text(
                     title,
+                    Modifier.weight(1f, fill = false),
                     style = Type.footnote,
-                    color = av.fgMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = av.fgMuted
                 )
             } else {
                 Text(
                     title.toString(),
+                    Modifier.weight(1f, fill = false),
                     style = Type.footnote,
-                    color = av.fgMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = av.fgMuted
                 )
             }
             state?.invoke(this)
@@ -143,17 +139,13 @@ internal fun TranscriptBox(
                 Text(
                     title.toString(),
                     style = Type.headline,
-                    color = av.fg,
-                    maxLines = if (fitState) 2 else 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = av.fg
                 )
                 if (meta.isNotEmpty()) {
                     Text(
                         meta,
                         style = Type.meta,
-                        color = av.metaFg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = av.metaFg
                     )
                 }
             }
@@ -171,9 +163,7 @@ internal fun TranscriptBox(
                 ),
                 style = Type.meta,
                 color = av.metaFg,
-                minLines = if (reserveSummary) 2 else 1,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                minLines = if (reserveSummary) 2 else 1
             )
         }
         if (shown && onOpen == null) {

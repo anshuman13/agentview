@@ -484,7 +484,7 @@ button.tl:hover {
 }
 .ask-card-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-8);
   min-width: 0;
   margin-inline: calc(-1 * var(--space-16));
@@ -501,9 +501,7 @@ button.tl:hover {
 .ask-card-title {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--text-body);
   font-weight: 600;
 }

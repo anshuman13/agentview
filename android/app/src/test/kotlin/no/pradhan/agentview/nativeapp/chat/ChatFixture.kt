@@ -80,7 +80,7 @@ class ChatFixture {
         store.handle(
             ServerMessage.Live(
                 listOf(
-                    LiveChat(CHAT, "Add screen tests", CWD, running = running, sessionId = CHAT, provider = "claude")
+                    LiveChat(CHAT, CHAT_TITLE, CWD, running = running, sessionId = CHAT, provider = "claude")
                 )
             )
         )
@@ -225,5 +225,8 @@ val BUILD_RUN = ChatRun(
     sessionId = CHAT,
     state = "running",
     progress = "1 of 3",
-    task = "Add screen tests"
+    task = "Add screen tests (user, 19 Dec): the chat header, the build head and every fold title wrap in full"
 )
+
+// A title long enough to wrap in the chat header.
+const val CHAT_TITLE = "Add screen tests for the chat header, the build head and the folds on a narrow phone"

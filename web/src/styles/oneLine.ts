@@ -53,11 +53,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: BASELINE,
   },
   {
-    file: 'styles/components/data.css',
-    selector: '.ask-card-title',
-    route: BASELINE,
-  },
-  {
     file: 'styles/components/language.css',
     selector: '.lr-one .lr-label',
     route: 'Row label tooltip (ListRow oneLine: file tree and commit graph rows only)',
@@ -168,37 +163,6 @@ export const ONE_LINE: OneLineSite[] = [
     route: BASELINE,
   },
   {
-    file: 'styles/features/brief.css',
-    selector: '.tl-name b',
-    route: BASELINE,
-  },
-  { file: 'styles/features/brief.css', selector: '.tl-from', route: BASELINE },
-  {
-    file: 'styles/features/brief.css',
-    selector: '.tl-name small',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/brief.css',
-    selector: '.tl-state .text',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/brief.css',
-    selector: '.tl-now .tool',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/brief.css',
-    selector: '.tl-pop :is(.tl-now .tool, .step .text)',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/brief.css',
-    selector: '.step .text',
-    route: BASELINE,
-  },
-  {
     file: 'styles/features/changes.css',
     selector: '.scm-commit textarea::placeholder',
     route: BASELINE,
@@ -278,11 +242,6 @@ export const ONE_LINE: OneLineSite[] = [
   {
     file: 'styles/features/composer.css',
     selector: '.cp-detail',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/composer.css',
-    selector: '.cp-bg-label',
     route: BASELINE,
   },
   {
@@ -446,67 +405,7 @@ export const ONE_LINE: OneLineSite[] = [
   {
     file: 'styles/features/transcript.css',
     selector: '.tr-user-text.folded',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-failed-text',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-text',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-cmd',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-step > .tr-err',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-box-summary',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-doing',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-thought',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.work-head b',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-alarm-label',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-tl-sumtext',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-tl-text',
-    route: BASELINE,
-  },
-  {
-    file: 'styles/features/transcript.css',
-    selector: '.tr-tl-err',
-    route: BASELINE,
+    route: 'Show more under the message expands it in place (Folded)',
   },
   { file: 'styles/features/wiki.css', selector: '.wk-src', route: BASELINE },
   {
@@ -523,11 +422,6 @@ export const ONE_LINE: OneLineSite[] = [
     file: 'styles/features/workbench.css',
     selector: '.statusbar .item',
     route: BASELINE,
-  },
-  {
-    file: 'ui/ApprovalCard.tsx',
-    selector: '<Tooltip text={title} whenTruncated>',
-    route: TOOLTIP,
   },
   {
     file: 'ui/Banner.tsx',
