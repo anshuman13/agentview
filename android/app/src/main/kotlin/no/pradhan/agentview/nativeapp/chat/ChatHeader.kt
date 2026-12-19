@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -25,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +43,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.billing
+import no.pradhan.agentview.nativeapp.sessions.StartedFrom
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
@@ -111,25 +110,35 @@ internal fun ChatHeader(
         IconBtn("edit", "New chat", { newChat = true }, tint = av.fg)
         ChatMenu(hub, live, session, panels, canReview, running, onReview)
     }
+    // A build chat links back to the chat that started it; before its own session is saved, by the live link.
     val from =
         remember(
             ws.saved,
             live.sessionId,
-            session?.sessionId
-        ) { startedFrom(ws.saved, live.sessionId ?: session?.sessionId) }
+            session?.sessionId,
+            live.spawnedBy
+        ) {
+            startedFrom(ws.saved, live.sessionId ?: session?.sessionId)
+                ?: live.spawnedBy?.let { StartedFrom("Started from another chat", it) }
+        }
     if (from != null) {
         val scope = rememberCoroutineScope()
-        Text(
-            from.text,
-            style = Type.footnote,
-            color = av.fgMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.touchSm).clickable {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touchSm).clickable {
                 scope.launch { hub.openSaved(from.sessionId) }
-            }.wrapContentHeight().padding(horizontal = Tokens.listPad)
-        )
+            }.padding(horizontal = Tokens.listPad),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AvIcon("arrow-left", null, Tokens.iconSm, tint = av.fgMuted)
+            Text(
+                from.text,
+                style = Type.footnote,
+                color = av.fgMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
 }

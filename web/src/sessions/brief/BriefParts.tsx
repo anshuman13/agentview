@@ -4,7 +4,7 @@ import { REVIEW_LOCAL } from '../../ops/Findings';
 import { ChatPr, prText, usePullRequests } from '../../ops/pulls';
 import { AgentsPane, Loading } from '../../app/lazy';
 import { askChat } from '../../chat/chatActions';
-import { PageHeader, Tooltip } from '../../ui';
+import { IconButton, PageHeader, Tooltip } from '../../ui';
 import { RenameInput } from '../RenameInput';
 import { renameChat } from '../pickers/folders';
 import { ChatDetailsMenu } from './ChatDetailsMenu';
@@ -18,7 +18,9 @@ export function BriefHead({
   savedId,
   running,
   hasChanges,
+  back,
 }: {
+  back?: { label: string; go: () => void };
   title: string;
   cwd?: string;
   live?: LiveChat;
@@ -31,7 +33,7 @@ export function BriefHead({
   const pr = usePullRequests(cwd ?? '').find((p) => p.number === live?.pr);
   const tip = [title, cwd, pr && prText(pr.number, pr)].filter(Boolean).join('\n');
   return (
-    <PageHeader className="tl-bar">
+    <PageHeader className="tl-bar" lead={back && <IconButton icon="arrow-left" label={back.label} onClick={back.go} />}>
       <Tooltip text={tip}>
         <span className="tl-name">
           {renaming ? (

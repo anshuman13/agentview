@@ -45,8 +45,10 @@ earlier sub-chat of it) started resumes, or only the one its `chat` names; agent
 looks good. A card whose build is not found shows the
 tool's result text. While a build the chat started is open (not Done or Stopped), a bar pinned under the chat header
 (`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows its spec, "Task n of N", the last round and the state; a
-tap opens the build chat. The build chat's header shows "Started from <parent title>" under the title, and a tap opens the
-parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`). On Android under its status line, and on web in the status tooltip, it shows what the build is doing
+tap opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
+arrow at the left of the header), and a tap opens the parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`);
+before the build chat's session is saved it reads "Started from another chat" from the live chat's `spawnedBy`. A paused
+build chat shows Build all (waiting for approval) or Resume beside its status line on web. On Android under its status line, and on web in the status tooltip, it shows what the build is doing
 now: "Task n of N · <task title> · until HH:MM" (the title is the first open task's text before its first "(" or ":", one
 line with an ellipsis; hover on web or a tap on Android shows the full task), or Writing the spec, Finding more work,
 Writing the recap, All N tasks done. The line closes the header block with its own background and the border under it,

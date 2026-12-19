@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { rootOf, useStore } from '../../app/store';
+import { rootOf, send, useStore } from '../../app/store';
+import { APPROVE } from '../../../../shared/build/build';
+import type { ChatRun } from '../../../../shared/protocol';
 import { Pending } from '../../chat/cards/Pending';
 import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
 import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { EmptyState, Pressable } from '../../ui';
+import { Button, EmptyState, Pressable } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
 import { agentChipCount, buildHead } from '../runs/runLogic';
 import { useChatRun } from '../runs/useChatRun';
@@ -29,7 +31,7 @@ export function Brief() {
   const readOnly = useStore((s) => s.session.readOnly);
   const savedId = rootOf(live?.sessionId);
   const { saved } = useWorkspace(savedId);
-  const from = useMemo(() => startedFrom(saved, savedId), [saved, savedId]);
+  const from = useMemo(() => startedFrom(saved, savedId, live?.spawnedBy), [saved, savedId, live?.spawnedBy]);
   const pending = useStore((s) => s.pending);
   const waiting = pending.length > 0;
   const [build] = useState(createTurnsBuilder);
@@ -84,9 +86,11 @@ export function Brief() {
             savedId={savedId}
             running={running}
             hasChanges={briefHasChanges(uncommitted, turns)}
+            back={from ? { label: from.text, go: () => showChat({ sessionId: from.sessionId }) } : undefined}
           />
           {from && (
             <Pressable className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>
+              <Icon name="arrow-left" small />
               {from.text}
             </Pressable>
           )}
@@ -103,6 +107,7 @@ export function Brief() {
               cwd={cwd ?? ''}
               build={run && (buildHead(run, true) ?? buildHead(run))}
             />
+            {run && <BuildResume run={run} />}
             {side && railClosed && (
               <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>
                 {agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}
@@ -135,5 +140,15 @@ export function Brief() {
         </aside>
       )}
     </div>
+  );
+}
+
+// Build all on a build chat waiting for approval of its spec, Resume on a paused or blocked one.
+function BuildResume({ run }: { run: ChatRun }) {
+  if (run.kind !== 'build' || run.state !== 'paused') return null;
+  return (
+    <Button small onClick={() => send({ type: 'run', run: run.id, op: 'resume' })}>
+      {run.why === APPROVE ? 'Build all' : 'Resume'}
+    </Button>
   );
 }

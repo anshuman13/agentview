@@ -27,4 +27,10 @@ describe('startedFrom', () => {
       sessionId: 'gone',
     });
   });
+
+  it('links by the live chat before the build chat is saved', () => {
+    const early = { text: 'Started from another chat', sessionId: 'p' };
+    expect(startedFrom(chats, 'not-saved-yet', 'p')).toEqual(early);
+    expect(startedFrom(chats, null, 'p')).toEqual(early);
+  });
 });
