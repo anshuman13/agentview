@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -287,8 +286,6 @@ fun VoicePanel(
                 s.heard,
                 style = Type.subheadline,
                 color = av.fgMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
             )
         }
         if (s.error.isNotEmpty()) Text(s.error, style = Type.body, color = av.err)
@@ -297,8 +294,6 @@ fun VoicePanel(
                 s.answer,
                 style = Type.body,
                 color = av.fg,
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {

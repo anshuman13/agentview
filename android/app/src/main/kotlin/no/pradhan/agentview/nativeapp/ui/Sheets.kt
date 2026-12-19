@@ -69,7 +69,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
@@ -173,8 +172,6 @@ private fun SheetBody(
                             Modifier.weight(1f, fill = false),
                             style = Type.title,
                             color = c.fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                         if (count != null) Badge(count, BadgeTone.Quiet)
                     }

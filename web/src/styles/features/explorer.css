@@ -144,9 +144,8 @@
 .ex-hit-text {
   font-family: var(--font-code);
   font-size: var(--text-small);
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .ex-input {
   width: 100%;

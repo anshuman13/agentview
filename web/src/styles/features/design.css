@@ -112,15 +112,13 @@
 .ds-nav-link {
   display: flex;
   align-items: center;
-  height: var(--h-nav);
+  min-height: var(--h-nav);
   padding: 0 var(--space-16);
   color: var(--fg);
   font-size: var(--text-body);
   text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: default;
+  overflow-wrap: anywhere;
 }
 .ds-nav-link.on {
   background: var(--list-selected);

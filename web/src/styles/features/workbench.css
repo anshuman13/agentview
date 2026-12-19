@@ -185,10 +185,8 @@ body.resizing .sash:hover {
 }
 .beside-head .name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 .beside-frame {
   flex: 1;

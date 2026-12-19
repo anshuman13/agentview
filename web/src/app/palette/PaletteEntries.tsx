@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Listbox, Pressable } from '../../ui';
+import { Listbox, OneLine, Pressable } from '../../ui';
 import { Hl } from '../../ui/util';
 import { itemKey, type Command, type PaletteEntry, type PaletteItem } from './paletteLogic';
 import { queryTitle } from '../../hub/tasks/TaskSearch';
@@ -94,8 +94,10 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
             >
               <Line
                 label={<Hl text={item.title} hits={hits} />}
+                labelText={item.title}
                 desc={itemMeta(item)}
                 detail={extra && <Hl text={extra.text} hits={extra.hits} />}
+                detailText={extra?.text}
                 trail={group && <span className="palette-group">{group}</span>}
               />
             </li>
@@ -105,9 +107,9 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         return (
           // biome-ignore lint/a11y/useKeyWithClickEvents: an option of the listbox its search field drives with arrows and Enter (aria-activedescendant)
           <li key={r.cmd.id} {...active} onClick={() => run(r.cmd)}>
-            <span className="palette-label">
+            <OneLine inRow className="palette-label" full={r.cmd.label}>
               <Hl text={r.cmd.label} hits={r.hits} />
-            </span>
+            </OneLine>
             {r.cmd.key && <span className="palette-key">{keyText(r.cmd.key)}</span>}
             {group && <span className="palette-group">{group}</span>}
           </li>
@@ -117,29 +119,44 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
   );
 }
 
-// One palette row: icon, label and dimmed description on one 24px line, an optional detail line under it.
+// One palette row: icon, label and dimmed description on one 24px line, an optional detail line under it. Each text
+// is a OneLine in a row (a quick input row): a cut one shows in full in its Tooltip.
 function Line({
   icon,
   label,
+  labelText,
   desc,
   detail,
+  detailText,
   trail,
 }: {
   icon?: string;
   label: ReactNode;
-  desc?: ReactNode;
+  labelText?: string;
+  desc?: string;
   detail?: ReactNode;
+  detailText?: string;
   trail?: ReactNode;
 }) {
   return (
     <>
       <span className="palette-main">
         {icon && <Icon name={icon} small />}
-        <span className="palette-label">{label}</span>
-        {desc && <span className="palette-desc">{desc}</span>}
+        <OneLine inRow className="palette-label" full={labelText}>
+          {label}
+        </OneLine>
+        {desc && (
+          <OneLine inRow className="palette-desc">
+            {desc}
+          </OneLine>
+        )}
         {trail}
       </span>
-      {detail && <span className="palette-detail">{detail}</span>}
+      {detail && (
+        <OneLine inRow className="palette-detail" full={detailText}>
+          {detail}
+        </OneLine>
+      )}
     </>
   );
 }

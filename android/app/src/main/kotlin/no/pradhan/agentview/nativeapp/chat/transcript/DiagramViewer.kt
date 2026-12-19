@@ -36,7 +36,7 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     val summary = remember(src) { diagramSummary(src) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
-            PageHeader("Diagram", onClose, subtitle = { SlotText(summary, maxLines = 1) }) {
+            PageHeader("Diagram", onClose, subtitle = { SlotText(summary) }) {
                 IconBtn(
                     "copy",
                     "Copy diagram source",

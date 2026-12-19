@@ -157,11 +157,9 @@
 .scm-fetched {
   flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg-muted);
   font-size: var(--text-meta);
+  overflow-wrap: anywhere;
 }
 @container (width < 18em) {
   .scm-fetched {
@@ -255,8 +253,7 @@
 .graph-details-meta > :nth-child(2),
 .graph-details-date {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 /* Co-authored-by people under a commit's author (GraphRow.tsx `CoAuthors`), also in the blame card. */
 .co-authors {
@@ -276,10 +273,8 @@
 
 /* File and Line history (graph/History.tsx) and Compare (compare/Compare.tsx) below the graph. */
 .graph-history-of {
-  overflow: hidden;
   color: var(--fg-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .graph-compare-bar {
   display: flex;
@@ -346,11 +341,9 @@
 .scm-output-args {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--font-code);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 .scm-output-code,
 .scm-output-age {

@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -48,7 +47,7 @@ fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
             AvIcon("type-hierarchy", null, Tokens.icon, tint = av.fgMuted)
             Column(Modifier.weight(1f).padding(horizontal = Tokens.sp4, vertical = Tokens.sp4)) {
                 Text("Diagram", style = Type.subheadline, color = av.fg)
-                Text(summary, style = Type.caption, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(summary, style = Type.caption, color = av.fgMuted)
             }
             IconBtn("copy", "Copy diagram source", {
                 copyText(src, "Diagram")

@@ -56,10 +56,8 @@
 .cd-compare-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 .cd-crumbs > .icon,
 .cd-crumb-path > .icon {
@@ -402,9 +400,7 @@ body:has(.overlay) .cd-addchat {
 .csv-count {
   color: var(--fg-muted);
   font-size: var(--text-small);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .csv-scroll {
   flex: 1;
@@ -793,9 +789,7 @@ body:has(.overlay) .cd-addchat {
 }
 .cd-refs-bar > [role='status'] {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .cd-refs-list {
   overflow: auto;

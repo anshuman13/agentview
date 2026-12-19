@@ -51,7 +51,7 @@ body:has(.titlebar) {
   overflow: auto;
 }
 .switcher li {
-  height: var(--h-control-sm);
+  min-height: var(--h-control-sm);
   padding: 0 var(--space-12);
   display: flex;
   gap: var(--space-8);
@@ -73,9 +73,7 @@ body:has(.titlebar) {
 .switcher li > span:first-child {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .switcher li .mono {
   font-family: inherit;
@@ -85,11 +83,9 @@ body:has(.titlebar) {
   flex: 0 0 auto;
   max-width: 40%;
   margin-left: var(--space-4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--fg-muted);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 .switcher li .icon {
   color: var(--fg-muted);

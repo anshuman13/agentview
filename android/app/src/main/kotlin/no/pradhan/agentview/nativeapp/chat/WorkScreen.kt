@@ -67,7 +67,7 @@ fun WorkScreen(hub: Hub, turn: String, onBack: () -> Unit, onOpenAgent: (String)
                 "Tool calls"
             },
             onBack,
-            subtitle = { SlotText(word, color = tone, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            subtitle = { SlotText(word, color = tone, fontWeight = FontWeight.SemiBold) }
         )
         Text(
             if (word == "Done") "What Claude did" else "What Claude is doing",

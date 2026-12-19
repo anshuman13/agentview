@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -166,8 +165,6 @@ fun DocAskSheet(hub: Hub, path: String, state: DocEditState) {
                 b.raw.trim(),
                 style = Type.footnote,
                 color = av.fgMuted,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
             )
             TextField(ask, { ask = it }, Modifier.fillMaxWidth(), placeholder = "What should change?", minLines = 2)
             Button(

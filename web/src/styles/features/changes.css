@@ -34,11 +34,6 @@
   color: var(--err);
   pointer-events: none;
 }
-.scm-commit textarea::placeholder {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .scm-error {
   padding: 0 var(--space-8) var(--space-6) var(--space-4);
   font-size: var(--text-small);

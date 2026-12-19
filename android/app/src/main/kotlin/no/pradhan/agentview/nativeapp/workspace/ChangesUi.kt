@@ -474,7 +474,6 @@ private fun LazyListScope.committedSection(
                 ListRow(
                     "All changes",
                     plural(b.commits.size, "commit"),
-                    oneLine = true,
                     selected = pick == null,
                     onClick = {
                         picked.hash.value = null
@@ -486,7 +485,6 @@ private fun LazyListScope.committedSection(
                     ListRow(
                         c.subject,
                         "${c.hash} · ${agoShort(c.at, now)}",
-                        oneLine = true,
                         selected = pick == c.hash,
                         onClick = {
                             picked.hash.value = if (pick == c.hash) null else c.hash
@@ -648,18 +646,16 @@ fun ChangesPager(
     Column(Modifier.fillMaxSize()) {
         PageHeader(path.substringAfterLast('/'), onBack, subtitle = {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                SlotText("${paths.indexOf(path) + 1} of ${paths.size}", maxLines = 1)
+                SlotText("${paths.indexOf(path) + 1} of ${paths.size}")
                 if (c != null) {
-                    SlotText("+${c.first}", color = av.diffAdd, maxLines = 1)
-                    SlotText("-${c.second}", color = av.diffDel, maxLines = 1)
+                    SlotText("+${c.first}", color = av.diffAdd)
+                    SlotText("-${c.second}", color = av.diffDel)
                 }
                 parentOf(
                     path
                 ).ifEmpty { null }?.let {
                     SlotText(
                         it,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
             }
@@ -790,8 +786,6 @@ fun CommentSheet(
                 quote,
                 style = Mono,
                 color = av.fgMuted,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             TextField(text, { text = it }, placeholder = "Comment", minLines = 2, maxLines = 6)
             Button(

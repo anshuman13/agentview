@@ -94,9 +94,7 @@
 }
 .macs .mac-name {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .macs .detail {
   color: var(--fg-muted);

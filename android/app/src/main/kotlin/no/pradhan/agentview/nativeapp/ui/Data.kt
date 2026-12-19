@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text as M3Text
 
@@ -101,8 +100,6 @@ fun Table(columns: List<TableColumn>, rows: List<List<String>>, modifier: Modifi
                 style = if (header) Type.subheadline.copy(fontWeight = FontWeight.SemiBold) else Type.subheadline,
                 color = c.fg,
                 textAlign = col.align.text(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -238,7 +235,7 @@ fun StatTile(
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text(label, style = Type.caption, color = c.fgMuted)
         val valueColor = tone?.takeIf { it == StatTone.Gain || it == StatTone.Loss }?.color(c) ?: c.fg
-        Text(value, style = Type.title, color = valueColor, maxLines = 1)
+        Text(value, style = Type.title, color = valueColor)
         val text = change?.text.orEmpty()
         if (text.isNotEmpty() || note != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
@@ -314,8 +311,6 @@ fun KeyValueList(items: List<KeyValueItem>, modifier: Modifier = Modifier) {
                     Modifier.weight(1f),
                     style = Type.body,
                     color = c.fgMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
                 val color = when (item.tone) {
                     KeyValueTone.Gain -> c.gain
@@ -360,9 +355,9 @@ fun TimelineRow(
         )
         TimelineRail(icon, last)
         Column(Modifier.weight(1f).padding(vertical = Tokens.sp6)) {
-            Text(title, style = Type.body, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Type.body, color = c.fg)
             if (meta != null) {
-                Text(meta, style = Type.meta, color = c.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(meta, style = Type.meta, color = c.metaFg)
             }
         }
     }

@@ -149,7 +149,7 @@ fun BrowserScreen(hub: Hub, onBack: () -> Unit) {
     ) { if (view.on) servers = runCatching { hub.devServers() }.getOrNull() ?: servers }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Browser", onBack, subtitle = tab?.let { { SlotText(tabTitle(it), maxLines = 1) } }) {
+        PageHeader("Browser", onBack, subtitle = tab?.let { { SlotText(tabTitle(it)) } }) {
             val tools = view.on && !hub.readOnly
             if (tools) {
                 IconBtn(
@@ -350,7 +350,6 @@ private fun LazyListScope.devServersSection(
                         "${d.name} :${d.port}",
                         devServerStarted(d.startedAt, now),
                         leading = { AvIcon("server-process") },
-                        oneLine = true,
                         onClick = if (readOnly) null else ({ open(d) })
                     )
                 }

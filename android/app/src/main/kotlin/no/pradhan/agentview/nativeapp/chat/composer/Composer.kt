@@ -296,8 +296,6 @@ private fun BackgroundShells(hub: Hub) {
                 Modifier.weight(1f),
                 style = Type.footnote,
                 color = av.fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
             Text(t.time, style = Type.footnote, color = if (t.failed) av.err else av.fgMuted)
             AvIcon(
@@ -479,8 +477,6 @@ private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -
                     s.detail,
                     style = Type.footnote,
                     color = c.fgMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

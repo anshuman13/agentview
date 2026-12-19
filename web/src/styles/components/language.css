@@ -334,18 +334,14 @@
   object-fit: cover;
 }
 .tile-title {
-  overflow: hidden;
   font-size: var(--text-body);
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .tile-meta {
-  overflow: hidden;
   color: var(--fg-muted);
   font-size: var(--text-small);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .bt-danger {
   background: var(--list-selected);
@@ -832,11 +828,9 @@ input.ui-textfield.ui-text {
 }
 .fr-hint {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg-muted);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 .fr-value {
   flex: none;
@@ -886,8 +880,7 @@ input.ui-textfield.ui-text {
 .bn-text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .bn > :not(.codicon, .bn-text) {
   flex: none;
@@ -925,11 +918,9 @@ button.sr-nav:hover {
 }
 .sr-hint {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg-muted);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 .sr-value {
   flex: none;

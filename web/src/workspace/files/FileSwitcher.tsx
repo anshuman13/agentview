@@ -7,7 +7,7 @@ import { FileIcon } from './FileIcon';
 import { useSymbolPick } from './symbolPick';
 import { type SwitcherPick, takePick, takePrefix } from './switcherPrefix';
 import { match, type Match } from './fuzzyMatch';
-import { Listbox, Overlay, TextField, useReturnFocus } from '../../ui';
+import { Listbox, OneLine, Overlay, TextField, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Hl, listKeys } from '../../ui/util';
 import { fileCache as cache } from '../../chat/composer/composerLogic';
@@ -119,10 +119,12 @@ export function FileSwitcher() {
           >
             {r.depth > 0 && <span className="fs-indent" data-depth={Math.min(r.depth, 4)} />}
             <Icon name={r.icon} small />
-            <span className="fs-name">
+            <OneLine inRow className="fs-name" full={r.name}>
               <Hl text={r.name} hits={r.hits} />
-            </span>
-            <span className="fs-dir">{r.detail}</span>
+            </OneLine>
+            <OneLine inRow className="fs-dir">
+              {r.detail}
+            </OneLine>
           </li>
         ))}
         {!symbols &&
@@ -142,12 +144,12 @@ export function FileSwitcher() {
                 onClick={() => pick(f)}
               >
                 <FileIcon name={f} />
-                <span className="fs-name">
+                <OneLine inRow className="fs-name" full={f.slice(base)}>
                   <Hl text={f.slice(base)} from={base} hits={m.hits} />
-                </span>
-                <span className="fs-dir">
+                </OneLine>
+                <OneLine inRow className="fs-dir" full={f.slice(0, Math.max(base - 1, 0))}>
                   <Hl text={f.slice(0, Math.max(base - 1, 0))} hits={m.hits} />
-                </span>
+                </OneLine>
                 {label && <span className="fs-group">{label}</span>}
               </li>
             );

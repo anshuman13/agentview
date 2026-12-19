@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -83,16 +82,12 @@ fun Card(
                     title,
                     style = Type.body.copy(fontWeight = FontWeight.Medium),
                     color = av.fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
                 if (!meta.isNullOrEmpty()) {
                     Text(
                         meta,
                         style = Type.meta,
                         color = av.metaFg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 content?.invoke(this)
@@ -197,13 +192,13 @@ fun ApprovalCard(
 @Composable
 private fun ApprovalHead(title: String, facts: List<ApprovalFact>, onEdit: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = Type.meta, color = av.metaFg, maxLines = 1)
+        Text(title, Modifier.weight(1f), style = Type.meta, color = av.metaFg)
         if (onEdit != null) IconBtn("edit", "Edit", onEdit)
     }
     facts.forEach { f ->
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             Text(f.label, style = Type.meta, color = av.metaFg)
-            Text(f.value, style = Type.meta, color = av.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(f.value, style = Type.meta, color = av.fg)
         }
     }
 }

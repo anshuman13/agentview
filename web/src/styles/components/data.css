@@ -384,9 +384,7 @@
 .kv-label {
   min-width: 0;
   color: var(--fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .kv-value {
   margin: 0;
@@ -462,9 +460,7 @@ button.tl:hover {
 }
 .tl-title,
 .tl-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tl-meta {
   color: var(--fg-muted);

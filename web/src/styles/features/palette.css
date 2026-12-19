@@ -103,8 +103,7 @@
 .palette-label {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .palette li > .palette-label {
   flex: 1;
@@ -112,20 +111,18 @@
 .palette-desc {
   flex: 1 0 auto;
   max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--fg-muted);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 .palette-detail {
   display: block;
   min-width: 0;
   padding-left: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--fg-muted);
   font-size: var(--text-small);
   line-height: var(--h-control-sm);
+  overflow-wrap: anywhere;
 }
 .palette-label b,
 .palette-desc b,
@@ -167,25 +164,19 @@
   border-top: 1px solid var(--border);
   color: var(--fg-muted);
   font-size: var(--text-meta);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .switcher li .fs-name {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .switcher li .fs-dir {
   flex: 1 0 auto;
   max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg-muted);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 .switcher li .fs-indent {
   flex: none;

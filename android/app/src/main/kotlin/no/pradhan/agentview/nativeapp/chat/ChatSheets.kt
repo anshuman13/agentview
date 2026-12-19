@@ -80,7 +80,6 @@ internal fun ChatSheets(
                     Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
                     style = Type.footnote,
                     color = av.fgMuted,
-                    maxLines = 1
                 )
                 Box(Modifier.height(sheetHeight()).keepScrollInside()) {
                     AgentBody(

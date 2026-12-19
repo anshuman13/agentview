@@ -167,10 +167,8 @@
   flex: 1 1 auto;
   min-width: 0;
   text-align: right;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .cp-stats > * + *::before {
   content: ' · ';
@@ -257,10 +255,9 @@
 .cp-detail {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--fg-muted);
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 
 .voice.on {
@@ -493,8 +490,5 @@
   overflow-wrap: anywhere;
 }
 .cp-el-card span {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }

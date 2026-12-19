@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,7 +70,7 @@ fun WorkspaceHeader(
 ) {
     val folder = pageFolder(hub)
     PageHeader(title, onBack, subtitle = {
-        SlotText(sub ?: folder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        SlotText(sub ?: folder)
     }, actions = actions)
 }
 

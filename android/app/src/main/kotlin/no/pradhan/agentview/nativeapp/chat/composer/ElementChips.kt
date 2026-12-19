@@ -52,10 +52,9 @@ internal fun ElementChips(hub: Hub, els: List<PickedElement>) {
                 Modifier.padding(top = Tokens.sp2),
                 style = Type.footnote,
                 color = av.fgMuted,
-                maxLines = 3
             )
         }
-        Text(el.url, Modifier.padding(top = Tokens.sp2), style = Type.footnote, color = av.fgMuted, maxLines = 1)
+        Text(el.url, Modifier.padding(top = Tokens.sp2), style = Type.footnote, color = av.fgMuted)
         Button(
             "Remove",
             {
