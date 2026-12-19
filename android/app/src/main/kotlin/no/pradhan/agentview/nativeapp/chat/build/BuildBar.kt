@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -56,15 +57,35 @@ fun BuildBar(
         pollBuilds(hub.api, sessionId, again = open) { builds = it }
     }
     if (!open) return
-    BuildBarRows(
-        rows,
-        onOpen = { b ->
-            val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
-            if (chat != null) hub.open(chat) else scope.launch { hub.openSaved(b.sessionId) }
-        },
-        onResume = { r -> hub.post(runCmd(r.run, "resume"), r.chat) },
-        openSpec = openSpec,
-        modifier = modifier,
+    // A header row folds the bar to one line, so the builds never crowd out the chat; kept per chat.
+    var shown by rememberSaveable(sessionId) { mutableStateOf(true) }
+    Column(modifier) {
+        BuildBarHead(rows.size, rows.count { it.needs }, shown) { shown = !shown }
+        if (shown) {
+            BuildBarRows(
+                rows,
+                onOpen = { b ->
+                    val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
+                    if (chat != null) hub.open(chat) else scope.launch { hub.openSaved(b.sessionId) }
+                },
+                onResume = { r -> hub.post(runCmd(r.run, "resume"), r.chat) },
+                openSpec = openSpec,
+            )
+        } else {
+            Hairline()
+        }
+    }
+}
+
+@Composable
+private fun BuildBarHead(count: Int, needs: Int, shown: Boolean, onToggle: () -> Unit) {
+    ListRow(
+        buildsTitle(count),
+        null,
+        compact = true,
+        state = { if (needs > 0) Badge("$needs need you", BadgeTone.Waiting) },
+        trailing = { AvIcon(if (shown) "chevron-up" else "chevron-down", if (shown) "Hide builds" else "Show builds") },
+        onClick = onToggle,
     )
 }
 
