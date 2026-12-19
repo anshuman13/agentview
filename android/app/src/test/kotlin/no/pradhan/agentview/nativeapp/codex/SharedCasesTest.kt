@@ -737,7 +737,7 @@ class SharedCasesTest {
                 c.getValue("rows").jsonArray.map { it.jsonPrimitive.content },
                 rows.map { it.key }
             )
-            val titles = rows.filterIsInstance<FoldRow.Fold>().map { workTitle(it.work, false, c.str("billing")) }
+            val titles = rows.filterIsInstance<FoldRow.Fold>().map { workTitle(it.work, false) }
             assertEquals(
                 c.str("name"),
                 c.getValue(

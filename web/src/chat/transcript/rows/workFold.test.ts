@@ -43,33 +43,35 @@ const kinds = (rows: FoldRow[]) => rows.map((r) => (r.kind === 'fold' ? 'fold' :
 const work = { tools: 12, files: 3, agents: 1, failed: 0, ms: 120_000, cost: 0.4, add: 0, del: 0 };
 
 describe('workTitle', () => {
-  it('lists tools, files, agents, duration and cost', () => {
-    expect(workTitle(work, false, 'usd')).toEqual({
-      text: '12 tools · 3 files · 1 agent · 2m · $0.40',
+  it('lists tools, files, agents and duration, never a cost', () => {
+    expect(workTitle(work, false)).toEqual({
+      text: '12 tools · 3 files · 1 agent · 2m',
       failed: '',
       detail: '',
     });
   });
 
   it('omits zero parts, the cost of an unbilled chat and the duration while running', () => {
-    expect(workTitle({ ...work, tools: 1, files: 0, agents: 0, cost: 0 }, false, 'usd').text).toBe('1 tool · 2m');
-    expect(workTitle(work, true, 'plan').text).toBe('12 tools · 3 files · 1 agent');
+    expect(workTitle({ ...work, tools: 1, files: 0, agents: 0, cost: 0 }, false).text).toBe('1 tool · 2m');
+    expect(workTitle(work, true).text).toBe('12 tools · 3 files · 1 agent');
   });
 
   it('returns the failed count apart', () => {
-    expect(workTitle({ ...work, failed: 2 }, false, 'usd').failed).toBe('2 failed');
+    expect(workTitle({ ...work, failed: 2 }, false).failed).toBe('2 failed');
   });
 
-  it('moves agents, duration and cost into the detail on a narrow screen', () => {
-    expect(workTitle({ ...work, failed: 4, tools: 18 }, false, 'usd', true)).toEqual({
+  it('moves agents and duration into the detail on a narrow screen', () => {
+    expect(workTitle({ ...work, failed: 4, tools: 18 }, false, true)).toEqual({
       text: '18 tools · 3 files',
       failed: '4 failed',
-      detail: '1 agent · 2m · $0.40',
+      detail: '1 agent · 2m',
     });
-    expect(
-      workTitle({ ...work, tools: 0, agents: 0, note: 'Session started with claude' }, false, 'usd', true),
-    ).toEqual({ text: 'Session started with claude', failed: '', detail: '' });
-    expect(workTitle({ ...work, agents: 0, ms: 0, cost: 0 }, false, 'usd', true).detail).toBe('');
+    expect(workTitle({ ...work, tools: 0, agents: 0, note: 'Session started with claude' }, false, true)).toEqual({
+      text: 'Session started with claude',
+      failed: '',
+      detail: '',
+    });
+    expect(workTitle({ ...work, agents: 0, ms: 0, cost: 0 }, false, true).detail).toBe('');
   });
 });
 

@@ -2,7 +2,6 @@ import { memo, useMemo, useState } from 'react';
 import { useStore } from '../../../app/store';
 import { Icon } from '../../../ui/Icon';
 import { Pressable, Tooltip } from '../../../ui';
-import { billing } from '../../../../../shared/workspace/providers';
 import { editPairs } from '../../../../../shared/workspace/edits';
 import { timelineRows } from '../../../../../shared/chat/timeline';
 import { shownWork, toggleWork } from '../../chatActions';
@@ -87,7 +86,6 @@ export const TurnSteps = memo(function TurnSteps({
   extra?: string[];
 }) {
   const cwd = useStore((s) => s.session.cwd) ?? '';
-  const provider = useStore((s) => s.session.provider);
   const key = `timeline:${id}`;
   const [saved, setSaved] = useState(() => boxSaved(key));
   const open = saved ?? live;
@@ -98,7 +96,7 @@ export const TurnSteps = memo(function TurnSteps({
   const inTab = shownWork.use((s) => Object.values(s).includes(id));
   if (work.tools === 0) return null;
   const doing = live ? runningStep(hidden, cwd) : '';
-  const title = workTitle(work, live, billing(provider));
+  const title = workTitle(work, live);
   const toggle = () => {
     saveBox(key, !open);
     setSaved(!open);

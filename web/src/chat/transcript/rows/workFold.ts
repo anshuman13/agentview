@@ -2,7 +2,7 @@ import { replaceTarget } from '../../../../../shared/wiki/claimActions';
 import { resultCost } from '../../../../../shared/finance/cost';
 import type { ChatEvent } from '../../../../../shared/protocol';
 import { isSketchPath } from '../../../../../shared/text/sketches';
-import { money, plural } from '../../../ui/util';
+import { plural } from '../../../ui/util';
 import {
   ALARM_TOOL,
   BUILD_TOOL,
@@ -374,15 +374,11 @@ export function createFoldBuilder() {
 }
 
 // The fold's title, or what it holds when no tool ran: its failed count apart so it can be drawn first in the error colour, and on a narrow screen the agents, duration and cost apart as a first line inside the fold. The duration waits for the turn to end.
-export function workTitle(work: Work, live: boolean, billing: string, narrow = false) {
+export function workTitle(work: Work, live: boolean, narrow = false) {
   const failed = work.failed > 0 ? `${work.failed} failed` : '';
   if (work.tools === 0 && work.note) return { text: work.note, failed, detail: '' };
   const counts = [work.tools > 0 && plural(work.tools, 'tool'), work.files > 0 && plural(work.files, 'file')];
-  const rest = [
-    work.agents > 0 && plural(work.agents, 'agent'),
-    !live && duration(work.ms),
-    billing === 'usd' && work.cost > 0 && money(work.cost),
-  ];
+  const rest = [work.agents > 0 && plural(work.agents, 'agent'), !live && duration(work.ms)];
   const join = (parts: (string | false)[]) => parts.filter(Boolean).join(' \u00b7 ');
   const text = join(narrow ? counts : [...counts, ...rest]);
   return { text: text || (failed ? '' : 'Work'), failed, detail: narrow ? join(rest) : '' };

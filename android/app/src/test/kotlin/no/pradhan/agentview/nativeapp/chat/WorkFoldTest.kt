@@ -85,24 +85,24 @@ class WorkFoldTest {
 
     @Test
     fun titleKeepsToolsAndFilesAndMovesTheRestToTheDetail() {
-        assertEquals(WorkTitle("12 tools · 3 files", "", "1 agent · 2m · $0.40"), workTitle(work, false, "usd"))
+        assertEquals(WorkTitle("12 tools · 3 files", "", "1 agent · 2m"), workTitle(work, false))
         assertEquals(
-            WorkTitle("18 tools · 3 files", "4 failed", "1 agent · 2m · $0.40"),
-            workTitle(work.copy(tools = 18, failed = 4), false, "usd")
+            WorkTitle("18 tools · 3 files", "4 failed", "1 agent · 2m"),
+            workTitle(work.copy(tools = 18, failed = 4), false)
         )
     }
 
     @Test
     fun titleOmitsZeroPartsUnbilledCostAndTheRunningDuration() {
-        assertEquals("2m", workTitle(work.copy(tools = 1, files = 0, agents = 0, cost = 0.0), false, "usd").detail)
-        assertEquals("1 agent", workTitle(work, true, "plan").detail)
-        assertEquals("2 failed", workTitle(work.copy(failed = 2), false, "usd").failed)
-        assertEquals("Work", workTitle(work.copy(tools = 0, files = 0), false, "usd").text)
+        assertEquals("2m", workTitle(work.copy(tools = 1, files = 0, agents = 0, cost = 0.0), false).detail)
+        assertEquals("1 agent", workTitle(work, true).detail)
+        assertEquals("2 failed", workTitle(work.copy(failed = 2), false).failed)
+        assertEquals("Work", workTitle(work.copy(tools = 0, files = 0), false).text)
         assertEquals(
             WorkTitle("Session started with claude", "", ""),
-            workTitle(work.copy(tools = 0, files = 0, note = "Session started with claude"), false, "usd")
+            workTitle(work.copy(tools = 0, files = 0, note = "Session started with claude"), false)
         )
-        assertEquals("", workTitle(work.copy(tools = 0, files = 0, failed = 2), false, "usd").text)
+        assertEquals("", workTitle(work.copy(tools = 0, files = 0, failed = 2), false).text)
     }
 
     @Test

@@ -333,9 +333,7 @@ describe('cases shared with the Android app', () => {
       const rows = foldTurns(buildTranscript(c.events), c.events);
       expect(rows.map((r) => (r.kind === 'fold' ? `work:${r.id}` : r.it.id))).toEqual(c.rows);
       // The phone always shows the narrow title.
-      expect(rows.flatMap((r) => (r.kind === 'fold' ? [workTitle(r.work, false, c.billing, true)] : []))).toEqual(
-        c.titles,
-      );
+      expect(rows.flatMap((r) => (r.kind === 'fold' ? [workTitle(r.work, false, true)] : []))).toEqual(c.titles);
       if (c.steps) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.steps] : []))).toEqual(c.steps as never);
       if (c.now) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.now] : []))).toEqual(c.now as never);
       if (c.proposed) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.proposed] : []))).toEqual(c.proposed as never);

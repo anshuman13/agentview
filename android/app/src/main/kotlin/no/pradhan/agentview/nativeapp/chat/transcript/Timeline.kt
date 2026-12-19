@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
-import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ops.withLiveAgents
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -231,7 +230,7 @@ private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Bool
         Text(doing, style = Type.footnote, color = av.fgStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
         return
     }
-    val title = workTitle(fold.work, live, billing(provider))
+    val title = workTitle(fold.work, live)
     val err = av.err
     Text(
         buildAnnotatedString {

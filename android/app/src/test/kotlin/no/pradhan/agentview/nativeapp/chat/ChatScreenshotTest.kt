@@ -55,7 +55,7 @@ class ChatScreenshotTest {
     @Test fun runningTasksAndBuildHeader() {
         fx.show(runningTurn(), running = true, run = BUILD_RUN)
         start()
-        rule.waitUntilAtLeastOneExists(hasText("Tasks · 2 of 3"))
+        rule.waitUntilAtLeastOneExists(hasText("Searching", substring = true))
         snap("running")
     }
 

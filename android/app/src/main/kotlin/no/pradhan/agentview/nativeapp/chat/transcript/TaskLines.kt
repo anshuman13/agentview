@@ -7,20 +7,17 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,8 +39,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.chat.MemorySheet
 import no.pradhan.agentview.nativeapp.ops.turnMeter
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -54,7 +48,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The turn's tasks from set_status as small lines, then its tool steps as a timeline (web TaskLines.tsx Tasks).
+// The turn's tool steps as a timeline (web TaskLines.tsx Tasks). Its tasks are in the chat header's sheet, not
+// repeated above the steps.
 // A long press opens the turn row menu with the claims the turn read and proposed and the memories it wrote.
 @Composable
 internal fun TaskLines(
@@ -65,19 +60,18 @@ internal fun TaskLines(
     onOpenWork: (String) -> Unit,
     onOpenAgent: (String) -> Unit,
 ) {
-    val steps = shownSteps(fold, live)
     hub.transcriptView.collectAsStateWithLifecycle().value
     hub.chatViews.collectAsStateWithLifecycle().value
     val view = hub.chatView()
     val thinking = if (live || foldOpen(view, "thinking")) fold.thought else ""
-    if (taskLinesEmpty(fold, steps, thinking)) return
+    if (taskLinesEmpty(fold, emptyList(), thinking)) return
     var shown by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
-        TurnHead(fold, shown, { shown = if (shown == it) "" else it }) { StepsLabel(steps) }
         if (thinking.isNotEmpty()) ThoughtLine(thinking)
         ClaimLists(hub, fold, cwd, shown) { shown = "" }
-        StepList(fold, steps, live)
-        TurnSteps(hub, fold, cwd, live, onOpenWork, onOpenAgent)
+        TurnHead(fold, shown, { shown = if (shown == it) "" else it }) {
+            TurnSteps(hub, fold, cwd, live, onOpenWork, onOpenAgent)
+        }
     }
 }
 
@@ -155,51 +149,6 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
         )
     }
 }
-
-// The task checklist sits in a framed list with a line between rows, as the Claude apps show a step's details.
-@Composable
-private fun StepsLabel(steps: List<StatusStep>) {
-    if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
-}
-
-@Composable
-private fun StepList(fold: FoldRow.Fold, steps: List<StatusStep>, live: Boolean) {
-    if (steps.isEmpty()) return
-    val current = if (live) steps.firstOrNull { !it.done } else null
-    val spin = @Composable { WorkDots() }
-    Column(
-        Modifier.fillMaxWidth().clip(
-            RoundedCornerShape(Tokens.radiusLg)
-        ).border(Tokens.hairline, av.borderCard, RoundedCornerShape(Tokens.radiusLg))
-    ) {
-        steps.forEachIndexed { i, s ->
-            if (i > 0) Divider(thickness = Tokens.hairline, color = av.borderCard)
-            when {
-                s.done -> StepLine({ AvIcon("check", null, Tokens.sp6, tint = av.ok) }, s.title, av.fg)
-                s == current -> StepLine(spin, fold.now.ifEmpty { s.title }, av.fgStrong)
-                else -> StepLine(
-                    { AvIcon("circle-large-outline", null, Tokens.sp6, tint = av.fgFaint) },
-                    s.title,
-                    av.fgMuted
-                )
-            }
-        }
-        if (live && current == null && fold.now.isNotEmpty()) {
-            Divider(thickness = Tokens.hairline, color = av.borderCard)
-            StepLine(spin, fold.now, av.fgStrong)
-        }
-    }
-}
-
-@Composable
-private fun StepLine(icon: @Composable () -> Unit, text: String, color: Color) =
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        Box(Modifier.padding(top = Tokens.gapXs)) { icon() }
-        Text(text, style = Type.footnote, color = color)
-    }
 
 // The working dots under a running turn, with how long it has run and the output tokens streamed so far (web
 // Transcript.tsx Working).
