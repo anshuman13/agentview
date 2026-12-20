@@ -23,7 +23,7 @@ dialog does not come back.
 
 **Expired transcripts are archived, not deleted.** Bin expiry and old-chat deletes gzip the Claude transcript into `~/.agentview/transcripts/`, so a chat can be read again later; only Delete for good and Empty bin remove it.
 
-**The app never bins a chat on its own.** Auto-archive of idle chats was removed (6 Dec 2026) after it binned whole projects; only the user's Archive or Delete puts a chat in the bin.
+**Idle chats go to the bin after a week, never a whole repo.** Auto-archive ran at 2 days and was removed (6 Dec 2026) after it binned whole projects; it came back on 20 Dec 2026 at 7 days, and the latest row of each folder always stays.
 
 **Weekly backups live on the laptop for 8 weeks.** The hub Mac keeps 3 days of dated backups; the laptop pull keeps the newest of each week for 8 weeks and the newest of each kind however old (a stopped backup job never empties the folder), so an old state can be recovered without growing the mini's disk.
 

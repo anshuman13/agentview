@@ -180,8 +180,16 @@ startSelfUpdate(
 );
 startFinanceSync();
 startSampler();
+const busySessions = () =>
+  new Set([...live.chats.values()].flatMap((c) => ((c.running || c.pending > 0) && c.sessionId ? [c.sessionId] : [])));
+const closeSession = async (sessionId: string) => {
+  const id = bySession(sessionId);
+  if (id) await closeByUser(id);
+};
 startChatUpkeep(
+  busySessions,
   () => new Set([...live.chats.values()].flatMap((c) => (c.running && c.sessionId ? [c.sessionId] : []))),
+  closeSession,
 );
 onPrsChanged((cwd) => host.notify({ op: 'prs_changed', cwd }));
 const autoMerge = createAutoMerge({
