@@ -42,25 +42,39 @@ function runLabel(args: string[]): [string, string] {
   return ['Ran', base(first) || 'a script'];
 }
 
+const FIXED: Record<string, [string, string]> = {
+  ls: ['Listed', 'files'],
+  find: ['Listed', 'files'],
+  mkdir: ['Made', 'a folder'],
+};
+
+const fileLabel = (name: string, args: string[]): [string, string] | undefined =>
+  name === 'rm'
+    ? ['Deleted', args.map(base).join(', ') || 'files']
+    : name === 'mv' || name === 'cp'
+      ? [name === 'mv' ? 'Moved' : 'Copied', base(args[0] ?? 'files')]
+      : undefined;
+
+function curlLabel(rest: string[]): [string, string] {
+  const url = rest.map(unquote).find((a) => /^https?:\/\//.test(a)) ?? '';
+  return ['Called', url.replace(/^https?:\/\//, '').replace(/\?.*$/, '') || 'a URL'];
+}
+
+function toolLabel(name: string, rest: string[], args: string[]): [string, string] {
+  const sub = args[0] ?? '';
+  if (name === 'git') return GIT[sub] ?? ['Ran', `git ${sub}`.trim()];
+  if (READERS.has(name) && args.length) return ['Read', base(unquote(args[args.length - 1]))];
+  if (name === 'grep' || name === 'rg') return ['Searched for', `"${unquote(sub)}"`];
+  if (name === 'curl') return curlLabel(rest);
+  if (RUNNERS.has(name)) return runLabel(args);
+  return ['Ran', name || 'a command'];
+}
+
 // A plain sentence for a command the agent gave no description.
 export function commandLabel(cmd: string): { verb: string; object: string } {
   const [prog = '', ...rest] = firstCommand(cmd);
   const args = rest.filter((a) => !a.startsWith('-'));
   const name = base(prog);
-  const label = ((): [string, string] => {
-    if (name === 'git') return GIT[args[0] ?? ''] ?? ['Ran', `git ${args[0] ?? ''}`.trim()];
-    if (READERS.has(name) && args.length) return ['Read', base(unquote(args[args.length - 1]))];
-    if (name === 'grep' || name === 'rg') return ['Searched for', `"${unquote(args[0] ?? '')}"`];
-    if (name === 'ls' || name === 'find') return ['Listed', 'files'];
-    if (name === 'curl') {
-      const url = rest.map(unquote).find((a) => /^https?:\/\//.test(a)) ?? '';
-      return ['Called', url.replace(/^https?:\/\//, '').replace(/\?.*$/, '') || 'a URL'];
-    }
-    if (RUNNERS.has(name)) return runLabel(args);
-    if (name === 'rm') return ['Deleted', args.map(base).join(', ') || 'files'];
-    if (name === 'mkdir') return ['Made', 'a folder'];
-    if (name === 'mv' || name === 'cp') return [name === 'mv' ? 'Moved' : 'Copied', base(args[0] ?? 'files')];
-    return ['Ran', name || 'a command'];
-  })();
-  return { verb: label[0], object: label[1] };
+  const [verb, object] = FIXED[name] ?? fileLabel(name, args) ?? toolLabel(name, rest, args);
+  return { verb, object };
 }
