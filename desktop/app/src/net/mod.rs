@@ -5,6 +5,7 @@ mod git;
 mod hub;
 mod language;
 mod ops;
+mod sessions;
 mod settings;
 mod sse;
 mod stream;
@@ -17,6 +18,7 @@ pub use git::{
     BlameCommit, BlameHunk, Compared, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit, GraphPage,
 };
 pub use language::{TsCompletion, TsDiagnostic, TsInfo, TsReply, TsSpan, has_language};
+pub use sessions::SavedSession;
 pub use sse::{BACKOFF_SECONDS, SseItem, SseParser, backoff_ms};
 pub use stream::{EventStream, StreamEvent};
 pub use terms::{TermEvent, TermInfo, TermSocket, clear_frame, input_frame, resize_frame};

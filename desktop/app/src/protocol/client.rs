@@ -50,6 +50,10 @@ pub enum ClientMessage {
     Close {
         id: String,
     },
+    // Opens a saved chat; its init comes on the stream.
+    OpenSession {
+        session_id: String,
+    },
     // A new chat in the profile's Ask folder that starts with `text`.
     NewSession {
         profile: String,

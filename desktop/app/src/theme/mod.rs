@@ -1,4 +1,5 @@
 // The window's colours, light or dark from the macOS appearance or the Settings choice. Views read `Theme::of(cx)`.
+pub mod icons;
 pub mod tokens;
 
 use gpui_kit::{App, Global, Window, WindowAppearance};

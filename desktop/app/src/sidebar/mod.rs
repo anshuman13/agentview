@@ -1,4 +1,5 @@
-// The page rows, then the chat list in web's order with each chat's busy state.
+// The activity bar and the sidebar beside it: the Codex view (hub pages) or the Sessions view (chats by project).
+mod projects;
 mod rules;
 
 pub use rules::{RowState, row_state, step};
@@ -6,8 +7,15 @@ pub use rules::{RowState, row_state, step};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use std::time::Duration;
+
+use gpui_kit::component::Sizable;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+
+use crate::net::SavedSession;
 use crate::shell::update::AppUpdate;
 use crate::store::Store;
+use crate::theme::icons;
 use crate::theme::{Theme, tokens};
 
 actions!(sidebar, [SelectPrev, SelectNext]);
@@ -106,14 +114,69 @@ impl Page {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Codex,
+    Sessions,
+}
+
+// The activity bar after the sidebar toggle: views, then pages, as web's ActivityBar.
+const VIEWS: [(&str, &str, Option<Page>); 5] = [
+    ("sparkle", "Codex", None),
+    ("files", "Explorer", Some(Page::Files)),
+    ("source-control", "Source control", Some(Page::Changes)),
+    ("github", "GitHub pull requests", Some(Page::GitHub)),
+    ("comment-discussion", "Sessions", None),
+];
+const PAGE_ICONS: [(&str, Page); 6] = [
+    ("plug", Page::Mcp),
+    ("paintcan", Page::Sketches),
+    ("briefcase", Page::Travel),
+    ("graph-line", Page::Finance),
+    ("graph", Page::Usage),
+    ("settings-gear", Page::Settings),
+];
+// The Codex view's rows by section.
+const CODEX: [(&str, &[(&str, Page)]); 3] = [
+    (
+        "",
+        &[
+            ("home", Page::Home),
+            ("tasklist", Page::Tasks),
+            ("calendar", Page::Meetings),
+            ("book", Page::Wiki),
+        ],
+    ),
+    ("PLANNING", &[("project", Page::Board), ("history", Page::Jobs)]),
+    (
+        "MORE",
+        &[
+            ("search", Page::HubSearch),
+            ("comment-discussion", Page::Summary),
+            ("symbol-color", Page::Design),
+        ],
+    ),
+];
+
+fn title(page: Page) -> &'static str {
+    PAGES.iter().find(|(p, _)| *p == page).map_or("", |(_, t)| t)
+}
+
 pub struct Sidebar {
     store: Entity<Store>,
     pub focus: FocusHandle,
     pub page: Page,
+    pub view: View,
+    pub shown: bool,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
     pub update: Entity<AppUpdate>,
-    _subs: [Subscription; 2],
+    saved: Vec<SavedSession>,
+    filter: Entity<InputState>,
+    folded: Vec<String>,
+    unfolded: Vec<String>,
+    _subs: [Subscription; 3],
+    _poll: Task<()>,
 }
 
 pub fn init(cx: &mut App) {
@@ -124,18 +187,47 @@ pub fn init(cx: &mut App) {
 }
 
 impl Sidebar {
-    pub fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let update = cx.new(AppUpdate::new);
+        let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
+        let poll = cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            loop {
+                let Ok(api) = this.read_with(cx, |s, cx| s.store.read(cx).api()) else {
+                    return;
+                };
+                if let Ok(v) = cx.background_spawn(async move { api.saved_sessions() }).await {
+                    let _ = this.update(cx, |s, cx| {
+                        if s.saved != v {
+                            s.saved = v;
+                            cx.notify();
+                        }
+                    });
+                }
+                cx.background_executor().timer(Duration::from_secs(10)).await;
+            }
+        });
         Self {
             _subs: [
                 cx.observe(&store, |_, _, cx| cx.notify()),
                 cx.observe(&update, |_, _, cx| cx.notify()),
+                cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
+                    if matches!(e, InputEvent::Change) {
+                        cx.notify();
+                    }
+                }),
             ],
+            _poll: poll,
             update,
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
+            view: View::Sessions,
+            shown: true,
             opened: None,
+            saved: Vec::new(),
+            filter,
+            folded: Vec::new(),
+            unfolded: Vec::new(),
         }
     }
 
@@ -155,8 +247,48 @@ impl Sidebar {
         cx.notify();
     }
 
+    // A saved chat: its live chat when one is open, else the server opens it.
+    fn open_saved(&mut self, session: &str, cx: &mut Context<Self>) {
+        let live = self
+            .store
+            .read(cx)
+            .chats
+            .live
+            .iter()
+            .find(|c| c.session_id.as_deref() == Some(session) || c.first_session.as_deref() == Some(session));
+        match live.map(|c| c.id.clone()) {
+            Some(id) => self.open_chat(&id, cx),
+            None => {
+                self.page = Page::Chat;
+                self.store.update(cx, |s, cx| s.open_saved(session, cx));
+                cx.notify();
+            }
+        }
+    }
+
     pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
         self.page = page;
+        if page.is_hub() {
+            self.view = View::Codex;
+        }
+        cx.notify();
+    }
+
+    pub fn toggle(&mut self, cx: &mut Context<Self>) {
+        self.shown = !self.shown;
+        cx.notify();
+    }
+
+    fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
+        if self.shown && self.view == view {
+            self.shown = false;
+        } else {
+            self.view = view;
+            self.shown = true;
+            if view == View::Codex && !self.page.is_hub() {
+                self.page = Page::Home;
+            }
+        }
         cx.notify();
     }
 
@@ -169,29 +301,97 @@ impl Sidebar {
         }
     }
 
-    fn row(
+    fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
+        svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+    }
+
+    fn activity(&self, id: &str, icon: &str, on: bool, c: &crate::theme::Colors) -> Stateful<Div> {
+        div()
+            .id(SharedString::from(format!("act-{id}")))
+            .relative()
+            .flex()
+            .items_center()
+            .justify_center()
+            .w_full()
+            .h(px(48.))
+            .flex_none()
+            .cursor_pointer()
+            .child(Self::icon(icon, px(24.), if on { c.fg } else { c.fg_muted }))
+            .when(on, |d| {
+                d.child(div().absolute().left_0().top_0().bottom_0().w(tokens::SPACE_2).bg(c.fg))
+            })
+            .when(!on, |d| d.hover(|d| d.text_color(c.fg)))
+    }
+
+    fn divider(c: &crate::theme::Colors) -> Div {
+        div()
+            .flex_none()
+            .w(tokens::SPACE_24)
+            .h(px(1.))
+            .my(tokens::SPACE_4)
+            .mx_auto()
+            .bg(c.border)
+    }
+
+    fn activity_bar(&self, cx: &Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let views = VIEWS.iter().map(|&(icon, name, page)| {
+            let on = match (name, page) {
+                ("Codex", _) => self.page.is_hub(),
+                ("Sessions", _) => self.shown && self.view == View::Sessions,
+                (_, Some(p)) => self.page == p,
+                _ => false,
+            };
+            self.activity(name, icon, on, &c)
+                .on_click(cx.listener(move |s, _, _, cx| match (name, page) {
+                    ("Codex", _) => s.show_view(View::Codex, cx),
+                    (_, Some(p)) => s.open_page(p, cx),
+                    _ => s.show_view(View::Sessions, cx),
+                }))
+        });
+        let pages = PAGE_ICONS.iter().map(|&(icon, page)| {
+            self.activity(page.name(), icon, self.page == page, &c)
+                .on_click(cx.listener(move |s, _, _, cx| s.open_page(page, cx)))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(px(48.))
+            .h_full()
+            .overflow_hidden()
+            .bg(c.surf_chrome)
+            .border_r_1()
+            .border_color(c.border)
+            .child(
+                self.activity("toggle", "layout-sidebar-left", false, &c)
+                    .on_click(cx.listener(|s, _, _, cx| s.toggle(cx))),
+            )
+            .child(Self::divider(&c))
+            .children(views)
+            .child(Self::divider(&c))
+            .children(pages)
+    }
+
+    fn nav_row(
         &self,
-        id: ElementId,
-        title: SharedString,
-        state: Option<RowState>,
+        id: SharedString,
+        icon: Option<&str>,
+        text: SharedString,
         on: bool,
         focused: bool,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let dot = state.map(|s| match s {
-            RowState::Needs => c.warn,
-            RowState::Failed => c.err,
-            RowState::Running => c.agent,
-        });
         div()
             .id(id)
             .flex()
             .items_center()
-            .gap(tokens::SPACE_8)
+            .gap(tokens::SPACE_6)
             .h(tokens::H_NAV)
             .px(tokens::SPACE_8)
             .rounded(tokens::R_CONTROL)
+            .cursor_pointer()
             .when(on, |d| {
                 d.bg(if focused {
                     c.list_focus_selected
@@ -200,6 +400,7 @@ impl Sidebar {
                 })
             })
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+            .children(icon.map(|i| Self::icon(i, px(16.), c.fg_muted)))
             .child(
                 div()
                     .flex_1()
@@ -207,9 +408,226 @@ impl Sidebar {
                     .overflow_hidden()
                     .text_ellipsis()
                     .whitespace_nowrap()
-                    .child(title),
+                    .child(text),
             )
-            .children(dot.map(|color| div().size(tokens::SPACE_6).rounded_full().bg(color)))
+    }
+
+    fn heading(text: &'static str, c: &crate::theme::Colors) -> Div {
+        div()
+            .flex()
+            .items_center()
+            .h(px(22.))
+            .px(tokens::SPACE_8)
+            .text_size(tokens::TEXT_META)
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(c.fg)
+            .child(text)
+    }
+
+    fn codex_view(&self, focused: bool, cx: &Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let mut list = div().flex().flex_col().gap(tokens::SPACE_2).px(tokens::SPACE_8).child(
+            div()
+                .h(tokens::H_HEADER)
+                .flex()
+                .items_center()
+                .px(tokens::SPACE_8)
+                .font_weight(FontWeight::SEMIBOLD)
+                .child("Codex"),
+        );
+        for (head, rows) in CODEX {
+            if !head.is_empty() {
+                list = list.child(div().pt(tokens::SPACE_8).child(Self::heading(head, &c)));
+            }
+            for &(icon, page) in rows {
+                list = list.child(
+                    self.nav_row(
+                        format!("page-{}", page.name()).into(),
+                        Some(icon),
+                        title(page).into(),
+                        self.page == page,
+                        focused,
+                        cx,
+                    )
+                    .on_click(cx.listener(move |s, _, window, cx| {
+                        s.focus.focus(window, cx);
+                        s.open_page(page, cx);
+                    })),
+                );
+            }
+        }
+        list
+    }
+
+    fn chat_row(
+        &self,
+        chat: &SavedSession,
+        under: usize,
+        viewing: Option<&str>,
+        now: f64,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let store = self.store.read(cx);
+        let live = store.chats.live.iter().find(|l| {
+            l.session_id.as_deref() == Some(&chat.session_id) || l.first_session.as_deref() == Some(&chat.session_id)
+        });
+        let on = viewing == Some(chat.session_id.as_str()) && self.page == Page::Chat;
+        let state = live.and_then(row_state);
+        let open = self.unfolded.contains(&chat.session_id);
+        let id = chat.session_id.clone();
+        let fold_id = id.clone();
+        div()
+            .id(SharedString::from(format!("chat-{id}")))
+            .flex()
+            .items_start()
+            .gap(tokens::SPACE_4)
+            .py(tokens::SPACE_4)
+            .pl(tokens::SPACE_8)
+            .pr(tokens::SPACE_8)
+            .rounded(tokens::R_CONTROL)
+            .cursor_pointer()
+            .when(on, |d| d.bg(c.list_selected))
+            .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+            .child(
+                div()
+                    .id(SharedString::from(format!("fold-{id}")))
+                    .w(px(16.))
+                    .h(px(20.))
+                    .flex()
+                    .items_center()
+                    .flex_none()
+                    .when(under > 0, |d| {
+                        d.child(Self::icon(
+                            if open { "chevron-down" } else { "chevron-right" },
+                            px(14.),
+                            c.fg_muted,
+                        ))
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            cx.stop_propagation();
+                            if let Some(i) = s.unfolded.iter().position(|x| *x == fold_id) {
+                                s.unfolded.remove(i);
+                            } else {
+                                s.unfolded.push(fold_id.clone());
+                            }
+                            cx.notify();
+                        }))
+                    }),
+            )
+            .child(
+                div()
+                    .w(px(16.))
+                    .h(px(20.))
+                    .flex()
+                    .items_center()
+                    .flex_none()
+                    .when_some(state, |d, st| match st {
+                        RowState::Running => d.child(Self::icon("loading", px(14.), c.agent)),
+                        RowState::Needs => d.child(div().size(tokens::SPACE_6).rounded_full().bg(c.warn)),
+                        RowState::Failed => d.child(div().size(tokens::SPACE_6).rounded_full().bg(c.err)),
+                    }),
+            )
+            .child(div().flex_1().min_w_0().line_clamp(2).child(if chat.title.is_empty() {
+                "New chat".to_string()
+            } else {
+                chat.title.clone()
+            }))
+            .child(
+                div()
+                    .flex_none()
+                    .h(px(20.))
+                    .flex()
+                    .items_center()
+                    .text_size(tokens::TEXT_META)
+                    .text_color(c.fg_muted)
+                    .child(projects::ago(now - chat.last_modified)),
+            )
+            .on_click(cx.listener(move |s, _, window, cx| {
+                s.focus.focus(window, cx);
+                s.open_saved(&id, cx);
+            }))
+    }
+
+    fn sessions_view(&self, cx: &Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_millis() as f64);
+        let store = self.store.read(cx);
+        let viewing = store
+            .chats
+            .live
+            .iter()
+            .find(|l| l.id == store.chat_id())
+            .and_then(|l| l.session_id.clone());
+        let q = self.filter.read(cx).value().to_lowercase();
+        let chats: Vec<SavedSession> = self
+            .saved
+            .iter()
+            .filter(|s| q.is_empty() || s.title.to_lowercase().contains(&q))
+            .cloned()
+            .collect();
+        let mut list = div().flex().flex_col().gap(tokens::SPACE_2).px(tokens::SPACE_8);
+        for g in projects::groups(&chats) {
+            let open = !self.folded.iter().any(|f| f == g.cwd);
+            let key = g.cwd.to_owned();
+            list = list.child(
+                div()
+                    .id(SharedString::from(format!("group-{key}")))
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_6)
+                    .h(tokens::H_NAV)
+                    .mt(tokens::SPACE_4)
+                    .px(tokens::SPACE_8)
+                    .rounded(tokens::R_CONTROL)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(c.list_hover))
+                    .child(Self::icon(
+                        if open { "folder-opened" } else { "folder" },
+                        px(16.),
+                        c.fg_muted,
+                    ))
+                    .child(div().font_weight(FontWeight::SEMIBOLD).child(g.name.to_owned()))
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        if let Some(i) = s.folded.iter().position(|f| *f == key) {
+                            s.folded.remove(i);
+                        } else {
+                            s.folded.push(key.clone());
+                        }
+                        cx.notify();
+                    })),
+            );
+            if !open {
+                continue;
+            }
+            for row in &g.rows {
+                list = list.child(self.chat_row(row.chat, row.under.len(), viewing.as_deref(), now, cx));
+                if self.unfolded.contains(&row.chat.session_id) {
+                    for u in &row.under {
+                        list = list.child(div().pl(tokens::SPACE_16).child(self.chat_row(
+                            u,
+                            0,
+                            viewing.as_deref(),
+                            now,
+                            cx,
+                        )));
+                    }
+                }
+            }
+        }
+        div()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .px(tokens::SPACE_16)
+                    .pt(tokens::SPACE_8)
+                    .pb(tokens::SPACE_4)
+                    .child(Input::new(&self.filter).small()),
+            )
+            .child(div().px(tokens::SPACE_8).child(Self::heading("PROJECTS", &c)))
+            .child(list)
     }
 }
 
@@ -222,58 +640,12 @@ impl Render for Sidebar {
         if store.chats.settled && self.opened.as_deref() == Some(store.chat_id()) {
             self.opened = None;
         }
-        let selected = (self.page == Page::Chat)
-            .then(|| self.selected(cx).map(str::to_owned))
-            .flatten();
-        let rows: Vec<_> = store
-            .chats
-            .rows()
-            .map(|chat| {
-                let id = chat.id.clone();
-                let title = if chat.title.is_empty() {
-                    "New chat".to_string()
-                } else {
-                    chat.title.clone()
-                };
-                let on = selected.as_deref() == Some(id.as_str());
-                self.row(
-                    ElementId::Name(id.clone().into()),
-                    title.into(),
-                    row_state(chat),
-                    on,
-                    focused,
-                    cx,
-                )
-                .on_click(cx.listener(move |s, _, window, cx| {
-                    s.focus.focus(window, cx);
-                    s.open_chat(&id, cx);
-                }))
-            })
-            .collect();
-        let pages: Vec<_> = PAGES
-            .iter()
-            .copied()
-            .map(|(page, title)| {
-                self.row(
-                    ElementId::Name(format!("page-{}", page.name()).into()),
-                    title.into(),
-                    None,
-                    self.page == page,
-                    focused,
-                    cx,
-                )
-                .on_click(cx.listener(move |s, _, window, cx| {
-                    s.focus.focus(window, cx);
-                    s.open_page(page, cx);
-                }))
-            })
-            .collect();
         let linked = store.linked;
         let notice = self.update.read(cx).item().map(|item| {
             let update = self.update.clone();
             div()
                 .id("app-update")
-                .px(tokens::SPACE_8)
+                .px(tokens::SPACE_16)
                 .py(tokens::SPACE_4)
                 .text_size(tokens::TEXT_META)
                 .text_color(if item.click { c.accent } else { c.fg_muted })
@@ -283,6 +655,37 @@ impl Render for Sidebar {
                         .on_click(move |_, _, cx| update.update(cx, |u, cx| u.build(cx)))
                 })
         });
+        let panel = self.shown.then(|| {
+            div()
+                .flex()
+                .flex_col()
+                .w(tokens::SIDEBAR_W)
+                .h_full()
+                .bg(c.surf_sidebar)
+                .border_r_1()
+                .border_color(c.border)
+                .child(
+                    div()
+                        .id("sidebar-rows")
+                        .flex_1()
+                        .overflow_y_scroll()
+                        .pb(tokens::SPACE_8)
+                        .child(match self.view {
+                            View::Codex => self.codex_view(focused, cx),
+                            View::Sessions => self.sessions_view(cx),
+                        }),
+                )
+                .when(!linked, |d| {
+                    d.child(
+                        div()
+                            .px(tokens::SPACE_16)
+                            .text_size(tokens::TEXT_META)
+                            .text_color(c.fg_muted)
+                            .child("Connecting"),
+                    )
+                })
+                .children(notice)
+        });
         div()
             .id("sidebar")
             .key_context(CONTEXT)
@@ -290,37 +693,8 @@ impl Render for Sidebar {
             .on_action(cx.listener(|s, _: &SelectPrev, _, cx| s.select(-1, cx)))
             .on_action(cx.listener(|s, _: &SelectNext, _, cx| s.select(1, cx)))
             .flex()
-            .flex_col()
-            .gap(tokens::SPACE_2)
-            .w(tokens::SIDEBAR_W)
             .h_full()
-            .p(tokens::SPACE_8)
-            .bg(c.surf_sidebar)
-            .border_r_1()
-            .border_color(c.border)
-            .child(
-                div()
-                    .id("sidebar-rows")
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_2)
-                    .flex_1()
-                    .overflow_y_scroll()
-                    .children(pages)
-                    .child(
-                        div()
-                            .flex()
-                            .justify_between()
-                            .px(tokens::SPACE_8)
-                            .pt(tokens::SPACE_12)
-                            .pb(tokens::SPACE_4)
-                            .text_size(tokens::TEXT_META)
-                            .text_color(c.fg_muted)
-                            .child("CHATS")
-                            .when(!linked, |d| d.child("Connecting")),
-                    )
-                    .children(rows),
-            )
-            .children(notice)
+            .child(self.activity_bar(cx))
+            .children(panel)
     }
 }

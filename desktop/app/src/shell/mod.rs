@@ -201,7 +201,7 @@ pub fn raise(focus: bool, cx: &mut App) {
 
 impl Shell {
     fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
+        let sidebar = cx.new(|cx| Sidebar::new(store.clone(), window, cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);

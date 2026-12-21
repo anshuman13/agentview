@@ -84,6 +84,17 @@ impl Store {
         self.send(msg, cx);
     }
 
+    // Opens a saved chat as a live one; the stream follows its init.
+    pub fn open_saved(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.chats.open();
+        self.send(
+            ClientMessage::OpenSession {
+                session_id: session.to_owned(),
+            },
+            cx,
+        );
+    }
+
     // Shows another chat: its init arrives on the stream, and a reconnect asks for it.
     pub fn open(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.stream.set_chat(chat);
