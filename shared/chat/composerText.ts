@@ -2,7 +2,7 @@ import { assertNever } from '../util';
 export type PlaceholderState = 'waiting' | 'compacting' | 'running' | 'idle';
 export type PlaceholderDevice = 'desktop' | 'touch' | 'narrow' | 'phone';
 
-// The composer's empty-field hint on web and the phone; `narrow` is the web pill composer, whose texts fit one line at 390px. shared/fixtures/composer-placeholder.json holds the cases.
+// The composer's empty-field hint on web and the phone; `narrow` is the web pill composer, whose texts fit one line at 390px.
 // `talk` is whether the round button can dictate; the narrow and phone idle hint then offers it.
 export function composerPlaceholder(label: string, state: PlaceholderState, device: PlaceholderDevice, talk = true) {
   if (state === 'idle' && talk && (device === 'narrow' || device === 'phone'))

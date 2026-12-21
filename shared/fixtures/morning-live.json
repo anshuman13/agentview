@@ -67,17 +67,6 @@
           { "section": "plan", "title": "Free 7h30", "meta": "" }
         ]
       }
-    },
-    {
-      "name": "all clear",
-      "now": "2026-12-03T17:10:00",
-      "rows": [
-        { "section": "meetings", "title": "Sprint retro", "meta": "14:00-15:00", "meeting": "m1" },
-        { "section": "tasks", "title": "Post the release summary", "meta": "", "item": "t1" }
-      ],
-      "items": [{ "id": "t1", "status": "done", "deleted": 0 }],
-      "meetings": [{ "id": "m1", "starts_at": "2026-12-03T14:00:00", "ends_at": "2026-12-03T15:00:00", "deleted": 0 }],
-      "out": { "headline": "Now: all clear", "rows": [] }
     }
   ]
 }

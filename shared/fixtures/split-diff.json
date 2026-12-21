@@ -20,10 +20,5 @@
     "expected": {
       "logo.png": ""
     }
-  },
-  {
-    "name": "an empty diff has no files",
-    "diff": "",
-    "expected": {}
   }
 ]

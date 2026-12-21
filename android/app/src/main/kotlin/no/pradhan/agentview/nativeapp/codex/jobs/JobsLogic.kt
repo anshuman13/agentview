@@ -77,7 +77,7 @@ fun describeSchedule(s: String?): String {
 
 class JobPreset(val name: String, val schedule: String, val prompt: String)
 
-// web/src/hub/tasks/data/presets.ts; shared/fixtures/new-job.json holds the text.
+// web/src/hub/tasks/data/presets.ts.
 val WEEKLY_DIGEST = JobPreset(
     "Weekly digest",
     "weekly fri 16:00",

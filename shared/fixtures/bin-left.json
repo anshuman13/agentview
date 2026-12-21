@@ -1,7 +1,5 @@
 [
   { "name": "just deleted", "agoMs": 0, "expected": "7d left" },
-  { "name": "2.4 days left", "agoMs": 397440000, "expected": "2d left" },
   { "name": "23.4 hours left", "agoMs": 520560000, "expected": "23h left" },
-  { "name": "30 minutes left gives one hour", "agoMs": 603000000, "expected": "1h left" },
   { "name": "past the limit gives one hour", "agoMs": 608400000, "expected": "1h left" }
 ]

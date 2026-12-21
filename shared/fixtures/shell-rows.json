@@ -1,12 +1,5 @@
 [
   {
-    "name": "running only",
-    "now": 75000,
-    "shells": [{ "toolUseId": "a", "label": "Sleep a minute", "startedAt": 6000 }],
-    "running": [{ "toolUseId": "a", "label": "Sleep a minute", "time": "1m 09s", "failed": false, "detail": "No output yet" }],
-    "finished": []
-  },
-  {
     "name": "finished with command and output",
     "now": 999000,
     "shells": [

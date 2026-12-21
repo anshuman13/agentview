@@ -328,7 +328,7 @@ fun contestOf(f: Row): Contest? = runCatching {
 
 class ClaimActions(val buttons: List<String>, val menu: List<String>)
 
-// At most two controls per claim row (shared/wiki/claimActions.ts, checked by shared/fixtures/claim-actions.json).
+// At most two controls per claim row (shared/wiki/claimActions.ts).
 fun claimActions(f: Row, stale: Boolean): ClaimActions {
     val menu = buildList {
         add("edit")
@@ -461,7 +461,7 @@ fun pageClaims(facts: List<Row>, pageId: String?, now: Long): List<ClaimGroup> {
 
 fun hasLiveClaims(groups: List<ClaimGroup>) = groups.any { g -> g.claims.any { it.fact.str("state") != "proposed" } }
 
-// The page as Markdown: web/src/hub/wiki/data/wikiMarkdown.ts, checked by shared/fixtures/wiki-markdown.json.
+// The page as Markdown: web/src/hub/wiki/data/wikiMarkdown.ts.
 fun wikiMarkdown(title: String?, groups: List<ClaimGroup>): String {
     val out = mutableListOf("# ${title?.trim()?.ifEmpty { null } ?: UNTITLED}")
     for (g in groups) {

@@ -36,7 +36,7 @@ export function rowFact(row: FactRow, age: (t: number) => string): string {
   return buildState(row.state) === 'running' && row.total ? `${row.done} of ${row.total}` : '';
 }
 
-// The short age at the end of a Sessions row: "now", "49m", "3h", "2d", "5w", "1y" (shared/fixtures/row-age.json).
+// The short age at the end of a Sessions row: "now", "49m", "3h", "2d", "5w", "1y".
 export function rowAge(t: number, now: number): string {
   const m = Math.max(0, Math.floor((now - t) / 60_000));
   if (m < 1) return 'now';

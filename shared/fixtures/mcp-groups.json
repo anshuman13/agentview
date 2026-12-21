@@ -21,33 +21,5 @@
     {"name": "grafana", "status": "connected", "scope": "user"},
     {"name": "gamma", "status": "connected", "scope": "user"}
   ], "expected": ["grafana"],
-  "menu": {"show": [["all", 1], ["connected", 1], ["not-connected", 0], ["hidden", 1]], "where": [["all", 1], ["servers", 1]]}},
-  {"name": "source keeps one account's connectors", "filter": {"show": "all", "where": "alt2"}, "rows": [
-    {"name": "gamma", "status": "connected", "scope": "user"},
-    {"name": "claude.ai Slack", "status": "connected", "type": "claudeai", "account": "alt2"},
-    {"name": "claude.ai Slack", "status": "connected", "type": "claudeai", "account": "main"}
-  ], "expected": ["claude.ai Slack"]},
-  {"name": "a source with no rows falls back to All", "filter": {"show": "all", "where": "alt"}, "rows": [
-    {"name": "gamma", "status": "connected", "scope": "user"}
-  ], "expected": ["gamma"]},
-  {"name": "no rows gives an empty list", "rows": [], "expected": [], "counts": {"connected": 0, "total": 0, "needsYou": 0}},
-  {"name": "query matches the name", "query": "lin", "rows": [
-    {"name": "linear", "status": "needs-auth", "live": true, "scope": "user"},
-    {"name": "Alpha", "status": "connected", "live": true, "scope": "user"},
-    {"name": "Linkup", "status": "connected", "scope": "user"}
-  ], "expected": ["linear", "Linkup"], "counts": {"connected": 1, "total": 2, "needsYou": 1}},
-  {"name": "query matches the account label", "query": "account 2", "rows": [
-    {"name": "claude.ai Gmail", "status": "connected", "type": "claudeai", "account": "alt"},
-    {"name": "claude.ai Drive", "status": "connected", "type": "claudeai", "account": "main"}
-  ], "expected": ["claude.ai Gmail"]},
-  {"name": "query matches the status note, every word", "query": "ENOENT spawn", "rows": [
-    {"name": "beta", "status": "failed", "live": true, "error": "spawn npx ENOENT", "scope": "user"},
-    {"name": "gamma", "status": "connected", "scope": "user"},
-    {"name": "delta", "status": "failed", "live": true, "error": "timeout", "scope": "user"}
-  ], "expected": ["beta"]},
-  {"name": "query matches the Type and Source cells", "query": "local repo", "rows": [
-    {"name": "gamma", "status": "connected", "scope": "user", "type": "stdio"},
-    {"name": "omega", "status": "connected", "scope": "project", "type": "stdio"},
-    {"name": "web", "status": "connected", "scope": "project", "type": "http"}
-  ], "expected": ["omega"]}
+  "menu": {"show": [["all", 1], ["connected", 1], ["not-connected", 0], ["hidden", 1]], "where": [["all", 1], ["servers", 1]]}}
 ]

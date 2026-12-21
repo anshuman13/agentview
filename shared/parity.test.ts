@@ -72,7 +72,6 @@ describe('parity', () => {
 const WEB_ONLY_FIXTURES: Record<string, string> = {
   'diagram-changes': 'Android only renders diagrams; the change summary between versions is a web view',
   'diagram-prompt': 'the "draw a diagram" prompt is sent from the web composer only',
-  'handoff-text': 'handing a chat off to a new one is a web chat menu action',
   'ib-connector': 'connector answers are parsed in shared/finance on the hub; Android gets parsed rows',
   'proposal-gate': 'the gate runs on the hub when a claim is proposed; no client logic',
 };

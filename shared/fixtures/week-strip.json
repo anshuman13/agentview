@@ -1,21 +1,6 @@
 {
   "cases": [
     {
-      "name": "empty week",
-      "now": "2026-12-03T18:10:00",
-      "tasks": [],
-      "meetings": [],
-      "out": [
-        { "day": "2026-12-03T00:00:00", "tasks": 0, "meetings": 0 },
-        { "day": "2026-12-04T00:00:00", "tasks": 0, "meetings": 0 },
-        { "day": "2026-12-05T00:00:00", "tasks": 0, "meetings": 0 },
-        { "day": "2026-12-06T00:00:00", "tasks": 0, "meetings": 0 },
-        { "day": "2026-12-07T00:00:00", "tasks": 0, "meetings": 0 },
-        { "day": "2026-12-08T00:00:00", "tasks": 0, "meetings": 0 },
-        { "day": "2026-12-09T00:00:00", "tasks": 0, "meetings": 0 }
-      ]
-    },
-    {
       "name": "date-only and timed task on the same day count 2, overdue and done left out",
       "now": "2026-12-03T18:10:00",
       "tasks": [

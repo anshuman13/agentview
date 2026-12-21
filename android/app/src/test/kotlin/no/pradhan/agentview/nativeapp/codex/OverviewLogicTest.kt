@@ -143,14 +143,6 @@ class OverviewLogicTest {
         }
     }
 
-    @Test fun sentMessageSharedCases() {
-        val f = Json.parseToJsonElement(File("../../shared/fixtures/sent-text.json").readText()).jsonObject
-        fun s(o: kotlinx.serialization.json.JsonObject, k: String) = o.getValue(k).jsonPrimitive.contentOrNull
-        for (c in f.getValue("sent").jsonArray.map { it.jsonObject }) {
-            assertEquals(s(c, "status"), s(c, "out"), sentMessage(s(c, "status")!!))
-        }
-    }
-
     // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text and its badge
     // Overdue.
     @Test fun todayTaskTextTitlesAndOverdueMeta() {

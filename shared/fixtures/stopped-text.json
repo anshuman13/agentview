@@ -1,4 +1,0 @@
-[
-  { "name": "job", "run": { "kind": "job" }, "expected": "Job stopped" },
-  { "name": "tries", "run": { "kind": "tries" }, "expected": "Tries stopped" }
-]

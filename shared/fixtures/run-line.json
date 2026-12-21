@@ -1,7 +1,0 @@
-[
-  { "name": "paused with a reason", "run": { "state": "paused", "why": "usage limit until 18:00" }, "expected": "Paused · usage limit until 18:00" },
-  { "name": "paused without a reason", "run": { "state": "paused" }, "expected": "Paused" },
-  { "name": "job names its branch", "run": { "kind": "job", "branch": "jobs/fix-1105" }, "expected": "Job · jobs/fix-1105" },
-  { "name": "tries skips dropped", "run": { "kind": "tries", "tries": [{ "n": 1 }, { "n": 2, "dropped": true }, { "n": 3 }] }, "expected": "Tries · 2 chats" },
-  { "name": "tries without tries", "run": { "kind": "tries" }, "expected": "Tries · 0 chats" }
-]

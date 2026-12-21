@@ -32,7 +32,7 @@ fun groupIdle(open: Int, last: Long, now: Long) = open == 0 && now - last > IDLE
 
 fun ChatState.row() = RowState.valueOf(name)
 
-// The short age at the end of a Sessions row: "now", "49m", "3h", "2d", "5w", "1y" (shared/fixtures/row-age.json).
+// The short age at the end of a Sessions row: "now", "49m", "3h", "2d", "5w", "1y".
 fun rowAge(t: Long, now: Long): String {
     val m = maxOf(0L, (now - t) / MINUTE_MS)
     val d = m / MINUTES_PER_DAY

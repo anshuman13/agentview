@@ -60,14 +60,14 @@ build chat shows Build all (waiting for approval) or Resume under its title on w
 now: "Task n of N · <task> · until HH:MM" with the whole first line of the first open task, wrapped over as many
 lines as it needs, or Writing the spec, Finding more work,
 Writing the recap, All N tasks done. The line closes the header block with its own background and the border under it,
-so the transcript starts below it (`buildHead` in `sessions/runs/runLogic.ts` and `RunsLogic.kt`, `shared/fixtures/build-head.json`; the run's `task`
+so the transcript starts below it (`buildHead` in `sessions/runs/runLogic.ts` and `RunsLogic.kt`; the run's `task`
 is set with its progress from the spec).
 
 On the web a chat's run heads its Agents rail (`RailHead`), on Android its Agents sheet (`RunActions` and `RunRows` in
 `RunsUi.kt`): tries show Open board and Stop, jobs Stop, and with no run the header has Stop all agents. Under the state
 line ("Tries · 3 chats", "Job · <branch>", "Paused · <why>") come the Now row, the agent's latest status or the last round
 ("Round 4 · 02:10 · progress: merged X"), whichever is newer, with its meta from `nowMeta` in `sessions/runs/runLogic.ts` and
-`RunsLogic.kt` (`shared/fixtures/now-meta.json`: the status time, "Next: ...", the steps left), and the run's what text
+`RunsLogic.kt` (the status time, "Next: ...", the steps left), and the run's what text
 with the total cost. The running agents stay in the Agents pane below. The controls take a run id, so they work from
 any screen. The chat header (Android) and the web status bar read "Running · 2 agents" while agents run with no turn and
 "Idle" only with no run and no agent. Beside it the Android agents chip reads "Agents" when that line already gives the

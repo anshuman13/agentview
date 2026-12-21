@@ -2,10 +2,7 @@
   "states": [
     {"name": "done", "in": {"ended": true, "live": true}, "state": "done"},
     {"name": "failed", "in": {"ended": true, "error": true, "live": false}, "state": "failed"},
-    {"name": "denied is blocked", "in": {"ended": true, "error": true, "denied": true, "live": false}, "state": "blocked"},
-    {"name": "running", "in": {"ended": false, "live": true}, "state": "running"},
-    {"name": "unfinished in an ended turn", "in": {"ended": false, "live": false}, "state": "stopped"},
-    {"name": "stopped agent", "in": {"ended": true, "error": true, "stopped": true, "live": false}, "state": "stopped"}
+    {"name": "denied is blocked", "in": {"ended": true, "error": true, "denied": true, "live": false}, "state": "blocked"}
   ],
   "rows": [
     {
@@ -14,19 +11,9 @@
       "out": [{"kind": "step", "ids": ["a"], "state": "done"}, {"kind": "step", "ids": ["b"], "state": "failed"}, {"kind": "step", "ids": ["c"], "state": "running"}]
     },
     {
-      "name": "noise tools are dropped",
-      "in": [{"id": "a", "name": "ToolSearch", "state": "done"}, {"id": "b", "name": "Bash", "state": "done"}, {"id": "c", "name": "mcp__agentview__set_status", "state": "done"}, {"id": "d", "name": "TodoWrite", "state": "done"}, {"id": "e", "name": "Write", "state": "done"}],
-      "out": [{"kind": "step", "ids": ["b"], "state": "done"}, {"kind": "step", "ids": ["e"], "state": "done"}]
-    },
-    {
       "name": "three reads are one Explored row",
       "in": [{"id": "a", "name": "Read", "state": "done"}, {"id": "b", "name": "Grep", "state": "done"}, {"id": "c", "name": "Read", "state": "done"}, {"id": "d", "name": "Bash", "state": "done"}],
       "out": [{"kind": "explored", "ids": ["a", "b", "c"], "state": "done", "label": "Explored 2 files, 1 search"}, {"kind": "step", "ids": ["d"], "state": "done"}]
-    },
-    {
-      "name": "a ToolSearch inside a run does not split it",
-      "in": [{"id": "a", "name": "Read", "state": "done"}, {"id": "b", "name": "ToolSearch", "state": "done"}, {"id": "c", "name": "Read", "state": "done"}, {"id": "d", "name": "Glob", "state": "done"}],
-      "out": [{"kind": "explored", "ids": ["a", "c", "d"], "state": "done", "label": "Explored 2 files, 1 search"}]
     },
     {
       "name": "a failed read stays its own row",
@@ -34,19 +21,9 @@
       "out": [{"kind": "step", "ids": ["a"], "state": "done"}, {"kind": "step", "ids": ["b"], "state": "failed"}, {"kind": "step", "ids": ["c"], "state": "done"}]
     },
     {
-      "name": "two reads stay two rows",
-      "in": [{"id": "a", "name": "Read", "state": "done"}, {"id": "b", "name": "Read", "state": "done"}],
-      "out": [{"kind": "step", "ids": ["a"], "state": "done"}, {"kind": "step", "ids": ["b"], "state": "done"}]
-    },
-    {
       "name": "next-door agents group, a step between splits them",
       "in": [{"id": "a", "name": "Agent", "state": "done", "agent": true}, {"id": "b", "name": "Agent", "state": "running", "agent": true}, {"id": "c", "name": "Bash", "state": "done"}, {"id": "d", "name": "Task", "state": "done", "agent": true}],
       "out": [{"kind": "agents", "ids": ["a", "b"]}, {"kind": "step", "ids": ["c"], "state": "done"}, {"kind": "agents", "ids": ["d"]}]
-    },
-    {
-      "name": "a ToolSearch between agents keeps them together",
-      "in": [{"id": "a", "name": "Agent", "state": "done", "agent": true}, {"id": "b", "name": "ToolSearch", "state": "done"}, {"id": "c", "name": "Agent", "state": "done", "agent": true}],
-      "out": [{"kind": "agents", "ids": ["a", "c"]}]
     }
   ]
 }

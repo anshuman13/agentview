@@ -29,7 +29,7 @@ export const taskTitle = (row: ItemRow) => shownTitle(row);
 
 export const useMeetingTitles = () => meetingTitles(useAssistantTable('meetings'));
 
-// The meta of a task row after the due text: Repeats, the checklist count ("- [x] done" lines in the notes), or High or Medium on an open row; and a note's first line as its preview, when it has no checklist, no people and is not a bare URL. Shared with the phone (shared/fixtures/task-meta.json).
+// The meta of a task row after the due text: Repeats, the checklist count ("- [x] done" lines in the notes), or High or Medium on an open row; and a note's first line as its preview, when it has no checklist, no people and is not a bare URL. Shared with the phone.
 // origin: where an open task came from (shared/tasks/taskOrigin.ts), when titles is given.
 export function taskMetaParts(row: ItemRow, titles?: Titles) {
   const isDone = row.status === 'done';

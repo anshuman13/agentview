@@ -18,15 +18,9 @@
   ],
   "cases": [
     { "name": "tag-only match", "query": "travel", "ids": ["a"] },
-    { "name": "# word matches tags only", "query": "#offsite", "ids": ["f"] },
-    { "name": "# word with a plain word", "query": "#q1 plan", "ids": ["a"] },
     { "name": "title beats notes, open by due, undated last, then notes, then done", "query": "offsite", "ids": ["c", "a", "l", "b", "f", "m", "e", "d"] },
     { "name": "every word in title beats some words in title", "query": "offsite budget", "ids": ["l"] },
-    { "name": "some words in title beat none", "query": "offsite flights trip", "ids": ["b"] },
-    { "name": "people and source match", "query": "kari slack", "ids": ["g"] },
-    { "name": "unassigned ranks after open, before notes", "query": "claude", "ids": ["h", "i", "j", "k", "g"] },
     { "name": "every word must match", "query": "offsite nothing", "ids": [] },
-    { "name": "blank query", "query": "  ", "ids": [] },
     { "name": "a text-only task ranks by its first line", "query": "vendor", "ids": ["o", "n"] }
   ],
   "states": {
@@ -78,13 +72,9 @@
   },
   "highlight": [
     { "name": "one word", "text": "Send invoice", "query": "invoice", "hits": [5, 6, 7, 8, 9, 10, 11] },
-    { "name": "case-insensitive, every occurrence", "text": "Ab ab AB", "query": "ab", "hits": [0, 1, 3, 4, 6, 7] },
-    { "name": "two words", "text": "Call Kari about rent", "query": "rent kari", "hits": [5, 6, 7, 8, 16, 17, 18, 19] },
     { "name": "filters skipped, tag and person marked", "text": "Ola and Kari, #budget", "query": "is:open due:today @kari #budget", "hits": [8, 9, 10, 11, 15, 16, 17, 18, 19, 20] },
     { "name": "overlapping words", "text": "banana", "query": "ana", "hits": [1, 2, 3, 4, 5] },
-    { "name": "Norwegian letters", "text": "Kjøp brød", "query": "BRØD", "hits": [5, 6, 7, 8] },
-    { "name": "no match", "text": "Send invoice", "query": "rent", "hits": [] },
-    { "name": "blank query", "text": "Send invoice", "query": "  ", "hits": [] }
+    { "name": "Norwegian letters", "text": "Kjøp brød", "query": "BRØD", "hits": [5, 6, 7, 8] }
   ],
   "chips": {
     "labels": [

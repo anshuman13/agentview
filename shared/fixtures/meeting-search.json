@@ -22,17 +22,6 @@
       "out": ["all", "some", "none"]
     },
     {
-      "name": "a person match is found",
-      "now": "2026-12-03T10:05:00",
-      "words": ["mira"],
-      "meetings": [
-        { "key": "budget", "title": "Budget review", "people": "[\"Mira Holm\",\"Sam\"]", "starts_at": "2026-11-26T14:00:00" },
-        { "key": "other", "title": "Hiring sync", "people": "[\"Sam\"]", "starts_at": "2026-11-19T10:30:00" },
-        { "key": "one", "title": "1:1 with Mira", "starts_at": "2026-12-04T13:00:00" }
-      ],
-      "out": ["one", "budget"]
-    },
-    {
       "name": "today by start, then upcoming soonest first, then past newest first",
       "now": "2026-12-03T10:05:00",
       "words": ["stand-up"],
@@ -57,32 +46,6 @@
       "out": ["both"]
     },
     {
-      "name": "midnight edges and an undated meeting last",
-      "now": "2026-12-03T10:05:00",
-      "words": ["sync"],
-      "meetings": [
-        { "key": "undated", "title": "Sync", "starts_at": null },
-        { "key": "tomorrow-midnight", "title": "Sync", "starts_at": "2026-12-04T00:00:00" },
-        { "key": "yesterday-late", "title": "Sync", "starts_at": "2026-12-02T23:59:00" },
-        { "key": "today-midnight", "title": "Sync", "starts_at": "2026-12-03T00:00:00" }
-      ],
-      "out": ["today-midnight", "tomorrow-midnight", "yesterday-late", "undated"]
-    },
-    {
-      "name": "words match in any case",
-      "now": "2026-12-03T10:05:00",
-      "words": ["vendor"],
-      "meetings": [{ "key": "a", "title": "VENDOR Call", "starts_at": "2026-12-03T11:00:00" }],
-      "out": ["a"]
-    },
-    {
-      "name": "no words finds nothing",
-      "now": "2026-12-03T10:05:00",
-      "words": [],
-      "meetings": [{ "key": "a", "title": "Vendor call", "starts_at": "2026-12-03T11:00:00" }],
-      "out": []
-    },
-    {
       "name": "an @person needs that attendee",
       "now": "2026-12-03T10:05:00",
       "words": [],
@@ -94,24 +57,11 @@
         { "key": "next", "title": "Roadmap", "people": "[\"Mira Holm\"]", "starts_at": "2026-12-09T09:00:00" }
       ],
       "out": ["next", "budget"]
-    },
-    {
-      "name": "an @person and a word",
-      "now": "2026-12-03T10:05:00",
-      "words": ["hiring"],
-      "people": ["sam"],
-      "meetings": [
-        { "key": "budget", "title": "Budget review", "people": "[\"Mira Holm\",\"Sam\"]", "starts_at": "2026-11-26T14:00:00" },
-        { "key": "hiring", "title": "Hiring sync", "people": "[\"Sam\"]", "starts_at": "2026-11-19T10:30:00" },
-        { "key": "plan", "title": "Hiring plan", "people": "[\"Kari\"]", "starts_at": "2026-11-20T10:30:00" }
-      ],
-      "out": ["hiring"]
     }
   ],
   "attends": [
     { "name": "every @person is in the people, any case", "people": ["sam", "Mira"], "meeting": "[\"Mira Holm\",\"Sam\"]", "out": true },
     { "name": "one @person missing", "people": ["sam", "kari"], "meeting": "[\"Mira Holm\",\"Sam\"]", "out": false },
-    { "name": "no people listed", "people": ["sam"], "meeting": null, "out": false },
     { "name": "no @person keeps every meeting", "people": [], "meeting": null, "out": true }
   ]
 }

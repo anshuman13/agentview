@@ -69,7 +69,7 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
 - The chat settings label (the web chip's mode text and the Android Chat settings row) reads model, effort and
   permission mode, such as "Opus 5.5 · Medium · Auto": effort shows only when the model supports it, and the mode is
   always named, Default and Supervised included. Web and Android build it with the same rule (`settingsLabel` in
-  `shared/workspace/providers.ts`, mirrored in `ComposerLogic.kt`, checked by `shared/fixtures/settings-label.json`)
+  `shared/workspace/providers.ts`, mirrored in `ComposerLogic.kt`)
 - On the phone, the composer's settings chip opens Chat settings with the models listed directly (one tap picks), then
   the permission modes (Supervised follows Auto), Account and Effort. The model you pick
   becomes the default for new chats, including the New chat shortcut. The web chip opens the same settings as a pick
@@ -234,7 +234,7 @@ why it waits, a merge posts "Merged in <repo>", and a failed merge posts "Auto-m
 The meter shows the tokens in context and turns red past 200k, or past 80% of the model's context window when the agent
 reports one (Codex does). AgentView then compacts the conversation when the turn ends.
 A failed compact is retried once the context has grown by another 20k tokens.
-Tapping the meter (web) or the Context row in the + sheet (Android) opens the context panel: "N% used" with tokens against the window, a bar, and on Claude chats the CLI's rows (messages, system tools, MCP tools, system prompt, skills, memory files, agents, autocompact buffer, free space) with tokens and share, read on open through `context_usage` (`getContextUsage`; capability `contextUsage`, Codex shows the total only). Compact now sits at its foot. Rows and labels: `contextPanel` on both sides, `shared/fixtures/context-panel.json`.
+Tapping the meter (web) or the Context row in the + sheet (Android) opens the context panel: "N% used" with tokens against the window, a bar, and on Claude chats the CLI's rows (messages, system tools, MCP tools, system prompt, skills, memory files, agents, autocompact buffer, free space) with tokens and share, read on open through `context_usage` (`getContextUsage`; capability `contextUsage`, Codex shows the total only). Compact now sits at its foot. Rows and labels: `contextPanel` on both sides.
 
 ## Plan and spec
 

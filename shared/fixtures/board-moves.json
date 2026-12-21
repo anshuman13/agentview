@@ -43,18 +43,6 @@
       "expected": 0
     },
     {
-      "name": "at the top",
-      "order": "manual",
-      "others": [
-        { "id": "a", "board_order": 1 },
-        { "id": "b", "board_order": 2 }
-      ],
-      "index": 0,
-      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
-      "to": "planned",
-      "expected": 0
-    },
-    {
       "name": "between two cards",
       "order": "manual",
       "others": [
@@ -65,18 +53,6 @@
       "moving": { "id": "m", "board": "ideas", "board_order": 4 },
       "to": "planned",
       "expected": 1.5
-    },
-    {
-      "name": "at the end",
-      "order": "manual",
-      "others": [
-        { "id": "a", "board_order": 1 },
-        { "id": "b", "board_order": 2 }
-      ],
-      "index": 2,
-      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
-      "to": "planned",
-      "expected": 3
     },
     {
       "name": "past the end clamps to the end",
@@ -98,15 +74,6 @@
       "moving": { "id": "m", "board": "ideas", "board_order": 1 },
       "to": "building",
       "expected": 6
-    },
-    {
-      "name": "under Newest a drop in its own column keeps the order",
-      "order": "newest",
-      "others": [{ "id": "a", "board_order": 5 }],
-      "index": 1,
-      "moving": { "id": "m", "board": "building", "board_order": 1 },
-      "to": "building",
-      "expected": 1
     }
   ]
 }

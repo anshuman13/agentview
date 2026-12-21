@@ -24,8 +24,7 @@ private val SOURCES = mapOf(
     "chat" to SourceLink("sparkle", "Chat"),
 )
 
-// channelOf, sourceOf and sourceLink of web/src/hub/tasks/taskSource.ts; shared/fixtures/task-source.json holds the
-// cases.
+// channelOf, sourceOf and sourceLink of web/src/hub/tasks/taskSource.ts.
 fun channelOf(r: Row) = SOURCES[r.source ?: "capture"] ?: SourceLink("circle-small", r.source ?: "")
 
 fun sourceOf(r: Row) = if (isSaid(r)) SourceLink("reply", "You said") else channelOf(r)

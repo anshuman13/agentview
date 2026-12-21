@@ -511,8 +511,7 @@ fun peopleOf(m: Row): List<String> {
     return list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 }
 
-// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/meetings/data/meetingMarkdown.ts;
-// shared/fixtures/meeting-copy.json holds the texts.
+// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun hasContent(m: Row, actions: List<Row>) =
     !m.str("summary").isNullOrBlank() || jsonList(m.str("decisions")).isNotEmpty() ||
         actions.any { it.status == "open" }
@@ -530,8 +529,7 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors personMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the
-// texts.
+// Mirrors personMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun personMarkdown(
     name: String,
     commitments: List<Commitment>,
@@ -562,15 +560,14 @@ fun personMarkdown(
 
 class ActionMenu(val notMine: Boolean, val assign: Boolean, val snooze: Boolean)
 
-// Which menu items a meeting action shows for its status (shared/chat/actionMenu.ts, checked by
-// shared/fixtures/action-menu.json). Delete shows for every status.
+// Which menu items a meeting action shows for its status (shared/chat/actionMenu.ts). Delete shows for every status.
 fun actionMenu(status: String): ActionMenu {
     val live = status == "open" || status == "suggested"
     return ActionMenu(live, status == "open", live)
 }
 
 // The More menu keys of a task row wherever it shows, in order; late (due before today) only counts for open and
-// suggested rows (shared/chat/actionMenu.ts, checked by shared/fixtures/task-menu.json).
+// suggested rows (shared/chat/actionMenu.ts).
 fun taskMenu(status: String, late: Boolean): List<String> {
     val live = status == "open" || status == "suggested"
     return buildList {
@@ -587,8 +584,7 @@ fun taskMenu(status: String, late: Boolean): List<String> {
     }
 }
 
-// The name after "Is this yours? ·" on a meeting's group (shared/chat/actionMenu.ts, checked by
-// shared/fixtures/group-title.json).
+// The name after "Is this yours? ·" on a meeting's group (shared/chat/actionMenu.ts).
 fun meetingGroupTitle(
     title: String?,
     people: String?
@@ -625,7 +621,7 @@ fun followUpText(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors draftFor of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.
+// Mirrors draftFor of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun draftFor(a: Row, m: Row): String {
     val date = m.startsAt?.let(::ymd)
     val out = mutableListOf(shownTitle(a))
@@ -635,14 +631,13 @@ fun draftFor(a: Row, m: Row): String {
     return out.joinToString("\n")
 }
 
-// Mirrors linearIssue of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the
-// URLs.
+// Mirrors linearIssue of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun linearIssue(a: Row, m: Row): String =
     "https://linear.app/new?title=${enc(
         shownTitle(a)
     )}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
-// Mirrors agendaMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
+// Mirrors agendaMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
     val date = m.startsAt?.let(::ymd)
     val people = peopleOf(m)

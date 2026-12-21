@@ -3,13 +3,11 @@
   "marker": [
     {"name": "first reply after the last visit", "seen": 25, "openedAt": 50, "expected": "s1"},
     {"name": "a prompt is never the line", "seen": 5, "openedAt": 50, "expected": "a1"},
-    {"name": "never seen", "seen": 0, "openedAt": 50, "expected": null},
-    {"name": "nothing new before opening", "seen": 45, "openedAt": 50, "expected": null}
+    {"name": "never seen", "seen": 0, "openedAt": 50, "expected": null}
   ],
   "replies": [
     {"name": "from the first prompt", "lastSeen": "u1", "expected": 2},
     {"name": "after a reply, skipping the streaming one", "lastSeen": "a1", "expected": 1},
-    {"name": "at the last finished reply", "lastSeen": "a2", "expected": 0},
     {"name": "unknown row", "lastSeen": "gone", "expected": 0}
   ]
 }

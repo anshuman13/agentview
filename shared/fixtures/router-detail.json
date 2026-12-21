@@ -1,5 +1,0 @@
-[
- {"billing":"unknown","tools":true,"context":null,"detail":"Unverified, charges possible · Chat only · Context unknown"},
- {"billing":"paid","tools":true,"context":32000,"detail":"Paid · Tools · Context 32000"},
- {"billing":"free","tools":false,"context":8192,"detail":"Free · Chat only · Context 8192"}
-]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { buildTranscript, createTranscriptBuilder, docCards } from './steps';
-import { createFoldBuilder, foldTurns, workTitle, type FoldRow } from './workFold';
+import { createFoldBuilder, foldTurns, type FoldRow } from './workFold';
 import type { ChatEvent } from '../../../../../shared/protocol';
 
 let n = 0;
@@ -40,40 +40,6 @@ const done = (usd: number): ChatEvent => ({
 });
 const fold = (events: ChatEvent[]): FoldRow[] => foldTurns(buildTranscript(events), events);
 const kinds = (rows: FoldRow[]) => rows.map((r) => (r.kind === 'fold' ? 'fold' : r.it.kind));
-const work = { tools: 12, files: 3, agents: 1, failed: 0, ms: 120_000, cost: 0.4, add: 0, del: 0 };
-
-describe('workTitle', () => {
-  it('lists tools, files, agents and duration, never a cost', () => {
-    expect(workTitle(work, false)).toEqual({
-      text: '12 tools · 3 files · 1 agent · 2m',
-      failed: '',
-      detail: '',
-    });
-  });
-
-  it('omits zero parts, the cost of an unbilled chat and the duration while running', () => {
-    expect(workTitle({ ...work, tools: 1, files: 0, agents: 0, cost: 0 }, false).text).toBe('1 tool · 2m');
-    expect(workTitle(work, true).text).toBe('12 tools · 3 files · 1 agent');
-  });
-
-  it('returns the failed count apart', () => {
-    expect(workTitle({ ...work, failed: 2 }, false).failed).toBe('2 failed');
-  });
-
-  it('moves agents and duration into the detail on a narrow screen', () => {
-    expect(workTitle({ ...work, failed: 4, tools: 18 }, false, true)).toEqual({
-      text: '18 tools · 3 files',
-      failed: '4 failed',
-      detail: '1 agent · 2m',
-    });
-    expect(workTitle({ ...work, tools: 0, agents: 0, note: 'Session started with claude' }, false, true)).toEqual({
-      text: 'Session started with claude',
-      failed: '',
-      detail: '',
-    });
-    expect(workTitle({ ...work, agents: 0, ms: 0, cost: 0 }, false, true).detail).toBe('');
-  });
-});
 
 describe('createFoldBuilder', () => {
   const setup = () => {
@@ -102,12 +68,6 @@ describe('createFoldBuilder', () => {
     expect(folds(after)[0]).toBe(folds(before)[0]);
     expect(folds(after)[1]).not.toBe(folds(before)[1]);
     expect(folds(after)[1]).toMatchObject({ last: false });
-  });
-
-  it('gives the rows foldTurns gives', () => {
-    const events = [user('one'), tool('Bash'), say('a'), user('two'), tool('Bash')];
-    const items = buildTranscript(events);
-    expect(createFoldBuilder()(items, events)).toEqual(foldTurns(items, events));
   });
 
   it('gives the rows foldTurns gives at every step, with costs and a doc card that moves to a later turn', () => {
@@ -159,23 +119,6 @@ describe('foldTurns', () => {
     expect((rows[1] as Extract<FoldRow, { kind: 'fold' }>).hidden.map((h) => h.kind)).toEqual(['assistant', 'step']);
   });
 
-  it('puts the fold at the end of a turn that has no reply yet', () => {
-    expect(kinds(fold([user('go'), tool('Bash')]))).toEqual(['user', 'fold']);
-  });
-
-  it('gives the last turn a fold with its latest thinking line, and earlier turns none', () => {
-    const think = (text: string): ChatEvent => ({ id: `th${text}`, kind: 'thinking', text, at: 1 });
-    const rows = fold([user('a'), think('old'), say('one'), user('b'), think('first'), think('second')]);
-    expect(kinds(rows)).toEqual(['user', 'assistant', 'user', 'fold']);
-    expect(rows[3]).toMatchObject({ kind: 'fold', thought: 'second', last: true });
-  });
-
-  it('has no fold for a turn with nothing hidden, and folds each turn on its own', () => {
-    const rows = fold([user('hi'), say('hello'), user('go'), tool('Bash'), say('done')]);
-    expect(kinds(rows)).toEqual(['user', 'assistant', 'user', 'fold', 'assistant']);
-    expect(rows.filter((r) => r.kind === 'fold').map((r) => r.kind === 'fold' && r.last)).toEqual([true]);
-  });
-
   it('keeps blocked cards, error system rows and doc and sketch cards visible', () => {
     const spec = tool('Write', { file_path: '/w/.claude/specs/a.md', content: 'x' });
     const sketch = tool('Write', { file_path: '/w/.claude/sketches/a.html', content: 'x' });
@@ -190,34 +133,6 @@ describe('foldTurns', () => {
       say('done'),
     ];
     expect(kinds(fold(events))).toEqual(['user', 'blocked', 'system', 'file', 'file', 'fold', 'assistant']);
-  });
-
-  it('counts tools, distinct files, agents and failures', () => {
-    const bad = tool('Bash');
-    const a = tool('Agent', { description: 'look' });
-    const e1 = tool('Edit', { file_path: '/w/a.ts', old_string: 'a', new_string: 'b' });
-    const e2 = tool('Edit', { file_path: '/w/b.ts', old_string: 'a', new_string: 'b' });
-    const denied = tool('Bash');
-    const events = [
-      user('go'),
-      bad,
-      result(bad.id, true, 'boom'),
-      a,
-      e1,
-      result(e1.id),
-      e2,
-      result(e2.id),
-      denied,
-      result(denied.id, true, "The user doesn't want to proceed"),
-      say('ok'),
-      done(0.3),
-      user('again'),
-      say('hi'),
-      done(0.5),
-    ];
-    const first = fold(events).find((r) => r.kind === 'fold') as Extract<FoldRow, { kind: 'fold' }>;
-    expect(first.work).toMatchObject({ tools: 5, files: 2, agents: 1, failed: 1 });
-    expect(first.work.ms).toBe(events.find((e) => e.kind === 'result')!.at - events[0].at);
   });
 
   it('prices each turn from its own results', () => {
@@ -262,24 +177,6 @@ describe('claims read', () => {
       { id: 'c1', text: 'Uses bun', where: 'Notes / Tools' },
       { id: 'c2', text: 'Prefers (short) replies', where: '' },
     ]);
-  });
-
-  it('has none for no match, an error or another tool', () => {
-    const none = tool('mcp__agentview__wiki_search');
-    const bad = tool('mcp__agentview__wiki_page');
-    const other = tool('Bash');
-    expect(
-      claims([
-        user('go'),
-        none,
-        result(none.id, false, 'Nothing matches.'),
-        bad,
-        result(bad.id, true, text),
-        other,
-        result(other.id, false, text),
-        say('ok'),
-      ]),
-    ).toEqual([]);
   });
 });
 

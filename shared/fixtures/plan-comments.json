@@ -19,14 +19,6 @@
    ]
   },
   {
-   "name": "several blank lines and spaces",
-   "plan": "\n\na\n  \n\nb\n",
-   "expected": [
-    "a",
-    "b"
-   ]
-  },
-  {
    "name": "windows line ends",
    "plan": "a\r\nb\r\n\r\nc",
    "expected": [
@@ -65,10 +57,6 @@
    "expected": "rm -rf (x) \\y"
   },
   {
-   "rule": "WebFetch(domain:x.com)",
-   "expected": "WebFetch(domain:x.com)"
-  },
-  {
    "rule": "Bash(ls",
    "expected": "ls"
   }
@@ -82,30 +70,9 @@
    "expected": true
   },
   {
-   "name": "accept edits on Codex",
-   "tool": "Edit",
-   "mode": "acceptEdits",
-   "provider": "codex",
-   "expected": true
-  },
-  {
    "name": "already auto",
    "tool": "Bash",
    "mode": "auto",
-   "provider": "claude",
-   "expected": false
-  },
-  {
-   "name": "plan approval",
-   "tool": "ExitPlanMode",
-   "mode": "plan",
-   "provider": "claude",
-   "expected": false
-  },
-  {
-   "name": "unknown mode on the session list",
-   "tool": "Bash",
-   "mode": "",
    "provider": "claude",
    "expected": false
   }

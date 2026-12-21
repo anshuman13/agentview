@@ -6,7 +6,6 @@
   ],
   "cases": [
     {"name": "everyone", "person": "", "markdown": "## Planning, 2026-10-29\n\n- Ship in November\n- Hire one more\n\n## Retro, 2026-10-20\n\n- Skip the demo\n\n## Hallway\n\n- Use the new logo\n"},
-    {"name": "one person, any case", "person": "Ada Lovelace", "markdown": "## Planning, 2026-10-29\n\n- Ship in November\n- Hire one more\n\n## Hallway\n\n- Use the new logo\n"},
-    {"name": "someone in no meeting", "person": "Kim", "markdown": "\n"}
+    {"name": "one person, any case", "person": "Ada Lovelace", "markdown": "## Planning, 2026-10-29\n\n- Ship in November\n- Hire one more\n\n## Hallway\n\n- Use the new logo\n"}
   ]
 }

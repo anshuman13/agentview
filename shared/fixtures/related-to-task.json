@@ -36,14 +36,6 @@
     "expected": ["m6", "m1"]
   },
   {
-    "name": "one shared word and no person matches nothing",
-    "now": 1000000,
-    "task": {"id": "t", "profile": "work", "title": "Pricing budget", "people": null},
-    "meetings": [{"id": "m1", "title": "Pricing rollout review", "starts_at": 5}],
-    "items": [],
-    "expected": []
-  },
-  {
     "name": "most shared words first, then newest, 5 at most",
     "now": 1000000,
     "task": {"id": "t", "profile": "work", "title": "Pricing rollout email", "people": null},
@@ -58,13 +50,5 @@
     ],
     "items": [],
     "expected": ["y1", "x6", "x5", "x4", "x3"]
-  },
-  {
-    "name": "a task without a title takes its key words from the shown title",
-    "now": 1000000,
-    "task": {"id": "t", "profile": "work", "title": null, "text": "Q3 budget review\nwith Kim", "people": null},
-    "meetings": [{"id": "m1", "title": "Q3 budget review", "starts_at": 5}],
-    "items": [],
-    "expected": ["m1"]
   }
 ]

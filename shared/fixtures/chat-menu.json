@@ -1,8 +1,0 @@
-{
-  "review": [
-    { "name": "running with changes", "running": true, "hasChanges": true, "expected": "Review changes · Agent is working" },
-    { "name": "running without changes", "running": true, "hasChanges": false, "expected": "Review changes · Agent is working" },
-    { "name": "idle with no changes", "running": false, "hasChanges": false, "expected": "Review changes · No changes" },
-    { "name": "idle with changes", "running": false, "hasChanges": true, "expected": "Review changes" }
-  ]
-}

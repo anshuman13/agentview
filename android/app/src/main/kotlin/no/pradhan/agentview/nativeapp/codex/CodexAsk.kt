@@ -183,7 +183,7 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
     ).joinToString("\n")
 }
 
-// web codex/AskBar.tsx prepText: Prep on the Up next meeting; shared/fixtures/prep-text.json holds the texts.
+// web codex/AskBar.tsx prepText: Prep on the Up next meeting.
 fun prepText(
     m: Row
 ) = "Prepare me for \"${meetingTitle(

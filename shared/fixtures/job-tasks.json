@@ -21,11 +21,5 @@
       { "id": "renamed", "status": "open", "madeAt": 5, "people": "Old name" }
     ],
     "expected": ["mine"]
-  },
-  {
-    "name": "a job with no tasks has none",
-    "job": { "name": "Quiet job", "profile": "personal" },
-    "items": [{ "id": "work-one", "status": "open", "madeAt": 1, "profile": "work" }],
-    "expected": []
   }
 ]

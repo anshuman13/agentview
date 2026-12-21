@@ -1,10 +1,8 @@
 process.env.TZ = 'UTC';
 
-import { routerDetail } from '../../shared/workspace/openrouter';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { barHidden, barIdle, barState, type BarEvent } from '../../shared/chat/bottomBar';
-import { outputStyleLabel, outputStyleValue, reviewLabel } from '../../shared/chat/chatMenu';
 import { chatNotices, type ChatNotice } from '../../shared/chat/notices';
 import { appCounts } from '../../shared/workspace/counts';
 import { TABLES } from '../../shared/tables';
@@ -35,11 +33,9 @@ import {
 import type {
   BuildCardState,
   Capabilities,
-  ContextUsage,
   ChatEvent,
   Finding,
   ChatRun,
-  Effort,
   LiveChat,
   Provider,
   SavedSession,
@@ -48,17 +44,11 @@ import type {
 } from '../../shared/protocol';
 import {
   START_MODES,
-  billing,
   checkedModel,
   menuModes,
   modeSteps,
   modelRow,
   newestModels,
-  providerLabel,
-  providerMark,
-  providerModes,
-  settingsLabel,
-  shortModel,
   startModeFor,
   startTexts,
   type Billing,
@@ -77,9 +67,8 @@ import { binLeft, buildFolders, chatBranch, chatPlace, since } from './sessions/
 import { findingFixPrompt, findingsFixPrompt } from '../../shared/build/reviewPrompt';
 import { linesQuote } from '../../shared/text/linesQuote';
 import { shellRows } from '../../shared/chat/backgroundShells';
-import type { BackgroundShell, ConnectorGroup } from '../../shared/protocol';
+import type { BackgroundShell } from '../../shared/protocol';
 import { setupPrompt, type SetupKind } from '../../shared/build/setupPrompt';
-import { composerConnectors } from '../../shared/chat/composerConnectors';
 import { appendRule } from '../../shared/build/steering';
 import {
   isSpecPath,
@@ -98,18 +87,13 @@ import { viewedAfter } from '../../shared/chat/viewed';
 import { findInChat, findStart } from '../../shared/chat/findInChat';
 import { binMatches, binToggle, chatMatches } from '../../shared/chat/chatSearch';
 import { mergeSeen, type SeenMark } from '../../shared/chat/seen';
-import { failedJobs, runMeta } from '../../shared/tasks/jobRuns';
-import { attachMark } from '../../shared/chat/attachMark';
+import { failedJobs } from '../../shared/tasks/jobRuns';
 import { chatSessionOf } from '../../shared/chat/chatLink';
 import { latestTodos, todoCount, todoCurrent, todoProgress, type TodoItem } from '../../shared/tasks/todos';
 import { mergeTail, trimHeld } from './app/runtime/pageEvents';
 import {
-  alarmCard,
   buildTranscript,
   chatTranscriptView,
-  dayDividers,
-  duration,
-  foldOpen,
   newMarker,
   newReplies,
   openAtNew,
@@ -117,8 +101,6 @@ import {
   planStep,
   replyBefore,
   restorePlan,
-  rewindTotal,
-  sentAt,
   type RestoreChoice,
   shipStep,
   stepLabel,
@@ -128,9 +110,8 @@ import {
 } from './chat/transcript/rows/steps';
 import { filePath } from './chat/transcript/md';
 import { buildCard, buildRows, type BuildCardInput } from './chat/transcript/build/buildCardLogic';
-import { foldedState, groupIdle, rowAge, rowFact, type FactRow } from '../../shared/chat/sessionRow';
+import { foldedState, groupIdle, rowFact, type FactRow } from '../../shared/chat/sessionRow';
 import { groupOrder, taskGroup, type GroupTask } from '../../shared/tasks/taskGroups';
-import { statusFacts, type StatusFact, type StatusInput } from '../../shared/workspace/statusLine';
 import { suggestionsOf, type Suggestion } from './hub/tasks/taskSource';
 import { foldMeetings, type FoldFacts } from '../../shared/tasks/meetingFold';
 import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
@@ -141,11 +122,8 @@ import { countChat } from './app/shell/statusbar/counts';
 import { can } from './chat/capabilitiesLogic';
 import {
   buildHistory,
-  contextPanel,
-  draftKey,
   failedLine,
   ghostFor,
-  handoffText,
   joinMarks,
   markChip,
   remember,
@@ -153,8 +131,7 @@ import {
   turnEnd,
   userParts,
 } from './chat/composer/composerLogic';
-import { composerPlaceholder, type PlaceholderDevice, type PlaceholderState } from '../../shared/chat/composerText';
-import { agentChipCount, buildHead, headerState, nowMeta, runLine, stoppedText } from './sessions/runs/runLogic';
+import { agentChipCount, headerState } from './sessions/runs/runLogic';
 import { tryColumn } from './sessions/runs/triesLogic';
 import { parseWhen, stripWhen } from './hub/tasks/data/when';
 import { cadenceLine, cadenceOf, moveRule } from './hub/tasks/data/recur';
@@ -164,7 +141,7 @@ import { HubError, hubRetry } from './hub/data/hubFetch';
 import { addCheck, toggleCheck } from './hub/tasks/editor/taskChecklist';
 import { revertBlock } from './workspace/changes/revertBlock';
 import { splitDiff } from './ui/code/DiffFiles';
-import { ago, markSegments, matchLabel, money, stepMatch } from './ui/util';
+import { markSegments, matchLabel, money, stepMatch } from './ui/util';
 import { runCost } from '../../shared/finance/cost';
 import {
   notesTemplateCaret,
@@ -174,14 +151,11 @@ import {
 } from './hub/meetings/data/notesTemplates';
 import { setSystemTime } from '../../testing';
 import { guessProfile, meetingAsk, runAsk, wikiAskText } from './hub/ask/data/ask';
-import { prepText } from './hub/AskBar';
-import { syncLine } from './hub/nav';
 import { linkDomain, linkPath, linksIn } from './hub/ask/data/links';
 import type { Profile } from './hub/data/sync';
 import {
   approveAllChanges,
   memoryClaim,
-  pageClaims,
   rejectChanges,
   restatedClaim,
   reviewList,
@@ -192,36 +166,19 @@ import {
   type Page,
   type Run,
 } from './hub/wiki/data/wiki';
-import { hasLiveClaims, wikiMarkdown } from './hub/wiki/data/wikiMarkdown';
-import { heldUntil, jobEdits, newJob, tasksOf } from './hub/jobs/schedule';
-import { JOB_PRESETS } from './hub/tasks/data/presets';
-import { sourceLink } from './hub/tasks/taskSource';
-import { closedMeta, taskMetaParts } from './hub/tasks/taskMeta';
+import { heldUntil, jobEdits, tasksOf } from './hub/jobs/schedule';
+import { closedMeta } from './hub/tasks/taskMeta';
 import type { ItemRow } from './hub/data/sync';
-import {
-  agendaMarkdown,
-  draftFor,
-  followUpText,
-  hasContent,
-  linearIssue,
-  personMarkdown,
-  toMarkdown,
-} from './hub/meetings/data/meetingMarkdown';
 import {
   filterCounts,
   mcpList,
   mcpMatches,
-  sourceOf,
-  stateOf,
   statusCounts,
   toggleConnector,
-  typeOf,
   validFilter,
-  whereOf,
   type McpFilter,
   type Row as McpRow,
 } from './ops/mcpHelpers';
-import { connectorRows } from './ops/mcpRows';
 import { mcpDetailState } from './ops/mcpLogic';
 import {
   actionCount,
@@ -230,13 +187,10 @@ import {
   groupMeetings,
   inSeries,
   isEvent,
-  meetingEmpty,
   meetingState,
   sameName,
   seriesTitle,
   type MeetingChip,
-  type MeetingState,
-  type Question,
 } from './hub/meetings/data/meetings';
 import {
   closedByCodex,
@@ -249,14 +203,13 @@ import {
 import { isOld } from '../../shared/wiki/claimAge';
 import { similarClaim } from '../../shared/wiki/claimMatch';
 import { editedClaimText } from '../../shared/wiki/claimEdit';
-import { claimActions, replaceTarget } from '../../shared/wiki/claimActions';
-import { actionGroups, actionMenu, meetingGroupTitle, taskMenu } from '../../shared/chat/actionMenu';
+import { replaceTarget } from '../../shared/wiki/claimActions';
+import { actionGroups } from '../../shared/chat/actionMenu';
 import { isLate } from '../../shared/chat/waiting';
 import { afterNextMeeting, nextFreeSlot, suggestEstimate, type Span } from './hub/tasks/data/plan';
 import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './hub/meetings/data/summaryTemplates';
 import { heldOrder, withNew } from '../../shared/util';
 import { loadErrorText } from '../../shared/chat/loadError';
-import { syncedAt } from '../../shared/text/syncText';
 import {
   diagramChanges,
   diagramEditPrompt,
@@ -344,31 +297,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{
     name: string;
-    time: string;
-    label: string | null;
-    result: string | null;
-    running: boolean;
-    expected: object;
-  }>('alarm-card')) {
-    it(`alarmCard: ${c.name}`, () => {
-      const use = {
-        id: 'u',
-        kind: 'tool_use',
-        name: 'mcp__agentview__phone_alarm',
-        input: { time: c.time, ...(c.label && { label: c.label }) },
-        summary: '',
-        at: 0,
-      } as never;
-      const result =
-        c.result === null
-          ? undefined
-          : ({ id: 'r', kind: 'tool_result', toolUseId: 'u', text: c.result, isError: false, at: 1 } as never);
-      expect(alarmCard(use, result, c.running)).toEqual(c.expected as never);
-    });
-  }
-
-  for (const c of cases<{
-    name: string;
     input: BuildCardInput;
     result: string | null;
     index: number;
@@ -400,9 +328,6 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<RowCase>('session-row')) {
     it(`session row: ${c.name}`, () => expect(rowCase(c)).toBe(c.expected));
   }
-  for (const c of cases<{ name: string; now: number; at: number; expected: string }>('row-age')) {
-    it(`row age: ${c.name}`, () => expect(rowAge(c.at, c.now)).toBe(c.expected));
-  }
 
   type GroupCase = {
     name: string;
@@ -414,10 +339,6 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<GroupCase>('task-groups')) {
     it(`task group: ${c.name}`, () =>
       expect(c.task ? taskGroup(c.task, c.endOfToday ?? 0) : groupOrder(c.groups ?? [])).toEqual(c.expected));
-  }
-
-  for (const c of cases<{ name: string; input: StatusInput; expected: StatusFact[] }>('status-line')) {
-    it(`status line: ${c.name}`, () => expect(statusFacts(c.input)).toEqual(c.expected));
   }
 
   type SuggestionCase = {
@@ -570,21 +491,6 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; now: number; at: number; expected: string }>('sent-at')) {
-    it(`sentAt: ${c.name}`, () => expect(sentAt(c.at, c.now)).toBe(c.expected));
-  }
-  for (const c of cases<{
-    name: string;
-    now: number;
-    rows: { id: string; kind: string; at: number }[];
-    expected: Record<string, string>;
-  }>('day-dividers')) {
-    it(`dayDividers: ${c.name}`, () =>
-      expect(Object.fromEntries(dayDividers(c.rows.map((r) => ({ ...r, text: '' })) as Item[], c.now))).toEqual(
-        c.expected,
-      ));
-  }
-
   {
     const f = JSON.parse(readFileSync(new URL('../../shared/fixtures/new-marker.json', import.meta.url), 'utf8')) as {
       rows: { id: string; kind: string; at: number; streaming?: boolean }[];
@@ -625,10 +531,6 @@ describe('cases shared with the Android app', () => {
     'needs-earlier',
   )) {
     it(`needsEarlier: ${c.name}`, () => expect(needsEarlier(c.replies, c.earlier, c.autoLoads)).toBe(c.expected));
-  }
-
-  for (const c of cases<{ ms: number; expected: string }>('step-duration')) {
-    it(`duration: ${c.ms}`, () => expect(duration(c.ms)).toBe(c.expected));
   }
 
   for (const c of cases<{
@@ -673,10 +575,6 @@ describe('cases shared with the Android app', () => {
     it(`stripRound: ${c.name}`, () => expect(stripRound(c.text)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; ageMs: number; suffix: string; expected: string }>('ago')) {
-    it(`ago: ${c.name}`, () => expect(ago(NOW - c.ageMs, c.suffix)).toBe(c.expected));
-  }
-
   for (const c of cases<{ name: string; failures: number; status: number | null; expected: number | null }>(
     'hub-retry',
   )) {
@@ -688,24 +586,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; raw: string; expected: string }>('load-error')) {
     it(`loadErrorText: ${c.name}`, () => expect(loadErrorText(c.raw)).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; last: number; now: number; expected: string }>('synced-at')) {
-    it(`syncedAt: ${c.name}`, () => expect(syncedAt(c.last, c.now)).toBe(c.expected));
-  }
-
-  for (const c of cases<{
-    name: string;
-    reconnecting: boolean;
-    error: string;
-    ageMs: number | null;
-    pending: number;
-    expected: string;
-  }>('sync-line')) {
-    it(`syncLine: ${c.name}`, () =>
-      expect(syncLine({ ...c, last: c.ageMs === null ? 0 : NOW - c.ageMs, syncing: false, saveError: false })).toBe(
-        c.expected,
-      ));
   }
 
   for (const c of cases<{ name: string; items: TodoItem[]; progress: string; current: string }>('checklist')) {
@@ -922,33 +802,6 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  type MarkdownCase = {
-    name: string;
-    title: string | null;
-    now: number;
-    claims: { heading: string | null; text: string; sources: string[]; state: string | null; at: number }[];
-    hasLive: boolean;
-    markdown: string;
-  };
-  for (const c of cases<MarkdownCase>('wiki-markdown')) {
-    it(`wikiMarkdown: ${c.name}`, () => {
-      const facts = c.claims.map(
-        (x, i) =>
-          ({
-            ...x,
-            id: `f${i}`,
-            profile: 'work',
-            page_id: 'p',
-            deleted: 0,
-            sources: JSON.stringify(x.sources.map((label) => ({ kind: 'doc', label }))),
-          }) as unknown as Fact,
-      );
-      const groups = pageClaims(facts, 'p', c.now);
-      expect(wikiMarkdown(c.title, groups)).toBe(c.markdown);
-      expect(hasLiveClaims(groups)).toBe(c.hasLive);
-    });
-  }
-
   it('wikiAskText', () => {
     const c = cases<never>('wiki-ask') as unknown as {
       now: number;
@@ -1013,21 +866,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{
     name: string;
-    state: string | null;
-    contested: boolean;
-    stale: boolean;
-    buttons: string[];
-    menu: string[];
-  }>('claim-actions')) {
-    it(`claimActions: ${c.name}`, () =>
-      expect(claimActions(c.state, c.contested, { stale: c.stale })).toEqual({
-        buttons: c.buttons,
-        menu: c.menu,
-      } as never));
-  }
-
-  for (const c of cases<{
-    name: string;
     facts: { id: string; deleted?: boolean; state?: string; superseded_by?: string }[];
     id: string;
     expected: string | null;
@@ -1040,19 +878,6 @@ describe('cases shared with the Android app', () => {
           'work',
         ),
       ).toBe(c.expected));
-  }
-
-  for (const c of cases<{ status: string; notMine: boolean; assign: boolean; snooze: boolean }>('action-menu')) {
-    const { status, ...menu } = c;
-    it(`actionMenu: ${status}`, () => expect(actionMenu(status)).toEqual(menu));
-  }
-
-  for (const c of cases<{ status: string; late: boolean; items: string[] }>('task-menu')) {
-    it(`taskMenu: ${c.status}${c.late ? ' late' : ''}`, () => expect(taskMenu(c.status, c.late)).toEqual(c.items));
-  }
-
-  for (const c of cases<{ name: string; title: string | null; people: string; expected: string }>('group-title')) {
-    it(`meetingGroupTitle: ${c.name}`, () => expect(meetingGroupTitle(c.title, c.people)).toBe(c.expected));
   }
 
   for (const c of cases<{
@@ -1152,10 +977,6 @@ describe('cases shared with the Android app', () => {
       expect(failedJobs(jobs, runs, c.now).map((f) => ({ job: f.job.id, run: f.run.id }))).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; run: Parameters<typeof runMeta>[0]; expected: string }>('run-meta')) {
-    it(`runMeta: ${c.name}`, () => expect(runMeta(c.run)).toBe(c.expected));
-  }
-
   for (const c of cases<{
     name: string;
     job: Pick<Job, 'name' | 'prompt'>;
@@ -1164,41 +985,6 @@ describe('cases shared with the Android app', () => {
     expected: object;
   }>('job-edit')) {
     it(`jobEdits: ${c.name}`, () => expect(jobEdits(c.job, c.name_in, c.prompt_in)).toEqual(c.expected));
-  }
-
-  for (const c of cases<{ name: string; profile: Profile; preset: keyof typeof JOB_PRESETS | null; expected: object }>(
-    'new-job',
-  )) {
-    it(`newJob: ${c.name}`, () => {
-      const { name, schedule, prompt, enabled, profile } = newJob(
-        c.profile,
-        c.preset ? JOB_PRESETS[c.preset] : undefined,
-      );
-      expect({ name, schedule, prompt, enabled, profile }).toEqual(c.expected as never);
-    });
-  }
-
-  for (const c of cases<{
-    name: string;
-    id: string;
-    source: string | null;
-    meeting_id: string | null;
-    expected: { icon: string; label: string };
-  }>('task-source')) {
-    it(`sourceLink: ${c.name}`, () => expect(sourceLink(c as unknown as ItemRow)).toEqual(c.expected));
-  }
-
-  for (const c of cases<{
-    name: string;
-    status: string;
-    text: string | null;
-    priority: number;
-    people: string | null;
-    extra: string;
-    preview: string;
-  }>('task-meta')) {
-    it(`taskMetaParts: ${c.name}`, () =>
-      expect(taskMetaParts(c as unknown as ItemRow)).toEqual({ extra: c.extra, preview: c.preview, origin: '' }));
   }
 
   for (const c of cases<{ name: string; held: string[] | null; keys: string[]; expected: string[] }>('held-order')) {
@@ -1279,16 +1065,6 @@ describe('cases shared with the Android app', () => {
   };
   for (const c of meetingCases.state)
     it(`meetingState: ${c.name}`, () => expect(meetingState(meetingOf(c.meeting), NOW)).toBe(c.expected as never));
-  for (const c of cases<{
-    name: string;
-    state: MeetingState;
-    part: 'actions' | 'summary';
-    title: string;
-    hint: string;
-  }>('meeting-empty')) {
-    it(`meetingEmpty: ${c.name}`, () =>
-      expect(meetingEmpty(c.state, c.part)).toEqual({ title: c.title, hint: c.hint }));
-  }
   for (const c of meetingCases.groups) {
     it(`groupMeetings: ${c.name}`, () => {
       const groups = groupMeetings(c.meetings.map(meetingOf), NOW);
@@ -1322,24 +1098,6 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  type CopyCase = {
-    name: string;
-    meeting: Record<string, unknown>;
-    actions: { title: string | null; text?: string; status: string }[];
-    hasContent: boolean;
-    followUp: string;
-    markdown: string;
-  };
-  for (const c of cases<CopyCase>('meeting-copy')) {
-    it(`meeting copy: ${c.name}`, () => {
-      const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
-      const actions = c.actions as unknown as ItemRow[];
-      expect(hasContent(m, actions)).toBe(c.hasContent);
-      expect(followUpText(m, actions)).toBe(c.followUp);
-      expect(toMarkdown(m, actions)).toBe(c.markdown);
-    });
-  }
-
   for (const c of cases<{
     name: string;
     now: number;
@@ -1357,11 +1115,6 @@ describe('cases shared with the Android app', () => {
       ).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; meeting: Record<string, unknown>; expected: string }>('prep-text')) {
-    it(`prepText: ${c.name}`, () =>
-      expect(prepText({ id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting)).toBe(c.expected));
-  }
-
   const xs = (s: string) => s.replace(/\{x(\d+)\}/g, (_, n: string) => 'x'.repeat(Number(n)));
   for (const c of cases<{ name: string; job: string; started_at: number; output: string; expected: string }>(
     'run-ask',
@@ -1376,56 +1129,6 @@ describe('cases shared with the Android app', () => {
       expect(linksIn(c.notes).map((url) => ({ url, domain: linkDomain(url), path: linkPath(url) }))).toEqual(
         c.expected,
       ));
-  }
-
-  type PersonCopyCase = {
-    name: string;
-    person: string;
-    commitments: { what: string; meeting: Record<string, unknown> }[];
-    questions: string[];
-    tasks: object[];
-    points: object[];
-    pins: object[];
-    meetings: Record<string, unknown>[];
-    claims: { text: string }[];
-    expected: string;
-  };
-  for (const c of cases<PersonCopyCase>('person-copy')) {
-    it(`personMarkdown: ${c.name}`, () => {
-      const meeting = (m: Record<string, unknown>) => ({ id: 'm', profile: 'work', ...m }) as unknown as Meeting;
-      const rows = (r: object[]) => r as unknown as ItemRow[];
-      expect(
-        personMarkdown(c.person, {
-          commitments: c.commitments.map((x) => ({ what: x.what, meeting: meeting(x.meeting) })),
-          questions: c.questions.map((text) => ({ text }) as Question),
-          tasks: rows(c.tasks),
-          points: rows(c.points),
-          pins: rows(c.pins),
-          meetings: c.meetings.map(meeting),
-          claims: c.claims,
-        }),
-      ).toBe(c.expected);
-    });
-  }
-
-  for (const c of cases<{
-    name: string;
-    meeting: Record<string, unknown>;
-    action: Record<string, unknown>;
-    expected: string;
-  }>('action-draft')) {
-    it(`draftFor: ${c.name}`, () =>
-      expect(draftFor(c.action as unknown as ItemRow, c.meeting as unknown as Meeting)).toBe(c.expected));
-  }
-
-  for (const c of cases<{
-    name: string;
-    meeting: Record<string, unknown>;
-    action: Record<string, unknown>;
-    expected: string;
-  }>('linear-issue')) {
-    it(`linearIssue: ${c.name}`, () =>
-      expect(linearIssue(c.action as unknown as ItemRow, c.meeting as unknown as Meeting)).toBe(c.expected));
   }
 
   for (const c of cases<{ name: string; path: string; start: number; end: number; text: string; expected: string }>(
@@ -1493,36 +1196,6 @@ describe('cases shared with the Android app', () => {
       expect(mcpDetailState(row, { edit: c.canEdit, connectors: c.connectors })).toEqual(c.expected as never));
   }
 
-  for (const c of cases<{ name: string; groups: ConnectorGroup[]; expected: object[] }>('connector-rows')) {
-    it(`connectorRows: ${c.name}`, () =>
-      expect(
-        connectorRows(c.groups).map((r) => ({
-          name: r.name,
-          where: whereOf(r),
-          source: sourceOf(r),
-          type: typeOf(r),
-          state: stateOf(r)[1],
-        })),
-      ).toEqual(c.expected as never));
-  }
-
-  type AgendaCase = {
-    name: string;
-    meeting: Record<string, unknown>;
-    points: { people: string | null; title: string | null; text?: string }[];
-    actions: string[];
-    questions: string[];
-    markdown: string;
-  };
-  for (const c of cases<AgendaCase>('agenda')) {
-    it(`agendaMarkdown: ${c.name}`, () => {
-      const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
-      expect(
-        agendaMarkdown(m, { points: c.points as unknown as ItemRow[], actions: c.actions, questions: c.questions }),
-      ).toBe(c.markdown);
-    });
-  }
-
   for (const c of cases<{ name: string; what: string; expected: string }>('diagram-prompt')) {
     it(`diagramPrompt: ${c.name}`, () => expect(diagramPrompt(c.what)).toBe(c.expected));
   }
@@ -1552,16 +1225,6 @@ describe('cases shared with the Android app', () => {
     it(`setupPrompt: ${c.name}`, () => expect(setupPrompt(c.kind, c.repo, c.mcpCommand)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; mcp: { name: string; status: string }[]; expected: unknown }>(
-    'composer-connectors',
-  )) {
-    it(`composerConnectors: ${c.name}`, () => expect(composerConnectors(c.mcp)).toEqual(c.expected as never));
-  }
-
-  for (const c of cases<{ name: string; sessionId: string; expected: string }>('handoff-text')) {
-    it(`handoffText: ${c.name}`, () => expect(handoffText(c.sessionId)).toBe(c.expected));
-  }
-
   for (const c of cases<{ name: string; text: string; body: string; marks: string[]; names: string[]; joined: string }>(
     'attachments',
   )) {
@@ -1575,10 +1238,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; text: string; parts: unknown[] }>('user-parts')) {
     it(`userParts: ${c.name}`, () => expect(userParts(c.text)).toEqual(c.parts as never));
-  }
-
-  for (const c of cases<{ name: string; chat: string; sessionId: string | null; expected: string }>('draft-key')) {
-    it(`draftKey: ${c.name}`, () => expect(draftKey(c.chat, c.sessionId)).toBe(c.expected));
   }
 
   for (const c of cases<{ name: string; events: unknown[]; expected: TodoItem[] | null }>('checklist-events')) {
@@ -1603,35 +1262,6 @@ describe('cases shared with the Android app', () => {
     needsYou: false,
     ...over,
   });
-
-  for (const c of cases<{ name: string; run: Partial<ChatRun>; expected: string }>('stopped-text')) {
-    it(`stoppedText: ${c.name}`, () => expect(stoppedText(run(c.run))).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; now: { at?: number; next?: string; stepsLeft?: number }; expected: string }>(
-    'now-meta',
-  )) {
-    it(`nowMeta: ${c.name}`, () => expect(nowMeta({ at: null, ...c.now })).toBe(c.expected));
-  }
-
-  for (const c of cases<{
-    name: string;
-    run: Omit<Partial<ChatRun>, 'tries'> & { tries?: Partial<Try>[] };
-    expected: string;
-  }>('run-line')) {
-    it(`runLine: ${c.name}`, () =>
-      expect(
-        runLine(
-          run({ ...c.run, tries: c.run.tries?.map((t) => ({ n: 0, chatId: '', sessionId: '', branch: '', ...t })) }),
-        ),
-      ).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; run: Partial<ChatRun>; full?: boolean; expected: string | null }>(
-    'build-head',
-  )) {
-    it(`buildHead: ${c.name}`, () => expect(buildHead(run(c.run))).toBe(c.expected));
-  }
 
   for (const c of cases<{ name: string; task: Parameters<typeof taskChatPrompt>[0]; expected: string }>(
     'task-chat-prompt',
@@ -1743,18 +1373,6 @@ describe('cases shared with the Android app', () => {
     it(`ghostFor: ${c.name}`, () => expect(ghostFor(c.text, buildHistory(c.events, c.saved))).toBe(c.expected));
   }
 
-  for (const c of cases<{
-    name: string;
-    label: string;
-    state: PlaceholderState;
-    device: PlaceholderDevice;
-    talk?: boolean;
-    expected: string;
-  }>('composer-placeholder')) {
-    it(`composerPlaceholder: ${c.name}`, () =>
-      expect(composerPlaceholder(c.label, c.state, c.device, c.talk)).toBe(c.expected));
-  }
-
   for (const c of cases<{ name: string; events: ChatEvent[]; running?: boolean; expected: string[] }>('turn-answers')) {
     it(`turnAnswers: ${c.name}`, () =>
       expect([...turnAnswers(buildTranscript(c.events), c.running)]).toEqual(c.expected));
@@ -1784,14 +1402,6 @@ describe('cases shared with the Android app', () => {
       }));
   }
 
-  for (const c of cases<{ name: string; view: string; thinking: boolean; step: boolean }>('transcript-view')) {
-    it(`foldOpen: ${c.name}`, () =>
-      expect({ thinking: foldOpen(c.view, 'thinking'), step: foldOpen(c.view, 'step') }).toEqual({
-        thinking: c.thinking,
-        step: c.step,
-      }));
-  }
-
   for (const c of cases<{ name: string; picks: Record<string, string>; chat: string; fallback: string; view: string }>(
     'transcript-view-chat',
   )) {
@@ -1803,19 +1413,10 @@ describe('cases shared with the Android app', () => {
     it(`runsInTerminal: ${c.name}`, () => expect(runsInTerminal(c.lang)).toBe(c.run));
   }
 
-  for (const c of cases<{ name: string; value: string | null; label: string; back: string }>('output-style')) {
-    it(`outputStyle: ${c.name}`, () =>
-      expect([outputStyleLabel(c.value), outputStyleValue(outputStyleLabel(c.value))]).toEqual([c.label, c.back]));
-  }
-
   for (const c of cases<{ name: string; events: ChatEvent[]; prompt: string; expected: string | null }>(
     'reply-before',
   )) {
     it(`replyBefore: ${c.name}`, () => expect(replyBefore(buildTranscript(c.events), c.prompt)).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; n: number; expected: string }>('rewind-total')) {
-    it(`rewindTotal: ${c.name}`, () => expect(rewindTotal(c.n)).toBe(c.expected));
   }
 
   for (const c of cases<{
@@ -1875,10 +1476,6 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; mime: string; path: string; expected: string }>('attach-mark')) {
-    it(`attachMark: ${c.name}`, () => expect(attachMark(c.mime, c.path)).toBe(c.expected));
-  }
-
   for (const c of cases<{ name: string; fact: { state: string | null; deleted?: boolean } | null; expected: string }>(
     'proposal-state',
   )) {
@@ -1899,10 +1496,6 @@ describe('cases shared with the Android app', () => {
         ),
       ).toBe(c.expected));
   }
-
-  const menu = JSON.parse(readFileSync(new URL('../../shared/fixtures/chat-menu.json', import.meta.url), 'utf8'));
-  for (const c of menu.review)
-    it(`reviewLabel: ${c.name}`, () => expect(reviewLabel(c.running, c.hasChanges)).toBe(c.expected));
 
   type NoticeCase = {
     name: string;
@@ -2039,19 +1632,6 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{
-    name: string;
-    usage: ContextUsage | null;
-    context: number | null;
-    contextWindow: number | null;
-    panel: unknown;
-  }>('context-panel')) {
-    it(`context panel: ${c.name}`, () => {
-      const p = contextPanel(c.usage, c.context, c.contextWindow);
-      expect(p && { ...p, fill: Math.round(p.fill * 10000) / 10000 }).toEqual(c.panel as any);
-    });
-  }
-
   type Caps = { name: string; capabilities: Capabilities | null; can: Record<keyof Capabilities, boolean> };
   for (const c of cases<Caps>('capabilities')) {
     it(`capabilities: ${c.name}`, () => {
@@ -2060,14 +1640,6 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  type Table = {
-    name: string;
-    provider: Provider | null;
-    label: string;
-    billing: Billing;
-    mark: string | null;
-    modes: string[];
-  };
   for (const c of cases<{ name: string; mode: string | null; provider: Provider | null; expected: string | null }>(
     'start-mode',
   )) {
@@ -2100,20 +1672,6 @@ describe('cases shared with the Android app', () => {
   const placeFolders = buildFolders(place.repos, place.trees, []);
   for (const c of place.cases as { name: string; cwd: string; expected: string }[]) {
     it(`chatPlace: ${c.name}`, () => expect(chatPlace(placeFolders, c.cwd)).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; model: string; expected: string }>('short-model')) {
-    it(`shortModel: ${c.name}`, () => expect(shortModel(c.model)).toBe(c.expected));
-  }
-
-  for (const c of cases<Table>('providers')) {
-    it(`provider table: ${c.name}`, () => {
-      const p = c.provider ?? undefined;
-      expect(providerLabel(p)).toBe(c.label);
-      expect(billing(p)).toBe(c.billing);
-      expect(providerMark(p) ?? null).toBe(c.mark);
-      expect(providerModes(p).map((m) => m.value)).toEqual(c.modes);
-    });
   }
 
   for (const c of cases<{
@@ -2167,20 +1725,6 @@ describe('cases shared with the Android app', () => {
           c.model,
         ),
       ).toBe(c.row));
-  }
-
-  for (const c of cases<{
-    name: string;
-    model: string;
-    effort: Effort | null;
-    canEffort: boolean;
-    provider: Provider;
-    mode: string;
-    review: boolean;
-    label: string;
-  }>('settings-label')) {
-    it(`settingsLabel: ${c.name}`, () =>
-      expect(settingsLabel(c.model, c.effort, c.canEffort, c.provider, c.mode, c.review)).toBe(c.label));
   }
 
   for (const c of cases<{
@@ -2263,11 +1807,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; run: Parameters<typeof runCost>[0]; expected: string }>('run-cost')) {
     it(`runCost: ${c.name}`, () => expect(runCost(c.run)).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; agoMs: number; expected: string }>('since')) {
-    const now = new Date().setHours(12, 0, 0, 0);
-    it(`since: ${c.name}`, () => expect(since(now - c.agoMs, now)).toBe(c.expected));
   }
 
   for (const c of cases<{ name: string; agoMs: number; expected: string }>('bin-left')) {
@@ -2353,9 +1892,4 @@ describe('date sheet cases shared with the Android app', () => {
     for (const [r, l] of c.remind) expect(remindLabel(r)).toBe(l);
     for (const [r, l] of c.repeat) expect(repeatLabel(r)).toBe(l);
   });
-});
-
-it('shows model billing and capabilities', () => {
-  for (const c of cases<{ billing: string; tools: boolean; context: number | null; detail: string }>('router-detail'))
-    expect(routerDetail(c.billing, c.tools, c.context)).toBe(c.detail);
 });

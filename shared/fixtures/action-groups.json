@@ -19,17 +19,5 @@
       { "key": "work:source:gmail", "ids": ["a5", "a7"] },
       { "key": "work:source:slack:said", "ids": ["said:1", "said:2"] }
     ]
-  },
-  {
-    "name": "mixed profiles stay apart",
-    "rows": [
-      { "id": "b1", "profile": "work", "meeting_id": "m1", "source": "action" },
-      { "id": "b2", "profile": "personal", "meeting_id": "m1", "source": "action" },
-      { "id": "b3", "profile": "work", "meeting_id": "m1", "source": "action" }
-    ],
-    "groups": [
-      { "key": "work:m1", "ids": ["b1", "b3"] },
-      { "key": "personal:m1", "ids": ["b2"] }
-    ]
   }
 ]

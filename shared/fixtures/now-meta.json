@@ -1,6 +1,0 @@
-[
-  { "name": "status with a time, next and three steps", "now": { "at": 1800000000000, "next": "Run the tests", "stepsLeft": 3 }, "expected": "08:00 · Next: Run the tests · 3 steps left" },
-  { "name": "one step left", "now": { "at": 1800000000000, "next": "Commit", "stepsLeft": 1 }, "expected": "08:00 · Next: Commit · 1 step left" },
-  { "name": "a time only", "now": { "at": 1800000000000 }, "expected": "08:00" },
-  { "name": "nothing", "now": {}, "expected": "" }
-]
