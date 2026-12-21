@@ -344,3 +344,20 @@ pub fn hover_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> St
         .opacity(0.)
         .group_hover(ROW_GROUP, |s| s.opacity(1.))
 }
+
+// An on/off switch drawn in the warm accent; the caller handles the click.
+pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .w(px(34.))
+        .h(px(20.))
+        .p(px(2.))
+        .rounded_full()
+        .cursor_pointer()
+        .bg(if on { c.warm } else { c.border_strong })
+        .when(on, |d| d.justify_end())
+        .child(div().size(px(16.)).rounded_full().bg(gpui_kit::white()).shadow_sm())
+}
