@@ -30,6 +30,13 @@ pub struct Colors {
     pub modified: Hsla,
     pub err: Hsla,
     pub scroll_thumb: Hsla,
+    // The hub pages' grouped lists and their warm accent.
+    pub card: Hsla,
+    pub card_border: Hsla,
+    pub separator: Hsla,
+    pub card_hover: Hsla,
+    pub warm: Hsla,
+    pub warm_soft: Hsla,
 }
 
 pub fn dark() -> Colors {
@@ -59,6 +66,12 @@ pub fn dark() -> Colors {
         modified: rgb(0xe0b94d).into(),
         err: rgb(0xf87f7f).into(),
         scroll_thumb: rgba(0x79797966).into(),
+        card: rgb(0x212120).into(),
+        card_border: rgb(0x2e2d2b).into(),
+        separator: rgb(0x2c2b29).into(),
+        card_hover: rgb(0x292826).into(),
+        warm: rgb(0xd97757).into(),
+        warm_soft: rgba(0xd9775729).into(),
     }
 }
 
@@ -89,6 +102,12 @@ pub fn light() -> Colors {
         modified: rgb(0x766100).into(),
         err: rgb(0xa42629).into(),
         scroll_thumb: rgba(0x64646466).into(),
+        card: rgb(0xfaf9f7).into(),
+        card_border: rgb(0xe7e5e0).into(),
+        separator: rgb(0xebe9e4).into(),
+        card_hover: rgb(0xf2f0ec).into(),
+        warm: rgb(0xc2603c).into(),
+        warm_soft: rgba(0xc2603c1f).into(),
     }
 }
 
@@ -97,6 +116,8 @@ pub const TEXT_SMALL: Pixels = px(12.);
 pub const TEXT_BODY: Pixels = px(13.);
 pub const TEXT_TITLE: Pixels = px(16.);
 pub const TEXT_READING: Pixels = px(15.);
+pub const TEXT_HEADLINE: Pixels = px(15.);
+pub const TEXT_LARGE_TITLE: Pixels = px(26.);
 pub const CODE: Pixels = px(13.);
 pub const FONT_CODE: &str = "SF Mono";
 
@@ -117,6 +138,8 @@ pub const ROW_H: Pixels = px(40.);
 pub const R_CONTROL: Pixels = px(4.);
 pub const R_MENU: Pixels = px(6.);
 pub const R_DIALOG: Pixels = px(8.);
+pub const R_CARD: Pixels = px(12.);
+pub const R_COMPOSER: Pixels = px(16.);
 
 pub const SIDEBAR_W: Pixels = px(300.);
 pub const SIDEBAR_MIN: Pixels = px(200.);
