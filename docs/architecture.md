@@ -184,7 +184,9 @@ lanes ported from `graph/lanes.ts`), `workspace/terminal/` (the ⌘J panel: an `
 and `hub/time.rs` local-time helpers), `finance/` (the Finance page: Markets, Portfolio, Watchlist, My finances and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `rules.rs`, `market.rs`, `world.rs` and
 `personal_rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json` and
-`world.json`), `webview/` and
+`world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over
+`/api/travel*`, `net/travel.rs`; `rules.rs` ports the page's part of `shared/finance/travel.ts` with `travel.json`),
+`webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
 The crate `desktop/hubstore` holds the local hub copy both desktop apps use: the SQLite store the Tauri app's

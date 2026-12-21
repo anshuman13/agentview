@@ -29,6 +29,7 @@ use crate::net::{Api, SERVER};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
+use crate::travel::{self, Travel};
 use crate::webview::{PAGES, WebPages};
 use crate::workspace::{Opened, Pane, Workspace};
 use bridge::{Request, Route};
@@ -59,6 +60,7 @@ pub struct Shell {
     jobs: Entity<Jobs>,
     hub_search: Entity<HubSearch>,
     finance: Entity<Finance>,
+    travel: Entity<Travel>,
     ask: Entity<AskBar>,
     page: Page,
     web: WebPages,
@@ -80,6 +82,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     jobs::init(cx);
     search::init(cx);
     finance::init(cx);
+    travel::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
@@ -163,6 +166,7 @@ impl Shell {
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), dir.clone(), window, cx));
         let finance = cx.new(|cx| Finance::new(store.read(cx).api(), dir.clone(), window, cx));
+        let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -186,6 +190,7 @@ impl Shell {
             cx.subscribe(&wiki, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
             cx.subscribe(&ask, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
             cx.subscribe(&finance, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
+            cx.subscribe(&travel, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
             cx.subscribe_in(&hub_search, window, |s, _, open: &search::Open, window, cx| {
                 s.open_hit(open, window, cx);
             }),
@@ -212,6 +217,7 @@ impl Shell {
             jobs,
             hub_search,
             finance,
+            travel,
             ask,
             page: Page::Chat,
             web: WebPages::default(),
@@ -267,6 +273,12 @@ impl Shell {
             self.finance.update(cx, |f, cx| {
                 f.load(cx);
                 f.focus.focus(window, cx);
+            });
+        }
+        if page == Page::Travel {
+            self.travel.update(cx, |t, cx| {
+                t.load(cx);
+                t.focus.focus(window, cx);
             });
         }
         if page == Page::HubSearch {
@@ -405,7 +417,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -424,6 +436,7 @@ impl Shell {
             "jobs": self.jobs.read(cx).bridge_state(cx),
             "hubSearch": self.hub_search.read(cx).bridge_state(cx),
             "finance": self.finance.read(cx).bridge_state(),
+            "travel": self.travel.read(cx).bridge_state(),
             "ask": self.ask.read(cx).bridge_state(cx),
         })
     }
@@ -469,6 +482,7 @@ impl Render for Shell {
             Page::Jobs => self.jobs.clone().into_any_element(),
             Page::HubSearch => self.hub_search.clone().into_any_element(),
             Page::Finance => self.finance.clone().into_any_element(),
+            Page::Travel => self.travel.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();

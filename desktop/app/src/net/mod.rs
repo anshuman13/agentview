@@ -7,6 +7,7 @@ mod language;
 mod sse;
 mod stream;
 mod terms;
+mod travel;
 
 pub use api::{Api, NetResult, ROW_WINDOW, SERVER, enc};
 pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, TreeEntry};

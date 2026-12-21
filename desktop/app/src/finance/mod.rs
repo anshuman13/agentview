@@ -11,7 +11,7 @@ mod portfolio;
 pub mod rules;
 #[cfg(test)]
 mod tests;
-mod view;
+pub(crate) mod view;
 mod watchlist;
 pub mod world;
 

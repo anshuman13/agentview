@@ -8,5 +8,6 @@ pub mod shell;
 pub mod sidebar;
 pub mod store;
 pub mod theme;
+pub mod travel;
 pub mod webview;
 pub mod workspace;
