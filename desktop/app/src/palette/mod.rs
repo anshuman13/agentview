@@ -48,7 +48,6 @@ fn cmd(id: impl Into<String>, label: impl Into<String>, key: Option<&'static str
 // Every page, the workbench actions, then the chats by title.
 pub fn commands(chats: &[(String, String)]) -> Vec<Command> {
     let page_key = |name: &str| match name {
-        "files" => Some("⌘P"),
         "search" => Some("⇧⌘F"),
         "settings" => Some("⌘,"),
         _ => None,
