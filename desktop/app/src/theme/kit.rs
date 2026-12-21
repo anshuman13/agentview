@@ -361,3 +361,39 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .when(on, |d| d.justify_end())
         .child(div().size(px(16.)).rounded_full().bg(gpui_kit::white()).shadow_sm())
 }
+
+// A segmented control: a recessed track holding `seg_item`s.
+pub fn segmented(items: impl IntoIterator<Item = Stateful<Div>>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(2.))
+        .p(px(2.))
+        .rounded(px(9.))
+        .bg(c.card)
+        .border_1()
+        .border_color(c.card_border)
+        .children(items)
+}
+
+pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .h(px(24.))
+        .px(tokens::SPACE_12)
+        .rounded(px(7.))
+        .text_size(tokens::TEXT_SMALL)
+        .cursor_pointer()
+        .when(on, |d| {
+            d.bg(c.card_hover)
+                .border_1()
+                .border_color(c.border_strong)
+                .text_color(c.fg_strong)
+                .font_weight(FontWeight::MEDIUM)
+        })
+        .when(!on, |d| d.text_color(c.fg_muted).hover(|d| d.text_color(c.fg_strong)))
+        .child(label.into())
+}
