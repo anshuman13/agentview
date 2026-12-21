@@ -630,11 +630,18 @@ impl Sidebar {
                         RowState::Failed => d.child(div().size(tokens::SPACE_6).rounded_full().bg(c.err)),
                     }),
             )
-            .child(div().flex_1().min_w_0().line_clamp(2).child(if chat.title.is_empty() {
-                "New chat".to_string()
-            } else {
-                chat.title.clone()
-            }))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .line_clamp(2)
+                    .text_ellipsis()
+                    .child(if chat.title.is_empty() {
+                        "New chat".to_string()
+                    } else {
+                        chat.title.clone()
+                    }),
+            )
             .child(
                 div()
                     .flex_none()
@@ -815,7 +822,13 @@ impl Sidebar {
                         .flex_col()
                         .flex_1()
                         .min_w_0()
-                        .child(div().text_color(c.fg_muted).child(b.title.clone()))
+                        .child(
+                            div()
+                                .line_clamp(2)
+                                .text_ellipsis()
+                                .text_color(c.fg_muted)
+                                .child(b.title.clone()),
+                        )
                         .child(
                             div()
                                 .text_size(tokens::TEXT_META)
