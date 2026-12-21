@@ -30,6 +30,7 @@ pub enum Page {
     GitHub,
     Mcp,
     Usage,
+    Settings,
     Files,
     Search,
     Changes,
@@ -54,6 +55,7 @@ impl Page {
             Page::GitHub => "github",
             Page::Mcp => "mcp",
             Page::Usage => "usage",
+            Page::Settings => "settings",
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
@@ -225,6 +227,7 @@ impl Render for Sidebar {
             (Page::GitHub, "Pull requests"),
             (Page::Mcp, "MCP servers"),
             (Page::Usage, "Usage"),
+            (Page::Settings, "Settings"),
         ]
         .into_iter()
         .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))

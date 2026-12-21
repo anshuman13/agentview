@@ -92,7 +92,7 @@ impl Editor {
                 .bordered(false)
                 .h_full()
                 .font_family(tokens::FONT_CODE)
-                .text_size(tokens::CODE)
+                .text_size(crate::settings::prefs::code_size())
                 .into_any_element(),
             Some(_) => div()
                 .p(tokens::SPACE_16)

@@ -25,12 +25,14 @@ use crate::hub::search::rules::Kind;
 use crate::hub::search::{self, HubSearch};
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, Wiki};
-use crate::net::{Api, SERVER};
+use crate::net::{Api, server, set_server};
 use crate::ops::OpenChat;
 use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
 use crate::ops::pulls::{self, Pulls};
 use crate::ops::usage_page::UsagePage;
+use crate::settings::Settings;
+use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
@@ -70,6 +72,7 @@ pub struct Shell {
     pulls: Entity<Pulls>,
     mcp: Entity<McpPage>,
     usage: Entity<UsagePage>,
+    settings: Entity<Settings>,
     ask: Entity<AskBar>,
     page: Page,
     web: WebPages,
@@ -102,6 +105,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
         KeyBinding::new("cmd-j", ToggleTerminal, None),
     ]);
+    let prefs = Prefs::load(&dir);
+    set_server(&prefs.mac);
+    prefs::apply(prefs, cx);
     Theme::follow(cx.window_appearance(), cx);
     let (quick, presses) = QuickEntry::register();
     let displays: Vec<Rect> = cx
@@ -119,7 +125,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
         ..Default::default()
     };
     let opened = open_window(options, cx, move |window, cx| {
-        let store = Store::connect(Api::new(SERVER), "", cx);
+        let store = Store::connect(Api::new(server()), "", cx);
         cx.new(|cx| Shell::new(store, quick, dir, window, cx))
     });
     cx.on_window_closed(|cx, _| cx.quit()).detach();
@@ -182,6 +188,7 @@ impl Shell {
         let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
+        let settings = cx.new(|cx| Settings::new(store.read(cx).api(), dir.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -194,6 +201,10 @@ impl Shell {
                 }
             }),
             cx.subscribe(&home, |s, _, go: &Go, cx| {
+                let page = go.0;
+                s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
+            }),
+            cx.subscribe(&settings, |s, _, go: &Go, cx| {
                 let page = go.0;
                 s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
             }),
@@ -215,12 +226,12 @@ impl Shell {
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
-                    component::Theme::sync_system_appearance(Some(window), cx);
+                    Theme::sync_components(window, cx);
                     cx.notify();
                 }
             }),
         ];
-        component::Theme::sync_system_appearance(Some(window), cx);
+        Theme::sync_components(window, cx);
         Self {
             store,
             sidebar,
@@ -240,6 +251,7 @@ impl Shell {
             pulls,
             mcp,
             usage,
+            settings,
             ask,
             page: Page::Chat,
             web: WebPages::default(),
@@ -325,6 +337,12 @@ impl Shell {
             self.usage.update(cx, |u, cx| {
                 u.load(cx);
                 u.focus.focus(window, cx);
+            });
+        }
+        if page == Page::Settings {
+            self.settings.update(cx, |s, cx| {
+                s.load(window, cx);
+                s.focus.focus(window, cx);
             });
         }
         if page == Page::HubSearch {
@@ -463,7 +481,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel", "deploy", "github", "mcp", "usage"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel", "deploy", "github", "mcp", "usage", "settings"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -487,6 +505,7 @@ impl Shell {
             "pulls": self.pulls.read(cx).bridge_state(),
             "mcp": self.mcp.read(cx).bridge_state(cx),
             "usage": self.usage.read(cx).bridge_state(),
+            "settings": self.settings.read(cx).bridge_state(cx),
             "ask": self.ask.read(cx).bridge_state(cx),
         })
     }
@@ -537,6 +556,7 @@ impl Render for Shell {
             Page::GitHub => self.pulls.clone().into_any_element(),
             Page::Mcp => self.mcp.clone().into_any_element(),
             Page::Usage => self.usage.clone().into_any_element(),
+            Page::Settings => self.settings.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();

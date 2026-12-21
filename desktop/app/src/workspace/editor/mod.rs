@@ -18,8 +18,10 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crate::settings::prefs::Prefs;
 use gpui_kit::component::input::{
     EditorState, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt,
+    TabSize,
 };
 use gpui_kit::*;
 
@@ -330,11 +332,17 @@ impl Editor {
         cx: &mut Context<Self>,
     ) -> Entity<EditorState> {
         let text = self.docs[path].text(cx);
+        let p = Prefs::of(cx).clone();
+        let tab = TabSize {
+            tab_size: p.tab_size,
+            hard_tabs: !p.insert_spaces,
+        };
         let view = cx.new(|cx| {
             EditorState::new(window, cx)
                 .language(grammar(code_lang(path)))
                 .line_number(true)
-                .soft_wrap(false)
+                .soft_wrap(p.word_wrap)
+                .tab_size(tab)
                 .default_value(text)
         });
         if has_language(path) {

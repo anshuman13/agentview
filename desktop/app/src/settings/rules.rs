@@ -1,0 +1,126 @@
+// Ports of the Models and Macs rules: RouterPicker's `selection` and `routerDetail` in
+// `shared/workspace/openrouter.ts`, the New chats default and `thisComputer` in web's `macApi.ts`.
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use super::data::{Mac, ProviderOption, RouterModel, RouterView};
+
+static MODEL_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w~.-]+/[\w.-]+(?::[\w.-]+)*$").unwrap());
+
+pub fn router_detail(billing: &str, tools: bool, context: Option<u64>) -> String {
+    let manual = billing == "unknown";
+    let kind = if manual {
+        "Unverified, charges possible"
+    } else if billing == "paid" {
+        "Paid"
+    } else {
+        "Free"
+    };
+    let tools = if !manual && tools { "Tools" } else { "Chat only" };
+    let context = context.map_or("unknown".to_string(), |c| c.to_string());
+    format!("{kind} · {tools} · Context {context}")
+}
+
+#[derive(Debug)]
+pub struct Choice<'a> {
+    pub model: Option<&'a RouterModel>,
+    pub billing: &'static str,
+    pub favorite: bool,
+    pub valid: bool,
+    pub blocked: bool,
+}
+
+// What setting `id` as the default would do: a model missing from the catalog bills as manual, and a manual free id
+// is refused, since a free model is always listed.
+pub fn choice<'a>(view: Option<&'a RouterView>, id: &str, busy: bool) -> Choice<'a> {
+    let model = view.and_then(|v| v.catalog.models.iter().find(|m| m.id == id));
+    let billing = match model.map(|m| m.billing.as_str()) {
+        Some("free") => "free",
+        Some("paid") => "paid",
+        _ => "manual",
+    };
+    let favorite = view.is_some_and(|v| v.favorites.iter().any(|f| f == id));
+    let valid = MODEL_ID.is_match(id) && id.chars().count() <= 200;
+    let blocked = view.is_none_or(|v| v.catalog.stale)
+        || !valid
+        || busy
+        || (billing == "manual" && (id == "openrouter/free" || id.ends_with(":free")));
+    Choice {
+        model,
+        billing,
+        favorite,
+        valid,
+        blocked,
+    }
+}
+
+// Favourites first, then the catalog, without repeats; those containing `query` and not equal to it, at most six.
+pub fn suggestions(view: &RouterView, query: &str) -> Vec<String> {
+    let q = query.to_lowercase();
+    let mut out: Vec<String> = vec![];
+    for id in view.favorites.iter().chain(view.catalog.models.iter().map(|m| &m.id)) {
+        if out.contains(id) || id == query || !id.to_lowercase().contains(&q) {
+            continue;
+        }
+        out.push(id.clone());
+        if out.len() == 6 {
+            break;
+        }
+    }
+    out
+}
+
+pub fn accept_label(billing: &str) -> String {
+    let lead = match billing {
+        "manual" => "Accept possible charges and ",
+        "paid" => "Accept charges and ",
+        _ => "",
+    };
+    format!("{lead}set default")
+}
+
+// The provider new chats use: the saved one while it is enabled, else the first enabled one.
+pub fn current_provider<'a>(providers: &'a [ProviderOption], saved: Option<&str>) -> Option<&'a ProviderOption> {
+    let enabled = || providers.iter().filter(|p| p.enabled);
+    enabled()
+        .find(|p| Some(p.id.as_str()) == saved)
+        .or_else(|| enabled().next())
+}
+
+fn is_local(base: &str) -> bool {
+    let host = base.split("://").nth(1).unwrap_or(base).split('/').next().unwrap_or("");
+    let host = host.rsplit_once(':').map_or(host, |(h, _)| h);
+    matches!(host, "localhost" | "127.0.0.1" | "[::1]")
+}
+
+fn port(base: &str) -> &str {
+    base.rsplit_once(':')
+        .map(|(_, p)| p.trim_end_matches('/'))
+        .filter(|p| p.chars().all(|c| c.is_ascii_digit()) && !p.is_empty())
+        .unwrap_or("7777")
+}
+
+// The Macs to pick from: the connected Mac's list, plus This computer when the window talks to another Mac that does
+// not list it, so a Mac that stopped answering cannot hold the window.
+pub fn mac_rows(base: &str, macs: &[Mac]) -> Vec<Mac> {
+    let mut rows = macs.to_vec();
+    if !is_local(base) && !macs.iter().any(|m| m.here) {
+        rows.push(Mac {
+            name: "This computer".into(),
+            url: format!("http://localhost:{}", port(base)),
+            running: 0,
+            here: true,
+        });
+    }
+    rows
+}
+
+// The address to save for a picked Mac: this Mac is the empty default.
+pub fn saved_mac(mac: &Mac) -> String {
+    if mac.here || is_local(&mac.url) {
+        String::new()
+    } else {
+        mac.url.trim_end_matches('/').to_string()
+    }
+}

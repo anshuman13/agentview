@@ -1,0 +1,99 @@
+use super::data::{Mac, ProviderOption, RouterCatalog, RouterModel, RouterView};
+use super::prefs::Prefs;
+use super::rules::{choice, current_provider, mac_rows, router_detail, saved_mac, suggestions};
+
+fn model(id: &str, billing: &str) -> RouterModel {
+    RouterModel {
+        id: id.into(),
+        billing: billing.into(),
+        context: Some(128000),
+        tools: true,
+    }
+}
+
+fn view() -> RouterView {
+    RouterView {
+        has_key: true,
+        favorites: vec!["b/fav".into()],
+        selection: None,
+        catalog: RouterCatalog {
+            stale: false,
+            models: vec![
+                model("a/free:free", "free"),
+                model("a/paid", "paid"),
+                model("b/fav", "paid"),
+            ],
+        },
+    }
+}
+
+#[test]
+fn prefs_fall_back_per_value() {
+    let p = Prefs::parse(r#"{"theme":"pink","codeFontSize":40,"tabSize":4,"wordWrap":true,"mac":"ftp://x"}"#);
+    assert_eq!(p.theme, "system");
+    assert_eq!(p.code_font_size, 13);
+    assert_eq!(p.tab_size, 4);
+    assert!(p.word_wrap);
+    assert_eq!(p.mac, "");
+    assert_eq!(Prefs::parse("not json"), Prefs::default());
+    assert_eq!(Prefs::parse(r#"{"theme":"dark"}"#).dark(), Some(true));
+}
+
+#[test]
+fn router_choice_bills_and_blocks() {
+    let v = view();
+    let free = choice(Some(&v), "a/free:free", false);
+    assert_eq!((free.billing, free.valid, free.blocked), ("free", true, false));
+    let unknown = choice(Some(&v), "x/other:free", false);
+    assert_eq!((unknown.billing, unknown.blocked), ("manual", true));
+    assert!(!choice(Some(&v), "x/other", false).blocked);
+    assert!(choice(Some(&v), "x/other", true).blocked);
+    assert!(!choice(Some(&v), "no slash", false).valid);
+    assert!(choice(None, "a/paid", false).blocked);
+    assert!(choice(Some(&v), "b/fav", false).favorite);
+    let mut stale = view();
+    stale.catalog.stale = true;
+    assert!(choice(Some(&stale), "a/paid", false).blocked);
+}
+
+#[test]
+fn router_suggestions_and_detail() {
+    assert_eq!(suggestions(&view(), "a/"), vec!["a/free:free", "a/paid"]);
+    assert_eq!(suggestions(&view(), ""), vec!["b/fav", "a/free:free", "a/paid"]);
+    assert_eq!(suggestions(&view(), "a/paid"), Vec::<String>::new());
+    assert_eq!(
+        router_detail("unknown", true, None),
+        "Unverified, charges possible · Chat only · Context unknown"
+    );
+    assert_eq!(router_detail("paid", true, Some(8)), "Paid · Tools · Context 8");
+}
+
+#[test]
+fn new_chats_provider() {
+    let p = |id: &str, enabled| ProviderOption {
+        id: id.into(),
+        label: id.into(),
+        enabled,
+        note: None,
+    };
+    let list = [p("claude", true), p("openrouter", false), p("codex", true)];
+    assert_eq!(current_provider(&list, Some("codex")).unwrap().id, "codex");
+    assert_eq!(current_provider(&list, Some("openrouter")).unwrap().id, "claude");
+    assert!(current_provider(&[], None).is_none());
+}
+
+#[test]
+fn this_computer_row() {
+    let other = Mac {
+        name: "studio".into(),
+        url: "http://100.1.2.3:7777".into(),
+        running: 1,
+        here: false,
+    };
+    assert_eq!(mac_rows("http://127.0.0.1:7777", std::slice::from_ref(&other)).len(), 1);
+    let rows = mac_rows("http://studio.netbird.cloud:7777", std::slice::from_ref(&other));
+    assert_eq!(rows[1].name, "This computer");
+    assert_eq!(rows[1].url, "http://localhost:7777");
+    assert_eq!(saved_mac(&rows[1]), "");
+    assert_eq!(saved_mac(&other), "http://100.1.2.3:7777");
+}

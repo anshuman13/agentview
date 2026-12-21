@@ -5,6 +5,7 @@ pub mod hub;
 pub mod net;
 pub mod ops;
 pub mod protocol;
+pub mod settings;
 pub mod shell;
 pub mod sidebar;
 pub mod store;

@@ -3,17 +3,13 @@
 use gpui_kit::*;
 use gpui_webview::WebView;
 
-use crate::net::SERVER;
+use crate::net::server;
 
 // Page id and sidebar title: hub lists first, then the workbench pages.
-pub const PAGES: &[(&str, &str)] = &[
-    ("summary", "Slack summary"),
-    ("sketches", "Sketches"),
-    ("settings", "Settings"),
-];
+pub const PAGES: &[(&str, &str)] = &[("summary", "Slack summary"), ("sketches", "Sketches")];
 
 pub fn url(page: &str) -> String {
-    format!("{SERVER}/?page={page}&frame")
+    format!("{}/?page={page}&frame", server())
 }
 
 #[derive(Default)]

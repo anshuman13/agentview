@@ -61,7 +61,7 @@ fn row(c: &Colors) -> Div {
         .h(ROW_H)
         .items_center()
         .font_family(tokens::FONT_CODE)
-        .text_size(tokens::CODE)
+        .text_size(crate::settings::prefs::code_size())
         .text_color(c.fg)
 }
 

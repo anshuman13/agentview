@@ -5,6 +5,18 @@ use std::time::Duration;
 use serde_json::Value;
 
 pub const SERVER: &str = "http://127.0.0.1:7777";
+static CHOSEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+// The server this window talks to, set once at start from the saved Mac; this Mac's when none is set.
+pub fn server() -> &'static str {
+    CHOSEN.get().map_or(SERVER, String::as_str)
+}
+
+pub fn set_server(base: &str) {
+    if !base.is_empty() {
+        let _ = CHOSEN.set(base.trim_end_matches('/').to_owned());
+    }
+}
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
 
