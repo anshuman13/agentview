@@ -164,12 +164,12 @@ impl Jobs {
         let kinds = KINDS.iter().map(|(k, label)| {
             let row = j.clone();
             kit::chip(SharedString::from(format!("job-kind-{k}")), *label, s.kind == *k, &c)
-                .on_click(cx.listener(move |p, _, _, cx| p.set_schedule(&row, k, None, cx)))
+                .on_click(cx.listener(move |p, _, window, cx| p.set_schedule(&row, k, None, window, cx)))
         });
         let days = DAYS.iter().map(|d| {
             let row = j.clone();
             kit::chip(SharedString::from(format!("job-day-{d}")), *d, s.day == *d, &c)
-                .on_click(cx.listener(move |p, _, _, cx| p.set_schedule(&row, "weekly", Some(d), cx)))
+                .on_click(cx.listener(move |p, _, window, cx| p.set_schedule(&row, "weekly", Some(d), window, cx)))
         });
         card_sec(header("When", &c), &c)
             .child(

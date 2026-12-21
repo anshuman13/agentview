@@ -141,16 +141,19 @@ impl Jobs {
     pub fn open_job(&mut self, j: &Row, window: &mut Window, cx: &mut Context<Self>) {
         self.open = Some(key(j));
         self.runs_open.clear();
-        let sched = parse_schedule(j.get("schedule").and_then(Value::as_str));
         self.name
             .update(cx, |i, cx| i.set_value(text(j, "name").to_string(), window, cx));
         self.prompt
             .update(cx, |i, cx| i.set_value(text(j, "prompt").to_string(), window, cx));
-        self.time.update(cx, |i, cx| i.set_value(sched.time, window, cx));
-        self.custom
-            .update(cx, |i, cx| i.set_value(text(j, "schedule").to_string(), window, cx));
+        self.fill_schedule(text(j, "schedule").to_string(), window, cx);
         self.focus.focus(window, cx);
         cx.notify();
+    }
+
+    fn fill_schedule(&mut self, schedule: String, window: &mut Window, cx: &mut Context<Self>) {
+        let time = parse_schedule(Some(&schedule)).time;
+        self.time.update(cx, |i, cx| i.set_value(time, window, cx));
+        self.custom.update(cx, |i, cx| i.set_value(schedule, window, cx));
     }
 
     pub fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -163,6 +166,8 @@ impl Jobs {
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open.is_some() {
             self.save_text(cx);
+            self.save_time(cx);
+            self.save_custom(cx);
             self.open = None;
         }
         self.focus.focus(window, cx);
@@ -181,34 +186,40 @@ impl Jobs {
         }
     }
 
-    pub fn set_schedule(&mut self, j: &Row, kind: &str, day: Option<&str>, cx: &mut Context<Self>) {
+    pub fn set_schedule(
+        &mut self,
+        j: &Row,
+        kind: &str,
+        day: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let s = parse_schedule(j.get("schedule").and_then(Value::as_str));
         let day = day.unwrap_or(&s.day);
-        if kind != "custom" {
-            self.edit(
-                j,
-                json!({ "schedule": schedule_of(kind, day, &s.time), "next_run_at": null }),
-                cx,
-            );
+        let next = if kind != "custom" {
+            schedule_of(kind, day, &s.time)
         } else if s.kind != "custom" {
             // Custom starts as a one-off an hour from now, which the custom field then reads.
             let at = crate::hub::time::local(now_ms() + 3_600_000)
                 .strftime("%Y-%m-%d")
                 .to_string();
-            self.edit(
-                j,
-                json!({ "schedule": format!("once {at} {}", s.time), "next_run_at": null }),
-                cx,
-            );
-        }
+            format!("once {at} {}", s.time)
+        } else {
+            return;
+        };
+        self.edit(j, json!({ "schedule": next, "next_run_at": null }), cx);
+        self.fill_schedule(next, window, cx);
     }
 
     fn save_time(&mut self, cx: &mut Context<Self>) {
         let Some(j) = self.job(cx) else { return };
         let s = parse_schedule(j.get("schedule").and_then(Value::as_str));
+        if s.kind == "custom" || s.kind == "hourly" {
+            return;
+        }
         let typed = self.time.read(cx).value().to_string();
         match clock_text(&typed) {
-            Some(t) if s.kind != "custom" && s.kind != "hourly" && t != s.time => {
+            Some(t) if t != s.time => {
                 self.edit(
                     &j,
                     json!({ "schedule": schedule_of(&s.kind, &s.day, &t), "next_run_at": null }),
@@ -223,7 +234,8 @@ impl Jobs {
     fn save_custom(&mut self, cx: &mut Context<Self>) {
         let Some(j) = self.job(cx) else { return };
         let typed = self.custom.read(cx).value().trim().to_string();
-        if typed == text(&j, "schedule") {
+        let custom = parse_schedule(j.get("schedule").and_then(Value::as_str)).kind == "custom";
+        if !custom || typed == text(&j, "schedule") {
             return;
         }
         if rules::valid_schedule(&typed) {
