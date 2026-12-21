@@ -285,6 +285,14 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
     caller?.state.session.runtime,
   );
   if (caller?.state.session.effort) void chat.setEffort(caller.state.session.effort);
+  const blocked =
+    chat.driver.capabilities.builds !== false
+      ? await chat.driver.buildBlocked?.()
+      : 'builds are unavailable in this chat';
+  if (blocked) {
+    closeChat(chat);
+    throw new Error(blocked);
+  }
   // A spec build over the weekly cap would end before its first task, so it is not started.
   const week = args.spec
     ? latestSample(chat.driver.provider === 'claude' ? chat.driver.account : chat.driver.provider)?.week?.pct

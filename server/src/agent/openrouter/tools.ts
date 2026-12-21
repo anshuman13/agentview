@@ -3,12 +3,14 @@ import type { AgentHost } from '../types.js';
 import { statusTool } from '../tools/status.js';
 import { mcpReply } from '../tools/mcp.js';
 import type { RouterTools } from './turn.js';
-import { workspace } from './workspace.js';
+import { gitCommit, workspace } from './workspace.js';
 
 const file_path = z
   .string()
   .max(512)
-  .regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$/)
+  .regex(
+    /^(\.agentview\/specs\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.md|[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*)$/,
+  )
   .refine((p) => !/(secret|credential|password|token|^env$|id_rsa|id_ed25519|\.(env|pem|key|p12|pfx)$)/i.test(p));
 const read = z.strictObject({ file_path });
 const edit = read.extend({ old_string: z.string().min(1).max(16000), new_string: z.string().max(16000) });
@@ -19,12 +21,14 @@ const shell = z.strictObject({
     .max(520)
     .regex(/^(pwd|wc -l [^\s]+)$/),
 });
+const commit = z.strictObject({ message: z.string().regex(/^\w[\w ,.:()'-]{0,49}$/) });
 const status = z.strictObject(statusTool.schema).omit({ agent: true });
 const mcpName = 'mcp__workspace__read';
 const failed = (text: string) => ({ text, isError: true });
 const success = (text: string) => ({ text, isError: false });
 
 function toolPath(name: string, input: Record<string, string>) {
+  if (name === 'Commit') return '';
   if (name !== 'Bash') return input.file_path;
   return input.command === 'pwd' ? '' : file_path.parse(input.command.slice(6));
 }
@@ -45,6 +49,7 @@ export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
     ['Grep', grep],
     ['Edit', edit],
     ['Bash', shell],
+    ['Commit', commit],
     ['mcp__agentview__set_status', status],
   ]);
   const schemas: RouterTools['schemas'] = [];
@@ -71,7 +76,6 @@ export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
   ) {
     const writing = name === 'Edit';
     const { permissionMode: mode } = host.state.session;
-    const command = name === 'Bash';
     const path = toolPath(name, input);
 
     if (!mode || !['auto', 'default', 'acceptEdits'].includes(mode)) return failed('Permission denied');
@@ -91,11 +95,22 @@ export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
       host.state.session.permissionMode !== mode
     )
       return failed('Permission denied');
-    if (writing)
+    return perform(name, input, signal, id, path, stamp);
+  }
+  async function perform(
+    name: string,
+    input: Record<string, string>,
+    signal: AbortSignal,
+    id: string,
+    path: string,
+    stamp: unknown,
+  ) {
+    if (name === 'Edit')
       return success(
         await run('edit', path, signal, { stamp, old_string: input.old_string, new_string: input.new_string }),
       );
-    if (command) return success(await run(path ? 'lines' : 'pwd', path, signal));
+    if (name === 'Commit') return success(await gitCommit(cwd, input.message, signal));
+    if (name === 'Bash') return success(await run(path ? 'lines' : 'pwd', path, signal));
     return mcpRead(id, input, signal);
   }
   async function dispatch(name: string, input: Record<string, string>, signal: AbortSignal, id: string) {

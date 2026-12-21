@@ -307,7 +307,10 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    It selects an in-process read tool. No external server or model-supplied script runs.
    Workspace access needs isolated `/usr/bin/python3 -I -S` with directory-relative, no-follow file operations.
    Files are limited to 256 KiB, results to 32,000 bytes, children to five seconds and approvals plus execution
-   to one minute. Unattended starts remain disabled. Run `bun test server/src/agent/openrouter/`.
+   to one minute. Unattended starts remain disabled.
+   Builds run in the chat on a tool-capable model; `buildBlocked` refuses others before the first step. Read and Edit
+   also reach `.agentview/specs/*.md` for the spec and notes. Commit runs `git commit -a` after approval with hooks,
+   signing and fsmonitor off, so the agent cannot create files or run checks. Run `bun test server/src/agent/openrouter/`.
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
    the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls

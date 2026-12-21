@@ -15,7 +15,9 @@ pill shows the current level next to the model.
 **OpenRouter** on web and Android runs new interactive chats in AgentView once you save a key and default
 under Settings > Models. Search by ID, refresh the catalog, enter a manual ID or save favorites. The new chat
 sheet shows billing, tool support and context for the selected ID. Confirm the model for this chat before Start.
-Messages during a turn queue. Attachments, rewind, MCP management and unattended builds are unavailable.
+Messages during a turn queue. Attachments, rewind, MCP management and unattended jobs are unavailable.
+Builds run on tool-capable models: each task edits files, ticks its box and commits tracked changes after your
+approval. The agent cannot run checks or create files. A model without tools is refused before the build starts.
 Approvals apply once. Successful turns report tokens and dollar cost when available.
 
 Legacy OpenRouter aliases and the SDK key remain separate in `~/.agentview/openrouter.json`. Existing SDK chats

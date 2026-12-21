@@ -71,7 +71,13 @@ export class BuildLoop {
     // Build all on the spec a run is waiting on approves it.
     if (existing && args.spec && existing.spec === args.spec && existing.why === APPROVE) return this.resume();
     if (existing) return s.system('This chat already has a build run; stop it first');
-    this.launch(args);
+    if (s.driver.capabilities.builds === false) return s.system('Builds are unavailable in this chat', true);
+    if (!s.driver.buildBlocked) return this.launch(args);
+    void s.driver.buildBlocked().then((why) => {
+      if (why) s.system(`Build not started: ${why}`, true);
+      else if (this.run) s.system('This chat already has a build run; stop it first');
+      else this.launch(args);
+    });
   }
 
   // Opens a new run: on a spec it goes to the first task, on a request it writes the spec first.

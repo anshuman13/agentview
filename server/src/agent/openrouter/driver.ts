@@ -1,6 +1,6 @@
 import { openJournal, save } from './journal.js';
 import type { AgentDriver, AgentHost, TurnResult } from '../types.js';
-import { explicitChoice, turnChoice } from './settings.js';
+import { explicitChoice, requestModel, turnChoice } from './settings.js';
 import { TurnError } from './stream.js';
 import { compact, size, limits, type Message, runTurn, type RouterTools } from './turn.js';
 
@@ -99,6 +99,18 @@ export function nativeDriver(
     }
     host.turnResult(result);
   }
+  async function buildBlocked() {
+    if (!tools) return 'Builds need workspace tools';
+    try {
+      const model = await requestModel(chat.choice ?? turnChoice(), AbortSignal.timeout(20000));
+      return model.tools ? null : `${model.id} has no tool support, so it cannot build`;
+    } catch (error) {
+      const text = error instanceof Error ? error.message : '';
+      return /^(Select an OpenRouter|OpenRouter (key|catalog)|Model unavailable)/.test(text)
+        ? text
+        : 'OpenRouter model unavailable';
+    }
+  }
   return {
     provider: 'openrouter',
     account: 'main',
@@ -107,7 +119,7 @@ export function nativeDriver(
     capabilities: {
       steering: false,
       attachments: false,
-      builds: false,
+      builds: Boolean(tools),
       rewind: false,
       mcp: false,
       mcpEdit: false,
@@ -133,6 +145,7 @@ export function nativeDriver(
       void send(text, userId);
     },
     dropInput: () => 0,
+    buildBlocked,
     compactEndsTurn: true,
     compact(instructions) {
       try {

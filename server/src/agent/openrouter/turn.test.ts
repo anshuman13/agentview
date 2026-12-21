@@ -378,7 +378,7 @@ test('the chat picker pins billing and never treats a bare ID as consent', async
   const s = new AgentSession('/tmp', nativeStrategy.driver('/tmp'));
   s.start();
   expect(s.state.session.model).toBe(selection.id);
-  expect(s.state.session.commands.map((c) => c.name)).not.toContain('build');
+  expect(s.state.session.commands.map((c) => c.name)).toContain('build');
   await expect(s.setModel('other/manual')).rejects.toThrow('confirm billing');
   await s.setModel('manual:other/manual');
   replies.push(answer());
