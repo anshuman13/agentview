@@ -140,14 +140,15 @@ pub fn step(
         .rounded(tokens::R_CONTROL)
         .cursor_pointer()
         .text_color(if error { c.err } else { c.fg_strong })
-        .child(
-            div()
-                .flex()
-                .flex_1()
-                .min_w_0()
-                .child(div().flex_none().mr(tokens::SPACE_8).text_color(c.fg_muted).child(tool))
-                .child(div().flex_1().min_w_0().whitespace_normal().child(object)),
-        )
+        .child(div().flex_1().min_w_0().whitespace_normal().child({
+            // The muted tool name runs inline with the text, so a long line wraps under the name as on web.
+            let muted = HighlightStyle {
+                color: Some(c.fg_muted),
+                ..Default::default()
+            };
+            let text = format!("{tool}\u{a0}\u{a0}{object}");
+            StyledText::new(text).with_highlights([(0..tool.len(), muted)])
+        }))
         .child(end)
         .child(
             div()
