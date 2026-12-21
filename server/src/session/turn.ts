@@ -70,7 +70,7 @@ export class Turn {
       text: r.text,
       ...(r.tokens && { tokens: r.tokens }),
       isError: r.isError,
-      at: Date.now(),
+      at: r.at ?? Date.now(),
       model: s.state.session.model,
     });
     s.links.record(r);

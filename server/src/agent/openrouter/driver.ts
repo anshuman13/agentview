@@ -71,12 +71,13 @@ export function nativeDriver(
     const { id } = result;
     if (chat.pending === id) {
       delete chat.pending;
+      result.at = Date.now();
       chat.events.push({
         kind: 'result',
         id,
         text: result.interrupted ? '' : result.text,
         isError: !result.interrupted && result.isError,
-        at: Date.now(),
+        at: result.at,
         tokens: result.tokens,
         costUsd: result.costUsd,
         model: chat.choice?.id,
@@ -154,7 +155,9 @@ export function nativeDriver(
     },
     setModel: unsupported,
     setEffort: unsupported,
-    setPermissionMode: unsupported,
+    async setPermissionMode() {
+      if (active) throw new Error('Wait for the current turn to finish');
+    },
     allow: async () => false,
     rewind: unsupported,
     forkAt: unsupported,

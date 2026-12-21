@@ -333,3 +333,42 @@ test('completed tool pairs survive a failed follow-up without repeating the call
   expect(requests[2].messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool', 'tool', 'user']);
   expect(calls).toEqual(['a', 'b']);
 });
+
+test('native strategy records an approved edit once before continuing and reopening', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'router-edit-'));
+  try {
+    const path = join(cwd, 'sample.txt');
+    writeFileSync(path, 'old');
+    const input = { file_path: 'sample.txt', old_string: 'old', new_string: 'old changed' };
+    replies.push(
+      new Response(
+        frame(
+          { tool_calls: [{ index: 0, id: 'edit1', function: { name: 'Edit', arguments: JSON.stringify(input) } }] },
+          'tool_calls',
+        ) + done,
+      ),
+      answer(),
+    );
+    const s = new AgentSession(cwd, nativeStrategy.driver(cwd));
+    s.sendPrompt('edit');
+    await waitFor(() => expect(s.state.pending).toHaveLength(1));
+    const pending = s.state.pending[0];
+    expect(pending).toMatchObject({ input, canAlwaysAllow: false });
+    expect(readFileSync(path, 'utf8')).toBe('old');
+    s.answerPermission(pending.id, true);
+    s.answerPermission(pending.id, true);
+    await finish(s);
+    expect(requests[1].messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'edit1', content: 'Edited\n' });
+    const id = s.state.session.sessionId ?? '';
+    const restored = new AgentSession(cwd, nativeStrategy.driver(cwd, id), id);
+    await restored.loadHistory();
+    expect(restored.state.events.filter((e) => e.kind === 'tool_result')).toMatchObject([
+      { toolUseId: 'edit1', isError: false },
+    ]);
+    expect(restored.state.pending).toHaveLength(0);
+    restored.close();
+    expect(readFileSync(path, 'utf8')).toBe('old changed');
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

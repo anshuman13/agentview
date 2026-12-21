@@ -1,3 +1,4 @@
+import { routerTools } from './tools.js';
 import { transcripts } from './journal.js';
 import { nativeDriver } from './driver.js';
 import { nativeSettings } from './settings.js';
@@ -7,7 +8,8 @@ export const unavailable = 'Native OpenRouter is unavailable';
 
 export const nativeStrategy: ProviderStrategy = {
   driver: (_, resume, fork, unattended) => {
-    if (!unattended && (!fork || resume)) return (host) => nativeDriver(host, undefined, undefined, resume, fork);
+    if (!unattended && (!fork || resume))
+      return (host) => nativeDriver(host, routerTools(host), undefined, resume, fork);
     throw new Error(unavailable);
   },
   verifyLimits: async (_, resume) => {

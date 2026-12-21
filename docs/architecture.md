@@ -296,8 +296,15 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    The native driver streams chat completions directly, pins billing for the turn and refreshes the catalog
    before each request. It retries only HTTP 429 responses, twice per turn. Unsupported steering waits in the
    session queue. The driver limits a turn to five minutes, 12 steps, two identical calls, 128,000 text bytes
-   and 64,000 tokens. An active spend cap admits only verified free routes. Scripted tests inject tools while
-   the registered driver sends chat-only requests. Run `bun test server/src/agent/openrouter/turn.test.ts`.
+   and 64,000 tokens. An active spend cap admits only verified free routes. Manual models stay chat-only. Tool-capable models can read and
+   search one relative text file at a time and report status. Edit replaces one unique string after a one-time
+   approval and a fresh file identity and content check. Bash accepts only `pwd` and `wc -l relative/path`.
+   Shell, edit and MCP require approval in default, auto and acceptEdits modes and are denied in other modes.
+   The only supported folder MCP entry in `.mcp.json` is `{"mcpServers":{"workspace":{"command":"agentview-workspace"}}}`.
+   It selects an in-process read tool. No external server or model-supplied script runs.
+   Workspace access needs isolated `/usr/bin/python3 -I -S` with directory-relative, no-follow file operations.
+   Files are limited to 256 KiB, results to 32,000 bytes, children to five seconds and approvals plus execution
+   to one minute. Unattended starts remain disabled. Run `bun test server/src/agent/openrouter/`.
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
    the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls

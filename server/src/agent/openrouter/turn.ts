@@ -13,6 +13,7 @@ export type Message = {
   tool_call_id?: string;
 };
 export type RouterTools = {
+  prepare?: (signal: AbortSignal) => Promise<void>;
   schemas: { type: 'function'; function: { name: string; parameters: Record<string, unknown> } }[];
   run: (call: RouterCall, signal: AbortSignal) => Promise<{ text: string; isError: boolean }>;
 };
@@ -164,6 +165,8 @@ export async function runTurn(
     signal.throwIfAborted();
     const free = model.billing === 'free';
     if (budget.usd !== null && (!free || budget.usd < 0)) throw new TurnError('Cannot bound OpenRouter cost');
+    if (model.tools) await tools?.prepare?.(signal);
+    signal.throwIfAborted();
     const schemas = model.tools && tools?.schemas.length ? tools.schemas : undefined;
     const { prompt, max } = fit(model.context, schemas);
     const response = await completion(
