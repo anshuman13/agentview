@@ -1,5 +1,6 @@
 // ⇧⌘F: search across the chat folder's files with case, word and regex options and include/exclude globs, results
 // grouped by file; a result opens its file at the line. Replace writes the shown matches of one file or of all.
+use std::collections::HashSet;
 use std::time::Duration;
 
 use gpui_kit::component::Sizable;
@@ -30,6 +31,12 @@ pub struct Search {
     pub hits: Vec<SearchHit>,
     more: bool,
     note: Option<String>,
+    // A replace's outcome, shown with the search that follows it.
+    outcome: Option<String>,
+    // A search answered for the shown query, so no hits means no results.
+    searched: bool,
+    // The files whose hits are folded away.
+    folded: HashSet<String>,
     // Bumped per search, so a slow reply to an older query is dropped.
     run: u64,
     pending: Option<Task<()>>,
@@ -72,6 +79,9 @@ impl Search {
             hits: vec![],
             more: false,
             note: None,
+            outcome: None,
+            searched: false,
+            folded: HashSet::new(),
             run: 0,
             pending: None,
             _subs: subs,
@@ -80,6 +90,7 @@ impl Search {
 
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.chat = chat.to_owned();
+        self.folded.clear();
         self.search(cx);
     }
 
@@ -118,6 +129,7 @@ impl Search {
             self.hits.clear();
             self.more = false;
             self.note = None;
+            self.searched = false;
             cx.notify();
             return;
         }
@@ -131,7 +143,8 @@ impl Search {
                 }
                 match r {
                     Ok(r) => {
-                        s.note = r.error;
+                        s.note = r.error.or(s.outcome.take());
+                        s.searched = true;
                         s.hits = r.hits;
                         s.more = r.more;
                     }
@@ -203,14 +216,13 @@ impl Search {
                 (done, skipped)
             },
             |s, (done, skipped), cx| {
-                s.note = Some(match skipped {
-                    0 => format!("Replaced in {done} files"),
-                    n => format!("Replaced in {done} files, {n} changed on disk or failed"),
+                let files = if done == 1 { "file" } else { "files" };
+                s.outcome = Some(match skipped {
+                    0 => format!("Replaced in {done} {files}"),
+                    n => format!("Replaced in {done} {files}, {n} changed on disk or failed"),
                 });
                 cx.emit(FilesChanged);
-                let note = s.note.clone();
                 s.search(cx);
-                s.note = note;
             },
         );
     }
@@ -257,17 +269,26 @@ impl Render for Search {
                 let path = h.path.clone();
                 let (dir, name) = h.path.rsplit_once('/').unwrap_or(("", &h.path));
                 let count = self.hits.iter().filter(|x| x.path == h.path).count();
+                let (fold, open) = (h.path.clone(), !self.folded.contains(&h.path));
                 groups.push(
                     div()
                         .id(("hit-file", i))
-                        .group("hit-file")
                         .flex()
+                        .flex_none()
                         .items_center()
-                        .gap(tokens::SPACE_6)
+                        .gap(tokens::SPACE_4)
                         .h(tokens::H_TREE)
                         .px(tokens::SPACE_12)
                         .whitespace_nowrap()
+                        .cursor_pointer()
                         .hover(|d| d.bg(c.list_hover))
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            if !s.folded.remove(&fold) {
+                                s.folded.insert(fold.clone());
+                            }
+                            cx.notify();
+                        }))
+                        .child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))
                         .child(file_icon::icon(name, false, false))
                         .child(div().flex_none().text_color(c.fg).child(name.to_owned()))
                         .child(
@@ -281,10 +302,12 @@ impl Render for Search {
                                 .child(dir.to_owned()),
                         )
                         .when(self.show_replace, |d| {
-                            d.child(
-                                tool("replace-file", "replace-all", false)
-                                    .on_click(cx.listener(move |s, _, _, cx| s.replace(Some(path.clone()), cx))),
-                            )
+                            d.child(tool("replace-file", "replace-all", false).on_click(cx.listener(
+                                move |s, _, _, cx| {
+                                    cx.stop_propagation();
+                                    s.replace(Some(path.clone()), cx)
+                                },
+                            )))
                         })
                         .child(
                             div()
@@ -297,13 +320,17 @@ impl Render for Search {
                         .into_any_element(),
                 );
             }
+            if self.folded.contains(&h.path) {
+                continue;
+            }
             let (path, line) = (h.path.clone(), Some(h.line));
             groups.push(
                 div()
                     .id(("hit", i))
                     .flex()
+                    .flex_none()
                     .gap(tokens::SPACE_8)
-                    .pl(px(34.))
+                    .pl(px(48.))
                     .pr(tokens::SPACE_12)
                     .h(tokens::H_TREE)
                     .items_center()
@@ -334,9 +361,13 @@ impl Render for Search {
             .collect::<std::collections::HashSet<_>>()
             .len();
         let summary = match (self.hits.len(), self.more) {
-            (0, _) => None,
-            (n, true) => Some(format!("{n}+ results in {files} files")),
-            (n, false) => Some(format!("{n} results in {files} files")),
+            (0, _) => (self.searched && self.note.is_none()).then(|| "No results".to_owned()),
+            (n, more) => Some(format!(
+                "{n}{} {} in {files} {}",
+                if more { "+" } else { "" },
+                if n == 1 { "result" } else { "results" },
+                if files == 1 { "file" } else { "files" },
+            )),
         };
         let active = !self.q.read(cx).value().trim().is_empty();
         let form = div()
@@ -369,13 +400,17 @@ impl Render for Search {
                     .gap(tokens::SPACE_4)
                     .child(Input::new(&self.q).small().suffix(toggles))
                     .when(self.show_replace, |d| {
-                        d.child(
-                            Input::new(&self.replace).small().suffix(
-                                tool("replace-all", "replace-all", false)
-                                    .when(self.hits.is_empty(), |d| d.opacity(0.4))
-                                    .on_click(cx.listener(|s, _, _, cx| s.replace(None, cx))),
-                            ),
-                        )
+                        d.child(Input::new(&self.replace).small().suffix(if self.hits.is_empty() {
+                            div()
+                                .p(px(2.))
+                                .opacity(0.4)
+                                .child(icon("replace-all", c.fg))
+                                .into_any_element()
+                        } else {
+                            tool("replace-all", "replace-all", false)
+                                .on_click(cx.listener(|s, _, _, cx| s.replace(None, cx)))
+                                .into_any_element()
+                        }))
                     }),
             );
         div()
