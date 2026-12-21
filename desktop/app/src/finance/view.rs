@@ -1,14 +1,11 @@
 // The pieces every Finance view draws with: Norwegian number text, value rows, stat tiles, segmented choices and line
 // charts, and the page frame with the view switch and the actions.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::page;
 use super::rules::{VIEWS, jround};
 use super::{CONTEXT, Finance};
-use crate::hub::meetings::list::muted;
-use crate::hub::wiki::index::small;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
 
@@ -71,14 +68,14 @@ pub fn qty(n: f64) -> String {
 
 pub fn tone(n: Option<f64>, c: &Colors) -> Hsla {
     match n {
-        Some(n) if n > 0.0 => c.ok,
-        Some(n) if n < 0.0 => c.err,
+        Some(n) if n > 0.0 => page::marks(c).gain,
+        Some(n) if n < 0.0 => page::marks(c).loss,
         _ => c.fg_muted,
     }
 }
 
 pub fn when(at: i64) -> String {
-    crate::hub::time::local(at).strftime("%-d %b %H:%M").to_string()
+    crate::hub::time::local(at).strftime("%b %-d at %I:%M %p").to_string()
 }
 
 pub fn section(label: impl Into<String>, meta: Option<AnyElement>, c: &Colors) -> Div {
@@ -86,21 +83,28 @@ pub fn section(label: impl Into<String>, meta: Option<AnyElement>, c: &Colors) -
         .flex()
         .items_center()
         .gap(tokens::SPACE_8)
-        .h(tokens::H_HEADER)
-        .px(tokens::SPACE_8)
-        .text_size(tokens::TEXT_META)
-        .text_color(c.fg_muted)
-        .child(div().flex_1().child(label.into().to_uppercase()))
-        .children(meta)
+        .h(tokens::H_TREE)
+        .child(
+            div()
+                .flex_1()
+                .text_size(tokens::TEXT_META)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(c.fg)
+                .child(label.into().to_uppercase()),
+        )
+        .children(meta.map(|m| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(m)))
 }
 
 pub fn note(s: impl Into<SharedString>, c: &Colors) -> Div {
-    muted(s, c)
+    div()
+        .py(tokens::SPACE_4)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(s.into())
 }
 
 pub fn error_line(s: impl Into<SharedString>, c: &Colors) -> Div {
     div()
-        .px(tokens::SPACE_8)
         .py(tokens::SPACE_4)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.err)
@@ -115,85 +119,96 @@ pub struct Row {
     pub tone: Option<f64>,
 }
 
-// A label with muted meta on the left, the value and its coloured change on the right.
-pub fn value_row(id: impl Into<ElementId>, r: Row, chart: Option<AnyElement>, c: &Colors) -> Stateful<Div> {
-    let ellipsis = |d: Div| d.overflow_hidden().text_ellipsis().whitespace_nowrap();
-    div()
-        .id(id)
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .min_h(tokens::ROW_H)
-        .px(tokens::SPACE_8)
-        .rounded(tokens::R_CONTROL)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_w_0()
-                .child(ellipsis(div()).text_color(c.fg_strong).child(r.label))
-                .when(!r.meta.is_empty(), |d| {
-                    d.child(
-                        ellipsis(div())
-                            .text_size(tokens::TEXT_SMALL)
-                            .text_color(c.fg_muted)
-                            .child(r.meta),
-                    )
-                }),
-        )
-        .children(chart)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .items_end()
-                .flex_none()
-                .child(div().text_color(c.fg).child(r.value))
-                .children(r.change.map(|ch| {
-                    div()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(tone(r.tone, c))
-                        .child(ch)
-                })),
-        )
+// The value, its change at a fixed width and an optional chart, as web's ValueRow trailing.
+pub fn trail(
+    chart: Option<AnyElement>,
+    value: Option<String>,
+    change: Option<String>,
+    tone_of: Option<f64>,
+    c: &Colors,
+) -> Vec<AnyElement> {
+    let mut out: Vec<AnyElement> = chart.into_iter().collect();
+    out.extend(value.map(|v| div().text_color(c.fg).whitespace_nowrap().child(v).into_any_element()));
+    out.extend(change.map(|ch| {
+        div()
+            .flex()
+            .justify_end()
+            .min_w(px(72.))
+            .whitespace_nowrap()
+            .text_color(tone(tone_of, c))
+            .child(ch)
+            .into_any_element()
+    }));
+    out
 }
 
-pub fn stat(label: &str, value: String, value_tone: Option<f64>, sub: Option<String>, c: &Colors) -> Div {
+// A 28px list row as web's ValueRow: the label with its muted meta inline, then the chart, value and change.
+pub fn value_row(id: impl Into<ElementId>, r: Row, chart: Option<AnyElement>, c: &Colors) -> Stateful<Div> {
+    let meta = (!r.meta.is_empty()).then(|| div().child(r.meta).into_any_element());
+    page::list_row(
+        id,
+        None,
+        r.label,
+        meta,
+        trail(chart, Some(r.value), r.change, r.tone, c),
+        c,
+    )
+}
+
+// Web's StatTile: the muted label, the 16px value, then a coloured change and a muted note.
+pub fn stat_tile(
+    label: &str,
+    value: String,
+    value_color: Hsla,
+    change: Option<(String, Hsla)>,
+    sub: Option<String>,
+    c: &Colors,
+) -> Div {
     div()
         .flex()
         .flex_col()
+        .flex_1()
         .min_w(px(140.))
-        .p(tokens::SPACE_8)
-        .rounded(tokens::R_DIALOG)
-        .border_1()
-        .border_color(c.border)
+        .gap(px(2.))
         .child(
             div()
-                .text_size(tokens::TEXT_META)
+                .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
                 .child(label.to_string()),
         )
         .child(
             div()
                 .text_size(tokens::TEXT_TITLE)
-                .text_color(if value_tone.is_some() {
-                    tone(value_tone, c)
-                } else {
-                    c.fg_strong
-                })
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(value_color)
                 .child(value),
         )
-        .children(sub.map(|s| div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(s)))
+        .when(change.is_some() || sub.is_some(), |d| {
+            d.child(
+                div()
+                    .flex()
+                    .gap(tokens::SPACE_6)
+                    .children(change.map(|(t, col)| div().text_color(col).child(t)))
+                    .children(sub.map(|s| div().text_color(c.fg_muted).child(s))),
+            )
+        })
+}
+
+pub fn stat(label: &str, value: String, value_tone: Option<f64>, sub: Option<String>, c: &Colors) -> Div {
+    let color = if value_tone.is_some() {
+        tone(value_tone, c)
+    } else {
+        c.fg_strong
+    };
+    stat_tile(label, value, color, None, sub, c)
 }
 
 pub fn stats(tiles: impl IntoIterator<Item = Div>) -> Div {
     div()
         .flex()
         .flex_wrap()
-        .gap(tokens::SPACE_8)
-        .px(tokens::SPACE_8)
-        .pb(tokens::SPACE_8)
+        .gap(tokens::SPACE_24)
+        .py(tokens::SPACE_8)
         .children(tiles)
 }
 
@@ -242,13 +257,8 @@ pub fn line_chart(values: Vec<f64>, color: Hsla, w: Pixels, h: Pixels, marks: Ve
     .into_any_element()
 }
 
-pub fn spark(closes: &[f64], up: Option<bool>, c: &Colors) -> AnyElement {
-    let color = match up {
-        Some(true) => c.ok,
-        Some(false) => c.err,
-        None => c.fg_muted,
-    };
-    line_chart(closes.to_vec(), color, px(72.), px(24.), vec![])
+pub fn spark(closes: &[f64], _up: Option<bool>, c: &Colors) -> AnyElement {
+    line_chart(closes.to_vec(), c.fg_muted, px(64.), px(16.), vec![])
 }
 
 pub fn chart_color(change: Option<f64>, c: &Colors) -> Hsla {
@@ -260,11 +270,19 @@ pub fn chart_color(change: Option<f64>, c: &Colors) -> Hsla {
 }
 
 pub fn group(children: impl IntoIterator<Item = impl IntoElement>) -> Div {
-    div().flex().flex_col().pb(tokens::SPACE_12).children(children)
+    div().flex().flex_col().mt(tokens::SPACE_12).children(children)
 }
 
 impl Finance {
-    // Choices as a row of buttons, the picked one filled.
+    // The row shown in place of hidden figures, with its Show button.
+    pub fn hidden_row(&self, id: &'static str, label: &'static str, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let show = page::button(SharedString::from(format!("{id}-show")), "Show", None, false, &c)
+            .on_click(cx.listener(|f, _, _, cx| f.set_mine(true, cx)));
+        page::list_row(id, Some("eye-closed"), label, None, vec![show.into_any_element()], &c)
+    }
+
+    // Choices as web's SegmentedControl.
     pub fn seg(
         &self,
         id: &str,
@@ -273,17 +291,16 @@ impl Finance {
         pick: fn(&mut Finance, &'static str, &mut Context<Finance>),
         cx: &mut Context<Self>,
     ) -> Div {
-        let buttons = options.iter().map(|(v, label)| {
+        let c = Theme::of(cx).c;
+        let items = options.iter().map(|(v, label)| {
             let v = *v;
-            let b = Button::new(SharedString::from(format!("{id}-{v}")))
-                .label(*label)
-                .xsmall();
-            if v == picked { b.primary() } else { b.ghost() }.on_click(cx.listener(move |f, _, _, cx| pick(f, v, cx)))
+            page::seg_item(SharedString::from(format!("{id}-{v}")), *label, v == picked, &c)
+                .on_click(cx.listener(move |f, _, _, cx| pick(f, v, cx)))
         });
-        div().flex().flex_wrap().gap(tokens::SPACE_4).children(buttons)
+        div().flex().child(page::seg_track(items, &c))
     }
 
-    fn actions_el(&self, cx: &mut Context<Self>) -> Div {
+    fn actions_el(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let mine = self.mine();
         let syncing =
@@ -291,25 +308,57 @@ impl Finance {
         let as_of = (self.view == "markets" && self.detail.is_none())
             .then(|| self.world.data.as_ref().and_then(super::world::markets_as_of))
             .flatten();
-        div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .children(as_of.map(|t| {
-                div()
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .child(format!("as of {}", when(t)))
-            }))
-            .child(small("fn-ask", "Ask Claude").on_click(cx.listener(|f, _, _, cx| f.ask(cx))))
-            .child(
-                small("fn-sync", if syncing { "Syncing…" } else { "Sync now" })
-                    .on_click(cx.listener(|f, _, _, cx| f.sync(cx))),
+        let eye = if mine { "eye-closed" } else { "eye" };
+        let close = |f: &mut Finance| f.menu = false;
+        let menu = self.menu.then(|| {
+            page::menu(
+                [
+                    page::menu_item("fn-ask", "sparkle", "Ask Claude", &c).on_click(cx.listener(move |f, _, _, cx| {
+                        close(f);
+                        f.ask(cx)
+                    })),
+                    page::menu_item("fn-sync", "sync", if syncing { "Syncing…" } else { "Sync now" }, &c).on_click(
+                        cx.listener(move |f, _, _, cx| {
+                            close(f);
+                            f.sync(cx)
+                        }),
+                    ),
+                    page::menu_item(
+                        "fn-mine-item",
+                        eye,
+                        if mine { "Hide portfolio" } else { "Show portfolio" },
+                        &c,
+                    )
+                    .on_click(cx.listener(move |f, _, _, cx| {
+                        close(f);
+                        f.set_mine(!mine, cx)
+                    })),
+                ],
+                &c,
             )
-            .child(
-                small("fn-mine", if mine { "Hide portfolio" } else { "Show portfolio" })
-                    .on_click(cx.listener(move |f, _, _, cx| f.set_mine(!mine, cx))),
-            )
+        });
+        let mut out: Vec<AnyElement> = as_of
+            .map(|t| page::meta(format!("as of {}", when(t)), &c).into_any_element())
+            .into_iter()
+            .collect();
+        out.push(
+            page::icon_button("fn-mine", eye, &c)
+                .on_click(cx.listener(move |f, _, _, cx| f.set_mine(!mine, cx)))
+                .into_any_element(),
+        );
+        out.push(
+            div()
+                .relative()
+                .child(
+                    page::icon_button("fn-more", "kebab-horizontal", &c).on_click(cx.listener(|f, _, _, cx| {
+                        f.menu = !f.menu;
+                        cx.notify();
+                    })),
+                )
+                .children(menu)
+                .into_any_element(),
+        );
+        out
     }
 
     fn body_el(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -336,48 +385,31 @@ impl Render for Finance {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
-                .child(muted(n, &c))
-                .child(small("fn-note-close", "×").on_click(cx.listener(|f, _, _, cx| {
-                    f.note = None;
-                    cx.notify();
-                })))
+                .child(note(n, &c))
+                .child(
+                    page::icon_button("fn-note-close", "close", &c).on_click(cx.listener(|f, _, _, cx| {
+                        f.note = None;
+                        cx.notify();
+                    })),
+                )
+                .into_any_element()
         });
+        let detail = self.detail.is_some();
+        let mut kids: Vec<AnyElement> = vec![];
+        if !detail {
+            kids.push(views.into_any_element());
+        }
+        kids.extend(note);
+        kids.push(body);
         div()
             .id("finance")
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .flex()
+            .flex_col()
             .size_full()
-            .justify_center()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(900.))
-                    .h_full()
-                    .pt(tokens::SPACE_16)
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(tokens::SPACE_8)
-                            .px(tokens::SPACE_8)
-                            .pb(tokens::SPACE_8)
-                            .child(div().flex_1().child(views))
-                            .child(actions),
-                    )
-                    .children(note)
-                    .child(
-                        div()
-                            .id("finance-scroll")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .pb(tokens::SPACE_24)
-                            .child(body),
-                    ),
-            )
+            .child(page::header(None, "Finance", actions, &c))
+            .child(page::body("finance-scroll", kids))
     }
 }

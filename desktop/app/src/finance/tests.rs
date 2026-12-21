@@ -358,6 +358,16 @@ fn world_rules() {
             .collect();
         check(name(c), got, &c["expected"]);
     }
+    for c in cases(&w["treemap"]) {
+        let tiles: Vec<(String, f64)> = c["tiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| (t["key"].as_str().unwrap().to_string(), t["value"].as_f64().unwrap()))
+            .collect();
+        let got = world::treemap(&tiles, c["width"].as_f64().unwrap(), c["height"].as_f64().unwrap());
+        check(name(c), got, &c["expected"]);
+    }
     for c in cases(&w["marketsAsk"]) {
         let view: Option<super::data::WorldView> = de(&c["view"]);
         assert_eq!(
