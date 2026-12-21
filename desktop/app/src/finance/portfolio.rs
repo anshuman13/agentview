@@ -16,7 +16,7 @@ use super::rules::{
     sync_error_hint, trade_gap, value_series,
 };
 use super::view::{
-    Row, card_group, error_line, line_chart, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
+    Row, card_group, error_line, link, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
     value_row,
 };
 use crate::hub::now_ms;
@@ -256,8 +256,7 @@ impl Finance {
                 &c,
             )
             .when(!symbol.is_empty(), |el| {
-                el.cursor_pointer()
-                    .on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
+                link(el, &c).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
             })
         });
         let list: Vec<Stateful<Div>> = list.collect();
@@ -350,19 +349,16 @@ impl Finance {
             "NOK value, deposits count as gains"
         };
         let colors = [c.accent, c.ok, c.warn];
-        let charts = lines
+        let chart = lines
             .iter()
-            .enumerate()
-            .filter(|(_, l)| l.points.len() > 1)
-            .map(|(i, l)| {
-                div().absolute().top_0().left_0().child(line_chart(
-                    l.points.iter().map(|p| p.close).collect(),
-                    colors[i % 3],
-                    px(860.),
-                    px(140.),
-                    vec![],
-                ))
-            });
+            .zip(colors)
+            .filter(|(l, _)| l.points.len() > 1)
+            .map(|(l, color)| page::Series {
+                label: l.key.clone(),
+                color,
+                points: l.points.iter().map(|p| (p.day.clone(), p.close)).collect(),
+            })
+            .collect();
         let realised_note = match (&gap, realised.skipped) {
             (Some(day), _) => format!("Trades before {day} are not in the IB sync; upload an IB activity statement"),
             (None, n) if n > 0 => format!("{n} sells without cost skipped"),
@@ -425,7 +421,13 @@ impl Finance {
         card_group([
             section("Returns", Some(picker.into_any_element()), &c),
             note(format!("{source} · rebased to 100 · {}", vs.join(" · ")), &c),
-            div().relative().mx(tokens::SPACE_8).h(px(140.)).children(charts),
+            div().p(tokens::SPACE_16).child(page::line_chart(
+                chart,
+                Some(100.0),
+                |n| nb(n, 0, 1),
+                page::long_day,
+                &c,
+            )),
         ])
         .when(!missing.is_empty(), |d| {
             d.child(note(format!("No price history for {} yet", missing.join(" and ")), &c))
