@@ -30,13 +30,12 @@ pub struct Colors {
     pub modified: Hsla,
     pub err: Hsla,
     pub scroll_thumb: Hsla,
-    // The hub pages' grouped lists and their warm accent.
+    // The hub pages' grouped lists.
     pub card: Hsla,
     pub card_border: Hsla,
     pub separator: Hsla,
     pub card_hover: Hsla,
-    pub warm: Hsla,
-    pub warm_soft: Hsla,
+    pub accent_soft: Hsla,
 }
 
 pub fn dark() -> Colors {
@@ -70,8 +69,7 @@ pub fn dark() -> Colors {
         card_border: rgb(0x2e2d2b).into(),
         separator: rgb(0x2c2b29).into(),
         card_hover: rgb(0x292826).into(),
-        warm: rgb(0xd97757).into(),
-        warm_soft: rgba(0xd9775729).into(),
+        accent_soft: rgba(0x2f6bd833).into(),
     }
 }
 
@@ -106,8 +104,7 @@ pub fn light() -> Colors {
         card_border: rgb(0xe7e5e0).into(),
         separator: rgb(0xebe9e4).into(),
         card_hover: rgb(0xf2f0ec).into(),
-        warm: rgb(0xc2603c).into(),
-        warm_soft: rgba(0xc2603c1f).into(),
+        accent_soft: rgba(0x2f6bd81f).into(),
     }
 }
 

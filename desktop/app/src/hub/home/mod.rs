@@ -201,9 +201,9 @@ fn link_button(id: &'static str, label: String, icon_name: &'static str, c: &Col
         .rounded_full()
         .cursor_pointer()
         .text_size(tokens::TEXT_SMALL)
-        .text_color(c.warm)
-        .hover(|d| d.bg(c.warm_soft))
-        .child(kit::icon(icon_name, px(13.), c.warm))
+        .text_color(c.accent)
+        .hover(|d| d.bg(c.accent_soft))
+        .child(kit::icon(icon_name, px(13.), c.accent))
         .child(label)
 }
 
@@ -409,7 +409,7 @@ impl Home {
         Some(kit::group(head, kit::list(rows, px(70.), &c)))
     }
 
-    // The unread brief as a warm card that opens it.
+    // The unread brief as a tinted card that opens it.
     fn brief_card(&self, t: &Today, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
         if t.briefs.is_empty() || !self.reading.is_empty() {
             return None;
@@ -424,10 +424,10 @@ impl Home {
                 .gap(tokens::SPACE_12)
                 .p(px(16.))
                 .rounded(tokens::R_CARD)
-                .bg(c.warm_soft)
+                .bg(c.accent_soft)
                 .cursor_pointer()
                 .hover(|d| d.opacity(0.9))
-                .child(kit::tile("sparkle", c.warm))
+                .child(kit::tile("sparkle", c.accent))
                 .child(kit::lines(
                     div()
                         .text_size(tokens::TEXT_HEADLINE)
@@ -436,8 +436,8 @@ impl Home {
                     Some(t.headline.clone()),
                     &c,
                 ))
-                .child(div().text_size(tokens::TEXT_SMALL).text_color(c.warm).child("Read"))
-                .child(kit::icon("chevron-right", px(14.), c.warm))
+                .child(div().text_size(tokens::TEXT_SMALL).text_color(c.accent).child("Read"))
+                .child(kit::icon("chevron-right", px(14.), c.accent))
                 .on_click(cx.listener(move |h, _, _, cx| h.read_briefs(briefs.clone(), cx))),
         )
     }
@@ -537,7 +537,7 @@ impl Home {
             kit::card(&c)
                 .p(px(16.))
                 .gap(px(20.))
-                .border_color(c.warm.opacity(0.35))
+                .border_color(c.accent.opacity(0.35))
                 .children(sections),
         ))
     }
@@ -579,7 +579,7 @@ impl Render for Home {
                 div()
                     .text_size(tokens::TEXT_META)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c.warm)
+                    .text_color(c.accent)
                     .child(date),
             )
             .child(kit::title_bar(greeting(now), Some(sub), &c));

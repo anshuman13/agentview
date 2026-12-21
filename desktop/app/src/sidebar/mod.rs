@@ -526,7 +526,7 @@ impl Sidebar {
                                 .font_weight(FontWeight::MEDIUM)
                         })
                         .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.fg.opacity(0.05))))
-                        .child(Self::icon(icon, px(15.), if on { c.warm } else { c.fg_muted }))
+                        .child(Self::icon(icon, px(15.), if on { c.accent } else { c.fg_muted }))
                         .child(
                             div()
                                 .flex_1()

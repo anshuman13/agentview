@@ -202,7 +202,7 @@ pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c
         .child(text.into())
 }
 
-// The round check of a task row; done fills it warm with a tick.
+// The round check of a task row; done fills it blue with a tick.
 pub fn check(done: bool, c: &Colors) -> Div {
     div()
         .flex()
@@ -213,12 +213,12 @@ pub fn check(done: bool, c: &Colors) -> Div {
         .rounded_full()
         .border(px(1.5))
         .when(done, |d| {
-            d.bg(c.warm)
-                .border_color(c.warm)
+            d.bg(c.accent_fill)
+                .border_color(c.accent_fill)
                 .child(icon("check", px(12.), c.on_accent))
         })
         .when(!done, |d| {
-            d.border_color(c.border_strong).hover(|d| d.border_color(c.warm))
+            d.border_color(c.border_strong).hover(|d| d.border_color(c.accent_fill))
         })
 }
 
@@ -248,7 +248,7 @@ pub fn empty(text: impl Into<SharedString>, c: &Colors) -> Div {
     )
 }
 
-// The page's one primary action: a warm capsule.
+// The page's one primary action: a blue capsule.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
@@ -259,7 +259,7 @@ pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_na
         .h(px(28.))
         .px(tokens::SPACE_12)
         .rounded_full()
-        .bg(c.warm)
+        .bg(c.accent_fill)
         .text_color(c.on_accent)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
@@ -345,7 +345,7 @@ pub fn hover_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> St
         .group_hover(ROW_GROUP, |s| s.opacity(1.))
 }
 
-// An on/off switch drawn in the warm accent; the caller handles the click.
+// An on/off switch drawn in the accent; the caller handles the click.
 pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
@@ -357,7 +357,7 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .p(px(2.))
         .rounded_full()
         .cursor_pointer()
-        .bg(if on { c.warm } else { c.border_strong })
+        .bg(if on { c.accent } else { c.border_strong })
         .when(on, |d| d.justify_end())
         .child(div().size(px(16.)).rounded_full().bg(gpui_kit::white()).shadow_sm())
 }

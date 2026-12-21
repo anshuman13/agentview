@@ -183,7 +183,7 @@ impl Summary {
             .min_h(kit::ROW_MIN)
             .pl(kit::ROW_PAD)
             .pr(tokens::SPACE_8)
-            .child(kit::icon("sparkle", px(15.), c.warm))
+            .child(kit::icon("sparkle", px(15.), c.accent))
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
@@ -287,7 +287,7 @@ fn initials(name: &str) -> String {
 }
 
 fn avatar(name: &str, kind: &str, c: &Colors) -> Div {
-    let tones = [c.accent, c.warm, c.ok, c.agent, c.modified];
+    let tones = [c.accent, c.accent, c.ok, c.agent, c.modified];
     let tone = tones[name.bytes().map(usize::from).sum::<usize>() % tones.len()];
     let label = if kind == "dm" { initials(name) } else { "#".to_string() };
     div()
@@ -373,7 +373,7 @@ impl Render for Summary {
             col = col.child(
                 kit::card(&c).child(
                     kit::row("sm-asks", &c)
-                        .child(kit::tile("comment-discussion", c.warm))
+                        .child(kit::tile("comment-discussion", c.accent))
                         .child(kit::lines(
                             format!("{asks} from Slack to review"),
                             Some("Suggested tasks wait in Tasks".to_string()),

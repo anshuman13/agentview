@@ -106,8 +106,8 @@ impl Tasks {
                 .border(px(1.5))
                 .border_color(c.border_strong)
                 .when(picked, |d| {
-                    d.bg(c.warm)
-                        .border_color(c.warm)
+                    d.bg(c.accent_fill)
+                        .border_color(c.accent_fill)
                         .child(kit::icon("check", px(12.), c.on_accent))
                 })
         } else {
@@ -150,7 +150,7 @@ impl Tasks {
                 }
             }))
             .when(text(r, "status") == "suggested", |d| {
-                d.child(kit::pill("Review", c.warm))
+                d.child(kit::pill("Review", c.accent))
             })
             .on_click(cx.listener(move |t, _, window, cx| {
                 t.focus.focus(window, cx);
@@ -247,13 +247,13 @@ impl Tasks {
                         .py(tokens::SPACE_8)
                         .rounded(px(9.))
                         .cursor_pointer()
-                        .when(today, |d| d.bg(c.warm_soft))
+                        .when(today, |d| d.bg(c.accent_soft))
                         .when(!today, |d| d.hover(|d| d.bg(c.card_hover)))
                         .child(
                             div()
                                 .text_size(tokens::TEXT_SMALL)
                                 .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(if today { c.warm } else { c.fg })
+                                .text_color(if today { c.accent } else { c.fg })
                                 .child(label),
                         )
                         .child(div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(
@@ -344,7 +344,7 @@ impl Tasks {
                         .pb(tokens::SPACE_4)
                         .text_size(tokens::TEXT_SMALL)
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(if i == 0 { c.warm } else { c.fg_muted })
+                        .text_color(if i == 0 { c.accent } else { c.fg_muted })
                         .child(label),
                 )
                 .children(ms)

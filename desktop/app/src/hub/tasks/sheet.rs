@@ -274,7 +274,7 @@ impl Render for Sheet {
                             .flex_1()
                             .text_size(tokens::TEXT_SMALL)
                             .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c.warm)
+                            .text_color(c.accent)
                             .child(match status.as_str() {
                                 "suggested" => "To review".to_string(),
                                 "done" | "dismissed" => "Done".into(),

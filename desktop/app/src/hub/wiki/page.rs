@@ -273,7 +273,7 @@ impl Wiki {
         if self.asking {
             body.push(
                 kit::field(&c)
-                    .child(kit::icon("sparkle", px(14.), c.warm))
+                    .child(kit::icon("sparkle", px(14.), c.accent))
                     .child(div().flex_1().child(Input::new(&self.ask).appearance(false)))
                     .into_any_element(),
             );

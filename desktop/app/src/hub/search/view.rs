@@ -61,7 +61,7 @@ impl HubSearch {
                     .child(kit::icon(icon, px(15.), c.fg_muted)),
             )
             .child(kit::lines(
-                StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.warm)),
+                StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent)),
                 Some(meta),
                 &c,
             ))
