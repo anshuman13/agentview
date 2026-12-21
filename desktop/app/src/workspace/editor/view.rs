@@ -240,26 +240,31 @@ impl Editor {
                     .flex_none()
                     .items_center()
                     .gap(tokens::SPACE_2)
+                    .children(
+                        self.git_note
+                            .clone()
+                            .filter(|_| g == self.focused)
+                            .map(|n| div().child(n)),
+                    )
                     .when(in_diff, |d| {
-                        d.children(self.git_note.clone().map(|n| div().child(n)))
-                            .child(block(
-                                "stage-block",
-                                "Stage",
-                                "Stage this change block",
-                                BlockAction::Stage,
-                            ))
-                            .child(block(
-                                "unstage-block",
-                                "Unstage",
-                                "Unstage this change block",
-                                BlockAction::Unstage,
-                            ))
-                            .child(block(
-                                "revert-block",
-                                "Revert",
-                                "Revert this change block in the editor",
-                                BlockAction::Revert,
-                            ))
+                        d.child(block(
+                            "stage-block",
+                            "Stage",
+                            "Stage this change block",
+                            BlockAction::Stage,
+                        ))
+                        .child(block(
+                            "unstage-block",
+                            "Unstage",
+                            "Unstage this change block",
+                            BlockAction::Unstage,
+                        ))
+                        .child(block(
+                            "revert-block",
+                            "Revert",
+                            "Revert this change block in the editor",
+                            BlockAction::Revert,
+                        ))
                     })
                     .when(csv::is_table(path), |d| {
                         let p = path.to_owned();

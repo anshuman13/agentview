@@ -154,7 +154,7 @@ pub struct Editor {
     diff_scroll: [UniformListScrollHandle; 2],
     // The change block row each group's diff last moved to with F7.
     diff_at: [Option<usize>; 2],
-    // The last block stage or unstage outcome, shown over the diff.
+    // The last block stage, unstage or format outcome, shown beside the view toggles.
     git_note: Option<String>,
     // Each group's tab strip scrolls to the shown tab when another one shows.
     strip: [ScrollHandle; 2],
@@ -254,6 +254,7 @@ impl Editor {
         cx: &mut Context<Self>,
     ) {
         self.groups[self.focused].diff = None;
+        self.git_note = None;
         self.load(path, None, cx);
         self.take_focus = keys;
         if at.is_some() {
@@ -645,9 +646,19 @@ impl Editor {
         let text = view.read(cx).text().to_string();
         let (api, chat, sent) = (self.api.clone(), self.chat.clone(), text.clone());
         let task = cx.background_spawn(async move { api.format(&chat, &path, &sent) });
-        cx.spawn_in(window, async move |_, cx| {
-            let Ok(formatted) = task.await else {
-                return;
+        cx.spawn_in(window, async move |this, cx| {
+            let formatted = match task.await {
+                Ok(text) => text,
+                Err(err) => {
+                    let _ = this.update(cx, |e, cx| {
+                        e.git_note = Some(match err.to_string().as_str() {
+                            "none" => "No formatter for this file".to_owned(),
+                            text => format!("Format failed: {text}"),
+                        });
+                        cx.notify();
+                    });
+                    return;
+                }
             };
             let _ = view.update_in(cx, |s, window, cx| {
                 if *s.text() != text || formatted == text {
