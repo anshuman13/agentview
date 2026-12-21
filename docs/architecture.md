@@ -2,13 +2,12 @@
 
 ## Processes
 
-`dist/AgentView.app` (built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`) supervises two processes and restarts
-any that exit:
+`dist/AgentView.app` (built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`) supervises the API server and restarts
+it when it exits:
 
 | Process | Port | Role |
 | --- | --- | --- |
 | API server (`server/src/index.ts`) | :7777 | Web app (the `web/dist` build), event stream, files, git, terminals, GitHub, Deploy |
-| Chrome relay (`server/src/chrome/relay.ts`) | :7779 | Holds the Chrome DevTools connection across server restarts |
 
 Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
@@ -22,7 +21,7 @@ host owns every chat and its Claude CLI process and listens on `~/.agentview/hos
 only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
 host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid
 SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of the host's group (its CLIs). Its log is
-`~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server and relay logs). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
+`~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server log). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
 
 ## Restarts
 
@@ -62,7 +61,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `http/` | Access control, request bodies, SSE ring buffer, static serving, Mac discovery |
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format, lint, CSS vars, JSON schema, snippets) |
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the assistant hub proxy (`/api/assistant/*`) |
-| `chrome/` | AgentView's own Chrome profile, opening links in Chrome, and the relay |
+| `chrome/` | AgentView's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 | `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 

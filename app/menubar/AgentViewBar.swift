@@ -6,7 +6,6 @@ import UserNotifications
 let repo = Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().path
 let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/logs")
 let buildPid = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/app-build.pid").path
-let token = UUID().uuidString
 
 final class Child {
   let name: String
@@ -190,8 +189,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let awakeItem = NSMenuItem(title: "Keep Mac awake", action: #selector(toggleAwake), keyEquivalent: "")
   var assertion: IOPMAssertionID = 0
-  let relay = Child("relay", "bun server/src/relay.ts", env: ["AGENTVIEW_RELAY_TOKEN": token])
-  let server = Child("server", "./scripts/serve.sh", env: ["CHROME_CDP": "ws://127.0.0.1:7779/\(token)", "AGENTVIEW_DEV_WEB": ""])
+  let server = Child("server", "./scripts/serve.sh", env: ["AGENTVIEW_DEV_WEB": ""])
   let notifier = Notifier()
 
   func applicationDidFinishLaunching(_ n: Notification) {
@@ -214,9 +212,8 @@ final class Bar: NSObject, NSApplicationDelegate {
     menu.addItem(withTitle: "Quit AgentView", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     item.menu = menu
     setAwake(true)
-    freePorts([7779, 7777, 5173])
+    freePorts([7777, 5173])
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-      self.relay.start()
       self.server.start()
     }
     watch()
@@ -253,7 +250,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   func applicationWillTerminate(_ n: Notification) {
-    [server, relay].forEach { $0.stopNow() }
+    server.stopNow()
     stopHost(port: 7777)
   }
 

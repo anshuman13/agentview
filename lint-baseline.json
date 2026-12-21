@@ -400,7 +400,6 @@
  "suspicious/noConsole server/src/agent/claude/sessions/transcriptWatch.ts": 1,
  "suspicious/noConsole server/src/agent/tools/codeRunner.ts": 1,
  "suspicious/noConsole server/src/chrome/launch.ts": 1,
- "suspicious/noConsole server/src/chrome/relay.ts": 2,
  "suspicious/noConsole server/src/host/chats.ts": 1,
  "suspicious/noConsole server/src/host/client.ts": 1,
  "suspicious/noConsole server/src/host/commands.ts": 1,
