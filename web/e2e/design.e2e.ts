@@ -293,7 +293,7 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   const files = page.getByRole('tree', { name: 'Files' });
   const row = files.locator('[data-path="server/src/session/compaction.ts"]');
   expect((await row.boundingBox())?.height).toBe(22);
-  const icon = (await row.locator('.lr-icon > .codicon').boundingBox())!;
+  const icon = (await row.locator('.lr-icon > .fi').boundingBox())!;
   const name = (await row.locator('.lr-label').boundingBox())!;
   expect(Math.round(name.x - icon.x - icon.width)).toBe(6);
   await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveCount(0);

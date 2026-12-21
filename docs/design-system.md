@@ -286,6 +286,11 @@ transparent until hover, which fades in an `--fg` layer at 10% over `--t-quick` 
 toolbar button; disabled `--disabled`. The label is the accessible name and always the Tooltip, so feature code needs no
 `title=`. `<CopyButton text>` turns into a check and "Copied" for `COPIED_MS` (1200ms) and toasts only on failure.
 
+### PathIcon
+`<PathIcon viewBox paths color>` (`ui/Icon.tsx`): a filled 16px icon from path data in its own colour, a `dim` path at
+60%. Only for coloured glyphs such as the file and folder icons (`workspace/files/FileIcon.tsx`); every other icon is
+an `Icon`.
+
 ### SegmentedControl
 `<SegmentedControl label options value onChange>` (`.seg`): one pick from 2 to 6 short options on a 26px
 `--list-hover` track; the picked option sits on the thumb (`--fg` 12% over the track in dark, `--surf-overlay` in

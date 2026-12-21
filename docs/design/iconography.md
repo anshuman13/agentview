@@ -7,6 +7,7 @@
   `Codicons.lines` (`./gradlew generateIcons`). Android draws them through an 18-unit viewport (their ink spans 2.75
   to 17.25 of the 20-unit box), so a line icon's ink is as large as a codicon's at the same size.
 - Icons are `--fg-muted` at rest and take the colour of the control when it acts.
+- File and folder icons in file trees and lists are the exception: coloured in the file-icons theme's palette (`workspace/files/FileIcon.tsx`).
 
 ## Sizes
 - Web: `--icon` 16px in rows, Buttons, IconButtons and menus, bare (never in a tile) with a 6px `--icon-gap` to the label in
