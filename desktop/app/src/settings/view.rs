@@ -1,4 +1,5 @@
-// The Settings page's view: the groups on the left, the picked group's rows on the right.
+// The Settings page's view, in the manner of macOS System Settings: the groups as a card of rows with icon tiles on
+// the left, the picked group's rows as grouped inset cards on the right.
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{Disableable, Sizable};
@@ -8,13 +9,11 @@ use gpui_kit::*;
 use super::prefs::{CODE_FONT_SIZES, Prefs, TAB_SIZES, THEMES};
 use super::rules;
 use super::{GROUPS, Settings};
-use crate::finance::page;
 use crate::finance::view::note;
 use crate::hub::home::Go;
-use crate::ops::tag;
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 type Pick = Box<dyn Fn(&mut Settings, &str, &mut Window, &mut Context<Settings>)>;
 
@@ -26,59 +25,64 @@ fn seg(id: &str, options: Vec<(String, String)>, current: &str, pick: Pick, cx: 
         .into_iter()
         .map(|(value, label)| {
             let pick = pick.clone();
-            page::seg_item(SharedString::from(format!("{id}-{value}")), label, value == current, &c)
+            kit::seg_item(SharedString::from(format!("{id}-{value}")), label, value == current, &c)
                 .on_click(cx.listener(move |s, _, window, cx| pick(s, &value, window, cx)))
         })
         .collect();
-    page::seg_track(items, &c).into_any_element()
+    kit::segmented(items, &c).into_any_element()
 }
 
 fn on_off(id: &str, on: bool, set: fn(&mut Prefs, bool), cx: &mut Context<Settings>) -> AnyElement {
-    let options = vec![
-        ("on".to_string(), "On".to_string()),
-        ("off".to_string(), "Off".to_string()),
-    ];
-    seg(
-        id,
-        options,
-        if on { "on" } else { "off" },
-        Box::new(move |s, v, window, cx| {
-            let on = v == "on";
-            s.set_prefs(|p| set(p, on), window, cx);
-        }),
-        cx,
-    )
+    let c = Theme::of(cx).c;
+    kit::toggle(SharedString::from(id.to_string()), on, &c)
+        .on_click(cx.listener(move |s, _, window, cx| s.set_prefs(|p| set(p, !on), window, cx)))
+        .into_any_element()
 }
 
-// Web's SettingsRow: the label with its muted hint beside it, the control at the end.
+// A row of a settings card: the label over its muted hint, the control at the end.
 fn setting(id: &str, label: &str, hint: &str, trailing: AnyElement, c: &Colors) -> AnyElement {
     div()
         .id(SharedString::from(format!("st-{id}")))
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .min_h(tokens::H_NAV)
-        .px(page::INSET)
-        .child(
-            div()
-                .flex()
-                .flex_1()
-                .min_w_0()
-                .items_baseline()
-                .gap(tokens::SPACE_8)
-                .child(div().flex_none().text_color(c.fg).child(label.to_string()))
-                .when(!hint.is_empty(), |d| {
-                    d.child(
-                        div()
-                            .min_w_0()
-                            .text_size(tokens::TEXT_SMALL)
-                            .text_color(c.fg_muted)
-                            .child(hint.to_string()),
-                    )
-                }),
-        )
+        .min_h(kit::ROW_MIN)
+        .px(kit::ROW_PAD)
+        .py(tokens::SPACE_6)
+        .child(kit::lines(label.to_string(), Some(hint.to_string()), c))
         .child(trailing)
         .into_any_element()
+}
+
+// A muted line under a card.
+fn footnote(text: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .px(kit::ROW_PAD)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(text.into())
+}
+
+fn loading(c: &Colors) -> AnyElement {
+    div()
+        .flex()
+        .items_center()
+        .min_h(kit::ROW_MIN)
+        .px(kit::ROW_PAD)
+        .text_color(c.fg_muted)
+        .child("Loading…")
+        .into_any_element()
+}
+
+fn group_look(group: &str, c: &Colors) -> (&'static str, Hsla) {
+    match group {
+        "Appearance" => ("color-mode", c.accent),
+        "Editor" => ("code", c.agent),
+        "Models" => ("sparkle", c.warm),
+        "Macs" => ("vm", c.ok),
+        "Tools" => ("plug", c.warn),
+        _ => ("info", c.fg_muted),
+    }
 }
 
 impl Settings {
@@ -147,19 +151,19 @@ impl Settings {
     fn models(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(public) = self.public.clone() else {
-            return vec![page::empty_line("Loading…", &c).px(page::INSET).into_any_element()];
+            return vec![loading(&c)];
         };
         let mut out = vec![];
-        let router_btn = page::button(
-            "st-router",
-            if self.router_open { "Close" } else { "Configure" },
-            None,
-            false,
+        let router_btn = kit::button("st-router", if self.router_open { "Close" } else { "Configure" }, &c)
+            .on_click(cx.listener(|s, _, window, cx| s.toggle_router(window, cx)))
+            .into_any_element();
+        out.push(setting(
+            "router",
+            "OpenRouter",
+            "Models through OpenRouter",
+            router_btn,
             &c,
-        )
-        .on_click(cx.listener(|s, _, window, cx| s.toggle_router(window, cx)))
-        .into_any_element();
-        out.push(setting("router", "OpenRouter", "", router_btn, &c));
+        ));
         if self.router_open {
             out.push(self.router_form(cx));
         }
@@ -183,9 +187,15 @@ impl Settings {
                     cx,
                 )
             } else {
-                tag(current.label.clone(), c.fg)
+                kit::meta(current.label.clone(), c.fg_muted).into_any_element()
             };
-            out.push(setting("provider", "New chats", "", trailing, &c));
+            out.push(setting(
+                "provider",
+                "New chats",
+                "The provider a new chat starts with",
+                trailing,
+                &c,
+            ));
         }
         out
     }
@@ -198,20 +208,20 @@ impl Settings {
         let has_key = view.is_some_and(|v| v.has_key);
         let mut key_row = vec![
             div().flex_1().child(Input::new(&self.key).xsmall()).into_any_element(),
-            page::button("st-key-save", "Save key", None, false, &c)
+            kit::button("st-key-save", "Save key", &c)
                 .on_click(cx.listener(|s, _, window, cx| s.save_key(false, window, cx)))
                 .into_any_element(),
         ];
         if has_key {
             key_row.push(
-                page::button("st-key-remove", "Remove key", None, false, &c)
+                kit::button("st-key-remove", "Remove key", &c)
                     .on_click(cx.listener(|s, _, window, cx| s.save_key(true, window, cx)))
                     .into_any_element(),
             );
         }
         let fav_label = if ch.favorite { "Remove favorite" } else { "Add favorite" };
         let fav = (ch.valid && view.is_some() && !self.busy).then(|| {
-            page::button("st-fav", fav_label, None, false, &c).on_click(cx.listener(move |s, _, window, cx| {
+            kit::button("st-fav", fav_label, &c).on_click(cx.listener(move |s, _, window, cx| {
                 let id = s.model_id(cx);
                 let Some(v) = s.router.as_ref() else { return };
                 let mut favs = v.favorites.clone();
@@ -223,30 +233,28 @@ impl Settings {
                 s.router_load(Some(serde_json::json!({ "favorites": favs })), false, window, cx);
             }))
         });
-        let refresh = page::button(
-            "st-refresh",
-            if self.busy { "Loading…" } else { "Refresh catalog" },
-            None,
-            false,
-            &c,
-        )
-        .on_click(cx.listener(|s, _, window, cx| s.router_load(None, true, window, cx)));
+        let refresh = kit::button("st-refresh", if self.busy { "Loading…" } else { "Refresh catalog" }, &c)
+            .on_click(cx.listener(|s, _, window, cx| s.router_load(None, true, window, cx)));
         let hits = view.map(|v| rules::suggestions(v, &id)).unwrap_or_default();
         let hit_rows = hits.into_iter().map(|x| {
             let fav = view.is_some_and(|v| v.favorites.contains(&x));
             let pick = x.clone();
-            page::list_row(
-                SharedString::from(format!("st-hit-{x}")),
-                None,
-                x,
-                fav.then(|| "Favorite".into_any_element()),
-                vec![],
-                &c,
-            )
-            .on_click(cx.listener(move |s, _, window, cx| {
-                let v = pick.clone();
-                s.model.update(cx, |i, cx| i.set_value(v, window, cx));
-            }))
+            div()
+                .id(SharedString::from(format!("st-hit-{x}")))
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .h(px(28.))
+                .px(tokens::SPACE_8)
+                .rounded(px(6.))
+                .cursor_pointer()
+                .hover(|d| d.bg(c.card_hover))
+                .child(div().flex_1().min_w_0().text_color(c.fg).child(x))
+                .when(fav, |d| d.child(kit::pill("Favorite", c.warm)))
+                .on_click(cx.listener(move |s, _, window, cx| {
+                    let v = pick.clone();
+                    s.model.update(cx, |i, cx| i.set_value(v, window, cx));
+                }))
         });
         let detail = ch.valid.then(|| {
             let m = ch.model;
@@ -286,7 +294,8 @@ impl Settings {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_6)
-            .px(page::INSET)
+            .px(kit::ROW_PAD)
+            .pt(tokens::SPACE_4)
             .pb(tokens::SPACE_12)
             .child(div().flex().items_center().gap(tokens::SPACE_4).children(key_row))
             .child(Input::new(&self.model).xsmall())
@@ -301,21 +310,18 @@ impl Settings {
     fn macs(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(connect) = self.connect.clone() else {
-            return vec![page::empty_line("Loading…", &c).px(page::INSET).into_any_element()];
+            return vec![loading(&c)];
         };
         let base = self.api.base().to_string();
         let mut out = vec![setting(
             "mac-in-use",
             &connect.hostname,
             &format!("In use · {base}"),
-            tag(
-                if connect.running > 0 {
-                    format!("{} working", connect.running)
-                } else {
-                    String::new()
-                },
-                c.fg_muted,
-            ),
+            if connect.running > 0 {
+                kit::pill(format!("{} working", connect.running), c.ok).into_any_element()
+            } else {
+                kit::pill("In use", c.fg_muted).into_any_element()
+            },
             &c,
         )];
         for mac in rules::mac_rows(&base, &connect.macs) {
@@ -325,27 +331,21 @@ impl Settings {
                 mac.url.clone()
             };
             let pick = mac.clone();
-            let use_it = page::button(
-                SharedString::from(format!("st-mac-{}", mac.url)),
-                "Use",
-                None,
-                false,
-                &c,
-            )
-            .on_click(cx.listener(move |s, _, window, cx| s.use_mac(&pick, window, cx)))
-            .into_any_element();
+            let use_it = kit::button(SharedString::from(format!("st-mac-{}", mac.url)), "Use", &c)
+                .on_click(cx.listener(move |s, _, window, cx| s.use_mac(&pick, window, cx)))
+                .into_any_element();
             out.push(setting(&format!("mac-row-{}", mac.url), &mac.name, &meta, use_it, &c));
         }
-        if let Some(problem) = connect.netbird {
-            out.push(page::empty_line(problem, &c).px(page::INSET).into_any_element());
-        }
-        out.push(
-            page::empty_line("Switching opens the app again on that Mac.", &c)
-                .px(page::INSET)
-                .text_size(tokens::TEXT_SMALL)
-                .into_any_element(),
-        );
         out
+    }
+
+    fn macs_notes(&self, c: &Colors) -> Vec<Div> {
+        let problem = self.connect.as_ref().and_then(|x| x.netbird.clone());
+        problem
+            .into_iter()
+            .chain(Some("Switching opens the app again on that Mac.".to_string()))
+            .map(|t| footnote(t, c))
+            .collect()
     }
 
     fn about(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -368,25 +368,44 @@ impl Settings {
 
     fn tools(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
-        let open = page::button("st-mcp", "Open", None, false, &c)
+        let open = kit::button("st-mcp", "Open", &c)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Go(Page::Mcp))))
             .into_any_element();
-        vec![setting("mcp", "MCP servers", "", open, &c)]
+        vec![setting("mcp", "MCP servers", "Tools the agents can call", open, &c)]
     }
 }
 
 impl Render for Settings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let list = div()
-            .flex()
-            .flex_col()
-            .flex_none()
-            .w(px(200.))
-            .children(GROUPS.iter().map(|&g| {
-                page::nav_row(SharedString::from(format!("st-group-{g}")), g, g == self.group, &c)
+        let groups: Vec<AnyElement> = GROUPS
+            .iter()
+            .map(|&g| {
+                let (icon, tone) = group_look(g, &c);
+                let on = g == self.group;
+                div()
+                    .id(SharedString::from(format!("st-group-{g}")))
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .h(px(36.))
+                    .px(tokens::SPACE_6)
+                    .rounded(px(8.))
+                    .cursor_pointer()
+                    .when(on, |d| d.bg(c.list_selected))
+                    .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
+                    .child(kit::tile(icon, tone).size(px(24.)).rounded(px(6.)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_color(c.fg_strong)
+                            .when(on, |d| d.font_weight(FontWeight::MEDIUM))
+                            .child(g),
+                    )
                     .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)))
-            }));
+                    .into_any_element()
+            })
+            .collect();
         let rows = match self.group {
             "Appearance" => self.appearance(cx),
             "Editor" => self.editor(cx),
@@ -395,42 +414,56 @@ impl Render for Settings {
             "Tools" => self.tools(cx),
             _ => self.about(cx),
         };
-        let head = div()
-            .flex()
-            .items_center()
-            .h(tokens::H_NAV)
-            .px(page::INSET)
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(c.fg)
-            .child(self.group);
-        let pane = div().flex().flex_col().flex_1().min_w_0().child(head).children(rows);
-        let note = self.note.clone().map(|n| page::empty_line(n, &c).px(page::INSET));
-        div()
-            .id("settings-page")
-            .track_focus(&self.focus)
+        let notes = if self.group == "Macs" {
+            self.macs_notes(&c)
+        } else {
+            vec![]
+        };
+        let (icon, tone) = group_look(self.group, &c);
+        let pane = div()
             .flex()
             .flex_col()
-            .size_full()
-            .items_center()
+            .flex_1()
+            .min_w_0()
+            .gap(tokens::SPACE_12)
             .child(
                 div()
                     .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(664.))
-                    .h_full()
-                    .child(page::header(None, "Settings", vec![], &c))
-                    .children(note)
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .h(px(36.))
+                    .child(kit::tile(icon, tone))
                     .child(
                         div()
-                            .id("settings-scroll")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .pt(tokens::SPACE_8)
-                            .pb(tokens::SPACE_24)
-                            .child(div().flex().child(list).child(pane)),
+                            .text_size(tokens::TEXT_HEADLINE)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.fg_strong)
+                            .child(self.group),
                     ),
             )
+            .child(kit::list(rows, kit::ROW_PAD, &c))
+            .children(notes);
+        let note = self.note.clone().map(|n| footnote(n, &c).text_color(c.err));
+        let list = kit::card(&c)
+            .flex_none()
+            .w(px(200.))
+            .p(tokens::SPACE_4)
+            .gap(px(2.))
+            .children(groups);
+        div()
+            .id("settings-page")
+            .track_focus(&self.focus)
+            .size_full()
+            .child(kit::page(
+                "settings-scroll",
+                kit::column()
+                    .child(kit::title_bar(
+                        "Settings",
+                        Some("Preferences for this Mac and the server".into()),
+                        &c,
+                    ))
+                    .children(note)
+                    .child(div().flex().items_start().gap(px(24.)).child(list).child(pane)),
+            ))
     }
 }

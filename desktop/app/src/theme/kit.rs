@@ -397,3 +397,24 @@ pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bo
         .when(!on, |d| d.text_color(c.fg_muted).hover(|d| d.text_color(c.fg_strong)))
         .child(label.into())
 }
+
+// A quiet bordered capsule for secondary actions in rows.
+pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(26.))
+        .px(tokens::SPACE_12)
+        .rounded_full()
+        .border_1()
+        .border_color(c.card_border)
+        .bg(c.card_hover)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_strong)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .hover(|d| d.bg(c.list_hover))
+        .child(label.into())
+}
