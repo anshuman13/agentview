@@ -12,7 +12,6 @@ import { type CallRow, getMeta, saveCalls, setMeta } from '../../../usage/store.
 
 type Line = { type?: string; sessionId?: string; timestamp?: string; cwd?: string; message?: CallMessage };
 
-// The usage row of an assistant line with usage, a session and a time; nothing for any other line.
 function lineRow(l: Line) {
   if (l.type !== 'assistant' || !l.message?.usage || !l.sessionId) return null;
   const at = Date.parse(l.timestamp ?? '');
@@ -38,7 +37,6 @@ async function fileRows(file: string) {
   return rows;
 }
 
-// Reads every transcript once, one file at a time; message ids already stored are skipped.
 export async function backfill(root = path.join(CLAUDE_DIR, 'projects')) {
   const files = (await readdir(root, { recursive: true }).catch(() => [] as string[]))
     .filter((f) => f.endsWith('.jsonl'))

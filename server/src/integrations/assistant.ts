@@ -17,9 +17,6 @@ export function hubRunsHere(plist = HUB_AGENT) {
 // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts pins it to a closed port
 const pinnedHub = () => process.env.ASSISTANT_HUB;
 
-// Where this server reaches the hub, read per call so a changed hubUrl applies without a restart. The Mac that runs
-// the hub (its launch agent is installed) uses localhost, as hubUrl there holds the address phones and other Macs use.
-// A hub database alone does not count: it stays behind on a Mac where the hub ran once.
 export function hubBase() {
   const pinned = pinnedHub();
   if (pinned) return pinned;
@@ -27,8 +24,6 @@ export function hubBase() {
   return loadSettings().hubUrl || LOCAL_HUB;
 }
 
-// Whether this Mac has a hub to reach: it runs the hub, or ASSISTANT_HUB or hubUrl names one. Without either, hubBase()
-// falls back to a localhost where nothing listens.
 export function hubConfigured(plist = HUB_AGENT) {
   return Boolean(pinnedHub() || hubRunsHere(plist) || loadSettings().hubUrl);
 }
@@ -121,7 +116,6 @@ export async function hubRows(table: string): Promise<HubRow[]> {
   return mirrored(table);
 }
 
-// The rows pulled so far, without waiting for the hub.
 export const mirrored = (table: string): HubRow[] => [...(rows.get(table)?.values() ?? [])].filter((r) => !r.deleted);
 
 const KEPT = new Set(['items', 'meetings', 'actions', 'jobs', 'pages', 'facts']);
@@ -245,7 +239,6 @@ export function hubUsed(profile: string, ids: string[]) {
 const LEARN_EVENTS = 60;
 const LEARN_CHARS = 2000;
 
-// The last user and assistant messages of a chat, cut to what the hub reads for a learning pass.
 export const learnEvents = (events: ChatEvent[]) =>
   events
     .flatMap((e) =>

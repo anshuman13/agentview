@@ -209,7 +209,6 @@ export function limitEventUntil(m: RateLimitMessage, now = Date.now()) {
   return r.resetsAt ? r.resetsAt * 1000 : now + 5 * 3600_000;
 }
 
-// The note a chat shows when a rate limit event stops it.
 export const limitEventText = (m: RateLimitMessage, label: string) =>
   usingOverage(m)
     ? `Stopped before using extra usage on the ${label} account`
@@ -219,7 +218,6 @@ export function guardLimit(a: Account) {
   if (isLimited(a)) throw new Error('The Claude account is at its usage limit');
 }
 
-// Marks the account and stops the run on a refused request or extra usage. The name predates plain limits; a frozen caller keeps it.
 export function stopOnOverage(a: Account, m: RateLimitMessage) {
   const until = limitEventUntil(m);
   if (!until) return;
@@ -227,13 +225,11 @@ export function stopOnOverage(a: Account, m: RateLimitMessage) {
   throw new Error(usingOverage(m) ? 'Stopped before using extra usage' : 'The Claude account is at its usage limit');
 }
 
-// The account to switch to when this one hits its limit: the next one after it with usage left, skipping hand-picked ones.
 export function otherAccount(a: Account, now = Date.now()): Account | null {
   const i = AUTO.indexOf(a);
   return [...AUTO.slice(i + 1), ...AUTO.slice(0, i)].find((o) => o !== a && usable(o, now)) ?? null;
 }
 
-// New chats start on the folder's account, personal or work, unless it is out of usage.
 export const freshAccount = (cwd: string, now = Date.now()): Account => {
   const a: Account = profileOf(cwd) === 'personal' || !loggedIn('alt') ? 'main' : 'alt';
   return usable(a, now) ? a : (otherAccount(a, now) ?? a);

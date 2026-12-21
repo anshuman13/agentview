@@ -30,7 +30,6 @@ function releaseHeld() {
   if (a) hooks.ack(a);
 }
 
-// A viewer that stops flushing holds the ack, and so the screencast, until another send callback fires.
 export function frame(data: string, ack?: Ack) {
   if (ack) releaseHeld();
   const s = JSON.stringify({ t: 'frame', data, w: viewport.w, h: viewport.h });

@@ -34,7 +34,6 @@ export class Compaction {
     this.release();
   }
 
-  // Codex ends its compaction with a turn result, which sends the held messages.
   private release() {
     const manual = this.manual;
     this.manual = false;
@@ -46,7 +45,6 @@ export class Compaction {
     this.failedAt = null;
   }
 
-  // True once per threshold crossing; after a failure it waits for the context to grow before it tries again.
   due(context: number, contextWindow?: number | null) {
     if (!this.armed && this.failedAt !== null && context >= this.failedAt + RETRY_GROWTH) this.rearm();
     if (!this.armed || context < compactAt(contextWindow)) return false;

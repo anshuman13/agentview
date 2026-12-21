@@ -91,7 +91,6 @@ export class CodexStream {
     if (error.codexErrorInfo === 'usageLimitExceeded') this.host.limit(limitUntil(this.host.state.session.usage));
   }
 
-  // The process is gone; text still streaming ends as it is.
   end() {
     this.text.end();
     this.files.clear();
@@ -99,7 +98,6 @@ export class CodexStream {
     this.raw.clear();
   }
 
-  // The running turn of the sub-agent thread behind an Agent step.
   runningTurn(toolUseId: string) {
     return this.collab.runningTurn(toolUseId);
   }
@@ -171,7 +169,6 @@ export class CodexStream {
     this.host.setSession({ context: this.context || null, contextWindow: u.modelContextWindow });
   }
 
-  // The item and the thread notification both announce one compaction.
   private async compacted(turnId: string) {
     if (this.compactedTurn === turnId) return;
     this.compactedTurn = turnId;
@@ -185,7 +182,6 @@ export class CodexStream {
     return path.resolve(this.host.cwd, file);
   }
 
-  // The finished text replaces what streamed, in case a delta was missed.
   private message(id: string, text: string) {
     this.lastText = text;
     if (!this.text.finish(id, text))

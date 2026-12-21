@@ -65,7 +65,6 @@ export const PY_FILE = /\.pyi?$/;
 const BINARIES = ['pyright-langserver', 'basedpyright-langserver'];
 const PROJECT_FILES = ['pyrightconfig.json', 'pyproject.toml', 'setup.py', 'setup.cfg'];
 
-// The folder a Python file's language server runs in: the nearest one with a project file, else the repo root.
 export function projectFolder(root: string, file: string) {
   for (let dir = path.dirname(file); inside(dir, root); dir = path.dirname(dir)) {
     if (PROJECT_FILES.some((f) => existsSync(path.join(dir, f)))) return dir;
@@ -74,8 +73,6 @@ export function projectFolder(root: string, file: string) {
   return root;
 }
 
-// The project's pyright or basedpyright language server: .venv/bin, then node_modules/.bin (in the project folder,
-// then the repo root), then PATH; null when there is none.
 export function langserverPath(folder: string, root: string) {
   const dirs = [...new Set([folder, root])].flatMap((d) => [
     path.join(d, '.venv/bin'),
@@ -242,7 +239,6 @@ export class PyServer {
     this.proc.stdin.flush();
   }
 
-  // Each message is a Content-Length header block, then that many bytes of JSON.
   private async read() {
     let buf = Buffer.alloc(0);
     for await (const chunk of this.proc.stdout) {
@@ -352,7 +348,6 @@ export class PyServer {
     return this.texts.get(file) ?? readFileSync(file, 'utf8');
   }
 
-  // The diagnostics published for the file's current text, waiting up to ms for them; the last ones after that.
   diagnostics(file: string, ms = DIAGNOSTICS_MS): Promise<LspDiagnostic[]> {
     const fresh = () => {
       const p = this.published.get(file);
@@ -384,15 +379,12 @@ type CliDiagnostic = {
   rule?: string;
 };
 
-// The pyright or basedpyright command line tool next to its language server binary.
 function cliOf(langserver: string) {
   const dir = path.dirname(langserver);
   const base = path.basename(langserver);
   return path.join(dir, base === 'langserver.index.js' ? 'index.js' : base.replace(/-langserver$/, ''));
 }
 
-// Problems in every file of the Python file's pyright project folder from `pyright --outputjson`; on timeout none,
-// with more the folder's count of Python files.
 export async function pyProjectDiagnostics(root: string, rel: string, ms = PROJECT_MS): Promise<TsReply> {
   const abs = path.resolve(root);
   const folder = projectFolder(abs, safeResolve(abs, rel));
@@ -438,7 +430,6 @@ function serverFor(root: string, file: string) {
   });
 }
 
-// Stops the language server of rel's project; the next request starts a fresh one and reopens the editor's buffers.
 function restartPy(root: string, rel: string): TsReply {
   const folder = projectFolder(root, safeResolve(root, rel));
   return { restarted: servers.stop(folder) };
@@ -450,7 +441,6 @@ const relSpan = (server: PyServer, file: string, range: Range, text?: string): T
   ...(text !== undefined && { text }),
 });
 
-// Hover markdown as the signature (the first code block) and the docs after it.
 function hoverOf(contents: unknown) {
   const parts = Array.isArray(contents) ? contents : [contents];
   const md = parts
@@ -641,7 +631,6 @@ async function completions(a: Ask): Promise<TsReply> {
   return { completions: (Array.isArray(r) ? r : (r?.items ?? [])).map(completionOf) };
 }
 
-// The item's signature (the docs' first code block, else its detail), docs and auto-import edits as offsets of text.
 async function completionDetails(a: Ask): Promise<TsReply> {
   const item = a.entry?.data as CompletionItem | undefined;
   if (!item) return { details: null };
@@ -662,7 +651,6 @@ async function completionDetails(a: Ask): Promise<TsReply> {
   };
 }
 
-// The active signature with its active parameter located in the label; null outside a call.
 async function signatureHelp(a: Ask): Promise<TsReply> {
   const h = await a.server.request<SignatureHelp | null>('textDocument/signatureHelp', docAt(a));
   const sig = h?.signatures[h.activeSignature ?? 0];
@@ -685,7 +673,6 @@ async function signatureHelp(a: Ask): Promise<TsReply> {
   };
 }
 
-// The file's symbols in document order, nested ones one depth deeper.
 async function navtree(a: Ask): Promise<TsReply> {
   const r = await a.server.request<(DocumentSymbol | SymbolInformation)[] | null>('textDocument/documentSymbol', {
     textDocument: { uri: uriOf(a.file) },
@@ -711,7 +698,6 @@ async function navtree(a: Ask): Promise<TsReply> {
   return { symbols: symbols.sort((x, y) => x.line - y.line || x.col - y.col) };
 }
 
-// Symbols of the project matching the query, the venv and installed packages left out.
 async function navto(a: Ask): Promise<TsReply> {
   if (!a.name) return { error: 'navto needs a name' };
   const r = await a.server.request<SymbolInformation[] | null>('workspace/symbol', { query: a.name });
@@ -783,7 +769,6 @@ type InlayHint = {
   paddingRight?: boolean;
 };
 
-// The hints between the offsets pos and end, when the server has them (basedpyright does, pyright does not).
 async function inlayHints(a: Ask): Promise<TsReply> {
   if (!(await a.server.capabilities).inlayHintProvider) return { hints: [] };
   const end = Math.min(a.end ?? a.text.length, a.text.length);
@@ -804,8 +789,6 @@ async function inlayHints(a: Ask): Promise<TsReply> {
   };
 }
 
-// The semantic tokens between the offsets pos and end when the server has them (basedpyright does), LSP's relative
-// lines and characters turned into offsets of the text.
 async function semanticTokens(a: Ask): Promise<TsReply> {
   const provider = (await a.server.capabilities).semanticTokensProvider;
   if (!provider?.range) return { semantic: { types: [], modifiers: [], data: [] } };
@@ -871,7 +854,6 @@ async function codeFixes(a: Ask): Promise<TsReply> {
   return { fixes };
 }
 
-// The one edit that turns text into next: the part between their common start and end.
 function diffEdit(text: string, next: string) {
   let from = 0;
   while (from < text.length && text[from] === next[from]) from++;
@@ -883,7 +865,6 @@ function diffEdit(text: string, next: string) {
   };
 }
 
-// Organize Imports through ruff's import sorting rules (I) on the text, or null when the project and PATH have no ruff.
 export async function ruffImports(root: string, rel: string, text: string): Promise<TsReply | null> {
   const file = safeResolve(root, rel);
   const own = projectRuff(root, file);
@@ -961,9 +942,6 @@ const NONE: Partial<Record<TsOp, TsReply>> = {
   organizeImports: { error: NO_SORTER },
 };
 
-// Answers one language request for a Python file in root through its project's pyright, using the editor's unsaved
-// text for it and the other unsaved Python files in others; item asks at a line and column of another file (a call
-// hierarchy entry).
 export async function pyQuery(
   server: PyServer | null,
   rel: string,

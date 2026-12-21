@@ -13,7 +13,6 @@ const dayFromToday = (offset: number) => {
   return ymd(d.setDate(d.getDate() + offset));
 };
 
-// The error line for an argument the phone should not see, or null. The day gets a day of slack each way for a phone in another time zone.
 function invalidAlarm(time: string, day?: string) {
   if (!TIME.test(time)) return 'time must be HH:MM (24 h)';
   if (day === undefined) return null;

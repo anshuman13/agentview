@@ -6,7 +6,6 @@ import { pruneSamples, saveSample, type UsageKey } from './store.js';
 const EVERY_MS = 5 * 60_000;
 const PRUNE_EVERY = 288; // runs, one day
 
-// One sample per signed-in account of each provider, read one at a time; a failed read is logged and skipped.
 export async function sampleAll(sources: UsageSource[] = providerIds().map((p) => provider(p).usage)) {
   for (const u of sources) {
     for (const key of await u.keys().catch(() => [] as UsageKey[])) {

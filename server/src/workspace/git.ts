@@ -24,7 +24,6 @@ export const safeGit = (cwd: string, args: string[], ok?: number[], env?: Record
 
 const KIND: Record<string, GitFile['status']> = { M: 'M', T: 'M', A: 'A', C: 'A', D: 'D', R: 'R' };
 
-// `u` is an unmerged path, shown as a modified worktree file to resolve.
 const fileOf = (path: string, s: string, staged: boolean): GitFile =>
   s === 'u'
     ? { path, status: 'M', staged, conflict: true }
@@ -32,14 +31,12 @@ const fileOf = (path: string, s: string, staged: boolean): GitFile =>
 
 type AddFile = (p: string, s: string, staged: boolean) => number | false;
 
-// A changed entry (1 ordinary, 2 renamed or copied): its staged half carries the index blob, then its worktree half.
 function addChanged(f: string[], add: AddFile, hashes: Record<string, string>, prefix: string) {
   const p = f.slice(f[0] === '1' ? 8 : 9).join(' ');
   if (f[1][0] !== '.' && add(p, f[1][0], true)) hashes[`s:${p.slice(prefix.length)}`] = f[7];
   if (f[1][1] !== '.') add(p, f[1][1], false);
 }
 
-// `# branch.oid <sha>`, `# branch.head <name>`, `# branch.ab +1 -2`.
 function readHeader(f: string[], status: Pick<GitStatus, 'head' | 'branch' | 'ahead' | 'behind'>) {
   if (f[1] === 'branch.oid') status.head = f[2];
   else if (f[1] === 'branch.head') status.branch = f[2];
@@ -153,7 +150,6 @@ async function revert(cwd: string, paths: string[]) {
   if (tracked.length || olds.length) await guardedGit(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
 }
 
-// New path to old path of each rename in `git diff --name-status -z` output.
 export function renamedFrom(out: string) {
   const parts = out.split('\0');
   const map = new Map<string, string>();
@@ -168,7 +164,6 @@ export function renamedFrom(out: string) {
 
 export type BranchFile = { path: string; add: number; del: number };
 
-// `git diff --numstat` lines; binary files count as 0 and 0, a rename keeps its new path.
 export function parseNumstat(out: string): BranchFile[] {
   return out
     .split('\n')
@@ -186,7 +181,6 @@ export function parseNumstat(out: string): BranchFile[] {
 
 export const MAX_BRANCH_DIFF = 2_000_000;
 
-// The default branch as a remote ref, origin/main when the repo has no origin/HEAD.
 export const defaultBase = async (cwd: string, env?: Record<string, string>, fallback = 'origin/main') =>
   (
     await safeGit(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], undefined, env).catch(() => fallback)
@@ -232,13 +226,11 @@ export async function diffSince(
   };
 }
 
-// A branch the user picked to compare against, when it still names a commit; null falls back to the default branch.
 async function pickedBase(cwd: string, base: string | null) {
   if (!base || base.startsWith('-')) return null;
   return (await safeGit(cwd, ['rev-parse', '--verify', '-q', `${base}^{commit}`]).catch(() => '')).trim() ? base : null;
 }
 
-// Local and remote branches to compare against, without origin/HEAD.
 async function branchList(cwd: string) {
   const out = await safeGit(cwd, ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes']);
   return {
@@ -266,7 +258,6 @@ async function branchDiff(cwd: string, picked: string | null = null, ws = true, 
 const MAX_BRANCH_COMMITS = 50;
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
-// One commit's files and patch against its first parent, a root commit against the empty tree.
 async function commitDiff(cwd: string, hash: string, ws = true) {
   if (!/^[0-9a-f]{4,40}$/i.test(hash)) throw new Error('hash must be a commit hash');
   const parent = (await safeGit(cwd, ['rev-parse', '--verify', '-q', `${hash}^`]).catch(() => '')).trim();
@@ -274,7 +265,6 @@ async function commitDiff(cwd: string, hash: string, ws = true) {
 }
 const MAX_LOOSE = 200;
 
-// Whether a run's branch holds anything to review: files not committed, or commits past the default branch. Without a merge base it counts as work.
 export async function hasWork(cwd: string, env?: Record<string, string>) {
   if ((await safeGit(cwd, ['status', '--porcelain', '--ignore-submodules=all'], undefined, env)).trim()) return true;
   const since = await mergeBase(cwd, await defaultBase(cwd, env), env);
@@ -310,7 +300,6 @@ export async function reviewDiff(cwd: string, env?: Record<string, string>) {
   return { base: base.replace(/^origin\//, ''), ...(await workingDiff(cwd, since, env)) };
 }
 
-// The working tree, untracked files included, against a commit.
 async function workingDiff(cwd: string, since: string, env?: Record<string, string>, ws = true) {
   const listed = (await safeGit(cwd, ['ls-files', '-z', '--others', '--exclude-standard'], undefined, env))
     .split('\0')
@@ -327,7 +316,6 @@ async function workingDiff(cwd: string, since: string, env?: Record<string, stri
 const MAX_COMMITS = 20;
 const LOG_FORMAT = '--format=%h%x1f%ct%x1f%s';
 
-// `git log --format=%h%x1f%ct%x1f%s` lines, newest first as git prints them.
 export function parseLog(out: string): GitCommit[] {
   return out
     .split('\n')
@@ -369,7 +357,6 @@ async function gitLog(cwd: string, query: URLSearchParams) {
   };
 }
 
-// The POST routes: commit, or stage, unstage, revert or discard the given paths.
 async function gitWrite(cwd: string, route: string, body: Record<string, unknown>) {
   if (route === 'commit') {
     const message = String(body.message ?? '');

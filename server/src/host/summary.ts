@@ -22,7 +22,6 @@ type Scan = {
 };
 const scans = new WeakMap<AgentSession, Scan>();
 
-// Folds one event into the scan; titled says whether a user event there may give the chat its title.
 function scanEvent(s: Scan, e: ChatEvent, titled: boolean) {
   if (e.kind === 'status') s.status = e;
   else if (e.kind === 'user' && titled) s.firstUser ??= e;
@@ -32,7 +31,6 @@ function scanEvent(s: Scan, e: ChatEvent, titled: boolean) {
   else if (e.kind === 'result') s.open.clear();
 }
 
-// Events are appended in place; a trim, removal or reload swaps the array, which starts the scan over.
 function scanOf(chat: AgentSession) {
   const { events } = chat.state;
   let s = scans.get(chat);
@@ -45,7 +43,6 @@ function scanOf(chat: AgentSession) {
   return s;
 }
 
-// The newest tool call of a running turn that has not returned, for the stall push. Server only.
 export function openTool(chat: AgentSession): OpenTool | undefined {
   if (!chat.state.session.running) return undefined;
   return [...scanOf(chat).open.values()].at(-1);
@@ -55,7 +52,6 @@ function nowField(e: Of<'status'> | undefined) {
   return e ? { now: { text: e.text, at: e.at, ...(e.done && { done: e.done }), ...(e.next && { next: e.next }) } } : {};
 }
 
-// What the first pending request asks, for the Needs you row.
 export function askLabel(r: PendingRequest | undefined) {
   if (!r) return undefined;
   if (r.kind === 'question') return 'Question';
@@ -72,7 +68,6 @@ const cut = (v: unknown): unknown =>
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)]))
         : v;
 
-// The first pending request for the list's answer card, with long inputs cut so the live list stays small.
 export function firstRequest(r: PendingRequest | undefined): PendingRequest | undefined {
   if (!r || r.kind === 'question') return r;
   return { ...r, input: cut(r.input) as Record<string, unknown> };

@@ -21,7 +21,6 @@ function detail(m: ServerMessage) {
   return null;
 }
 
-// With a desktop client active in the last 3 minutes the menu bar notification still shows but the ntfy push is skipped.
 export function notifyAway(m: ServerMessage, away: () => LiveChat | null, desktopActive: () => boolean = () => false) {
   const body = detail(m);
   if (body === null) return;
@@ -41,7 +40,6 @@ export function notifyRunEnded(run: ChatRun, repo: string, push: boolean) {
   post(`${title}${repo ? ` in ${repo}` : ''}`, run.title, run.why, `${APP}/?chat=${run.chatId}`, push);
 }
 
-// The menu bar app shows the notification and opens url when it is clicked. Without it only the ntfy push goes out.
 export function post(title: string, subtitle: string, body: string, url = `${APP}/?view=chats`, push = true) {
   if (push) void pushNtfy(title, subtitle, body, url);
   if (process.platform !== 'darwin') return;
@@ -60,11 +58,9 @@ export function post(title: string, subtitle: string, body: string, url = `${APP
 export const STALL_MS = 10 * 60_000;
 export const BUILD_STALL_MS = 8 * 60_000;
 
-// A chat counts as running for the stall watch while its turn runs or a request waits for the user.
 export const watched = (s: { session: { running: boolean }; pending: unknown[] }) =>
   s.session.running || s.pending.length > 0;
 
-// Running chats that send nothing for a while are reported once; the mark goes at their next message.
 export function stallWatch(
   onStall: (id: string) => void,
   every = 60_000,
@@ -80,7 +76,6 @@ export function stallWatch(
     }
   }, every).unref();
   return {
-    // Returns true when the chat was marked stalled until now.
     seen(id: string, running: boolean) {
       if (running) at.set(id, Date.now());
       else at.delete(id);
@@ -92,7 +87,6 @@ export function stallWatch(
 
 export type OpenTool = { name: string; since: number };
 
-// The alert body for a quiet chat: a pending request first, then an open tool call, else plain silence.
 export function stallReason(
   chat: Pick<LiveChat, 'ask'> & { openTool?: OpenTool },
   lastEvent: number,
@@ -104,7 +98,6 @@ export function stallReason(
   return `No output for ${minutes(lastEvent)} minutes`;
 }
 
-// The push body for a quiet chat. A quiet build step is stopped and retried, unless it waits for the user's approval.
 export function stallBody(
   chat: Pick<LiveChat, 'ask' | 'lastActive'>,
   openTool: OpenTool | undefined,
@@ -118,7 +111,6 @@ export function stallBody(
   );
 }
 
-// Same rule as notifyAway: no alert while someone watches the chat, no ntfy push while the desktop is active.
 export function notifyStall(chat: LiveChat, body: string, viewers: number, desktopActive: boolean) {
   if (viewers > 0) return;
   post(

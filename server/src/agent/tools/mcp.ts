@@ -12,7 +12,6 @@ type Message = {
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError && { isError }) });
 
-// The reply to one MCP message over stdio (initialize, tools/list, tools/call); null for a notification.
 export async function mcpReply(
   msg: Message,
   tools: Tool[],
@@ -49,7 +48,6 @@ export async function mcpReply(
   }
 }
 
-// One tool call as one request on its own connection to the agent host, which runs it against the chat.
 export function callHost(sock: string, chat: string, name: string, args: unknown) {
   return new Promise<string>((ok, fail) => {
     const conn = net.connect(sock);

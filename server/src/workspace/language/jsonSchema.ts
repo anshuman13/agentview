@@ -4,8 +4,6 @@ import { safeResolve } from '../paths.js';
 
 const cache = new Map<string, { mtime: number; schema: unknown }>();
 
-// The JSON schema a config file names in its $schema, read from the repo (relative refs only, no network); null
-// when it names a URL or the file is missing.
 export async function readJsonSchema(cwd: string, file: string, ref: string): Promise<{ schema: unknown }> {
   if (!ref || /^[a-z]+:/i.test(ref)) return { schema: null };
   try {

@@ -11,7 +11,6 @@ const TODO_EDITOR =
 const SWAP_EDITOR =
   'f() { awk \'held != "" { if ($1=="pick" && index(ENVIRON["REWRITE_HASH"], $2)==1) { print; print held; held=""; n++; next } print held; held="" } $1=="pick" && !n { held=$0; next } { print } END { if (held != "") print held; exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
 
-// The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
 async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'fixup' | 'reword' | 'edit' | 'drop' | 'swap') {
   if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
   const parents = await parentsOf(cwd, hash);
@@ -28,7 +27,6 @@ async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'fixup' | '
   return base;
 }
 
-// Contiguous commits on HEAD's first-parent line, all unpushed: the newer ones squash into the oldest in one rebase.
 async function squashMany(cwd: string, hashes: unknown[]) {
   if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
     throw new Error('Pick two or more commits');
@@ -60,9 +58,6 @@ async function rebaseTodo(cwd: string, base: string | undefined, env: Record<str
   }
 }
 
-// Squash a commit into its parent (messages combined), fix it up into its parent (the parent's message kept), reword it,
-// stop at it to edit (amend, then continue), drop it or swap it with its parent, through `git rebase -i`. Only unpushed commits
-// on the current branch, with a clean tree and no merge between them and HEAD.
 async function rewrite(cwd: string, body: Body) {
   const op = text(body, 'op');
   if (op !== 'squash' && op !== 'fixup' && op !== 'reword' && op !== 'edit' && op !== 'drop' && op !== 'swap')

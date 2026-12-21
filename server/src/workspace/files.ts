@@ -75,7 +75,6 @@ export async function listSketches(cwd: string) {
   return [...byName.values()].sort((a, b) => b.mtime - a.mtime).slice(0, MAX_SKETCHES);
 }
 
-// A listed sketch by file name: a regular .html file directly in a sketch folder, the newer folder first.
 async function sketchFile(cwd: string, name: string) {
   if (sketchRename(name) !== name) throw new Error('not a sketch');
   for (const rel of SKETCH_DIRS) {
@@ -192,7 +191,6 @@ export async function readImage(cwd: string, rel: string) {
   return { type, body: await readFile(abs) };
 }
 
-// The file's bytes at HEAD, empty outside git or for a new file.
 async function headBytes(abs: string) {
   const proc = Bun.spawn(['git', 'show', `HEAD:./${path.basename(abs)}`], {
     cwd: path.dirname(abs),
@@ -205,7 +203,6 @@ async function headBytes(abs: string) {
   return code === 0 ? Buffer.from(bytes) : Buffer.alloc(0);
 }
 
-// Text files are decoded from their detected encoding, or the one asked for (Reopen with Encoding), without the BOM.
 export async function readFileWithOriginal(cwd: string, rel: string, as?: string | null) {
   const abs = await viewPath(cwd, rel);
   if (IMAGES[path.extname(rel).slice(1).toLowerCase()]) return { path: rel, content: '', original: '', image: true };

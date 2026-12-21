@@ -14,7 +14,6 @@ export class UsageLimit {
     this.reset = null;
   }
 
-  // The turn ends like one that hit the usage limit; false when a limit was already noted.
   note(until: number) {
     const s = this.s;
     if (this.reset) return false;
@@ -31,8 +30,6 @@ export class UsageLimit {
     return true;
   }
 
-  // A turn that ended on a usage limit goes on under the other account, if it has usage left.
-  // A build run stays on its account and waits for the reset instead.
   failOver() {
     if (!this.reset || this.s.runs.buildFor(this.s.id)?.state === 'running') return false;
     const from = this.s.driver.account;

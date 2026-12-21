@@ -215,7 +215,6 @@ export class TranscriptWatch {
     };
   }
 
-  // The conversation chain only changes when the transcript does; a subagent write alone reuses the last one.
   private async messages(sessionId: string, entries: any[]) {
     const c = this.chain;
     if (c?.entries === entries && c.n === entries.length) return c.msgs;

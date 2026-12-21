@@ -43,8 +43,6 @@ type Contract = { symbol: string; conid: number; secType: string; exchange: stri
 
 const chunk = <T>(list: T[], n: number, i: number) => list.slice(i * n, (i + 1) * n);
 
-// Watchlist entries without a contract id or exchange (holdings carry IB's raw position name) and VIX indexes without
-// a contract id are looked up with search_contracts; a holding keeps its contract id.
 async function resolveContracts(m: MarketData, now: number, timing: Timing): Promise<MarketData> {
   const entries = m.watchlist.filter((e) => e.conid == null || !e.exchange);
   const indexes = VIX_SYMBOLS.filter((v) => v.conid == null && m.indexConids?.[v.symbol] == null).map((v) => v.symbol);
@@ -117,7 +115,6 @@ export function syncMarket(now = Date.now(), timing: Timing = TIMING) {
   });
 }
 
-// Quotes and gauges only, one snapshot call per batch, for a refresh during the trading day; history, earnings, options and sectors stay.
 export function syncQuotes(now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
     const contracts = contractsOf((await marketData(now)) as MarketData);
@@ -151,7 +148,6 @@ async function watched(symbol: string, now: number, timing: Timing) {
   return { m, e: e as WatchEntry & { conid: number } };
 }
 
-// One symbol right after it is added: its quote, 2 years of closes (or the days missing) and its earnings.
 export function backfill(symbol: string, now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
     const { e } = await watched(symbol, now, timing);
@@ -166,14 +162,12 @@ export function backfill(symbol: string, now = Date.now(), timing: Timing = TIMI
   });
 }
 
-// Contracts matching a search box query, for adding to the watchlist.
 export async function searchSymbols(q: string, timing: Timing = TIMING) {
   if (!q.trim()) return [];
   const rows = searchRows((await runIbQuery(searchPrompt(q), MODEL, timing)).calls)[q.trim().toUpperCase()] ?? [];
   return rows.filter((r) => typeof r.underlying_contract_id === 'number' && r.symbol).map(rowContract);
 }
 
-// The ATM options snapshot for one symbol, cached in the store; null when IB has no options for it.
 export async function refreshOptions(symbol: string, now = Date.now(), timing: Timing = TIMING) {
   const { m, e } = await watched(symbol, now, timing);
   const { calls } = await runIbQuery(optionsPrompt(e, m.quotes[symbol]?.last ?? null, ymd(now)), MODEL, timing);

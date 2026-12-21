@@ -139,7 +139,6 @@ describe('importPayslips', () => {
   });
 });
 
-// A one-page PDF of the given lines, encrypted with the standard RC4 40-bit handler under a user password.
 function encryptedPdf(lines: string[], password: string): Buffer {
   const PAD = Buffer.from('28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a', 'hex');
   const padded = (p: string) => Buffer.concat([Buffer.from(p, 'latin1'), PAD]).subarray(0, 32);

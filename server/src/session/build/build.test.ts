@@ -189,7 +189,6 @@ test('a task sent 3 times with its box unticked pauses the run', async () => {
   Object.assign(run, { spec: 'x.md', auto: false });
   const tick = () => new Promise((r) => setImmediate(r));
   let id = 0;
-  // A round: the task turn ends unfinished, then the clear ends in a new session.
   const round = async () => {
     await loop.record('progress', false);
     s.state.session.sessionId = `s${++id}`;

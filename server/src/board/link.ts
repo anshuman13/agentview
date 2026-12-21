@@ -8,8 +8,6 @@ import { rootOf } from '../session/build/subChats.js';
 // The builds already linked (first session and spec), so a chat's later session messages ask the hub nothing.
 const done = new Set<string>();
 
-// A build chat on a card's spec links itself to the card, once per chat and spec. Best effort: a hub that cannot be
-// reached leaves the card as it was, and the next session message of the build tries again.
 export async function linkBuild(cwd: string, spec: string, session: string) {
   const chat = await rootOf(session);
   const key = `${chat} ${spec}`;

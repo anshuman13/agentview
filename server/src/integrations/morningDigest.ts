@@ -24,7 +24,6 @@ export function morningDigest(runs: ChatRun[], since: number) {
   return { title, body };
 }
 
-// 20:00 local on the evening before `now`.
 export function eveningBefore(now: Date) {
   const d = new Date(now);
   d.setDate(d.getDate() - 1);
@@ -32,7 +31,6 @@ export function eveningBefore(now: Date) {
   return d.getTime();
 }
 
-// Sends once a day in the ten minutes from 08:00 local; does nothing without an ntfy topic.
 export function startMorningDigest(list: () => ChatRun[], send = pushNtfy, every = 60_000) {
   let sent = '';
   setInterval(() => {

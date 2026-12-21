@@ -469,7 +469,6 @@ export function advisorEvent(id: string, at: number): ChatEvent {
   return { id, kind: 'tool_use', name: 'Advisor', input: {}, summary: 'Consulted the advisor', at };
 }
 
-// The first line of a thinking block, or null when it has no text (the API may send it redacted).
 export function thinkingEvent(id: string, block: { thinking?: unknown }, at: number): ChatEvent | null {
   const line =
     typeof block.thinking === 'string' ? block.thinking.trim().split('\n')[0].replace(/\*\*/g, '').trim() : '';

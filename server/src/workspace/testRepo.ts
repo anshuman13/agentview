@@ -16,7 +16,6 @@ Object.assign(process.env, {
 export const sh = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', env: gitEnv() }).toString();
 
-// A temp repo with no remote, whose origin/main is its first commit, and a jobs/ worktree on a new branch; a job run for it.
 export function jobRepo() {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'review-')));
   const repo = path.join(root, 'repo');

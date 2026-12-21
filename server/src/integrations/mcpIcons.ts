@@ -23,7 +23,6 @@ const DOMAINS: [RegExp, string][] = [
   [/adobe/i, 'adobe.com'],
 ];
 
-// The site to take the logo from: a known name, else the server URL's site, else none.
 export function iconDomain(name: string, url?: string): string | null {
   const bare = name.replace(/^claude\.ai /i, '').replace(/\s*\(\d+\)$/, '');
   const known = DOMAINS.find(([re]) => re.test(bare))?.[1];

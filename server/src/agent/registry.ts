@@ -18,7 +18,6 @@ const PROVIDERS: Record<Provider, ProviderStrategy> = {
   codex: codexStrategy,
 };
 
-// Availability for new chats only.
 export async function providerOptions(): Promise<ProviderOption[]> {
   const codex = await codexSignedIn();
   const enabled: Record<Provider, { on: boolean; note?: string }> = {

@@ -27,13 +27,11 @@ function mergeMode(mode: unknown) {
   return flags;
 }
 
-// A merge commit is picked or reverted against its first parent.
 async function mainline(cwd: string, hash: string) {
   const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', hash])).trim().split(' ');
   return parents.length > 2 ? ['-m', '1'] : [];
 }
 
-// Several commits in one `git cherry-pick`, oldest first; merges and commits already on HEAD are refused.
 async function cherryPickMany(cwd: string, hashes: unknown[]) {
   if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
     throw new Error('Pick two or more commits');
@@ -81,7 +79,6 @@ async function unblocked(what: 'checkout' | 'pull', run: Promise<string>) {
 
 const checkout = (cwd: string, body: Body) => unblocked('checkout', checkoutRef(cwd, body));
 
-// A remote branch with no local branch of its short name checks out a new tracking branch.
 async function checkoutRef(cwd: string, body: Body) {
   const ref = arg(body, 'ref');
   const remote = await exists(cwd, `refs/remotes/${ref}`);
@@ -92,7 +89,6 @@ async function checkoutRef(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', '-q', ...(branch ? [] : ['--detach']), ref, '--']);
 }
 
-// A pull or rebase that stops on conflicts leaves a rebase for the banner; git prints the conflicts on stdout.
 async function rebasing(cwd: string, args: string[], what: string) {
   try {
     return await guardedGit(cwd, args);
@@ -102,7 +98,6 @@ async function rebasing(cwd: string, args: string[], what: string) {
   }
 }
 
-// A merge or pull that stops on conflicts leaves MERGE_HEAD for the banner; git prints the conflicts on stdout.
 async function merging(cwd: string, args: string[], what: string) {
   try {
     return await guardedGit(cwd, args);
@@ -112,7 +107,6 @@ async function merging(cwd: string, args: string[], what: string) {
   }
 }
 
-// Add untracked paths to the repo root .gitignore, anchored at the root; a folder ends in /.
 async function ignore(cwd: string, body: Body) {
   const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
   if (!paths.length) throw new Error('Pick a file');
@@ -131,7 +125,6 @@ async function ignore(cwd: string, body: Body) {
   if (add.length) writeFileSync(target, `${old}${old && !old.endsWith('\n') ? '\n' : ''}${add.join('\n')}\n`);
 }
 
-// Undo HEAD with a soft reset so its changes come back staged; only a local, single-parent commit.
 async function undoCommit(cwd: string, body: Body) {
   const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim();
   const hash = text(body, 'hash');
@@ -145,7 +138,6 @@ async function undoCommit(cwd: string, body: Body) {
   return { message };
 }
 
-// Reword HEAD and add the staged files to it; only a local, non-merge commit.
 async function amendCommit(cwd: string, body: Body) {
   const message = String(body.message ?? '');
   if (!message.trim()) throw new Error('Commit message is empty');
@@ -155,7 +147,6 @@ async function amendCommit(cwd: string, body: Body) {
   return guardedGit(cwd, ['commit', '--amend', '-q', '-m', message]);
 }
 
-// One `git revert` per commit, newest first; a conflict stops the run with REVERT_HEAD for the banner.
 async function revertMany(cwd: string, hashes: unknown[]) {
   if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
     throw new Error('Pick two or more commits');
@@ -171,7 +162,6 @@ async function revertMany(cwd: string, hashes: unknown[]) {
   return { ok: true };
 }
 
-// Move the current branch to `hash`: soft keeps the changes staged, mixed unstaged. Never hard.
 async function reset(cwd: string, body: Body) {
   const mode = text(body, 'mode');
   if (mode !== 'soft' && mode !== 'mixed') throw new Error('mode must be soft or mixed');
@@ -180,7 +170,6 @@ async function reset(cwd: string, body: Body) {
   return guardedGit(cwd, ['reset', `--${mode}`, hash]);
 }
 
-// Bring `path` back staged as it was in `hash`; a file that commit deleted comes from its parent.
 async function restoreFile(cwd: string, body: Body) {
   const hash = arg(body, 'hash', 'commit');
   const file = text(body, 'path');
@@ -194,8 +183,6 @@ async function restoreFile(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', from, '--', file]);
 }
 
-// Write `content` as the file's index text under its mode. Refused for an untracked or conflicted file, and for one
-// not in HEAD when unstaging.
 async function writeIndex(cwd: string, body: Body, unstage: boolean) {
   const file = path.relative(cwd, safeResolve(cwd, text(body, 'path')));
   if (!file || typeof body.content !== 'string') throw new Error('Pick a file');
@@ -214,13 +201,10 @@ async function writeIndex(cwd: string, body: Body, unstage: boolean) {
   return guardedGit(cwd, ['update-index', '--cacheinfo', `${mode},${blob},${file}`]);
 }
 
-// Stage one change block: `content` is the file's index text with that block applied.
 const stageHunk = (cwd: string, body: Body) => writeIndex(cwd, body, false);
 
-// Unstage one change block: `content` is the file's index text with that block put back to its HEAD lines.
 const unstageHunk = (cwd: string, body: Body) => writeIndex(cwd, body, true);
 
-// Worktree paths from `git worktree list`; the first is the main worktree.
 async function worktreePaths(cwd: string) {
   const out = await git(cwd, ['worktree', 'list', '--porcelain']);
   return out
@@ -229,7 +213,6 @@ async function worktreePaths(cwd: string) {
     .map((l) => path.resolve(l.slice('worktree '.length)));
 }
 
-// A worktree for a branch, or for a new branch `name` at commit `at`; default path `<parent>/<repo>.worktrees/<branch>`.
 async function worktreeAdd(cwd: string, body: Body) {
   const name = text(body, 'name') ? await newRefName(cwd, body, 'branch') : '';
   const branch = name || arg(body, 'branch');
@@ -257,7 +240,6 @@ async function worktreeRemove(cwd: string, body: Body) {
   return guardedGit(cwd, ['worktree', 'remove', dir]);
 }
 
-// Add a remote and fetch it; the name is checked as a ref component.
 async function remoteAdd(cwd: string, body: Body) {
   const name = arg(body, 'name', 'remote name');
   const url = arg(body, 'url', 'remote URL');
@@ -280,7 +262,6 @@ async function remoteRemove(cwd: string, body: Body) {
   return guardedGit(cwd, ['remote', 'remove', name]);
 }
 
-// Push the current branch; one with no upstream sets it on origin. Never forced.
 async function push(cwd: string) {
   const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
   return upstream.trim() ? guardedGit(cwd, ['push']) : guardedGit(cwd, ['push', '-u', 'origin', 'HEAD']);
@@ -297,7 +278,6 @@ async function localBranch(cwd: string, body: Body) {
   return name;
 }
 
-// Push a local branch, checked out or not, to its upstream; one with no upstream sets it on origin. Never forced.
 async function pushBranch(cwd: string, body: Body) {
   const name = await localBranch(cwd, body);
   const { remote, merge } = await branchConfig(cwd, name);
@@ -316,7 +296,6 @@ async function ffBranch(cwd: string, body: Body) {
   return guardedGit(cwd, ['fetch', '.', `${upstream}:refs/heads/${name}`]);
 }
 
-// Track a remote branch, or with an empty `upstream` stop tracking.
 async function setUpstream(cwd: string, body: Body) {
   const name = await localBranch(cwd, body);
   if (!text(body, 'upstream')) return guardedGit(cwd, ['branch', '--unset-upstream', name]);
@@ -325,7 +304,6 @@ async function setUpstream(cwd: string, body: Body) {
   return guardedGit(cwd, ['branch', `--set-upstream-to=${upstream}`, name]);
 }
 
-// Push the current branch's upstream up to `hash`, an unpushed commit on HEAD's first-parent line; newer commits stay local. Never forced.
 async function pushTo(cwd: string, body: Body) {
   const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
   const branch = (await git(cwd, ['symbolic-ref', '-q', '--short', 'HEAD'], [0, 1])).trim();
@@ -338,8 +316,6 @@ async function pushTo(cwd: string, body: Body) {
   return guardedGit(cwd, ['push', remote, `${hash}:${merge}`]);
 }
 
-// `git branch -d`, or `-D` with `force`. An unmerged branch's refusal says how many commits only it has, counted
-// from its upstream as git does, or HEAD without one.
 async function deleteBranch(cwd: string, body: Body) {
   const name = arg(body, 'name', 'branch');
   if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);
@@ -354,7 +330,6 @@ async function deleteBranch(cwd: string, body: Body) {
   }
 }
 
-// Delete local branches whose upstream is gone, except the current one and any checked out in a worktree.
 async function deleteGone(cwd: string) {
   const out = await git(cwd, ['for-each-ref', '--format=%(refname:short) %(upstream:track)', 'refs/heads']);
   const held = (await git(cwd, ['worktree', 'list', '--porcelain']))
@@ -508,7 +483,6 @@ const TAG_STATE = new Set([
   'remote-remove',
 ]);
 
-// The Source Control write actions; undefined for a route that is not one of them.
 export function historyAction(cwd: string, route: string, body: Body) {
   const run = route === 'commit' && body.amend ? amendCommit : Object.hasOwn(ACTIONS, route) ? ACTIONS[route] : null;
   if (!run) return undefined;

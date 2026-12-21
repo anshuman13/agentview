@@ -104,7 +104,6 @@ export function saveSample(account: UsageKey, raw: RawUsage, at = Date.now()) {
 
 const DAY = 86_400_000;
 
-// Raw JSON is only kept for a week (nothing reads it back) and whole samples for a year; the usage page reads one week.
 export function pruneSamples(now = Date.now()) {
   const d = store();
   const old = now - 365 * DAY;
@@ -118,7 +117,6 @@ export function pruneSamples(now = Date.now()) {
   if (changed) d.exec('VACUUM');
 }
 
-// One windows row per limit of the sample that has a utilization.
 function saveWindows(d: Database, id: number, r: NonNullable<RawUsage['rate_limits']>) {
   const win = d.query('INSERT INTO windows(sample, kind, label, pct, resets_at) VALUES (?, ?, ?, ?, ?)');
   for (const kind of KINDS) {
@@ -179,7 +177,6 @@ export function samplesSince(account: UsageKey, since: number) {
   }));
 }
 
-// Returns true when the row is new; a message id already stored is skipped.
 export function saveCall(c: CallRow) {
   const r = store()
     .query(
@@ -220,7 +217,6 @@ export function callsSince(account: UsageKey, since: number): CallRow[] {
   return rows.map((r) => ({ ...r, guessed: !!r.guessed }));
 }
 
-// Token totals per local day, only for days with calls.
 export function tokensByDay(account: UsageKey, since: number): UsageDay[] {
   return store()
     .query(
@@ -231,7 +227,6 @@ export function tokensByDay(account: UsageKey, since: number): UsageDay[] {
     .all(account, since) as UsageDay[];
 }
 
-// Token totals of each of these sessions that made calls, for the planning board's cards.
 export function tokensByChat(chats: string[]): Map<string, Omit<UsageDay, 'day'>> {
   const out = new Map<string, Omit<UsageDay, 'day'>>();
   for (let i = 0; i < chats.length; i += 500) {
@@ -255,7 +250,6 @@ export function setMeta(key: string, value: string) {
   store().query('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)').run(key, value);
 }
 
-// The last `days` local days ending today (oldest first) and the start of the first, in SQLite's local zone like tokensByDay.
 export function localDays(days: number, now = Date.now()) {
   const d = store();
   const dayOf = d.query(`SELECT strftime('%Y-%m-%d', ? / 1000, 'unixepoch', 'localtime', ?) AS day`);

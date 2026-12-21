@@ -27,7 +27,6 @@ export class Turn {
     this.count = Math.max(0, this.count - 1);
   }
 
-  // True when no turn is left after the input the driver dropped.
   drop(inputs: number) {
     this.count = Math.max(0, this.count - inputs);
     return this.count === 0;
@@ -135,7 +134,6 @@ export class Turn {
     return this.s.waiting.dequeue() || failed ? null : this.s.hooks.afterTurn();
   }
 
-  // The agent process is gone; its queued input went with it, but the events stay.
   exited() {
     const s = this.s;
     const midTurn = s.state.session.running;

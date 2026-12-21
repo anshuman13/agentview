@@ -7,7 +7,6 @@ const store = jsonFile<Sections>(path.join(os.homedir(), '.agentview', 'sections
 
 export const listSections = () => store.read();
 
-// Moves chat id to the named section, or out of its section when name is empty.
 export const setSection = (id: string, name: string) =>
   store.update((s) => {
     const n = sectionName(name);

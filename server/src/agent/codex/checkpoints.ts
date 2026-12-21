@@ -14,7 +14,6 @@ export class Checkpoints {
     if (!this.prompts.some((p) => p.id === id)) this.prompts.push({ id, files: new Map() });
   }
 
-  // Read at once: Codex applies the change right after announcing it.
   keep(cwd: string, changes: FileUpdateChange[]) {
     const files = this.prompts.at(-1)?.files;
     if (!files) return;
@@ -28,7 +27,6 @@ export class Checkpoints {
     }
   }
 
-  // The oldest saved contents of every file changed by this prompt and the ones after it.
   private before(id: string) {
     const at = this.prompts.findIndex((p) => p.id === id);
     if (at < 0) return null;

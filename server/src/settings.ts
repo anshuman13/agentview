@@ -102,7 +102,6 @@ export function unattendedLimits(raw: unknown, log: (line: string) => void = con
 const wholeIn = (v: unknown, min: number, max: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
-// Each bad or missing value falls back to its default on its own.
 export function askSettings(s: Pick<Settings, 'ask'> = loadSettings()): AskSettings {
   const o = (s.ask && typeof s.ask === 'object' ? s.ask : {}) as Record<string, unknown>;
   return {

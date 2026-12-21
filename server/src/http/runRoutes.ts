@@ -10,7 +10,6 @@ import { failed } from '../../../shared/node/json.js';
 const runFailed = (err: unknown) =>
   err instanceof ReviewError ? failed(err.status, err.message) : failed(500, errText(err).split('\n')[0]);
 
-// Review of a finished coding job: the diff, and the routes that push its branch, send it back or throw it away. Only approve pushes.
 export function runRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   const working = new Set<string>();
   const chatWorking = (run: ChatRun) => Boolean(d.chats().get(run.chatId)?.running);

@@ -24,13 +24,11 @@ export const sessionCommands = (canFork: boolean, builds = true) =>
       ? SESSION_COMMANDS
       : SESSION_COMMANDS.filter((c) => c.name !== 'subtask');
 
-// The provider's list keeps its own wording for a command both have.
 export const withSessionCommands = (commands: SessionInfo['commands'], canFork = true) => [
   ...commands,
   ...sessionCommands(canFork).filter((c) => !commands.some((p) => p.name === c.name)),
 ];
 
-// "/subtask <task>": the task, '' for a bare /subtask, null for any other text.
 export function parseSubtask(text: string) {
   const m = text.trim().match(/^\/subtask(?:\s+([\s\S]*))?$/);
   return m ? (m[1] ?? '').trim() : null;

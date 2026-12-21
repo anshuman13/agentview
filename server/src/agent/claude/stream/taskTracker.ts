@@ -34,7 +34,6 @@ export class TaskTracker {
     this.syncShells();
   }
 
-  // A background Bash result names the file its output goes to.
   noteResult(toolUseId: string, text: string) {
     const file = /Output is being written to: (\S+)/.exec(text)?.[1];
     if (!file) return;
@@ -87,7 +86,6 @@ export class TaskTracker {
     if (shells.length || old.length) this.host.setSession({ shells });
   }
 
-  // A background shell that ended joins the finished ones with its command; the notification adds how it ended and its last output.
   private shellEnded(task: RunningTask, status: string, outputFile?: string, summary?: string) {
     if (!task.shell || !task.toolUseId) return this.syncShells();
     const prev = this.host.state.session.shells?.find((t) => t.toolUseId === task.toolUseId && t.endedAt);
@@ -218,7 +216,6 @@ export class TaskTracker {
   }
 }
 
-// The last lines a background command wrote, read from the CLI's output file.
 async function outputTail(path: string) {
   const file = Bun.file(path);
   const text = await file

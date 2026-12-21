@@ -80,7 +80,6 @@ export class BuildLoop {
     });
   }
 
-  // Opens a new run: on a spec it goes to the first task, on a request it writes the spec first.
   private launch(args: BuildArgs) {
     const s = this.s;
     const until = args.until ? untilAt(args.until) : null;
@@ -103,7 +102,6 @@ export class BuildLoop {
     else this.send(buildSpecPrompt(args.request));
   }
 
-  // Build until with nothing else moves the open run's end time.
   private keepGoing(at: string) {
     const s = this.s;
     const existing = this.run;
@@ -113,7 +111,6 @@ export class BuildLoop {
     return s.system(`Build keeps going until ${hhmm(until)}`);
   }
 
-  // A turn of the chat ended while its build run is open.
   async record(outcome: RoundOutcome, failed: boolean, interrupted = false) {
     const run = this.run;
     if (!run) return;
@@ -128,7 +125,6 @@ export class BuildLoop {
     return this.afterTurn(run, outcome, failed, interrupted);
   }
 
-  // The turn ended normally: redo a stopped task, check the spec, or go to the next step.
   private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean) {
     const { runs } = this.s;
     // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
@@ -165,7 +161,6 @@ export class BuildLoop {
     return five?.resetsAt && five.pct >= STOP_PCT && five.resetsAt > Date.now() ? five.resetsAt : null;
   }
 
-  // At the 5-hour limit the run pauses on its own account and resumes a minute after the reset.
   private waitForReset(run: ChatRun, reset: number) {
     this.s.runs.update(run.id, {
       state: 'paused',
@@ -176,7 +171,6 @@ export class BuildLoop {
     return this.armWait();
   }
 
-  // Resume and Build all; Pause waits for the task to finish.
   control(op: 'pause' | 'resume' | 'stop') {
     const run = this.run;
     if (!run) return;
@@ -190,7 +184,6 @@ export class BuildLoop {
     } else this.resume();
   }
 
-  // The stall watch saw no activity from a running build turn: stop it, and record() retries it.
   stalled() {
     if (this.run?.state !== 'running' || !this.s.state.session.running) return;
     this.stopped = true;
@@ -198,7 +191,6 @@ export class BuildLoop {
     void this.s.interrupt();
   }
 
-  // The agent process died during a build turn: the step is sent again once, a second exit waits for you.
   exited() {
     const run = this.run;
     if (run?.state !== 'running') return;
@@ -207,7 +199,6 @@ export class BuildLoop {
     this.send(STALL_RETRY);
   }
 
-  // After a restart: a run that was between steps sends its next one.
   kick() {
     const run = this.run;
     if (run?.state === 'running' && !this.s.state.session.running)
@@ -215,7 +206,6 @@ export class BuildLoop {
     this.armWait();
   }
 
-  // A cancelled restart: start the step it held.
   release() {
     const held = this.held;
     this.held = null;
@@ -329,7 +319,6 @@ export class BuildLoop {
     this.send(taskBrief(run.spec, n, tasks.length, Boolean(run.auto), usage));
   }
 
-  // The plan's 5-hour numbers, with the burn of the last 15 minutes split over the build chat and the helpers it allowed.
   private usage(run: ChatRun): BuildUsage | null {
     const { usage, account, capabilities, provider = 'claude' } = this.s.state.session;
     if (!usage?.fiveHour) return null;

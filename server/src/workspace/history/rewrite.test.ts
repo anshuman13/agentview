@@ -5,7 +5,6 @@ import type { GitReflog, GraphPage } from '../../../../shared/protocol.js';
 import { post, remoteSetup, route, write } from './testRepo.js';
 
 describe('rewrite', () => {
-  // On top of pushed `init`: three local commits one, two, three.
   function local() {
     const { me } = remoteSetup();
     for (const n of ['one', 'two', 'three']) {

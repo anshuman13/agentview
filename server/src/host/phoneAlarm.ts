@@ -19,7 +19,6 @@ const text = (r: Result) => {
   return r.error === 'no phone' ? NO_PHONE : `Not set on the phone: ${r.error}`;
 };
 
-// Sends the alarm to the first API server, which picks the phone, and waits for the phone's result.
 export function phoneAlarm(a: { time: string; day?: string; label?: string }) {
   const [send] = apis;
   if (!send) return Promise.resolve(NO_PHONE);

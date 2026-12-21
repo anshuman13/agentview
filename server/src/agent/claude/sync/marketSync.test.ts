@@ -10,8 +10,6 @@ const prompts: string[] = [];
 let fail = '';
 const recaps: Record<number, string> = {};
 
-// Answers every spelled-out call in the prompt: each searched symbol is a US stock (VIX6M a CBOE index), each snapshot
-// key gets a last price, each history two closes, each earnings search no insights, the allocation two sectors.
 const optionCalls = (conid: number): Call[] => [
   {
     name: 'mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data',

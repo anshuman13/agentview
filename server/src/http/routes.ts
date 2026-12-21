@@ -54,7 +54,6 @@ function find<C>(table: Record<string, Entry<C>>, prefixes: Prefix<C>[], method:
 
 const errorStatus = (err: unknown) => (err instanceof BadRequest || err instanceof NotFound ? err.status : 500);
 
-// Reads the entry's body, runs it and turns what it returns into a response.
 async function runEntry<C extends Ctx>(e: Entry<C>, c: C, req: Request, w: ReturnType<typeof writers>) {
   c.body = await bodyOf(e.body, req);
   const out = await e.run(c);

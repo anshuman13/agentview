@@ -200,7 +200,6 @@ export class CodexDriver implements AgentDriver {
     this.usageTimer.unref?.();
   }
 
-  // An unattended chat gets its permission profile once, at thread start, and keeps it whatever the mode.
   private sandbox() {
     return this.unattended
       ? codexSandbox(codexRules(this.host.cwd, unattendedLimits(loadSettings().unattended)))
@@ -228,7 +227,6 @@ export class CodexDriver implements AgentDriver {
     return { approvalPolicy, sandboxPolicy };
   }
 
-  // The repo's git folder and, in a worktree, the shared one; none outside a repo.
   private gitDirs() {
     if (this.git) return this.git;
     const r = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], {
@@ -368,7 +366,6 @@ export class CodexDriver implements AgentDriver {
     for (const ac of this.asks) ac.abort();
   }
 
-  // The process is gone; the next prompt starts a new one that resumes the thread.
   private detach() {
     clearInterval(this.usageTimer);
     this.abortAsks();
@@ -378,7 +375,6 @@ export class CodexDriver implements AgentDriver {
     this.turnId = null;
   }
 
-  // The process once it is ready. It can exit while a request waits for it, and then detach() has cleared it.
   private async live() {
     await this.ready;
     if (!this.rpc) throw new Error('The codex process ended');
@@ -534,7 +530,6 @@ export class CodexDriver implements AgentDriver {
     return false;
   }
 
-  // Only the edits Codex made as file changes, while the server ran.
   rewind(id: string, dryRun = false) {
     return this.checkpoints.rewind(id, dryRun);
   }
@@ -569,7 +564,6 @@ export class CodexDriver implements AgentDriver {
     }
   }
 
-  // Interrupts the running turn of the sub-agent thread behind that Agent step; the chat's own turn goes on.
   async stopTask(toolUseId: string) {
     const rpc = this.rpc;
     const running = this.stream.runningTurn(toolUseId);
@@ -582,7 +576,6 @@ export class CodexDriver implements AgentDriver {
     }
   }
 
-  // The context split estimated from the rollout file; Codex reports only totals.
   async loadContextUsage() {
     const { context, contextWindow } = this.host.state.session;
     this.host.setSession({ contextUsage: codexContextUsage(await this.rolloutParts(), context, contextWindow) });

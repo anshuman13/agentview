@@ -19,7 +19,6 @@ export function limitReset(text: string, now = Date.now()): number | null {
   return resetFrom(clock, m[1], Number(m[2]), now);
 }
 
-// The first time after now the clock names, on the given day or today and else the next year or day.
 function resetFrom(clock: Clock, monthName: string | undefined, day: number, now: number) {
   const { today } = clock;
   if (!monthName) {
@@ -48,7 +47,6 @@ function zoneClock(zone: string, hours: number, minutes: number, now: number): C
   return { today, at: (y, mo, day) => zoned(zone, y, mo, day, hours, minutes) };
 }
 
-// The wall clock in an IANA zone at an instant, or null when the zone is unknown.
 function zoneParts(zone: string, t: number) {
   let format: Intl.DateTimeFormat;
   try {
@@ -68,8 +66,6 @@ function zoneParts(zone: string, t: number) {
   return { year: get('year'), month: get('month') - 1, day: get('day'), hour: get('hour'), minute: get('minute') };
 }
 
-// The instant a wall clock time in a zone names: guess it as UTC, then correct by the zone's offset twice so a
-// time near a daylight saving change lands on the right side.
 function zoned(zone: string, year: number, month: number, day: number, hours: number, minutes: number) {
   const wall = Date.UTC(year, month, day, hours, minutes);
   const offset = (t: number) => {

@@ -43,7 +43,6 @@ export const marketData = (now = Date.now()) => store.update((d) => d ?? seed(no
 const update = (fn: (d: MarketData) => MarketData, now = Date.now()) =>
   store.update((d) => fn(d ?? seed(now))) as Promise<MarketData>;
 
-// Every current holding is on the list as "holding"; a symbol no longer held becomes a removable "user" entry.
 export function syncHoldings(holdings: Holding[], now = Date.now()) {
   const held = new Set(holdings.map((h) => h.symbol));
   const add = holdings.map((h) =>
@@ -57,7 +56,6 @@ export function syncHoldings(holdings: Holding[], now = Date.now()) {
   }, now);
 }
 
-// Adds entries (or fills their contract ids); a symbol already on the list keeps its fields.
 export async function addToWatchlist(entries: WatchEntry[], now = Date.now()) {
   let added: string[] = [];
   await update((d) => {
@@ -68,7 +66,6 @@ export async function addToWatchlist(entries: WatchEntry[], now = Date.now()) {
   return { added };
 }
 
-// A symbol the user picked from the search results; it is backfilled when it is new.
 export function addUserSymbol(body: Record<string, unknown>, now = Date.now()) {
   const symbol = typeof body.symbol === 'string' ? body.symbol.trim().toUpperCase() : '';
   if (!symbol) throw new BadRequest('symbol is required');
@@ -88,7 +85,6 @@ export function addUserSymbol(body: Record<string, unknown>, now = Date.now()) {
   );
 }
 
-// Removes a user entry with its numbers and closes; holdings are refused.
 export async function removeFromWatchlist(symbol: string, now = Date.now()) {
   await update((m) => {
     const e = m.watchlist.find((x) => x.symbol === symbol);
@@ -138,18 +134,15 @@ export async function saveParsed(p: ParsedCalls, now = Date.now(), run = true) {
   );
 }
 
-// Index contract ids found by search, such as VIX6M.
 export const saveIndexConids = (found: Record<string, number>, now = Date.now()) =>
   update((d) => ({ ...d, indexConids: { ...d.indexConids, ...found } }), now);
 
-// A failed query keeps the data and records the error and its time.
 export const recordMarketError = (message: string, now = Date.now()) =>
   update((d) => ({ ...d, sync: { ...d.sync, lastError: { message, at: now } } }), now);
 
 const SPARK_DAYS = 92;
 const GAUGE_CLOSES = 30;
 
-// The Finance page's market data: the store plus 3 months of closes per watchlist symbol and 30 closes per gauge.
 export async function marketView(now = Date.now()) {
   const m = (await marketData(now)) as MarketData;
   const from = ymd(now - SPARK_DAYS * 86_400_000);
@@ -159,7 +152,6 @@ export async function marketView(now = Date.now()) {
   return { ...m, closes };
 }
 
-// One stock page: its entry, quote, all stored closes, earnings and cached options.
 export async function stockView(symbol: string, now = Date.now()) {
   const m = (await marketData(now)) as MarketData;
   const e = m.watchlist.find((x) => x.symbol === symbol);
@@ -176,7 +168,6 @@ export async function stockView(symbol: string, now = Date.now()) {
 export type MarketView = Awaited<ReturnType<typeof marketView>>;
 export type StockView = Awaited<ReturnType<typeof stockView>>;
 
-// The agent tool's market reads: from the store on the mini, through the mini's market and stock routes on the laptop.
 export const readMarket = (remote = financeRemote()): Promise<MarketView> =>
   remote ? readMini(remote, '/api/finance/market') : marketView();
 export const readStock = (symbol: string, remote = financeRemote()): Promise<StockView> =>

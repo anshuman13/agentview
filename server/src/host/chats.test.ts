@@ -67,7 +67,6 @@ const { approveBuilds, buildChat, chatTool, createChat, endRun, jobChat, openSav
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
-// The value, or a failed test when it is missing.
 function must<T>(v: T | undefined): T {
   if (v === undefined) throw new Error('expected a value');
   return v;

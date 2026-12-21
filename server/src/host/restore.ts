@@ -27,14 +27,12 @@ export const liveAgents = (events: ChatEvent[]): LiveAgent[] =>
     }))
     .sort((a, b) => a.startedAt - b.startedAt);
 
-// A long-running background task (a dev server, a watcher) holds a restart, blocks the orphan exit and keeps the chat open on purpose.
 export const busy = (chat: AgentSession) =>
   chat.state.session.running ||
   chat.state.session.compacting ||
   runningAgents(chat).length > 0 ||
   (chat.driver.runningTasks?.().length ?? 0) > 0;
 
-// Why a busy chat holds a restart; undefined when it does not.
 export function busyWhy(chat: AgentSession, building: boolean): BusyWhy | undefined {
   if (!busy(chat)) return undefined;
   if (chat.state.pending.length > 0) return 'waiting for approval';

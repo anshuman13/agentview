@@ -5,7 +5,6 @@ import { projectBiome, projectEslint, projectRuff } from './format.js';
 import { eslintFixed, run } from './lint.js';
 import { safeResolve } from '../paths.js';
 
-// A change block starting at original line start, as its new lines when it touches line to endLine, else its old ones.
 function blockLines(block: DiffLine[], start: number, line: number, endLine: number): string[] {
   const dels = block.filter(([m]) => m === '-').map(([, l]) => l);
   const adds = block.filter(([m]) => m === '+').map(([, l]) => l);
@@ -17,9 +16,6 @@ function blockLines(block: DiffLine[], start: number, line: number, endLine: num
   return touches ? adds : dels;
 }
 
-// The fixed text with only its changes that touch lines line to endLine of text; the others are put back. A block of n
-// changed lines replaced by n lines is taken line by line; an insertion touches when it sits inside the range or right
-// after it.
 export function keepEditsIn(text: string, fixed: string, line: number, endLine: number): string {
   const out: string[] = [];
   let at = 1;

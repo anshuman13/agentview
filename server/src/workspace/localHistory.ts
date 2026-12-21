@@ -10,7 +10,6 @@ const ROOT = path.join(os.homedir(), '.agentview', 'local-history');
 
 const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 16);
 
-// The snapshots of one file: per repo and path, one text file per entry named `<ms>-<kind>`.
 export function historyStore(root = ROOT) {
   const dirOf = (repo: string, rel: string) => path.join(root, hash(repo), hash(rel));
   const parse = (name: string): HistoryEntry | null => {

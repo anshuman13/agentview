@@ -30,7 +30,6 @@ async function intact({ repo, worktree, branch }: ChatRun) {
     : undefined;
 }
 
-// The worktree of a run once it has passed the check above, with the environment that pins git to the checked gitdir.
 export async function runWorktree(run: ChatRun) {
   const gitDir = await intact(run).catch(() => undefined);
   // intact only finds a gitdir for a run with a worktree.
@@ -57,7 +56,6 @@ async function refuseNested(git: (args: string[]) => Promise<string>, cwd: strin
 
 const subjectOf = (run: ChatRun) => (run.rounds.at(-1)?.line || run.title).replace(/\s+/g, ' ').trim().slice(0, 72);
 
-// Commits what is uncommitted, pushes the branch and returns the URL of its PR, opening one when there is none. A retry skips the steps already done.
 export async function approveRun(run: ChatRun) {
   const { cwd, env } = await runWorktree(run);
   const git = (args: string[]) => safeGit(cwd, args, undefined, env);

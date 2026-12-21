@@ -72,7 +72,6 @@ function listedChanged(chat: AgentSession) {
   return true;
 }
 
-// A chat is unattended while it has a job run that is not done, also after a restart.
 const unattendedSession = (sessionId?: string) => Boolean(runs.jobOfSession(sessionId));
 
 export async function createChat(
@@ -153,7 +152,6 @@ const isDir = (dir: string) =>
 
 // Two opens of one session at once (phone and desktop) share one chat.
 const opening = new Map<string, Promise<AgentSession>>();
-// Any session of a chat split by /clear opens its latest sub-chat.
 export async function openSaved(asked: string) {
   const sessionId = await latestOf(asked);
   const open = bySession(sessionId);
@@ -174,7 +172,6 @@ async function resumeSaved(sessionId: string) {
   return createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.title);
 }
 
-// A sub-chat shows its chat's title: the root session's.
 async function rootTitle(sessionId: string) {
   const root = await rootOf(sessionId);
   if (root === sessionId) return null;
@@ -199,7 +196,6 @@ export async function newChat(
   return chat;
 }
 
-// Fork from here: a new chat holding the conversation up to and with one reply (all of it without one), with a line that opens the parent.
 export async function forkFrom(
   from: AgentSession,
   replyId: string | null,
@@ -212,7 +208,6 @@ export async function forkFrom(
   return chat;
 }
 
-// /subtask <task>: a copy of the whole chat, titled from the task, works on it while the user stays here.
 export function subtask(chat: AgentSession, text: string, task: string, id: string) {
   chat.pushEvent({ id, kind: 'user', text, at: Date.now() });
   if (!task) return chat.system('Usage: /subtask <task>');
@@ -309,8 +304,6 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   return chat.id;
 }
 
-// The open build chats the session from started (also those its earlier sub-chats started), or the one named by chat
-// (its chat id or session id): each paused run resumes, as Build all or Resume on its card does.
 export async function approveBuilds(from: string, chat?: string) {
   const parents = await groupOf(from);
   const children = (await Promise.all(parents.map(spawnedOf))).flat();
@@ -333,7 +326,6 @@ export async function approveBuilds(from: string, chat?: string) {
   return `Approved: ${paused.map(({ run }) => run.title).join('; ')}`;
 }
 
-// A scheduled coding job: a chat on the job's provider in a worktree the server made, on the job's account when it picked one (Claude only), with a run that holds the job's branch and worktree.
 export async function jobChat(job: Extract<HostRequest, { op: 'job' }>) {
   const p = job.provider ?? 'claude';
   const chat = await createChat(
@@ -364,7 +356,6 @@ export async function jobChat(job: Extract<HostRequest, { op: 'job' }>) {
   return chat.id;
 }
 
-// A job turn ended: a run with changes waits for review, an empty one is cleaned up, or ends Failed when its turn failed.
 export async function reviewJob(_chat: AgentSession, id: string, failed: boolean) {
   const run = runs.get(id);
   if (!run) return;
@@ -400,7 +391,6 @@ export function endRun(id: string, why: string, pr?: string) {
   runs.end(id, why);
 }
 
-// The note goes to the run's chat, which is reopened when it was closed.
 export async function reviseRun(id: string, text: string) {
   const run = runs.get(id);
   if (run?.review !== 'pending') throw new Error('The run is not waiting for review');

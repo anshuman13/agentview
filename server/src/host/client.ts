@@ -59,7 +59,6 @@ export class Host {
     }
   }
 
-  // Asks again every `every` ms while the call fails and the host stays connected; a reconnect asks anew from `up`.
   callUntilOk(req: HostRequest, reply: (r: unknown) => void, every = 2000) {
     this.call(req, (err, r) => {
       if (!err) return reply(r);

@@ -40,8 +40,8 @@ import { UsageLimit } from './usageLimit.js';
 import { Wakeups } from './wakeups.js';
 import { codeDirAfterEdit } from '../workspace/codeDir.js';
 
-// The tools whose call carries a review's findings.
 export const READ_ONLY = "This chat's folder no longer exists, so it is read-only.";
+// The tools whose call carries a review's findings.
 const FINDINGS_TOOLS = new Set(['ReportFindings', 'mcp__agentview__report_findings']);
 
 export class AgentSession implements AgentHost {
@@ -167,7 +167,6 @@ export class AgentSession implements AgentHost {
     if (ev.kind === 'tool_result' && !ev.parent && opts?.release !== false) this.waiting.release();
   }
 
-  // What a top-level tool step means to the session, whichever driver ran it: a review's findings, a plan change to pass on, or the PR a command opened.
   private noteTool(ev: ChatEvent) {
     if (ev.kind === 'tool_use' && FINDINGS_TOOLS.has(ev.name) && !this.reported.has(ev.id)) {
       this.reported.add(ev.id);
@@ -255,12 +254,10 @@ export class AgentSession implements AgentHost {
     });
   }
 
-  // The folder the code pane, file and git routes use: the worktree the agent last edited in, else the chat's folder.
   get codeDir() {
     return this.state.session.workDir ?? this.cwd;
   }
 
-  // fromCwd is relative to the chat's folder; an edit by the agent in another worktree moves the code pane there.
   noteFile(fromCwd: string, source: 'tool' | 'watcher') {
     const abs = path.resolve(this.cwd, fromCwd);
     if (source === 'tool') {
@@ -414,7 +411,6 @@ export class AgentSession implements AgentHost {
     else this.driver.send(this.promptFor(text, name, args, specReview), id);
   }
 
-  // The prompt a skill command expands to, or the text with its chat mentions expanded.
   private promptFor(text: string, name: string | undefined, args: string, specReview: boolean) {
     if (name === SKETCH_COMMAND.name) return sketchPrompt(args);
     if (name === DIAGRAM_COMMAND.name) return diagramPrompt(args);
@@ -422,7 +418,6 @@ export class AgentSession implements AgentHost {
     return expandChatMentions(text, this.transcriptPath);
   }
 
-  // A /clear makes the next session a sub-chat of this one; true when the driver clears by itself.
   private clearByDriver() {
     this.clearing = this.runs.buildFor(this.id)?.clearing ? 'build' : 'clear';
     if (!this.driver.clear) return false;
@@ -492,7 +487,6 @@ export class AgentSession implements AgentHost {
     this.log.adopt(toolUseId);
   }
 
-  // Messages waiting behind a turn, saved when the host exits so a restart does not drop them.
   get queuedMessages() {
     return this.waiting.messages;
   }

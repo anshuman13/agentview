@@ -3,7 +3,6 @@ import type { Encoding } from '../../../shared/protocol.js';
 const BOM8 = Buffer.from([0xef, 0xbb, 0xbf]);
 const starts = (b: Buffer, ...bytes: number[]) => bytes.every((x, i) => b[i] === x);
 
-// UTF-8 with BOM and UTF-16 LE/BE by their BOM, else UTF-8 when the bytes decode, else Windows-1252.
 export function detectEncoding(b: Buffer): Encoding {
   if (starts(b, 0xef, 0xbb, 0xbf)) return 'utf8bom';
   if (starts(b, 0xff, 0xfe)) return 'utf16le';
@@ -43,7 +42,6 @@ export function decodeText(b: Buffer, enc: Encoding): string {
   }
 }
 
-// Characters the single-byte encodings cannot hold are written as '?'.
 export function encodeText(text: string, enc: Encoding): Buffer {
   switch (enc) {
     case 'utf8':

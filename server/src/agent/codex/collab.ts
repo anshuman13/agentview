@@ -36,32 +36,27 @@ export class CodexCollab {
     return typeof threadId === 'string' && this.children.has(threadId);
   }
 
-  // The Agent step a thread's own steps nest under; undefined for the chat's thread.
   parentOf(threadId: string | undefined) {
     return threadId ? (this.children.get(threadId)?.toolUseId ?? undefined) : undefined;
   }
 
-  // A receiver thread's turn started (its id) or ended (null).
   turn(threadId: string, turnId: string | null) {
     const c = this.children.get(threadId);
     if (c) c.turnId = turnId;
   }
 
-  // The running turn of the receiver thread bound to an Agent step, or null.
   runningTurn(toolUseId: string) {
     for (const [threadId, c] of this.children)
       if (c.toolUseId === toolUseId && c.turnId) return { threadId, turnId: c.turnId };
     return null;
   }
 
-  // `thread/started` for a sub-agent can come before its spawn item names it.
   threadStarted(thread: Thread) {
     if (!thread.parentThreadId || this.children.has(thread.id)) return;
     this.children.set(thread.id, { toolUseId: null, early: [], turnId: null });
     this.match();
   }
 
-  // A step of a receiver thread, held back until the thread's spawn is known.
   step(threadId: string, ev: ChatEvent) {
     const c = this.children.get(threadId);
     if (!c) return;
@@ -70,7 +65,6 @@ export class CodexCollab {
     else c.early.push(ev);
   }
 
-  // Codex 0.172 names a sub-agent by its path and thread, with no prompt; it ends with the turn of its thread.
   activity(item: SubAgentItem, at: number, senderThreadId?: string) {
     const c = this.children.get(item.agentThreadId);
     if (item.kind === 'started' && !c?.toolUseId) {
@@ -115,7 +109,6 @@ export class CodexCollab {
     }
   }
 
-  // The end of a 0.172 sub-agent's turn ends its Agent step; older collab agents end from agentsStates.
   turnEnded(threadId: string, status: string, at: number) {
     const c = this.children.get(threadId);
     if (!c?.activity || !c.toolUseId) return;
@@ -217,7 +210,6 @@ export class CodexCollab {
     }
   }
 
-  // The agent's end: its status and end time on the AgentEvent, and its report as the result of the Agent step.
   private end(toolUseId: string, status: AgentStatus, text: string, at: number) {
     if (this.ended.has(toolUseId)) return;
     this.ended.add(toolUseId);
@@ -248,7 +240,6 @@ export class CodexCollab {
     for (const ev of c.early.splice(0)) this.step(threadId, ev);
   }
 
-  // An unnamed spawn and an unclaimed sub-agent thread are paired in order.
   private match() {
     for (const [threadId, c] of this.children) {
       if (!this.pending.length) return;

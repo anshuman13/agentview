@@ -30,7 +30,6 @@ const served = (sock: string) => () =>
       .on('error', () => ok(false));
   });
 
-// One host: a real server on the socket path, sharing the lock file with the other host.
 function host(sock: string, lock: { lock: () => boolean; unlock: () => void }) {
   const server = net.createServer();
   servers.push(server);

@@ -3,8 +3,6 @@ export const MAX_RUNNING = 2;
 
 export type Slot = { ok: true; release: () => void } | { ok: false; error: string };
 
-// In-memory ask limits: at most 2 running at once (no queue) and `perHour` accepted asks in any rolling hour.
-// Rejected asks do not count. Both reset with the server.
 export function askLimits() {
   let running = 0;
   let accepted: number[] = [];

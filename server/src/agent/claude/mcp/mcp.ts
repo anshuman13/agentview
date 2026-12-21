@@ -313,7 +313,6 @@ export function parseConnectors(stdout: string): Connector[] {
   });
 }
 
-// One group per account, named by its label; the CLI lists only the connectors that are on.
 export function connectorGroups(status: Connectors, labels: Record<Account, string>): ConnectorGroup[] {
   return (Object.entries(status) as [Account, Connector[]][]).map(([account, list]) => ({
     label: labels[account] ?? account,

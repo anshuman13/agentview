@@ -98,7 +98,6 @@ describe('hubRows', () => {
 });
 
 describe('hub lock', () => {
-  // A locked hub database answers 503; the call is tried again instead of failing on the first reply.
   const busyOnce = (ok: () => Response) => {
     let calls = 0;
     stubGlobal(

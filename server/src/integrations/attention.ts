@@ -71,7 +71,6 @@ export function itemsFor(cwd: string, prs: PullRequest[], issues: Issue[], now =
   return out;
 }
 
-// The attention kinds one pull request raises, in the order they are listed.
 function prKinds(p: PullRequest, now: number) {
   const kinds: Exclude<AttentionKind, 'commit' | 'deploy' | 'issue'>[] = [];
   if (p.mine && p.checks === 'failure') kinds.push('ci');
@@ -92,7 +91,6 @@ function prKinds(p: PullRequest, now: number) {
 export type Edited = { cwd: string; chatId: string; at: number };
 export type Sources = { cwds: string[]; edited: Edited[] };
 
-// An idle chat left changes in the tree a while ago and nobody committed them.
 export function commitItem(e: Edited, status: GitStatus, now = Date.now()): AttentionItem | null {
   if (!status.files.length || now - e.at < EDIT_AGE) return null;
   const repo = path.basename(e.cwd);
@@ -113,7 +111,6 @@ export function commitItem(e: Edited, status: GitStatus, now = Date.now()): Atte
   };
 }
 
-// The newest deployment of an environment ended in failure or error. Pending and inactive ones are left alone.
 export function deployItems(cwd: string, d: DeployStatus, now = Date.now()): AttentionItem[] {
   const repo = path.basename(cwd);
   return d.envs.flatMap((e) => {
@@ -199,7 +196,6 @@ export function merge(found: AttentionItem[], now = Date.now()) {
   return fresh;
 }
 
-// Drops ids gone for the forget period, and their dismissals with them.
 function forgetGone(current: Map<string, AttentionItem>, now: number) {
   for (const id of seen.keys()) if (!current.has(id) && now - (seen.get(id) ?? 0) > FORGET) seen.delete(id);
   // A dismissal outlives a missed poll; it goes when the item has been gone for the forget period.

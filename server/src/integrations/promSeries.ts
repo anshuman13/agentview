@@ -17,7 +17,6 @@ function collect(v: unknown, out: Row[][]): void {
   else for (const x of Object.values(o)) collect(x, out);
 }
 
-// Reads the first series of a Prometheus range result in any of the shapes the MCP returns.
 export function seriesPoints(raw: unknown): [number, number][] {
   const series: Row[][] = [];
   collect(raw, series);

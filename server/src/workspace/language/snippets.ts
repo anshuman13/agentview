@@ -6,7 +6,6 @@ import { readJsonc } from './tsserver.js';
 const strings = (v: unknown): string[] =>
   typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : [];
 
-// One entry of a .code-snippets file, or null without a prefix or body.
 function toSnippet(name: string, raw: unknown): ProjectSnippet | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as Record<string, unknown>;
@@ -28,8 +27,6 @@ function toSnippet(name: string, raw: unknown): ProjectSnippet | null {
   };
 }
 
-// The snippets of the project's .vscode/*.code-snippets files: prefix a string or a list, body a string or lines,
-// scope a comma list of language ids (all languages when missing).
 export function projectSnippets(root: string): { snippets: ProjectSnippet[] } {
   const dir = path.join(root, '.vscode');
   let files: string[] = [];

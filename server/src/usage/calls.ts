@@ -37,7 +37,6 @@ export function callRow(
   };
 }
 
-// A Claude turn's tokens from its result's usage.
 export function claudeTokens(model: string, u: CallMessage['usage']): TurnTokens {
   return {
     model,

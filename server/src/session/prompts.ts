@@ -13,7 +13,6 @@ export class Prompts {
 
   constructor(private s: AgentSession) {}
 
-  // A client resends a message it got no echo for; the id tells a repeat from a new message.
   private known(id: string) {
     return this.s.log.get(id) !== undefined;
   }
@@ -41,7 +40,6 @@ export class Prompts {
     return this.prompt(last.text);
   }
 
-  // The composer's Enter while the agent works: it reads the message at its next step and keeps going.
   async queueNext(text: string, id: string = randomUUID(), voice = false) {
     if (this.known(id)) return;
     const { running, compacting } = this.s.state.session;
@@ -57,7 +55,6 @@ export class Prompts {
     this.s.driver.send(expandChatMentions(text, this.s.transcriptPath), id, 'next');
   }
 
-  // Stops the current step so a waiting message runs now.
   async sendNow(id: string) {
     const { waiting, log, stopper, state } = this.s;
     const held = waiting.takeQueued(id);

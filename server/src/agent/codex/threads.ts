@@ -11,7 +11,6 @@ const store = jsonFile<Record<string, SavedThread>>(FILE, {});
 
 export const codexThread = async (id: string) => (await store.read())[id] ?? null;
 
-// The rollout file Codex wrote the thread to, as recorded when the thread started or resumed.
 export const codexTranscript = (id: string) => readJsonSync<Record<string, SavedThread>>(FILE, {})[id]?.path ?? null;
 
 export const noteThread = (id: string, patch: Partial<SavedThread> & { cwd: string }) =>

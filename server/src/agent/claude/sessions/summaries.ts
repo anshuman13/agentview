@@ -15,7 +15,6 @@ const TIMEOUT = 60_000;
 
 type Chat = { sessionId: string; lastModified: number };
 
-// The idle chats whose last message is newer than their summary, most recent first, at most one pass worth.
 export function pickChats<T extends Chat>(chats: T[], summaries: Summaries, skip: Set<string>, now = Date.now()) {
   return chats
     .filter(
@@ -26,7 +25,6 @@ export function pickChats<T extends Chat>(chats: T[], summaries: Summaries, skip
     .slice(0, PER_PASS);
 }
 
-// The last EXCERPT characters of the prompts and top-level replies in a chat's events.
 export function excerptOf(events: ChatEvent[]) {
   const lines = events.flatMap((e) => {
     if (e.kind === 'user') return [`User: ${e.text}`];

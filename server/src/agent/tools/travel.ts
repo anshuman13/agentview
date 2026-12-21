@@ -40,7 +40,6 @@ type Args = {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-// The change an action makes to a trip, or the error line for a missing field or unknown item.
 function change(
   t: Trip,
   action: Exclude<Args['action'], 'get' | 'home'>,

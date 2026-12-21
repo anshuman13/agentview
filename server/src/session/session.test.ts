@@ -25,7 +25,6 @@ function fakeSession() {
   return { s, interrupt, result, handle };
 }
 
-// The CLI sends its usage-limit notice as an assistant message with error 'rate_limit', then the result.
 function limitNotice(
   handle: (m: unknown) => void,
   text = "You've hit your session limit · resets 1:50am",

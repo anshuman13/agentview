@@ -11,7 +11,6 @@ const SKIP = new Set(['claude', 'codex']);
 
 type Proc = { pid: number; name: string; ports: number[] };
 
-// lsof -F output: p<pid>, c<command>, n<address:port>, one field per line.
 export function parseListeners(out: string): Proc[] {
   const procs = new Map<number, Proc>();
   let cur: Proc | undefined;
@@ -40,7 +39,6 @@ export function parseCwds(out: string): Map<number, string> {
   return cwds;
 }
 
-// ps etime: [[dd-]hh:]mm:ss.
 export function etimeSeconds(etime: string): number {
   const [days, rest] = etime.includes('-') ? etime.split('-') : ['0', etime];
   return (
@@ -61,7 +59,6 @@ export function parsePs(out: string): Map<number, { secs: number; args: string }
   return rows;
 }
 
-// A readable name: the node_modules bin (vite, next), python's -m module or script, else the executable.
 export function serverName(args: string, scripts: Record<string, string> = {}): string {
   const words = args.split(/\s+/);
   const bin = args.match(/node_modules\/(?:\.bin\/([^/\s]+)|([^/\s.][^/\s]*)\/(?:bin|dist)\/)/);

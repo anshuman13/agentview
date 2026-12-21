@@ -11,7 +11,6 @@ export type BoardDeps = {
   tokensByChat: (ids: string[]) => Map<string, CardTokens>;
 };
 
-// The sessions a linked chat counts: its own, and those of each build chat any of them started.
 export async function sessionsOf(chat: string, d: BoardDeps): Promise<string[]> {
   const own = await d.groupOf(chat);
   const builds = (await Promise.all(own.map((s) => d.spawnedOf(s)))).flat();
@@ -21,7 +20,6 @@ export async function sessionsOf(chat: string, d: BoardDeps): Promise<string[]> 
 
 const ZERO: CardTokens = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
 
-// A spec path inside the repo, or null for a path that is not a spec or leaves the repo.
 export function specFile(repo: string, spec: string) {
   if (!path.isAbsolute(repo) || !isSpecPath(spec)) return null;
   const file = path.resolve(repo, spec);
@@ -36,7 +34,6 @@ export async function specCounts(repo: string, spec: string): Promise<CardSpec> 
   return { done: tasks.filter((t) => t.done).length, total: tasks.length };
 }
 
-// Each card's tokens over its linked chats (a session shared by two chats counts once) and its spec's task boxes.
 export async function boardInfo(cards: CardAsk[], d: BoardDeps): Promise<Record<string, CardInfo>> {
   const sessions = await Promise.all(
     cards.map(async (c) => [...new Set((await Promise.all(c.chats.map((x) => sessionsOf(x, d)))).flat())]),
@@ -60,7 +57,6 @@ export async function boardInfo(cards: CardAsk[], d: BoardDeps): Promise<Record<
   return out;
 }
 
-// The specs in a repo's spec folders, newest first, as paths from the repo root.
 export async function listSpecs(repo: string): Promise<string[]> {
   if (!path.isAbsolute(repo)) return [];
   const found = await Promise.all(

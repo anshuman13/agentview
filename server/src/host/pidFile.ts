@@ -8,7 +8,6 @@ export function writePid(file: string, pid = process.pid) {
   writeFileSync(file, `${pid}\n`);
 }
 
-// Removes the file only when it still names this host: a host that took over may have written its own.
 export function removePid(file: string, pid = process.pid) {
   try {
     if (Number(readFileSync(file, 'utf8').trim()) === pid) unlinkSync(file);

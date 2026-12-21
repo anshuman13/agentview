@@ -16,7 +16,6 @@ export type OpenRouterSettings = { key: string; default: ModelSlot; models: Open
 
 const isSlot = (v: unknown): v is ModelSlot => MODEL_SLOTS.includes(v as ModelSlot);
 
-// The settings once a key and at least one model are saved; without them OpenRouter is not offered.
 export function loadOpenRouter(): OpenRouterSettings | null {
   const raw = readJsonSync<Partial<OpenRouterSettings> | null>(FILE, null);
   const models = Object.fromEntries(
@@ -76,7 +75,6 @@ export function openRouterEnv(s: OpenRouterSettings): Record<string, string> {
   };
 }
 
-// The model picker entries: the saved slots, labelled by their OpenRouter id.
 export const openRouterModels = (s: OpenRouterSettings | null) =>
   s
     ? MODEL_SLOTS.flatMap((n) => {
@@ -85,7 +83,6 @@ export const openRouterModels = (s: OpenRouterSettings | null) =>
       })
     : [];
 
-// The picker value for the model a CLI on OpenRouter reports, which is a slot's alias or its OpenRouter id.
 export const openRouterValue = (s: OpenRouterSettings, model: string) => {
   const slot = MODEL_SLOTS.find((n) => n === model || s.models[n] === model);
   return slot ? OPENROUTER_PREFIX + slot : model;

@@ -4,7 +4,6 @@ import type { History } from '../agent/types.js';
 import { EventIndex, MAX_EVENTS, stopAgents, trimHistory } from './events.js';
 import { prFrom } from './build/pr.js';
 
-// The page of events right before the one with id (the last page when id is empty), oldest first, and how many are left before it.
 export function pageBefore(events: ChatEvent[], id: string, limit = ROW_WINDOW) {
   const at = id ? events.findIndex((e) => e.id === id) : events.length;
   if (at < 0) throw new Error('That event is no longer held');
@@ -41,12 +40,10 @@ export class EventLog {
     return { ...this.state, events: this.state.events.slice(-limit), earlier: this.state.events.length - limit };
   }
 
-  // The page of events right before one, oldest first, and how many are left before it.
   before(id: string, limit = ROW_WINDOW) {
     return pageBefore(this.state.events, id, limit);
   }
 
-  // The tail only: a client that paged in older events keeps them while their count still adds up (see mergeTail).
   private reinit() {
     this.emit({ type: 'init', state: this.window(ROW_WINDOW) });
   }

@@ -12,7 +12,6 @@ export const agentviewServer = (chatId: string) => ({
   env: { AGENTVIEW_CHAT: chatId, AGENTVIEW_HOST_SOCK: SOCK },
 });
 
-// What a thread gets besides its folder and policy. The dotted key adds our MCP server to the user's own [mcp_servers] table instead of replacing it.
 export const threadParams = (chatId: string, cwd: string) => ({
   developerInstructions: [TOOL_INSTRUCTIONS, preferencesText(cwd)].filter(Boolean).join(' '),
   config: {

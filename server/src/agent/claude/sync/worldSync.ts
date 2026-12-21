@@ -101,8 +101,6 @@ function futureRows(calls: IbCall[]): FutureRow[] {
   return [];
 }
 
-// Brent is stored under its fixed COIL.IPE key whatever contract is current: the IPE underlying from the search, then
-// the front month from search_futures, rolled 5 trading days before expiry.
 async function resolveBrent(rows: Obj[], today: string, timing: Timing): Promise<Resolved> {
   const under = rows.find(
     (r) => r.symbol === BRENT.symbol && r.exchange === BRENT.exchange && typeof r.underlying_contract_id === 'number',
@@ -119,9 +117,6 @@ async function resolveBrent(rows: Obj[], today: string, timing: Timing): Promise
     : { status: 'unavailable', reason: 'IB has no contract' };
 }
 
-// Resolves the universe entries the store asks for (and the FX pairs for market cap): a known contract id needs no
-// search, the rest are searched together with their proxy ETF and matched with resolveWorld. A failure records the
-// error and keeps what was resolved before.
 export async function resolveUniverse(now = Date.now(), timing: Timing = TIMING) {
   try {
     const w = await worldData();
@@ -180,7 +175,6 @@ export async function resolveUniverse(now = Date.now(), timing: Timing = TIMING)
   }
 }
 
-// What a sync asks for a universe entry: its own contract, or its proxy ETF's under the ETF's key (the view reads it there).
 function askFor(e: WorldEntry, w: WorldFile): Ask | null {
   const r =
     w.resolved[e.key] ??
@@ -198,7 +192,6 @@ const dedupe = (asks: (Ask | null)[]) => [
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-// One snapshot as a quote; null without a last price.
 function snapshotQuote(s: Obj, now: number): WorldQuote | null {
   const last = num(s?.last?.price);
   if (last == null) return null;
@@ -211,7 +204,6 @@ function snapshotQuote(s: Obj, now: number): WorldQuote | null {
   };
 }
 
-// Snapshots keyed by conid@exchange; a key asked but not answered with a price comes back null so the store counts it.
 function parseQuotes(calls: IbCall[], asks: Ask[], now: number): Record<string, WorldQuote | null> {
   const byConid = new Map(asks.map((a) => [a.conid, a.key]));
   const out: Record<string, WorldQuote | null> = Object.fromEntries(asks.map((a) => [a.key, null]));
@@ -283,8 +275,6 @@ const BACKFILL_QUERIES = 3;
 // worldBatches puts 4 backfilled instruments in a query.
 const PER_QUERY = 4;
 
-// Runs one backfill query (daily TWO_YEARS plus every weekly bar per instrument) and stores what came back; an
-// instrument whose calls all failed is left for the next tick, any answer (however short) records historyFrom.
 async function backfill(items: QueueItem[], now: number, timing: Timing) {
   const keys = Object.fromEntries(items.map((a) => [a.conid, a.key]));
   for (const calls of worldBatches(items, 'backfill')) {
@@ -299,8 +289,6 @@ async function backfill(items: QueueItem[], now: number, timing: Timing) {
   }
 }
 
-// One background backfill tick: at most 3 queries from the queue (opened instruments first), none when a region sync
-// is due within 15 minutes. A failure records the error and keeps what earlier queries stored.
 export async function backfillTick(now = Date.now(), timing: Timing = TIMING) {
   try {
     await backfill(backfillQueue(await worldData(), now).slice(0, BACKFILL_QUERIES * PER_QUERY), now, timing);
@@ -313,7 +301,6 @@ export async function backfillTick(now = Date.now(), timing: Timing = TIMING) {
 
 export type OpenContract = { symbol: string; conid: number; exchange: string; secType: string; currency: string };
 
-// Where IB prices an opened contract: stocks and gold on SMART, everything else on its own exchange.
 const quoteFor = (c: OpenContract) =>
   WORLD_UNIVERSE.find((e) => e.conid === c.conid)?.quote ??
   (c.secType === 'STK' || c.secType === 'CMDTY' ? 'SMART' : c.exchange);

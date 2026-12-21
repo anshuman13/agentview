@@ -52,7 +52,6 @@ export type Ask = { tool: string; input: Record<string, unknown>; title?: string
 type CommandParams = { command?: string | null; reason?: string | null };
 type FileParams = { itemId: string; reason?: string | null };
 
-// Codex runs every command through the login shell, as `/bin/zsh -lc 'git status'`; this gives back the inner command.
 export function unwrapShell(command: string) {
   const m = /^(?:\/(?:usr\/)?bin\/)?(?:ba|z)?sh -lc (.+)$/s.exec(command.trim());
   if (!m) return command;
@@ -127,7 +126,6 @@ function readOnlyStep([cmd, ...args]: string[]) {
   }
 }
 
-// A command Codex Default runs without a card: every step of the pipe or `&&`/`||` chain is on the read-only list, with no redirects or substitutions.
 export function readOnlyCommand(command: string) {
   const words = shellWords(unwrapShell(command));
   if (!words?.length) return false;
@@ -139,7 +137,6 @@ export function readOnlyCommand(command: string) {
   return steps.every((s) => s.length > 0 && readOnlyStep(s));
 }
 
-// The approval card for a request from the app-server; a file change names its files from the item it announced earlier.
 export function askFor(
   method: ApprovalMethod,
   params: CommandParams & FileParams,
@@ -167,7 +164,6 @@ export function askFor(
   };
 }
 
-// Questions as an AskUserQuestion card; the answers come back by the card's question text.
 export function questionsAsk(questions: UserInputQuestion[]): Ask {
   return {
     tool: 'AskUserQuestion',
@@ -206,7 +202,6 @@ export function permissionsAsk(params: { reason?: string | null; permissions: Pe
   return { tool: 'Permissions', input, title: 'Codex asks for more permissions', detail: params.reason ?? undefined };
 }
 
-// There is no decline in the protocol: Deny grants nothing, Allow grants for the turn and Always for the session.
 export function permissionsFor(
   requested: PermissionProfile,
   d: PermissionDecision,
@@ -238,7 +233,6 @@ export function elicitationFor(d: PermissionDecision | null, cancelled: boolean)
   return { action, content: null, _meta: null };
 }
 
-// Allow is accept, Always allow is accept for the session, and a cancelled card cancels the request.
 export function decisionFor(d: PermissionDecision, cancelled: boolean): ApprovalDecision {
   if (cancelled) return 'cancel';
   if (d.behavior === 'deny') return 'decline';

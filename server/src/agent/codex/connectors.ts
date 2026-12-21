@@ -43,8 +43,6 @@ async function allApps(rpc: Rpc, refresh: boolean) {
   return apps;
 }
 
-// app/list waits on the ChatGPT apps directory, which can hang for a minute and fail; then the app list the
-// process pushed from its cache stands in.
 export async function listApps(
   rpc: Rpc,
   refresh: boolean,

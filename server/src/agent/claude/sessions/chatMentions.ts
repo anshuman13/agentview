@@ -11,7 +11,6 @@ const roots = () =>
       .filter((d): d is string => !!d),
   ].map((d) => path.join(d, 'projects'));
 
-// A chat's transcript in any account's projects folder.
 export function claudeTranscript(id: string, dirs = roots()) {
   for (const root of dirs.filter((d) => existsSync(d))) {
     for (const d of readdirSync(root, { withFileTypes: true })) {

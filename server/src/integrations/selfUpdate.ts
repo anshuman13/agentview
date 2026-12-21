@@ -67,7 +67,6 @@ type AppDeps = {
   limit: number;
 };
 
-// The installed desktop app: whether it is older than the UI, a notification once per installed build, and a build the user starts.
 export function appUpdater(over: Partial<AppDeps> = {}) {
   const d: AppDeps = {
     run: sh,
@@ -93,8 +92,6 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     return cached.stale ? 'ready' : 'current';
   }
 
-  // Says "Desktop app update ready" once per installed app, not once per new commit; the build it was said for
-  // survives restarts.
   async function notifyReady() {
     if ((await state()) !== 'ready') return;
     const was = built() || 'none';
@@ -103,7 +100,6 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     await d.notify('Desktop app update ready');
   }
 
-  // Builds the desktop app at low priority and replaces the installed copy; one build at a time, also across restarts.
   function build() {
     if (!building && job.running()) return Promise.resolve(false);
     building ??= (async () => {
@@ -160,9 +156,6 @@ export const desktopApp = appUpdater();
 const isMain = () => new URL(hubBase()).hostname === 'localhost';
 let updating: Promise<void> | null = null;
 
-// On a Mac that uses another Mac's hub: take new commits from main, say when the desktop app is older than the UI (the user
-// starts the build), then restart the server (the host waits for busy chats). Runs when the main Mac announces a push, and
-// once at start.
 export function selfUpdate(
   restart: () => unknown,
   app: Pick<ReturnType<typeof appUpdater>, 'notifyReady'> = desktopApp,
@@ -181,7 +174,6 @@ export function selfUpdate(
   return updating;
 }
 
-// On the main Mac: when origin/main moves (a push from here), tell every other Mac on NetBird to update.
 function announcePushes(peers: () => Promise<string[]>) {
   const head = () =>
     sh(['git', 'rev-parse', 'origin/main'])

@@ -31,8 +31,6 @@ class AskTimeout extends Error {}
 const reply = (status: number, body: object) => Response.json(body, { status });
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-// Refuses anything that is not a local app: a foreign peer, a Host other than this listener (DNS rebinding) or an
-// Origin header (a browser page).
 function callerError(req: Request, conn: AskConn): string {
   if (!LOOPBACK.has(conn.remote)) return 'Only this Mac may ask';
   const host = req.headers.get('host');
@@ -85,7 +83,6 @@ type Outcome = { status: number; body: object; result?: OneShotResult; model?: s
 
 type Accepted = { body: z.infer<typeof Body>; schema: z.ZodType | null };
 
-// Everything before a query: caller, token, body and schema. An Outcome means the ask is refused.
 async function accept(req: Request, conn: AskConn, deps: AskDeps): Promise<Accepted | Outcome> {
   const refused = callerError(req, conn);
   if (refused) return { status: 403, body: { error: refused } };
@@ -136,7 +133,6 @@ async function handle(req: Request, conn: AskConn, deps: AskDeps, caller: string
 const tokens = (r: OneShotResult | undefined, key: 'input_tokens' | 'output_tokens') =>
   r?.messages.reduce((n, m) => n + (m.usage?.[key] ?? 0), 0) ?? 0;
 
-// Answers POST /api/ask: caller checks, token, body, limits, then one read-only query; one log line per call.
 export function askHandler(deps: AskDeps) {
   const write = deps.log ?? ((m: string) => log('ask', m));
   return async (req: Request, conn: AskConn): Promise<Response> => {

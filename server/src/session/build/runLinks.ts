@@ -10,7 +10,6 @@ export class RunLinks {
 
   constructor(private s: AgentSession) {}
 
-  // Every try has reported: one turn here compares them and recommends one, and the run ends with it.
   compareTries(run: ChatRun) {
     const id = randomUUID();
     const text =

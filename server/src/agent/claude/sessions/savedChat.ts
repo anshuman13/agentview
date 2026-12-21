@@ -19,7 +19,6 @@ async function entries(id: string) {
   });
 }
 
-// A saved chat's events, read from its transcript without starting the CLI.
 export async function savedEvents(id: string): Promise<ChatEvent[] | null> {
   const raw = await entries(id);
   if (!raw) return null;
@@ -34,7 +33,6 @@ export async function savedEvents(id: string): Promise<ChatEvent[] | null> {
 
 const commits = new Map<string, { sig: string; commit: Commit | null }>();
 
-// The first commit the chat made. Kept until the transcript changes.
 export async function firstCommit(id: string) {
   const file = claudeTranscript(id);
   const sig = file

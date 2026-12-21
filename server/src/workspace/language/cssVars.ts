@@ -14,8 +14,6 @@ const cache = new Map<string, { mtime: number; index: CssVarIndex }>();
 const parse = (f: string, text: string): CssVarIndex =>
   CSS_FILE.test(f) ? parseCssVars(f, text) : { defs: parseScriptCssVars(f, text), uses: [] };
 
-// The custom properties of every CSS, SCSS and Less file in the repo, plus the ones scripts set (defs only); a file
-// is reparsed when its mtime changes.
 export async function cssVarIndex(cwd: string): Promise<CssVarIndex> {
   const files = (await listFiles(cwd)).filter(
     (f) => (CSS_FILE.test(f) || (SCRIPT_FILE.test(f) && !f.endsWith('.d.ts'))) && !f.includes('node_modules/'),

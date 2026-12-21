@@ -61,7 +61,6 @@ const offsetAt = (text: string, loc: Loc) => {
   return at + loc.offset - 1;
 };
 
-// A VS Code settings or snippets file's JSON, comments and trailing commas dropped; {} when missing or unreadable.
 export function readJsonc(file: string): Record<string, unknown> {
   try {
     const text = readFileSync(file, 'utf8')
@@ -154,7 +153,6 @@ export class TsServer {
     this.idle = setTimeout(() => this.stop(), this.idleMs);
   }
 
-  // tsserver frames each message with a Content-Length header; the JSON itself is one line.
   private async read() {
     const decoder = new TextDecoder();
     let buf = '';
@@ -342,7 +340,6 @@ const fileEdits = (root: string, changes: FileCodeEdits[]): TsFileEdits[] =>
       })),
     }));
 
-// Every place the symbol at the caret is named, in files inside the project, each replaced by name.
 async function rename(server: TsServer, at: At, name: string): Promise<TsReply> {
   const r = await server.request<RenameInfo>('rename', at);
   if (!r.info.canRename) return { error: r.info.localizedErrorMessage ?? 'This symbol cannot be renamed' };
@@ -362,7 +359,6 @@ async function rename(server: TsServer, at: At, name: string): Promise<TsReply> 
   };
 }
 
-// Syntactic and semantic diagnostics, plus suggestions (an unused import) when asked.
 async function diagnosticsOf(server: TsServer, file: string, suggestions = false) {
   const kinds = ['syntacticDiagnosticsSync', 'semanticDiagnosticsSync'];
   if (suggestions) kinds.push('suggestionDiagnosticsSync');
@@ -393,8 +389,6 @@ const combined = (server: TsServer, file: string, fixId: string) =>
     .then((r) => r.changes)
     .catch((): FileCodeEdits[] => []);
 
-// The fixes tsserver offers for each diagnostic that covers the caret, each followed by its fix all in file when that
-// changes more than this fix does.
 async function codeFixes(server: TsServer, at: At): Promise<TsReply> {
   const diags = (await diagnosticsOf(server, at.file, true)).filter((d) => before(d.start, at) && before(at, d.end));
   const lists = await Promise.all(diags.map((d) => fixesFor(server, at.file, d)));
@@ -424,8 +418,6 @@ const applied = (text: string, edits: FileCodeEdits['textChanges']) =>
     .sort((a, b) => b.from - a.from)
     .reduce((t, e) => t.slice(0, e.from) + e.insert + t.slice(e.to), text);
 
-// Applies the combined fix of each fixId in turn (every fix tsserver offers in the file when ids is empty), each on the
-// text the last one left; the result is one edit of this file, edits to other files dropped.
 async function fixAll(server: TsServer, file: string, text: string, ids: string[]): Promise<TsReply> {
   if (!ids.length) {
     const lists = await Promise.all((await diagnosticsOf(server, file)).map((d) => fixesFor(server, file, d)));
@@ -441,7 +433,6 @@ async function fixAll(server: TsServer, file: string, text: string, ids: string[
   return { edits: now === text ? [] : [wholeEdit(server.root, file, text, now)] };
 }
 
-// One edit from the first to the last character that differ between before and after.
 function wholeEdit(root: string, file: string, before: string, after: string): TsFileEdits {
   let start = 0;
   while (start < before.length && before[start] === after[start]) start++;
@@ -489,7 +480,6 @@ type SignatureHelp = {
 
 const joined = (parts: Parts) => parts.map((p) => p.text).join('');
 
-// The signature of the call around the caret, its active parameter located in the text; null outside a call.
 async function signatureHelp(server: TsServer, at: At): Promise<TsReply> {
   const h = await server.request<SignatureHelp | undefined>('signatureHelp', at).catch(() => undefined);
   const item = h?.items[h.selectedItemIndex];
@@ -535,7 +525,6 @@ async function completions(server: TsServer, at: At): Promise<TsReply> {
   };
 }
 
-// The entry's signature and docs, and its auto-import edits in this file as offsets in text.
 async function completionDetails(server: TsServer, at: At, text: string, entry: TsCompletionEntry): Promise<TsReply> {
   const [d] =
     (await server
@@ -574,7 +563,6 @@ async function references(server: TsServer, at: At): Promise<TsReply> {
   };
 }
 
-// The imports and requires of file across the project.
 async function fileReferences(server: TsServer, file: string): Promise<TsReply> {
   const refs = await server.request<{ refs: (FileSpan & { lineText?: string })[] } | undefined>('fileReferences', {
     file,
@@ -588,7 +576,6 @@ async function fileReferences(server: TsServer, file: string): Promise<TsReply> 
 
 type Highlights = { file: string; highlightSpans: { start: Loc; end: Loc; kind: string }[] }[];
 
-// Every read and write of the symbol at at in this file, as offsets in text.
 async function highlights(server: TsServer, at: At, text: string): Promise<TsReply> {
   const items = await server.request<Highlights | undefined>('documentHighlights', { ...at, filesToSearch: [at.file] });
   return {
@@ -613,8 +600,6 @@ async function diagnostics(server: TsServer, file: string): Promise<TsReply> {
   return { diagnostics: (await diagnosticsOf(server, file)).map(diagnosticOf) };
 }
 
-// The diagnostics of every project file of file's tsserver project, open or not, one file at a time until the
-// deadline; more when it cut the list short.
 async function projectDiagnostics(server: TsServer, file: string, ms = PROJECT_MS): Promise<TsReply> {
   const info = await server.request<{ configFileName: string; fileNames?: string[] }>('projectInfo', {
     file,
@@ -643,7 +628,6 @@ type NavTree = {
   childItems?: NavTree[];
 };
 
-// Every symbol of the file in document order, nested ones one depth deeper; the file's own node is left out.
 async function navtree(server: TsServer, file: string): Promise<TsReply> {
   const tree = await server.request<NavTree | undefined>('navtree', { file });
   const symbols: TsSymbol[] = [];
@@ -693,7 +677,6 @@ async function navto(server: TsServer, file: string, query: string): Promise<TsR
   };
 }
 
-// The import edits that moving file to the project-relative path to needs, in every file that imports it.
 async function fileRename(server: TsServer, file: string, to: string): Promise<TsReply> {
   const changes = await server.request<FileCodeEdits[]>('getEditsForFileRename', {
     oldFilePath: file,
@@ -704,7 +687,6 @@ async function fileRename(server: TsServer, file: string, to: string): Promise<T
 
 type LinkedRanges = { ranges: { start: Loc; end: Loc }[] };
 
-// The tag names to edit together at at (a JSX opening tag and its closing tag), as offsets in text.
 async function linkedEditing(server: TsServer, at: At, text: string): Promise<TsReply> {
   const r = await server.request<LinkedRanges | undefined>('linkedEditingRange', at).catch(() => undefined);
   return { ranges: (r?.ranges ?? []).map((s) => ({ from: offsetAt(text, s.start), to: offsetAt(text, s.end) })) };
@@ -719,7 +701,6 @@ type InlayHint = {
   whitespaceAfter?: boolean;
 };
 
-// The inlay hints between the offsets from and to of text, as offsets in it.
 async function inlayHints(server: TsServer, file: string, text: string, from: number, to: number): Promise<TsReply> {
   const start = Math.min(from, text.length);
   const items = await server.request<InlayHint[] | undefined>('provideInlayHints', {
@@ -767,7 +748,6 @@ function tsTokenQuads(spans: number[]) {
   return data;
 }
 
-// The semantic tokens between the offsets from and to of text.
 async function semanticTokens(
   server: TsServer,
   file: string,
@@ -805,8 +785,6 @@ const callOf = (root: string, item: CallItem, sites: CallSpan[], siteFile: strin
 
 const inProject = (root: string, file: string) => inside(file, root) && !file.includes('/node_modules/');
 
-// The functions at at for the call hierarchy's roots, then the callers of one (incoming) or the functions it calls
-// (outgoing), each with its call count and first call site; functions outside the project are left out.
 async function callHierarchy(server: TsServer, at: At, dir?: 'in' | 'out'): Promise<TsReply> {
   const root = server.root;
   if (!dir) {
@@ -836,7 +814,6 @@ async function callHierarchy(server: TsServer, at: At, dir?: 'in' | 'out'): Prom
   };
 }
 
-// The selection from at to the offset end of text, or the caret alone when nothing is selected.
 const rangeOf = (at: At, text: string, end?: number) => {
   if (end === undefined || end <= offsetAt(text, at)) return at;
   const to = locAt(text, end);
@@ -848,7 +825,6 @@ type Applicable = {
   actions: { name: string; description: string; notApplicableReason?: string; isInteractive?: boolean }[];
 }[];
 
-// The refactors tsserver offers for the selection (extract, move to a new file, convert forms, infer a return type).
 async function refactors(server: TsServer, args: object): Promise<TsReply> {
   const list = await server
     .request<Applicable | undefined>('getApplicableRefactors', { ...args, triggerReason: 'invoked' })
@@ -864,7 +840,6 @@ async function refactors(server: TsServer, args: object): Promise<TsReply> {
 
 type RefactorEdits = { edits: FileCodeEdits[]; renameLocation?: Loc; renameFilename?: string };
 
-// The refactor's edits, the project files it creates, and the location tsserver wants renamed after applying them.
 async function refactorEdits(server: TsServer, args: object, pick: TsRefactorPick): Promise<TsReply> {
   const r = await server.request<RefactorEdits | undefined>('getEditsForRefactor', { ...args, ...pick });
   if (!r) return { error: 'This refactor has no edits here' };
@@ -879,7 +854,6 @@ async function refactorEdits(server: TsServer, args: object, pick: TsRefactorPic
   return { refactorEdits: { files: fileEdits(root, r.edits), created, ...(renameAt && { renameAt }) } };
 }
 
-// Whether tsserver can add imports when the selection is pasted elsewhere.
 async function preparePasteEdits(server: TsServer, at: At, text: string, end = 0): Promise<TsReply> {
   const to = locAt(text, Math.max(end, offsetAt(text, at)));
   // tsserver answers false as a failed request with no content.
@@ -892,8 +866,6 @@ async function preparePasteEdits(server: TsServer, at: At, text: string, end = 0
   return { prepared: ok === true };
 }
 
-// The edits of pasting paste.text over at to end: the paste itself and the imports the pasted names need, as offsets
-// in text; edits to other files are dropped.
 async function pasteEdits(server: TsServer, at: At, text: string, paste: TsPaste, end = 0): Promise<TsReply> {
   const source = paste.from && safeResolve(server.root, paste.from.path);
   const copiedFrom =
@@ -990,7 +962,6 @@ function folderFile(dir: string): { file: string; text: string } | null {
   return name ? { file: path.join(dir, name), text: readFileSync(path.join(dir, name), 'utf8') } : null;
 }
 
-// The location of a call hierarchy entry, its file opened from disk unless the editor has it.
 function itemAt(root: string, item: TsCallLoc, open: Map<string, string>): At {
   const file = safeResolve(root, item.path);
   if (!TS_FILE.test(file)) throw new Error('not a TypeScript or JavaScript file');
@@ -998,8 +969,6 @@ function itemAt(root: string, item: TsCallLoc, open: Map<string, string>): At {
   return { file, line: item.line, offset: item.col };
 }
 
-// Answers one language request for a file in root, using the editor's unsaved text for it and for the other unsaved
-// files in others; item asks at a line and column of another file (a call hierarchy entry), read from disk unless open.
 export async function tsQuery(
   server: TsServer,
   rel: string,
@@ -1055,5 +1024,4 @@ export const tsRequest = (
   return tsQuery(serverFor(abs), rel, text, op, pos, entry, name, others, end, item, refactor, paste);
 };
 
-// Stops root's tsserver; the next request starts a fresh one and opens the editor's buffers in it again.
 export const restart = (root: string): TsReply => ({ restarted: servers.stop(root) });

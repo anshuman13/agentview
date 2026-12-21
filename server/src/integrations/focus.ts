@@ -10,7 +10,6 @@ export function cancelFocus() {
   pending = null;
 }
 
-// One push at `end` (client time in ms) saying the focus timer is done; a new timer replaces the old one.
 export function scheduleFocus(title: unknown, end: unknown): { ok: true } | { error: string } {
   if (typeof end !== 'number' || !Number.isFinite(end) || end - Date.now() > MAX_MS + SKEW_MS)
     return { error: 'end must be within 25 minutes' };

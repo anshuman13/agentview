@@ -153,7 +153,6 @@ describe('lintFile picks the linter from the project', () => {
     writeFileSync(p, text);
     return p;
   };
-  // A stand-in binary: prints fix when called with the fix flag, else report.
   const tool = (rel: string, flag: string, report: string, fix: string) =>
     chmodSync(
       put(

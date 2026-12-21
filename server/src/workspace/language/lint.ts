@@ -62,7 +62,6 @@ type RuffDiagnostic = {
   url?: string | null;
 };
 
-// The diagnostics of `ruff check --output-format=json`; a syntax error has code invalid-syntax or none.
 export function parseRuffReport(out: string): LintDiagnostic[] {
   const start = out.indexOf('[');
   if (start < 0) return [];
@@ -140,8 +139,6 @@ async function withFixes(diagnostics: LintDiagnostic[], text: string, fix: () =>
   return fixed && fixed !== text ? { diagnostics, fixed } : { diagnostics };
 }
 
-// ruff on the text; an absent ruff (spawn error, no output) gives no diagnostics. With --fix on stdin ruff prints
-// the fixed text.
 async function lintPython(root: string, file: string, text: string): Promise<LintReply> {
   const ruff = projectRuff(root, file);
   const cwd = path.dirname(file);
@@ -159,14 +156,12 @@ async function lintPython(root: string, file: string, text: string): Promise<Lin
 type Eslint = { bin: string; cwd: string };
 const eslintArgs = (file: string) => ['--stdin', `--stdin-filename=${file}`];
 
-// ESLint's fixed text of stdin: --fix-dry-run puts it in the report's output.
 export async function eslintFixed(eslint: Eslint, file: string, text: string) {
   const out = await run(eslint.bin, [...eslintArgs(file), '--format=json', '--fix-dry-run'], eslint.cwd, text);
   const start = out.indexOf('[');
   return start < 0 ? undefined : (JSON.parse(out.slice(start)) as { output?: string }[])[0]?.output;
 }
 
-// ESLint on stdin from the config's folder.
 async function lintEslint(eslint: Eslint, file: string, text: string): Promise<LintReply> {
   try {
     const out = await run(eslint.bin, [...eslintArgs(file), '--format=json-with-metadata'], eslint.cwd, text);

@@ -8,7 +8,6 @@ import { inside } from '../../../../shared/util.js';
 import { unattendedRules, type Unattended } from '../unattended.js';
 import { configDir } from './accounts.js';
 
-// The rules for a Claude chat, which may not read any account's config folder either.
 export const claudeRules = (worktree: string, limits: UnattendedLimits) =>
   unattendedRules(
     worktree,
@@ -27,7 +26,6 @@ export const sandboxOf = (u: Unattended) => ({
   network: { allowedDomains: u.domains },
 });
 
-// The path with links followed, also when the file does not exist yet: the nearest folder that exists is resolved.
 function real(file: string): string {
   try {
     return realpathSync(file);

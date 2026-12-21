@@ -11,9 +11,6 @@ let fail = '';
 const noPrice = new Set<string>();
 const NO_ROWS = new Set(['SXXP', 'USD.SAR']);
 
-// Answers every spelled-out call: a search finds the universe entry with that symbol (none for SXXP and USD.SAR, an FX
-// pair as its base currency on IDEALPRO, COIL as the IPE underlying), search_futures the recorded Brent months, each
-// snapshot key a price, each history two closes.
 function answer(prompt: string): Call[] {
   return prompt.split('\n').flatMap((line) => {
     const m = /^- (\w+) (\{.*\})$/.exec(line);

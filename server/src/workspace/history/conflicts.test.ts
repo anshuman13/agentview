@@ -4,7 +4,6 @@ import { describe, expect, it } from 'bun:test';
 import { post, tempRepo, write } from './testRepo.js';
 
 describe('resolve file', () => {
-  // main and side both change a.txt; side deletes b.txt that main changes.
   function both() {
     const r = tempRepo();
     write(r.dir, 'a.txt', 'base\n');

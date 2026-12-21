@@ -26,7 +26,6 @@ function readText(abs: string): Before {
   }
 }
 
-// The card entry for one file the turn touched, with the text kept to undo it; null when nothing changed.
 function changeOf(rel: string, b: Before, now: Before): { file: ReviewFile; text?: string } | null {
   if (b.binary || now.binary) return { file: { path: rel, hunks: [], binary: true } };
   if (now.text === null) return null;
@@ -39,7 +38,6 @@ function changeOf(rel: string, b: Before, now: Before): { file: ReviewFile; text
   return { file: hunks.length ? { path: rel, hunks } : { path: rel, hunks, binary: true }, text: b.text };
 }
 
-// The runs of changed lines turning `before` into `now`.
 export function hunksOf(before: string, now: string): ReviewHunk[] {
   const out: ReviewHunk[] = [];
   let line = 0;
@@ -66,8 +64,6 @@ export function hunksOf(before: string, now: string): ReviewHunk[] {
 const same = (a: ReviewHunk, b: ReviewHunk) =>
   a.del.join('\n') === b.del.join('\n') && a.add.join('\n') === b.add.join('\n');
 
-// Hunk k of the card put back to the text before the turn in the current text, or null when the current text no longer holds it.
-// Identical hunks are taken in order, skipping the ones already undone.
 export function undoHunk(before: string, now: string, hunks: ReviewHunk[], k: number): string | null {
   const h = hunks[k];
   const nth = hunks.slice(0, k).filter((x) => x.state !== 'undone' && same(x, h)).length;
@@ -77,7 +73,6 @@ export function undoHunk(before: string, now: string, hunks: ReviewHunk[], k: nu
 
 const MAX_LINES = 400;
 
-// What is decided on a file: each hunk, or the file itself when it has none.
 const marks = (f: ReviewFile): Array<{ state?: ReviewState }> => (f.hunks.length ? f.hunks : [f]);
 
 function summary(files: ReviewFile[]) {
@@ -129,7 +124,6 @@ export class Review {
     this.s.pushEvent({ id, kind: 'review', files, at: Date.now() });
   }
 
-  // Keep or undo one hunk, one file (no hunk), or every change of the card (no file).
   act(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
     this.chain = this.chain
       .then(() => this.apply(id, action, file, hunk))
@@ -152,7 +146,6 @@ export class Review {
     }
   }
 
-  // For a created file `text` is what Claude left in it, for any other file what it was before the turn.
   private async undo(f: ReviewFile, k: number, text?: string) {
     if (f.binary) return false;
     if (text === undefined) return this.refuse(NO_TEXT);

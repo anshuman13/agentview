@@ -29,7 +29,6 @@ const HIDE_KINDS = [
   { prefix: 'refs/tags/', list: '--tags', kind: 'tag' },
 ] as const;
 
-// `hide` full ref names (repeatable), without HEAD's branch, as the ref list and label each one leaves.
 async function hiddenOf(cwd: string, query: URLSearchParams) {
   const hide = query.getAll('hide');
   if (!hide.length) return [];
@@ -40,7 +39,6 @@ async function hiddenOf(cwd: string, query: URLSearchParams) {
   });
 }
 
-// Hidden refs leave the walk through `--exclude` before their kind's ref list, and lose their labels.
 function withHidden(scope: Scope, hidden: Awaited<ReturnType<typeof hiddenOf>>): Scope {
   if (!hidden.length) return scope;
   const revs = scope.revs.flatMap((rev) => [
@@ -51,7 +49,6 @@ function withHidden(scope: Scope, hidden: Awaited<ReturnType<typeof hiddenOf>>):
   return { revs, keep: (r) => scope.keep(r) && !gone.has(`${r.kind}:${r.name}`) };
 }
 
-// `scope` narrows the walk: `current` to HEAD and its upstream, `local` to local branches and HEAD. Refs outside it lose their labels.
 async function scopeOf(cwd: string, query: URLSearchParams, upstream?: string): Promise<Scope> {
   return withHidden(await scopeRefs(cwd, query, upstream), await hiddenOf(cwd, query));
 }
@@ -70,7 +67,6 @@ async function scopeRefs(cwd: string, query: URLSearchParams, upstream?: string)
 const labelled = (commits: GraphCommit[], keep: Scope['keep']) =>
   commits.map((c) => ({ ...c, refs: c.refs.filter(keep) }));
 
-// Annotated tags' subjects by tag name, read only when the page shows a tag.
 async function tagMessages(cwd: string, commits: GraphCommit[]) {
   if (!commits.some((c) => c.refs.some((r) => r.kind === 'tag'))) return commits;
   const out = await safeGit(cwd, [
@@ -96,7 +92,6 @@ async function scopedPage(cwd: string, scope: Scope, args: string[], skip: numbe
   return { ...page, commits: await tagMessages(cwd, labelled(page.commits, scope.keep)) };
 }
 
-// One `%D` decoration list with full ref names: the checked-out branch, local branches, remote branches and tags.
 export function parseRefs(d: string): GraphRef[] {
   const refs: GraphRef[] = [];
   for (const part of d.split(', ').filter(Boolean)) {
@@ -136,7 +131,6 @@ export function paging(query: URLSearchParams) {
   return { skip, limit };
 }
 
-// One more than asked tells whether another page follows. An unborn HEAD (no commits yet) gives an empty page.
 export async function logPage(cwd: string, args: string[], skip: number, limit: number) {
   const out = await safeGit(cwd, [...LOG, `--skip=${skip}`, `--max-count=${limit + 1}`, ...args], [0, 128]);
   const commits = parseGraphLog(out);
@@ -158,7 +152,6 @@ const OPERATIONS: [GitOperation, string][] = [
   ['merge', 'MERGE_HEAD'],
 ];
 
-// The operation git stopped in, from the head file or rebase folder it leaves in the git dir.
 export async function operation(cwd: string) {
   const found = await Promise.all(OPERATIONS.map(([, file]) => gitFile(cwd, file)));
   return OPERATIONS.find((_, i) => found[i])?.[0];
@@ -174,7 +167,6 @@ async function gitText(cwd: string, name: string) {
     : '';
 }
 
-// The branch a stopped rebase replays onto (named by name-rev, else the short sha) and the branch being rebased.
 async function rebaseNames(cwd: string) {
   const read = async (name: string) =>
     (await gitText(cwd, `rebase-merge/${name}`)) || gitText(cwd, `rebase-apply/${name}`);
@@ -200,8 +192,6 @@ async function rebaseNames(cwd: string) {
   };
 }
 
-// The branch names on each side of a stopped rebase (onto, branch) or merge (branch, the one merged in), and the
-// commit a stopped cherry-pick or revert applies (pick).
 async function operationNames(cwd: string, op: GitOperation | undefined) {
   if (op === 'cherry-pick' || op === 'revert') {
     const head = await gitText(cwd, op === 'revert' ? 'REVERT_HEAD' : 'CHERRY_PICK_HEAD');
@@ -216,7 +206,6 @@ async function operationNames(cwd: string, op: GitOperation | undefined) {
   return op === 'rebase' ? rebaseNames(cwd) : {};
 }
 
-// Stashes go right above their first parent on the page that holds it, with only that parent.
 async function withStashes(cwd: string, commits: GraphCommit[]) {
   const out = await safeGit(
     cwd,
@@ -321,7 +310,6 @@ async function shaSearch(cwd: string, scope: Scope, text: string, skip: number, 
   return { commits: labelled(parseGraphLog(out), scope.keep), more: hits.length > skip + limit };
 }
 
-// Commits over the scope's refs matching every filter: message and author ignoring case, changed file, a change that adds or removes a string (`-S`), a commit date range, or a sha prefix.
 export async function searchCommits(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
   const { skip, limit } = paging(query);
   const { sha, authors, files, changes, message, since, before } = parseSearch(query.get('q') ?? '');
@@ -348,7 +336,6 @@ export async function searchCommits(cwd: string, query: URLSearchParams): Promis
 const MAX_STATS = 200;
 const HASH = /^[0-9a-f]{4,40}$/i;
 
-// Added and deleted lines and files per commit; a merge counts against its first parent.
 export async function commitStats(cwd: string, query: URLSearchParams): Promise<GraphStats> {
   const hashes = (query.get('hashes') ?? '').split(',').filter(Boolean);
   if (hashes.length > MAX_STATS) throw new Error('At most 200 hashes');
@@ -390,7 +377,6 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 const imageType = (rel: string) => IMAGE_TYPES[path.extname(rel).slice(1).toLowerCase()];
 
-// `rev:./path` for a revision or INDEX, after checking both.
 function revSpec(cwd: string, query: URLSearchParams) {
   const rev = query.get('rev') ?? '';
   if (rev !== 'INDEX' && !REV.test(rev)) throw new Error('rev must be a commit hash');
@@ -398,8 +384,6 @@ function revSpec(cwd: string, query: URLSearchParams) {
   return { rel, spec: `${rev === 'INDEX' ? '' : rev}:./${rel}` };
 }
 
-// A file as it was at a revision (`abc^` for its parent, INDEX for the staged text). Missing at that revision, or no
-// such revision, gives exists false. An image is marked and left unread; `blobAt` serves its bytes.
 export async function fileAt(cwd: string, query: URLSearchParams): Promise<GitRevFile> {
   const { rel, spec } = revSpec(cwd, query);
   const none = { exists: false, binary: false, content: '' };
@@ -413,7 +397,6 @@ export async function fileAt(cwd: string, query: URLSearchParams): Promise<GitRe
     : { exists: true, binary: false, content };
 }
 
-// An image's bytes at a revision or INDEX, with its content type.
 export async function blobAt(cwd: string, query: URLSearchParams) {
   const { rel, spec } = revSpec(cwd, query);
   const type = imageType(rel);
@@ -449,9 +432,6 @@ async function verify(cwd: string, ref: string) {
 
 const WORKTREE = 'WORKTREE';
 
-// Two refs compared: two-dot diffs a against b, three-dot diffs their merge base against b. Commits are those in b and
-// not in a. b WORKTREE diffs a (or its merge base with HEAD) against the working files, without untracked files or
-// commits; `from` is the commit diffed from.
 export async function compareRefs(cwd: string, query: URLSearchParams) {
   const work = query.get('b') === WORKTREE;
   const [a, b] = await Promise.all([

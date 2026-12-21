@@ -18,7 +18,6 @@ const statSig = (file: string) =>
     () => '-',
   );
 
-// Every transcript and title file the SDK listing reads, by stat alone.
 async function signature() {
   const root = path.join(CLAUDE_DIR, 'projects');
   const dirs = await readdir(root).catch(() => [] as string[]);
@@ -41,7 +40,6 @@ async function signature() {
 
 const cache = new Map<string, { sig: string; list: Promise<SDKSessionInfo[]> }>();
 
-// The SDK reads the head and tail of each listed transcript on every call; the result is kept until a file changes.
 export async function listSessions(opts: ListSessionsOptions = {}) {
   if (opts.dir) return listAll(opts).then(ownTail);
   const key = JSON.stringify(opts);
@@ -54,7 +52,6 @@ export async function listSessions(opts: ListSessionsOptions = {}) {
   return list;
 }
 
-// The time of the last user or assistant entry. Claude appends bookkeeping lines when a process exits, which move the file's mtime.
 export function lastMessageTime(tail: string) {
   const lines = tail.split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -88,7 +85,6 @@ export async function fileTail(name: string | null) {
   }
 }
 
-// The SDK takes gitBranch from the last transcript entry, which can be a subagent's in its own worktree. The chat's branch is the last entry outside a sidechain.
 export function ownBranch(tail: string) {
   const lines = tail.split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -103,7 +99,6 @@ export function ownBranch(tail: string) {
   return undefined;
 }
 
-// A transcript with no folder holds no messages, such as the title-only file a CLI login leaves.
 const ownTail = (all: SDKSessionInfo[]) =>
   Promise.all(
     all

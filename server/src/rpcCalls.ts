@@ -6,7 +6,6 @@ export class RpcCalls {
   private next = 1;
   private calls = new Map<number, Call>();
 
-  // A new call: its id, and its answer, which fails with timedOut() after ms when ms is given.
   start<T = unknown>(
     ms?: number,
     timedOut = () => new Error('The request timed out'),
@@ -19,7 +18,6 @@ export class RpcCalls {
     return { id, answer };
   }
 
-  // Settles the call an answer is for; false when nothing waits on its id.
   settle(id: unknown, error: Error | undefined, result?: unknown) {
     const c = typeof id === 'number' ? this.take(id) : undefined;
     if (error) c?.reject(error);

@@ -22,7 +22,6 @@ const frontOf = (raw: string) => /^---\n([\s\S]*?)\n---\n?/.exec(raw);
 // A MEMORY.md line that links to the file, as `[title](name.md)` or `[title](./name.md)`.
 const linksTo = (line: string, name: string) => line.includes(`](${name})`) || line.includes(`](./${name})`);
 
-// The files as the Memory list shows them; one that is missing or linked twice is skipped.
 export async function readMemory(files: string[]): Promise<MemoryFile[]> {
   const out: MemoryFile[] = [];
   const seen = new Set<string>();
@@ -53,7 +52,6 @@ export async function readMemory(files: string[]): Promise<MemoryFile[]> {
   return out;
 }
 
-// The real path of a file that is editable in `files`; anything else throws.
 async function editableReal(files: MemoryFile[], file: string) {
   const real = await realpath(file).catch(() => null);
   if (!real || !isMemoryPath(real)) throw new Error(REFUSED);
@@ -81,7 +79,6 @@ async function indexIn(dir: string) {
   return path.dirname(real) === dir ? real : null;
 }
 
-// Replaces the body of a file that is editable in `files`, keeping its front matter; returns the previous body.
 export async function saveMemory(files: MemoryFile[], file: string, text: string): Promise<{ previous: string }> {
   if (text.length > MAX) throw new Error(REFUSED);
   const real = await editableReal(files, file);

@@ -389,7 +389,6 @@ describe('token usage', () => {
 });
 
 describe('process ending while a request waits for it', () => {
-  // The app-server exits after start() but before the request: detach() has cleared the process.
   function ended() {
     const { d, results } = setup(false, () => Promise.resolve());
     d.start = () => undefined;

@@ -23,7 +23,6 @@ function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
   notSent(chat, chat.prompt(msg.text, id, msg.voice === true));
 }
 
-// /tries starts its own chats, /build its run and /subtask its fork, however they are sent.
 function triesCommand(chat: AgentSession, text: string, id: string | undefined) {
   const task = parseSubtask(text);
   if (task !== null) {

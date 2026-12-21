@@ -99,7 +99,6 @@ export function workspace(cwd: string) {
     });
 }
 
-// Commits tracked changes with hooks, signing and fsmonitor off: hook files are repo content the model can edit.
 export function gitCommit(cwd: string, message: string, signal: AbortSignal) {
   const root = realpathSync(cwd);
   const git = (args: string[]) =>

@@ -22,7 +22,6 @@ export const claudeInstructionFiles = (cwd: string, dirs = ACCOUNTS()) => [
 const memoryDir = (account: string, cwd: string) =>
   path.join(account, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
 
-// The folders chatMemory reads memory files from, where a removed memory file may be restored.
 export const memoryDirs = (cwd: string, dirs = ACCOUNTS()) => accountDirs(dirs).map((d) => memoryDir(d, cwd));
 
 // The repo's instruction file, then each account's own CLAUDE.md and its memory files for this folder, like Windsurf's memories panel.

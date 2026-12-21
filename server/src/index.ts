@@ -63,7 +63,6 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.once(sig, ()
 // The chats live in the agent host (host/main.ts); this process serves the web client and relays to it.
 const presence = createPresence();
 let presenceSent = 0;
-// Tells the host a desktop client is active, at most every 5 s.
 function touchDesktop(client: Client) {
   if (client.phone) return;
   presence.touch();
@@ -147,8 +146,6 @@ function sendAlarm(a: Extract<HostLine, { alarm: unknown }>['alarm']) {
     });
 }
 
-// Restarts this server at once and answers with the host's restart status. The host restarts only when its code
-// changed or `force` asks for it, and waits for busy chats unless `now`; a host that exits at once sends no answer.
 function restart(now: boolean, force: boolean, timeoutMs?: number) {
   return new Promise<unknown>((ok) =>
     host.call({ op: 'restart', now, force, ...(timeoutMs && { timeoutMs }) }, (err, r) => {

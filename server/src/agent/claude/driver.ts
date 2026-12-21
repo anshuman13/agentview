@@ -70,8 +70,6 @@ const keepCurrent = () => {
   // Nothing to undo.
 };
 
-// Runs a chat on the Claude Agent SDK: one CLI process at a time, resumed from its transcript when it exits.
-// The CLI knows an OpenRouter slot by its bare name; AgentView keeps the prefix to tell the provider.
 const cliModel = (model: string) =>
   model.startsWith(OPENROUTER_PREFIX) ? model.slice(OPENROUTER_PREFIX.length) : model;
 
@@ -297,7 +295,6 @@ export class ClaudeDriver implements AgentDriver {
     this.usageTimer.unref?.();
   }
 
-  // A fresh CLI gets the model, mode, output style and allowed tools the chat had.
   private applySettings(q: Query) {
     if (this.restore) {
       const { model, permissionMode } = this.restore;
@@ -440,7 +437,6 @@ export class ClaudeDriver implements AgentDriver {
     return dryRun ? q.rewindFiles(this.rewinds.uuidOf(id), { dryRun }) : q.rewindFiles(this.rewinds.uuidOf(id));
   }
 
-  // The SDK takes cancelQueued at runtime but its types leave the option out.
   async interrupt(cancelQueued = false) {
     if (this.host.state.session.running) this.interrupting = true;
     await (this.q as unknown as { interrupt(o: { cancelQueued: boolean }): Promise<unknown> } | null)?.interrupt({
@@ -573,13 +569,11 @@ const TURN_END: Record<string, string> = {
   error_max_structured_output_retries: 'the answer did not fit the asked format',
 };
 
-// A failed result as a sentence; an unknown subtype is shown as is.
 export function turnEndText(subtype: string, errors: string[]) {
   const first = errors[0] ? `: ${errors[0]}` : '';
   return `Turn ended: ${TURN_END[subtype] ?? subtype}${first}`;
 }
 
-// The CLI's own signs that a turn was cut short by the user: an aborted tool or stream, or a user message during a tool call.
 export function interruptedResult(msg: { terminal_reason?: string; errors?: string[] }) {
   if (msg.terminal_reason === 'aborted_tools' || msg.terminal_reason === 'aborted_streaming') return true;
   return (msg.errors ?? []).some((e) => e.includes('stop_reason=tool_use') && e.includes('result_type=user'));

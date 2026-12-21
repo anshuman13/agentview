@@ -11,7 +11,6 @@ import { codexSessions, codexTranscript } from './threads.js';
 
 type Rpc = { request<T>(method: string, params: unknown): Promise<T> };
 
-// The receiver threads of a thread's spawned agents, by id; one that cannot be read is left out.
 export async function receiverThreads(rpc: Rpc, thread: Thread): Promise<Record<string, Thread>> {
   const ids = thread.turns.flatMap((t) =>
     t.items.flatMap((i) => (i.type === 'collabAgentToolCall' && i.tool === 'spawnAgent' ? i.receiverThreadIds : [])),
@@ -33,7 +32,6 @@ export async function threadEvents(thread: Thread, rpc?: Rpc): Promise<ChatEvent
   return historyEvents(thread.turns, thread.updatedAt * 1000, plan, rpc ? await receiverThreads(rpc, thread) : {});
 }
 
-// Threads Codex lists, including ones started outside AgentView, with AgentView's own titles winning.
 export function mergeThreads(threads: Thread[], saved: SavedSession[]): SavedSession[] {
   const ours = new Map(saved.map((s) => [s.sessionId, s]));
   const listed = threads.map((t): SavedSession => {
@@ -72,7 +70,6 @@ export async function codexList(): Promise<SavedSession[]> {
   return threads ? mergeThreads(threads, saved) : saved;
 }
 
-// Codex thread ids are UUIDv7; Claude session ids are v4.
 export const isCodexId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id);
 
 export const codexArchive = (id: string) =>
@@ -105,7 +102,6 @@ const parse = (line: string) => {
   }
 };
 
-// One rollout line as a hit when it is a prompt or reply that holds every word.
 export function rolloutHit(line: string, words: string[], sessionId: string): MessageHit | null {
   const o = parse(line);
   const p = o?.payload;
@@ -127,7 +123,6 @@ export function rolloutHit(line: string, words: string[], sessionId: string): Me
   return { sessionId, role: p.role, text: snippetAround(text, low.indexOf(words[0])), at: o.timestamp ?? '' };
 }
 
-// Prompts and replies in Codex rollout files that hold every word, newest first, at most 3 per thread.
 export async function searchRollouts(words: string[], max: number, dir = CODEX_SESSIONS): Promise<MessageHit[]> {
   words = words.map((w) => w.toLowerCase()).filter(Boolean);
   if (!words.length) return [];
@@ -146,7 +141,6 @@ export async function searchRollouts(words: string[], max: number, dir = CODEX_S
   return hits.sort((a, b) => b.at.localeCompare(a.at)).slice(0, max);
 }
 
-// The first git commit a rollout's command runs printed, or null.
 export function rolloutCommit(text: string) {
   for (const line of text.split('\n')) {
     if (!line.includes('CommandExecution')) continue;

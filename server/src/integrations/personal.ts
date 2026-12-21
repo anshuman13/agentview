@@ -36,7 +36,6 @@ export async function investmentsNok(): Promise<number | null> {
 const withSnapshot = async (d: PersonalData, now: number) =>
   addSnapshot(d, ymd(now), netWorth(d, await investmentsNok()));
 
-// Applies one change from a sheet or the tool, writes it with today's net worth snapshot and answers with the new data.
 export async function changePersonal(
   change: PersonalChange,
   now = Date.now(),
@@ -83,7 +82,6 @@ async function payslipFiles(target: string, pdf: boolean): Promise<string[]> {
   return names.map((n) => path.join(target, n));
 }
 
-// Sorts the files under target into payslips, annual statements and the names of files that are neither.
 async function readPayslips(target: string, password: string) {
   const slips: Payslip[] = [];
   const annual: AnnualStatement[] = [];
@@ -126,7 +124,6 @@ export async function importPayslips(
   return { ...merge, annual: annual.length, refused, netWorth: dayWorth(data, now) };
 }
 
-// The tool's reads and writes: the local store on the mini, the mini's routes on the laptop.
 export const readPersonal = async (
   remote = financeRemote(),
 ): Promise<{ data: PersonalData; investments: number | null }> =>

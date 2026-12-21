@@ -278,7 +278,6 @@ function withSiblings(msgs: SessionMessage[], raw: any[], sessionId: string) {
   return msgs.flatMap((m) => [m, ...(after.get(m.uuid) ?? [])]);
 }
 
-// The CLI saves a background agent's task notification as an attachment, which the SDK mostly leaves out; each goes back in after the nearest message it follows.
 function withNotices(msgs: SessionMessage[], raw: any[], sessionId: string) {
   const listed = new Set(msgs.map((m) => m.uuid));
   const notices = raw.filter(

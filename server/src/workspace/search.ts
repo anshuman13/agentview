@@ -61,7 +61,6 @@ export async function searchFiles(cwd: string, query: string, o: SearchOptions =
   return { hits, more };
 }
 
-// The options from /api/search's query string: case, word and regex are "1" when on.
 export const searchOptions = (p: URLSearchParams): SearchOptions => ({
   caseSensitive: p.get('case') === '1',
   wholeWord: p.get('word') === '1',

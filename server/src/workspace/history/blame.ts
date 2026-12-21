@@ -8,7 +8,6 @@ import { logPage, paging } from './graph.js';
 
 export const UNCOMMITTED = '0'.repeat(40);
 
-// `git blame --porcelain`: a header `<hash> <orig> <final> [count]` per line, commit fields the first time a hash shows, then `\t<line>`.
 export function parseBlame(out: string): GitBlame {
   const commits: Record<string, BlameCommit> = {};
   const hunks: GitBlame['hunks'] = [];
@@ -36,7 +35,6 @@ export function parseBlame(out: string): GitBlame {
   return { hunks, commits };
 }
 
-// One `key value` line of a commit's porcelain fields.
 function setField(c: BlameCommit, l: string, uncommitted: boolean) {
   const sp = l.indexOf(' ');
   const [key, value] = [l.slice(0, sp), l.slice(sp + 1)];
@@ -50,7 +48,6 @@ function setField(c: BlameCommit, l: string, uncommitted: boolean) {
 
 const rel = (cwd: string, query: URLSearchParams) => path.relative(cwd, safeResolve(cwd, query.get('path') ?? ''));
 
-// The commit `rev=` names, or an error for an unknown one.
 async function commitOf(cwd: string, rev: string) {
   const hash = rev.startsWith('-')
     ? ''
@@ -61,15 +58,12 @@ async function commitOf(cwd: string, rev: string) {
 
 const IGNORE_REVS = '.git-blame-ignore-revs';
 
-// `.git-blame-ignore-revs` at the root, unless git's `blame.ignoreRevsFile` already names a file.
 async function ignoreRevs(cwd: string) {
   if (!existsSync(path.join(cwd, IGNORE_REVS))) return [];
   const set = (await safeGit(cwd, ['config', 'blame.ignoreRevsFile'], [0, 1])).trim();
   return set ? [] : ['--ignore-revs-file', IGNORE_REVS];
 }
 
-// Blame of the file as it is on disk, or with `rev=` as it was in that commit; a file git does not track gives no hunks.
-// `ws=0` ignores whitespace changes.
 export async function blame(cwd: string, query: URLSearchParams): Promise<GitBlame> {
   const file = rel(cwd, query);
   const rev = query.get('rev');
@@ -105,7 +99,6 @@ export async function blame(cwd: string, query: URLSearchParams): Promise<GitBla
   return { ...result, ...(me && { me }), ...(origin && { origin }) };
 }
 
-// The commits of one file, following renames, or of a folder (git refuses --follow there), or with `lines=a,b` only those that touched lines a to b.
 export async function fileLog(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
   const { skip, limit } = paging(query);
   const file = rel(cwd, query);

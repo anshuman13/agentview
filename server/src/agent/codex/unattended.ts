@@ -3,7 +3,6 @@ import type { UnattendedLimits } from '../../settings.js';
 
 const PROFILE = 'avjob';
 
-// The rules for a Codex chat; Codex has no config folder outside the secret ones the rules already list.
 export const codexRules = (worktree: string, limits: UnattendedLimits) => unattendedRules(worktree, limits, []);
 
 // A permission profile for thread/start: read everywhere, write in the worktree, the temp folder and the extra folders, network only to the listed domains.

@@ -19,7 +19,6 @@ import {
   type TravelData,
 } from '../../../shared/finance/travel.js';
 
-// Read per call: tests stub HOME after another file may have loaded this module.
 const travelDir = () => path.join(os.homedir(), '.agentview', 'travel');
 const filesDir = () => path.join(travelDir(), 'files');
 const trashDir = () => path.join(travelDir(), 'trash');
@@ -86,7 +85,6 @@ export async function saveTrip(body: Record<string, unknown>) {
   return saved;
 }
 
-// Changes a trip's notes, plan or checklist (what change returns) like a save from the trip page. Null for an unknown trip.
 export async function updateTrip(id: string, change: (t: Trip) => Pick<TripFields, 'notes' | 'plan' | 'checklist'>) {
   let saved: Trip | null = null;
   await store.update((d) => {
@@ -112,7 +110,6 @@ export async function setCheck(body: Record<string, unknown>) {
   return { ok: true };
 }
 
-// The user's start address on one line; '' clears it.
 export async function setHome(value: unknown) {
   const home = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
   await store.update((d) => ({ ...d, home }));
@@ -136,8 +133,6 @@ export async function deleteTrip(id: string) {
   return { ok: true };
 }
 
-// Saves the uploaded file. Under a trip it is filed at once and Claude fills in the fields in the background; without a trip
-// the read is awaited and the receipt is filed under the trip that covers its date.
 export async function addReceipt(req: Body, tripId: string, name: string) {
   const d = await store.read();
   if (tripId && !d.trips.some((t) => t.id === tripId)) throw new NotFound('Trip not found');
@@ -188,14 +183,12 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
   }
 }
 
-// Files a receipt under the trip it was added to; Claude reads it in the background.
 async function fileUnderTrip(receipt: Receipt) {
   await store.update((cur) => ({ ...cur, receipts: [...cur.receipts, receipt] }));
   if (receipt.read === 'pending') void fillIn(receipt);
   return receipt;
 }
 
-// A receipt with Claude's fields filled in, read before it is filed.
 async function readFirst(receipt: Receipt): Promise<Receipt> {
   const found =
     receipt.read === 'pending'
@@ -215,7 +208,6 @@ async function fillIn(r: Receipt) {
   }));
 }
 
-// Claude's fields only where the user has not typed one meanwhile.
 const fill = (x: Receipt, f: Partial<Receipt>) => ({
   merchant: x.merchant || f.merchant || '',
   amount: x.amount ?? f.amount ?? null,
@@ -224,13 +216,11 @@ const fill = (x: Receipt, f: Partial<Receipt>) => ({
   category: x.category !== 'Other' ? x.category : (f.category ?? 'Other'),
 });
 
-// The amount typed in a receipt edit: null when cleared or not a number, the old one when not sent.
 function amountOf(value: unknown, old: number | null) {
   const amount = value === '' || value === null ? null : Number(String(value ?? old ?? '').replace(',', '.'));
   return amount != null && Number.isFinite(amount) ? amount : null;
 }
 
-// A receipt with the fields an edit sent; a trip id that names no trip is ignored.
 function editedReceipt(old: Receipt, body: Record<string, unknown>, trips: Trip[]): Receipt {
   const amount = amountOf(body.amount, old.amount);
   return {
@@ -282,7 +272,6 @@ const local = (ms: number) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-// Calendar events from 30 days back to 120 ahead as lines, both profiles, without the copies of one event in two calendars.
 export function eventLines(rows: Record<string, unknown>[], now: number) {
   const lines = rows
     .filter((r) => r.calendar_url && Number(r.starts_at) > now - 30 * DAY && Number(r.starts_at) < now + 120 * DAY)
@@ -298,7 +287,6 @@ export function eventLines(rows: Record<string, unknown>[], now: number) {
   return [...new Set(lines)].join('\n');
 }
 
-// Has Claude find the trips in the calendar and adds them (Find in calendar on the Travel page).
 export async function scanCalendar(now = Date.now(), find = findTrips) {
   const events = eventLines(await hubRows('meetings'), now);
   if (!events) return { added: 0, updated: 0 };

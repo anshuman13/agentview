@@ -9,7 +9,6 @@ import { guardedGit } from './guard.js';
 const MARKER = /^(<{7}|={7}|>{7}|\|{7})/;
 const unmarked = (s: string) => s.split('\n').filter((l) => !MARKER.test(l));
 
-// Whether the working file differs from git's conflicted merge of its three stages, marker lines aside.
 async function editedConflict(cwd: string, file: string, stages: string[]) {
   if (!['1', '2', '3'].every((s) => stages.includes(s)) || !existsSync(path.join(cwd, file))) return false;
   const style = (await git(cwd, ['config', 'merge.conflictStyle']).catch(() => '')).trim();
@@ -33,7 +32,6 @@ async function editedConflict(cwd: string, file: string, stages: string[]) {
   }
 }
 
-// Take a conflicted file whole from one side and stage it; a side that deleted the file deletes it.
 async function resolveFile(cwd: string, body: Body) {
   const side = text(body, 'side');
   if (side !== 'ours' && side !== 'theirs') throw new Error('side must be ours or theirs');

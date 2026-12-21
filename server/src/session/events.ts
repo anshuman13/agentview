@@ -91,7 +91,6 @@ export function trimHistory(events: ChatEvent[]) {
   ];
 }
 
-// The allow rule for a tool call the CLI blocked, or null when a Bash call has no command to allow.
 export function blockedRule(use: ChatEvent | undefined, tool: string) {
   const command = use?.kind === 'tool_use' && typeof use.input.command === 'string' ? use.input.command : '';
   if (tool === 'Bash' && !command) return null;

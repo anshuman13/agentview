@@ -17,7 +17,6 @@ export class Rewinds {
     this.sent = [];
   }
 
-  // The CLI echoes each prompt with the uuid it saved it under.
   note(msg: { uuid?: string; message: { content: unknown } }) {
     const text = replayText(msg.message.content);
     const at = this.sent.findIndex((s) => s.text === text);
@@ -26,7 +25,6 @@ export class Rewinds {
     this.sent.splice(0, at + 1);
   }
 
-  // True once the CLI has taken the prompt into the conversation.
   echoed(id: string) {
     return this.ids.has(id);
   }

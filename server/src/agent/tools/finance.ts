@@ -57,7 +57,6 @@ const PERSONAL_WRITES = {
   set_pension: ['pension', ['ratePct', 'balance', 'asOf']],
 } as const;
 
-// The user's own finances: the snapshot, one change answered with its section and the new net worth, or a payslip import.
 async function personalReply(args: Record<string, unknown> & { action: string; path?: string; password?: string }) {
   const year = new Date().getFullYear();
   if (args.action === 'personal') {
@@ -80,7 +79,6 @@ async function personalReply(args: Record<string, unknown> & { action: string; p
 }
 const MAX_TXNS = 200;
 
-// The stock action's text; on the laptop both reads go through the mini.
 export async function stockReply(symbol: string, remote?: string) {
   const [s, data] = await Promise.all([readStock(symbol, remote), readFinance(remote).catch(() => null)]);
   return stockText(
@@ -104,7 +102,6 @@ export function searchText(q: string, hits: Awaited<ReturnType<typeof readSearch
 
 const NOT_KNOWN = /is not on (the watchlist|Markets)/;
 
-// Closes for a watchlist symbol, a Markets or opened key, or any IB contract by conid (opened first when new).
 async function historyReply(a: {
   symbol?: string;
   conid?: number;

@@ -12,15 +12,12 @@ const stoppers = new Map<number, AbortController>();
 
 const tail = (s = '') => (s.length > TAIL ? s.slice(-TAIL) : s);
 
-// The last git runs in this folder, newest first.
 export function gitOutput(cwd: string) {
   return { runs: [...(reads.get(cwd) ?? []), ...(writes.get(cwd) ?? [])].sort((a, b) => b.id - a.id) };
 }
 
-// True while a Source Control write runs in this folder.
 export const writing = (cwd: string) => (writes.get(cwd) ?? []).some((r) => r.running);
 
-// Stops a running write; reads are left to finish.
 export function stopGit(cwd: string, id: number) {
   const run = writes.get(cwd)?.find((r) => r.id === id);
   const stopper = stoppers.get(id);
@@ -55,7 +52,6 @@ function track(cwd: string, args: string[], write: boolean) {
 export const git = (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
   run(cwd, args, ok, env, input, false);
 
-// A git command that changes the repo; Git Output keeps it in the writes list.
 export const writeGit = (cwd: string, args: string[], env?: Record<string, string>, input?: string) =>
   run(cwd, args, [0], env, input, true);
 

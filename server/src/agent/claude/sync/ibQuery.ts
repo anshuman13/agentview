@@ -24,8 +24,6 @@ type Block = {
 const resultText = (c: unknown) =>
   Array.isArray(c) ? c.map((x: { text?: string }) => x.text ?? '').join('') : String(c ?? '');
 
-// One read-only query on the main account through the IB connector: waits for the connector, aborts after timing.total,
-// and returns the final answer plus every tool call with its result text.
 export async function runIbQuery(
   text: string,
   tools: IbTools,

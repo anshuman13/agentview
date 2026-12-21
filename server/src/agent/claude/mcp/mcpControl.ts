@@ -25,7 +25,6 @@ export class McpControl {
     await this.current()?.reconnectMcpServer(name);
   }
 
-  // A claude.ai connector logged in after the chat started stays needs-auth in the chat until it reconnects.
   async pickUpConnectors(account: string) {
     const q = this.current();
     if (!q) return false;

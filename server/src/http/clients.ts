@@ -42,13 +42,11 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
   const clients = new Set<Client>();
   const gate = new RingGate(ring, (chat) => [...clients].some((c) => c.view === chat));
 
-  // Clients get the last rounds of each run; GET /api/runs has them all.
   const runsMessage = (): ServerMessage => ({
     type: 'runs',
     runs: live.runs.map((r) => ({ ...r, rounds: r.rounds.slice(-10) })),
   });
 
-  // To every client, or to the viewers of one chat. Each broadcast gets an id so an event stream can resume.
   function broadcast(m: ServerMessage, chat: string | null = null) {
     const data = JSON.stringify(m);
     const id = gate.push(m.type === 'init' ? null : data, chat);
@@ -66,7 +64,6 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
     }, 50);
   }
 
-  // Broadcasts for the chat are held back until its state arrives; the host sends the state before any later broadcast.
   function view(client: Client, id: string) {
     const old = client.view;
     client.view = id;
@@ -89,7 +86,6 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
     });
   }
 
-  // What a new connection gets once it views its chat: its wanted session reopened if the chat is another, then the live state.
   function greet(client: Client, chat: string, wanted: string | null) {
     // A phone coming back after its chat was idle-closed should get that chat back, not whatever was viewed last.
     if (wanted && live.chats.get(chat)?.sessionId !== wanted)

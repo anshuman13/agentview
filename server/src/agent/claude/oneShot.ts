@@ -24,7 +24,6 @@ export type OneShotResult = {
   messages: CallMessage[];
 };
 
-// The read-only options of a one-shot query: no chat, settings, MCP servers or AgentView tools, nothing asked.
 export function oneShotOptions(input: OneShotInput, abortController: AbortController) {
   const dir = configDir(input.account);
   return {
@@ -44,7 +43,6 @@ export function oneShotOptions(input: OneShotInput, abortController: AbortContro
   };
 }
 
-// One Claude query with no chat. Throws when aborted or the account hits its limit; an error result comes back in `error`.
 export async function oneShot(input: OneShotInput): Promise<OneShotResult> {
   const abortController = new AbortController();
   const abort = () => abortController.abort();

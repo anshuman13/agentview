@@ -5,7 +5,6 @@ import type { AgentHost } from '../../types.js';
 import { agentResultPatch, unchanged } from '../tasks.js';
 import { AGENT_TOOLS, finalText, handbackOf, type AgentIds } from '../sessions/transcript.js';
 
-// A SendMessage that resumes an agent carries its own tool id; follow the link back to the Agent call.
 export function agentToolUse(host: AgentHost, toolUseId: string) {
   const link = host.eventById(toolUseId);
   return link?.kind === 'tool_use' && link.agent ? link.agent : toolUseId;

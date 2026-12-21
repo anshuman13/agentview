@@ -70,7 +70,6 @@ export function pidGuard(file: string, limit: number, now: () => number) {
 
 export type JobEnd = 'ok' | 'failed' | 'stopped';
 
-// Runs a detached build with its pid on disk while it runs; one that hangs past the limit is stopped.
 export async function runJob(
   spawn: Spawn,
   guard: ReturnType<typeof pidGuard>,

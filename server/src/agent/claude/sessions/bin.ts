@@ -12,7 +12,6 @@ import { codexArchive, isCodexId } from '../../codex/transcripts.js';
 
 const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.agentview', 'bin.json'), []);
 
-// Moves the transcript, gzipped, and its subagent folder to ~/.agentview/transcripts/<cwd-slug>/.
 export const archiveTranscript = async (id: string) => {
   const file = claudeTranscript(id);
   if (!file) return false;
@@ -40,7 +39,6 @@ export const listBin = (now = Date.now()) =>
     return list.filter((b) => !expired.includes(b));
   });
 
-// Delete: to the bin, whatever its age; purge removes it for good.
 export const removeSession = async (id: string, purge: boolean) => {
   const ours = await forgetThread(id);
   if (ours || isCodexId(id)) await codexArchive(id);
@@ -66,7 +64,6 @@ export const removeSession = async (id: string, purge: boolean) => {
   return { purged };
 };
 
-// The git worktrees the chat's subagents ran in, from their transcripts' meta files.
 export const helperWorktrees = async (id: string) => {
   const info = await getSessionInfo(id).catch(() => undefined);
   if (!info?.cwd) return [];

@@ -57,7 +57,6 @@ async function findApps(root: string) {
   return apps.filter((a): a is App => a !== null);
 }
 
-// True when the chat's repo has a .deploy/app.yaml; a repo without one runs only on this Mac.
 export async function hasDeployApp(cwd: string) {
   const root = await run('git', ['rev-parse', '--show-toplevel'], cwd).catch(() => null);
   return !!root && (await findApps(root)).length > 0;
@@ -161,7 +160,6 @@ async function deployStatus(cwd: string, want: string | null): Promise<DeploySta
   };
 }
 
-// The deploy service's base URL, read from the link on the latest deployment of the first repo that has an app.
 export async function detectDeployUrl() {
   const apps = (await Promise.all(workspaceDirs().map(findApps))).flat();
   for (const app of apps.slice(0, 5)) {
@@ -188,7 +186,6 @@ export async function deployWatch(cwd: string) {
 
 const jobs = new Map<string, DeployJob>();
 
-// Adds the statuses not seen yet to the job, oldest first, and ends the job on a final state.
 function addStatuses(job: DeployJob, seen: Set<number>, statuses: Status[]) {
   for (const s of statuses.reverse()) {
     if (seen.has(s.id)) continue;

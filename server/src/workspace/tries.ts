@@ -12,7 +12,6 @@ export function parseTries(text: string): { n: number; prompt: string } | 'usage
   return t ? { n: Number(t[1]), prompt: t[2].trim() } : 'usage';
 }
 
-// The first words of a prompt or title and the time, to name a branch.
 export function branchSlug(text: string, now = new Date()) {
   const slug =
     text
@@ -30,7 +29,6 @@ export function triesBranches(prompt: string, n: number, now = new Date()) {
   return Array.from({ length: n }, (_, i) => `tries/${slug}-${i + 1}`);
 }
 
-// A new worktree on a new branch, made by Paseo. Without Paseo it is a plain git worktree in a hidden .tries folder next to the repo, which the repo list skips.
 export async function makeWorktree(repo: string, branch: string, base?: string) {
   try {
     return { dir: await createWorktree(repo, branch, base), paseo: true };

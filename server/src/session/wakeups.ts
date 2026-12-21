@@ -4,7 +4,6 @@ import type { AgentSession } from './session.js';
 
 const MAX_TIMER = 2 ** 31 - 1;
 
-// Node clamps setTimeout at 24.8 days and fires at once past it; longer waits go in chunks.
 export function after(at: number, fn: () => void): NodeJS.Timeout {
   const left = at - Date.now();
   return setTimeout(() => (Date.now() >= at ? fn() : void after(at, fn)), Math.min(Math.max(0, left), MAX_TIMER));

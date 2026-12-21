@@ -56,7 +56,6 @@ export class SessionSettings {
     this.s.system(`Switched to the ${ACCOUNT_LABEL[a as Account]} Claude account${note ? `. ${note}` : ''}`);
   }
 
-  // A mode the provider does not offer becomes its Default, whichever client sent it.
   async setPermissionMode(asked: string) {
     // A string mode always maps to a string, so the fallback never applies.
     const mode = startModeFor(asked, this.s.driver.provider) ?? 'default';

@@ -27,7 +27,6 @@ function messageText(o: {
     .join('\n');
 }
 
-// A transcript line as its session, role, time and one-line prompt or reply text; null for anything else.
 export function messageLine(line: string) {
   let o;
   try {
@@ -45,7 +44,6 @@ export function messageLine(line: string) {
   };
 }
 
-// One transcript line as a hit when its prompt or reply text holds every word; the text is cut to the part around the first word.
 export function lineHit(line: string, words: string[]): MessageHit | null {
   const m = messageLine(line);
   if (!m) return null;
@@ -54,7 +52,6 @@ export function lineHit(line: string, words: string[]): MessageHit | null {
   return { sessionId: m.sessionId, role: m.role, text: snippetAround(m.text, low.indexOf(words[0])), at: m.at };
 }
 
-// Prompts and replies across all chats that hold every word of the query, newest first, at most 3 per chat.
 export async function searchMessages(query: string, dir = CLAUDE_DIR, max = 50): Promise<MessageHit[]> {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
@@ -176,7 +173,6 @@ async function refreshIndex(dirs: string[], read: typeof readFile) {
   for (const key of index.keys()) if (!seen.has(key)) index.delete(key);
 }
 
-// Past chats of the caller's profile ranked by how many query words they hold, as a text block for the agent.
 export async function searchChats(
   query: string,
   cwd: string,

@@ -28,7 +28,6 @@ export class LiveText {
     }, FLUSH_MS);
   }
 
-  // Sends the text once more as finished; a final text replaces what streamed, in case a delta was missed. False when nothing streamed.
   finish(key: string, final?: string) {
     const live = this.live.get(key);
     if (!live) return false;
@@ -40,7 +39,6 @@ export class LiveText {
     return true;
   }
 
-  // A turn can end before its blocks finish; the partial text stops streaming.
   end() {
     for (const key of [...this.live.keys()]) this.finish(key);
   }

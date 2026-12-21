@@ -36,7 +36,6 @@ export function pick() {
   pickTimer = setTimeout(() => void choose(), 250);
 }
 
-// The first visible tab in list, null when none is, undefined when a newer pick started meanwhile.
 async function firstVisible(list: { id: string }[], seq: number) {
   for (const t of list) {
     if (await isVisible(t.id)) return t.id;

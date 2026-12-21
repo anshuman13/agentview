@@ -6,7 +6,6 @@ const HASH = /^[0-9a-f]{4,40}$/i;
 // The `Co-authored-by:` trailer values of a commit, one per line, for `parseCoAuthors`.
 export const CO_AUTHORS = '%(trailers:key=Co-authored-by,valueonly)';
 
-// `Name <mail>` trailer values; a value without a mail keeps its name and an empty email.
 export function parseCoAuthors(out: string): CoAuthor[] {
   return out
     .split('\n')
@@ -18,7 +17,6 @@ export function parseCoAuthors(out: string): CoAuthor[] {
     });
 }
 
-// `git diff-tree -z --name-status`: a status letter, then the path, or the old and new paths for a rename or copy.
 function parseNames(names: string) {
   const files: CommitFile[] = [];
   const n = names.split('\0');
@@ -31,7 +29,6 @@ function parseNames(names: string) {
   return files;
 }
 
-// `git diff-tree -z --name-status` and `--numstat` joined per file; a rename keeps its old path in `from`.
 export function parseCommitFiles(names: string, numstat: string): CommitFile[] {
   const files = parseNames(names);
   const byPath = new Map(files.map((f) => [f.path, f]));
@@ -50,7 +47,6 @@ export function parseCommitFiles(names: string, numstat: string): CommitFile[] {
   return files;
 }
 
-// A stash's untracked files live in its third parent, a root commit; an octopus merge's third parent has parents.
 async function stashUntracked(cwd: string, parents: string[]): Promise<CommitFile[]> {
   const third = parents[2];
   if (parents.length !== 3 || (await safeGit(cwd, ['show', '-s', '--format=%P', third])).trim()) return [];
@@ -61,7 +57,6 @@ async function stashUntracked(cwd: string, parents: string[]): Promise<CommitFil
     .map((path) => ({ status: '?', path, add: 0, del: 0 }));
 }
 
-// One commit's header and files against its first parent, a root commit against the empty tree; a stash adds its untracked files.
 export async function commitDetail(cwd: string, query: URLSearchParams): Promise<GitCommitDetail> {
   const hash = query.get('hash') ?? '';
   if (!HASH.test(hash)) throw new Error('hash must be a commit hash');
@@ -94,7 +89,6 @@ export async function commitDetail(cwd: string, query: URLSearchParams): Promise
 
 const MAX_TREE = 5000;
 
-// Every file in a commit's tree, for browsing the repository as it was at that commit.
 export async function revTree(cwd: string, query: URLSearchParams): Promise<GitRevTree> {
   const rev = query.get('rev') ?? '';
   if (!HASH.test(rev)) throw new Error('rev must be a commit hash');

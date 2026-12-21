@@ -24,11 +24,9 @@ export const thisMac = (() => {
   }
 })();
 
-// The name this Mac answers with: the label from settings, read on each call so a change shows at once, else the hostname.
 export const macLabel = (s: Settings = loadSettings()) =>
   (typeof s.macLabel === 'string' && s.macLabel.trim()) || thisMac;
 
-// A label is a string of at most 64 characters after trimming, with no control characters; empty clears it.
 export const validMacLabel = (v: unknown): v is string =>
   typeof v === 'string' && v.trim().length <= 64 && !/\p{Cc}/u.test(v);
 
@@ -79,12 +77,10 @@ function probeMacs(port: string) {
   );
 }
 
-// `from` is the address the browser connects from; the peer it belongs to is the Mac the user sits at.
 export async function otherMacs(port: string, from: string): Promise<{ macs: Mac[]; problem?: string }> {
   const [found, status] = await Promise.all([findMacs(port), netbirdStatus()]);
   const macs = found.map(({ ips, ...m }) => ({ ...m, self: ips.includes(from) }));
   return { macs, problem: status ? netbirdProblem(status) : 'NetBird is not running on this Mac.' };
 }
 
-// The other Macs on NetBird that run AgentView.
 export const peerMacs = (port: string) => findMacs(port).then((found) => found.map((m) => m.url));

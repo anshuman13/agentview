@@ -5,7 +5,6 @@ const texts = (m: SessionMessage): string[] => {
   return Array.isArray(content) ? content.filter((b) => b?.type === 'text').map((b) => String(b.text).trim()) : [];
 };
 
-// The saved message a reply came from: by its uuid for a reply read from the transcript, else by its text for a streamed one.
 export function replyUuid(msgs: SessionMessage[], reply: { id: string; text: string }) {
   const uuid = reply.id.replace(/:\d+$/, '');
   if (msgs.some((m) => m.uuid === uuid)) return uuid;
@@ -13,7 +12,6 @@ export function replyUuid(msgs: SessionMessage[], reply: { id: string; text: str
   return [...msgs].reverse().find((m) => m.type === 'assistant' && texts(m).includes(text))?.uuid ?? null;
 }
 
-// Copies a session up to and with a reply, or all of it without one, into a new session; returns its id.
 export async function forkAt(
   sessionId: string,
   cwd: string,

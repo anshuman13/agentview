@@ -147,7 +147,6 @@ function refresh(cwd: string) {
   return p;
 }
 
-// The last list is served at once, however old; a refresh runs behind it when it is over 30 s old.
 export function listPrs(cwd: string, fresh = false): Promise<PullRequest[]> {
   const hit = lists.get(repoKey(cwd));
   if (fresh || !hit) return refresh(cwd);
@@ -158,7 +157,6 @@ export function listPrs(cwd: string, fresh = false): Promise<PullRequest[]> {
   return Promise.resolve(hit.prs);
 }
 
-// The open PRs by head branch for Source Control; empty without gh or a GitHub remote.
 export async function branchPrs(cwd: string): Promise<BranchPr[]> {
   const prs = await listPrs(cwd).catch(() => []);
   return prs.map((p) => ({ branch: p.branch, number: p.number, url: p.url, state: p.draft ? 'draft' : 'open' }));
@@ -172,7 +170,6 @@ export const forgetPrs = changedHere;
 
 const polled = new Map<string, number>();
 
-// The check state of a PR from the last list of its repo, for rows that cannot wait on gh; the list is refetched at most every 5 min per repo, and changed runs after each fetch.
 export function prChecks(cwd: string, number: number, changed: () => void): CheckState | undefined {
   if (Date.now() - (polled.get(repoKey(cwd)) ?? 0) > 5 * 60_000) {
     polled.set(repoKey(cwd), Date.now());
@@ -185,7 +182,6 @@ export function prChecks(cwd: string, number: number, changed: () => void): Chec
 
 const key = (cwd: string, n: number | string) => `${repoKey(cwd)}#${n}`;
 
-// Drops the oldest details past KEEP entries or KEEP_CHARS of diff; the newest one always stays.
 function trimDetails() {
   let chars = [...details.values()].reduce((n, e) => n + (e.size ?? 0), 0);
   while (details.size > 1 && (details.size > KEEP || chars > KEEP_CHARS)) {
@@ -317,14 +313,12 @@ export function fixPrompt(
     .join('\n\n');
 }
 
-// The folder of the local checkout of a branch (the repo or one of its worktrees), or undefined when none has it.
 async function checkoutOf(cwd: string, branch: string) {
   const blocks = (await git(cwd, ['worktree', 'list', '--porcelain'])).split('\n\n');
   const hit = blocks.find((b) => b.split('\n').includes(`branch refs/heads/${branch}`));
   return hit?.match(/^worktree (.+)$/m)?.[1];
 }
 
-// Where a chat fixing a failed check starts and its first prompt.
 async function fixChat(cwd: string, n: string, body: Record<string, unknown>) {
   const pr = (await listPrs(cwd)).find((p) => p.number === Number(n));
   if (!pr) throw new NotFound(`Pull request #${n} is not open`);
@@ -350,7 +344,6 @@ export async function github(cwd: string, method: string, url: URL, readBody: ()
   return prAction(cwd, n, action, parseObject(await readBody()), pathname);
 }
 
-// The PR list with each PR's auto-merge state.
 async function prList(cwd: string, fresh: boolean) {
   const prs = await listPrs(cwd, fresh);
   // Only the PR view reads details, so only its list loads them ahead.
@@ -363,7 +356,6 @@ async function prList(cwd: string, fresh: boolean) {
   return prs.map((p) => ({ ...p, ...(armed.has(p.number) && { autoMerge: armed.get(p.number) }) }));
 }
 
-// A POST on one PR: review, merge, auto-merge, fix or checkout.
 async function prAction(
   cwd: string,
   n: string,
@@ -393,7 +385,6 @@ function turnAutoMerge(cwd: string, n: string, body: Record<string, unknown>) {
   return auto.turn(cwd, Number(n), body.on === true, body.method);
 }
 
-// The number of the merged PR of a branch, or undefined when it has none.
 export async function mergedPrNumber(cwd: string, branch: string) {
   return (
     JSON.parse(
@@ -402,7 +393,6 @@ export async function mergedPrNumber(cwd: string, branch: string) {
   )[0]?.number;
 }
 
-// The URL of the PR of a branch, or undefined when it has none.
 export async function prForBranch(cwd: string, branch: string): Promise<string | undefined> {
   try {
     return JSON.parse(await gh(cwd, 'pr', 'view', branch, '--json', 'url')).url;

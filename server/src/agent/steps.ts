@@ -6,7 +6,6 @@ export type AgentIds = Map<string, string>;
 
 const CLIP = 4096;
 
-// Tool results kept in events, as the transcript reader and both live drivers store them.
 export const clipResult = (text: string) => text.slice(0, 4000);
 
 // The tools that write files, and the file one writes (a notebook edit names notebook_path).
@@ -17,7 +16,6 @@ export const editedPath = (input: unknown) => {
   return typeof file === 'string' ? file : undefined;
 };
 
-// Long strings in tool inputs (whole files in Write and Edit) are cut for the UI; the marker keeps editCount exact.
 export function clipInput(v: unknown): unknown {
   if (typeof v === 'string') {
     if (v.length <= CLIP) return v;

@@ -48,19 +48,16 @@ export const firstSentence = (text: string, max = 120) =>
 export const ROUND_INSTRUCTION =
   'Reply with the answer or result first, in plain sentences, with no narration of what you did. Then finish with one last line: ROUND: <done|progress|blocked|question|nothing> <one sentence>. The line is shown on the chat row and the run card and its first sentence is the push text, so name what changed, in at most 100 characters; use nothing when there was nothing to do.';
 
-// The outcome of a run's turn from its reply: the ROUND line, else progress with the first sentence.
 export function roundResult(text: string, { failed = false } = {}): { outcome: RoundOutcome; line: string } {
   const parsed = roundOf(text);
   if (failed) return { outcome: 'failed', line: parsed?.line || firstSentence(text) };
   return parsed ?? { outcome: 'progress', line: firstSentence(text) };
 }
 
-// The tries still in the run: Keep drops the others.
 export const openTries = (run: ChatRun) => (run.tries ?? []).filter((t) => !t.dropped);
 
 const allReported = (run: ChatRun) => openTries(run).every((t) => run.rounds.some((r) => r.n === t.n));
 
-// A blocked or question round, or a pause for approval, until a later round or a message from the user.
 const mark = (r: ChatRun) => {
   r.needsYou =
     r.state !== 'done' &&
@@ -121,12 +118,10 @@ export class Runs {
     return (this.get(id)?.rounds.at(-1)?.n ?? 0) + 1;
   }
 
-  // The run a chat is on now, if any.
   activeFor(chatId: string) {
     return this.runs.filter((r) => r.chatId === chatId && r.state !== 'done').at(-1);
   }
 
-  // The scheduled coding job a chat is working on, until it ends.
   jobFor(chatId: string) {
     return this.runs.find((r) => r.kind === 'job' && r.chatId === chatId && r.state !== 'done');
   }
@@ -157,7 +152,6 @@ export class Runs {
     return run.id;
   }
 
-  // The build run a chat is on, until it ends.
   buildFor(chatId: string) {
     return this.runs.find((r) => r.kind === 'build' && r.chatId === chatId && r.state !== 'done');
   }
@@ -194,7 +188,6 @@ export class Runs {
     this.touch();
   }
 
-  // A chat that has no Claude session yet gets one with its first turn.
   bind(chatId: string, sessionId: string) {
     let changed = false;
     for (const r of this.runs) {
@@ -220,7 +213,6 @@ export class Runs {
     this.touch();
   }
 
-  // A turn of a try chat ends: its report is a round of the tries run. The last try to report fires onReported once.
   reportTry(sessionId: string, report: { outcome: RoundOutcome; line: string; tokens?: TurnTokens }) {
     const run = this.runs.find((r) => r.state !== 'done' && openTries(r).some((t) => t.sessionId === sessionId));
     const n = run && openTries(run).find((t) => t.sessionId === sessionId)?.n;
@@ -230,7 +222,6 @@ export class Runs {
     if (!before && allReported(run)) this.onReported(run);
   }
 
-  // The kept try stays; the other tries are archived, which ends the run if it is still going.
   keep(id: string | undefined, n: number) {
     const run = this.get(id);
     if (!run?.tries?.some((t) => t.n === n)) return;
@@ -247,7 +238,6 @@ export class Runs {
     this.onEnd(run);
   }
 
-  // A message from the user in the chat answers a blocked or question round.
   answer(chatId: string) {
     const asked = this.runs.filter((r) => r.chatId === chatId && r.asked);
     for (const r of asked) r.asked = false;
@@ -262,7 +252,6 @@ export class Runs {
     if (asked.length || reviewed.length || waiting.length) this.touch();
   }
 
-  // After a restart, a run no chat took back is over.
   endExcept(keep: (string | undefined)[], why: string) {
     for (const r of this.runs) if (r.state !== 'done' && !keep.includes(r.id)) this.end(r.id, why);
   }

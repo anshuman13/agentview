@@ -55,7 +55,6 @@ export async function loadUsage(
   }
 }
 
-// The CLI's /context rows, without the tool schemas kept out of the window.
 export function contextUsage(u: Awaited<ReturnType<Query['getContextUsage']>>): ContextUsage {
   const rows = u.categories.flatMap((c) =>
     c.kind === 'deferred' || c.isDeferred

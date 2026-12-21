@@ -5,7 +5,6 @@ import path from 'node:path';
 import { APK_FAILED, apkBuilder } from './apkBuild.js';
 import type { RunCommand } from './buildJob.js';
 
-// git answers by its first two arguments; heads is the HEAD after each build, in order.
 const setup = (o: { diff?: string; heads?: string[] } = {}) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'apk-build-'));
   const keystore = path.join(dir, 'agentview.keystore');

@@ -11,14 +11,12 @@ afterAll(() => {
   for (const r of roots) rmSync(r, { recursive: true, force: true });
 });
 
-// A temp folder removed after the file's tests.
 export function tempDir() {
   const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agentview-graph-')));
   roots.push(dir);
   return dir;
 }
 
-// A temp repo on main whose commits are a minute apart; `sh` runs git as the given author.
 export function tempRepo(dir = tempDir(), init = ['init', '-q', '-b', 'main']) {
   let tick = 1_700_000_000;
   const sh = (args: string[], who = 't <t@t>') => {
@@ -51,7 +49,6 @@ export const route = <T>(dir: string, r: string, q: Record<string, string> | str
 export const post = <T = { ok: true }>(dir: string, r: string, body: Record<string, unknown>) =>
   historyRoute(dir, r, new URLSearchParams(), body) as Promise<T>;
 
-// A bare origin with main (init, two); a clone `me` tracking it, and a second clone `other` that pushes ahead.
 export function remoteSetup() {
   const bare = tempRepo(tempDir(), ['init', '-q', '--bare', '-b', 'main']);
   const me = tempRepo(tempDir(), ['clone', '-q', bare.dir, '.']);

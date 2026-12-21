@@ -51,7 +51,6 @@ export function viewerSize(m: Record<string, unknown>) {
   return { size, dims };
 }
 
-// The phone opened its keyboard on the tap; it closes again unless the tap landed in a text field.
 async function editable(ws: Peer, s: string) {
   const { result } = await call('Runtime.evaluate', { expression: EDITABLE, returnByValue: true }, s, 3000).catch(
     () => ({ result: { value: false } }),

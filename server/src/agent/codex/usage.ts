@@ -8,7 +8,6 @@ import type { RateLimitWindow, RateLimits, TokenUsageBreakdown } from './protoco
 const FIVE_HOURS = 300;
 const WEEK = 10_080;
 
-// Reset times come as unix seconds.
 const windowOf = (w: RateLimitWindow | null | undefined): UsageWindow | null =>
   w ? { pct: Math.round(w.usedPercent), resetsAt: w.resetsAt ? w.resetsAt * 1000 : null } : null;
 
@@ -22,8 +21,6 @@ export function planUsage(r: RateLimits): PlanUsage {
   };
 }
 
-// When the plan has usage again: the reset of the most used window (the later one when both are full), or five hours on
-// when no window says.
 export function limitUntil(u: PlanUsage | null | undefined, now = Date.now()) {
   const windows = [u?.fiveHour, u?.week].filter((w): w is UsageWindow => Boolean(w?.resetsAt));
   const fullest = windows.sort(
@@ -32,7 +29,6 @@ export function limitUntil(u: PlanUsage | null | undefined, now = Date.now()) {
   return fullest?.resetsAt ?? now + FIVE_HOURS * 60_000;
 }
 
-// A turn's tokens as one calls row; Codex counts cached input inside input, the table keeps it apart.
 export function turnCall(
   turnId: string,
   chat: string | null,
@@ -88,7 +84,6 @@ async function readLimits(): Promise<RateLimits | null> {
 const rateWindow = (w: UsageWindow | null) =>
   w ? { utilization: w.pct, resets_at: w.resetsAt ? new Date(w.resetsAt).toISOString() : null } : null;
 
-// The plan limits in the shape the samples table reads; null when Codex is signed out.
 export async function codexUsage(read: () => Promise<RateLimits | null> = readLimits): Promise<RawUsage | null> {
   const limits = await read();
   if (!limits) return null;

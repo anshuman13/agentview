@@ -66,7 +66,6 @@ describe('lintRule runs the fix for one rule', () => {
     writeFileSync(p, text);
     return p;
   };
-  // A stand-in binary: prints out when its arguments contain flag, else nothing.
   const tool = (rel: string, flag: string, out: string) =>
     chmodSync(put(rel, `#!/bin/sh\ncat >/dev/null\ncase "$*" in *"${flag}"*) printf '%s' '${out}';; esac\n`), 0o755);
   tool('repo/b/node_modules/.bin/biome', '--write --only=style/useConst', 'const a = 1;\nconst b = 2;\n');

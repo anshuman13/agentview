@@ -14,7 +14,6 @@ export class LearnQueue {
 
   constructor(private deps: LearnDeps) {}
 
-  // A chat that stays idle for LEARN_WAIT_MS with a user message not posted yet goes to the hub once, to learn what the user taught.
   later(chat: AgentSession) {
     clearTimeout(this.timers.get(chat.id));
     this.timers.set(

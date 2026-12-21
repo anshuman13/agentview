@@ -10,7 +10,6 @@ export function commitOf(text: string): Commit | null {
   return m ? { hash: m[1].slice(0, 7), subject: m[2].trim() } : null;
 }
 
-// The part of the text around the word at index i, cut at word boundaries.
 export function snippetAround(text: string, i: number) {
   const from = Math.max(0, i - 40);
   const space = text.indexOf(' ', from);

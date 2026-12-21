@@ -69,7 +69,6 @@ export function rolloutParts(lines: string[]): RolloutParts {
 
 const tokens = (chars: number) => Math.round(chars / CHARS_PER_TOKEN);
 
-// The estimated context right after the newest compaction, or null when the rollout has none yet.
 export function postCompact(parts: RolloutParts): number | null {
   if (parts.compacted === null) return null;
   return tokens(parts.system + parts.tools + parts.memory + parts.compacted);

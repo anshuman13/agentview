@@ -9,7 +9,6 @@ export const listLinks = () => store.read();
 
 export const rootOf = async (id: string) => rootIn(await store.read(), id);
 
-// Sub-chats of a root, oldest first.
 export const childrenOf = async (root: string) => {
   const links = await store.read();
   return Object.entries(links)
@@ -33,20 +32,16 @@ export const linkSubChats = (add: { child: string; parent: string; via: SubVia; 
 export const linkSubChat = (child: string, parent: string, via: SubVia, at = Date.now()) =>
   linkSubChats([{ child, parent, via, at }]);
 
-// Every session of id's chat: the root first, then its sub-chats oldest first.
 export const groupOf = async (id: string) => {
   const root = await rootOf(id);
   return [root, ...(await childrenOf(root))];
 };
 
-// The live end of id's chat: its latest sub-chat, else id itself.
 export const latestOf = async (id: string) => {
   const root = await rootOf(id);
   return (await childrenOf(root)).at(-1) ?? root;
 };
 
-// The round a sub-chat ran: the one recorded with its session id, else the last round that ended in its time span
-// (from its start to the next sub-chat's), for rounds from before rounds kept their session id.
 export function roundOf<R extends { at: number; sessionId?: string }>(
   id: string,
   members: { sessionId: string; startedAt: number }[],

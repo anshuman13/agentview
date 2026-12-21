@@ -79,7 +79,6 @@ export class MessageQueue {
     if (dropped.size) this.s.log.remove((e) => dropped.has(e as UserEvent));
   }
 
-  // The sent message and the ones still waiting move below the finished turn, in the order they were typed.
   dequeue() {
     const ev = this.queued.shift();
     if (!ev) return false;

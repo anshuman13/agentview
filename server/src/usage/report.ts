@@ -6,7 +6,6 @@ import { latestSample, localDays, samplesSince, tokensByDay, type UsageKey } fro
 
 import { WEEK } from '../../../shared/time.js';
 
-// The keys each provider samples: the logged-in Claude accounts, then Codex when it is signed in.
 export const usageKeys = async () =>
   (
     await Promise.all(
@@ -40,12 +39,10 @@ export async function usageReport(
   };
 }
 
-// The samples a chat's usage is measured by: its provider, and for Claude the account the chat is on.
 export function usageKey(o: { chat?: string; provider?: Provider }): UsageKey | undefined {
   return provider(o.chat ? providerOf(o.chat) : (o.provider ?? 'claude')).usage.chatKey(o.chat);
 }
 
-// How many more subagents a chat running `agents` agents (itself included) may start now, from the last 15 minutes of burn.
 export function helperReport(
   agents: number,
   key: UsageKey | undefined = provider('claude').usage.chatKey(),

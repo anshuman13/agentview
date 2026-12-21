@@ -13,7 +13,6 @@ type RawServer = {
   enabled?: boolean;
 };
 
-// The servers a `config/read` reply lists under mcp_servers, as the definitions the MCP client starts.
 export function codexServers(reply: ConfigReply): Record<string, McpServerDef> {
   return Object.fromEntries(
     Object.entries(reply.config?.mcp_servers ?? {})
@@ -29,7 +28,6 @@ export function codexServers(reply: ConfigReply): Record<string, McpServerDef> {
 
 type ConfigReply = { config?: { mcp_servers?: Record<string, RawServer> } };
 
-// Every server in the config, the disabled ones too, as the MCP page lists them.
 export function codexConfigEntries(reply: ConfigReply): McpConfigEntry[] {
   return Object.entries(reply.config?.mcp_servers ?? {}).map(([name, s]) => ({
     name,
@@ -57,7 +55,6 @@ const refuseOwn = (name: string) => {
   if (name === OWN) throw new Error('AgentView adds its own server to every chat');
 };
 
-// The config.toml keys for one server, as Codex names them.
 export function serverEdits(name: string, def: McpServerDef): Edit[] {
   const at = `mcp_servers.${name}`;
   const fields: Record<string, unknown> = def.url

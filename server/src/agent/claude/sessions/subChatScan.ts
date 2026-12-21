@@ -16,8 +16,6 @@ import { provider } from '../../registry.js';
 
 export type Head = { account: string; startAt?: number; clearAt?: number; branch?: string; done: boolean };
 
-// The account (session-owner), the first entry's time and, when the first prompt is /clear, its time and branch.
-// done: the first prompt was seen.
 export function headInfo(head: string): Head {
   let account = '';
   let startAt: number | undefined;
@@ -48,7 +46,6 @@ export function headInfo(head: string): Head {
 type Listed = { sessionId: string; cwd?: string; gitBranch?: string | null; lastModified: number };
 const hasCwd = (x: Listed): x is Listed & { cwd: string } => Boolean(x.cwd);
 
-// The scan input from the listing; a /clear session takes the branch it was on when the /clear ran.
 export function scanInput(list: Listed[], heads: Map<string, Head>): ScanSession[] {
   return list.filter(hasCwd).map((x) => {
     const h = heads.get(x.sessionId);
@@ -63,7 +60,6 @@ export function scanInput(list: Listed[], heads: Map<string, Head>): ScanSession
   });
 }
 
-// When the chat queued each /clear, from the queue entries Claude writes to the old transcript.
 export function sentClears(text: string) {
   return text.split('\n').flatMap((l) => {
     if (!l.includes('"enqueue"') || !l.includes('/clear')) return [];
@@ -154,7 +150,6 @@ export async function scanPass(list: Listed[]) {
   return add.length;
 }
 
-// Once after start, then whenever the session listing changes.
 export function startSubChatScan() {
   let last = '';
   let running = false;

@@ -20,7 +20,6 @@ const rows = (out: string) =>
     .filter(Boolean)
     .map((l) => l.split('\x1f'));
 
-// `ahead 1, behind 2`, `ahead 1`, `gone` or empty, from %(upstream:track,nobracket).
 export function parseTrack(track: string) {
   const n = (k: string) => Number(new RegExp(`${k} (\\d+)`).exec(track)?.[1] ?? 0);
   return { ahead: n('ahead'), behind: n('behind'), ...(track === 'gone' && { gone: true }) };
@@ -96,8 +95,6 @@ async function lsRemoteTags(cwd: string) {
   );
 }
 
-// A tag's hash is the commit it points at, also for annotated tags, which add their message, tagger and date.
-// `unpushed` marks a tag origin lacks.
 async function tags(cwd: string) {
   const out = await safeGit(cwd, [
     'for-each-ref',
@@ -147,7 +144,6 @@ async function stashes(cwd: string): Promise<RefStash[]> {
   );
 }
 
-// Tracked changes diff the stash against its first parent; files kept by `stash push -u` sit in its third parent.
 async function stashFiles(cwd: string, hash: string): Promise<GitFile[]> {
   const [tracked, untracked] = await Promise.all([
     safeGit(cwd, ['diff', '--name-status', '-M', `${hash}^1`, hash]),
@@ -181,7 +177,6 @@ async function worktrees(cwd: string) {
   return parseWorktrees(await safeGit(cwd, ['worktree', 'list', '--porcelain']), top);
 }
 
-// `   12\tName <mail>` lines from `git shortlog -sne`.
 export function parseShortlog(out: string): RefContributor[] {
   return out
     .split('\n')
@@ -210,8 +205,6 @@ async function contributors(cwd: string) {
 
 const REFLOG_PAGE = 100;
 
-// HEAD's reflog, newest first, 100 entries a page: where commits a rewrite or reset dropped can be found again. A repo
-// without commits has none.
 export async function reflog(cwd: string, query: URLSearchParams): Promise<GitReflog> {
   const skip = Math.max(0, Math.floor(Number(query.get('skip')) || 0));
   const limit = Math.min(REFLOG_PAGE, Math.max(1, Math.floor(Number(query.get('limit')) || REFLOG_PAGE)));

@@ -45,7 +45,6 @@ export class CodexRpc {
     return rpc;
   }
 
-  // A process that only answers our requests, for reads that need no chat.
   static openQuiet(cwd: string) {
     return CodexRpc.open(cwd, {
       notification: () => undefined,
@@ -54,7 +53,6 @@ export class CodexRpc {
     });
   }
 
-  // Hands an initialized process to a chat, which then gets its notifications and requests; null once it has ended.
   adopt(handlers: RpcHandlers) {
     if (this.closed) return null;
     this.handlers = handlers;
@@ -122,7 +120,6 @@ const ADMIN_IDLE_MS = 5 * 60_000;
 let admin: { rpc: Promise<CodexRpc>; timer?: ReturnType<typeof setTimeout> } | null = null;
 let adminApps: unknown[] | null = null;
 
-// The app list the admin process last pushed (`app/list/updated`), which comes from its cache within a second.
 export const cachedApps = <T>() => adminApps as T[] | null;
 
 // One shared process for reads and config writes made outside a chat, started on first use and stopped after

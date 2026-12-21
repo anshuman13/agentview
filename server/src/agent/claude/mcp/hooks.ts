@@ -3,7 +3,6 @@ import type { SDKHookResponseMessage } from '@anthropic-ai/claude-agent-sdk';
 // Exit code 2 is how a hook blocks the action it ran for.
 const BLOCKED = 2;
 
-// The transcript line for a hook that blocked or failed; null for one that ran fine.
 export function hookLine(
   m: Pick<
     SDKHookResponseMessage,

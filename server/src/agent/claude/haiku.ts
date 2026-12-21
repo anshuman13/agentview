@@ -1,7 +1,6 @@
 import type { Account } from '../../../../shared/protocol.js';
 import { oneShot } from './oneShot.js';
 
-// One Haiku turn with no tools or settings; '' when it fails, is aborted after `timeout` ms or answers nothing.
 export async function haiku(prompt: string, account: Account, timeout: number) {
   const r = await oneShot({
     prompt,

@@ -41,7 +41,6 @@ export const idleChats = (
     .flatMap(([, g]) => g.map((x) => x.sessionId));
 };
 
-// busy: session ids of open chats that are running or wait on you. close: closes an open chat before it is archived.
 export async function archivePass(busy: Set<string>, close: (sessionId: string) => Promise<void>) {
   const [list, pins, bin, links, spawned] = await Promise.all([
     listSessions({ limit: 1000 }),

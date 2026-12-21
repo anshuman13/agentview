@@ -10,8 +10,6 @@ function stashRef(body: Body) {
   return ref;
 }
 
-// Stash the working tree (all of it, or only `paths`), with untracked files when `untracked` is set,
-// or only the staged changes when `staged` is set.
 function stashPush(cwd: string, body: Body) {
   const message = text(body, 'message');
   if (body.staged && body.untracked) throw new Error('staged and untracked cannot be stashed together');
@@ -40,7 +38,6 @@ async function stashRestore(cwd: string, body: Body, verb: 'apply' | 'pop') {
   }
 }
 
-// Give a stash a new message: drop it, then store its commit again, which lists it as stash@{0}.
 async function stashRename(cwd: string, body: Body) {
   const ref = stashRef(body);
   const message = text(body, 'message').trim();
@@ -50,7 +47,6 @@ async function stashRename(cwd: string, body: Body) {
   return guardedGit(cwd, ['stash', 'store', '-m', message, sha]);
 }
 
-// Take one file back from a stash, staged; an untracked file kept by `stash push -u` sits in its third parent.
 async function stashFile(cwd: string, body: Body) {
   const ref = stashRef(body);
   const file = text(body, 'path');

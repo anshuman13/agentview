@@ -108,7 +108,6 @@ async function pickAt(ws: Peer, s: string, x: number, y: number) {
     );
 }
 
-// Pick mode: the viewer's pointer outlines the element under it with its tag, and a click sends the element back.
 export async function inspect(m: Record<string, unknown>, ws: Peer, s: string) {
   switch (m.t) {
     case 'pick':

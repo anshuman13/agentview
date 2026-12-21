@@ -13,7 +13,6 @@ export class InputQueue {
     this.wake?.();
   }
 
-  // Drops what the CLI has not taken yet; returns how many were not priority messages.
   drop() {
     const n = this.queue.filter((m) => !m.priority).length;
     this.queue = [];
@@ -24,7 +23,6 @@ export class InputQueue {
     this.queue = [];
   }
 
-  // Ends the current stream: its process is gone or the chat closed.
   release(nextGeneration: boolean) {
     if (nextGeneration) this.gen++;
     this.wake?.();

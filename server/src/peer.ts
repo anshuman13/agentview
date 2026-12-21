@@ -25,7 +25,6 @@ export class Peer {
     return this.ws.getBufferedAmount();
   }
 
-  // done runs once the data has left for the socket, or the socket closed.
   send(data: string | Buffer, done?: () => void) {
     const sent = this.ws.send(data, data.length >= 1024);
     // Dropped past the backpressure limit: closing makes the client reconnect and load a fresh snapshot.

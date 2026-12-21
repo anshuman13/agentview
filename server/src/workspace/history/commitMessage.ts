@@ -23,7 +23,6 @@ export const subjectLine = (answer: string) =>
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
-// The unstaged diff plus new-file patches for untracked files, until the prompt's diff limit is reached.
 async function unstagedDiff(cwd: string) {
   let diff = await git(cwd, ['diff']);
   const untracked = (await git(cwd, ['ls-files', '-z', '--others', '--exclude-standard'])).split('\0').filter(Boolean);
@@ -34,9 +33,6 @@ async function unstagedDiff(cwd: string) {
   return diff;
 }
 
-// A subject line for the staged diff, or the unstaged one (untracked files included) when nothing is staged. Amending
-// describes HEAD's change plus the staged one (against the empty tree for the root commit) and leaves HEAD out of the
-// style subjects.
 export async function commitMessage(cwd: string, amend = false, ask = quickAnswer) {
   const base = amend ? await git(cwd, ['rev-parse', '--verify', '-q', 'HEAD~1']).catch(() => EMPTY_TREE) : '';
   const staged = await git(cwd, ['diff', '--cached', ...(base ? [base.trim()] : [])]);

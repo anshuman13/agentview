@@ -20,15 +20,12 @@ export async function linkSpawned(child: string, parent: string, at = Date.now()
   });
 }
 
-// Chats parent started, oldest first.
 export const spawnedOf = async (parent: string) =>
   Object.entries(await store.read())
     .filter(([, l]) => l.parent === parent)
     .sort(([, a], [, b]) => a.at - b.at)
     .map(([child]) => child);
 
-// Every session of id's row: the chat that started id's chat when it is a build (one level), else id's chat (groupOf),
-// then the chats of the builds any of them started, each with its own sub-chats. Archive and Restore move them together.
 export async function rowOf(id: string) {
   const links = await store.read();
   const mine = await groupOf(id);
@@ -43,8 +40,6 @@ export async function rowOf(id: string) {
 
 type ChainMember = { sessionId: string; via?: SubVia; lastModified: number };
 
-// The sessions of a build chat the user typed in after the build: each /clear sub-chat, and the session the build
-// left off in once it was written to more than a minute after the run ended. Build task sessions stay folded.
 export function continuations(chain: ChainMember[], endedAt: number | null) {
   const cleared = chain.filter((m) => m.via === 'clear').map((m) => ({ sessionId: m.sessionId, resumed: false }));
   const last = chain.filter((m) => m.via !== 'clear').at(-1);
@@ -52,6 +47,5 @@ export function continuations(chain: ChainMember[], endedAt: number | null) {
   return [...(resumed ? [{ sessionId: last.sessionId, resumed: true }] : []), ...cleared];
 }
 
-// The text of the first message the user sent after at.
 export const firstUserAfter = (events: ChatEvent[], at: number) =>
   events.find((e): e is Extract<ChatEvent, { kind: 'user' }> => e.kind === 'user' && e.at > at)?.text;

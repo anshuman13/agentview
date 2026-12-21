@@ -33,7 +33,6 @@ const safeName = (name: string) =>
 
 export const financeData = () => store.read();
 
-// Merges the imports in one write and answers with the counts the tool and the upload sheet show.
 export async function saveImports(imports: FinanceImport[], now = Date.now()): Promise<ImportResult> {
   const r = { added: 0, holdings: 0, skipped: 0 };
   await store.update((d) => {
@@ -52,7 +51,6 @@ export async function saveImports(imports: FinanceImport[], now = Date.now()): P
   };
 }
 
-// Parses an activity statement, keeps the original under uploads/<date>-<name> and merges it. Anything else is refused and not kept.
 export async function importStatement(bytes: Buffer, name: string, now = Date.now()) {
   const file = `${ymd(now)}-${safeName(name)}`;
   const imp = parseActivityStatement(bytes.toString('utf8'), file);
@@ -67,7 +65,6 @@ export async function uploadStatement(req: Body, name: string) {
   return importStatement(await readBytes(req, MAX_FILE, TOO_BIG), name);
 }
 
-// The tool's import: a statement file path on this Mac or the file text.
 export async function importFile(body: Record<string, unknown>) {
   if (typeof body.text === 'string' && body.text.trim())
     return importStatement(Buffer.from(body.text), String(body.name || 'statement.csv'));
@@ -79,7 +76,6 @@ export async function importFile(body: Record<string, unknown>) {
   return importStatement(await readFile(file), file);
 }
 
-// Rows the agent tool adds; a bad row refuses the whole call.
 export async function addRows(kind: unknown, rows: unknown, now = Date.now()) {
   if (kind !== 'transactions' && kind !== 'holdings') throw new BadRequest('kind must be transactions or holdings');
   const clean = cleanRows(kind as RowKind, rows, ymd(now));
@@ -87,7 +83,6 @@ export async function addRows(kind: unknown, rows: unknown, now = Date.now()) {
   return saveImports(clean.imports, now);
 }
 
-// A failed sync keeps the data and records the error on the account.
 export async function recordSyncError(accountId: string, message: string, now = Date.now()) {
   await store.update((d) => {
     const old = d.accounts.find((a) => a.id === accountId);
@@ -99,19 +94,16 @@ export async function recordSyncError(accountId: string, message: string, now = 
   });
 }
 
-// The mini's server when this Mac has no hub (the laptop), else '' and the data is kept here.
 export function financeRemote(hub = hubBase(), financeUrl = loadSettings().financeUrl) {
   const host = new URL(hub).hostname;
   if (['localhost', '127.0.0.1', '[::1]'].includes(host)) return '';
   return (financeUrl || `http://${host}:7777`).replace(/\/+$/, '');
 }
 
-// The data for the agent tool: from the store on the mini, through the mini's server on the laptop.
 export async function readFinance(remote = financeRemote()): Promise<FinanceData> {
   return remote ? readMini(remote, '/api/finance') : financeData();
 }
 
-// A GET on the mini's finance routes; its error message is thrown.
 export async function readMini<T>(remote: string, pathAndQuery: string): Promise<T> {
   const url = `${remote}${pathAndQuery}`;
   const r = await forwardFinance(remote, new Request(url), new URL(url));
@@ -120,7 +112,6 @@ export async function readMini<T>(remote: string, pathAndQuery: string): Promise
   return v;
 }
 
-// The agent tool's adds: into the store on the mini, through the mini's import and rows routes on the laptop.
 export async function writeFinance(
   route: 'import' | 'rows',
   body: Record<string, unknown>,
@@ -130,7 +121,6 @@ export async function writeFinance(
   return postMini(remote, `/api/finance/${route}`, body);
 }
 
-// A JSON POST on the mini's finance routes; its error message is thrown.
 export async function postMini<T>(remote: string, pathAndQuery: string, body: Record<string, unknown>): Promise<T> {
   const url = `${remote}${pathAndQuery}`;
   const r = await forwardFinance(
@@ -143,7 +133,6 @@ export async function postMini<T>(remote: string, pathAndQuery: string, body: Re
   return v;
 }
 
-// Passes a finance request through to the mini, body included, and answers with its JSON.
 export async function forwardFinance(
   remote: string,
   req: Request,

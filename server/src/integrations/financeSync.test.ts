@@ -435,7 +435,6 @@ describe('options tick', () => {
 });
 
 describe('world tick', () => {
-  // 2026-11-02 is a Monday; Asia is due from 10:30 UTC, Europe from 17:00 UTC, the Americas from 21:30 UTC.
   const tick = async (ms: number) => {
     world.length = 0;
     setSystemTime(ms);

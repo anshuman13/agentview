@@ -3,7 +3,6 @@ import path from 'node:path';
 import { inside } from '../../../shared/util.js';
 import { allowedFolder } from './files.js';
 
-// The checkout a file is in: the nearest folder holding a .git folder or file, and whether that is a linked worktree.
 function checkoutOf(file: string): { root: string; linked: boolean } | null {
   for (let dir = path.dirname(file); ; dir = path.dirname(dir)) {
     try {
@@ -14,8 +13,6 @@ function checkoutOf(file: string): { root: string; linked: boolean } | null {
   }
 }
 
-// The folder the code pane shows after the agent edited file: back to the chat's folder for an edit there, another
-// worktree (Paseo, Claude, tries) for an edit in it, and the current one for anything else.
 export function codeDirAfterEdit(
   file: string,
   cwd: string,

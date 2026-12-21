@@ -71,8 +71,6 @@ export const saveResolved = (found: Record<string, Resolved>, now = Date.now()) 
     empty: Object.fromEntries(Object.entries(w.empty).filter(([k]) => !(k in found))),
   }));
 
-// Stores a sync's snapshots. A key asked but without a price keeps its old quote and counts an empty sync; after 3 in a
-// row a resolved key with no stored history becomes unavailable. A priced quote resets the count.
 export async function saveQuotes(quotes: Record<string, WorldQuote | null>, now = Date.now()) {
   const blank = Object.entries(quotes)
     .filter(([, q]) => q?.last == null)
@@ -100,7 +98,6 @@ export async function saveQuotes(quotes: Record<string, WorldQuote | null>, now 
   });
 }
 
-// Appends closes to a key's history file (shared with the watchlist); a day already stored is replaced, not repeated.
 export const saveWorldBars = (key: string, bars: Bar[]) => saveBars(key, bars);
 
 // Stores a backfill and records the first stored day once, however short the history, so it is not retried.
@@ -115,10 +112,8 @@ export async function saveBackfill(key: string, bars: Bar[], now = Date.now()) {
 const setRegion = (id: RegionId, fn: (s: RegionState) => RegionState) =>
   update((w) => ({ ...w, regions: { ...w.regions, [id]: fn(w.regions[id] ?? {}) } }));
 
-// A region sync that worked marks the region day synced and clears its tries and error.
 export const regionSynced = (id: RegionId, now = Date.now()) => setRegion(id, () => ({ synced: regionDay(id, now) }));
 
-// A failed region sync keeps the data and records the error and the try, counted per region day.
 export const regionFailed = (id: RegionId, message: string, now = Date.now()) =>
   setRegion(id, (s) => {
     const day = regionDay(id, now);
@@ -128,14 +123,12 @@ export const regionFailed = (id: RegionId, message: string, now = Date.now()) =>
 export const recordWorldError = (message: string | null, now = Date.now()) =>
   update(({ error: _, ...w }) => (message ? { ...w, error: { message, at: now } } : w));
 
-// Registers an opened instrument, or moves it to the top when it was opened before.
 export const addOpened = (o: Omit<Opened, 'at'>, now = Date.now()) =>
   update((w) => ({
     ...w,
     opened: [{ ...w.opened.find((x) => x.key === o.key), ...o, at: now }, ...w.opened.filter((x) => x.key !== o.key)],
   }));
 
-// The tracked or opened key that has this IB contract id, or null.
 export async function keyForConid(conid: number) {
   const w = await worldData();
   const tracked = WORLD_UNIVERSE.find((e) => {
@@ -159,8 +152,6 @@ export async function worldPayload(now = Date.now()) {
 
 const BY_KEY = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
 
-// One instrument page: a tracked key's Markets row, or an opened key's stored quote, with every stored close (a proxied
-// index reads its ETF's history). An opened key with no quote and no closes yet is pending.
 export async function instrumentView(key: string, now = Date.now()) {
   const w = await worldData();
   const e = BY_KEY.get(key);
@@ -183,7 +174,6 @@ export async function instrumentView(key: string, now = Date.now()) {
   };
 }
 
-// A stored Markets quote as a stock page quote, with the day change in percent.
 function stockQuote(symbol: string, q: WorldQuote): Quote {
   const prior = q.priorClose ?? (q.last != null && q.change != null ? q.last - q.change : null);
   return {
@@ -201,7 +191,6 @@ function stockQuote(symbol: string, q: WorldQuote): Quote {
   };
 }
 
-// The stock page for a watchlist symbol, or for a tracked or opened stock that is not on the watchlist.
 export async function stockFor(symbol: string, now = Date.now()) {
   try {
     return { ...(await stockView(symbol, now)), watched: true };

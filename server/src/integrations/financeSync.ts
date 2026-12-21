@@ -37,19 +37,16 @@ export const syncing = () => running !== null;
 
 const localDay = (ms: number) => new Date(ms).toDateString();
 
-// The IB account sync; a good sync then stores today's net worth snapshot.
 export const syncAccounts = async () => {
   await syncIb();
   await snapshotNetWorth().catch(logged('net worth snapshot'));
 };
 
-// Sync now: the account sync, then the market sync, even when the account sync failed (each records its own error).
 export const syncAll = async () => {
   await syncAccounts().catch(() => undefined);
   await syncMarket();
 };
 
-// Starts a sync in the background; the page polls GET /api/finance while syncing is true. A failure is recorded on the account or the market data.
 export function startSync(sync: () => Promise<unknown> = syncAll, now = Date.now()) {
   if (running) return { syncing: true, message: 'Already syncing' };
   if (now - lastStart < GAP_MS) return { syncing: false, message: 'Synced less than 10 minutes ago' };
@@ -62,7 +59,6 @@ export function startSync(sync: () => Promise<unknown> = syncAll, now = Date.now
   return { syncing: true, message: 'Syncing' };
 }
 
-// The daily sync is due from 07:00 local until a sync has run today, counted from a synced account or a recorded failure.
 export function dailyDue(accounts: Account[], now: number) {
   const seven = new Date(now).setHours(7, 0, 0, 0);
   if (now < seven || lastDaily === localDay(now)) return false;
@@ -76,7 +72,6 @@ export function marketDue(market: MarketData, now: number) {
   return market.sync.lastRun < start && (market.sync.lastError?.at ?? 0) < start;
 }
 
-// The quote-only refresh is due once a day on weekdays from 17:00 local while New York or Frankfurt is open (holidays and early closes counted).
 export function quotesDue(now: number) {
   const day = new Date(now).getDay();
   if (day === 0 || day === 6 || now < new Date(now).setHours(17, 0, 0, 0) || lastQuotes === localDay(now)) return false;
@@ -97,7 +92,6 @@ export async function marketTick(sync: () => Promise<unknown> = syncMarket, now 
   return started;
 }
 
-// Skipped while another sync runs; it does not count as a sync for the 10-minute gap.
 export function quoteTick(sync: () => Promise<unknown> = syncQuotes, now = Date.now()) {
   if (running || !quotesDue(now)) return false;
   lastQuotes = localDay(now);
@@ -113,7 +107,6 @@ export function quoteTick(sync: () => Promise<unknown> = syncQuotes, now = Date.
 // On NYSE half days (close 13:00 New York, 19:00 Oslo) the US refresh moves to 18:00.
 const optionsHour = (m: OptionMarket, now: number) => (m === 'eurex' ? 16 : usEarlyClose(now) ? 18 : 21);
 
-// Held stocks whose options are due while their market is open and today's snapshot has no IV: up to 3 tries a day, 30 minutes apart.
 export function optionsDue(holdings: Holding[], market: MarketData, now: number): WatchEntry[] {
   const day = localDay(now);
   return market.watchlist.filter((e) => {
@@ -146,7 +139,6 @@ export async function optionsTick(refresh: (symbol: string) => Promise<unknown> 
 
 const logged = (what: string) => (err: unknown) => console.error(`${what}:`, errText(err));
 
-// One world job: resolve what the universe still needs, then sync the given regions, or with none backfill up to 3 queries.
 async function worldJob(regions: readonly Region[], now: number) {
   await resolveUniverse(now).catch(logged('world resolve'));
   for (const r of regions) await syncRegion(r, now).catch(logged(`${r.id} sync`));
@@ -177,7 +169,6 @@ export const syncMarkets = (now = Date.now()) =>
     now,
   );
 
-// Only on the mini, where the finance data lives.
 export function startFinanceSync() {
   if (financeRemote()) return;
   const tick = async () => {
@@ -191,8 +182,6 @@ export function startFinanceSync() {
   setInterval(tick, TICK_MS).unref();
 }
 
-// Adds a symbol picked in the search sheet; a new one without stored closes (an opened stock has them) starts its
-// 2-year backfill, which records its own failure.
 export async function addSymbol(body: Record<string, unknown>) {
   const { added } = await addUserSymbol(body);
   for (const s of added)
@@ -237,7 +226,6 @@ export async function openHit(body: Record<string, unknown>, wait = false) {
   return { key };
 }
 
-// The agent tool's Markets reads and opens: here on the mini, through the mini's routes on the laptop.
 export const readWorld = (remote = financeRemote()): Promise<WorldView> =>
   remote ? readMini(remote, '/api/finance/world') : worldPayload();
 export const readSearch = (q: string, remote = financeRemote()): ReturnType<typeof searchSymbols> =>

@@ -4,10 +4,8 @@ import { provider, providerIds, strategyOf } from './registry.js';
 import type { OtherChat } from './claude/sessions/search.js';
 import type { MessageHit, Transcripts } from './types.js';
 
-// Each transcript store once: Claude and OpenRouter share one.
 export const transcriptStores = (): Transcripts[] => [...new Set(providerIds().map((id) => provider(id).transcripts))];
 
-// Prompts and replies from every provider holding every word, newest first, at most 3 per chat.
 export async function searchAll(words: string[], max = 50, stores = transcriptStores()): Promise<MessageHit[]> {
   if (!words.length) return [];
   const hits = (await Promise.all(stores.map((t) => t.search(words, max).catch(() => [] as MessageHit[])))).flat();
@@ -22,7 +20,6 @@ export async function searchAll(words: string[], max = 50, stores = transcriptSt
     .slice(0, max);
 }
 
-// Saved chats of every provider, each session once.
 export async function listAll(stores = transcriptStores()): Promise<SavedSession[]> {
   const seen = new Set<string>();
   return (await Promise.all(stores.map((t) => t.list().catch(() => [] as SavedSession[]))))
@@ -30,7 +27,6 @@ export async function listAll(stores = transcriptStores()): Promise<SavedSession
     .filter((s) => !seen.has(s.sessionId) && !!seen.add(s.sessionId));
 }
 
-// Chats outside the Claude store holding every word, for the chat_search tool, which indexes Claude chats itself.
 export async function otherChats(
   words: string[],
   stores = transcriptStores().filter((t) => t !== provider('claude').transcripts),
@@ -48,7 +44,6 @@ export async function otherChats(
   return [...chats.values()];
 }
 
-// A saved chat from whichever provider has it.
 export async function savedChat(id: string, stores = [strategyOf(id).transcripts]) {
   for (const t of stores) {
     const s = await t.info(id).catch(() => null);
@@ -57,13 +52,11 @@ export async function savedChat(id: string, stores = [strategyOf(id).transcripts
   return null;
 }
 
-// Renames a saved chat in whichever provider has it; false when none does.
 export async function renameChat(id: string, title: string, stores = [strategyOf(id).transcripts]) {
   for (const t of stores) if (await t.rename(id, title)) return true;
   return false;
 }
 
-// Past chats of every provider for the chat_search tool, as a text block for the agent.
 export async function searchChats(query: string, cwd: string, self: string | null) {
   const { searchChats: rank } = await import('./claude/sessions/search.js');
   return rank(query, cwd, self, { others: otherChats });

@@ -38,13 +38,11 @@ export function matches(pattern: string, command: string) {
   return re.test(command);
 }
 
-// The deny pattern a git command hits, if any.
 export function denied(repo: string, args: string[], home?: string) {
   const command = ['git', ...args].join(' ');
   return denyPatterns(repo, home).find((p) => matches(p, command));
 }
 
-// Every Source Control write runs through here: a command the deny rules name is refused before git starts.
 export async function guardedGit(
   cwd: string,
   args: string[],

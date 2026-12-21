@@ -7,7 +7,6 @@ import { runs } from './listing.js';
 import { RESTORE, saveSoon } from './persist.js';
 import { bySession, hub, live } from './state.js';
 
-// Reopens the chats saved by the last host; returns the one that was in view.
 export async function restoreChats() {
   const saved = await readFile(RESTORE, 'utf8')
     .then(parseSaved)

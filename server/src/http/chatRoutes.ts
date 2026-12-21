@@ -389,7 +389,6 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
   };
 }
 
-// File, terminal and git routes follow the worktree the agent moved to.
 const codeDir = (chat: ChatCtx['chat']) => chat.workDir ?? chat.cwd;
 
 const mcpOf = (chat: ChatCtx['chat']) => provider(chat.provider ?? 'claude').mcp;

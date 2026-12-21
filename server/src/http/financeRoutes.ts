@@ -30,7 +30,6 @@ function symbolParam(url: URL, name = 'symbol') {
   return s;
 }
 
-// A tracked or opened instrument; a stock also carries its stock page.
 async function instrument(key: string) {
   const v = await instrumentView(key);
   const stock =

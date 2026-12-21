@@ -40,7 +40,6 @@ function fileUse(itemId: string, i: number, c: FileUpdateChange, at: number): Ch
 
 const mcpName = (i: { server: string; tool: string }) => `mcp__${i.server}__${i.tool}`;
 
-// The tool steps an item opens; the item's own text and reasoning are not steps.
 export function startedEvents(item: ThreadItem, at: number): ChatEvent[] {
   switch (item.type) {
     case 'commandExecution':
@@ -80,7 +79,6 @@ const mcpText = (item: Extract<ThreadItem, { type: 'mcpToolCall' }>) =>
     .filter((t): t is string => typeof t === 'string')
     .join('\n');
 
-// The results of a finished item, one per step it opened.
 export function finishedEvents(item: ThreadItem, at: number): ChatEvent[] {
   switch (item.type) {
     case 'commandExecution':
@@ -120,7 +118,6 @@ export function planEvents(
   return [toolUseEvent(id, 'TodoWrite', { todos }, at), result(id, 'completed', 'Plan updated', at)];
 }
 
-// A reasoning item as one thinking row: the summary, else what streamed, else the raw text. Empty reasoning gives none.
 export function reasoningEvent(
   item: Extract<ThreadItem, { type: 'reasoning' }>,
   at: number,
@@ -180,7 +177,6 @@ export function rolloutPlan(rollout: string): SavedPlan | null {
   return last;
 }
 
-// A sub-agent thread's items as steps, the way a live chat shows them: no prompt, reasoning or turn results.
 function childSteps(turns: Turn[], fallbackAt: number): ChatEvent[] {
   return turns.flatMap((turn) => {
     const at = turn.startedAt ? turn.startedAt * 1000 : fallbackAt;

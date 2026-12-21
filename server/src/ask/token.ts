@@ -5,8 +5,6 @@ import { STATE_DIR } from '../config.js';
 
 export const ASK_TOKEN_FILE = path.join(STATE_DIR, 'ask-token');
 
-// Creates the token when missing: 32 random bytes as hex, mode 600. The wx flag keeps a concurrent start from
-// overwriting a token another process just wrote. An existing file readable by others is tightened to 600.
 export function ensureAskToken(file = ASK_TOKEN_FILE): string {
   try {
     writeFileSync(file, `${randomBytes(32).toString('hex')}\n`, { mode: 0o600, flag: 'wx' });

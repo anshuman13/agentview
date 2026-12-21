@@ -72,7 +72,6 @@ const detectKind = async (cwd: string) => {
 const repos = cached(() => scanRepos(), 10_000);
 export const listRepos = () => repos();
 
-// A git checkout directly in one of the roots, as the repo list shows it, checked without scanning the roots.
 export const isWorkspaceRepo = (dir: string) =>
   workspaceDirs().includes(path.dirname(dir)) &&
   !path.basename(dir).startsWith('.') &&
@@ -121,7 +120,6 @@ export async function createFolder(root: string, name: string) {
   return dir;
 }
 
-// A worktree can go once nothing has it open and it is idle, or once its PR has merged and nothing is left uncommitted.
 export const canRemove = (w: { open: boolean; dirty: number; lastActive: number; merged?: number }, now = Date.now()) =>
   !w.open && (now - w.lastActive > STALE_MS || Boolean(w.merged && !w.dirty));
 
@@ -166,7 +164,6 @@ async function paseoSpaces(): Promise<Space[]> {
     }));
 }
 
-// /tries without Paseo leaves plain git worktrees in a hidden .tries folder in each root; a clean one can go at once.
 async function triesSpaces(): Promise<Space[]> {
   const dirs = await Promise.all(
     workspaceDirs().map(async (root) =>
@@ -233,7 +230,6 @@ export async function removeWorktree(id: string, openCwds: string[]) {
   else await paseo(['workspace', 'archive', id], 60_000).catch(notInstalled);
 }
 
-// A job run's worktree and its local branch: a Paseo workspace is archived, a git worktree removed even with changes in it.
 export async function removeRunWorktree(run: { repo?: string; worktree?: string; branch?: string; paseo?: boolean }) {
   const { repo, worktree, branch } = run;
   if (!repo || !worktree || !branch) throw new Error('The run has no worktree');
@@ -251,7 +247,6 @@ export async function removeRunWorktree(run: { repo?: string; worktree?: string;
   });
 }
 
-// A subagent's worktree under <repo>/.claude/worktrees goes with its changes; its branch stays while it has commits the checkout lacks.
 export async function removeHelperWorktree(w: { path: string; branch: string }) {
   const [repo] = w.path.split(`${path.sep}.claude${path.sep}worktrees${path.sep}`);
   if (repo === w.path || !existsSync(path.join(repo, '.git'))) return;
@@ -278,13 +273,11 @@ async function paseoProjects() {
   return JSON.parse(stdout) as Array<{ projectId: string; name: string; path: string }>;
 }
 
-// The branch Paseo branches a new worktree of the repo off, once the repo is checked to be a Paseo project.
 export async function worktreeBase(repo: string) {
   if (!(await paseoProjects()).some((p) => p.path === repo)) throw new Error('This repo is not a Paseo project');
   return (await defaultBase(repo)).replace(/^origin\//, '');
 }
 
-// /tries makes several worktrees of one repo and passes the base it looked up once.
 export async function createWorktree(repo: string, branch: string, base?: string) {
   if (branch.startsWith('-') || !/^[\w./-]+$/.test(branch)) throw new Error('Invalid branch name');
   base ??= await worktreeBase(repo);
