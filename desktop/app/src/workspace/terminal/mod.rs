@@ -50,7 +50,7 @@ impl Terminal {
         self.tabs.clear();
         self.active.clear();
         if self.open {
-            self.load(false, None, cx);
+            self.load(false, None, None, cx);
         }
         cx.notify();
     }
@@ -59,7 +59,7 @@ impl Terminal {
         self.open = !self.open;
         if self.open {
             if self.tabs.is_empty() {
-                self.load(true, None, cx);
+                self.load(true, None, Some(window.window_handle()), cx);
             }
             self.focus_active(window, cx);
         }
@@ -72,7 +72,7 @@ impl Terminal {
         let line = format!("{cmd}\r");
         match self.pane(cx) {
             Some(p) => p.update(cx, |p, cx| p.input(&line, cx)),
-            None => self.load(true, Some(line), cx),
+            None => self.load(true, Some(line), Some(window.window_handle()), cx),
         }
         self.focus_active(window, cx);
         cx.notify();
@@ -90,9 +90,10 @@ impl Terminal {
     }
 
     // Lists the chat's terminals and keeps the tabs in step; with `start` an empty list starts one. `then` is typed
-    // into the shown terminal once it is there.
-    fn load(&mut self, start: bool, then: Option<String>, cx: &mut Context<Self>) {
+    // into the shown terminal once it is there, and with `focus` that terminal takes the window's keys.
+    fn load(&mut self, start: bool, then: Option<String>, focus: Option<AnyWindowHandle>, cx: &mut Context<Self>) {
         if self.chat.is_empty() {
+            self.error = Some("Open a chat to start a terminal".into());
             return;
         }
         let (api, chat) = (self.api.clone(), self.chat.clone());
@@ -118,6 +119,11 @@ impl Terminal {
                 }
                 cx.notify();
             });
+            if let Some(window) = focus {
+                let _ = window.update(cx, |_, window, cx| {
+                    let _ = t.update(cx, |t, cx| t.focus_active(window, cx));
+                });
+            }
         }));
     }
 
@@ -154,7 +160,7 @@ impl Terminal {
             return;
         };
         self.tabs.remove(i);
-        self.load(false, None, cx);
+        self.load(false, None, None, cx);
         cx.notify();
     }
 
@@ -179,12 +185,13 @@ impl Terminal {
         .detach();
     }
 
-    fn close(&mut self, id: String, cx: &mut Context<Self>) {
+    fn close(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let window = window.window_handle();
         let (api, chat) = (self.api.clone(), self.chat.clone());
         let closed = cx.background_spawn(async move { api.close_term(&chat, &id) });
         cx.spawn(async move |t, cx| {
             let _ = closed.await;
-            let _ = t.update(cx, |t, cx| t.load(false, None, cx));
+            let _ = t.update(cx, |t, cx| t.load(false, None, Some(window), cx));
         })
         .detach();
     }
@@ -223,6 +230,7 @@ impl Render for Terminal {
                 .text_color(if on { c.fg } else { c.fg_muted })
                 .hover(|d| d.text_color(c.fg))
                 .on_click(cx.listener(move |t, _, window, cx| {
+                    cx.stop_propagation();
                     t.active = pick.clone();
                     t.focus_active(window, cx);
                     cx.notify();
@@ -233,7 +241,10 @@ impl Render for Terminal {
                         .label("×")
                         .ghost()
                         .xsmall()
-                        .on_click(cx.listener(move |t, _, _, cx| t.close(kill.clone(), cx))),
+                        .on_click(cx.listener(move |t, _, window, cx| {
+                            cx.stop_propagation();
+                            t.close(kill.clone(), window, cx);
+                        })),
                 )
         });
         let head = div()
