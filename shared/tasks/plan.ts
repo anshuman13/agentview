@@ -86,9 +86,6 @@ export function workGaps(busy: Span[], now: number, startHour = 8, endHour = 17)
   return freeGaps(busy, Math.max(now, open), close);
 }
 
-export const freeMinutes = (busy: Span[], day: number, startHour = 8, endHour = 17) =>
-  Math.round(workGaps(busy, day, startHour, endHour).reduce((n, [a, b]) => n + (b - a), 0) / 60_000);
-
 const SLOT = 5 * 60_000;
 const DEFAULT_MIN = 30;
 export const taskMin = (title: string | null) => estimateMin(title) ?? DEFAULT_MIN;
@@ -122,16 +119,6 @@ export function nextFreeSlot(busy: Span[], now: number, endHour = 17) {
     if (b - start >= MIN_GAP * 60_000) return start;
   }
   return null;
-}
-
-export function fitBlock([from, to]: Span, start: number, minutes: number): Span | null {
-  if (start < from || start >= to || !(minutes > 0)) return null;
-  const end = Math.min(start + minutes * 60_000, to);
-  return end - start >= SLOT ? [start, end] : null;
-}
-
-export function defaultBlock(gap: Span, title: string | null): Span | null {
-  return fitBlock(gap, toSlot(gap[0]), taskMin(title)) ?? fitBlock(gap, gap[0], taskMin(title));
 }
 
 export const focusTitle = (title: string | null) =>
