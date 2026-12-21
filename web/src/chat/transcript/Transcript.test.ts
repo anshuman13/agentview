@@ -60,8 +60,8 @@ describe('stepLabel', () => {
     expect(stepLabel('LS', { path: '/w/app/src' }, cwd)).toEqual({ verb: 'Listed', object: 'src/' });
     expect(stepLabel('Bash', { command: 'npm test\necho done' }, cwd)).toEqual({
       verb: 'Ran',
-      object: 'npm test',
-      mono: true,
+      object: 'the tests',
+      cmd: 'npm test\necho done',
     });
     expect(stepLabel('Bash', { command: 'npm test', description: 'Run the unit tests' }, cwd)).toEqual({
       verb: '',
@@ -330,8 +330,8 @@ describe('runningStep', () => {
   it('names the last step still waiting on a result, as it happens', () => {
     const bash = tool('Bash', { command: 'npm test' });
     const read = tool('Read', { file_path: '/p/a.ts' });
-    expect(runningStep(buildTranscript([user('go'), read, result(read.id), bash]), '/p')).toBe('Running npm test…');
-    expect(runningStep(buildTranscript([user('go'), bash, result(bash.id)]), '/p')).toBe('Ran npm test');
+    expect(runningStep(buildTranscript([user('go'), read, result(read.id), bash]), '/p')).toBe('Running the tests…');
+    expect(runningStep(buildTranscript([user('go'), bash, result(bash.id)]), '/p')).toBe('Ran the tests');
     expect(runningStep(buildTranscript([user('go'), tool('mcp__agentview__set_status', { text: 'x' })]), '/p')).toBe(
       '',
     );

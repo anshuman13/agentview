@@ -143,7 +143,7 @@ class StepsTest {
     @Test
     fun labelsReadLikeTheWeb() {
         assertEquals(Label("Read", "src/a.kt"), stepLabel("Read", obj("file_path" to "/p/src/a.kt"), "/p"))
-        assertEquals(Label("Ran", "ls -la", mono = true), stepLabel("Bash", obj("command" to "ls -la\npwd")))
+        assertEquals(Label("Listed", "files", cmd = "ls -la\npwd"), stepLabel("Bash", obj("command" to "ls -la\npwd")))
         assertEquals(
             Label("", "List files", cmd = "ls"),
             stepLabel("Bash", obj("description" to "List files", "command" to "ls"))
@@ -227,7 +227,7 @@ class StepsTest {
     fun runningStepNamesTheStepWaitingOnAResult() {
         val u = ChatEvent("u", "user", text = "go")
         assertEquals(
-            "Running npm test\u2026",
+            "Running the tests\u2026",
             runningStep(
                 buildTranscript(
                     listOf(
@@ -241,7 +241,7 @@ class StepsTest {
             )
         )
         assertEquals(
-            "Ran ls",
+            "Listed files",
             runningStep(buildTranscript(listOf(u, use("t1", "Bash", obj("command" to "ls")), res("r1", "t1"))), "/p")
         )
         assertEquals("", runningStep(buildTranscript(listOf(u, use("s", "mcp__agentview__set_status"))), "/p"))

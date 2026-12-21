@@ -228,8 +228,8 @@ fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEve
         "Bash" -> {
             val cmd = input.s("command")
             val desc = input.s("description")
-            return shipStep(cmd, result)?.copy(cmd = cmd)
-                ?: if (desc.isNotEmpty()) Label("", desc, cmd = cmd) else Label("Ran", firstLine(cmd), mono = true)
+            val (verb, obj) = if (desc.isNotEmpty()) "" to desc else commandLabel(cmd)
+            return shipStep(cmd, result)?.copy(cmd = cmd) ?: Label(verb, obj, cmd = cmd)
         }
         "WebFetch" -> return Label("Fetched", input.s("url").replace(Regex("^https?://"), "").removeSuffix("/"))
         "WebSearch" -> return Label("Searched the web for", "\"${input.s("query")}\"")

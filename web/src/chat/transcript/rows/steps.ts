@@ -2,6 +2,7 @@ import { editCount, stripRound, type EditCount } from '../../../../../shared/wor
 import { exploreLabelOf, exploreRunsOf } from '../../../../../shared/workspace/explore';
 import type { ChatEvent } from '../../../../../shared/protocol';
 import { firstLine } from '../../../ui/util';
+import { commandLabel } from './commandLabel';
 
 export type ToolUse = Extract<ChatEvent, { kind: 'tool_use' }>;
 export type ToolResult = Extract<ChatEvent, { kind: 'tool_result' }>;
@@ -130,7 +131,7 @@ export function stepLabel(
       if (ship) return { ...ship, cmd: s('command') };
       return s('description')
         ? { verb: '', object: s('description'), cmd: s('command') }
-        : { verb: 'Ran', object: firstLine(s('command')), mono: true };
+        : { ...commandLabel(s('command')), cmd: s('command') };
     }
     case 'WebFetch':
       return {
