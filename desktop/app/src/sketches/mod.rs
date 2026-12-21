@@ -216,6 +216,7 @@ impl Sketches {
 
     fn start_rename(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
         self.deleting = None;
+        self.note = None;
         self.rename
             .update(cx, |i, cx| i.set_value(sketch_title(&name).to_string(), window, cx));
         self.rename.read(cx).focus_handle(cx).focus(window, cx);
@@ -224,7 +225,7 @@ impl Sketches {
     }
 
     fn do_rename(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(name) = self.renaming.take() else {
+        let Some(name) = self.renaming.clone() else {
             return;
         };
         let to = self.rename.read(cx).value().to_string();
@@ -233,6 +234,8 @@ impl Sketches {
             cx.notify();
             return;
         };
+        self.renaming = None;
+        self.note = None;
         if file == name {
             cx.notify();
             return;
@@ -267,6 +270,7 @@ impl Sketches {
 
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if self.renaming.take().is_some() || self.deleting.take().is_some() {
+            self.note = None;
             cx.notify();
         } else {
             self.close(window, cx);
@@ -560,6 +564,7 @@ impl Sketches {
                 kit::hover_button(format!("sk-delete-{i}"), "trash", &c).on_click(cx.listener(move |s, _, _, cx| {
                     cx.stop_propagation();
                     s.renaming = None;
+                    s.note = None;
                     s.deleting = Some(d.clone());
                     cx.notify();
                 })),
