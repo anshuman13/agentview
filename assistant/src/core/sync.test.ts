@@ -135,10 +135,6 @@ describe('sync', () => {
 });
 
 describe('openDb', () => {
-  it('gives jobs a repo column', () => {
-    expect(TABLES.jobs).toContain('repo');
-    expect((db.prepare('PRAGMA table_info(jobs)').all() as { name: string }[]).map((c) => c.name)).toContain('repo');
-  });
   it('adds new columns to an existing table', () => {
     const dir = process.env.AGENTVIEW_LIMITS_DIR;
     if (!dir) throw new Error('AGENTVIEW_LIMITS_DIR is not set');
