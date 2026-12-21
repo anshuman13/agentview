@@ -653,28 +653,32 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
                 }),
                 cx,
             );
-            for n in 1..=c.count {
-                window.dispatch_event(
-                    PlatformInput::MouseDown(MouseDownEvent {
-                        button,
-                        position,
-                        modifiers,
-                        click_count: n,
-                        first_mouse: false,
-                    }),
-                    cx,
-                );
-                window.dispatch_event(
-                    PlatformInput::MouseUp(MouseUpEvent {
-                        button,
-                        position,
-                        modifiers,
-                        click_count: n,
-                    }),
-                    cx,
-                );
-            }
+            // The press waits a frame, so the hover the move set is painted and menus take the click.
             window.refresh();
+            window.on_next_frame(move |window, cx| {
+                for n in 1..=c.count {
+                    window.dispatch_event(
+                        PlatformInput::MouseDown(MouseDownEvent {
+                            button,
+                            position,
+                            modifiers,
+                            click_count: n,
+                            first_mouse: false,
+                        }),
+                        cx,
+                    );
+                    window.dispatch_event(
+                        PlatformInput::MouseUp(MouseUpEvent {
+                            button,
+                            position,
+                            modifiers,
+                            click_count: n,
+                        }),
+                        cx,
+                    );
+                }
+                window.refresh();
+            });
             (200, format!("clicked {} {}", c.x, c.y))
         }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
