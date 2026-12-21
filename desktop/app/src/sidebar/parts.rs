@@ -1,0 +1,87 @@
+// The pieces the sidebar views share, as web's PageHeader, SectionHeader and IconButton draw them.
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::theme::icons;
+use crate::theme::tokens::{self, Colors};
+
+// The left and right inset of titles, section headers and rows.
+pub const INSET: Pixels = px(12.);
+
+pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
+    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+// A 22px icon button.
+pub fn act(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
+    let hover = c.list_hover;
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(22.))
+        .rounded(tokens::R_CONTROL)
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover))
+        .child(icon(name, px(16.), c.fg))
+}
+
+// The pane's title row.
+pub fn title(text: &'static str, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_2)
+        .h(tokens::H_HEADER)
+        .pl(INSET)
+        .pr(tokens::SPACE_8)
+        .child(
+            div()
+                .flex_none()
+                .text_size(tokens::TEXT_TITLE)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(c.fg)
+                .child(text),
+        )
+}
+
+pub fn count_pill(n: usize, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .min_w(px(18.))
+        .h(px(18.))
+        .px(tokens::SPACE_6)
+        .rounded(px(9.))
+        .bg(c.list_selected)
+        .text_size(tokens::TEXT_META)
+        .font_weight(FontWeight::NORMAL)
+        .text_color(c.fg)
+        .child(n.to_string())
+}
+
+// An uppercase section header: a twistie when it folds, the label, then the trailing pieces.
+pub fn section(id: impl Into<ElementId>, label: &str, open: Option<bool>, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_2)
+        .h(tokens::H_TREE)
+        .pl(if open.is_some() { px(3.) } else { INSET })
+        .pr(INSET)
+        .text_size(tokens::TEXT_META)
+        .font_weight(FontWeight::BOLD)
+        .text_color(c.fg)
+        .when_some(open, |d, o| {
+            d.cursor_pointer()
+                .child(icon(if o { "chevron-down" } else { "chevron-right" }, px(16.), c.fg))
+        })
+        .child(div().flex_1().min_w_0().child(label.to_uppercase()))
+}

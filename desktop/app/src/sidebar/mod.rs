@@ -1,4 +1,6 @@
-// The activity bar and the sidebar beside it: the Codex view (hub pages) or the Sessions view (chats by project).
+// The activity bar and the sidebar beside it: the Codex view (hub pages), GitHub pull requests or Sessions (chats by
+// project).
+pub mod parts;
 mod projects;
 mod rules;
 
@@ -13,6 +15,7 @@ use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 
 use crate::net::SavedSession;
+use crate::ops::pulls::Pulls;
 use crate::store::Store;
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
@@ -120,16 +123,23 @@ impl Page {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum View {
     Codex,
+    GitHub,
     Sessions,
 }
 
+#[derive(Clone, Copy)]
+enum Target {
+    View(View),
+    Page(Page),
+}
+
 // The activity bar after the sidebar toggle: views, then pages, as web's ActivityBar.
-const VIEWS: [(&str, &str, Option<Page>); 5] = [
-    ("sparkle", "Codex", None),
-    ("files", "Explorer", Some(Page::Files)),
-    ("source-control", "Source control", Some(Page::Changes)),
-    ("github", "GitHub pull requests", Some(Page::GitHub)),
-    ("comment-discussion", "Sessions", None),
+const VIEWS: [(&str, &str, Target); 5] = [
+    ("sparkle", "Codex", Target::View(View::Codex)),
+    ("files", "Explorer", Target::Page(Page::Files)),
+    ("source-control", "Source control", Target::Page(Page::Changes)),
+    ("github", "GitHub pull requests", Target::View(View::GitHub)),
+    ("comment-discussion", "Sessions", Target::View(View::Sessions)),
 ];
 const PAGE_ICONS: [(&str, Page); 6] = [
     ("plug", Page::Mcp),
@@ -173,6 +183,8 @@ pub struct Sidebar {
     pub shown: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
     pub pane: Option<AnyView>,
+    // The GitHub view's list, which the shell also keeps for its bridge state.
+    pub pulls: Option<Entity<Pulls>>,
     ws_panel: bool,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
@@ -226,6 +238,7 @@ impl Sidebar {
             view: View::Sessions,
             shown: true,
             pane: None,
+            pulls: None,
             ws_panel: false,
             opened: None,
             saved: Vec::new(),
@@ -271,6 +284,11 @@ impl Sidebar {
     }
 
     pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
+        if page == Page::GitHub {
+            self.ws_panel = false;
+            self.shown = false;
+            return self.show_view(View::GitHub, cx);
+        }
         self.page = page;
         if page.is_hub() {
             self.view = View::Codex;
@@ -303,6 +321,11 @@ impl Sidebar {
             self.shown = true;
             if view == View::Codex && !self.page.is_hub() {
                 self.page = Page::Home;
+            }
+            if view == View::GitHub
+                && let Some(p) = &self.pulls
+            {
+                p.update(cx, |p, cx| p.load(false, cx));
             }
         }
         cx.notify();
@@ -389,18 +412,16 @@ impl Sidebar {
 
     fn activity_bar(&self, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let views = VIEWS.iter().map(|&(icon, name, page)| {
-            let on = match (name, page) {
-                ("Codex", _) => self.page.is_hub(),
-                ("Sessions", _) => self.shown && self.view == View::Sessions && !self.pane_shown(),
-                (_, Some(p)) => self.page == p,
-                _ => false,
+        let views = VIEWS.iter().map(|&(icon, name, target)| {
+            let on = match target {
+                Target::View(View::Codex) => self.page.is_hub(),
+                Target::View(v) => self.shown && self.view == v && !self.pane_shown(),
+                Target::Page(p) => self.shown && self.pane_shown() && self.page == p,
             };
             self.activity(name, icon, on, &c)
-                .on_click(cx.listener(move |s, _, _, cx| match (name, page) {
-                    ("Codex", _) => s.show_view(View::Codex, cx),
-                    (_, Some(p)) => s.open_page(p, cx),
-                    _ => s.show_view(View::Sessions, cx),
+                .on_click(cx.listener(move |s, _, _, cx| match target {
+                    Target::View(v) => s.show_view(v, cx),
+                    Target::Page(p) => s.open_page(p, cx),
                 }))
         });
         let pages = PAGE_ICONS.iter().map(|&(icon, page)| {
@@ -697,7 +718,11 @@ impl Render for Sidebar {
         let linked = store.linked;
         let pane = self.pane.clone().filter(|_| self.pane_shown());
         let panel = self.shown.then(|| {
-            if let Some(pane) = pane {
+            let own: Option<AnyView> = match self.view {
+                View::GitHub => self.pulls.clone().map(Into::into),
+                _ => None,
+            };
+            if let Some(pane) = pane.or(own) {
                 return div()
                     .flex()
                     .flex_col()
@@ -724,7 +749,7 @@ impl Render for Sidebar {
                         .pb(tokens::SPACE_8)
                         .child(match self.view {
                             View::Codex => self.codex_view(focused, cx),
-                            View::Sessions => self.sessions_view(cx),
+                            _ => self.sessions_view(cx),
                         }),
                 )
                 .when(!linked, |d| {

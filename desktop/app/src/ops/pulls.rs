@@ -1,16 +1,19 @@
-// The Pull requests page: the open chat's repository's open PRs in three groups (waiting for my review, mine, all),
+// The GitHub sidebar view: the open chat's repository's open PRs in three groups (waiting for my review, mine, all),
 // and a PR's description, checks, reviews, files and commits.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use super::data::{PullDetail, PullRequest};
+use gpui_kit::component::tooltip::Tooltip;
+
+use super::data::{CheckState, PullDetail, PullRequest};
 use super::github::{self, groups};
-use super::{OpenChat, chat_id, frame, header, mono, row, short, tag};
+use super::{OpenChat, chat_id, mono, row, short, tag};
 use crate::finance::view::{error_line, group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::LiveChat;
+use crate::sidebar::parts;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
@@ -131,97 +134,119 @@ impl Pulls {
         let live = &self.store.read(cx).chats.live;
         let chat = github::pr_chat(live, pr, chat_pr).map(|c| (c.id.clone(), c.title.clone()));
         let meta = format!(
-            "#{} · {} · {}{}",
+            "#{} · {} · {}{} · {}",
             pr.number,
             pr.author,
             pr.branch,
-            if pr.auto_merge.is_some() { " · Auto-merge" } else { "" }
+            if pr.auto_merge.is_some() { " · Auto-merge" } else { "" },
+            small_ago(&pr.updated_at)
         );
-        let check_color = match pr.checks {
-            super::data::CheckState::Success => c.ok,
-            super::data::CheckState::Failure => c.err,
-            super::data::CheckState::Pending => c.warn,
-            super::data::CheckState::None => c.fg_muted,
+        let (check, check_color) = match pr.checks {
+            CheckState::Success => ("pass", c.ok),
+            CheckState::Failure => ("error", c.err),
+            CheckState::Pending => ("circle-filled", c.warn),
+            CheckState::None => ("circle-outline", c.fg_muted),
         };
         let state = if pr.draft {
             Some(("Draft", false))
         } else {
             github::review_chip(&pr.review)
         };
-        let mut trailing = vec![tag(github::check_mark(pr.checks), check_color)];
-        if let Some((text, warn)) = state {
-            trailing.push(tag(text, if warn { c.warn } else { c.fg_muted }));
-        }
-        if let Some((id, title)) = chat {
-            trailing.push(
-                small(SharedString::from(format!("gh-chat-{key}-{}", pr.number)), "Chat")
-                    .tooltip(format!("Open the chat that created this pull request: {title}"))
-                    .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenChat(id.clone()))))
-                    .into_any_element(),
-            );
-        }
         let n = pr.number;
-        row(
-            SharedString::from(format!("gh-pr-{key}-{n}")),
-            pr.title.clone(),
-            meta,
-            trailing,
-            c,
-        )
-        .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
-        .on_click(cx.listener(move |p, _, _, cx| p.open_pr(n, cx)))
+        let clip = |d: Div| d.overflow_hidden().text_ellipsis().whitespace_nowrap();
+        div()
+            .id(SharedString::from(format!("gh-pr-{key}-{n}")))
+            .flex()
+            .items_start()
+            .gap(tokens::SPACE_6)
+            .py(tokens::SPACE_4)
+            .px(parts::INSET)
+            .cursor_pointer()
+            .hover(|d| d.bg(c.list_hover))
+            .child(
+                div()
+                    .h(px(18.))
+                    .flex()
+                    .items_center()
+                    .child(parts::icon(check, px(14.), check_color)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .child(clip(div()).text_color(c.fg).child(pr.title.clone()))
+                    .child(
+                        clip(div())
+                            .text_size(tokens::TEXT_META)
+                            .text_color(c.fg_muted)
+                            .child(meta),
+                    ),
+            )
+            .children(state.map(|(text, warn)| chip(text, if warn { c.warn } else { c.fg_muted }, c)))
+            .children(chat.map(|(id, title)| {
+                parts::act(SharedString::from(format!("gh-chat-{key}-{n}")), "comment", c)
+                    .tooltip(move |w, cx| {
+                        Tooltip::new(format!("Open the chat that created this pull request: {title}")).build(w, cx)
+                    })
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.stop_propagation();
+                        cx.emit(OpenChat(id.clone()))
+                    }))
+            }))
+            .on_click(cx.listener(move |p, _, _, cx| p.open_pr(n, cx)))
     }
 
     fn list_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
+        let line = |t: SharedString| {
+            div()
+                .px(parts::INSET)
+                .py(tokens::SPACE_6)
+                .text_color(c.fg_muted)
+                .child(t)
+        };
         if let Some(e) = &self.error {
             return match github::setup_for(e) {
                 Some(s) => div()
-                    .child(note(format!("{}. {}", s.title, s.text), &c))
+                    .child(line(format!("{}. {}", s.title, s.text).into()))
                     .children(s.cmd.map(|cmd| mono(cmd, &c))),
                 None => error_line(e.clone(), &c),
             };
         }
         if self.prs.is_empty() {
-            return note(
-                if self.loading {
-                    "Loading pull requests…"
-                } else {
-                    "No pull requests"
-                },
-                &c,
-            );
+            return if self.loading {
+                div()
+            } else {
+                line("No pull requests".into())
+            };
         }
-        let mut body = div();
+        let mut body = div().flex().flex_col();
         for (title, empty, list) in groups(&self.prs) {
             let open = !self.folded.contains(&title);
-            let fold = small(
-                SharedString::from(format!("gh-fold-{title}")),
-                if open { "Hide" } else { "Show" },
-            )
-            .on_click(cx.listener(move |p, _, _, cx| {
-                if let Some(i) = p.folded.iter().position(|t| *t == title) {
-                    p.folded.remove(i);
-                } else {
-                    p.folded.push(title);
-                }
-                cx.notify();
-            }))
-            .into_any_element();
             let key = title.split_whitespace().next().unwrap_or("").to_lowercase();
-            let rows: Vec<_> = if open {
-                list.iter()
-                    .map(|pr| self.pr_row(pr, &key, &c, cx).into_any_element())
-                    .collect()
-            } else {
-                vec![]
-            };
             body = body.child(
-                group([section(format!("{title} {}", list.len()), Some(fold), &c)])
-                    .when(open && list.is_empty(), |g| g.child(note(empty, &c)))
-                    .children(rows),
+                parts::section(SharedString::from(format!("gh-fold-{key}")), title, Some(open), &c)
+                    .child(parts::count_pill(list.len(), &c))
+                    .on_click(cx.listener(move |p, _, _, cx| {
+                        if let Some(i) = p.folded.iter().position(|t| *t == title) {
+                            p.folded.remove(i);
+                        } else {
+                            p.folded.push(title);
+                        }
+                        cx.notify();
+                    })),
             );
+            if !open {
+                continue;
+            }
+            if list.is_empty() {
+                body = body.child(line(empty.into()));
+            }
+            for pr in list {
+                body = body.child(self.pr_row(pr, &key, &c, cx));
+            }
         }
         body
     }
@@ -320,28 +345,90 @@ impl Render for Pulls {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let pr = self.open.and_then(|n| self.prs.iter().find(|p| p.number == n)).cloned();
-        let back = pr.is_some().then(|| {
-            small("gh-back", "←")
-                .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx)))
-                .into_any_element()
-        });
-        let refresh = small("gh-refresh", if self.loading { "Loading…" } else { "Refresh" })
-            .on_click(cx.listener(|p, _, _, cx| p.load(true, cx)))
-            .into_any_element();
-        let title = pr
-            .as_ref()
-            .map_or_else(|| format!("Pull requests {}", self.prs.len()), |p| p.title.clone());
-        let head = header(back, title, vec![refresh], &c);
+        let refresh = parts::act("gh-refresh", if self.loading { "loading" } else { "refresh" }, &c)
+            .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+            .on_click(cx.listener(|p, _, _, cx| {
+                cx.stop_propagation();
+                p.load(true, cx)
+            }));
+        let head = match &pr {
+            Some(p) => div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .h(tokens::H_HEADER)
+                .pl(tokens::SPACE_6)
+                .pr(parts::INSET)
+                .child(
+                    parts::act("gh-back", "arrow-left", &c)
+                        .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx))),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(p.title.clone()),
+                ),
+            None => parts::title("GitHub pull requests", &c),
+        };
         let body = match &pr {
             Some(p) => self.detail_el(p, cx),
-            None => self.list_el(cx),
+            None => div()
+                .flex()
+                .flex_col()
+                .child(
+                    parts::section("gh-head", "Pull requests", None, &c)
+                        .group("gh-head")
+                        .child(div().invisible().group_hover("gh-head", |s| s.visible()).child(refresh))
+                        .when(!(self.loading && self.prs.is_empty()), |d| {
+                            d.child(parts::count_pill(self.prs.len(), &c))
+                        }),
+                )
+                .child(self.list_el(cx)),
         };
         div()
             .id("pulls-page")
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back))
+            .flex()
+            .flex_col()
             .size_full()
-            .child(frame("pulls-scroll", head, None, body, &c))
+            .child(head)
+            .child(
+                div()
+                    .id("pulls-scroll")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .pb(tokens::SPACE_16)
+                    .child(body),
+            )
     }
+}
+
+fn chip(text: &'static str, color: Hsla, c: &Colors) -> Div {
+    div()
+        .flex_none()
+        .px(tokens::SPACE_6)
+        .h(px(18.))
+        .flex()
+        .items_center()
+        .rounded(px(9.))
+        .border_1()
+        .border_color(c.border)
+        .text_size(tokens::TEXT_META)
+        .text_color(color)
+        .child(text)
+}
+
+fn small_ago(at: &str) -> String {
+    crate::hub::time::parse(at)
+        .map(crate::hub::wiki::index::ago)
+        .unwrap_or_default()
 }
