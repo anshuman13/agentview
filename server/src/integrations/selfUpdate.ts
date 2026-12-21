@@ -40,17 +40,6 @@ export async function appStale(run: RunCommand = sh, stamp = STAMP) {
   );
 }
 
-// app/env.sh stops a build that would be signed ad hoc and says why on a line starting "AgentView signing:"; the
-// notification names that reason, since "build failed" would send the user to a log for a certificate step.
-export const SIGNING_FAILURE =
-  'Desktop app not built: no AgentView Local signing certificate. Make one as docs/macs.md says, or set AGENTVIEW_ADHOC=1.';
-export function failure(log: string) {
-  const text = existsSync(log) ? readFileSync(log, 'utf8') : '';
-  return text.includes('AgentView signing:')
-    ? SIGNING_FAILURE
-    : 'Desktop app build failed, see ~/.agentview/app-update.log.';
-}
-
 // biome-ignore lint/style/noProcessEnv: read per call, a switch sandbox.sh sets
 const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
 
@@ -122,7 +111,7 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
           ? 'New desktop app installed: reopen AgentView.'
           : end === 'stopped'
             ? 'Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.'
-            : failure(d.log),
+            : 'Desktop app build failed, see ~/.agentview/app-update.log.',
       );
       return ok;
     })()

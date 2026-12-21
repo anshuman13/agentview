@@ -87,27 +87,11 @@ export class LocalStore extends BaseStore implements AssistantStore {
     return this.exec('INSERT OR REPLACE INTO sync_state (key, value) VALUES (?, ?)', [key, String(value)]);
   }
 
-  private getKey(): Promise<string> {
-    const shell = window.AgentViewShell;
-    if (!shell) return this.invoke<string>('assistant_dev_key');
-    return new Promise((resolve, reject) => {
-      window.addEventListener(
-        'assistant-key',
-        (e) => {
-          if (e.detail?.key) resolve(e.detail.key);
-          else reject(new Error(e.detail?.error || 'Unlock cancelled'));
-        },
-        { once: true },
-      );
-      shell.unlock();
-    });
-  }
-
   private async open() {
     this.set({ phase: 'unlocking', message: 'Unlocking' });
     try {
-      const kept = await this.invoke<string | null>('assistant_open', { key: await this.getKey() });
-      // The old copy did not open with the key: the desktop app kept it aside and opened an empty one to sync again.
+      const kept = await this.invoke<string | null>('assistant_open');
+      // The old copy did not open (damaged or an older encrypted copy): it was kept aside and a fresh one syncs again.
       if (typeof kept === 'string' && kept) {
         toast(`The local copy did not open, so it was kept as ${kept} and a fresh copy is syncing from the hub.`);
       }

@@ -5,10 +5,6 @@ declare global {
   interface Window {
     __TAURI__?: { core?: { invoke?: Invoke } };
     __TAURI_INTERNALS__?: { invoke?: Invoke };
-    AgentViewShell?: { unlock(): void };
-  }
-  interface WindowEventMap {
-    'assistant-key': CustomEvent<{ key?: string; error?: string } | null>;
   }
 }
 

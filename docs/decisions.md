@@ -31,11 +31,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **CSP names Mac hosts, not IPs.** `connect-src` lists `localhost` and `*.netbird.cloud` on any port instead of `http: ws:`, so the page cannot call arbitrary hosts; a host source cannot name the NetBird IP range, so the address field refuses IPs. The desktop variant also lists the Mac hosts in `img-src`, since images load from the chosen Mac.
 
-**Hub key in the Keychain.** The desktop hub copy's key lives in the macOS Keychain through `security-framework`, not in a file next to the data or on a `security` command line; each Keychain call has a 3 second limit so a prompt never blocks the app (the locked page shows Retry instead), and an old key file is only deleted after a matching read-back.
-
 **The page gives up width last.** In a narrow window the chat shrinks to `--chat-min` first, then the sidebar to `--sidebar-min`, until the page beside them has `--page-fit` (440px); when the page would drop under `--page-min` (360px) the sidebar folds away (6 Dec 2026). A hub page at 320px read as broken; the chat and sidebar stay usable at their minimums.
-
-**Desktop app signed with a local certificate.** The desktop app is signed with a self-signed `AgentView Local` code signing certificate when the Mac has one (`app/env.sh`), so every rebuild keeps the Keychain's trust for the hub key. A stable signature keeps the key behind the Keychain's per-app access list; the alternatives that need no certificate (a key file, or a Keychain item any app may read) would let any program read it without asking.
 
 **Board cards are items, the board view is a brief.** A planning board card is an `items` row with status `card` and its own columns (`board`, `board_order`, `repo`, `est_tokens`, `spec`, `chats`), so it syncs and shows in Search without a new table, and every task list skips it because it lists only its own statuses. The Display choices are one `briefs` row (id and kind `board-view`, JSON in `text`), since briefs already sync to web and Android and every reader picks them by kind; a hub route would have needed its own store and a hub restart (6 Dec 2026).
 

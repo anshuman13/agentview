@@ -220,8 +220,8 @@ async fn server_start() -> Result<bool, String> {
 
 /// Opens the local hub copy; answers the name an unreadable old copy was kept under, if any.
 #[tauri::command]
-fn assistant_open(app: tauri::AppHandle, store: State<Store>, key: String) -> Result<Option<String>, String> {
-    store.open_or_set_aside(&data_dir(&app)?.join("assistant.db"), &key, &stamp())
+fn assistant_open(app: tauri::AppHandle, store: State<Store>) -> Result<Option<String>, String> {
+    store.open_or_set_aside(&data_dir(&app)?.join("assistant.db"), &stamp())
 }
 
 fn stamp() -> String {
@@ -243,23 +243,6 @@ fn stamp() -> String {
 #[tauri::command]
 fn assistant_close(store: State<Store>) {
     store.close();
-}
-
-/// The hub key from the Keychain (moving an old `dev-key` file there). Async and off the main
-/// thread. A Keychain call that waits on a prompt gives up after 3 s, so the locked page shows
-/// the reason and Retry instead of "Unlocking" while the prompt is open.
-#[tauri::command]
-async fn assistant_dev_key(app: tauri::AppHandle) -> Result<String, String> {
-    let dir = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        assistant::hub_key(
-            std::sync::Arc::new(assistant::Keychain),
-            &dir,
-            std::time::Duration::from_secs(3),
-        )
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -308,7 +291,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             assistant_open,
             assistant_close,
-            assistant_dev_key,
             assistant_batch,
             assistant_exec,
             assistant_exec_many,
