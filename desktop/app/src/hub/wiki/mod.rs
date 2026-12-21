@@ -544,12 +544,13 @@ impl Render for Wiki {
         let c = crate::theme::Theme::of(cx).c;
         let hub = self.hub.read(cx);
         let status = (!hub.ready || !hub.message.is_empty()).then(|| hub.message.clone());
-        let body = match self.view.clone() {
+        let index = self.view == View::Index;
+        let mut body = Some(match self.view.clone() {
             View::Index => self.index_el(cx),
             View::Page(id) => self.page_el(&id, cx),
             View::Review => self.review_el(cx),
-        };
-        let note = self.note.clone().map(|n| {
+        });
+        let mut note = self.note.clone().map(|n| {
             index::nav("wiki-note", n, None, &c)
                 .when(!self.undo.is_empty(), |d| {
                     d.child(index::small("wiki-undo", "Undo").on_click(cx.listener(|w, _, _, cx| {
@@ -569,25 +570,42 @@ impl Render for Wiki {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|w, _: &gpui_kit::component::input::Escape, window, cx| w.back(window, cx)))
-            .flex()
             .size_full()
-            .justify_center()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(820.))
-                    .h_full()
-                    .pt(crate::theme::tokens::SPACE_16)
-                    .children(
-                        status
-                            .filter(|s| !s.is_empty())
-                            .map(|s| crate::hub::meetings::list::muted(s, &c)),
-                    )
-                    .children(note)
-                    .child(div().flex_1().min_h_0().child(body)),
-            )
+            .when(index, |d| {
+                d.child(
+                    div().id("wiki-index").size_full().overflow_y_scroll().child(
+                        crate::theme::kit::column()
+                            .gap(crate::theme::tokens::SPACE_12)
+                            .children(
+                                status
+                                    .clone()
+                                    .filter(|s| !s.is_empty())
+                                    .map(|s| crate::hub::meetings::list::muted(s, &c)),
+                            )
+                            .children(note.take())
+                            .child(body.take().unwrap_or_else(div)),
+                    ),
+                )
+            })
+            .when(!index, |d| {
+                d.flex().justify_center().child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w_full()
+                        .max_w(crate::theme::kit::COLUMN_W)
+                        .h_full()
+                        .px(px(32.))
+                        .pt(px(28.))
+                        .children(
+                            status
+                                .filter(|s| !s.is_empty())
+                                .map(|s| crate::hub::meetings::list::muted(s, &c)),
+                        )
+                        .children(note)
+                        .child(div().flex_1().min_h_0().children(body)),
+                )
+            })
     }
 }
 

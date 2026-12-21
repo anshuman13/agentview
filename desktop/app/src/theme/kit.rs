@@ -110,6 +110,7 @@ pub fn list(rows: Vec<AnyElement>, inset: Pixels, c: &Colors) -> Div {
 pub fn row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
+        .group(ROW_GROUP)
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
@@ -317,4 +318,29 @@ pub fn field(c: &Colors) -> Div {
         .border_1()
         .border_color(c.card_border)
         .bg(c.card)
+}
+
+// The group name rows carry, so their hover-only actions show.
+pub const ROW_GROUP: &str = "kit-row";
+
+// A round icon button.
+pub fn icon_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(28.))
+        .rounded_full()
+        .cursor_pointer()
+        .hover(|d| d.bg(c.list_hover))
+        .child(icon(icon_name, px(15.), c.fg_muted))
+}
+
+// An icon button that shows only while its row is hovered.
+pub fn hover_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    icon_button(id, icon_name, c)
+        .opacity(0.)
+        .group_hover(ROW_GROUP, |s| s.opacity(1.))
 }
