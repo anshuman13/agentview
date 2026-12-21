@@ -112,13 +112,20 @@ impl Deploy {
             self.app.clear();
             self.status = None;
             self.error = None;
+            self.ask = None;
+            self.job = None;
         }
         self.loading = true;
         cx.notify();
         let (api, app) = (self.api.clone(), self.app.clone());
+        let asked = (chat.clone(), app.clone());
         cx.spawn(async move |this, cx| {
             let got = cx.background_spawn(async move { api.deploy_status(&chat, &app) }).await;
             let _ = this.update(cx, |d, cx| {
+                // A late reply for another app or chat would put its environments under this one.
+                if (&d.chat, &d.app) != (&asked.0, &asked.1) {
+                    return;
+                }
                 d.loading = false;
                 match got {
                     Ok(s) => {
@@ -138,6 +145,7 @@ impl Deploy {
 
     fn pick_app(&mut self, app: String, cx: &mut Context<Self>) {
         self.app = app;
+        self.ask = None;
         self.load(cx);
     }
 
