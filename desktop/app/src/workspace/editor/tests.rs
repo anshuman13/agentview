@@ -132,6 +132,29 @@ fn completion_replaces_the_typed_word_and_skips_snippet_bodies() {
     );
 }
 
+#[test]
+fn completions_keep_the_names_that_fit_the_typed_word() {
+    use super::language::matching;
+    use crate::net::TsCompletion;
+    let names = |typed: &str| -> Vec<String> {
+        let items = ["add", "AbortSignal", "iterator", "total", "toString"]
+            .map(|name| TsCompletion {
+                name: name.into(),
+                kind: String::new(),
+                sort: String::new(),
+                insert: None,
+                snippet: false,
+            })
+            .to_vec();
+        matching(items, typed).into_iter().map(|c| c.name).collect()
+    };
+    assert_eq!(names("tota"), ["total"]);
+    assert_eq!(names("to"), ["total", "toString", "iterator"]);
+    assert_eq!(names("ab"), ["AbortSignal"]);
+    assert_eq!(names("").len(), 5);
+    assert!(names("zz").is_empty());
+}
+
 mod gutter_rules {
     use super::super::gutter::{ChangeKind, UNCOMMITTED, age, change_ranges, disk_lines, inline_label, line_hash};
     use crate::net::{BlameCommit, BlameHunk, GitBlame};

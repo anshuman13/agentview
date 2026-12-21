@@ -53,8 +53,9 @@ impl CompletionProvider for Lang {
     ) -> Task<Result<CompletionResponse>> {
         let start = word_start(&text.slice(..offset).to_string());
         let range = Range::new(text.offset_to_position(start), text.offset_to_position(offset));
+        let typed = text.slice(start..offset).to_string();
         self.ask(text, offset, "completions", cx, move |r| {
-            let items = r.completions.unwrap_or_default();
+            let items = matching(r.completions.unwrap_or_default(), &typed);
             CompletionResponse::Array(items.iter().map(|c| completion_item(c, range)).collect())
         })
     }
@@ -178,6 +179,26 @@ fn lsp_diagnostic(text: &Rope, d: &TsDiagnostic) -> lsp_types::Diagnostic {
         message: d.message.clone(),
         ..Default::default()
     }
+}
+
+// The completions that fit the typed word, since the server answers with every name in scope and the menu shows what
+// it is given: names that start with it first, then those that hold its letters in order.
+pub fn matching(items: Vec<TsCompletion>, typed: &str) -> Vec<TsCompletion> {
+    let typed = typed.to_lowercase();
+    let rank = |name: &str| {
+        let name = name.to_lowercase();
+        if name.starts_with(&typed) {
+            return Some(0);
+        }
+        let mut letters = name.chars();
+        typed.chars().all(|t| letters.any(|l| l == t)).then_some(1)
+    };
+    let mut ranked: Vec<(i32, TsCompletion)> = items
+        .into_iter()
+        .filter_map(|c| rank(&c.name).map(|r| (r, c)))
+        .collect();
+    ranked.sort_by_key(|(r, _)| *r);
+    ranked.into_iter().map(|(_, c)| c).collect()
 }
 
 pub fn completion_item(c: &TsCompletion, range: Range) -> CompletionItem {
