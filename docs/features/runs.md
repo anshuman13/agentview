@@ -56,7 +56,7 @@ and never takes more than a third of the transcript (web) or screen (Android); p
 row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
 arrow at the left of the header), and a tap opens the parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`);
 before the build chat's session is saved it reads "Started from another chat" from the live chat's `spawnedBy`. A paused
-build chat shows Build all (waiting for approval) or Resume beside its status line on web. On Android under its status line, and on web in the status tooltip, it shows what the build is doing
+build chat shows Build all (waiting for approval) or Resume under its title on web. On Android under its status line it shows what the build is doing
 now: "Task n of N · <task> · until HH:MM" with the whole first line of the first open task, wrapped over as many
 lines as it needs, or Writing the spec, Finding more work,
 Writing the recap, All N tasks done. The line closes the header block with its own background and the border under it,

@@ -50,11 +50,9 @@ export function BriefHead({
               {title}
             </b>
           )}
-          {(cwd || live?.pr) && (
+          {live?.pr && (
             <small>
-              {cwd?.split('/').pop()}
-              {cwd && live?.pr && ' · '}
-              {live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" short />}
+              <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" short />
             </small>
           )}
         </span>

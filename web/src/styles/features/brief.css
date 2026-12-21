@@ -138,23 +138,6 @@ button.rail-s {
   padding-bottom: var(--space-6);
   margin-bottom: var(--space-4);
 }
-.tl-line > .tl-more:has(> .tl-state) {
-  position: static;
-  flex: 0 1 auto;
-  max-width: 100%;
-}
-/* The popover hangs from the status line, which spans the chat column, so it opens rightward and never leaves the column. */
-.tl-line .ui-menu.tl-pop {
-  top: calc(100% - var(--space-4));
-  left: 0;
-  right: auto;
-  width: min(var(--column-w), 100%);
-  min-width: 0;
-}
-.tl-line .tl-state {
-  max-width: 100%;
-  padding: 0;
-}
 .tl-agents {
   flex: none;
   display: inline-flex;
@@ -258,144 +241,10 @@ a.tl-pr:hover {
   font-size: var(--text-small);
   color: var(--fg-muted);
 }
-.tl-state {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 45%;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--r-control);
-  background: transparent;
-  font: inherit;
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-  text-align: left;
-  cursor: default;
-}
-.tl-state:hover {
-  background: var(--list-hover);
-  color: var(--fg);
-}
-.tl-more:has(> .tl-state) {
-  min-width: 0;
-  flex: 0 1 auto;
-  max-width: 45%;
-}
-.tl-more > .tl-state {
-  max-width: 100%;
-}
-.ui-menu.tl-pop {
-  padding: var(--space-6) var(--space-8);
-  gap: var(--space-4);
-}
-.ui-menu.tl-pop {
-  width: min(var(--column-w), 90vw);
-}
-.tl-state .text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.tl-state .when {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-.tl-state .when::before {
-  content: '· ';
-}
-.tl-state:is(.running, .stopping) .codicon {
-  color: var(--accent-text);
-}
-.tl-state.waiting {
-  color: var(--warn);
-}
 .tl-more {
   position: relative;
   flex: none;
   display: inline-flex;
-}
-
-.tl-now .mark {
-  position: relative;
-  flex: none;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--fg-muted);
-}
-
-.tl-now {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--icon-md) minmax(0, 1fr) auto;
-  column-gap: var(--space-8);
-  align-items: start;
-  padding: var(--space-4) 0;
-  font-size: var(--text-small);
-  line-height: var(--line-sm);
-  color: var(--fg);
-}
-.tl-now .text {
-  min-width: 0;
-}
-.tl-now:is(.running, .stopping) .mark {
-  color: var(--accent-text);
-}
-.tl-now.waiting :is(.mark, .text) {
-  color: var(--warn);
-}
-.tl-now.idle .text {
-  color: var(--fg-muted);
-}
-.tl-now .tool {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-}
-.tl-pop .step {
-  padding: var(--space-2) 0;
-}
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 var(--h-control);
-}
-.tl-pop .tl-now {
-  padding-top: 0;
-}
-.step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  min-height: var(--h-tree);
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-}
-.step::before {
-  content: '';
-  flex: none;
-  width: var(--space-8);
-  height: var(--space-8);
-  border: 1px solid var(--fg-muted);
-  border-radius: var(--r-control);
-}
-.step .text {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.step.done::before {
-  display: none;
-}
-.step.done .codicon {
-  flex: none;
-  width: var(--space-8);
-  color: var(--ok);
 }
 
 .brief-input > .cp {

@@ -9,23 +9,20 @@ import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
 import { Button, EmptyState, Pressable } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
-import { agentChipCount, buildHead } from '../runs/runLogic';
+import { agentChipCount } from '../runs/runLogic';
 import { useChatRun } from '../runs/useChatRun';
 import { plural, useTick } from '../../ui/util';
 import { useWorkspace } from '../pickers/folders';
 import { showChat } from '../openChat';
 import { startedFrom } from './startedFrom';
-import { HeadState } from './HeadState';
 import { useGit } from '../../workspace/changes/gitStatus';
-import { briefHasChanges, briefState, briefTitle, doneStepsOf, lastReplyOf } from './briefLogic';
+import { briefHasChanges, briefTitle } from './briefLogic';
 import { BriefHead, BriefRail } from './BriefParts';
 import { SpecButton, specPath } from '../../app/openSpec';
 
 export function Brief() {
   const events = useStore((s) => s.events);
-  const status = useStore((s) => s.status);
   const running = useStore((s) => s.session.running);
-  const stopping = useStore((s) => s.session.stopping);
   const cwd = useStore((s) => s.session.cwd);
   const sessionId = useStore((s) => s.session.id);
   const live = useStore((s) => s.live.find((c) => c.id === s.session.id));
@@ -36,10 +33,9 @@ export function Brief() {
   const pending = useStore((s) => s.pending);
   const waiting = pending.length > 0;
   const [build] = useState(createTurnsBuilder);
-  const { turns, next, lastTool } = useMemo(() => build(events), [build, events]);
+  const { turns } = useMemo(() => build(events), [build, events]);
   const uncommitted = (useGit().status?.files.length ?? 0) > 0;
   const [agentSel, setAgentSel] = useState<string | null>(null);
-  const doneSteps = useMemo(() => doneStepsOf(turns), [turns]);
   const run = useChatRun(sessionId);
   const agentCount = agentChipCount(agentsOf(events, live?.agentList).length, live?.agentList?.length ?? 0);
   // The agents and the run's controls live beside the chat.
@@ -95,27 +91,17 @@ export function Brief() {
               {from.text}
             </Pressable>
           )}
-          <div className="tl-line">
-            <HeadState
-              state={briefState(waiting, stopping, running)}
-              status={status}
-              chat={live}
-              pending={pending.length}
-              lastReply={lastReplyOf(turns)}
-              lastTool={lastTool}
-              done={doneSteps}
-              next={next}
-              cwd={cwd ?? ''}
-              build={run && buildHead(run)}
-            />
-            {run && <BuildActions run={run} cwd={cwd} />}
-            {side && railClosed && (
-              <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>
-                {agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}
-                <Icon name="chevron-right" small />
-              </Pressable>
-            )}
-          </div>
+          {(run || (side && railClosed)) && (
+            <div className="tl-line">
+              {run && <BuildActions run={run} cwd={cwd} />}
+              {side && railClosed && (
+                <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>
+                  {agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}
+                  <Icon name="chevron-right" small />
+                </Pressable>
+              )}
+            </div>
+          )}
           <Transcript />
         </div>
         {waiting && (

@@ -155,9 +155,6 @@
   "sessions/brief/ChatDetailsMenu.tsx": {
     "chat": 3
   },
-  "sessions/brief/HeadState.tsx": {
-    "chat": 1
-  },
   "sessions/brief/RailHead.tsx": {
     "chat": 1
   },

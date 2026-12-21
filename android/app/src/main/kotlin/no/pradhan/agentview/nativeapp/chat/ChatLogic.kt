@@ -45,7 +45,7 @@ fun agentChipLabel(agents: Int, line: String) = when {
     else -> plural(agents, "agent")
 }
 
-// The time of the last reply beside "Idle" (web brief/time.ts): under an hour "5m", today "14:20", else "3 Nov 14:20".
+// The time of the last reply beside "Idle": under an hour "5m", today "14:20", else "3 Nov 14:20".
 fun replyTime(at: Long, now: Long): String = when {
     now - at < HOUR_MS -> agoShort(at, now)
     dayStart(at) == dayStart(now) -> clock(at)

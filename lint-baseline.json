@@ -387,7 +387,6 @@
  "suspicious/noArrayIndexKey web/src/hub/tasks/editor/TaskChecks.tsx": 1,
  "suspicious/noArrayIndexKey web/src/hub/tasks/TaskSearch.tsx": 1,
  "suspicious/noArrayIndexKey web/src/hub/wiki/ClaimMenu.tsx": 1,
- "suspicious/noArrayIndexKey web/src/sessions/brief/HeadState.tsx": 2,
  "suspicious/noArrayIndexKey web/src/sessions/OpenChatsParts.tsx": 1,
  "suspicious/noArrayIndexKey web/src/ui/code/codeHighlight.tsx": 2,
  "suspicious/noArrayIndexKey web/src/ui/code/DiffFiles.tsx": 3,
