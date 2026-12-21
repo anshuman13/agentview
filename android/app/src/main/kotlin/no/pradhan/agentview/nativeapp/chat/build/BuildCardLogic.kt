@@ -123,5 +123,4 @@ fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
 
 private const val REQUEST_WORDS = 6
 
-// The build bar's header row, which folds the bar: "1 build", "3 builds".
 fun buildsTitle(n: Int) = if (n == 1) "1 build" else "$n builds"

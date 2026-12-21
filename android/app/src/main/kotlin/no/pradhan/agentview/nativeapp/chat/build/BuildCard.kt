@@ -99,7 +99,6 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
 
 private typealias CardAction = Triple<String, ButtonVariant, () -> Unit>
 
-// Build all or Resume, Open spec and Open, each a small button in the card's trailing slot.
 private fun cardActions(
     hub: Hub,
     card: BuildCardText,
