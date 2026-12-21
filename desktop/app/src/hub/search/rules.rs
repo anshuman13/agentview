@@ -29,6 +29,11 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("jobs", "Routines"),
 ];
 
+// Web's `shownScope`: the picked scope while the query has hits in it, else All.
+pub fn shown_scope(scope: &'static str, hits: usize) -> &'static str {
+    if hits > 0 { scope } else { "all" }
+}
+
 pub fn filter_chips_shown(scope: &str) -> bool {
     scope == "all" || scope == "tasks"
 }

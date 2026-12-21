@@ -9,6 +9,7 @@ import {
   searchMarks,
   type SearchRow,
   searchTasks,
+  shownScope,
   TASK_CHIPS,
   toggleToken,
 } from './taskSearch';
@@ -47,6 +48,10 @@ describe('filterChipsShown', () => {
       'all',
       'tasks',
     ]));
+});
+
+describe('shownScope', () => {
+  each('fx.scopes', fx.scopes, (c) => expect(shownScope(c.scope, c.hits)).toBe(c.out));
 });
 
 describe('hitState', () => {

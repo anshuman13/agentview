@@ -176,6 +176,9 @@ export const SEARCH_SCOPES = [
 ] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number]['key'];
 
+// The picked scope while the query has hits in it, else All: its chip is gone and the page would be blank.
+export const shownScope = (scope: SearchScope, hits: number): SearchScope => (hits > 0 ? scope : 'all');
+
 export const filterChipsShown = (scope: SearchScope) => scope === 'all' || scope === 'tasks';
 
 // Filter chips under the Tasks "/" field and on the Search start, in order; Android mirrors them in SearchLogic.kt.

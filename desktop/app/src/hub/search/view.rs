@@ -79,7 +79,7 @@ impl HubSearch {
         div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
     }
 
-    fn scope_chips(&self, groups: &[ScopeGroup], cx: &mut Context<Self>) -> Div {
+    fn scope_chips(&self, groups: &[ScopeGroup], scope: &str, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let total = |k: &str| -> usize {
             groups
@@ -95,7 +95,7 @@ impl HubSearch {
                 kit::seg_item(
                     SharedString::from(format!("sr-scope-{k}")),
                     format!("{label} {}", total(k)),
-                    self.scope == k,
+                    scope == k,
                     &c,
                 )
                 .on_click(cx.listener(move |s, _, _, cx| s.set_scope(k, cx)))
@@ -133,15 +133,13 @@ impl HubSearch {
     fn results_el(&self, groups: Vec<ScopeGroup>, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let all: usize = groups.iter().map(|g| g.group.total).sum();
-        let mut els = vec![self.scope_chips(&groups, cx).into_any_element()];
-        if filter_chips_shown(self.scope) || all == 0 {
+        let scope = self.shown_scope(&groups);
+        let mut els = vec![self.scope_chips(&groups, scope, cx).into_any_element()];
+        if filter_chips_shown(scope) || all == 0 {
             els.push(self.task_chips(cx).into_any_element());
         }
         let mut i = 0;
-        for g in groups
-            .into_iter()
-            .filter(|g| self.scope == "all" || g.key == self.scope)
-        {
+        for g in groups.into_iter().filter(|g| scope == "all" || g.key == scope) {
             if g.group.total == 0 {
                 continue;
             }
@@ -154,7 +152,7 @@ impl HubSearch {
             }
             if left > 0 {
                 let key = g.key;
-                let (label, scoped) = if self.scope == "all" {
+                let (label, scoped) = if scope == "all" {
                     (format!("Show all {}", g.group.total), false)
                 } else {
                     (format!("Show {} more", left.min(super::rules::SCOPE_PAGE)), true)

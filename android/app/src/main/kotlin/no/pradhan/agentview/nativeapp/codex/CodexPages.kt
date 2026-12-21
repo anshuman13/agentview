@@ -378,6 +378,7 @@ internal fun SearchPage(
         ScopeGroup("wiki", "Library", hits.wiki),
         ScopeGroup("jobs", "Routines", hits.jobs),
     )
+    val inScope = shownScope(groups, scope)
 
     fun note(kind: String, key: String?) = onRecent(
         SearchRecent(
@@ -508,11 +509,11 @@ internal fun SearchPage(
         }
         item {
             ChipRow {
-                scopeChips(groups).forEach { (k, label, n) -> Chip("$label $n", { onScope(k) }, on = scope == k) }
+                scopeChips(groups).forEach { (k, label, n) -> Chip("$label $n", { onScope(k) }, on = inScope == k) }
             }
         }
-        if (filterChipsShown(scope, groups.sumOf { it.hits.size })) item { TaskChips(query, onQuery) }
-        scopeHits(groups, scope, shown).forEach { (g, rows) ->
+        if (filterChipsShown(inScope, groups.sumOf { it.hits.size })) item { TaskChips(query, onQuery) }
+        scopeHits(groups, inScope, shown).forEach { (g, rows) ->
             item { SectionHeader(g.label, g.hits.size.toString()) }
             item {
                 Group {
@@ -530,7 +531,7 @@ internal fun SearchPage(
             val left = g.hits.size - rows.size
             if (left > 0) {
                 item {
-                    if (scope == "all") {
+                    if (inScope == "all") {
                         ShowAll(g.hits.size, { onScope(g.key) })
                     } else {
                         Button(

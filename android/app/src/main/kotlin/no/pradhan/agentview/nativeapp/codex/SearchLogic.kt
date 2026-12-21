@@ -354,6 +354,10 @@ fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SE
     Triple(k, label, n).takeIf { k == "all" || n > 0 }
 }
 
+// web shownScope: the picked scope while the query has hits in it, else All.
+fun shownScope(groups: List<ScopeGroup>, scope: String) =
+    if (groups.any { it.key == scope && it.hits.isNotEmpty() }) scope else "all"
+
 // web filterChipsShown: the filter chips row sits under the scope chips in All and Tasks, and whenever nothing matches.
 fun filterChipsShown(scope: String, total: Int = 1) = scope == "all" || scope == "tasks" || total == 0
 

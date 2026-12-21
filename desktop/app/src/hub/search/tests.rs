@@ -3,7 +3,9 @@ use std::collections::HashMap;
 use hubstore::sync::Row;
 use serde_json::{Value, json};
 
-use super::rules::{Data, parse_recent, remember, search_all, search_marks, search_wiki_jobs, snippet};
+use super::rules::{
+    Data, SCOPES, parse_recent, remember, search_all, search_marks, search_wiki_jobs, shown_scope, snippet,
+};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -135,4 +137,13 @@ fn search_all_groups_hits() {
     assert_eq!(ids(&r.jobs), ["j1"]);
     assert_eq!(r.total, 5);
     assert_eq!(search_all(&data, "  ", &HashMap::new(), 0).total, 0);
+}
+
+#[test]
+fn an_empty_scope_shows_all() {
+    for c in fixture("task-search")["scopes"].as_array().unwrap() {
+        let scope = SCOPES.iter().find(|s| json!(s.0) == c["scope"]).unwrap().0;
+        let hits = c["hits"].as_u64().unwrap() as usize;
+        assert_eq!(json!(shown_scope(scope, hits)), c["out"], "{}", c["name"]);
+    }
 }

@@ -13,7 +13,13 @@ import {
 import { Button, EmptyState, FilterBar, ListRow, SectionHeader, ShowAll, ShowToggle } from '../ui';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/text/searchRecent';
 import { changeRecent, loadRecent, watchRecent } from './ask/data/recent';
-import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/tasks/taskSearch';
+import {
+  filterChipsShown,
+  parseQuery,
+  SEARCH_SCOPES,
+  shownScope,
+  type SearchScope,
+} from '../../../shared/tasks/taskSearch';
 import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/week/time';
 import { QueryField, queryTitle, TaskChips, taskFilters } from './tasks/TaskSearch';
@@ -168,7 +174,7 @@ export type ScopeGroup = {
 
 export function SearchResults({
   groups,
-  scope,
+  scope: picked,
   all,
   query,
   setQuery,
@@ -185,6 +191,7 @@ export function SearchResults({
 }) {
   const total = (k: SearchScope) =>
     k === 'all' ? groups.reduce((n, g) => n + g.group.total, 0) : (groups.find((g) => g.key === k)?.group.total ?? 0);
+  const scope = shownScope(picked, total(picked));
   return (
     <>
       <FilterBar

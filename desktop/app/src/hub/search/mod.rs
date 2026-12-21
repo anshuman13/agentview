@@ -273,6 +273,11 @@ impl HubSearch {
         ]
     }
 
+    pub fn shown_scope(&self, groups: &[ScopeGroup]) -> &'static str {
+        let hits = groups.iter().find(|g| g.key == self.scope).map_or(0, |g| g.group.total);
+        rules::shown_scope(self.scope, hits)
+    }
+
     pub fn opened(&self, cx: &App) -> Vec<(Kind, Hit)> {
         let hub = self.hub.read(cx);
         let data = Data {
@@ -295,9 +300,11 @@ impl HubSearch {
                 .chain(self.opened(cx).into_iter().map(|(k, h)| Pick::Opened(k, h)))
                 .collect();
         }
-        self.groups(cx)
+        let groups = self.groups(cx);
+        let scope = self.shown_scope(&groups);
+        groups
             .into_iter()
-            .filter(|g| self.scope == "all" || g.key == self.scope)
+            .filter(|g| scope == "all" || g.key == scope)
             .flat_map(|g| g.group.hits.into_iter().map(move |h| Pick::Hit(g.key, h)))
             .collect()
     }

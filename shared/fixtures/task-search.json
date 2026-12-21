@@ -100,5 +100,10 @@
       { "name": "an unknown value is a word and stays", "query": "is:later", "token": "is:open", "out": "is:later is:open", "on": ["is:open"] },
       { "name": "Unassigned swaps out Review", "query": "invoice is:review", "token": "is:unassigned", "out": "invoice is:unassigned", "on": ["is:unassigned"] }
     ]
-  }
+  },
+  "scopes": [
+    { "name": "a scope with hits stays", "scope": "meetings", "hits": 2, "out": "meetings" },
+    { "name": "a scope the query left empty shows all", "scope": "meetings", "hits": 0, "out": "all" },
+    { "name": "all stays", "scope": "all", "hits": 0, "out": "all" }
+  ]
 }

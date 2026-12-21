@@ -33,6 +33,18 @@ class SearchLogicTest {
         )
     }
 
+    @Test fun shownScopeSharedCases() {
+        for (c in fx.getValue("scopes").jsonArray.map { it.jsonObject }) {
+            val scope = c.getValue("scope").jsonPrimitive.content
+            val groups = listOf(group(scope, c.getValue("hits").jsonPrimitive.content.toInt()))
+            assertEquals(
+                c.getValue("name").jsonPrimitive.content,
+                c.getValue("out").jsonPrimitive.content,
+                shownScope(groups, scope)
+            )
+        }
+    }
+
     @Test fun snippetSharedCases() {
         val cases = Json.parseToJsonElement(
             File("../../shared/fixtures/snippet.json").readText()
