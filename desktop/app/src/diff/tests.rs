@@ -2,8 +2,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::rules::{
-    Cell, DiffKind, Mark, StatTone, diff_kinds, inline_rows, is_unified_diff, revert_block, split_diff, split_rows,
-    stat_change,
+    Cell, DiffKind, Mark, StatTone, diff_kinds, file_diff, inline_rows, is_unified_diff, revert_block, split_diff,
+    split_rows, stat_change,
 };
 
 fn fixture<T: for<'de> Deserialize<'de>>(name: &str) -> T {
@@ -145,4 +145,10 @@ fn staged_block_finds_the_staged_part_of_a_change() {
     assert_eq!(staged_block(head, &both, work, 3), None);
     assert_eq!(revert_block(head, &both, 0), stage_block(head, work, 2));
     assert_eq!(revert_block(head, &both, 1), stage_block(head, work, 0));
+}
+
+#[test]
+fn new_file_has_no_old_blank_line() {
+    assert_eq!(file_diff("", "x\n"), vec![(Mark::Add, "x"), (Mark::Add, "")]);
+    assert_eq!(file_diff("x\n", ""), vec![(Mark::Del, "x"), (Mark::Del, "")]);
 }

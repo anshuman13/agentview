@@ -53,8 +53,15 @@ fn line_diff<'a>(x: &[&'a str], y: &[&'a str]) -> Vec<(Mark, &'a str)> {
 }
 
 pub fn file_diff<'a>(original: &'a str, content: &'a str) -> Vec<(Mark, &'a str)> {
-    let a: Vec<&str> = original.split('\n').collect();
-    let b: Vec<&str> = content.split('\n').collect();
+    // An empty side is a new or deleted file: no lines, not one blank line.
+    let split = |t: &'a str| {
+        if t.is_empty() {
+            Vec::new()
+        } else {
+            t.split('\n').collect::<Vec<_>>()
+        }
+    };
+    let (a, b) = (split(original), split(content));
     let mut head = 0;
     while head < a.len() && head < b.len() && a[head] == b[head] {
         head += 1;
