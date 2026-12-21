@@ -115,3 +115,34 @@ fn split_rows_pair_removed_and_added_lines() {
         ]
     );
 }
+
+#[test]
+fn stage_block_stages_one_block_alone() {
+    use super::{index_block, stage_block};
+    let index = "a\nb\nc\nd\ne\nf\ng\n";
+    let work = "A\nb\nc\nd\nf\nnew\ng\nh\n";
+    assert_eq!(stage_block(index, work, 0), "A\nb\nc\nd\ne\nf\ng\n");
+    assert_eq!(stage_block(index, work, 1), "a\nb\nc\nd\nf\ng\n");
+    assert_eq!(stage_block(index, work, 2), "a\nb\nc\nd\ne\nf\nnew\ng\n");
+    assert_eq!(stage_block(index, work, 3), "a\nb\nc\nd\ne\nf\ng\nh\n");
+    let staged = stage_block(index, work, 0);
+    assert_eq!(index_block(index, index, work, 2), Some(2));
+    assert_eq!(index_block(index, &staged, work, 0), None);
+    assert_eq!(index_block(index, &staged, work, 1), Some(0));
+    assert_eq!(index_block(index, &staged, work, 3), Some(2));
+}
+
+#[test]
+fn staged_block_finds_the_staged_part_of_a_change() {
+    use super::{stage_block, staged_block};
+    let head = "a\nb\nc\nd\ne\nf\ng\n";
+    let work = "A\nb\nc\nd\nf\nnew\ng\nh\n";
+    let both = stage_block(&stage_block(head, work, 0), work, 1);
+    assert_eq!(staged_block(head, head, work, 0), None);
+    assert_eq!(staged_block(head, &both, work, 0), Some(0));
+    assert_eq!(staged_block(head, &both, work, 1), None);
+    assert_eq!(staged_block(head, &both, work, 2), Some(1));
+    assert_eq!(staged_block(head, &both, work, 3), None);
+    assert_eq!(revert_block(head, &both, 0), stage_block(head, work, 2));
+    assert_eq!(revert_block(head, &both, 1), stage_block(head, work, 0));
+}

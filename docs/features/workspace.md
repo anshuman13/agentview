@@ -64,6 +64,12 @@ Stage Change stages one change block of a file: the button in the change peek (`
 
 A conflicted file opened in the editor tints each `<<<<<<<` block: the current half green, the incoming half blue, the marker lines grey (a diff3 `|||||||` base section stays untinted). "Accept Current · Accept Incoming · Accept Both" above each block replaces the whole block with that half, or both in that order, in one undoable edit (`changes/conflictBlocks.ts` parses, `changes/conflictMarkers.ts` draws). A block without its `=======` or `>>>>>>>` is left alone, and the blocks show only while the file is in the conflicted list.
 
+The GPUI desktop app's Source Control page (`desktop/app/src/workspace/changes/`) has the staged and unstaged lists
+with per-file and all-files stage and unstage, the commit box, and a History button that puts the graph (lanes from a
+Rust port of `graph/lanes.ts`, 200 commits a page) in the main area with compare between two refs (two dots, or from
+the merge base); a commit compares with its first parent. A changed file opens as an inline diff with block Stage,
+Unstage and Revert (editor.md). Discard, stash, branches, line staging and the commit menus are web only for now.
+
 Every Source Control write, the commit box and Stage, Unstage, Discard and Revert included, goes through `guardedGit` in `history/guard.ts`: a git command matching a `Bash(git ...)` deny pattern in the repo's `.claude/settings.json` or `.claude/settings.local.json`, or the user's `.claude/settings.json` (`*` and a trailing `:*` match anything) fails with "Blocked by the deny rules: <pattern>" before git starts.
 
 ## Notifications

@@ -1,7 +1,8 @@
 // The code editor: one or two groups of tabs over gpui-component's code editor, one buffer per file shared by both
 // groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
+mod blocks;
 mod drafts;
-mod gutter;
+pub(crate) mod gutter;
 mod language;
 mod marks;
 mod rules;
@@ -9,6 +10,7 @@ mod rules;
 mod tests;
 mod view;
 
+pub use blocks::GitChanged;
 pub use rules::*;
 
 use std::collections::HashMap;
@@ -122,6 +124,8 @@ pub struct Editor {
     diff_scroll: [UniformListScrollHandle; 2],
     // The change block row each group's diff last moved to with F7.
     diff_at: [Option<usize>; 2],
+    // The last block stage or unstage outcome, shown over the diff.
+    git_note: Option<String>,
     _sub: Subscription,
 }
 
@@ -149,6 +153,7 @@ impl Editor {
             focus: cx.focus_handle(),
             diff_scroll: Default::default(),
             diff_at: [None; 2],
+            git_note: None,
             _sub: sub,
         }
     }
@@ -676,6 +681,7 @@ impl Editor {
             Some(DiffMode::Split) => None,
         };
         self.diff_at[g] = None;
+        self.git_note = None;
         match (self.groups[g].diff, self.focused_view()) {
             (None, Some(v)) => v.update(cx, |s, cx| s.focus(window, cx)),
             _ => window.focus(&self.focus, cx),
@@ -739,6 +745,7 @@ impl Editor {
             "blame": self.blame_label(self.focused, cx),
             "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),
             "diff": self.groups.iter().map(|t| t.diff.map(DiffMode::label)).collect::<Vec<_>>(),
+            "gitNote": self.git_note,
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }

@@ -6,6 +6,7 @@ use gpui_kit::component::input::{Editor as CodeEditor, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::blocks::BlockAction;
 use super::{CONTEXT, Editor, ToggleDiff};
 use crate::diff::{DiffMode, diff_view};
 use crate::theme::{Theme, tokens};
@@ -158,13 +159,48 @@ impl Editor {
                             Some(DiffMode::Inline) => "Inline",
                             Some(DiffMode::Split) => "Split",
                         };
+                        let in_diff = self.groups[g].diff.is_some() && g == self.focused;
+                        let block = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
+                            Button::new((id, g))
+                                .label(label)
+                                .ghost()
+                                .xsmall()
+                                .tooltip(tip)
+                                .on_click(cx.listener(move |e, _, window, cx| e.block_action(a, window, cx)))
+                        };
                         d.child(
                             div()
                                 .flex()
                                 .items_center()
+                                .gap(tokens::SPACE_4)
                                 .px(tokens::SPACE_4)
                                 .border_b_1()
                                 .border_color(c.border)
+                                .when(in_diff, |d| {
+                                    d.children(
+                                        self.git_note.clone().map(|n| {
+                                            div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(n)
+                                        }),
+                                    )
+                                    .child(block(
+                                        "stage-block",
+                                        "Stage",
+                                        "Stage this change block",
+                                        BlockAction::Stage,
+                                    ))
+                                    .child(block(
+                                        "unstage-block",
+                                        "Unstage",
+                                        "Unstage this change block",
+                                        BlockAction::Unstage,
+                                    ))
+                                    .child(block(
+                                        "revert-block",
+                                        "Revert",
+                                        "Revert this change block in the editor",
+                                        BlockAction::Revert,
+                                    ))
+                                })
                                 .child(
                                     Button::new(("diff-mode", g))
                                         .label(label)

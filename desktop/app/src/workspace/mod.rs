@@ -1,4 +1,6 @@
-// The chat folder's workspace: the explorer or search pane beside the editor, and the ⌘P switcher over the window.
+// The chat folder's workspace: the explorer, search or Source Control pane beside the editor (or the history graph),
+// and the ⌘P switcher over the window.
+pub mod changes;
 pub mod editor;
 pub mod files;
 
@@ -6,7 +8,9 @@ use gpui_kit::*;
 
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
-use editor::Editor;
+use changes::history::{CloseHistory, History};
+use changes::{Changes, OpenDiff, ShowHistory};
+use editor::{Editor, GitChanged};
 use files::{Explorer, OpenFile, Search, Switcher, search::FilesChanged};
 use std::path::PathBuf;
 
@@ -14,6 +18,7 @@ use std::path::PathBuf;
 pub enum Pane {
     Explorer,
     Search,
+    Changes,
 }
 
 pub struct Workspace {
@@ -24,6 +29,10 @@ pub struct Workspace {
     pub search: Entity<Search>,
     pub switcher: Entity<Switcher>,
     pub editor: Entity<Editor>,
+    pub changes: Entity<Changes>,
+    pub history: Entity<History>,
+    // The history graph shows in place of the editor.
+    pub show_history: bool,
     focus: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -34,6 +43,8 @@ impl Workspace {
         let explorer = cx.new(|cx| Explorer::new(api.clone(), window, cx));
         let search = cx.new(|cx| Search::new(api.clone(), window, cx));
         let switcher = cx.new(|cx| Switcher::new(api.clone(), window, cx));
+        let changes = cx.new(|cx| Changes::new(api.clone(), window, cx));
+        let history = cx.new(|cx| History::new(api.clone(), window, cx));
         let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
         let subs = vec![
             cx.observe(&store, |w, _, cx| w.follow_chat(cx)),
@@ -52,6 +63,23 @@ impl Workspace {
                 w.editor.update(cx, |e, cx| e.reload_clean(window, cx));
                 w.explorer.update(cx, |e, cx| e.refresh(cx));
             }),
+            cx.subscribe_in(&changes, window, |w, _, ev: &OpenDiff, window, cx| {
+                w.show_history = false;
+                w.editor.update(cx, |e, cx| e.open_diff(&ev.0, window, cx));
+                cx.notify();
+            }),
+            cx.subscribe(&changes, |w, _, _: &ShowHistory, cx| {
+                w.show_history = true;
+                w.history.update(cx, |h, cx| h.reload(cx));
+                cx.notify();
+            }),
+            cx.subscribe(&history, |w, _, _: &CloseHistory, cx| {
+                w.show_history = false;
+                cx.notify();
+            }),
+            cx.subscribe(&editor, |w, _, _: &GitChanged, cx| {
+                w.changes.update(cx, |c, cx| c.refresh(cx))
+            }),
         ];
         Self {
             store,
@@ -61,6 +89,9 @@ impl Workspace {
             search,
             switcher,
             editor,
+            changes,
+            history,
+            show_history: false,
             focus: cx.focus_handle(),
             _subs: subs,
         }
@@ -80,9 +111,12 @@ impl Workspace {
         self.explorer.update(cx, |e, cx| e.set_chat(&id, cx));
         self.search.update(cx, |s, cx| s.set_chat(&id, cx));
         self.editor.update(cx, |e, cx| e.set_chat(&id, cx));
+        self.changes.update(cx, |c, cx| c.set_chat(&id, cx));
+        self.history.update(cx, |h, cx| h.set_chat(&id, cx));
     }
 
     fn open(&mut self, ev: &OpenFile, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_history = false;
         self.editor.update(cx, |e, cx| e.open(&ev.path, ev.line, window, cx));
         cx.emit(Opened);
     }
@@ -104,6 +138,12 @@ impl Render for Workspace {
         let pane = match self.pane {
             Pane::Explorer => self.explorer.clone().into_any_element(),
             Pane::Search => self.search.clone().into_any_element(),
+            Pane::Changes => self.changes.clone().into_any_element(),
+        };
+        let main = if self.show_history && self.pane == Pane::Changes {
+            self.history.clone().into_any_element()
+        } else {
+            self.editor.clone().into_any_element()
         };
         div()
             .track_focus(&self.focus)
@@ -119,6 +159,6 @@ impl Render for Workspace {
                     .border_color(c.border)
                     .child(pane),
             )
-            .child(div().flex_1().min_w_0().h_full().child(self.editor.clone()))
+            .child(div().flex_1().min_w_0().h_full().child(main))
     }
 }

@@ -123,7 +123,7 @@ impl Shell {
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.observe_in(&sidebar, window, |s, _, window, cx| s.follow_page(window, cx)),
             cx.subscribe(&workspace, |s, _, _: &Opened, cx| {
-                if !matches!(s.page, Page::Files | Page::Search) {
+                if !matches!(s.page, Page::Files | Page::Search | Page::Changes) {
                     s.sidebar.update(cx, |b, cx| b.open_page(Page::Files, cx));
                 }
             }),
@@ -164,11 +164,15 @@ impl Shell {
         let pane = match page {
             Page::Search => Some(Pane::Search),
             Page::Files => Some(Pane::Explorer),
+            Page::Changes => Some(Pane::Changes),
             _ => None,
         };
         if let Some(pane) = pane {
             self.workspace.update(cx, |w, cx| {
                 w.pane = pane;
+                if pane == Pane::Changes {
+                    w.changes.update(cx, |c, cx| c.refresh(cx));
+                }
                 cx.notify();
             });
         }
@@ -245,6 +249,8 @@ impl Shell {
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
             "switcher": switcher.open.then(|| switcher.shown(cx)),
             "searchHits": ws.search.read(cx).hits.len(),
+            "changes": ws.changes.read(cx).bridge_state(),
+            "history": ws.show_history.then(|| ws.history.read(cx).bridge_state()),
         })
     }
 }
@@ -281,7 +287,7 @@ impl Render for Shell {
                     .into_any_element(),
             },
             Page::Chat => self.transcript.clone().into_any_element(),
-            Page::Files | Page::Search => self.workspace.clone().into_any_element(),
+            Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();
         let overlay = switcher.read(cx).open.then(|| {

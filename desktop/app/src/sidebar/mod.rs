@@ -19,6 +19,7 @@ pub enum Page {
     Chat,
     Files,
     Search,
+    Changes,
     // A page shown through the web view, by its id in `webview::PAGES`.
     Web(&'static str),
 }
@@ -29,6 +30,7 @@ impl Page {
             Page::Chat => "chat",
             Page::Files => "files",
             Page::Search => "search",
+            Page::Changes => "changes",
             Page::Web(id) => id,
         }
     }
@@ -172,24 +174,28 @@ impl Render for Sidebar {
                 }))
             })
             .collect();
-        let pages: Vec<_> = [(Page::Files, "Files"), (Page::Search, "Search")]
-            .into_iter()
-            .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))
-            .map(|(page, title)| {
-                self.row(
-                    ElementId::Name(format!("page-{}", page.name()).into()),
-                    title.into(),
-                    None,
-                    self.page == page,
-                    focused,
-                    cx,
-                )
-                .on_click(cx.listener(move |s, _, window, cx| {
-                    s.focus.focus(window, cx);
-                    s.open_page(page, cx);
-                }))
-            })
-            .collect();
+        let pages: Vec<_> = [
+            (Page::Files, "Files"),
+            (Page::Search, "Search"),
+            (Page::Changes, "Source Control"),
+        ]
+        .into_iter()
+        .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))
+        .map(|(page, title)| {
+            self.row(
+                ElementId::Name(format!("page-{}", page.name()).into()),
+                title.into(),
+                None,
+                self.page == page,
+                focused,
+                cx,
+            )
+            .on_click(cx.listener(move |s, _, window, cx| {
+                s.focus.focus(window, cx);
+                s.open_page(page, cx);
+            }))
+        })
+        .collect();
         let linked = store.linked;
         div()
             .id("sidebar")

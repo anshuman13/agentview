@@ -7,7 +7,9 @@ mod stream;
 
 pub use api::{Api, NetResult, ROW_WINDOW, SERVER, enc};
 pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, TreeEntry};
-pub use git::{BlameCommit, BlameHunk, GitBlame};
+pub use git::{
+    BlameCommit, BlameHunk, Compared, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit, GraphPage,
+};
 pub use language::{TsCompletion, TsDiagnostic, TsInfo, TsReply, TsSpan, has_language};
 pub use sse::{BACKOFF_SECONDS, SseItem, SseParser, backoff_ms};
 pub use stream::{EventStream, StreamEvent};

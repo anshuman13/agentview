@@ -1,0 +1,478 @@
+// The history graph over all refs, paged, and compare between two refs: the files changed from one to the other
+// (or from their merge base), each opening as a diff. Clicking a commit compares it with its first parent.
+use std::rc::Rc;
+
+use gpui_kit::component::Sizable;
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::lanes::{Half, Laid, LaneRow, layout};
+use crate::diff::{DiffMode, diff_view};
+use crate::net::{Api, Compared, GraphCommit, NetResult};
+use crate::theme::{Colors, Theme, tokens};
+use crate::workspace::files::fetch;
+
+const PAGE: usize = 200;
+const ROW_H: Pixels = px(24.);
+const LANE_W: Pixels = px(12.);
+// `b` naming the work tree, as the server's compare route takes it.
+const WORKTREE: &str = "WORKTREE";
+
+// Asks to show the changes list again.
+pub struct CloseHistory;
+
+struct Comparison {
+    a: String,
+    b: String,
+    from: String,
+    files: Compared,
+}
+
+struct Picked {
+    path: String,
+    old: String,
+    new: String,
+}
+
+pub struct History {
+    api: Api,
+    chat: String,
+    commits: Vec<GraphCommit>,
+    rows: Rc<Vec<(GraphCommit, LaneRow)>>,
+    lanes: Vec<Option<String>>,
+    more: bool,
+    a: Entity<InputState>,
+    b: Entity<InputState>,
+    three: bool,
+    compared: Option<Comparison>,
+    picked: Option<Picked>,
+    mode: DiffMode,
+    note: Option<String>,
+    scroll: UniformListScrollHandle,
+    diff_scroll: UniformListScrollHandle,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<CloseHistory> for History {}
+
+impl History {
+    pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let a = cx.new(|cx| InputState::new(window, cx).placeholder("From ref (main, a tag, a hash)"));
+        let b = cx.new(|cx| InputState::new(window, cx).placeholder("To ref (empty: HEAD, WORKTREE)"));
+        let subs = [&a, &b]
+            .into_iter()
+            .map(|i| {
+                cx.subscribe(i, |h, _, ev: &InputEvent, cx| {
+                    if let InputEvent::PressEnter { .. } = ev {
+                        h.compare(cx);
+                    }
+                })
+            })
+            .collect();
+        Self {
+            api,
+            chat: String::new(),
+            commits: Vec::new(),
+            rows: Rc::default(),
+            lanes: Vec::new(),
+            more: false,
+            a,
+            b,
+            three: false,
+            compared: None,
+            picked: None,
+            mode: DiffMode::Inline,
+            note: None,
+            scroll: UniformListScrollHandle::new(),
+            diff_scroll: UniformListScrollHandle::new(),
+            _subs: subs,
+        }
+    }
+
+    pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
+        self.chat = chat.to_owned();
+        self.compared = None;
+        self.picked = None;
+        self.reload(cx);
+    }
+
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.commits.clear();
+        self.lanes.clear();
+        self.rows = Rc::default();
+        self.load_page(cx);
+    }
+
+    fn load_page(&mut self, cx: &mut Context<Self>) {
+        if self.chat.is_empty() {
+            return;
+        }
+        let (api, chat, skip) = (self.api.clone(), self.chat.clone(), self.commits.len());
+        fetch(
+            cx,
+            move || api.graph(&chat, skip, PAGE),
+            move |h, r, cx| {
+                match r {
+                    Ok(page) if h.commits.len() == skip => h.append(page.commits),
+                    Ok(_) => {}
+                    Err(e) => h.note = Some(e.to_string()),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    fn append(&mut self, page: Vec<GraphCommit>) {
+        self.more = page.len() == PAGE;
+        let laid: Vec<Laid> = page
+            .iter()
+            .map(|c| Laid {
+                hash: &c.hash,
+                parents: &c.parents,
+                stash: c.refs.iter().any(|r| r.kind == "stash"),
+            })
+            .collect();
+        let (rows, lanes) = layout(&self.lanes, &laid);
+        self.lanes = lanes;
+        let mut all = (*self.rows).clone();
+        all.extend(page.iter().cloned().zip(rows));
+        self.rows = Rc::new(all);
+        self.commits.extend(page);
+    }
+
+    fn compare(&mut self, cx: &mut Context<Self>) {
+        let a = self.a.read(cx).value().trim().to_owned();
+        let b = match self.b.read(cx).value().trim() {
+            "" => "HEAD".to_owned(),
+            b => b.to_owned(),
+        };
+        if a.is_empty() {
+            return;
+        }
+        self.run_compare(a, b, cx);
+    }
+
+    fn run_compare(&mut self, a: String, b: String, cx: &mut Context<Self>) {
+        let (api, chat, three) = (self.api.clone(), self.chat.clone(), self.three);
+        self.picked = None;
+        fetch(
+            cx,
+            move || api.compare(&chat, &a, &b, three).map(|files| (a, b, files)),
+            |h, r, cx| {
+                match r {
+                    Ok((a, b, files)) => {
+                        h.note = None;
+                        let from = files.from.clone().unwrap_or_else(|| a.clone());
+                        h.compared = Some(Comparison { a, b, from, files });
+                    }
+                    Err(e) => h.note = Some(e.to_string()),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    fn pick_commit(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((c, _)) = self.rows.get(i) else {
+            return;
+        };
+        let Some(parent) = c.parents.first().cloned() else {
+            self.note = Some("The first commit has no parent to compare with".into());
+            cx.notify();
+            return;
+        };
+        let hash = c.hash.clone();
+        self.a.update(cx, |s, cx| s.set_value(parent.clone(), window, cx));
+        self.b.update(cx, |s, cx| s.set_value(hash.clone(), window, cx));
+        self.run_compare(parent, hash, cx);
+    }
+
+    fn pick_file(&mut self, path: String, cx: &mut Context<Self>) {
+        let Some(cmp) = &self.compared else {
+            return;
+        };
+        let (api, chat, from, b) = (self.api.clone(), self.chat.clone(), cmp.from.clone(), cmp.b.clone());
+        fetch(
+            cx,
+            move || -> NetResult<Picked> {
+                let text = |rev: &str| -> NetResult<String> {
+                    if rev == WORKTREE {
+                        return Ok(api.read_file(&chat, &path)?.content);
+                    }
+                    let f = api.rev_file(&chat, rev, &path)?;
+                    Ok(if f.binary { "Binary file".into() } else { f.content })
+                };
+                Ok(Picked {
+                    old: text(&from)?,
+                    new: text(&b)?,
+                    path,
+                })
+            },
+            |h, r, cx| {
+                match r {
+                    Ok(p) => h.picked = Some(p),
+                    Err(e) => h.note = Some(e.to_string()),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    fn graph_row(&self, i: usize, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
+        let Some((commit, row)) = self.rows.get(i).cloned() else {
+            return Button::new("graph-more")
+                .label("Load more")
+                .ghost()
+                .xsmall()
+                .on_click(cx.listener(|h, _, _, cx| h.load_page(cx)))
+                .into_any_element();
+        };
+        let colors = [c.accent, c.ok, c.warn, c.agent, c.err];
+        let tone = move |n: usize| colors[n % colors.len()];
+        let lanes = canvas(
+            |_, _, _| {},
+            move |b, _, window, _| {
+                let x = |lane: usize| b.origin.x + LANE_W * (lane as f32 + 0.5);
+                let (top, mid, bottom) = (b.origin.y, b.origin.y + ROW_H / 2., b.origin.y + ROW_H);
+                for l in &row.lines {
+                    let (y0, y1) = if l.half == Half::Top { (top, mid) } else { (mid, bottom) };
+                    let mut p = PathBuilder::stroke(px(1.5));
+                    p.move_to(point(x(l.from), y0));
+                    p.line_to(point(x(l.to), y1));
+                    if let Ok(path) = p.build() {
+                        window.paint_path(path, tone(l.tone));
+                    }
+                }
+                let r = px(4.);
+                let dot = Bounds::new(point(x(row.lane) - r, mid - r), size(r * 2., r * 2.));
+                window.paint_quad(fill(dot, tone(row.lane)).corner_radii(r));
+            },
+        )
+        .flex_none()
+        .w(LANE_W * row.width as f32)
+        .h(ROW_H);
+        let refs = commit.refs.iter().map(|r| {
+            div()
+                .flex_none()
+                .px(tokens::SPACE_4)
+                .rounded(tokens::R_CONTROL)
+                .border_1()
+                .border_color(c.border_strong)
+                .text_size(tokens::TEXT_META)
+                .text_color(if r.kind == "head" { c.accent } else { c.fg_muted })
+                .child(r.name.clone())
+        });
+        div()
+            .id(("commit", i))
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_6)
+            .h(ROW_H)
+            .px(tokens::SPACE_8)
+            .whitespace_nowrap()
+            .overflow_hidden()
+            .hover(|d| d.bg(c.list_hover))
+            .child(lanes)
+            .children(refs)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .text_color(c.fg_strong)
+                    .child(commit.subject.clone()),
+            )
+            .child(div().flex_none().text_color(c.fg_muted).child(commit.author.clone()))
+            .child(
+                div()
+                    .flex_none()
+                    .w(px(64.))
+                    .font_family(tokens::FONT_CODE)
+                    .text_color(c.fg_muted)
+                    .child(commit.hash.chars().take(7).collect::<String>()),
+            )
+            .on_click(cx.listener(move |h, _, window, cx| h.pick_commit(i, window, cx)))
+            .into_any_element()
+    }
+
+    fn compare_body(&self, cmp: &Comparison, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
+        let files = cmp.files.files.iter().enumerate().map(|(i, f)| {
+            let path = f.path.clone();
+            let on = self.picked.as_ref().is_some_and(|p| p.path == f.path);
+            div()
+                .id(("compared", i))
+                .flex()
+                .gap(tokens::SPACE_8)
+                .h(tokens::H_TREE)
+                .px(tokens::SPACE_8)
+                .items_center()
+                .when(on, |d| d.bg(c.list_selected))
+                .hover(|d| d.bg(c.list_hover))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .child(f.path.clone()),
+                )
+                .child(div().text_color(c.ok).child(format!("+{}", f.additions)))
+                .child(div().text_color(c.err).child(format!("−{}", f.deletions)))
+                .on_click(cx.listener(move |h, _, _, cx| h.pick_file(path.clone(), cx)))
+        });
+        let title = format!("{} files changed from {} to {}", cmp.files.files.len(), cmp.a, cmp.b);
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .px(tokens::SPACE_8)
+                    .h(tokens::H_NAV)
+                    .text_color(c.fg_muted)
+                    .child(div().flex_1().child(title))
+                    .child(
+                        Button::new("compare-mode")
+                            .label(if self.mode == DiffMode::Inline {
+                                "Inline"
+                            } else {
+                                "Split"
+                            })
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|h, _, _, cx| {
+                                h.mode = if h.mode == DiffMode::Inline {
+                                    DiffMode::Split
+                                } else {
+                                    DiffMode::Inline
+                                };
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("compare-back")
+                            .label("Graph")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|h, _, _, cx| {
+                                h.compared = None;
+                                h.picked = None;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
+                div()
+                    .id("compared-files")
+                    .flex_none()
+                    .max_h(px(200.))
+                    .overflow_y_scroll()
+                    .border_b_1()
+                    .border_color(c.border)
+                    .children(files),
+            )
+            .child(
+                div().flex_1().min_h_0().children(
+                    self.picked
+                        .as_ref()
+                        .map(|p| diff_view("compare-diff", &p.old, &p.new, self.mode, &self.diff_scroll, cx)),
+                ),
+            )
+            .into_any_element()
+    }
+
+    pub fn bridge_state(&self) -> serde_json::Value {
+        serde_json::json!({
+            "commits": self.commits.len(),
+            "compared": self.compared.as_ref().map(|c| c.files.files.iter().map(|f| &f.path).collect::<Vec<_>>()),
+            "picked": self.picked.as_ref().map(|p| &p.path),
+        })
+    }
+}
+
+impl Render for History {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let body = match &self.compared {
+            Some(cmp) => self.compare_body(cmp, &c, cx),
+            None => {
+                let n = self.rows.len() + self.more as usize;
+                uniform_list(
+                    "graph",
+                    n,
+                    cx.processor(move |h: &mut Self, range: std::ops::Range<usize>, _, cx| {
+                        range.map(|i| h.graph_row(i, &c, cx)).collect()
+                    }),
+                )
+                .track_scroll(&self.scroll)
+                .size_full()
+                .into_any_element()
+            }
+        };
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .bg(c.surf_bg)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
+                    .px(tokens::SPACE_8)
+                    .h(tokens::H_HEADER)
+                    .border_b_1()
+                    .border_color(c.border)
+                    .child(div().text_color(c.fg_strong).child("History"))
+                    .child(div().flex_1().child(Input::new(&self.a)))
+                    .child(div().flex_1().child(Input::new(&self.b)))
+                    .child(
+                        Button::new("compare-three")
+                            .label("Merge base")
+                            .xsmall()
+                            .when(self.three, |b| b.primary())
+                            .when(!self.three, |b| b.ghost())
+                            .tooltip("Compare from the refs' merge base (three dots)")
+                            .on_click(cx.listener(|h, _, _, cx| {
+                                h.three = !h.three;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("compare-run")
+                            .label("Compare")
+                            .xsmall()
+                            .on_click(cx.listener(|h, _, _, cx| h.compare(cx))),
+                    )
+                    .child(
+                        Button::new("history-reload")
+                            .label("Refresh")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|h, _, _, cx| h.reload(cx))),
+                    )
+                    .child(
+                        Button::new("history-close")
+                            .label("Close")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|_, _, _, cx| cx.emit(CloseHistory))),
+                    ),
+            )
+            .children(self.note.clone().map(|n| {
+                div()
+                    .px(tokens::SPACE_8)
+                    .py(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(n)
+            }))
+            .child(div().flex_1().min_h_0().child(body))
+    }
+}

@@ -47,9 +47,10 @@ TypeScript and Python completions, hover, diagnostics and go to definition. Its 
 blame of the caret's line in the inline blame's words (`you, 3d · subject`, or "Not committed yet" for a line changed
 since the last save or commit). The Diff button at the end of a group's tab strip, or ⌥⌘D, steps the shown file
 through the editor, an inline diff and a split diff against HEAD (read-only, `desktop/app/src/diff/`), where F7 and
-⇧F7 jump to the next or previous change. Everything else on this page is web only for now: the follow eye and agent
+⇧F7 jump to the next or previous change and Stage, Unstage and Revert act on the block F7 last moved to (the first
+before that; Revert edits the text as one undo step, `editor/blocks.rs`). Everything else on this page is web only for now: the follow eye and agent
 edit cards opening files, Compare with Saved and Compare with Selected, Changes only and whitespace options in the
-diff, the change peek, Stage, Unstage and Revert Change and ⌥F5 change navigation, the blame gutter and hover card, Markdown and CSV views, Add to chat, completion details
+diff, the change peek and its Stage, Unstage and Revert Change, ⌥F5 change navigation, the blame gutter and hover card, Markdown and CSV views, Add to chat, completion details
 and auto-imports, signature help, snippets, breadcrumbs, sticky scroll, outline, Local History, minimap, links and
 colors, Go to Symbol, Go Back and Forward, and the editor settings.
 

@@ -1,7 +1,8 @@
-// The Source Control history routes the editor reads: `/api/git/blame` for the file as it is on disk.
+// The `/api/git/` routes: blame for the editor, and status, stage, commit, the graph and compare for Source Control.
 use std::collections::HashMap;
 
 use serde::Deserialize;
+use serde_json::{Value, json};
 
 use super::{Api, NetResult};
 
@@ -29,7 +30,137 @@ pub struct GitBlame {
     pub me: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GitFile {
+    pub path: String,
+    pub status: String,
+    pub staged: bool,
+    #[serde(default)]
+    pub conflict: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct GitStatus {
+    pub branch: String,
+    #[serde(default)]
+    pub ahead: i64,
+    #[serde(default)]
+    pub behind: i64,
+    pub files: Vec<GitFile>,
+    pub prepared: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct GitRevFile {
+    pub exists: bool,
+    #[serde(default)]
+    pub binary: bool,
+    #[serde(default)]
+    pub content: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GraphRef {
+    pub name: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GraphCommit {
+    pub hash: String,
+    pub parents: Vec<String>,
+    pub author: String,
+    pub at: f64,
+    pub subject: String,
+    #[serde(default)]
+    pub refs: Vec<GraphRef>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct GraphPage {
+    pub commits: Vec<GraphCommit>,
+    #[serde(default)]
+    pub head: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DiffFile {
+    pub path: String,
+    pub additions: usize,
+    pub deletions: usize,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Compared {
+    pub files: Vec<DiffFile>,
+    // The merge base a three-dot compare started from.
+    pub from: Option<String>,
+}
+
 impl Api {
+    fn git_get<T: for<'de> Deserialize<'de>>(&self, chat: &str, route: &str, query: &[(&str, &str)]) -> NetResult<T> {
+        let mut q = vec![("chat", chat)];
+        q.extend_from_slice(query);
+        let url = self.url(&format!("/api/git/{route}"), &q);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // A git write; a refusal answers with the server's error text.
+    pub fn git_post(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
+        let url = self.url(&format!("/api/git/{route}"), &[("chat", chat)]);
+        let mut r = self
+            .agent
+            .post(&url)
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .header("content-type", "application/json")
+            .send(body.to_string())?;
+        if r.status().as_u16() < 400 {
+            return Ok(());
+        }
+        let text = r.body_mut().read_to_string().unwrap_or_default();
+        let msg = serde_json::from_str::<Value>(&text)
+            .ok()
+            .and_then(|v| v["error"].as_str().map(str::to_owned))
+            .unwrap_or(text);
+        Err(msg.into())
+    }
+
+    pub fn git_status(&self, chat: &str) -> NetResult<GitStatus> {
+        self.git_get(chat, "status", &[])
+    }
+
+    // The file at a commit, or at `INDEX` for its staged text.
+    pub fn rev_file(&self, chat: &str, rev: &str, path: &str) -> NetResult<GitRevFile> {
+        self.git_get(chat, "file", &[("rev", rev), ("path", path)])
+    }
+
+    pub fn graph(&self, chat: &str, skip: usize, limit: usize) -> NetResult<GraphPage> {
+        let (skip, limit) = (skip.to_string(), limit.to_string());
+        self.git_get(chat, "graph", &[("skip", &skip), ("limit", &limit)])
+    }
+
+    // The files changed from `a` to `b`; `three` compares from their merge base.
+    pub fn compare(&self, chat: &str, a: &str, b: &str, three: bool) -> NetResult<Compared> {
+        let mode = if three { "3" } else { "2" };
+        self.git_get(chat, "compare", &[("a", a), ("b", b), ("mode", mode)])
+    }
+
+    pub fn stage(&self, chat: &str, paths: &[String], on: bool) -> NetResult<()> {
+        self.git_post(chat, if on { "stage" } else { "unstage" }, json!({ "paths": paths }))
+    }
+
+    pub fn commit(&self, chat: &str, message: &str) -> NetResult<()> {
+        self.git_post(chat, "commit", json!({ "message": message }))
+    }
+
+    // Writes `content` as the file's staged text.
+    pub fn stage_hunk(&self, chat: &str, path: &str, content: &str, stage: bool) -> NetResult<()> {
+        let route = if stage { "stage-hunk" } else { "unstage-hunk" };
+        self.git_post(chat, route, json!({ "path": path, "content": content }))
+    }
+
     pub fn blame(&self, chat: &str, path: &str) -> NetResult<GitBlame> {
         let url = self.url("/api/git/blame", &[("chat", chat), ("path", path)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
