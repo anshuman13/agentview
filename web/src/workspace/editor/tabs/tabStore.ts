@@ -184,9 +184,14 @@ export function movePaths(from: string, to: string) {
   if (shown && movedPath(shown, from, to) !== shown) setUi({ openFile: movedPath(shown, from, to), follow: false });
 }
 
-// ⌘N: a new untitled tab in the focused group, shown at once.
-export function newUntitled() {
+// The text an untitled tab starts with, such as a tool's output opened from the chat.
+const untitledSeeds = new Map<string, string>();
+export const untitledSeed = (path: string) => untitledSeeds.get(path) ?? '';
+
+// ⌘N: a new untitled tab in the focused group, shown at once, empty or holding text.
+export function newUntitled(text = '') {
   const path = untitledName([...getTabs().files, ...groups.get().other.tabs.files]);
+  untitledSeeds.set(path, text);
   setTabs(openTab(getTabs(), path));
   setUi({ openFile: path, follow: false });
   return path;

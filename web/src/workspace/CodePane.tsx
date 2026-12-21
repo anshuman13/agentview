@@ -48,6 +48,7 @@ import {
   setTabsChat,
   setDocView,
   takePreview,
+  untitledSeed,
   useDocView,
   useGroups,
   useTabDrag,
@@ -99,7 +100,8 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
     if (!path || (hold.current && loaded.current === path)) return;
     if (isUntitled(path)) {
       loaded.current = path;
-      setFile((prev) => (prev?.path === path ? prev : { path, content: '', original: '' }));
+      const seed = untitledSeed(path);
+      setFile((prev) => (prev?.path === path ? prev : { path, content: seed, original: seed }));
       return;
     }
     let cancelled = false;

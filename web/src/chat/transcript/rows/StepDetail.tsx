@@ -1,6 +1,9 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Code, Output, type Span, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
-import { CopyButton } from '../../../ui';
+import { CopyButton, Pressable } from '../../../ui';
+import { Icon } from '../../../ui/Icon';
+import { command } from '../../../ui/util';
+import { newUntitled } from '../../../workspace/editor/tabs/tabStore';
 import { editMarks, editPairs, type EditCount } from '../../../../../shared/workspace/edits';
 import { shellTokens } from '../../../../../shared/text/shellTokens';
 import { lineDiff } from '../../../../../shared/text/lineDiff';
@@ -46,6 +49,7 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const input = command ?? JSON.stringify(use.input, null, 2);
   const pairs = editPairs(use.name, use.input);
   const path = typeof use.input.file_path === 'string' ? use.input.file_path : undefined;
+  if (command) return <BashDetail command={command} result={result} />;
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops clicks in the detail from folding the row
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
@@ -53,7 +57,9 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
         // biome-ignore lint/suspicious/noArrayIndexKey: a tool call's edit pairs never change
         pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />)
       ) : (
-        <pre>{command ? <Shell src={command} /> : <Code lang="json" text={input} />}</pre>
+        <pre>
+          <Code lang="json" text={input} />
+        </pre>
       )}
       {result && (
         <div className="tr-out">
@@ -71,6 +77,60 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
       )}
     </div>
   );
+}
+
+const HEAD = 3;
+const TAIL = 5;
+
+// A shell step as Claude desktop shows it: one dark box with "$ command", the command words bold and wrapped lines
+// marked ↪, then under a divider the first and last lines of its output with "N more lines" between them.
+function BashDetail({ command, result }: { command: string; result?: ToolResult }) {
+  const [all, setAll] = useState(false);
+  const text = result?.text.replace(/\n+$/, '') ?? '';
+  const lines = text.split('\n');
+  const cut = !all && lines.length > HEAD + TAIL + 1;
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops clicks in the detail from folding the row
+    <div className="tr-detail tr-bash" onClick={(e) => e.stopPropagation()}>
+      <pre className="tr-bash-cmd">
+        <span className="tr-bash-prompt">$ </span>
+        <Shell src={command} />
+      </pre>
+      {result && (
+        <div className={`tr-out${result.isError && !denied(result) ? ' err' : ''}`}>
+          {!text ? (
+            <pre>(no output)</pre>
+          ) : cut ? (
+            <>
+              <pre>{lines.slice(0, HEAD).join('\n')}</pre>
+              <div className="tr-bash-more">
+                <Pressable className="tr-bash-expand" onClick={() => setAll(true)}>
+                  {lines.length - HEAD - TAIL} more lines
+                  <Icon name="chevron-down" small />
+                </Pressable>
+                <span className="tr-bash-rule" />
+                <Pressable className="tr-bash-open" onClick={() => openOutput(text)}>
+                  Open in editor
+                </Pressable>
+              </div>
+              <pre>{lines.slice(-TAIL).join('\n')}</pre>
+            </>
+          ) : (
+            <pre>
+              <Output text={text} />
+            </pre>
+          )}
+          {text && <CopyButton text={result.text} label="Copy output" className="tr-out-copy" />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A step's whole output in a new untitled editor tab.
+function openOutput(text: string) {
+  newUntitled(text);
+  command('tab:code');
 }
 
 const codeOr = (line: Span[] | undefined, text: string) => (line ? <Spans line={line} /> : text);

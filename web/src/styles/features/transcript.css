@@ -470,6 +470,95 @@ a.tr-obj:hover {
 .tr-out:hover .tr-out-copy {
   opacity: 1;
 }
+/* A shell step open: one box, "$ command" with the command words bold and ↪ on each wrapped line, then the output
+   under a divider with "N more lines" and Open in editor between its first and last lines. */
+.tr-bash {
+  --lh: calc(var(--space-16) + var(--space-2));
+  gap: 0;
+  overflow: hidden;
+  background: var(--surf-panel);
+  border-radius: calc(2 * var(--r-control));
+}
+.tr-bash pre {
+  max-height: none;
+  padding: 0 var(--space-12);
+  background: none;
+  border-radius: 0;
+  line-height: var(--lh);
+}
+.tr-bash > .tr-bash-cmd {
+  position: relative;
+  overflow-wrap: break-word;
+  padding: var(--space-8) var(--space-12) var(--space-8) calc(var(--space-12) + 2ch);
+}
+.tr-bash-prompt {
+  position: absolute;
+  left: var(--space-12);
+  color: var(--fg-muted);
+}
+.tr-bash-cmd::before {
+  content: '↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪';
+  position: absolute;
+  left: var(--space-12);
+  top: calc(var(--space-8) + var(--lh));
+  bottom: var(--space-8);
+  overflow: hidden;
+  white-space: pre;
+  color: var(--fg-muted);
+}
+.tr-bash [class^='sh-'] {
+  color: inherit;
+  font-style: normal;
+}
+.tr-bash .sh-command {
+  font-weight: 700;
+  color: var(--fg-strong);
+}
+.tr-bash > .tr-out {
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--border);
+}
+.tr-bash > .tr-out pre {
+  max-height: calc(20 * var(--lh));
+}
+.tr-bash > .tr-out.err pre {
+  color: var(--err);
+}
+.tr-bash-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-12);
+  min-height: var(--lh);
+  color: var(--fg-muted);
+}
+.tr-bash-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.tr-bash-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.tr-bash-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+:is(.tr-bash-expand, .tr-bash-open):hover {
+  color: var(--fg);
+}
 .tr-report {
   max-height: 50vh;
   /* biome-ignore lint/suspicious/noDuplicateProperties: the vh value is the fallback for browsers without dvh */

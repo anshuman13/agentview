@@ -31,6 +31,14 @@ describe('tool output copy', () => {
     expect(html('')).not.toContain('Copy output');
     expect(html('')).toContain('(no output)');
   });
+
+  it('shows the first 3 and last 5 lines of long output around the rest', () => {
+    const long = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join('\n');
+    const out = html(long);
+    expect(out).toContain('<pre>line 1\nline 2\nline 3</pre>');
+    expect(out).toContain('12 more lines');
+    expect(out).toContain('<pre>line 16\nline 17\nline 18\nline 19\nline 20</pre>');
+  });
 });
 
 describe('ship steps', () => {
@@ -63,14 +71,14 @@ describe('ship steps', () => {
   });
 });
 
-describe('bash command colors', () => {
-  it('colors the command and keeps the output plain', () => {
+describe('bash command', () => {
+  it('marks the command words and keeps the output plain', () => {
     const run = { kind: 'tool_use', id: 't3', name: 'Bash', input: { command: 'git log -n 3' }, at: 1 } as never;
     const out = renderToStaticMarkup(
       <Detail use={run} result={{ kind: 'tool_result', id: 't3', text: 'abc -n', isError: false, at: 2 } as never} />,
     );
     expect(out).toContain('<span class="sh-command">git</span>');
     expect(out).toContain('<span class="sh-flag">-n</span>');
-    expect(out).toContain('<pre class="">abc -n</pre>');
+    expect(out).toContain('<pre>abc -n</pre>');
   });
 });
