@@ -35,6 +35,9 @@ pub struct Workspace {
     // The history graph shows in place of the editor.
     pub show_history: bool,
     focus: FocusHandle,
+    // Chat events seen, and the status read an agent's burst of edits waits for.
+    events: usize,
+    status_soon: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
 
@@ -49,7 +52,15 @@ impl Workspace {
         let terminal = cx.new(|_| Terminal::new(api.clone()));
         let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
         let subs = vec![
-            cx.observe(&store, |w, _, cx| w.follow_chat(cx)),
+            cx.observe(&store, |w, _, cx| {
+                w.follow_chat(cx);
+                w.follow_edits(cx);
+            }),
+            cx.observe_window_activation(window, |w, window, cx| {
+                if window.is_window_active() {
+                    w.changes.update(cx, |c, cx| c.refresh(cx));
+                }
+            }),
             cx.subscribe_in(&explorer, window, |w, _, ev: &OpenFile, window, cx| {
                 w.open(ev, window, cx)
             }),
@@ -113,6 +124,8 @@ impl Workspace {
             terminal,
             show_history: false,
             focus: cx.focus_handle(),
+            events: 0,
+            status_soon: None,
             _subs: subs,
         }
     }
@@ -145,6 +158,21 @@ impl Workspace {
         self.changes.update(cx, |c, cx| c.set_chat(&id, cx));
         self.history.update(cx, |h, cx| h.set_chat(&id, cx));
         self.terminal.update(cx, |t, cx| t.set_chat(&id, cx));
+    }
+
+    // A new chat event may be an edit; one status read after the burst is enough.
+    fn follow_edits(&mut self, cx: &mut Context<Self>) {
+        let n = self.store.read(cx).chats.events.len();
+        if n == self.events {
+            return;
+        }
+        self.events = n;
+        self.status_soon = Some(cx.spawn(async move |w, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(300))
+                .await;
+            let _ = w.update(cx, |w, cx| w.changes.update(cx, |c, cx| c.refresh(cx)));
+        }));
     }
 
     fn preview(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
