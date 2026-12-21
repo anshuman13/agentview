@@ -2,7 +2,7 @@
 // Go to Line input.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Editor as CodeEditor, Input};
+use gpui_kit::component::input::{Editor as CodeEditor, GutterStyle, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -340,6 +340,8 @@ impl Editor {
                 .font_family(tokens::FONT_CODE)
                 .text_size(crate::settings::prefs::code_size())
                 .line_height(px(18.))
+                .pl(px(18.))
+                .gutter_style(GutterStyle::default().with_gap(px(0.)))
                 .into_any_element(),
             Some(_) => div()
                 .p(tokens::SPACE_16)
