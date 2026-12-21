@@ -1,8 +1,10 @@
-// The activity bar and the sidebar beside it: the Codex view (hub pages), GitHub pull requests or Sessions (chats by
-// project).
+// The activity bar and the sidebar beside it: the Codex view (hub pages), GitHub pull requests, Sessions (chats by
+// project) or Workspace (repos by kind).
+mod folders;
 pub mod parts;
 mod projects;
 mod rules;
+mod workspace;
 
 pub use rules::{RowState, row_state, step};
 
@@ -20,6 +22,7 @@ use crate::ops::pulls::Pulls;
 use crate::store::Store;
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
+use workspace::{WorkspaceEvent, WorkspaceView};
 
 actions!(sidebar, [SelectPrev, SelectNext]);
 
@@ -126,6 +129,7 @@ pub enum View {
     Codex,
     GitHub,
     Sessions,
+    Workspace,
 }
 
 #[derive(Clone, Copy)]
@@ -135,12 +139,13 @@ enum Target {
 }
 
 // The activity bar after the sidebar toggle: views, then pages, as web's ActivityBar.
-const VIEWS: [(&str, &str, Target); 5] = [
+const VIEWS: [(&str, &str, Target); 6] = [
     ("sparkle", "Codex", Target::View(View::Codex)),
     ("files", "Explorer", Target::Page(Page::Files)),
     ("source-control", "Source control", Target::Page(Page::Changes)),
     ("github", "GitHub pull requests", Target::View(View::GitHub)),
     ("comment-discussion", "Sessions", Target::View(View::Sessions)),
+    ("repo", "Workspace", Target::View(View::Workspace)),
 ];
 const PAGE_ICONS: [(&str, Page); 6] = [
     ("plug", Page::Mcp),
@@ -186,6 +191,7 @@ pub struct Sidebar {
     pub pane: Option<AnyView>,
     // The GitHub view's list, which the shell also keeps for its bridge state.
     pub pulls: Option<Entity<Pulls>>,
+    workspace: Entity<WorkspaceView>,
     bin: Vec<Binned>,
     bin_open: bool,
     ws_panel: bool,
@@ -195,7 +201,7 @@ pub struct Sidebar {
     filter: Entity<InputState>,
     folded: Vec<String>,
     unfolded: Vec<String>,
-    _subs: [Subscription; 2],
+    _subs: [Subscription; 3],
     _poll: Task<()>,
 }
 
@@ -232,9 +238,14 @@ impl Sidebar {
                 cx.background_executor().timer(Duration::from_secs(10)).await;
             }
         });
+        let workspace = cx.new(|cx| WorkspaceView::new(store.clone(), window, cx));
         Self {
             _subs: [
                 cx.observe(&store, |_, _, cx| cx.notify()),
+                cx.subscribe(&workspace, |s, _, e: &WorkspaceEvent, cx| match e {
+                    WorkspaceEvent::Open(id) => s.open_saved(id, cx),
+                    WorkspaceEvent::New(cwd) => s.new_in(cwd, cx),
+                }),
                 cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         cx.notify();
@@ -249,6 +260,7 @@ impl Sidebar {
             shown: true,
             pane: None,
             pulls: None,
+            workspace,
             bin: Vec::new(),
             bin_open: false,
             ws_panel: false,
@@ -871,6 +883,7 @@ impl Render for Sidebar {
         let panel = self.shown.then(|| {
             let own: Option<AnyView> = match self.view {
                 View::GitHub => self.pulls.clone().map(Into::into),
+                View::Workspace => Some(self.workspace.clone().into()),
                 _ => None,
             };
             if let Some(pane) = pane.or(own) {
