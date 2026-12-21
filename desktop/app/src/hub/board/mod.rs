@@ -61,6 +61,7 @@ pub struct Board {
     reveal: Reveal,
     add: Entity<InputState>,
     info: Value,
+    asked: bool,
     note: Option<String>,
     undo: Option<(Row, Map<String, Value>)>,
     _info: Task<()>,
@@ -72,7 +73,13 @@ impl Board {
         let title = cx.new(|cx| InputState::new(window, cx).placeholder("Card title"));
         let add = cx.new(|cx| InputState::new(window, cx).placeholder("Card title (Enter to add)"));
         let subs = vec![
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe(&hub, |b, _, cx| {
+                // The hub copy opens after the first ask, which then had no cards to ask about.
+                if !b.asked {
+                    b.fetch_info(cx);
+                }
+                cx.notify();
+            }),
             cx.subscribe(&title, |b, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. }) {
                     b.save_title(cx);
@@ -106,6 +113,7 @@ impl Board {
             reveal: Reveal::default(),
             add,
             info: json!({}),
+            asked: false,
             note: None,
             undo: None,
             _info: info,
@@ -176,6 +184,7 @@ impl Board {
         if asks.is_empty() {
             return;
         }
+        self.asked = true;
         let api = self.hub.read(cx).api();
         cx.spawn(async move |this, cx| {
             let got = cx
