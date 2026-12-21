@@ -1,7 +1,7 @@
 # Decisions
 
 **Bun for the server.** Same TypeScript, faster start, and a built-in PTY (`Bun.spawn` with `terminal`) instead of
-node-pty, which needed native rebuilds. Package scripts, Vite and the web build run on Bun too (`[run] bun = true` in
+node-pty, which needed native rebuilds. Package scripts run on Bun too (`[run] bun = true` in
 `bunfig.toml`).
 
 **Server-Sent Events, not WebSocket, for the client.** One resumable stream with event ids survives phones dropping
@@ -92,3 +92,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The GPUI window's test bridge is on 127.0.0.1:7778 and its `shot` renders GPUI's last frame.** `shot` uses `Window::render_to_image` (enabled by `gpui_platform`'s `test-support` feature), so it needs no Screen Recording permission but leaves out the native web view. ⇧⌘Space uses `global-hotkey`, the crate Tauri's shortcut plugin wraps (21 Dec 2026).
 
 **The desktop app is GPUI only; the Tauri app is deleted.** `desktop/` replaced `app/src-tauri`, the web desktop build, its CSP variant and the `frame` flag; `desktop/install.sh` installs it under the same bundle id `no.pradhan.agentview`, and `scripts/start.sh` swaps an older build once. Desktop features the GPUI pages lack are listed as "Not yet in GPUI" in the feature docs instead of kept in a web view. `gpui-webview` stays for the Sketches preview, the one web view left. The server keeps the Tauri origins in its allow list so a not yet replaced install still connects (21 Dec 2026).
+
+**The web app is deleted; the clients are the desktop app and the Android app.** `c01f9c85c` is the last commit with `web/`: read it there when a decision above names a web file or rule. The server answers 404 on `/` and keeps `/diagram.html`, which the phone uses to draw diagrams (22 Dec 2026).
