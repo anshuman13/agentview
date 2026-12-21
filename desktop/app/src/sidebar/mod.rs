@@ -444,10 +444,11 @@ impl Sidebar {
 
     fn activity_bar(&self, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
+        let on_page = PAGE_ICONS.iter().any(|&(_, p)| p == self.page);
         let views = VIEWS.iter().map(|&(icon, name, target)| {
             let on = match target {
                 Target::View(View::Codex) => self.page.is_hub(),
-                Target::View(v) => self.shown && self.view == v && !self.pane_shown(),
+                Target::View(v) => !on_page && self.shown && self.view == v && !self.pane_shown(),
                 Target::Page(p) => self.shown && self.pane_shown() && self.page == p,
             };
             self.activity(name, icon, on, &c)
