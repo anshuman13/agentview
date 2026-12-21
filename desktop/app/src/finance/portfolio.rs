@@ -16,13 +16,13 @@ use super::rules::{
     sync_error_hint, trade_gap, value_series,
 };
 use super::view::{
-    Row, error_line, group, line_chart, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
+    Row, card_group, error_line, line_chart, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
     value_row,
 };
 use crate::hub::now_ms;
 use crate::hub::wiki::index::small;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 const PAGES: [(&str, &str); 4] = [
     ("accounts", "Accounts"),
@@ -63,18 +63,20 @@ fn share_rows(id: &str, rows: &[Share], c: &Colors) -> Vec<Stateful<Div>> {
 }
 
 impl Finance {
-    fn nav_row(&self, page: &'static str, label: &str, hint: String, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn nav_row(&self, page: &'static str, label: &str, hint: String, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
-        super::page::list_row(
-            SharedString::from(format!("fn-page-{page}")),
-            None,
-            label.to_string(),
-            Some(div().child(hint).into_any_element()),
-            vec![super::page::chevron(&c).into_any_element()],
-            &c,
-        )
-        .cursor_pointer()
-        .on_click(cx.listener(move |f, _, _, cx| f.open_page(Some(page), cx)))
+        let (icon, tone) = match page {
+            "accounts" => ("account", c.accent),
+            "holdings" => ("layers", c.ok),
+            "transactions" => ("arrow-swap", c.agent),
+            _ => ("credit-card", c.modified),
+        };
+        kit::row(SharedString::from(format!("fn-page-{page}")), &c)
+            .child(kit::tile(icon, tone))
+            .child(kit::lines(label.to_string(), Some(hint), &c))
+            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .on_click(cx.listener(move |f, _, _, cx| f.open_page(Some(page), cx)))
+            .into_any_element()
     }
 
     fn overview_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
@@ -123,14 +125,13 @@ impl Finance {
             color: page::marks(&c).one,
             points: pts.iter().map(|p| (p.day.clone(), p.value_nok)).collect(),
         }];
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_8)
+        kit::card(&c)
+            .gap(tokens::SPACE_12)
+            .p(tokens::SPACE_16)
             .child(
                 div()
                     .flex()
-                    .items_end()
+                    .items_start()
                     .justify_between()
                     .gap(tokens::SPACE_8)
                     .child(
@@ -190,7 +191,7 @@ impl Finance {
             .children(failed)
     }
 
-    fn holdings_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
+    fn holdings_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let rows = holding_rows(d, self.holding_sort);
         let many = d.accounts.len() > 1;
@@ -260,16 +261,17 @@ impl Finance {
             })
         });
         let list: Vec<Stateful<Div>> = list.collect();
-        group([section(
+        card_group([section(
             format!("Holdings {}", rows.len()),
             Some(picker.into_any_element()),
             &c,
         )])
         .when(rows.is_empty(), |d| d.child(note("No holdings", &c)))
         .children(list)
+        .into_any_element()
     }
 
-    fn allocation_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
+    fn allocation_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let s = summary(d);
         let sectors = self
@@ -278,7 +280,7 @@ impl Finance {
             .as_ref()
             .map(|m| sector_shares(d, m))
             .unwrap_or_default();
-        let mut out = div().flex().flex_col();
+        let mut out = super::view::Group::default();
         for (label, rows) in [
             (
                 "Accounts",
@@ -295,13 +297,13 @@ impl Finance {
                 continue;
             }
             out = out
-                .child(section(label, None, &c))
+                .section(section(label, None, &c))
                 .children(share_rows(&format!("fn-alloc-{label}"), &rows, &c));
         }
-        group([out])
+        out.into_any_element()
     }
 
-    fn returns_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
+    fn returns_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let today = today();
         let rows = holding_rows(d, "value");
@@ -420,7 +422,7 @@ impl Finance {
             },
             cx,
         );
-        group([
+        card_group([
             section("Returns", Some(picker.into_any_element()), &c),
             note(format!("{source} · rebased to 100 · {}", vs.join(" · ")), &c),
             div().relative().mx(tokens::SPACE_8).h(px(140.)).children(charts),
@@ -453,11 +455,12 @@ impl Finance {
             ),
             stat("Tax estimate", nok(Some(tax.tax_nok)), None, Some(tax.note.clone()), &c),
         ]))
-        .child(section("Gain per holding", None, &c))
+        .section(section("Gain per holding", None, &c))
         .children(bars)
+        .into_any_element()
     }
 
-    fn transactions_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
+    fn transactions_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let rows = filter_txns(&d.txns, &self.txn);
         let many = d.accounts.len() > 1;
@@ -523,12 +526,10 @@ impl Finance {
             })
             .collect();
         let left = rows.len().saturating_sub(self.txn_limit);
-        group([div()
+        card_group([div()
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .pb(tokens::SPACE_8)
+            .gap(tokens::SPACE_8)
             .child(div().w(px(260.)).child(Input::new(&self.txn_text)))
             .children(accounts)
             .child(kind)
@@ -564,9 +565,10 @@ impl Finance {
                 ),
             )
         })
+        .into_any_element()
     }
 
-    fn dividends_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
+    fn dividends_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let df = dividends_and_fees(d);
         let years = df.years.iter().map(|y| {
@@ -613,14 +615,15 @@ impl Finance {
         });
         let years: Vec<Stateful<Div>> = years.collect();
         let inst: Vec<Stateful<Div>> = inst.collect();
-        group([section("Dividends and fees", None, &c)])
+        card_group([section("Dividends and fees", None, &c)])
             .when(!df.note.is_empty(), |el| el.child(note(df.note.clone(), &c)))
             .when(df.years.is_empty(), |el| el.child(note("No dividends or fees", &c)))
             .children(years)
             .when(!inst.is_empty(), |el| {
-                el.child(section(format!("Dividends per holding {}", inst.len()), None, &c))
+                el.section(section(format!("Dividends per holding {}", inst.len()), None, &c))
             })
             .children(inst)
+            .into_any_element()
     }
 
     pub(super) fn portfolio_el(&self, _: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -642,25 +645,43 @@ impl Finance {
         let open = self.page.filter(|p| mine || *p == "accounts");
         if let Some(page) = open {
             let title = PAGES.iter().find(|(p, _)| *p == page).map_or("", |p| p.1);
-            let back = div().px(tokens::SPACE_4).pb(tokens::SPACE_8).child(
-                small("fn-page-back", format!("← {title}")).on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
+            let back = div().flex().child(
+                kit::action("fn-page-back", "Portfolio", "chevron-left", &c)
+                    .ml(px(-8.))
+                    .on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
             );
+            let head = div()
+                .px(tokens::SPACE_4)
+                .text_size(tokens::TEXT_HEADLINE)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(c.fg_strong)
+                .child(title.to_string());
             let s = summary(&d);
-            return div().flex().flex_col().child(back).child(match page {
-                "accounts" => group(
-                    d.accounts
-                        .iter()
-                        .map(|a| self.account_row(a, s.by_account.iter().find(|x| x.key == a.id), mine, &c)),
-                ),
-                "holdings" => div()
-                    .flex()
-                    .flex_col()
-                    .child(self.allocation_el(&d, cx))
-                    .child(self.holdings_el(&d, cx))
-                    .child(self.returns_el(&d, cx)),
-                "transactions" => self.transactions_el(&d, cx),
-                _ => self.dividends_el(&d, cx),
-            });
+            return div()
+                .flex()
+                .flex_col()
+                .gap(tokens::SPACE_12)
+                .child(back)
+                .child(head)
+                .child(match page {
+                    "accounts" => super::view::Group::default()
+                        .children(
+                            d.accounts
+                                .iter()
+                                .map(|a| self.account_row(a, s.by_account.iter().find(|x| x.key == a.id), mine, &c)),
+                        )
+                        .into_any_element(),
+                    "holdings" => div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(28.))
+                        .child(self.allocation_el(&d, cx))
+                        .child(self.holdings_el(&d, cx))
+                        .child(self.returns_el(&d, cx))
+                        .into_any_element(),
+                    "transactions" => self.transactions_el(&d, cx),
+                    _ => self.dividends_el(&d, cx),
+                });
         }
         let failed = d.accounts.iter().filter(|a| a.last_error.is_some()).count();
         let n = d.accounts.len();
@@ -677,36 +698,41 @@ impl Finance {
         .collect::<Vec<_>>()
         .join(" · ");
         let years = dividends_and_fees(&d).years.len();
-        let mut out = div().flex().flex_col();
+        let mut out = div().flex().flex_col().gap(tokens::SPACE_16);
         out = if mine {
             out.child(self.overview_el(&d, cx))
         } else {
-            out.child(self.hidden_row("fn-hidden", "Portfolio hidden", cx))
+            out.child(kit::list(
+                vec![self.hidden_row("fn-hidden", "Portfolio hidden", cx).into_any_element()],
+                kit::ROW_PAD,
+                &c,
+            ))
         };
-        out = out.child(self.nav_row("accounts", "Accounts", accounts_hint, cx));
+        let mut navs = vec![self.nav_row("accounts", "Accounts", accounts_hint, cx)];
         if mine {
-            out = out
-                .child(self.nav_row(
+            navs.extend([
+                self.nav_row(
                     "holdings",
                     "Holdings",
                     format!("{} holdings", holding_rows(&d, "value").len()),
                     cx,
-                ))
-                .child(self.nav_row(
+                ),
+                self.nav_row(
                     "transactions",
                     "Transactions",
                     format!("{} transactions", d.txns.len()),
                     cx,
-                ));
+                ),
+            ]);
             if years > 0 {
                 let hint = if years == 1 {
                     "1 year".to_string()
                 } else {
                     format!("{years} years")
                 };
-                out = out.child(self.nav_row("dividends", "Dividends and fees", hint, cx));
+                navs.push(self.nav_row("dividends", "Dividends and fees", hint, cx));
             }
         }
-        out
+        out.child(kit::list(navs, kit::LEAD_INSET, &c))
     }
 }

@@ -13,7 +13,7 @@ use super::world::{
     watch_mover_rows,
 };
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 const GAP: f64 = 2.0;
 const TICKS: [(f32, &str); 5] = [(1.0, "-2%"), (2.0, "-1%"), (3.5, "0"), (5.0, "+1%"), (6.0, "+2%")];
@@ -128,7 +128,7 @@ impl Finance {
         };
         let open = (id != "macro" && id != "indexes").then(|| self.fold(id));
         let meta = meta.map(|m| div().child(m).into_any_element());
-        let head = page::section_head(
+        let head = super::view::head_row(
             SharedString::from(format!("fn-head-{id}")),
             label,
             count.map(|n| n.to_string()),
@@ -148,7 +148,7 @@ impl Finance {
             };
             error_line(format!("Last sync failed: {e}{hint}"), &c)
         });
-        div().flex().flex_col().child(head).children(err)
+        div().flex().flex_col().gap(tokens::SPACE_8).child(head).children(err)
     }
 
     fn opener(&self, el: Stateful<Div>, key: &str, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -159,18 +159,17 @@ impl Finance {
 
     fn macro_cell(&self, r: &WorldRow, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let hover = c.list_hover;
+        let hover = c.card_hover;
         let el = div()
             .id(SharedString::from(format!("fn-macro-{}", r.key)))
             .flex()
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap(tokens::SPACE_4)
-            .h(tokens::H_NAV)
+            .gap(tokens::SPACE_8)
+            .h(px(36.))
             .px(tokens::SPACE_8)
-            .mx(-tokens::SPACE_8)
-            .rounded(tokens::R_CONTROL)
+            .rounded(px(8.))
             .hover(move |d| d.bg(hover))
             .child(
                 div()
@@ -179,7 +178,7 @@ impl Finance {
                     .overflow_hidden()
                     .text_ellipsis()
                     .whitespace_nowrap()
-                    .text_color(c.fg_muted)
+                    .text_color(c.fg)
                     .child(r.name.clone()),
             )
             .child(
@@ -204,7 +203,7 @@ impl Finance {
         let rows: Vec<&WorldRow> = s.rows.iter().filter(|r| has_data(r)).collect();
         let mut lines = vec![];
         for pair in rows.chunks(2) {
-            let mut line = div().flex().gap(tokens::SPACE_24);
+            let mut line = div().flex().gap(tokens::SPACE_16);
             for r in pair {
                 line = line.child(self.macro_cell(r, cx));
             }
@@ -214,9 +213,12 @@ impl Finance {
             lines.push(line);
         }
         let missing: Vec<&WorldRow> = s.rows.iter().filter(|r| !has_data(r)).collect();
-        self.head("macro", "Macro", s, at, None, cx)
-            .child(div().flex().flex_col().children(lines))
-            .children(no_data(&missing, &c))
+        self.head("macro", "Macro", s, at, None, cx).child(
+            kit::card(&c)
+                .p(tokens::SPACE_6)
+                .children(lines)
+                .children(no_data(&missing, &c)),
+        )
     }
 
     fn indexes_el(&self, regions: &[WorldSection], at: Option<i64>, cx: &mut Context<Self>) -> Option<Div> {
@@ -231,7 +233,7 @@ impl Finance {
             .iter()
             .map(|r| {
                 let name = r.name.clone();
-                page::seg_item(
+                kit::seg_item(
                     SharedString::from(format!("fn-region-{name}")),
                     name.clone(),
                     r.name == region.name,
@@ -243,7 +245,7 @@ impl Finance {
         let mut rows = vec![];
         for r in region.rows.iter().filter(|r| has_data(r)) {
             let chart = spark(&r.spark.closes, r.spark.up, &c);
-            let el = page::list_row(
+            let el = super::view::list_row(
                 SharedString::from(format!("fn-index-{}", r.key)),
                 None,
                 r.name.clone(),
@@ -257,14 +259,14 @@ impl Finance {
                 ),
                 &c,
             );
-            rows.push(self.opener(el, &r.key, cx));
+            rows.push(self.opener(el, &r.key, cx).into_any_element());
         }
         let missing: Vec<&WorldRow> = region.rows.iter().filter(|r| !has_data(r)).collect();
+        rows.extend(no_data(&missing, &c).map(IntoElement::into_any_element));
         Some(
             self.head("indexes", "Indexes", region, at, None, cx)
-                .child(div().flex().pb(tokens::SPACE_4).child(page::seg_track(tabs, &c)))
-                .children(rows)
-                .children(no_data(&missing, &c)),
+                .child(div().flex().child(kit::segmented(tabs, &c)))
+                .child(kit::list(rows, kit::ROW_PAD, &c)),
         )
     }
 
@@ -336,33 +338,20 @@ impl Finance {
             .relative()
             .w_full()
             .h(px(height as f32))
-            .rounded(px(4.))
+            .rounded(px(8.))
             .overflow_hidden()
-            .bg(c.surf_bg)
+            .bg(c.card)
             .child(probe)
             .children(els)
     }
 
     fn view_pick(&self, id: &'static str, label: &'static str, on: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let hover = c.list_hover;
-        div()
-            .id(id)
-            .flex()
-            .items_center()
-            .w(px(117.))
-            .h(px(28.))
-            .px(tokens::SPACE_6)
-            .rounded(px(2.))
-            .text_color(if on { c.fg } else { c.fg_muted })
-            .when(on, |d| d.bg(c.list_selected))
-            .when(!on, |d| d.hover(move |d| d.bg(hover)))
-            .child(label)
-            .on_click(cx.listener(move |f, _, _, cx| {
-                if !on {
-                    f.toggle("table", cx);
-                }
-            }))
+        kit::seg_item(id, label, on, &c).on_click(cx.listener(move |f, _, _, cx| {
+            if !on {
+                f.toggle("table", cx);
+            }
+        }))
     }
 
     fn companies_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
@@ -374,16 +363,13 @@ impl Finance {
             return out;
         }
         let table = self.fold("table");
-        let views = div().flex().mb(tokens::SPACE_6).child(
-            div()
-                .flex()
-                .h(px(32.))
-                .p(tokens::SPACE_2)
-                .rounded(tokens::R_CONTROL)
-                .bg(c.surf_bg.blend(c.fg.opacity(0.03)))
-                .child(self.view_pick("fn-heatmap", "Heatmap", !table, cx))
-                .child(self.view_pick("fn-table", "Table", table, cx)),
-        );
+        let views = div().flex().child(kit::segmented(
+            [
+                self.view_pick("fn-heatmap", "Heatmap", !table, cx),
+                self.view_pick("fn-table", "Table", table, cx),
+            ],
+            &c,
+        ));
         let out = out.child(views);
         if table {
             let mut list = vec![];
@@ -394,7 +380,7 @@ impl Finance {
                     .children(cap_text(r.cap).map(|t| format!("{t} ·")))
                     .child(ytd(r.changes.ytd, &c))
                     .into_any_element();
-                let el = page::list_row(
+                let el = super::view::list_row(
                     SharedString::from(format!("fn-co-{}", r.key)),
                     None,
                     r.name.clone(),
@@ -402,10 +388,11 @@ impl Finance {
                     trail(None, Some(money(r)), Some(pct(r.changes.day)), r.changes.day, &c),
                     &c,
                 );
-                list.push(self.opener(el, &r.key, cx));
+                list.push(self.opener(el, &r.key, cx).into_any_element());
             }
             let missing: Vec<&WorldRow> = rows.iter().copied().filter(|r| !has_data(r)).collect();
-            return out.children(list).children(no_data(&missing, &c));
+            list.extend(no_data(&missing, &c).map(IntoElement::into_any_element));
+            return out.child(kit::list(list, kit::ROW_PAD, &c));
         }
         let sized: Vec<&WorldRow> = rows
             .iter()
@@ -423,18 +410,20 @@ impl Finance {
             }
         );
         let map = if sized.is_empty() {
-            page::empty_line("No market caps yet", &c)
+            div()
+                .py(tokens::SPACE_8)
+                .text_color(c.fg_muted)
+                .child("No market caps yet")
         } else {
             self.treemap_el(&sized, cx)
         };
         out.child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(tokens::SPACE_4)
+            kit::card(&c)
+                .gap(tokens::SPACE_8)
+                .p(tokens::SPACE_12)
                 .child(legend(&c))
                 .child(map)
-                .child(page::meta(size_note, &c)),
+                .child(kit::meta(size_note, c.fg_muted).max_w_full()),
         )
     }
 
@@ -442,26 +431,33 @@ impl Finance {
         let c = Theme::of(cx).c;
         let mut list = vec![];
         for r in &rows {
-            let el = page::list_row(
+            let el = super::view::list_row(
                 SharedString::from(format!("fn-mover-{}", r.key)),
                 None,
                 r.symbol.clone(),
                 Some(div().child(r.name.clone()).into_any_element()),
                 trail(None, Some(money(r)), Some(pct(r.changes.day)), r.changes.day, &c),
                 &c,
-            )
-            .mx_0()
-            .px_0();
-            list.push(self.opener(el, &r.key, cx));
+            );
+            list.push(self.opener(el, &r.key, cx).into_any_element());
+        }
+        if list.is_empty() {
+            list.push(note("None", &c).into_any_element());
         }
         div()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .child(page::meta(label.to_string(), &c).py(tokens::SPACE_4))
-            .when(list.is_empty(), |d| d.child(page::empty_line("None", &c)))
-            .children(list)
+            .gap(tokens::SPACE_6)
+            .child(
+                div()
+                    .px(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(label.to_string()),
+            )
+            .child(kit::list(list, kit::ROW_PAD, &c))
     }
 
     fn movers_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
@@ -473,7 +469,7 @@ impl Finance {
         }
         let gain = self.mover_col("Top gainers", up, cx);
         let lose = self.mover_col("Top losers", down, cx);
-        out.child(div().flex().gap(tokens::SPACE_8).child(gain).child(lose))
+        out.child(div().flex().gap(tokens::SPACE_12).child(gain).child(lose))
     }
 
     fn sectors_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Option<Div> {
@@ -567,8 +563,8 @@ impl Finance {
             bars.push(self.opener(el, &r.key, cx));
         }
         Some(
-            out.child(div().pb(tokens::SPACE_4).child(ranges))
-                .child(div().flex().flex_col().children(bars)),
+            out.child(ranges)
+                .child(kit::card(&c).px(tokens::SPACE_16).py(tokens::SPACE_12).children(bars)),
         )
     }
 
@@ -577,7 +573,7 @@ impl Finance {
         let Some(w) = self.world.data.clone() else {
             return match &self.world.error {
                 Some(e) => error_line(format!("Could not load markets: {e}"), &c),
-                None => page::empty_line("Loading markets…", &c),
+                None => kit::empty("Loading markets…", &c),
             };
         };
         let at = markets_as_of(&w);
@@ -585,7 +581,6 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(px(28.))
-            .pt(tokens::SPACE_12)
             .child(self.macro_el(&w.macro_, at, cx))
             .children(self.indexes_el(&w.regions, at, cx))
             .child(self.companies_el(&w.companies, at, cx))
