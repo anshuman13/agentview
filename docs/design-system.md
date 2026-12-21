@@ -708,6 +708,19 @@ Interaction:
 - Ranges (1M / 6M / 1Y / 2Y, or 1M / 1Y / All) are a SegmentedControl above the chart; the default is chosen per chart in the spec.
 - An empty range shows a one-line empty state in place of the plot, not an empty axis.
 
+## Desktop app (GPUI)
+
+The GPUI desktop app (`desktop/app`) follows this design language. Its tokens are a frozen copy of the web tokens in
+`desktop/app/src/theme/tokens.rs` (colours for dark and light, type sizes, the 2 to 24px spacing steps, row and control
+heights, radii), picked from the macOS appearance or the Settings theme; web token changes do not reach it by
+themselves. Pages are built from gpui-component widgets (Button, Checkbox, Switch, Input, TextView for Markdown) and a
+few shared pieces: `ops::header` (page header), `finance::view::section` (section header), `ops::row` (row),
+`hub::wiki::index::nav` (clickable row), `finance::view::value_row`, `finance::view::{stat, stats}` (stat tiles),
+`Finance::seg` and `settings::view::seg` (segmented choice), `finance::view::{note, error_line}` and
+`finance::view::{line_chart, spark}`. Reuse these before writing a new one; a new shared piece goes on the Design
+system page's Components list (`desktop/app/src/design/components.rs`), which shows each with a live demo and its path.
+The code font size comes from `code_size()` (Settings > Editor), not a constant.
+
 ## Phone (native Android)
 
 Rules for the native app in `android/`. It keeps its own Material look and does not follow the desktop design language. Its tokens come from `android/tokens.css`, a frozen copy of the web tokens from before the design language (5 Dec 2026): `generateTokens` reads it, and TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_COLORS`, `NATIVE_SIZES` and `NATIVE_TYPE` on top and leaves out the tokens no Android code reads (`DROP`), so `Tokens.kt` stays generated and web token changes never reach Android. Never edit `android/tokens.css` to follow the web; change Android values in TokenGen. Screens follow the same [Content patterns](design/patterns.md) as the web.

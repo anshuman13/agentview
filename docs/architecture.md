@@ -189,6 +189,9 @@ or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `
 `ops/` (Deploy, Pull requests, MCP servers and Usage over the chat's ops routes, `net/ops.rs`; `mcp_rules.rs`,
 `usage.rs` and `github.rs` port the web ops logic with `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`
 and `usage.json`),
+`settings/` (Settings: Appearance, Editor, Models, Macs, Tools and About groups; `prefs.rs` keeps
+`gpui-settings.json`, and picking a Mac restarts the app on it), `design/` (the design system site: guidelines from
+`docs/design/*.md`, the token swatches in dark and light, and the shared GPUI pieces with live demos),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read
 lately), `sketches/` (the chat's HTML sketches; `rules.rs` ports `shared/text/sketches.ts` with the `sketch-*.json`
 fixtures), `palette/` (the ⇧⌘P / F1 command palette over every sidebar page, the workbench actions and the chats;
