@@ -598,7 +598,12 @@ pub fn wiki_claims(facts: &[Row]) -> Vec<&Row> {
 }
 
 // `shared/wiki/wikiJobSearch.ts` rank: all words in the title first, then some, then none; newest first within.
-fn rank<'a>(rows: Vec<&'a Row>, words: &[String], title: &str, body: impl Fn(&Row) -> String) -> Vec<&'a Row> {
+pub(crate) fn rank<'a>(
+    rows: Vec<&'a Row>,
+    words: &[String],
+    title: &str,
+    body: impl Fn(&Row) -> String,
+) -> Vec<&'a Row> {
     let mut scored: Vec<(usize, i64, &Row)> = rows
         .into_iter()
         .filter_map(|r| {

@@ -97,3 +97,42 @@ impl Api {
         serde_json::from_str(&text).map_err(|e| e.to_string())
     }
 }
+
+impl Api {
+    // GET /api/assistant/transcripts/search: meeting key ("profile:id") and the said text, in the hub's order.
+    pub fn hub_transcript_search(&self, q: &str, profile: Option<&str>) -> Result<Vec<(String, String)>, String> {
+        let mut query = vec![("q", q)];
+        if let Some(p) = profile {
+            query.push(("profile", p));
+        }
+        let url = self.url("/api/assistant/transcripts/search", &query);
+        let mut r = self
+            .agent
+            .get(&url)
+            .config()
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(10)))
+            .build()
+            .call()
+            .map_err(|e| e.to_string())?;
+        let status = r.status().as_u16();
+        let body = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
+        if status >= 400 {
+            return Err(format!("Transcript search returned HTTP {status}"));
+        }
+        let v: Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+        Ok(v["hits"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|h| {
+                let k = format!(
+                    "{}:{}",
+                    h["profile"].as_str().unwrap_or(""),
+                    h["id"].as_str().unwrap_or("")
+                );
+                (k, h["snippet"].as_str().unwrap_or("").to_string())
+            })
+            .collect())
+    }
+}

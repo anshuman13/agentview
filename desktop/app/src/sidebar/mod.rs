@@ -23,6 +23,7 @@ pub enum Page {
     Wiki,
     Board,
     Jobs,
+    HubSearch,
     Files,
     Search,
     Changes,
@@ -40,11 +41,20 @@ impl Page {
             Page::Wiki => "wiki",
             Page::Board => "board",
             Page::Jobs => "jobs",
+            Page::HubSearch => "hub-search",
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
             Page::Web(id) => id,
         }
+    }
+
+    // Hub pages show the Ask bar under them.
+    pub fn is_hub(self) -> bool {
+        matches!(
+            self,
+            Page::Home | Page::Tasks | Page::Meetings | Page::Wiki | Page::Board | Page::Jobs | Page::HubSearch
+        )
     }
 }
 
@@ -193,6 +203,7 @@ impl Render for Sidebar {
             (Page::Wiki, "Library"),
             (Page::Board, "Board"),
             (Page::Jobs, "Routines"),
+            (Page::HubSearch, "Search hub"),
             (Page::Files, "Files"),
             (Page::Search, "Search"),
             (Page::Changes, "Source Control"),

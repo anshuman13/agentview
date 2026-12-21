@@ -9,15 +9,19 @@ mod quick;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
 use crate::chat::Transcript;
 use crate::hub::Hub;
+use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board};
 use crate::hub::home::{Go, Home, OpenMeeting};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
+use crate::hub::search::rules::Kind;
+use crate::hub::search::{self, HubSearch};
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, Wiki};
 use crate::net::{Api, SERVER};
@@ -52,6 +56,8 @@ pub struct Shell {
     wiki: Entity<Wiki>,
     board: Entity<Board>,
     jobs: Entity<Jobs>,
+    hub_search: Entity<HubSearch>,
+    ask: Entity<AskBar>,
     page: Page,
     web: WebPages,
     quick: QuickEntry,
@@ -70,6 +76,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     wiki::init(cx);
     board::init(cx);
     jobs::init(cx);
+    search::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
@@ -151,6 +158,8 @@ impl Shell {
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
         let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
+        let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), dir.clone(), window, cx));
+        let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -170,9 +179,10 @@ impl Shell {
                 let view = meetings::View::Meeting(open.0.clone());
                 s.meetings.update(cx, |m, cx| m.go(view, window, cx));
             }),
-            cx.subscribe(&wiki, |s, _, ask: &AskChat, cx| {
-                s.store.update(cx, |st, cx| st.ask(ask.text.clone(), &ask.profile, cx));
-                s.sidebar.update(cx, |b, cx| b.open_page(Page::Chat, cx));
+            cx.subscribe(&wiki, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
+            cx.subscribe(&ask, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
+            cx.subscribe_in(&hub_search, window, |s, _, open: &search::Open, window, cx| {
+                s.open_hit(open, window, cx);
             }),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
@@ -195,6 +205,8 @@ impl Shell {
             wiki,
             board,
             jobs,
+            hub_search,
+            ask,
             page: Page::Chat,
             web: WebPages::default(),
             quick,
@@ -245,8 +257,53 @@ impl Shell {
         if page == Page::Jobs {
             self.jobs.read(cx).focus.clone().focus(window, cx);
         }
+        if page == Page::HubSearch {
+            self.hub_search.update(cx, |s, cx| s.focus_field(window, cx));
+        }
         self.web.show(web, window, cx);
         cx.notify();
+    }
+
+    fn ask_chat(&mut self, ask: &AskChat, cx: &mut Context<Self>) {
+        self.store
+            .update(cx, |st, cx| st.ask(ask.text.clone(), &ask.profile, cx));
+        self.sidebar.update(cx, |b, cx| b.open_page(Page::Chat, cx));
+    }
+
+    // A Search hit opens its page: a task's sheet, a meeting, a Library page or a routine.
+    fn open_hit(&mut self, open: &search::Open, window: &mut Window, cx: &mut Context<Self>) {
+        let k = format!("{}:{}", open.profile, open.id);
+        let find = |table: &str, cx: &App| {
+            self.hub
+                .read(cx)
+                .rows(table)
+                .iter()
+                .find(|r| crate::hub::rows::key(r) == k)
+                .cloned()
+        };
+        match open.kind {
+            Kind::Task => {
+                self.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                if let Some(r) = find("items", cx) {
+                    self.tasks.update(cx, |t, cx| t.open(&r, window, cx));
+                }
+            }
+            Kind::Meeting => {
+                self.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
+                self.meetings
+                    .update(cx, |m, cx| m.go(meetings::View::Meeting(k), window, cx));
+            }
+            Kind::Wiki => {
+                self.sidebar.update(cx, |b, cx| b.open_page(Page::Wiki, cx));
+                self.wiki.update(cx, |w, cx| w.open(Some(&open.id), window, cx));
+            }
+            Kind::Job => {
+                self.sidebar.update(cx, |b, cx| b.open_page(Page::Jobs, cx));
+                if let Some(j) = find("jobs", cx) {
+                    self.jobs.update(cx, |p, cx| p.open_job(&j, window, cx));
+                }
+            }
+        }
     }
 
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
@@ -336,7 +393,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -353,6 +410,8 @@ impl Shell {
             "wiki": self.wiki.read(cx).bridge_state(cx),
             "board": self.board.read(cx).bridge_state(cx),
             "jobs": self.jobs.read(cx).bridge_state(cx),
+            "hubSearch": self.hub_search.read(cx).bridge_state(cx),
+            "ask": self.ask.read(cx).bridge_state(cx),
         })
     }
 }
@@ -395,6 +454,7 @@ impl Render for Shell {
             Page::Wiki => self.wiki.clone().into_any_element(),
             Page::Board => self.board.clone().into_any_element(),
             Page::Jobs => self.jobs.clone().into_any_element(),
+            Page::HubSearch => self.hub_search.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();
@@ -421,7 +481,15 @@ impl Render for Shell {
             .on_action(cx.listener(Self::toggle_terminal))
             .on_action(cx.listener(Self::run_in_terminal))
             .child(self.sidebar.clone())
-            .child(div().flex_1().min_w_0().child(self.frames.wrap(main)))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
+                    .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
+            )
             .children(overlay)
     }
 }

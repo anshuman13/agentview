@@ -86,3 +86,20 @@ pub fn when(at: i64, now: i64) -> String {
         _ => d.strftime("%-d %b").to_string(),
     }
 }
+
+// Web's `meetingWhen`: the clock with the day ("Tomorrow 09:30", "Fri 14:00", "3 Dec 10:00"), capitalised.
+pub fn meeting_when(at: i64, now: i64) -> String {
+    let d = local(at);
+    let days = (day_start(at) - day_start(now) + 43_200_000).div_euclid(86_400_000);
+    let time = clock(at);
+    let s = match days {
+        0 => time,
+        1 => format!("tomorrow {time}"),
+        -1 => format!("yesterday {time}"),
+        2..=6 => format!("{} {time}", d.strftime("%a")),
+        _ => format!("{} {time}", d.strftime("%-d %b")),
+    };
+    let mut c = s.chars();
+    c.next()
+        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+}

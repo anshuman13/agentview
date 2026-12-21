@@ -1,11 +1,13 @@
 // The local hub copy as a GPUI entity (the web's `LocalStore`): opens `assistant.db` in the app data folder, keeps the
 // shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
+pub mod ask;
 pub mod board;
 pub mod home;
 pub mod jobs;
 pub mod meetings;
 pub mod plan;
 pub mod rows;
+pub mod search;
 pub mod tasks;
 pub mod time;
 pub mod wiki;
