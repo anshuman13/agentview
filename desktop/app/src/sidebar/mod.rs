@@ -480,13 +480,9 @@ impl Sidebar {
                         .rounded(px(8.))
                         .cursor_pointer()
                         .when(on, |d| {
-                            d.bg(if focused {
-                                c.list_focus_selected
-                            } else {
-                                c.fg.opacity(0.08)
-                            })
-                            .text_color(c.fg_strong)
-                            .font_weight(FontWeight::MEDIUM)
+                            d.bg(c.fg.opacity(if focused { 0.11 } else { 0.08 }))
+                                .text_color(c.fg_strong)
+                                .font_weight(FontWeight::MEDIUM)
                         })
                         .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.fg.opacity(0.05))))
                         .child(Self::icon(icon, px(15.), if on { c.warm } else { c.fg_muted }))
