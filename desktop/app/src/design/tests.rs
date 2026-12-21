@@ -1,0 +1,60 @@
+use std::collections::HashSet;
+
+use super::guides::{Example, GUIDES, Part, example_label, parse_guide};
+use super::swatches::hex;
+use super::{COMPONENTS, nav};
+use crate::theme::tokens;
+
+#[test]
+fn guide_parts_pair_do_and_dont() {
+    let src = "# Title\n\nIntro\n\n```do\nexample: one-primary\n```\n\n```dont\nToo many words here\n```\nAfter\n";
+    assert_eq!(
+        parse_guide(src),
+        vec![
+            Part::Md("Intro\n\n".into()),
+            Part::Pair {
+                good: Example::Id("one-primary".into()),
+                bad: Example::Text("Too many words here".into()),
+            },
+            Part::Md("After\n".into()),
+        ]
+    );
+}
+
+#[test]
+fn guide_drops_a_lone_dont_and_mid_line_fences() {
+    let src = "# T\n```dont\nx\n```\ntext ```do\ny\n```\n";
+    assert_eq!(parse_guide(src), vec![Part::Md("text ```do\ny\n```\n".into())]);
+}
+
+#[test]
+fn every_guide_parses_into_pairs() {
+    for g in &GUIDES {
+        let parts = parse_guide(g.source);
+        let pairs = parts.iter().filter(|p| matches!(p, Part::Pair { .. })).count();
+        let fences = g.source.matches("\n```dont\n").count();
+        assert_eq!(pairs, fences, "{}", g.slug);
+        assert!(
+            parts.iter().all(|p| !matches!(p, Part::Md(t) if t.contains("```do\n"))),
+            "{}",
+            g.slug
+        );
+    }
+}
+
+#[test]
+fn nav_slugs_are_unique() {
+    let slugs: Vec<_> = nav()
+        .into_iter()
+        .flat_map(|(_, p)| p.into_iter().map(|p| p.slug))
+        .collect();
+    assert_eq!(slugs.len(), slugs.iter().collect::<HashSet<_>>().len());
+    assert_eq!(slugs.len(), GUIDES.len() + 4 + COMPONENTS.len());
+}
+
+#[test]
+fn labels_and_hex() {
+    assert_eq!(example_label("contrast-text"), "Contrast text");
+    assert_eq!(hex(tokens::dark().surf_bg), "#191919");
+    assert_eq!(hex(tokens::dark().scroll_thumb), "#79797966");
+}

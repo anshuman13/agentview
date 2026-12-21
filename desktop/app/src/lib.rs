@@ -1,4 +1,5 @@
 pub mod chat;
+pub mod design;
 pub mod diff;
 pub mod finance;
 pub mod hub;

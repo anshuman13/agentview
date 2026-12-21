@@ -14,6 +14,7 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::chat::Transcript;
+use crate::design::Design;
 use crate::finance::{self, Finance};
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
@@ -73,6 +74,7 @@ pub struct Shell {
     mcp: Entity<McpPage>,
     usage: Entity<UsagePage>,
     settings: Entity<Settings>,
+    design: Entity<Design>,
     ask: Entity<AskBar>,
     page: Page,
     web: WebPages,
@@ -189,6 +191,7 @@ impl Shell {
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), dir.clone(), window, cx));
+        let design = cx.new(|cx| Design::new(window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -252,6 +255,7 @@ impl Shell {
             mcp,
             usage,
             settings,
+            design,
             ask,
             page: Page::Chat,
             web: WebPages::default(),
@@ -338,6 +342,10 @@ impl Shell {
                 u.load(cx);
                 u.focus.focus(window, cx);
             });
+        }
+        if page == Page::Design {
+            let focus = self.design.read(cx).focus.clone();
+            focus.focus(window, cx);
         }
         if page == Page::Settings {
             self.settings.update(cx, |s, cx| {
@@ -465,7 +473,7 @@ impl Shell {
         let ws = self.workspace.read(cx);
         let switcher = ws.switcher.read(cx);
         let b = rect(window.bounds());
-        json!({
+        let mut state = json!({
             "window": { "x": b.x, "y": b.y, "width": b.w, "height": b.h, "active": window.is_window_active() },
             "dark": Theme::of(cx).dark,
             "quickEntry": self.quick.failure.as_deref().map_or(json!(true), |e| json!(e)),
@@ -481,7 +489,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel", "deploy", "github", "mcp", "usage", "settings"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel", "deploy", "github", "mcp", "usage", "settings", "design"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -507,7 +515,9 @@ impl Shell {
             "usage": self.usage.read(cx).bridge_state(),
             "settings": self.settings.read(cx).bridge_state(cx),
             "ask": self.ask.read(cx).bridge_state(cx),
-        })
+        });
+        state["design"] = self.design.read(cx).bridge_state();
+        state
     }
 }
 
@@ -557,6 +567,7 @@ impl Render for Shell {
             Page::Mcp => self.mcp.clone().into_any_element(),
             Page::Usage => self.usage.clone().into_any_element(),
             Page::Settings => self.settings.clone().into_any_element(),
+            Page::Design => self.design.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();

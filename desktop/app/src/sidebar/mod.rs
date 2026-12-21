@@ -31,6 +31,7 @@ pub enum Page {
     Mcp,
     Usage,
     Settings,
+    Design,
     Files,
     Search,
     Changes,
@@ -56,6 +57,7 @@ impl Page {
             Page::Mcp => "mcp",
             Page::Usage => "usage",
             Page::Settings => "settings",
+            Page::Design => "design",
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
@@ -228,6 +230,7 @@ impl Render for Sidebar {
             (Page::Mcp, "MCP servers"),
             (Page::Usage, "Usage"),
             (Page::Settings, "Settings"),
+            (Page::Design, "Design system"),
         ]
         .into_iter()
         .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))
