@@ -42,3 +42,36 @@ impl Api {
         serde_json::from_str(&text).map_err(|e| e.to_string())
     }
 }
+
+impl Api {
+    // GET /api/assistant/transcript: a meeting's transcript text, None when the hub keeps none (404).
+    pub fn hub_transcript(&self, profile: &str, id: &str) -> Result<Option<String>, String> {
+        let url = self.url("/api/assistant/transcript", &[("profile", profile), ("id", id)]);
+        let mut r = self
+            .agent
+            .get(&url)
+            .config()
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(15)))
+            .build()
+            .call()
+            .map_err(|e| e.to_string())?;
+        let status = r.status().as_u16();
+        if status == 404 {
+            return Ok(None);
+        }
+        let body = r
+            .body_mut()
+            .with_config()
+            .limit(64 << 20)
+            .read_to_string()
+            .map_err(|e| e.to_string())?;
+        let v: Value = serde_json::from_str(&body).unwrap_or_default();
+        if status >= 400 {
+            return Err(v["error"]
+                .as_str()
+                .map_or_else(|| format!("Hub returned HTTP {status}"), str::to_owned));
+        }
+        Ok(v["text"].as_str().map(str::to_owned))
+    }
+}

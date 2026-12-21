@@ -180,7 +180,7 @@ Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control pag
 lanes ported from `graph/lanes.ts`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
 `/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
-`/api/assistant/sync` once a minute and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner
+`/api/assistant/sync` once a minute and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner
 and `hub/time.rs` local-time helpers), `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 

@@ -134,7 +134,7 @@ localhost only): `bun scripts/desktop.ts --gpui state` prints the page, chat row
 state, the opened web views, the editor's tabs, shown files, caret line, dirty files, diagnostics count, caret-line
 blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
-files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, and Tasks' layout, query, sections, cursor, selection count, open sheet and strip, `--gpui keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
+files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, query, sections, cursor, selection count, open sheet and strip, and Meetings' view (list, meeting with its state, notes and transcript, series or person), query, chips, sections and cursor, `--gpui keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
 names capitalised as on the Tauri bridge, PageUp, PageDown, Home and End included), `--gpui frames` gives the frame
 times (count, p50, p95, max in ms) since its last call, and `--gpui shot /abs/path.png` saves GPUI's last rendered frame without
 the web view pixels. The bridge has no mouse or scroll. A shot taken while the window is inactive can show a stale

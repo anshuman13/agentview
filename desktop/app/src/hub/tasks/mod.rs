@@ -3,7 +3,7 @@
 // (j/k or Up/Down, Enter opens, x done, s snooze, Delete, n add, / search, w week, Escape).
 mod groups;
 mod rules;
-mod search;
+pub(crate) mod search;
 mod sheet;
 #[cfg(test)]
 mod tests;

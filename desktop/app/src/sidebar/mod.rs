@@ -19,6 +19,7 @@ pub enum Page {
     Chat,
     Home,
     Tasks,
+    Meetings,
     Files,
     Search,
     Changes,
@@ -32,6 +33,7 @@ impl Page {
             Page::Chat => "chat",
             Page::Home => "home",
             Page::Tasks => "tasks",
+            Page::Meetings => "meetings",
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
@@ -181,6 +183,7 @@ impl Render for Sidebar {
         let pages: Vec<_> = [
             (Page::Home, "Home"),
             (Page::Tasks, "Tasks"),
+            (Page::Meetings, "Meetings"),
             (Page::Files, "Files"),
             (Page::Search, "Search"),
             (Page::Changes, "Source Control"),

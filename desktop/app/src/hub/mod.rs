@@ -1,6 +1,7 @@
 // The local hub copy as a GPUI entity (the web's `LocalStore`): opens `assistant.db` in the app data folder, keeps the
 // shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
 pub mod home;
+pub mod meetings;
 pub mod plan;
 pub mod rows;
 pub mod tasks;
@@ -92,6 +93,10 @@ impl Hub {
                 _timer: timer,
             }
         })
+    }
+
+    pub fn api(&self) -> Api {
+        self.api.clone()
     }
 
     pub fn rows(&self, table: &str) -> &[Row] {

@@ -1,0 +1,475 @@
+// The Meetings page over the hub copy: the list (Today, Next 7 days, Earlier with routine meetings folded, or search
+// results by day with filter chips), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
+// a series and a person. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
+mod list;
+mod page;
+mod people;
+pub mod rules;
+#[cfg(test)]
+mod tests;
+pub mod text;
+
+use std::collections::HashSet;
+use std::time::Duration;
+
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use hubstore::sync::{Row, text};
+use serde_json::{Value, json};
+
+use super::rows::{key, live};
+use super::{Hub, now_ms};
+use rules::{Entry, series_title};
+
+actions!(meetings, [NextRow, PrevRow, OpenRow, SearchMeetings, Back]);
+
+const CONTEXT: &str = "MeetingList";
+// A meeting, series or person page holds only Escape, so its fields take every other key.
+const PAGE_CONTEXT: &str = "MeetingPage";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("j", NextRow, Some(CONTEXT)),
+        KeyBinding::new("down", NextRow, Some(CONTEXT)),
+        KeyBinding::new("k", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("up", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("enter", OpenRow, Some(CONTEXT)),
+        KeyBinding::new("/", SearchMeetings, Some(CONTEXT)),
+        KeyBinding::new("escape", Back, Some(CONTEXT)),
+        KeyBinding::new("escape", Back, Some(PAGE_CONTEXT)),
+    ]);
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum View {
+    List,
+    // A meeting by its row key.
+    Meeting(String),
+    Series { profile: String, title: String },
+    Person(String),
+}
+
+pub enum Transcript {
+    Loading,
+    Text(Option<String>),
+    Failed(String),
+}
+
+pub struct Meetings {
+    hub: Entity<Hub>,
+    pub focus: FocusHandle,
+    pub view: View,
+    back: Vec<View>,
+    search: Entity<InputState>,
+    chips: Vec<&'static str>,
+    earlier_open: bool,
+    folds: HashSet<String>,
+    cursor: Option<String>,
+    notes: Entity<TextareaState>,
+    notes_for: Option<String>,
+    transcript: Option<(String, Transcript)>,
+    transcript_open: bool,
+    transcript_query: Entity<InputState>,
+    note: Option<String>,
+    _subs: Vec<Subscription>,
+    _tick: Task<()>,
+}
+
+// One shown list row: a meeting, or a fold of routine meetings keyed by its first one.
+pub enum ListRow {
+    One(Row),
+    Fold(String, Vec<Row>),
+}
+
+impl ListRow {
+    fn key(&self) -> String {
+        match self {
+            ListRow::One(m) => key(m),
+            ListRow::Fold(k, _) => format!("fold:{k}"),
+        }
+    }
+}
+
+impl Meetings {
+    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search meetings (words, @person)"));
+        let notes = cx.new(|cx| TextareaState::new(window, cx).auto_grow(4, 24).placeholder("My notes"));
+        let transcript_query = cx.new(|cx| InputState::new(window, cx).placeholder("Search transcript"));
+        let subs = vec![
+            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.subscribe(&search, |m, _, ev: &InputEvent, cx| {
+                if let InputEvent::Change = ev {
+                    m.cursor = None;
+                    cx.notify();
+                }
+            }),
+            cx.subscribe(&notes, |m, _, ev: &InputEvent, cx| {
+                if matches!(ev, InputEvent::Blur) {
+                    m.save_notes(cx);
+                }
+            }),
+            cx.subscribe(&transcript_query, |_, _, ev: &InputEvent, cx| {
+                if let InputEvent::Change = ev {
+                    cx.notify();
+                }
+            }),
+        ];
+        let tick = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(60)).await;
+                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        });
+        Self {
+            hub,
+            focus: cx.focus_handle(),
+            view: View::List,
+            back: Vec::new(),
+            search,
+            chips: Vec::new(),
+            earlier_open: false,
+            folds: HashSet::new(),
+            cursor: None,
+            notes,
+            notes_for: None,
+            transcript: None,
+            transcript_open: false,
+            transcript_query,
+            note: None,
+            _subs: subs,
+            _tick: tick,
+        }
+    }
+
+    fn meetings(&self, cx: &App) -> Vec<Row> {
+        self.hub.read(cx).rows("meetings").to_vec()
+    }
+
+    fn items<'a>(&self, cx: &'a App) -> &'a [Row] {
+        self.hub.read(cx).rows("items")
+    }
+
+    fn query(&self, cx: &App) -> String {
+        self.search.read(cx).value().trim().to_string()
+    }
+
+    pub fn find(&self, k: &str, cx: &App) -> Option<Row> {
+        live(self.hub.read(cx).rows("meetings")).find(|m| key(m) == k).cloned()
+    }
+
+    // The list rows in screen order: folds count as one row, folded meetings show only while their fold is open.
+    pub fn rows(&self, cx: &App) -> Vec<(String, Vec<ListRow>)> {
+        let now = now_ms();
+        let meetings = self.meetings(cx);
+        let items = self.items(cx);
+        let q = self.query(cx);
+        if !q.is_empty() || !self.chips.is_empty() {
+            let filtered = rules::filter_meetings(&meetings, items, &self.chips, now);
+            let found: Vec<Row> = if q.is_empty() {
+                filtered
+            } else {
+                let parsed = super::tasks::search::parse_query(&q);
+                rules::rank_meetings(&filtered, &parsed.words, &parsed.people, now)
+                    .into_iter()
+                    .cloned()
+                    .collect()
+            };
+            return rules::group_meetings(&found, now)
+                .into_iter()
+                .map(|(label, rows)| (label, rows.into_iter().map(ListRow::One).collect()))
+                .collect();
+        }
+        let series = rules::in_series(&meetings);
+        let counts = rules::action_counts(items);
+        let facts = |m: &Row| rules::fold_facts(m, &counts, &series, now);
+        let days = rules::meeting_days(&meetings, now);
+        let mut out = vec![(
+            "Today".to_string(),
+            self.entries(rules::fold_by_day(&days.today, facts)),
+        )];
+        if !days.week.is_empty() {
+            out.push((
+                "Next 7 days".into(),
+                self.entries(rules::fold_by_day(&days.week, facts)),
+            ));
+        }
+        if !days.earlier.is_empty() {
+            let rows = if self.earlier_open {
+                self.entries(rules::fold_by_day(&days.earlier, facts))
+            } else {
+                Vec::new()
+            };
+            out.push((format!("Earlier ({})", days.earlier.len()), rows));
+        }
+        out
+    }
+
+    fn entries(&self, entries: Vec<Entry<Row>>) -> Vec<ListRow> {
+        let mut out = Vec::new();
+        for e in entries {
+            match e {
+                Entry::One(m) => out.push(ListRow::One(m)),
+                Entry::Fold(rows) => {
+                    let k = key(&rows[0]);
+                    let open = self.folds.contains(&k);
+                    out.push(ListRow::Fold(k, rows.clone()));
+                    if open {
+                        out.extend(rows.into_iter().map(ListRow::One));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    fn keys(&self, cx: &App) -> Vec<String> {
+        self.rows(cx)
+            .iter()
+            .flat_map(|(_, rows)| rows.iter().map(ListRow::key))
+            .collect()
+    }
+
+    pub fn go(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
+        self.save_notes(cx);
+        if self.view != view {
+            self.back.push(std::mem::replace(&mut self.view, view));
+        }
+        self.enter(window, cx);
+    }
+
+    fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.transcript_open = false;
+        if let View::Meeting(k) = &self.view {
+            let notes = self
+                .find(k, cx)
+                .map(|m| text(&m, "notes").to_string())
+                .unwrap_or_default();
+            self.notes_for = Some(k.clone());
+            self.notes.update(cx, |n, cx| n.set_value(notes, window, cx));
+        } else {
+            self.notes_for = None;
+        }
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    pub fn open_meeting(&mut self, m: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        self.cursor = Some(key(m));
+        self.go(View::Meeting(key(m)), window, cx);
+    }
+
+    pub fn open_series(&mut self, m: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        let view = View::Series {
+            profile: text(m, "profile").into(),
+            title: series_title(text(m, "title")),
+        };
+        self.go(view, window, cx);
+    }
+
+    pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save_notes(cx);
+        if self.view == View::List {
+            if !self.query(cx).is_empty() {
+                self.search.update(cx, |i, cx| i.set_value("", window, cx));
+            }
+        } else {
+            self.view = self.back.pop().unwrap_or(View::List);
+        }
+        self.enter(window, cx);
+    }
+
+    fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+        self.back(window, cx);
+    }
+
+    fn step(&mut self, by: isize, cx: &mut Context<Self>) {
+        let keys = self.keys(cx);
+        if keys.is_empty() {
+            return;
+        }
+        let at = self.cursor.as_ref().and_then(|c| keys.iter().position(|k| k == c));
+        let i = match at {
+            None => 0,
+            Some(i) => (i as isize + by).clamp(0, keys.len() as isize - 1) as usize,
+        };
+        self.cursor = Some(keys[i].clone());
+        cx.notify();
+    }
+
+    fn next_row(&mut self, _: &NextRow, _: &mut Window, cx: &mut Context<Self>) {
+        self.step(1, cx);
+    }
+
+    fn prev_row(&mut self, _: &PrevRow, _: &mut Window, cx: &mut Context<Self>) {
+        self.step(-1, cx);
+    }
+
+    fn open_row(&mut self, _: &OpenRow, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(k) = self.cursor.clone() else {
+            return;
+        };
+        match k.strip_prefix("fold:") {
+            Some(f) => self.toggle_fold(f.to_string(), cx),
+            None => {
+                if let Some(m) = self.find(&k, cx) {
+                    self.open_meeting(&m, window, cx);
+                }
+            }
+        }
+    }
+
+    fn search_key(&mut self, _: &SearchMeetings, window: &mut Window, cx: &mut Context<Self>) {
+        self.search.update(cx, |i, cx| i.focus(window, cx));
+    }
+
+    pub fn set_query(&mut self, q: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.search.update(cx, |i, cx| i.set_value(q, window, cx));
+        cx.notify();
+    }
+
+    fn toggle_fold(&mut self, k: String, cx: &mut Context<Self>) {
+        if !self.folds.remove(&k) {
+            self.folds.insert(k);
+        }
+        cx.notify();
+    }
+
+    fn toggle_chip(&mut self, chip: &'static str, cx: &mut Context<Self>) {
+        match self.chips.iter().position(|c| *c == chip) {
+            Some(i) => {
+                self.chips.remove(i);
+            }
+            None => self.chips.push(chip),
+        }
+        self.cursor = None;
+        cx.notify();
+    }
+
+    fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
+        self.note = Some(text.into());
+        cx.notify();
+    }
+
+    fn patch_item(&mut self, row: &Row, patch: Value, cx: &mut Context<Self>) {
+        let row = row.clone();
+        if let Ok(p) = serde_json::from_value(patch) {
+            self.hub.update(cx, |h, cx| h.update(row, p, cx));
+        }
+    }
+
+    fn save_notes(&mut self, cx: &mut Context<Self>) {
+        let Some(m) = self.notes_for.clone().and_then(|k| self.find(&k, cx)) else {
+            return;
+        };
+        let typed = self.notes.read(cx).value().to_string();
+        if typed == text(&m, "notes") {
+            return;
+        }
+        if let Ok(patch) = serde_json::from_value(json!({ "notes": typed })) {
+            self.hub.update(cx, |h, cx| h.edit_row("meetings", m, patch, cx));
+        }
+    }
+
+    fn use_template(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let body = text::notes_template_text(k);
+        self.notes.update(cx, |n, cx| {
+            n.set_value(body, window, cx);
+            n.focus(window, cx);
+        });
+        cx.notify();
+    }
+
+    fn copy(&mut self, body: String, what: &str, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(ClipboardItem::new_string(body));
+        self.say(format!("{what} copied"), cx);
+    }
+
+    fn toggle_transcript(&mut self, m: &Row, cx: &mut Context<Self>) {
+        self.transcript_open = !self.transcript_open;
+        let k = key(m);
+        let loaded = self
+            .transcript
+            .as_ref()
+            .is_some_and(|(at, t)| *at == k && !matches!(t, Transcript::Failed(_)));
+        if self.transcript_open && !loaded {
+            self.load_transcript(m, cx);
+        }
+        cx.notify();
+    }
+
+    fn load_transcript(&mut self, m: &Row, cx: &mut Context<Self>) {
+        let k = key(m);
+        self.transcript = Some((k.clone(), Transcript::Loading));
+        let api = self.hub.read(cx).api();
+        let (profile, id) = (text(m, "profile").to_string(), text(m, "id").to_string());
+        cx.spawn(async move |this, cx| {
+            let got = cx
+                .background_spawn(async move { api.hub_transcript(&profile, &id) })
+                .await;
+            let _ = this.update(cx, |p, cx| {
+                if p.transcript.as_ref().is_some_and(|(at, _)| *at == k) {
+                    p.transcript = Some((
+                        k,
+                        match got {
+                            Ok(t) => Transcript::Text(t),
+                            Err(e) => Transcript::Failed(e),
+                        },
+                    ));
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    pub fn bridge_state(&self, cx: &App) -> Value {
+        let view = match &self.view {
+            View::List => json!({ "kind": "list" }),
+            View::Meeting(k) => {
+                let m = self.find(k, cx);
+                json!({
+                    "kind": "meeting",
+                    "key": k,
+                    "title": m.as_ref().map(crate::hub::rows::meeting_title),
+                    "state": m.as_ref().map(|m| rules::meeting_state(m, now_ms()).name()),
+                    "notes": self.notes.read(cx).value().to_string(),
+                    "transcript": self.transcript_open.then(|| match self.transcript.as_ref().map(|t| &t.1) {
+                        Some(Transcript::Text(Some(t))) => json!(t.len()),
+                        Some(Transcript::Text(None)) => json!("none"),
+                        Some(Transcript::Failed(e)) => json!(e),
+                        _ => json!("loading"),
+                    }),
+                })
+            }
+            View::Series { profile, title } => json!({ "kind": "series", "profile": profile, "title": title }),
+            View::Person(name) => json!({ "kind": "person", "name": name }),
+        };
+        let sections: Vec<Value> = if self.view == View::List {
+            self.rows(cx)
+                .iter()
+                .map(|(label, rows)| {
+                    json!({
+                        "label": label,
+                        "rows": rows.iter().map(|r| match r {
+                            ListRow::One(m) => crate::hub::rows::meeting_title(m),
+                            ListRow::Fold(_, rs) => rules::fold_label(rs.len()),
+                        }).collect::<Vec<_>>(),
+                    })
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        json!({
+            "view": view,
+            "query": self.query(cx),
+            "chips": self.chips,
+            "sections": sections,
+            "cursor": self.cursor,
+            "note": self.note,
+        })
+    }
+}

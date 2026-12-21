@@ -29,6 +29,9 @@ const SEEN_FILE: &str = "gpui-home.json";
 // Asks the shell to show another page.
 pub struct Go(pub Page);
 
+// Opens one meeting on the Meetings page, by its row key.
+pub struct OpenMeeting(pub String);
+
 pub struct Home {
     hub: Entity<Hub>,
     seen_path: PathBuf,
@@ -42,6 +45,7 @@ pub struct Home {
 }
 
 impl EventEmitter<Go> for Home {}
+impl EventEmitter<OpenMeeting> for Home {}
 
 impl Home {
     pub fn new(hub: Entity<Hub>, dir: PathBuf, cx: &mut Context<Self>) -> Self {
@@ -277,7 +281,10 @@ impl Home {
                                 },
                             ))
                         })
-                        .on_click(cx.listener(|h, _, _, cx| h.go(Page::Web("meetings"), cx)))
+                        .on_click(cx.listener({
+                            let k = key.clone();
+                            move |_, _, _, cx| cx.emit(OpenMeeting(k.clone()))
+                        }))
                         .into_any_element()
                 }
                 TodayEntry::Late { key } | TodayEntry::Task { key } => {
