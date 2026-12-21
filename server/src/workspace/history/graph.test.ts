@@ -200,4 +200,30 @@ describe('stats, file and compare', () => {
     await expect(route(dir, 'blob', { rev: 'main', path: 'a.png' })).rejects.toThrow('rev');
     await expect(route(dir, 'blob', { rev: 'HEAD^', path: 'a.png' })).rejects.toThrow('no such file');
   });
+
+  it('compares a first commit with nothing', async () => {
+    const { dir, sh } = tempRepo();
+    writeFileSync(path.join(dir, 'a.txt'), 'x\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'add']);
+    const first = sh(['rev-list', '--max-parents=0', 'HEAD']).trim();
+    const a = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+    const r = await route<{ commits: unknown[]; from: string }>(dir, 'compare', { a, b: first });
+    expect(r).toMatchObject({ from: a, commits: [{}] });
+  });
+
+  it('names the commit a merge base compare starts from', async () => {
+    const { dir, sh } = tempRepo();
+    writeFileSync(path.join(dir, 'a.txt'), 'x\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'add']);
+    const base = sh(['rev-parse', 'HEAD']).trim();
+    sh(['branch', 'side']);
+    sh(['commit', '-q', '--allow-empty', '-m', 'main']);
+    sh(['checkout', '-q', 'side']);
+    sh(['commit', '-q', '--allow-empty', '-m', 'side']);
+    expect(await route<{ from: string }>(dir, 'compare', { a: 'main', b: 'side', mode: '3' })).toMatchObject({
+      from: base,
+    });
+  });
 });

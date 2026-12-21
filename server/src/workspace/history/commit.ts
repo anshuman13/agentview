@@ -1,7 +1,6 @@
 import type { CoAuthor, CommitFile, GitCommitDetail, GitRevTree } from '../../../../shared/protocol.js';
-import { safeGit } from '../git.js';
+import { EMPTY_TREE, safeGit } from '../git.js';
 
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 const HASH = /^[0-9a-f]{4,40}$/i;
 // The `Co-authored-by:` trailer values of a commit, one per line, for `parseCoAuthors`.
 export const CO_AUTHORS = '%(trailers:key=Co-authored-by,valueonly)';

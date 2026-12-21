@@ -1,5 +1,5 @@
 import { quickAnswer } from '../../agent/quickAnswer.js';
-import { git } from '../git.js';
+import { EMPTY_TREE, git } from '../git.js';
 
 const MAX_DIFF = 12_000;
 const MAX_SUBJECT = 50;
@@ -20,8 +20,6 @@ export const subjectLine = (answer: string) =>
     .trim()
     .replace(/^["'`]+|["'`]+$/g, '')
     .replace(/\.$/, '');
-
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 async function unstagedDiff(cwd: string) {
   let diff = await git(cwd, ['diff']);

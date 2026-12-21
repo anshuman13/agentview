@@ -9,7 +9,7 @@ import type {
   GraphSearch,
   GraphStats,
 } from '../../../../shared/protocol.js';
-import { diffSince, parseLog, SAFE_GIT, safeGit } from '../git.js';
+import { diffSince, EMPTY_TREE, parseLog, SAFE_GIT, safeGit } from '../git.js';
 import { safeResolve } from '../paths.js';
 
 export const PAGE = 200;
@@ -425,6 +425,7 @@ const MAX_COMPARE_COMMITS = 50;
 
 async function verify(cwd: string, ref: string) {
   if (!ref || ref.startsWith('-')) throw new Error('Pick two refs to compare');
+  if (ref === EMPTY_TREE) return ref;
   const hash = await trimmed(safeGit(cwd, ['rev-parse', '--verify', '-q', `${ref}^{commit}`]));
   if (!hash) throw new Error(`Unknown ref: ${ref}`);
   return hash;
@@ -445,7 +446,12 @@ export async function compareRefs(cwd: string, query: URLSearchParams) {
   if (work) return { ...(await diffSince(cwd, from, [], undefined, ws)), commits: [], from };
   const [diff, log] = await Promise.all([
     diffSince(cwd, from, [b], undefined, ws),
-    safeGit(cwd, ['log', `--max-count=${MAX_COMPARE_COMMITS}`, '--format=%h%x1f%ct%x1f%s', `${a}..${b}`]),
+    safeGit(cwd, [
+      'log',
+      `--max-count=${MAX_COMPARE_COMMITS}`,
+      '--format=%h%x1f%ct%x1f%s',
+      a === EMPTY_TREE ? b : `${a}..${b}`,
+    ]),
   ]);
-  return { ...diff, commits: parseLog(log) };
+  return { ...diff, commits: parseLog(log), from };
 }

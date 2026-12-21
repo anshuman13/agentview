@@ -17,6 +17,8 @@ use crate::workspace::files::fetch;
 const PAGE: usize = 200;
 const ROW_H: Pixels = px(24.);
 const LANE_W: Pixels = px(12.);
+// Git's hash of an empty folder, which a first commit is compared with.
+const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 // `b` naming the work tree, as the server's compare route takes it.
 const WORKTREE: &str = "WORKTREE";
 
@@ -52,6 +54,7 @@ pub struct History {
     note: Option<String>,
     scroll: UniformListScrollHandle,
     diff_scroll: UniformListScrollHandle,
+    files_scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -87,6 +90,7 @@ impl History {
             note: None,
             scroll: UniformListScrollHandle::new(),
             diff_scroll: UniformListScrollHandle::new(),
+            files_scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -115,7 +119,10 @@ impl History {
             move || api.graph(&chat, skip, PAGE),
             move |h, r, cx| {
                 match r {
-                    Ok(page) if h.commits.len() == skip => h.append(page.commits),
+                    Ok(page) if h.commits.len() == skip => {
+                        h.note = None;
+                        h.append(page.commits);
+                    }
                     Ok(_) => {}
                     Err(e) => h.note = Some(e.to_string()),
                 }
@@ -149,23 +156,31 @@ impl History {
             b => b.to_owned(),
         };
         if a.is_empty() {
+            self.note = Some("Type a branch, tag or hash to compare from".into());
+            cx.notify();
             return;
         }
-        self.run_compare(a, b, cx);
+        self.run_compare(a, b, self.three, None, cx);
     }
 
-    fn run_compare(&mut self, a: String, b: String, cx: &mut Context<Self>) {
-        let (api, chat, three) = (self.api.clone(), self.chat.clone(), self.three);
+    // Compares the two refs, then opens `file` when it changed between them.
+    fn run_compare(&mut self, a: String, b: String, three: bool, file: Option<String>, cx: &mut Context<Self>) {
+        let (api, chat) = (self.api.clone(), self.chat.clone());
         self.picked = None;
         fetch(
             cx,
             move || api.compare(&chat, &a, &b, three).map(|files| (a, b, files)),
-            |h, r, cx| {
+            move |h, r, cx| {
                 match r {
                     Ok((a, b, files)) => {
                         h.note = None;
                         let from = files.from.clone().unwrap_or_else(|| a.clone());
+                        let at = files.files.iter().position(|f| Some(&f.path) == file.as_ref());
                         h.compared = Some(Comparison { a, b, from, files });
+                        if let (Some(at), Some(path)) = (at, file) {
+                            h.files_scroll.scroll_to_item(at);
+                            h.pick_file(path, cx);
+                        }
                     }
                     Err(e) => h.note = Some(e.to_string()),
                 }
@@ -175,18 +190,18 @@ impl History {
     }
 
     fn pick_commit(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((c, _)) = self.rows.get(i) else {
-            return;
-        };
-        let Some(parent) = c.parents.first().cloned() else {
-            self.note = Some("The first commit has no parent to compare with".into());
-            cx.notify();
-            return;
-        };
+        if let Some((c, _)) = self.rows.get(i).cloned() {
+            self.show_commit(&c, None, window, cx);
+        }
+    }
+
+    // What the commit changed against its first parent, with `file` open.
+    pub fn show_commit(&mut self, c: &GraphCommit, file: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let parent = c.parents.first().map_or(EMPTY_TREE, String::as_str).to_owned();
         let hash = c.hash.clone();
         self.a.update(cx, |s, cx| s.set_value(parent.clone(), window, cx));
         self.b.update(cx, |s, cx| s.set_value(hash.clone(), window, cx));
-        self.run_compare(parent, hash, cx);
+        self.run_compare(parent, hash, false, file, cx);
     }
 
     fn pick_file(&mut self, path: String, cx: &mut Context<Self>) {
@@ -267,6 +282,7 @@ impl History {
         div()
             .id(("commit", i))
             .flex()
+            .w_full()
             .items_center()
             .gap(tokens::SPACE_6)
             .h(ROW_H)
@@ -323,7 +339,13 @@ impl History {
                 .child(div().text_color(c.err).child(format!("−{}", f.deletions)))
                 .on_click(cx.listener(move |h, _, _, cx| h.pick_file(path.clone(), cx)))
         });
-        let title = format!("{} files changed from {} to {}", cmp.files.files.len(), cmp.a, cmp.b);
+        let n = cmp.files.files.len();
+        let title = format!(
+            "{n} {} changed from {} to {}",
+            if n == 1 { "file" } else { "files" },
+            shown_ref(&cmp.a),
+            shown_ref(&cmp.b)
+        );
         div()
             .flex()
             .flex_col()
@@ -336,7 +358,15 @@ impl History {
                     .px(tokens::SPACE_8)
                     .h(tokens::H_NAV)
                     .text_color(c.fg_muted)
-                    .child(div().flex_1().child(title))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .child(title),
+                    )
                     .child(
                         Button::new("compare-mode")
                             .label(if self.mode == DiffMode::Inline {
@@ -373,6 +403,7 @@ impl History {
                     .flex_none()
                     .max_h(px(200.))
                     .overflow_y_scroll()
+                    .track_scroll(&self.files_scroll)
                     .border_b_1()
                     .border_color(c.border)
                     .children(files),
@@ -394,6 +425,15 @@ impl History {
             "picked": self.picked.as_ref().map(|p| &p.path),
         })
     }
+}
+
+// A full hash as its first seven letters; a branch or tag as it is.
+fn shown_ref(r: &str) -> &str {
+    if r == EMPTY_TREE {
+        return "nothing";
+    }
+    let hash = r.len() == 40 && r.bytes().all(|b| b.is_ascii_hexdigit());
+    if hash { &r[..7] } else { r }
 }
 
 impl Render for History {
@@ -474,5 +514,18 @@ impl Render for History {
                     .child(n)
             }))
             .child(div().flex_1().min_h_0().child(body))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EMPTY_TREE, shown_ref};
+
+    #[test]
+    fn a_hash_is_shown_short_and_a_branch_whole() {
+        assert_eq!(shown_ref("f1907d7a147f6648fd3470fa793cade200777e63"), "f1907d7");
+        let branch = "a-branch-name-that-is-forty-letters-long";
+        assert_eq!(shown_ref(branch), branch);
+        assert_eq!(shown_ref(EMPTY_TREE), "nothing");
     }
 }

@@ -256,7 +256,7 @@ async function branchDiff(cwd: string, picked: string | null = null, ws = true, 
 }
 
 const MAX_BRANCH_COMMITS = 50;
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 async function commitDiff(cwd: string, hash: string, ws = true) {
   if (!/^[0-9a-f]{4,40}$/i.test(hash)) throw new Error('hash must be a commit hash');

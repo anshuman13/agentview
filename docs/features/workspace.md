@@ -67,7 +67,7 @@ A conflicted file opened in the editor tints each `<<<<<<<` block: the current h
 The GPUI desktop app's Source Control page (`desktop/app/src/workspace/changes/`) has the staged and unstaged lists
 with per-file and all-files stage and unstage, the commit box, and a History button that puts the graph (lanes from a
 Rust port of `graph/lanes.ts`, 200 commits a page) in the main area with compare between two refs (two dots, or from
-the merge base); a commit compares with its first parent. A changed file opens as an inline diff with block Stage,
+the merge base); a commit compares with its first parent, the first commit with an empty folder. A changed file opens as an inline diff with block Stage,
 Unstage and Revert (editor.md). Discard, stash, branches, line staging and the commit menus are web only for now.
 
 The GPUI app's terminal (`desktop/app/src/workspace/terminal/`) is a panel under the editor on the Files page, opened
