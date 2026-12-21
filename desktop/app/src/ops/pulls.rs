@@ -266,13 +266,14 @@ impl Pulls {
         );
         let head = div()
             .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
+            .flex_col()
+            .items_start()
+            .gap(tokens::SPACE_4)
             .px(tokens::SPACE_8)
             .pb(tokens::SPACE_12)
             .child(
                 div()
-                    .flex_1()
+                    .w_full()
                     .text_size(tokens::TEXT_SMALL)
                     .text_color(c.fg_muted)
                     .child(summary),
