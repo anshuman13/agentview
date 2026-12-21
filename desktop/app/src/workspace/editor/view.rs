@@ -97,6 +97,7 @@ impl Editor {
             .flex_none()
             .h(tokens::H_HEADER)
             .overflow_x_scroll()
+            .track_scroll(&self.strip[g])
             .bg(c.surf_sidebar)
             .children(tabs.files.iter().enumerate().map(|(i, path)| {
                 let shown = tabs.active == Some(i);
@@ -568,6 +569,12 @@ impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.show_views(window, cx);
         self.show_markdown(cx);
+        for (g, tabs) in self.groups.iter().enumerate() {
+            if self.strip_shown[g].as_deref() != tabs.shown() {
+                self.strip_shown[g] = tabs.shown().map(str::to_owned);
+                self.strip[g].scroll_to_item(tabs.active.unwrap_or(0));
+            }
+        }
         let c = Theme::of(cx).c;
         let groups: Vec<AnyElement> = (0..self.groups.len()).map(|g| self.group(g, cx)).collect();
         let go_to = self.go_to_open.then(|| {

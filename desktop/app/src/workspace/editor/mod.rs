@@ -156,6 +156,9 @@ pub struct Editor {
     diff_at: [Option<usize>; 2],
     // The last block stage or unstage outcome, shown over the diff.
     git_note: Option<String>,
+    // Each group's tab strip scrolls to the shown tab when another one shows.
+    strip: [ScrollHandle; 2],
+    strip_shown: [Option<String>; 2],
     _sub: Subscription,
 }
 
@@ -176,6 +179,8 @@ impl Editor {
             groups: vec![Tabs::default()],
             focused: 0,
             closing: vec![],
+            strip: Default::default(),
+            strip_shown: [None, None],
             go_to,
             go_to_open: false,
             take_focus: false,
