@@ -14,11 +14,10 @@ type Props = {
   project?: string;
   fileShown: boolean;
   macName: string;
-  onPhone: () => void;
   onMacs: () => void;
 };
 
-export function StatusBar({ project, fileShown, macName, onPhone, onMacs }: Props) {
+export function StatusBar({ project, fileShown, macName, onMacs }: Props) {
   const connected = useStore((s) => s.ui.connected);
   const running = useStore((s) => s.session.running);
   const cwd = useStore((s) => s.session.cwd);
@@ -95,13 +94,6 @@ export function StatusBar({ project, fileShown, macName, onPhone, onMacs }: Prop
           </Tooltip>
         </span>
       )}
-      <span data-drop="3">
-        <Tooltip text="Open on phone" describe={false}>
-          <Pressable className="item" aria-label="Open on phone" onClick={onPhone}>
-            <Icon name="device-mobile" small />
-          </Pressable>
-        </Tooltip>
-      </span>
       <span data-drop="8">
         <Tooltip text="Switch to another Mac">
           <Pressable className="item" onClick={onMacs}>

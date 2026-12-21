@@ -2,7 +2,7 @@
 
 ## Phone
 
-Open the phone icon in the status bar for a QR code. Works over NetBird.
+Run "Open on Phone" from the command palette for a QR code. Works over NetBird.
 
 The page listens on one event stream from the Mac and resumes it from the last event it saw after a drop, so a
 tab that was in the background catches up without a reload. A link that stays silent for 50 s is reopened.

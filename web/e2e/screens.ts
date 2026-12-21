@@ -600,7 +600,16 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   connect: async (page) => {
     await page.route('**/api/connect*', (r) => r.fulfill({ json: { urls: ['http://mac.netbird.cloud:7777'] } }));
     await page.goto('/');
-    await page.getByRole('button', { name: 'Open on phone' }).click();
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await page.keyboard.type('Open on Phone');
+    await palette
+      .getByRole('option', { name: /Open on Phone/ })
+      .first()
+      .click();
     await expect(page.locator('.connect-qr')).toBeVisible();
   },
   wiki: async (page) => {
