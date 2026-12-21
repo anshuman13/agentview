@@ -1,0 +1,181 @@
+// A local test bridge for agents on 127.0.0.1:7779 (localhost only, no token): `state` describes the window,
+// `keys` types with GPUI key events, `shot` saves the window as a PNG. `scripts/desktop.ts --gpui` calls it. Requests
+// are answered on the foreground thread by the shell.
+
+use gpui_kit::{Keystroke, Modifiers};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::{Sender, channel};
+use std::time::Duration;
+
+pub const PORT: u16 = 7779;
+
+pub enum Route {
+    State,
+    Keys(Vec<Keystroke>),
+    Shot(String),
+}
+
+pub struct Request {
+    pub route: Route,
+    pub reply: Sender<(u16, String)>,
+}
+
+pub fn start() -> async_channel::Receiver<Request> {
+    let (tx, rx) = async_channel::unbounded();
+    match TcpListener::bind(("127.0.0.1", PORT)) {
+        Ok(listener) => {
+            std::thread::Builder::new()
+                .name("bridge".into())
+                .spawn(move || {
+                    for stream in listener.incoming().flatten() {
+                        let tx = tx.clone();
+                        std::thread::spawn(move || serve(stream, &tx));
+                    }
+                })
+                .expect("bridge thread");
+        }
+        Err(e) => log::warn!("test bridge: port {PORT}: {e}"),
+    }
+    rx
+}
+
+fn serve(mut stream: TcpStream, tx: &async_channel::Sender<Request>) {
+    let (status, out) = match read(&stream) {
+        Some((path, body)) => answer(&path, &body, tx),
+        None => (400, "bad request".to_string()),
+    };
+    let _ = write!(
+        stream,
+        "HTTP/1.1 {status} X\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}",
+        out.len()
+    );
+}
+
+fn read(stream: &TcpStream) -> Option<(String, String)> {
+    let mut reader = BufReader::new(stream.try_clone().ok()?);
+    let mut line = String::new();
+    reader.read_line(&mut line).ok()?;
+    let path = line.split_whitespace().nth(1)?.to_string();
+    let mut len = 0usize;
+    loop {
+        let mut h = String::new();
+        if reader.read_line(&mut h).is_err() || h.trim().is_empty() {
+            break;
+        }
+        let (k, v) = h.split_once(':').unwrap_or(("", ""));
+        if k.trim().eq_ignore_ascii_case("content-length") {
+            len = v.trim().parse().unwrap_or(0);
+        }
+    }
+    let mut body = vec![0u8; len];
+    reader.read_exact(&mut body).ok()?;
+    Some((path, String::from_utf8_lossy(&body).into_owned()))
+}
+
+fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, String) {
+    let route = match path {
+        "/state" => Route::State,
+        "/keys" => match keystrokes(body) {
+            Ok(keys) => Route::Keys(keys),
+            Err(e) => return (400, e),
+        },
+        "/shot" => {
+            let path = body.trim();
+            if !path.starts_with('/') {
+                return (400, "body must be an absolute .png path".to_string());
+            }
+            Route::Shot(path.to_string())
+        }
+        _ => return (404, "use /state, /keys or /shot".to_string()),
+    };
+    let (reply, rx) = channel();
+    if tx.send_blocking(Request { route, reply }).is_err() {
+        return (500, "window closed".to_string());
+    }
+    rx.recv_timeout(Duration::from_secs(20))
+        .unwrap_or((504, "no answer in 20s".to_string()))
+}
+
+// One key per line, as the Tauri bridge takes them: a single character, a name (Enter, Backspace, Tab, Escape,
+// Space, Left, Right, Up, Down) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
+pub fn keystrokes(body: &str) -> Result<Vec<Keystroke>, String> {
+    let mut out = Vec::new();
+    for line in body.lines() {
+        if let Some(text) = line.strip_prefix("text ") {
+            out.extend(text.chars().map(|c| key(Modifiers::default(), c.to_string())));
+        } else if !line.is_empty() {
+            out.push(stroke(line).ok_or_else(|| format!("unknown key {line}"))?);
+        }
+    }
+    Ok(out)
+}
+
+fn key(modifiers: Modifiers, ch: String) -> Keystroke {
+    let plain = !(modifiers.platform || modifiers.control);
+    Keystroke {
+        modifiers,
+        key: ch.to_lowercase(),
+        key_char: plain.then_some(ch),
+    }
+}
+
+fn stroke(spec: &str) -> Option<Keystroke> {
+    let mut mods = Modifiers::default();
+    let parts: Vec<&str> = spec.split('+').collect();
+    let (name, held) = parts.split_last()?;
+    for m in held {
+        match m.to_ascii_lowercase().as_str() {
+            "shift" => mods.shift = true,
+            "cmd" => mods.platform = true,
+            "alt" | "option" => mods.alt = true,
+            "ctrl" => mods.control = true,
+            _ => return None,
+        }
+    }
+    let named = match *name {
+        "Enter" => "enter",
+        "Backspace" => "backspace",
+        "Tab" => "tab",
+        "Escape" => "escape",
+        "Space" => "space",
+        "Left" => "left",
+        "Right" => "right",
+        "Up" => "up",
+        "Down" => "down",
+        k if k.chars().count() == 1 => return Some(key(mods, k.to_string())),
+        _ => return None,
+    };
+    Some(Keystroke {
+        modifiers: mods,
+        key: named.to_string(),
+        key_char: None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_parse_as_the_tauri_bridge_takes_them() {
+        let keys = keystrokes("text hi\nshift+Enter\ncmd+a\n").unwrap();
+        let shown: Vec<(&str, bool, bool)> = keys
+            .iter()
+            .map(|k| (k.key.as_str(), k.modifiers.shift, k.modifiers.platform))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("h", false, false),
+                ("i", false, false),
+                ("enter", true, false),
+                ("a", false, true)
+            ]
+        );
+        assert_eq!(keys[0].key_char.as_deref(), Some("h"));
+        assert_eq!(keys[3].key_char, None);
+        assert!(keystrokes("hyper+x").is_err());
+        assert!(keystrokes("PageDown").is_err());
+    }
+}

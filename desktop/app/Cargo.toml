@@ -11,8 +11,12 @@ path = "src/main.rs"
 
 [dependencies]
 async-channel = "2.5.0"
+global-hotkey = "0.8.0"
 gpui-kit = "1.1.0"
+# test-support gives Window::render_to_image for the test bridge's shot.
+gpui_platform = { version = "0.3.0", features = ["test-support"] }
 gpui-webview = "1.1.0"
+image = { version = "0.25", default-features = false, features = ["png"] }
 log = "0.4.35"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
