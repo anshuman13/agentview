@@ -2,9 +2,9 @@
 // typed branch or commit) and Roll back after a confirm, and the running deploy's log, polled every 3 s.
 use std::time::Duration;
 
-use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
@@ -78,11 +78,17 @@ pub struct Deploy {
     pub job: Option<DeployJob>,
     pub ask: Option<Ask>,
     reference: Entity<InputState>,
+    _subs: Vec<Subscription>,
 }
 
 impl Deploy {
     pub fn new(api: Api, store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let reference = cx.new(|cx| InputState::new(window, cx).placeholder("Branch or commit"));
+        let subs = vec![cx.subscribe(&reference, |d, _, ev: &InputEvent, cx| match ev {
+            InputEvent::Change => cx.notify(),
+            InputEvent::PressEnter { .. } => d.run(cx),
+            _ => {}
+        })];
         Self {
             api,
             store,
@@ -95,6 +101,7 @@ impl Deploy {
             job: None,
             ask: None,
             reference,
+            _subs: subs,
         }
     }
 
@@ -144,7 +151,16 @@ impl Deploy {
         cx.notify();
     }
 
+    // A deploy of a typed branch or commit waits until one is typed.
+    fn ready(&self, cx: &App) -> bool {
+        !matches!(self.ask, Some(Ask::Deploy { reference: None, .. }))
+            || !self.reference.read(cx).value().trim().is_empty()
+    }
+
     fn run(&mut self, cx: &mut Context<Self>) {
+        if !self.ready(cx) {
+            return;
+        }
         let (Some(ask), Some(s)) = (self.ask.take(), self.status.clone()) else {
             return;
         };
@@ -372,6 +388,7 @@ impl Deploy {
                             .label(action)
                             .primary()
                             .xsmall()
+                            .disabled(!self.ready(cx))
                             .on_click(cx.listener(|d, _, _, cx| d.run(cx))),
                     ),
             )
