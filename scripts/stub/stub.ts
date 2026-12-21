@@ -1,5 +1,7 @@
 // Stands in for the AgentView server and the hub: the web e2e suite (Vite proxies /api here, AV_PORT) and the desktop
 // test copy (scripts/desktop-test.sh --stub) talk to it. STUB_IDLE=1 leaves no chat and no build running.
+// POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
+// `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
@@ -102,12 +104,83 @@ const buildRun = (at: number) => ({
 
 const frame = (m: unknown) => enc.encode(`data: ${JSON.stringify(m)}\n\n`);
 
+// The open streams that show the scripted chat, c1.
+const watching = new Set<ReadableStreamDefaultController<Uint8Array>>();
+const send = (m: unknown) => {
+  for (const c of watching) c.enqueue(frame(m));
+};
+let script: { mode: string; chats: number; since: number } | null = null;
+let appends: Timer | undefined;
+
+function scripted() {
+  if (!script) return [];
+  const { mode, chats, since } = script;
+  const on = mode !== 'idle';
+  const all = [...live, { ...live[1], id: 'c7', sessionId: 's7', title: 'Third running chat' }];
+  return [
+    {
+      type: 'session',
+      session: {
+        ...chat.session,
+        running: on,
+        turn: on ? { startedAt: since, tokens: 1200 } : null,
+      },
+    },
+    { type: 'status', text: on ? 'Working' : 'Idle' },
+    {
+      type: 'live',
+      chats: all.map((c, i) => ({
+        ...c,
+        running: on && i < chats,
+        status: on && i < chats ? 'Working' : 'Idle',
+        lastActive: since,
+      })),
+    },
+    { type: 'runs', runs: [] },
+  ];
+}
+
+// 20 appends a second to one reply; every 400 the reply ends and a new one starts, so its length stays real.
+function stream() {
+  const word = 'The session cookie is set after the password check. ';
+  let n = 0;
+  let reply = { id: '', kind: 'assistant', text: '', streaming: true, at: 0 };
+  appends = setInterval(() => {
+    if (n++ % 400 === 0) {
+      if (reply.id) send({ type: 'event', event: { ...reply, streaming: false } });
+      reply = { ...reply, id: `stream${Date.now()}`, text: '', at: Date.now() };
+      send({ type: 'event', event: reply });
+    }
+    const text = n % 40 === 0 ? '\n\n' : word.slice((n * 13) % 40, ((n * 13) % 40) + 12);
+    send({ type: 'append', id: reply.id, offset: reply.text.length, text });
+    reply.text += text;
+  }, 50);
+}
+
+function scriptChat(body: string) {
+  const [, mode = '', chats = '1'] = /^(idle|running|streaming)(?: ([1-3]))?$/.exec(body.trim()) ?? [];
+  if (!mode) return json({ error: 'body: idle, running [1-3] or streaming [1-3]' }, 400);
+  clearInterval(appends);
+  script = { mode, chats: Number(chats), since: Date.now() };
+  for (const m of scripted()) send(m);
+  if (mode === 'streaming') stream();
+  return json({ ok: true, watching: watching.size });
+}
+
 // The stream stays open after the init, as the server's does.
 function events(id: string | null, long = false) {
+  let open: ReadableStreamDefaultController<Uint8Array>;
   const body = new ReadableStream<Uint8Array>({
     start(c) {
       c.enqueue(enc.encode('retry: 60000\n\n'));
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
+      if (id && id !== 'c1') return;
+      for (const m of scripted()) c.enqueue(frame(m));
+      open = c;
+      watching.add(c);
+    },
+    cancel() {
+      watching.delete(open);
     },
   });
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' } });
@@ -1053,6 +1126,7 @@ async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
+  if (u.pathname === '/stub/chat') return scriptChat(body);
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
   return answer(req);
 }

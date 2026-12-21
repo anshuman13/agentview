@@ -146,6 +146,10 @@ Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in
 computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
 `DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <dir> <page>...` counts frames and CPU per idle page; it needs an
 unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
+`POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
+chats run; streaming sends 20 appends a second. `bun scripts/desktop-energy.ts <dir> <server> [state]...` puts a `--stub --idle`
+copy in each energy state and samples frames, CPU, power and idle wakeups for 60 s; `as-is` samples it as it stands. It also
+needs an unlocked screen for the frames.
 
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
