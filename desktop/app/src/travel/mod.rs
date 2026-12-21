@@ -191,10 +191,12 @@ impl Travel {
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save_notes(cx);
         if self.sheet.take().is_none() && self.sub.take().is_none() {
             self.open = None;
             self.listed = true;
             self.confirm = false;
+            self.note = None;
         }
         self.focus.focus(window, cx);
         cx.notify();
@@ -328,6 +330,14 @@ impl Travel {
             return;
         }
         let body = json!({ "id": t.id, "name": t.name, "from": t.from, "to": t.to, "notes": text });
+        // Kept at once, so Notes opened again before the reload shows them.
+        if let Some(held) = self
+            .data
+            .as_mut()
+            .and_then(|d| d.trips.iter_mut().find(|x| x.id == t.id))
+        {
+            held.notes = text;
+        }
         self.run(
             move |api| api.travel_save(&body),
             |t, got, cx| {
