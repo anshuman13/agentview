@@ -480,7 +480,8 @@ impl Shell {
             }
             Kind::Wiki => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Wiki, cx));
-                self.wiki.update(cx, |w, cx| w.open(Some(&open.id), window, cx));
+                let id = Some(open.id.as_str()).filter(|i| !i.is_empty());
+                self.wiki.update(cx, |w, cx| w.open(id, window, cx));
             }
             Kind::Job => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Jobs, cx));
