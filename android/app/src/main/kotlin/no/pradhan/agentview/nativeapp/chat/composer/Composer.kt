@@ -170,20 +170,6 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
         }
         BackgroundShells(hub)
         StaleNote(hub)
-        val asked by hub.store.state.select { st -> quickReplies(st.events) }
-        if (asked.isNotEmpty() && !running && !waiting && s.full.isEmpty()) {
-            FlowRow(
-                Modifier.padding(horizontal = Tokens.sp2),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                asked.forEach { t ->
-                    Chip(t, {
-                        s.set(TextFieldValue(t, TextRange(t.length)))
-                        s.submit(false, uploading)
-                    }, icon = if (t in QUICK_REPLIES) null else "reply")
-                }
-            }
-        }
         Column(
             Modifier.fillMaxWidth().clip(
                 shape

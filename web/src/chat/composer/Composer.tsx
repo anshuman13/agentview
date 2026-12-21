@@ -20,21 +20,12 @@ import { useSubmit } from './useSubmit';
 import { useUploads } from './useUploads';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { composerPlaceholder } from '../../../../shared/chat/composerText';
-import { QUICK_REPLIES, quickReplies } from '../../../../shared/chat/quickReplies';
-import type { ChatEvent } from '../../../../shared/protocol';
-import { Button, Kbd, Listbox, TextField } from '../../ui';
+import { Kbd, Listbox, TextField } from '../../ui';
 import { withComments, type LineComment } from '../../../../shared/text/lineComment';
 
 function placeholderFor(label: string, running: boolean, waiting: boolean, compacting: boolean) {
   const state = waiting ? 'waiting' : compacting ? 'compacting' : running ? 'running' : 'idle';
   return composerPlaceholder(label, state, 'desktop', recognizer() !== undefined);
-}
-
-// Quick replies worked out once per events list, not on every store update.
-let lastReplies: { events: ChatEvent[]; key: string } | null = null;
-function repliesKey(events: ChatEvent[]) {
-  if (lastReplies?.events !== events) lastReplies = { events, key: quickReplies(events).join('\n') };
-  return lastReplies.key;
 }
 
 // A trailing newline needs a character after it to take up a line in the mirror.
@@ -47,7 +38,6 @@ export const Composer = memo(function Composer() {
   const label = useStore((s) => providerLabel(s.session.provider));
   const compacting = useStore((s) => s.session.compacting);
   const waiting = useStore((s) => s.pending.length > 0);
-  const asked = useStore((s) => repliesKey(s.events));
   const { mode, modes } = useChatSettings();
   const [pick, setPick] = useState<Pick | null>(null);
   const [caret, setCaret] = useState(0);
@@ -117,16 +107,6 @@ export const Composer = memo(function Composer() {
     clearHistoryStep: () => h.setHist(null),
   });
 
-  const [quick, setQuick] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a quick reply sends once, with the submit from the render that has its text
-  useEffect(() => {
-    if (quick) submit();
-  }, [quick]);
-  const reply = (t: string) => {
-    applyFull(t);
-    setQuick((n) => n + 1);
-  };
-
   useComposerEvents({ ta, wantCaret, setText, setPick, root, canEffort });
 
   const { choose, onKeyDown } = useComposerKeys({ text, full, mode, modes, ghost, ac, h, apply, applyFull, submit });
@@ -135,15 +115,6 @@ export const Composer = memo(function Composer() {
     <div ref={root} className="cp" data-mode={mode}>
       {shared !== null && <SharedConfirm shared={shared} setShared={setShared} setText={setText} />}
       <BackgroundShells />
-      {asked && !running && !waiting && !typed && (
-        <div className="cp-quick" role="group" aria-label="Quick replies">
-          {asked.split('\n').map((t) => (
-            <Button key={t} small icon={QUICK_REPLIES.includes(t) ? undefined : 'reply'} onClick={() => reply(t)}>
-              {t}
-            </Button>
-          ))}
-        </div>
-      )}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: file drop target; pasting files in the field attaches from the keyboard */}
       <div
         ref={ac.card}

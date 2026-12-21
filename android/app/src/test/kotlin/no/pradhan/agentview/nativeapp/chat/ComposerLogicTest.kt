@@ -2,11 +2,9 @@ package no.pradhan.agentview.nativeapp.chat
 
 import no.pradhan.agentview.nativeapp.chat.composer.MAX_ROWS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
-import no.pradhan.agentview.nativeapp.chat.composer.QUICK_REPLIES
 import no.pradhan.agentview.nativeapp.chat.composer.Trigger
 import no.pradhan.agentview.nativeapp.chat.composer.acceptSuggestion
 import no.pradhan.agentview.nativeapp.chat.composer.commandTrigger
-import no.pradhan.agentview.nativeapp.chat.composer.quickReplies
 import no.pradhan.agentview.nativeapp.chat.composer.rankCommands
 import no.pradhan.agentview.nativeapp.chat.composer.rankFiles
 import no.pradhan.agentview.nativeapp.chat.composer.shellCommand
@@ -77,17 +75,5 @@ class ComposerLogicTest {
         assertEquals("default", startModeFor("acceptEdits", "codex"))
         assertEquals("plan", startModeFor("plan", "claude"))
         assertNull(startModeFor(null, "codex"))
-    }
-
-    @Test fun offersQuickRepliesOnlyAfterAFinishedQuestion() {
-        fun say(
-            t: String,
-            streaming: Boolean = false
-        ) = no.pradhan.agentview.nativeapp.net.ChatEvent(t, "assistant", t, streaming)
-        val user = no.pradhan.agentview.nativeapp.net.ChatEvent("u", "user", "hi")
-        assertEquals(QUICK_REPLIES, quickReplies(listOf(user, say("Should I push it? "))))
-        assertEquals(emptyList<String>(), quickReplies(listOf(user, say("Should I push it?", true))))
-        assertEquals(emptyList<String>(), quickReplies(listOf(user, say("Done."))))
-        assertEquals(emptyList<String>(), quickReplies(listOf(say("Should I?"), user)))
     }
 }
