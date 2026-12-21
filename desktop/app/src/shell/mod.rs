@@ -493,8 +493,7 @@ impl Shell {
 
     // The sketch preview covers anything drawn over it, so it hides while the palette shows.
     fn open_palette(&mut self, _: &OpenPalette, window: &mut Window, cx: &mut Context<Self>) {
-        self.workspace
-            .update(cx, |w, cx| w.switcher.update(cx, |s, cx| s.hide(cx)));
+        self.close_overlay(window, cx);
         self.sketches.update(cx, |k, cx| k.set_shown(false, window, cx));
         let chats: Vec<(String, String)> = self
             .store
@@ -516,7 +515,15 @@ impl Shell {
         self.palette.update(cx, |p, cx| p.show(commands, window, cx));
     }
 
-    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
+    // One picker at a time: a shortcut pressed in the palette or the file switcher closes it first.
+    fn close_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.palette.update(cx, |p, cx| p.close(window, cx));
+        let switcher = self.workspace.read(cx).switcher.clone();
+        switcher.update(cx, |s, cx| s.hide(window, cx));
+    }
+
+    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Settings, cx));
     }
 
@@ -543,6 +550,7 @@ impl Shell {
     }
 
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
         let composer = self.transcript.read(cx).composer.clone();
         composer.update(cx, |c, cx| c.focus(window, cx));
@@ -557,6 +565,7 @@ impl Shell {
 
     // ⌘P over Sketches shows the files first: the sketch preview covers anything drawn over it.
     fn go_to_file(&mut self, _: &GoToFile, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
         if self.page == Page::Sketches {
             self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
         }
@@ -573,6 +582,7 @@ impl Shell {
     }
 
     fn toggle_terminal(&mut self, _: &ToggleTerminal, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
         let shown = self.show_workspace(cx);
         let terminal = self.workspace.read(cx).terminal.clone();
         terminal.update(cx, |t, cx| {
@@ -589,6 +599,7 @@ impl Shell {
     }
 
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
         let search = self.workspace.read(cx).search.clone();
         search.update(cx, |s, cx| s.focus(window, cx));

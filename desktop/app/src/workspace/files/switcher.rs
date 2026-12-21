@@ -64,8 +64,13 @@ impl Switcher {
         cx.notify();
     }
 
-    pub fn hide(&mut self, cx: &mut Context<Self>) {
-        self.open = false;
+    pub fn hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.open) {
+            return;
+        }
+        if let Some(back) = self.back.take() {
+            back.focus(window, cx);
+        }
         cx.notify();
     }
 
@@ -90,12 +95,7 @@ impl Switcher {
         match ev.keystroke.key.as_str() {
             "up" => self.picked = self.picked.saturating_sub(1),
             "down" => self.picked = (self.picked + 1).min(n.saturating_sub(1)),
-            "escape" => {
-                self.open = false;
-                if let Some(back) = self.back.take() {
-                    back.focus(window, cx);
-                }
-            }
+            "escape" => self.hide(window, cx),
             _ => return,
         }
         cx.stop_propagation();
@@ -155,6 +155,7 @@ impl Render for Switcher {
             .border_color(c.border_strong)
             .rounded(tokens::R_DIALOG)
             .shadow_lg()
+            .on_mouse_down_out(cx.listener(|s, _, window, cx| s.hide(window, cx)))
             .capture_key_down(cx.listener(|s, ev, window, cx| s.key(ev, window, cx)))
             .child(Input::new(&self.input))
             .child(

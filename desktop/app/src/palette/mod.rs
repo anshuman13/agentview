@@ -125,8 +125,10 @@ impl Palette {
         rank_commands(&self.commands, &self.input.read(cx).value(), &self.recent, MAX_ROWS)
     }
 
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = false;
+    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.open) {
+            return;
+        }
         if let Some(back) = self.back.take() {
             back.focus(window, cx);
         }
@@ -221,6 +223,7 @@ impl Render for Palette {
             .border_color(c.border_strong)
             .rounded(tokens::R_DIALOG)
             .shadow_lg()
+            .on_mouse_down_out(cx.listener(|p, _, window, cx| p.close(window, cx)))
             .capture_key_down(cx.listener(|p, ev, window, cx| p.key(ev, window, cx)))
             .child(Input::new(&self.input))
             .when(empty, |d| {
