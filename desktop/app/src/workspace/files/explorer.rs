@@ -4,11 +4,13 @@
 use std::collections::{HashMap, HashSet};
 
 use gpui_kit::component::Sizable;
+use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, TreeRow, fetch, join, moved_path, parent_of, tree_rows};
+use super::{OpenFile, Search, TreeRow, fetch, join, moved_path, parent_of, tree_rows};
 use crate::net::{Api, TreeEntry};
 use crate::theme::{Theme, file_icon, icons, tokens};
 
@@ -30,10 +32,13 @@ pub struct Explorer {
     confirm_delete: bool,
     error: Option<String>,
     input: Entity<InputState>,
+    search: Entity<Search>,
     // The editor's open files with their unsaved state, and the shown one.
     pub open: Vec<(String, bool)>,
     pub shown: Option<String>,
     root: String,
+    cwd: String,
+    focus: FocusHandle,
     branch: String,
     changed: HashMap<String, String>,
     // Open Editors, Outline and Timeline folds.
@@ -49,7 +54,7 @@ pub struct CloseFile(pub String);
 impl EventEmitter<CloseFile> for Explorer {}
 
 impl Explorer {
-    pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(api: Api, search: Entity<Search>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
         let sub = cx.subscribe(&input, |e, _, ev: &InputEvent, cx| {
             if let InputEvent::PressEnter { .. } = ev {
@@ -68,9 +73,12 @@ impl Explorer {
             confirm_delete: false,
             error: None,
             input,
+            search,
             open: vec![],
             shown: None,
             root: String::new(),
+            cwd: String::new(),
+            focus: cx.focus_handle(),
             branch: String::new(),
             changed: HashMap::new(),
             folds: [true, false, false],
@@ -79,7 +87,8 @@ impl Explorer {
     }
 
     pub fn set_root(&mut self, cwd: &str, cx: &mut Context<Self>) {
-        let name = cwd.trim_end_matches('/').rsplit('/').next().unwrap_or(cwd).to_owned();
+        self.cwd = cwd.trim_end_matches('/').to_owned();
+        let name = self.cwd.rsplit('/').next().unwrap_or(cwd).to_owned();
         if name != self.root {
             self.root = name;
             cx.notify();
@@ -110,6 +119,33 @@ impl Explorer {
                 }
             },
         );
+    }
+
+    fn copy_path(&self, path: &str, absolute: bool, cx: &mut Context<Self>) {
+        let text = if absolute {
+            join(&self.cwd, path)
+        } else {
+            path.to_owned()
+        };
+        cx.write_to_clipboard(ClipboardItem::new_string(text));
+    }
+
+    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.edit.is_some() {
+            return;
+        }
+        let k = &ev.keystroke;
+        match k.key.as_str() {
+            "f2" => self.rename(window, cx),
+            "backspace" if k.modifiers.platform => self.delete(cx),
+            "delete" => self.delete(cx),
+            "escape" if self.confirm_delete => {
+                self.confirm_delete = false;
+                cx.notify();
+            }
+            _ => return,
+        }
+        cx.stop_propagation();
     }
 
     fn collapse_all(&mut self, cx: &mut Context<Self>) {
@@ -550,6 +586,7 @@ impl Render for Explorer {
             })
             .collect();
         let selected = self.selected.clone();
+        let searching = self.search.read(cx).active(cx);
         let tree = uniform_list("explorer-rows", rows.len(), move |range, _, _| {
             range
                 .map(|i| {
@@ -596,7 +633,43 @@ impl Render for Explorer {
                                 .text_color(tint.unwrap_or(c.fg))
                                 .child(l)
                         }))
-                        .on_click(move |_, _, cx| this.update(cx, |e, cx| e.click(&row, cx)))
+                        .on_click({
+                            let (this, row) = (this.clone(), row.clone());
+                            move |_, window, cx| {
+                                this.update(cx, |e, cx| {
+                                    e.focus.focus(window, cx);
+                                    e.click(&row, cx)
+                                })
+                            }
+                        })
+                        .context_menu(move |m, _, _| {
+                            let item =
+                                |label: &'static str, act: fn(&mut Explorer, &mut Window, &mut Context<Explorer>)| {
+                                    let (this, path) = (this.clone(), row.path.clone());
+                                    PopupMenuItem::new(label).on_click(move |_, window, cx| {
+                                        this.update(cx, |e, cx| {
+                                            e.selected = Some(path.clone());
+                                            e.confirm_delete = false;
+                                            act(e, window, cx);
+                                        })
+                                    })
+                                };
+                            m.item(item("New File...", |e, w, cx| e.create(false, w, cx)))
+                                .item(item("New Folder...", |e, w, cx| e.create(true, w, cx)))
+                                .separator()
+                                .item(item("Rename...", |e, w, cx| e.rename(w, cx)))
+                                .item(item("Delete", |e, _, cx| e.delete(cx)))
+                                .separator()
+                                .item(item("Copy Path", |e, _, cx| {
+                                    let p = e.selected.clone().unwrap_or_default();
+                                    e.copy_path(&p, true, cx)
+                                }))
+                                .item(item("Copy Relative Path", |e, _, cx| {
+                                    let p = e.selected.clone().unwrap_or_default();
+                                    e.copy_path(&p, false, cx)
+                                }))
+                        })
+                        .into_any_element()
                 })
                 .collect()
         })
@@ -608,6 +681,8 @@ impl Render for Explorer {
                 .child(header(id, label, Some((i, self.folds[i]))))
         };
         div()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key))
             .flex()
             .flex_col()
             .size_full()
@@ -629,13 +704,59 @@ impl Render for Explorer {
             .child(div().h(tokens::SPACE_8).flex_none())
             .child(files_header)
             .child(repo)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(searching, |d| d.flex_1().min_h_0())
+                    .child(self.search.clone()),
+            )
             .children(editing)
+            .children(self.confirm_delete.then(|| {
+                let name = self.selected.clone().unwrap_or_default();
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(tokens::SPACE_6)
+                    .mx(tokens::SPACE_12)
+                    .my(tokens::SPACE_4)
+                    .px(tokens::SPACE_8)
+                    .py(tokens::SPACE_4)
+                    .rounded(tokens::R_CONTROL)
+                    .bg(c.surf_overlay)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .text_ellipsis()
+                            .child(format!("Move {name} to the Trash?")),
+                    )
+                    .child(
+                        Button::new("confirm-delete")
+                            .label("Delete")
+                            .danger()
+                            .xsmall()
+                            .on_click(cx.listener(|e, _, _, cx| e.delete(cx))),
+                    )
+                    .child(
+                        Button::new("cancel-delete")
+                            .label("Cancel")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|e, _, _, cx| {
+                                e.confirm_delete = false;
+                                cx.notify();
+                            })),
+                    )
+            }))
             .children(
                 self.error
                     .clone()
                     .map(|e| div().px(tokens::SPACE_12).text_color(c.err).child(e)),
             )
-            .child(tree)
+            .when(!searching, |d| d.child(tree))
             .child(fold("outline", "Outline", 1))
             .child(fold("timeline", "Timeline", 2))
     }

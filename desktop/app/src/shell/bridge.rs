@@ -1,5 +1,5 @@
 // A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
-// `keys` types with GPUI key events, `shot` saves the window as a PNG, `frames` gives frame times since the last call. `scripts/desktop.ts` calls it. Requests
+// `keys` types with GPUI key events, `click` clicks at a point, `shot` saves the window as a PNG, `frames` gives frame times since the last call. `scripts/desktop.ts` calls it. Requests
 // are answered on the foreground thread by the shell.
 
 use gpui_kit::{Keystroke, Modifiers};
@@ -21,8 +21,33 @@ pub fn port() -> u16 {
 pub enum Route {
     State,
     Keys(Vec<Keystroke>),
+    Click(Click),
     Shot(String),
     Frames,
+}
+
+// A click at x, y in window points (a 2x shot's pixels halved), "right" for the secondary button, "double" for two.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Click {
+    pub x: f32,
+    pub y: f32,
+    pub right: bool,
+    pub count: usize,
+}
+
+pub fn click(body: &str) -> Result<Click, String> {
+    let mut words = body.split_whitespace();
+    let mut num = || words.next().and_then(|w| w.parse::<f32>().ok());
+    let (Some(x), Some(y)) = (num(), num()) else {
+        return Err("body: x y [right] [double]".to_string());
+    };
+    let rest: Vec<&str> = body.split_whitespace().skip(2).collect();
+    Ok(Click {
+        x,
+        y,
+        right: rest.contains(&"right"),
+        count: if rest.contains(&"double") { 2 } else { 1 },
+    })
 }
 
 pub struct Request {
@@ -91,6 +116,10 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             Ok(keys) => Route::Keys(keys),
             Err(e) => return (400, e),
         },
+        "/click" => match click(body) {
+            Ok(c) => Route::Click(c),
+            Err(e) => return (400, e),
+        },
         "/shot" => {
             let path = body.trim();
             if !path.starts_with('/') {
@@ -98,7 +127,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             }
             Route::Shot(path.to_string())
         }
-        _ => return (404, "use /state, /keys, /shot or /frames".to_string()),
+        _ => return (404, "use /state, /keys, /click, /shot or /frames".to_string()),
     };
     let (reply, rx) = channel();
     if tx.send_blocking(Request { route, reply }).is_err() {
@@ -171,6 +200,29 @@ fn stroke(spec: &str) -> Option<Keystroke> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn click_parses_point_and_flags() {
+        assert_eq!(
+            click("10 20.5").unwrap(),
+            Click {
+                x: 10.,
+                y: 20.5,
+                right: false,
+                count: 1
+            }
+        );
+        assert_eq!(
+            click("1 2 right double").unwrap(),
+            Click {
+                x: 1.,
+                y: 2.,
+                right: true,
+                count: 2
+            }
+        );
+        assert!(click("10").is_err());
+    }
 
     #[test]
     fn keys_parse_one_per_line() {

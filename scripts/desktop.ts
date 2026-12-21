@@ -1,6 +1,7 @@
 // Drives the desktop app through its test bridge on 127.0.0.1:7778 (desktop/app/src/shell/bridge.rs).
 //   bun scripts/desktop.ts state | frames
 //   bun scripts/desktop.ts keys "text hello" "shift+Enter" "Backspace"
+//   bun scripts/desktop.ts click 120 340 [right] [double]   (window points: a 2x shot's pixels halved)
 //   bun scripts/desktop.ts shot /tmp/app.png
 // --gpui, the flag from before the GPUI app was the only one, is still accepted and ignored.
 const argv = process.argv.slice(2).filter((a) => a !== '--gpui');
@@ -10,10 +11,13 @@ const routes: Record<string, () => string> = {
   state: () => '',
   frames: () => '',
   keys: () => args.join('\n'),
+  click: () => args.join(' '),
   shot: () => args[0] ?? '',
 };
 if (!cmd || !routes[cmd]) {
-  console.error('usage: desktop.ts state | frames | keys <key>... | shot <absolute .png path>');
+  console.error(
+    'usage: desktop.ts state | frames | keys <key>... | click <x> <y> [right] [double] | shot <absolute .png path>',
+  );
   process.exit(2);
 }
 const res = await fetch(`http://127.0.0.1:${port}/${cmd}`, {

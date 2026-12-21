@@ -1,9 +1,10 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, InputEvent, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::head::{context_percent, mode_icon, provider_label, settings_label};
+use super::timeline::icon;
 use crate::protocol::ClientMessage;
 use crate::shell::RunInTerminal;
 use crate::store::Store;
@@ -27,6 +28,7 @@ pub fn message(text: &str, running: bool, id: String) -> Option<ClientMessage> {
 pub struct Composer {
     store: Entity<Store>,
     input: Entity<TextareaState>,
+    hint: String,
     _subs: Vec<Subscription>,
 }
 
@@ -36,7 +38,7 @@ impl Composer {
             TextareaState::new(window, cx)
                 .submit_on_enter(true)
                 .auto_grow(1, 10)
-                .placeholder("Message")
+                .placeholder("Ask anything · / commands · @ files · @chat: chats")
         });
         let subs = vec![
             cx.subscribe_in(&input, window, |c, _, ev: &InputEvent, window, cx| {
@@ -49,6 +51,7 @@ impl Composer {
         Self {
             store,
             input,
+            hint: String::new(),
             _subs: subs,
         }
     }
@@ -87,28 +90,133 @@ impl Composer {
 }
 
 impl Render for Composer {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let running = self.running(cx);
+        let chats = &self.store.read(cx).chats;
+        let session = &chats.session;
+        let hint = placeholder(
+            provider_label(session.provider.as_deref()),
+            !chats.pending.is_empty(),
+            session.compacting == Some(true),
+            running,
+        );
+        let settings = settings_label(session);
+        let mode = mode_icon(session.permission_mode.as_deref());
+        let context = context_percent(session);
+        if self.hint != hint {
+            self.hint = hint.clone();
+            self.input.update(cx, |i, cx| i.set_placeholder(hint, window, cx));
+        }
         let this = cx.entity();
+        let toolbar = |id: &'static str, name: &'static str| {
+            div()
+                .id(id)
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(22.))
+                .rounded(tokens::R_CONTROL)
+                .cursor_pointer()
+                .hover(|d| d.bg(c.list_hover))
+                .child(icon(name, px(16.), c.fg))
+        };
+        let action = div()
+            .id(if running { "stop" } else { "send" })
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(26.))
+            .ml(px(2.))
+            .rounded(tokens::R_CONTROL)
+            .bg(c.list_selected)
+            .cursor_pointer()
+            .hover(|d| d.bg(c.border))
+            .child(icon(if running { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
+            .on_click(move |_, window, cx| {
+                this.update(cx, |c, cx| if running { c.stop(cx) } else { c.submit(window, cx) })
+            });
+        let foot = div()
+            .flex()
+            .items_center()
+            .gap(px(2.))
+            .pt(px(2.))
+            .pr(tokens::SPACE_4)
+            .pb(tokens::SPACE_4)
+            .pl(px(2.))
+            .child(
+                div()
+                    .id("chat-settings")
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
+                    .h(px(22.))
+                    .px(tokens::SPACE_6)
+                    .rounded(tokens::R_CONTROL)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(c.list_hover))
+                    .text_size(tokens::TEXT_SMALL)
+                    .line_height(px(16.))
+                    .text_color(c.fg_muted)
+                    .child(icon(mode, px(16.), c.fg_muted))
+                    .child(settings)
+                    .child(icon("chevron-down", px(16.), c.fg_muted)),
+            )
+            .child(div().flex_1())
+            .child(toolbar("attach", "file-add"))
+            .child(toolbar("voice", "mic"))
+            .child(action);
         div()
             .flex()
-            .items_end()
-            .gap(tokens::SPACE_8)
-            .mx(tokens::SPACE_24)
-            .mb(tokens::SPACE_12)
+            .flex_col()
+            .flex_none()
+            .gap(tokens::SPACE_4)
+            .px(tokens::SPACE_16)
+            .pt(tokens::SPACE_8)
+            .pb(tokens::SPACE_12)
             .on_action(cx.listener(|c, _: &Escape, _, cx| c.stop(cx)))
-            .child(div().flex_1().min_w_0().child(Textarea::new(&self.input)))
-            .child(if running {
-                Button::new("stop")
-                    .label("Stop")
-                    .on_click(move |_, _, cx| this.update(cx, |c, cx| c.stop(cx)))
-            } else {
-                Button::new("send")
-                    .label("Send")
-                    .primary()
-                    .on_click(move |_, window, cx| this.update(cx, |c, cx| c.submit(window, cx)))
-            })
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .rounded(tokens::R_MENU)
+                    .border_1()
+                    .border_color(c.border)
+                    .bg(c.field)
+                    .child(
+                        Textarea::new(&self.input)
+                            .appearance(false)
+                            .min_h(px(50.))
+                            .text_size(tokens::TEXT_BODY)
+                            .line_height(px(20.)),
+                    )
+                    .child(foot),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .h(px(16.))
+                    .text_size(tokens::TEXT_META)
+                    .line_height(px(16.))
+                    .text_color(c.fg_muted)
+                    .children(context.map(|p| format!("{p}% context"))),
+            )
             .text_color(c.fg)
+    }
+}
+
+// The empty field's hint, as shared `composerPlaceholder` words it on the desktop.
+pub fn placeholder(label: &str, waiting: bool, compacting: bool, running: bool) -> String {
+    if waiting {
+        format!("Answer above, or message {label} to stop and send")
+    } else if compacting {
+        "Sends when compacting is done".into()
+    } else if running {
+        format!("{label} reads this at its next step · ⌘Enter stops and sends")
+    } else {
+        "Ask anything · / commands · @ files · @chat: chats".into()
     }
 }

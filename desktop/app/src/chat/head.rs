@@ -1,0 +1,203 @@
+// The chat's header (back arrow, title, more button and the "Started from" line) and what the composer reads from
+// the session: the provider's name, the running turn's meter, the settings line and the context fill.
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use serde_json::Value;
+
+use super::timeline::{icon, icon_button};
+use crate::net::SavedSession;
+use crate::protocol::SessionInfo;
+use crate::store::Store;
+use crate::theme::{Colors, tokens};
+
+// Web's COMPACT_AT: the context fill counts against 80% of the window, or this when the agent reports none.
+const COMPACT_AT: f64 = 200_000.;
+
+pub fn provider_label(provider: Option<&str>) -> &'static str {
+    match provider {
+        Some("codex") => "Codex",
+        Some("openrouter") => "OpenRouter",
+        _ => "Claude",
+    }
+}
+
+// The running turn's start and the output tokens streamed so far.
+pub fn turn(s: &SessionInfo) -> Option<(i64, u64)> {
+    let t = s.rest.get("turn")?;
+    Some((
+        t.get("startedAt")?.as_i64()?,
+        t.get("tokens").and_then(Value::as_u64).unwrap_or(0),
+    ))
+}
+
+// Web's `contextPercent`.
+pub fn context_percent(s: &SessionInfo) -> Option<u32> {
+    let used = s.rest.get("context")?.as_f64()?;
+    let window = s.rest.get("contextWindow").and_then(Value::as_f64).filter(|w| *w > 0.);
+    let at = window.map_or(COMPACT_AT, |w| (w * 0.8).round());
+    Some(((used / at) * 100.).round().min(100.) as u32)
+}
+
+// "Opus 5.5 · Medium · Auto": the model's shown name, the effort and the permission mode, as web's settings button.
+pub fn settings_label(s: &SessionInfo) -> String {
+    let model = s.model.as_deref().unwrap_or("default");
+    let shown = s.rest.get("models").and_then(Value::as_array).and_then(|ms| {
+        ms.iter()
+            .find(|m| m.get("value").and_then(Value::as_str) == Some(model))
+            .and_then(|m| m.get("displayName")?.as_str())
+    });
+    let model = match shown {
+        Some(m) => short_model(m),
+        None if model == "default" => "Default".into(),
+        None => short_model(model),
+    };
+    let effort = match s.effort.as_deref() {
+        Some("low") => "Low",
+        Some("medium") => "Medium",
+        Some("high") => "High",
+        Some("xhigh") => "Extra high",
+        Some("max") => "Max",
+        _ => "Default",
+    };
+    format!("{model} · {effort} · {}", mode_label(s.permission_mode.as_deref()))
+}
+
+// Web's `shortModel`: "claude-opus-5-5" and "Opus 5.5 (1M)" both read "Opus 5.5".
+pub fn short_model(name: &str) -> String {
+    let name = match name.find(" (") {
+        Some(i) if name.ends_with(')') => &name[..i],
+        _ => name,
+    };
+    let num = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    match name.split('-').collect::<Vec<_>>().as_slice() {
+        ["claude", n, a, b, ..] if !n.is_empty() && n.chars().all(|c| c.is_ascii_lowercase()) && num(a) && num(b) => {
+            format!("{}{} {a}.{b}", n[..1].to_ascii_uppercase(), &n[1..])
+        }
+        _ => name.to_owned(),
+    }
+}
+
+pub fn mode_label(mode: Option<&str>) -> &str {
+    match mode.unwrap_or("default") {
+        "default" => "Default",
+        "acceptEdits" => "Accept edits",
+        "plan" => "Plan",
+        "auto" => "Auto",
+        "dontAsk" => "Don't ask",
+        "readOnly" => "Read only",
+        "bypassPermissions" => "Bypass",
+        m => m,
+    }
+}
+
+pub fn mode_icon(mode: Option<&str>) -> &'static str {
+    match mode.unwrap_or("default") {
+        "acceptEdits" => "edit",
+        "plan" | "readOnly" => "eye",
+        "auto" => "zap",
+        "dontAsk" => "circle-slash",
+        _ => "shield",
+    }
+}
+
+// The chat this one was started from, as web's `startedFrom`: its session id and the line's text.
+pub fn started_from(
+    saved: &[SavedSession],
+    session: Option<&str>,
+    spawned_by: Option<&str>,
+) -> Option<(String, String)> {
+    let early = spawned_by.map(|p| (p.to_owned(), "Started from another chat".to_owned()));
+    let Some(session) = session else { return early };
+    let by_id = |id: &str| saved.iter().find(|c| c.session_id == id);
+    let me = by_id(session);
+    let root = by_id(me.and_then(|m| m.parent_id.as_deref()).unwrap_or(session));
+    let Some(parent) = root.and_then(|r| r.spawned_by.as_deref()) else {
+        return early;
+    };
+    let at = by_id(parent);
+    let shown = at.and_then(|a| a.parent_id.as_deref()).and_then(by_id).or(at);
+    let title = shown
+        .map(|c| c.title.as_str())
+        .filter(|t| !t.is_empty())
+        .unwrap_or("another chat");
+    let id = shown.map_or(parent, |c| c.session_id.as_str());
+    Some((id.to_owned(), format!("Started from {title}")))
+}
+
+pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &App) -> AnyElement {
+    let chats = &store.read(cx).chats;
+    let me = chats.live.iter().find(|l| l.id == chats.session.id);
+    let title = me
+        .map(|l| l.title.clone())
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| "New chat".into());
+    let from = started_from(
+        saved,
+        chats.session.session_id.as_deref(),
+        me.and_then(|m| m.spawned_by.as_deref()),
+    );
+    // A live parent opens as itself, any other the server opens.
+    let open = |session: String| {
+        let store = store.clone();
+        let live = chats
+            .live
+            .iter()
+            .find(|c| c.session_id.as_deref() == Some(&session) || c.first_session.as_deref() == Some(&session))
+            .map(|c| c.id.clone());
+        move |_: &ClickEvent, _: &mut Window, cx: &mut App| match &live {
+            Some(id) => store.update(cx, |s, cx| s.open(id, cx)),
+            None => store.update(cx, |s, cx| s.open_saved(&session, cx)),
+        }
+    };
+    let bar = div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .px(tokens::SPACE_16)
+        .pt(tokens::SPACE_8)
+        .pb(tokens::SPACE_4)
+        .h(px(36.))
+        .when_some(from.clone(), |d, (session, _)| {
+            d.child(icon_button("chat-back", "arrow-left", c.fg, c).on_click(open(session)))
+        })
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .text_size(tokens::TEXT_TITLE)
+                .font_weight(FontWeight::SEMIBOLD)
+                .line_height(px(24.))
+                .text_color(c.fg_strong)
+                .child(title),
+        )
+        .child(icon_button("chat-more", "kebab-horizontal", c.fg, c));
+    div()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .child(bar)
+        .when_some(from, |d, (session, text)| {
+            d.child(
+                div().flex().px(tokens::SPACE_16).mb(tokens::SPACE_4).child(
+                    div()
+                        .id("chat-from")
+                        .flex()
+                        .items_center()
+                        .gap(px(2.))
+                        .h(px(18.))
+                        .rounded(tokens::R_CONTROL)
+                        .cursor_pointer()
+                        .text_size(tokens::TEXT_SMALL)
+                        .text_color(c.fg_muted)
+                        .hover(|d| d.text_color(c.fg))
+                        .child(icon("arrow-left", px(14.), c.fg_muted))
+                        .child(text)
+                        .on_click(open(session)),
+                ),
+            )
+        })
+        .into_any_element()
+}

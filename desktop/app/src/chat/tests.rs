@@ -1,4 +1,4 @@
-use super::{Picks, Row, answers, pick, plan, rows, sends_on_click};
+use super::{Kind, Picks, Row, answers, line_count, pick, plan, rows, sends_on_click, step_label};
 use crate::protocol::{ChatEvent, PendingOption, PendingQuestion};
 use serde_json::json;
 
@@ -34,18 +34,21 @@ fn rows_join_results_and_skip_subagent_events() {
         ev(json!({ "kind": "assistant", "id": "a1", "text": "", "at": 5 })),
         ev(json!({ "kind": "assistant", "id": "a2", "text": "done", "at": 6 })),
     ];
-    let rows = rows(&events);
+    let rows = rows(&events, false);
     assert_eq!(keys(&rows), ["u1", "t1", "a2"]);
     assert_eq!(rows[1].result, Some(2));
-    assert_eq!(rows[1].ver, 3);
+    assert_eq!(rows[1].ver & 3, 3);
 }
 
 #[test]
 fn streaming_text_changes_the_version() {
     let a = |text: &str, streaming: bool| {
-        rows(&[ev(
-            json!({ "kind": "assistant", "id": "a", "text": text, "streaming": streaming, "at": 1 }),
-        )])
+        rows(
+            &[ev(
+                json!({ "kind": "assistant", "id": "a", "text": text, "streaming": streaming, "at": 1 }),
+            )],
+            false,
+        )
     };
     assert_ne!(a("he", true)[0].ver, a("hel", true)[0].ver);
     assert_ne!(a("hel", true)[0].ver, a("hel", false)[0].ver);
@@ -53,7 +56,7 @@ fn streaming_text_changes_the_version() {
 
 #[test]
 fn plan_splices_appends_prepends_trims_and_changes() {
-    let r = |ids: &[&str]| rows(&ids.iter().map(|id| user(id)).collect::<Vec<_>>());
+    let r = |ids: &[&str]| rows(&ids.iter().map(|id| user(id)).collect::<Vec<_>>(), false);
     let old = r(&["b", "c", "d"]);
     assert_eq!(apply(&old, &r(&["b", "c", "d", "e"])), ["b", "c", "d", "e"]);
     assert_eq!(apply(&old, &r(&["a", "b", "c", "d"])), ["a", "b", "c", "d"]);
@@ -123,4 +126,87 @@ fn composer_queues_while_a_turn_runs() {
             id: Some("b".into())
         })
     );
+}
+
+#[test]
+fn text_before_a_step_is_a_note_and_the_last_text_the_reply() {
+    let events = vec![
+        user("u1"),
+        ev(json!({ "kind": "assistant", "id": "a1", "text": "Looking", "at": 2 })),
+        ev(json!({ "kind": "tool_use", "id": "t1", "name": "Bash", "at": 3 })),
+        ev(json!({ "kind": "tool_use", "id": "s1", "name": "mcp__agentview__set_status", "at": 4 })),
+        ev(json!({ "kind": "thinking", "id": "k1", "text": "hm", "at": 5 })),
+        ev(json!({ "kind": "status", "id": "st", "text": "x", "at": 5 })),
+        ev(json!({ "kind": "assistant", "id": "a2", "text": "Done", "at": 6 })),
+        user("u2"),
+        ev(json!({ "kind": "assistant", "id": "a3", "text": "Still going", "at": 8 })),
+    ];
+    let done = rows(&events, false);
+    assert_eq!(keys(&done), ["u1", "a1", "t1", "a2", "u2", "a3"]);
+    let kinds: Vec<Kind> = done.iter().map(|r| r.kind).collect();
+    use Kind::*;
+    assert_eq!(kinds, [Plain, Note, Step, Reply, Plain, Reply]);
+    assert!(done[1].first && !done[1].last && done[2].last);
+    let live = rows(&events, true);
+    assert_eq!(live[5].kind, Note);
+    assert_ne!(live[5].ver, done[5].ver);
+}
+
+#[test]
+fn step_labels_read_as_web_words_them() {
+    let l = |name: &str, input: serde_json::Value, summary: &str| {
+        let (a, b) = step_label(name, &input, summary, "/repo");
+        format!("{a}|{b}")
+    };
+    assert_eq!(
+        l("Bash", json!({ "command": "ls\nx", "description": "List" }), ""),
+        "Bash|List"
+    );
+    assert_eq!(l("Bash", json!({ "command": "ls -a\npwd" }), ""), "Bash|ls -a");
+    assert_eq!(l("Read", json!({ "file_path": "/repo/a/b.rs" }), ""), "Read|a/b.rs");
+    assert_eq!(l("Read", json!({ "file_path": "/other/b.rs" }), ""), "Read|/other/b.rs");
+    assert_eq!(
+        l("mcp__agentview__open_file", json!({}), "Opened x"),
+        "open_file|Opened x"
+    );
+    assert_eq!(l("Agent", json!({ "description": "Fix it" }), ""), "Agent|Fix it");
+    assert_eq!(line_count(""), "");
+    assert_eq!(line_count("a\n"), "1 line");
+    assert_eq!(line_count("a\nb\n\n"), "2 lines");
+}
+
+#[test]
+fn header_and_composer_read_the_session_as_web() {
+    use super::head::{short_model, started_from};
+    use crate::net::SavedSession;
+    let s = |id: &str, title: &str, parent: Option<&str>, by: Option<&str>| SavedSession {
+        session_id: id.into(),
+        title: title.into(),
+        cwd: String::new(),
+        last_modified: 0.,
+        parent_id: parent.map(Into::into),
+        spawned_by: by.map(Into::into),
+    };
+    let saved = vec![
+        s("p", "Parent", None, None),
+        s("p2", "", Some("p"), None),
+        s("c", "Child", None, Some("p2")),
+        s("c2", "", Some("c"), None),
+    ];
+    assert_eq!(
+        started_from(&saved, Some("c2"), None),
+        Some(("p".into(), "Started from Parent".into()))
+    );
+    assert_eq!(started_from(&saved, Some("p"), None), None);
+    assert_eq!(
+        started_from(&saved, None, Some("x")),
+        Some(("x".into(), "Started from another chat".into()))
+    );
+    assert_eq!(short_model("claude-opus-5-5"), "Opus 5.5");
+    assert_eq!(short_model("Opus 5.5 (1M context)"), "Opus 5.5");
+    assert_eq!(short_model("gpt-5"), "gpt-5");
+    assert_eq!(super::timeline::meter(59_600, 0), "1m 0s");
+    assert_eq!(super::timeline::meter(550_000, 32_400), "9m 10s · 32k tokens");
+    assert_eq!(super::timeline::meter(5_000, 1_500), "5s · 1.5k tokens");
+    assert!(super::composer::placeholder("Claude", false, false, true).starts_with("Claude reads this"));
 }

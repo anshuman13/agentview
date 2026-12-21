@@ -1,29 +1,29 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
 // events in at the top, with answer buttons for pending questions and permissions.
 mod composer;
+mod head;
 mod pending;
 mod review;
 mod rows;
+mod timeline;
 
 pub use composer::{Composer, message};
 pub use pending::{Picks, answers, pick, sends_on_click};
-pub use rows::{Row, plan, rows};
+pub use rows::{Kind, Row, line_count, plan, rows, step_label};
 
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use gpui_kit::component::Disableable;
-use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerState};
-use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::net::SavedSession;
 use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
-use crate::shell::RunInTerminal;
 use crate::store::Store;
-use crate::theme::{Colors, Theme, tokens};
-use crate::workspace::terminal::rules::runs_in_terminal;
+use crate::theme::{Theme, tokens};
 
 // Longest tool input or result text an open tool row shows.
 const DETAIL_MAX: usize = 4000;
@@ -38,6 +38,10 @@ pub struct Transcript {
     open: HashSet<String>,
     // Options picked per pending question request.
     picks: HashMap<String, Picks>,
+    // Repaints the working line's clock each second while a turn runs.
+    tick: Option<Task<()>>,
+    // Saved chats, read on each chat switch for the "Started from" line.
+    saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
 }
 
@@ -61,6 +65,8 @@ impl Transcript {
             chat: String::new(),
             open: HashSet::new(),
             picks: HashMap::new(),
+            tick: None,
+            saved: Vec::new(),
             _subs: subs,
         };
         t.sync(cx);
@@ -78,7 +84,8 @@ impl Transcript {
             return;
         }
         let chat = store.chat_id().to_owned();
-        let new = rows(&store.chats.events);
+        let running = store.chats.session.running == Some(true);
+        let new = rows(&store.chats.events, running);
         let ops = if chat == self.chat {
             plan(&self.rows, &new)
         } else {
@@ -97,10 +104,34 @@ impl Transcript {
             self.open.clear();
             self.picks.clear();
             self.chat = chat;
+            let api = self.store.read(cx).api();
+            cx.spawn(async move |this, cx| {
+                let Ok(saved) = cx.background_spawn(async move { api.saved_sessions() }).await else {
+                    return;
+                };
+                this.update(cx, |t, cx| {
+                    t.saved = saved;
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
         }
         let pending = &self.store.read(cx).chats.pending;
         self.picks.retain(|id, _| pending.iter().any(|p| p.id() == id));
         self.rows = new;
+        if running != self.tick.is_some() {
+            self.tick = running.then(|| {
+                cx.spawn(async move |this, cx| {
+                    loop {
+                        cx.background_executor().timer(Duration::from_secs(1)).await;
+                        if this.update(cx, |_, cx| cx.notify()).is_err() {
+                            break;
+                        }
+                    }
+                })
+            });
+        }
         cx.notify();
     }
 
@@ -165,135 +196,59 @@ impl Transcript {
         };
         let open = t.open.contains(&row.key);
         let result = row.result.and_then(|i| events.get(i));
-        let body =
-            match event {
-                ChatEvent::User { text, queued, .. } => div()
+        let session = &t.store.read(cx).chats.session;
+        let label = head::provider_label(session.provider.as_deref());
+        let body = match event {
+            ChatEvent::User { id, text, queued, .. } => {
+                return div()
+                    .px(tokens::SPACE_16)
+                    .child(timeline::user(this, id, text, *queued, label, &c))
+                    .into_any_element();
+            }
+            ChatEvent::Assistant { id, text, .. } if row.kind == Kind::Note => timeline::note(row, id, text, &c),
+            ChatEvent::Assistant { id, text, at, .. } => timeline::reply(id, text, *at, &c),
+            ChatEvent::ToolUse {
+                name, summary, input, ..
+            } => {
+                let cwd = session.cwd.as_deref().unwrap_or_default();
+                let label = step_label(name, input, summary, cwd);
+                let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
+                timeline::step(this, row, open, label, result, input, &c)
+            }
+            ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
+            ChatEvent::Result { text, .. } => note(text.clone(), c.err),
+            ChatEvent::Blocked {
+                id, reason, allowed, ..
+            } => {
+                let id = id.clone();
+                let entity = this.clone();
+                div()
                     .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_4)
-                    .p(tokens::SPACE_8)
-                    .rounded(tokens::R_MENU)
-                    .bg(c.surf_panel)
-                    .border_1()
-                    .border_color(c.border)
-                    .child(div().whitespace_normal().child(text.clone()))
-                    .when(*queued, |d| {
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .text_color(c.warn)
+                    .child(div().flex_1().child(format!("Blocked: {reason}")))
+                    .when(!allowed, |d| {
                         d.child(
-                            div()
-                                .text_size(tokens::TEXT_META)
-                                .text_color(c.fg_muted)
-                                .child("Queued"),
+                            Button::new(ElementId::Name(format!("allow-{id}").into()))
+                                .label("Allow")
+                                .on_click(move |_, _, cx| {
+                                    let id = id.clone();
+                                    entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
+                                }),
                         )
                     })
-                    .into_any_element(),
-                ChatEvent::Assistant { id, text, .. } => {
-                    TextView::markdown(ElementId::Name(id.clone().into()), text.clone())
-                        .selectable(true)
-                        .code_block_actions(|block, _, _| {
-                            let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
-                            let cmd = block.code().trim().to_owned();
-                            div().when(run, |d| {
-                                d.child(Button::new("run").label("Run").ghost().xsmall().on_click(
-                                    move |_, window, cx| {
-                                        window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
-                                    },
-                                ))
-                            })
-                        })
-                        .into_any_element()
-                }
-                ChatEvent::ToolUse {
-                    name, summary, input, ..
-                } => {
-                    let (error, detail) = match result {
-                        Some(ChatEvent::ToolResult { is_error, text, .. }) => (*is_error, Some(text.as_str())),
-                        _ => (false, None),
-                    };
-                    let tone = if error {
-                        c.err
-                    } else if result.is_none() {
-                        c.agent
-                    } else {
-                        c.fg_muted
-                    };
-                    let head = fold_line(this, &row.key, open, name.clone(), summary.clone(), tone, &c);
-                    let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
-                    div()
-                        .flex()
-                        .flex_col()
-                        .child(head)
-                        .when(open, |d| {
-                            d.children(input.map(|i| code_block(&i, c.fg_muted, &c)))
-                                .children(detail.filter(|t| !t.is_empty()).map(|t| code_block(t, c.fg, &c)))
-                        })
-                        .into_any_element()
-                }
-                ChatEvent::Thinking { text, .. } => {
-                    let head = fold_line(this, &row.key, open, "Thinking".into(), String::new(), c.fg_muted, &c);
-                    div()
-                        .flex()
-                        .flex_col()
-                        .child(head)
-                        .when(open, |d| {
-                            d.child(div().pl(tokens::SPACE_16).text_color(c.fg_muted).child(text.clone()))
-                        })
-                        .into_any_element()
-                }
-                ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
-                ChatEvent::Status { text, done, .. } => note(
-                    done.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| text.clone()),
-                    c.fg_muted,
-                ),
-                ChatEvent::Result {
-                    is_error, text, model, ..
-                } => {
-                    if *is_error {
-                        note(text.clone(), c.err)
-                    } else {
-                        note(
-                            format!(
-                                "Done{}",
-                                model.as_deref().map(|m| format!(" · {m}")).unwrap_or_default()
-                            ),
-                            c.fg_muted,
-                        )
-                    }
-                }
-                ChatEvent::Blocked {
-                    id, reason, allowed, ..
-                } => {
-                    let id = id.clone();
-                    let entity = this.clone();
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(tokens::SPACE_8)
-                        .text_color(c.warn)
-                        .child(div().flex_1().child(format!("Blocked: {reason}")))
-                        .when(!allowed, |d| {
-                            d.child(
-                                Button::new(ElementId::Name(format!("allow-{id}").into()))
-                                    .label("Allow")
-                                    .on_click(move |_, _, cx| {
-                                        let id = id.clone();
-                                        entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
-                                    }),
-                            )
-                        })
-                        .into_any_element()
-                }
-                ChatEvent::Review { id, files, result, .. } => review::card(this, id, files, result.as_deref(), &c),
-                ChatEvent::Agent(a) => note(
-                    format!("{}: {} ({})", a.subagent_type, a.description, a.status),
-                    c.fg_muted,
-                ),
-                ChatEvent::ToolResult { .. } | ChatEvent::Other => div().into_any_element(),
-            };
-        div()
-            .px(tokens::SPACE_24)
-            .py(tokens::SPACE_4)
-            .child(body)
-            .into_any_element()
+                    .into_any_element()
+            }
+            ChatEvent::Review { id, files, result, .. } => review::card(this, id, files, result.as_deref(), &c),
+            ChatEvent::ToolResult { .. }
+            | ChatEvent::Thinking { .. }
+            | ChatEvent::Status { .. }
+            | ChatEvent::Agent(_)
+            | ChatEvent::Other => div().into_any_element(),
+        };
+        let gap = if row.kind.timeline() { px(0.) } else { tokens::SPACE_4 };
+        div().px(tokens::SPACE_16).py(gap).child(body).into_any_element()
     }
 
     fn pending(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -335,7 +290,7 @@ impl Transcript {
                                 })
                         };
                         card.child(div().text_color(c.fg_strong).child(title))
-                            .children(detail.map(|d| code_block(&d, c.fg_muted, &c)))
+                            .children(detail.map(|d| timeline::code_block(&d, c.fg_muted, &c)))
                             .child(
                                 div()
                                     .flex()
@@ -385,63 +340,8 @@ impl Transcript {
     }
 }
 
-// A one-line row that opens to show more: chevron, name and a muted summary.
-fn fold_line(
-    this: &Entity<Transcript>,
-    key: &str,
-    open: bool,
-    name: String,
-    summary: String,
-    tone: Hsla,
-    c: &Colors,
-) -> AnyElement {
-    let (entity, key_owned) = (this.clone(), key.to_owned());
-    div()
-        .id(ElementId::Name(format!("fold-{key}").into()))
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_6)
-        .h(tokens::H_TREE)
-        .px(tokens::SPACE_4)
-        .rounded(tokens::R_CONTROL)
-        .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
-        .text_color(tone)
-        .child(if open { "▾" } else { "▸" })
-        .child(div().text_color(c.fg).child(name))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .child(summary.lines().next().unwrap_or_default().to_owned()),
-        )
-        .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle(&key_owned, cx)))
-        .into_any_element()
-}
-
 fn note(text: String, color: Hsla) -> AnyElement {
     div()
-        .text_size(tokens::TEXT_SMALL)
-        .text_color(color)
-        .child(text)
-        .into_any_element()
-}
-
-fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {
-    let text = match text.char_indices().nth(DETAIL_MAX) {
-        Some((i, _)) => format!("{}…", &text[..i]),
-        None => text.to_owned(),
-    };
-    div()
-        .mt(tokens::SPACE_4)
-        .ml(tokens::SPACE_16)
-        .p(tokens::SPACE_8)
-        .rounded(tokens::R_CONTROL)
-        .bg(c.field)
-        .font_family(tokens::FONT_CODE)
         .text_size(tokens::TEXT_SMALL)
         .text_color(color)
         .child(text)
@@ -463,11 +363,22 @@ impl Render for Transcript {
         })
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
+        let session = &self.store.read(cx).chats.session;
+        let working = (session.running == Some(true)).then(|| {
+            let (started, out) = head::turn(session).unzip();
+            let now = jiff::Timestamp::now().as_millisecond();
+            div()
+                .px(tokens::SPACE_16)
+                .child(timeline::working(started, out.unwrap_or(0), now, &c))
+        });
         div()
             .flex()
             .flex_col()
             .size_full()
-            .child(div().flex_1().min_h_0().child(list))
+            .bg(c.surf_bg)
+            .child(head::header(&self.store, &self.saved, &c, cx))
+            .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
+            .children(working)
             .children(self.pending(cx))
             .child(self.composer.clone())
     }
