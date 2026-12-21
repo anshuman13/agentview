@@ -54,7 +54,8 @@ The palette's Keyboard shortcuts command shows the same list. A search field at 
 
 The GPUI desktop app binds ⇧⌘P and F1 (palette: every sidebar page, Go to File, Find in Files, Toggle Terminal,
 Focus Composer, Open Settings and each chat), ⌘P, ⇧⌘F, ⌘J, ⌘, and ⇧⌘Space, plus each page's own keys; the other
-rows above are web only so far.
+rows above are web only so far. One picker is open at a time: another of these keys, or a click outside, closes the
+palette or the file switcher. Up and Down in the Codex sidebar move through its pages.
 
 ## Editor
 
