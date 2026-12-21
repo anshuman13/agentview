@@ -81,6 +81,10 @@ pub struct GraphPage {
     pub commits: Vec<GraphCommit>,
     #[serde(default)]
     pub head: String,
+    #[serde(default)]
+    pub upstream: Option<String>,
+    #[serde(default, rename = "lastFetch")]
+    pub last_fetch: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -107,6 +111,10 @@ impl Api {
 
     // A git write; a refusal answers with the server's error text.
     pub fn git_post(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
+        self.git_post_value(chat, route, body).map(|_| ())
+    }
+
+    fn git_post_value(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
         let url = self.url(&format!("/api/git/{route}"), &[("chat", chat)]);
         let mut r = self
             .agent
@@ -116,10 +124,11 @@ impl Api {
             .build()
             .header("content-type", "application/json")
             .send(body.to_string())?;
-        if r.status().as_u16() < 400 {
-            return Ok(());
-        }
+        let ok = r.status().as_u16() < 400;
         let text = r.body_mut().read_to_string().unwrap_or_default();
+        if ok {
+            return Ok(serde_json::from_str(&text).unwrap_or(Value::Null));
+        }
         let msg = serde_json::from_str::<Value>(&text)
             .ok()
             .and_then(|v| v["error"].as_str().map(str::to_owned))
@@ -157,8 +166,20 @@ impl Api {
         self.git_post(chat, if on { "stage" } else { "unstage" }, json!({ "paths": paths }))
     }
 
-    pub fn commit(&self, chat: &str, message: &str) -> NetResult<()> {
-        self.git_post(chat, "commit", json!({ "message": message }))
+    pub fn commit(&self, chat: &str, message: &str, amend: bool) -> NetResult<()> {
+        let body = if amend {
+            json!({ "message": message, "amend": true })
+        } else {
+            json!({ "message": message })
+        };
+        self.git_post(chat, "commit", body)
+    }
+
+    // A commit message the server writes for the staged changes, or for the last commit with `amend`.
+    pub fn commit_message(&self, chat: &str, amend: bool) -> NetResult<String> {
+        let body = if amend { json!({ "amend": true }) } else { json!({}) };
+        let v = self.git_post_value(chat, "commit-message", body)?;
+        Ok(v["message"].as_str().unwrap_or_default().to_owned())
     }
 
     // Writes `content` as the file's staged text.
