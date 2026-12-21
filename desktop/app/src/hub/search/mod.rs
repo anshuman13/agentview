@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 
 use super::Hub;
 use super::now_ms;
+use super::reveal::Reveal;
 use crate::hub::tasks::search::parse_query;
 use rules::{
     Data, Group, Hit, Kind, Recent, Results, SCOPE_PAGE, opened_hits, parse_recent, remember, render_recent,
@@ -78,6 +79,7 @@ pub struct HubSearch {
     scope: &'static str,
     shown: usize,
     cursor: Option<usize>,
+    reveal: Reveal,
     recent: Recent,
     path: PathBuf,
     // The transcript hits and the words they were asked for.
@@ -108,6 +110,7 @@ impl HubSearch {
             scope: "all",
             shown: SCOPE_PAGE,
             cursor: None,
+            reveal: Reveal::default(),
             recent,
             path,
             said: (String::new(), Vec::new()),
@@ -129,6 +132,7 @@ impl HubSearch {
     // Focuses the field, as opening the page does.
     pub fn focus_field(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.cursor = None;
+        self.reveal.top();
         self.field.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
@@ -315,6 +319,7 @@ impl HubSearch {
             return;
         }
         self.cursor = Some(0);
+        self.reveal.ask();
         self.focus.focus(window, cx);
         cx.notify();
     }
@@ -324,7 +329,10 @@ impl HubSearch {
         let at = self.cursor.map_or(-1, |i| i as i64);
         match rules::next_hit(n, at, dir) {
             -1 => self.focus_field(window, cx),
-            i => self.cursor = Some(i as usize),
+            i => {
+                self.cursor = Some(i as usize);
+                self.reveal.ask();
+            }
         }
         cx.notify();
     }

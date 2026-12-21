@@ -18,6 +18,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::reveal::Reveal;
 use super::rows::{key, live};
 use super::{Hub, now_ms};
 use rules::{Entry, series_title};
@@ -73,6 +74,7 @@ pub struct Meetings {
     earlier_open: bool,
     folds: HashSet<String>,
     cursor: Option<String>,
+    reveal: Reveal,
     notes: Entity<TextareaState>,
     notes_for: Option<String>,
     transcript: Option<(String, Transcript)>,
@@ -140,6 +142,7 @@ impl Meetings {
             earlier_open: false,
             folds: HashSet::new(),
             cursor: None,
+            reveal: Reveal::default(),
             notes,
             notes_for: None,
             transcript: None,
@@ -303,6 +306,7 @@ impl Meetings {
             Some(i) => (i as isize + by).clamp(0, keys.len() as isize - 1) as usize,
         };
         self.cursor = Some(keys[i].clone());
+        self.reveal.ask();
         cx.notify();
     }
 
@@ -329,6 +333,7 @@ impl Meetings {
     }
 
     fn search_key(&mut self, _: &SearchMeetings, window: &mut Window, cx: &mut Context<Self>) {
+        self.reveal.top();
         self.search.update(cx, |i, cx| i.focus(window, cx));
     }
 

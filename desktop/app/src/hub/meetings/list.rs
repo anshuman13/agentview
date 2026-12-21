@@ -85,7 +85,7 @@ impl Meetings {
         let kept = has_recording(m) || !text(m, "notes").trim().is_empty();
         kit::row(SharedString::from(format!("meeting-{k}")), &c)
             .when(self.cursor.as_deref() == Some(k.as_str()), |d| {
-                d.bg(c.list_focus_selected)
+                self.reveal.mark(d.bg(c.list_focus_selected))
             })
             .child(
                 div().flex().flex_none().w(px(14.)).justify_center().child(
@@ -139,7 +139,7 @@ impl Meetings {
             .child(div().flex_1().text_color(c.fg).child(fold_label(rows.len())))
             .child(kit::meta(when, c.fg_muted))
             .when(self.cursor.as_deref() == Some(cursor.as_str()), |d| {
-                d.bg(c.list_focus_selected)
+                self.reveal.mark(d.bg(c.list_focus_selected))
             })
             .on_click(cx.listener(move |p, _, _, cx| p.toggle_fold(fold_key.clone(), cx)))
     }
@@ -262,6 +262,7 @@ impl Render for Meetings {
             .when(paged, |d| d.key_context(super::PAGE_CONTEXT))
             .when(!paged, |d| {
                 d.key_context(super::CONTEXT)
+                    .track_scroll(&self.reveal.scroll)
                     .on_action(cx.listener(Self::next_row))
                     .on_action(cx.listener(Self::prev_row))
                     .on_action(cx.listener(Self::open_row))

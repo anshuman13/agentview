@@ -51,7 +51,7 @@ impl HubSearch {
         };
         let on = self.cursor == Some(i);
         kit::row(("hit", i), &c)
-            .when(on, |d| d.bg(c.list_selected))
+            .when(on, |d| self.reveal.mark(d.bg(c.list_selected)))
             .when(past, |d| d.opacity(0.6))
             .child(
                 div()
@@ -207,6 +207,7 @@ impl Render for HubSearch {
                     .track_focus(&self.focus)
                     .size_full()
                     .overflow_y_scroll()
+                    .track_scroll(&self.reveal.scroll)
                     .on_action(cx.listener(Self::next_key))
                     .on_action(cx.listener(Self::prev_key))
                     .on_action(cx.listener(Self::open_key))
