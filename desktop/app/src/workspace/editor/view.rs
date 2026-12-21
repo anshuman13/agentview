@@ -472,7 +472,7 @@ impl Editor {
                             .label("Reload")
                             .ghost()
                             .xsmall()
-                            .on_click(cx.listener(move |e, _, window, cx| e.reload(&a, window, cx))),
+                            .on_click(cx.listener(move |e, _, window, cx| e.reload(&a, false, window, cx))),
                     )
                     .child(
                         Button::new(("overwrite", g))

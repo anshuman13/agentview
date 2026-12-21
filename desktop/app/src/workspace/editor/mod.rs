@@ -320,12 +320,25 @@ impl Editor {
             .map(|(p, _)| p.clone())
             .collect();
         for p in clean {
-            self.reload(&p, window, cx);
+            self.reload(&p, false, window, cx);
         }
     }
 
-    // Drops the unsaved text and shows the file as it is on disk.
-    fn reload(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+    // Reads the open files without unsaved text again and shows those another program changed.
+    pub fn reload_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let clean: Vec<String> = self
+            .docs
+            .iter()
+            .filter(|(_, d)| d.loaded && !d.dirty && !d.binary && !d.picture)
+            .map(|(p, _)| p.clone())
+            .collect();
+        for p in clean {
+            self.reload(&p, true, window, cx);
+        }
+    }
+
+    // Drops the unsaved text and shows the file as it is on disk; with `changed`, only when the disk text differs.
+    fn reload(&mut self, path: &str, changed: bool, window: &mut Window, cx: &mut Context<Self>) {
         let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.to_owned());
         let key = path.to_owned();
         let task = cx.background_spawn(async move { api.read_file(&chat, &p) });
@@ -336,6 +349,7 @@ impl Editor {
                     return;
                 };
                 match r {
+                    Ok(f) if changed && (doc.dirty || f.content == doc.disk) => return,
                     Ok(f) => {
                         doc.disk = f.content;
                         doc.head = f.original;
