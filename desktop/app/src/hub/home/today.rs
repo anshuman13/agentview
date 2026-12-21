@@ -2,57 +2,14 @@
 // morning briefs not opened yet.
 use std::collections::{HashMap, HashSet};
 
-use hubstore::sync::{Row, num, parse_times, text};
+use hubstore::sync::{Row, num, text};
 
 use super::rules::{
     LiveItem, LiveMeeting, PlainRow, TodayEntry, done_count, has_time, live_morning, parse_morning_rows, today_rows,
 };
 use crate::hub::plan::{PlanTask, Span, at_risk, minutes_text, plan_today, timed};
+use crate::hub::rows::{deleted, is_block, key, live, shown_title, status_time};
 use crate::hub::time::{at_time, day_end, day_start, when};
-
-pub fn key(r: &Row) -> String {
-    format!("{}:{}", text(r, "profile"), text(r, "id"))
-}
-
-pub fn shown_title(r: &Row) -> String {
-    let title = text(r, "title").trim();
-    if !title.is_empty() {
-        return title.to_string();
-    }
-    text(r, "text")
-        .lines()
-        .map(str::trim)
-        .find(|l| !l.is_empty())
-        .unwrap_or("")
-        .to_string()
-}
-
-pub fn meeting_title(m: &Row) -> String {
-    Some(text(m, "title").trim())
-        .filter(|t| !t.is_empty())
-        .unwrap_or("Untitled")
-        .to_string()
-}
-
-fn deleted(r: &Row) -> bool {
-    num(r, "deleted") != 0
-}
-
-fn live(rows: &[Row]) -> impl Iterator<Item = &Row> {
-    rows.iter()
-        .filter(|r| !deleted(r) && matches!(r.get("state").and_then(|v| v.as_str()), None | Some("live")))
-}
-
-fn is_block(id: &str) -> bool {
-    id.starts_with("block:")
-}
-
-fn status_time(r: &Row) -> i64 {
-    parse_times(r.get("field_times"))
-        .get("status")
-        .copied()
-        .unwrap_or_else(|| num(r, "updated_at"))
-}
 
 fn words(t: &str) -> HashSet<String> {
     t.to_lowercase()

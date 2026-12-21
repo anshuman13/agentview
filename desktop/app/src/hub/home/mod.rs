@@ -16,12 +16,13 @@ use hubstore::sync::{Row, text};
 use serde_json::{Map, json};
 
 use super::plan::Span;
+use super::rows::{key, meeting_title, shown_title};
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
 use crate::sidebar::Page;
 use crate::theme::{Theme, tokens};
 use rules::{TASK_SECTIONS, TodayEntry, label, morning_lines, plural, task_rows};
-use today::{Today, brief_now, key, meeting_title, propose, shown_title, today};
+use today::{Today, brief_now, propose, today};
 
 const SEEN_FILE: &str = "gpui-home.json";
 

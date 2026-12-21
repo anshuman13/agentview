@@ -2,6 +2,7 @@
 // shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
 pub mod home;
 pub mod plan;
+pub mod rows;
 pub mod time;
 
 use std::collections::HashMap;
