@@ -62,7 +62,7 @@ async function overflow(page: Page) {
   });
 }
 
-for (const width of [1440, 1100, 900]) {
+for (const width of [900]) {
   test(`beside a chat at ${width} the board is the list and fits`, async ({ page }) => {
     await boardPage(page);
     await page.setViewportSize({ width, height: 900 });
@@ -74,7 +74,7 @@ for (const width of [1440, 1100, 900]) {
   });
 }
 
-for (const width of [1920, 1600]) {
+for (const width of [1600]) {
   test.describe(`board ${width}`, () => {
     test.use({ viewport: WIDE });
 

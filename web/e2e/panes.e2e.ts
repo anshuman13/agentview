@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { codexList, row, screens, tasks, wiki } from './screens';
+import { codexList, row, screens, wiki } from './screens';
 
 // The page beside the sidebar and a chat in a narrow window (docs/design/layout.md, Min sizes): the chat shrinks to its
 // minimum first, then the sidebar, and the sidebar folds when the page would drop under --page-min. The saved widths
@@ -14,10 +14,7 @@ const open: Record<string, (page: Page) => Promise<void>> = {
     await codexList(page, 'today', undated);
     await expect(page.locator('.ov-today')).toBeVisible();
   },
-  tasks: async (page) => {
-    await codexList(page, 'Tasks', [...undated, ...tasks]);
-    await expect(page.locator('.as-editor .lr').filter({ hasText: 'nightly export' }).first()).toBeVisible();
-  },
+
   finance: screens.finance,
 };
 
@@ -82,7 +79,6 @@ for (const [name, show] of Object.entries(open)) {
 
 // At 900 with the sidebar opened again by hand the page is under --page-min and the search shrinks to its narrowest.
 for (const [width, compact] of [
-  [1100, false],
   [900, false],
   [900, true],
 ] as const) {

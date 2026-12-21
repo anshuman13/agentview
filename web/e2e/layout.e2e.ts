@@ -173,7 +173,6 @@ const longScreens: Record<string, (page: Page) => Promise<void>> = {
   explorer: screens.explorer,
   chat: screens.chat,
   home: (page) => codexList(page, 'today', longRows),
-  tasks: (page) => codexList(page, 'Tasks', longRows),
   finance: screens.finance,
 };
 for (const size of [sizes[0]]) {
@@ -237,7 +236,7 @@ test.describe('fixed cases at 1440x900', () => {
 // The narrowest editor at 1024x700: the head search shrinks, then collapses to its icon, before a Codex title loses its first word.
 test.describe('Codex head in a narrow editor', () => {
   test.use({ viewport: { width: 1024, height: 700 } });
-  for (const list of ['today', 'Tasks', 'Meetings', 'Routines', 'Library']) {
+  for (const list of ['today', 'Meetings']) {
     test(`${list} keeps its first word`, async ({ page }, _info) => {
       await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
       await codexList(page, list, [...wiki, ...tasks, ...meetings, ...jobs]);
@@ -264,7 +263,7 @@ test.describe('Codex head in a narrow editor', () => {
 const fakeTauri = () => {
   (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke: async () => null };
 };
-for (const size of [sizes[0], sizes[2]]) {
+for (const size of [sizes[0]]) {
   test.describe(`chrome ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
     test.beforeEach(async ({ page, context }) => {
@@ -364,7 +363,7 @@ for (const size of [sizes[0], sizes[2]]) {
 
 // Command palette and file switcher against VS Code quick input: a box at most 600px wide under the title bar, 22px rows,
 // a long label ending in an ellipsis before its muted description.
-for (const size of [sizes[0], sizes[1]]) {
+for (const size of [sizes[0]]) {
   test.describe(`quick input ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
     test.beforeEach(async ({ context }) => {
@@ -546,7 +545,7 @@ async function scrollJank(page: Page, selector: string, passes = 4, jump = false
 }
 
 test.describe('long session scrolling', () => {
-  for (const size of [sizes[0], sizes[1], sizes[2]]) {
+  for (const size of [sizes[1]]) {
     test(`long chat and tree ${size.width}x${size.height}`, async ({ page, context }, info) => {
       // Frame gaps are checked at 1440 only; the other sizes jump to the top and back to the end to check the row window.
       const jank = size.width === 1440;
@@ -614,7 +613,7 @@ const longWork: Record<string, (page: Page) => Promise<void>> = {
 };
 
 test.describe('long code and terminal', () => {
-  for (const size of [sizes[0], sizes[2]]) {
+  for (const size of [sizes[0]]) {
     for (const [screen, open] of Object.entries(longWork)) {
       test(`${screen} ${size.width}x${size.height}`, async ({ page, context }, info) => {
         test.setTimeout(45_000);

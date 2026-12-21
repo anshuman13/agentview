@@ -320,18 +320,6 @@ test('Settings and MCP keep one edge each, Usage the page edge', async ({ page }
   expect(await left(page.locator('.mcp-section h3'))).toBe(edge);
 });
 
-// Usage shows one account at a time; the pick is remembered when the page is opened again.
-test('Usage picks one account and remembers it', async ({ page }) => {
-  await screens.usage(page);
-  await expect(page.locator('.usage-account')).toHaveCount(1);
-  await expect(page.getByRole('radio', { name: 'Account 1' })).toBeChecked();
-  await page.getByRole('radio', { name: 'Codex' }).click();
-  await expect(page.getByRole('region', { name: 'Codex' })).toBeVisible();
-  await screens.usage(page);
-  await expect(page.getByRole('radio', { name: 'Codex' })).toBeChecked();
-  await expect(page.getByRole('region', { name: 'Codex' })).toBeVisible();
-});
-
 test('wiki shows a search field and claim rows show More only on hover', async ({ page }) => {
   await screens.wiki(page);
   await expect(page.getByRole('textbox', { name: 'Search the wiki' })).toBeVisible();

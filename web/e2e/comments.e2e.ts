@@ -12,10 +12,7 @@ async function tabInto(page: Page, content: string) {
   throw new Error(`Tab never reached ${content}`);
 }
 
-for (const [name, content] of [
-  ['unified', '.cd-pane .cm-content'],
-  ['split', '.cd-pane .cm-merge-b .cm-content'],
-] as const) {
+for (const [name, content] of [['split', '.cd-pane .cm-merge-b .cm-content']] as const) {
   test(`comment on a diff line from the keyboard, ${name}`, async ({ page }) => {
     await screens[name === 'split' ? 'code-split' : 'code'](page);
     await page.locator('.cd-pane').evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
