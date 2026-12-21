@@ -108,6 +108,11 @@ pub fn list(rows: Vec<AnyElement>, inset: Pixels, c: &Colors) -> Div {
 }
 
 pub fn row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
+    still_row(id).cursor_pointer().hover(|d| d.bg(c.card_hover))
+}
+
+// A row that is not clickable itself, for rows with only a button in them.
+pub fn still_row(id: impl Into<ElementId>) -> Stateful<Div> {
     div()
         .id(id)
         .group(ROW_GROUP)
@@ -117,8 +122,6 @@ pub fn row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
         .min_h(ROW_MIN)
         .px(ROW_PAD)
         .py(tokens::SPACE_6)
-        .cursor_pointer()
-        .hover(|d| d.bg(c.card_hover))
 }
 
 // A title over a muted line, filling the row.

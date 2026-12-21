@@ -33,6 +33,9 @@ pub struct Go(pub Page);
 // Opens one meeting on the Meetings page, by its row key.
 pub struct OpenMeeting(pub String);
 
+// Opens one task's sheet on the Tasks page.
+pub struct OpenTask(pub Row);
+
 pub struct Home {
     hub: Entity<Hub>,
     seen_path: PathBuf,
@@ -47,6 +50,7 @@ pub struct Home {
 
 impl EventEmitter<Go> for Home {}
 impl EventEmitter<OpenMeeting> for Home {}
+impl EventEmitter<OpenTask> for Home {}
 
 impl Home {
     pub fn new(hub: Entity<Hub>, dir: PathBuf, cx: &mut Context<Self>) -> Self {
@@ -269,7 +273,7 @@ impl Home {
                         .get(key)
                         .cloned()
                         .or_else(|| at_time(r.get("at")).map(|a| when(a, now)));
-                    let done = r.clone();
+                    let (done, open) = (r.clone(), r.clone());
                     kit::row(("task", i), &c)
                         .child(
                             div()
@@ -283,7 +287,7 @@ impl Home {
                         )
                         .child(kit::lines(shown_title(&r), meta, &c))
                         .when(late, |d| d.child(kit::pill("Overdue", c.err)))
-                        .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
+                        .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
                         .into_any_element()
                 }
                 TodayEntry::Brief | TodayEntry::More { .. } | TodayEntry::Undated { .. } => return None,
@@ -371,7 +375,7 @@ impl Home {
             .map(|(i, (k, span))| {
                 let title = t.tasks.get(k).map(shown_title).unwrap_or_default();
                 let one = vec![k.clone()];
-                kit::row(("slot", i), &c)
+                kit::still_row(("slot", i))
                     .child(time_col(clock(span.0), &c))
                     .child(kit::lines(
                         title,
@@ -583,9 +587,10 @@ impl Render for Home {
                     .child(date),
             )
             .child(kit::title_bar(greeting(now), Some(sub), &c));
-        let notes = status.into_iter().chain(self.note.clone()).map(|n| {
+        let shown = status.map(|s| (s, false)).into_iter();
+        let notes = shown.chain(self.note.clone().map(|n| (n, true))).map(|(n, closes)| {
             div()
-                .id("home-note")
+                .id(if closes { "home-note" } else { "home-status" })
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
@@ -595,13 +600,14 @@ impl Render for Home {
                 .bg(c.card)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
-                .cursor_pointer()
                 .child(kit::icon("info", px(14.), c.fg_muted))
                 .child(n)
-                .on_click(cx.listener(|h, _, _, cx| {
-                    h.note = None;
-                    cx.notify();
-                }))
+                .when(closes, |d| {
+                    d.cursor_pointer().on_click(cx.listener(|h, _, _, cx| {
+                        h.note = None;
+                        cx.notify();
+                    }))
+                })
         });
         kit::page(
             "home",

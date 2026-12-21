@@ -23,7 +23,7 @@ use crate::finance::{self, Finance};
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board};
-use crate::hub::home::{Go, Home, OpenMeeting};
+use crate::hub::home::{Go, Home, OpenMeeting, OpenTask};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::search::rules::Kind;
@@ -267,6 +267,10 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
                 let view = meetings::View::Meeting(open.0.clone());
                 s.meetings.update(cx, |m, cx| m.go(view, window, cx));
+            }),
+            cx.subscribe_in(&home, window, |s, _, open: &OpenTask, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                s.tasks.update(cx, |t, cx| t.open(&open.0, window, cx));
             }),
             cx.subscribe(&wiki, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
             cx.subscribe(&ask, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
