@@ -1,55 +1,100 @@
-// Source Control: the chat folder's staged and unstaged files with stage, unstage and the commit box in the side pane,
-// and the history graph with compare between refs in the main area. A file opens as an inline diff against HEAD,
-// where the editor stages, unstages or reverts one block.
+// Source Control: the chat folder's branch with Fetch, Pull and Push, the commit box, and the staged and unstaged
+// files with stage, unstage and discard in the side pane, and the history graph with compare between refs in the
+// main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
 pub mod history;
 mod lanes;
+mod rules;
+mod view;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Disableable, Sizable};
-use gpui_kit::prelude::*;
+use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::*;
+use serde_json::json;
 
-use super::files::fetch;
+use super::files::{OpenFile, fetch};
 use crate::net::{Api, GitFile, GitStatus};
-use crate::theme::{Theme, tokens};
 
 // Asks to show a changed file as a diff.
 pub struct OpenDiff(pub String);
 // Asks to show the history graph in the main area.
 pub struct ShowHistory;
 
+// A write that waits for a yes in the confirm bar.
+#[derive(Clone)]
+enum AskRun {
+    Discard(Vec<String>),
+    StageAllAndCommit,
+}
+
+#[derive(Clone)]
+struct Ask {
+    title: String,
+    action: &'static str,
+    run: AskRun,
+}
+
 pub struct Changes {
     api: Api,
     chat: String,
     pub status: Option<GitStatus>,
-    message: Entity<InputState>,
-    note: Option<String>,
-    busy: bool,
+    upstream: Option<String>,
+    last_fetch: Option<f64>,
+    message: Entity<TextareaState>,
+    // The last git error, shown until the next write.
+    error: Option<String>,
+    // The running write: stage, commit, fetch, pull, push...
+    busy: Option<&'static str>,
+    amend: bool,
+    // Staged Changes and Changes folds, and how many rows each shows.
+    open: [bool; 2],
+    limit: [usize; 2],
+    ask: Option<Ask>,
+    // The row whose diff was opened last, as (staged, path).
+    selected: Option<(bool, String)>,
     // A commit went through, so the next render empties the message.
     committed: bool,
+    // The message box's placeholder, which names the branch.
+    placeholder: String,
+    // A generated message the next render puts in the box.
+    drafted: Option<String>,
+    // After the commit: None, or push (false) or pull then push (true).
+    publish: Option<bool>,
     _sub: Subscription,
 }
 
 impl EventEmitter<OpenDiff> for Changes {}
 impl EventEmitter<ShowHistory> for Changes {}
+impl EventEmitter<OpenFile> for Changes {}
 
 impl Changes {
     pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let message = cx.new(|cx| InputState::new(window, cx).placeholder("Message (Enter to commit)"));
-        let sub = cx.subscribe(&message, |c, _, ev: &InputEvent, cx| {
-            if let InputEvent::PressEnter { .. } = ev {
-                c.commit(cx);
-            }
+        let message = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(1, 10)
+                .placeholder("Message (⌘Enter to commit)")
+        });
+        let sub = cx.subscribe(&message, |c, _, ev: &InputEvent, cx| match ev {
+            InputEvent::PressEnter { secondary: true, .. } => c.commit(cx),
+            InputEvent::Change => cx.notify(),
+            _ => {}
         });
         Self {
             api,
             chat: String::new(),
             status: None,
+            upstream: None,
+            last_fetch: None,
             message,
-            note: None,
-            busy: false,
+            error: None,
+            busy: None,
+            amend: false,
+            open: [true; 2],
+            limit: [rules::ROW_CAP; 2],
+            ask: None,
+            selected: None,
             committed: false,
+            placeholder: String::new(),
+            drafted: None,
+            publish: None,
             _sub: sub,
         }
     }
@@ -57,7 +102,10 @@ impl Changes {
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.chat = chat.to_owned();
         self.status = None;
-        self.note = None;
+        self.upstream = None;
+        self.last_fetch = None;
+        self.error = None;
+        self.ask = None;
         self.refresh(cx);
     }
 
@@ -72,9 +120,21 @@ impl Changes {
             |c, r, cx| {
                 match r {
                     Ok(s) => c.status = Some(s),
-                    Err(e) => c.note = Some(e.to_string()),
+                    Err(e) => c.error = Some(e.to_string()),
                 }
                 cx.notify();
+            },
+        );
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        fetch(
+            cx,
+            move || api.graph(&chat, 0, 1),
+            |c, r, cx| {
+                if let Ok(g) = r {
+                    c.upstream = g.upstream;
+                    c.last_fetch = g.last_fetch;
+                    cx.notify();
+                }
             },
         );
     }
@@ -82,38 +142,157 @@ impl Changes {
     // Runs a git write, then reads the status again; a refusal shows its text.
     fn write(
         &mut self,
-        done: &'static str,
+        what: &'static str,
         work: impl FnOnce(&Api, &str) -> crate::net::NetResult<()> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
+        if self.busy.is_some() || self.chat.is_empty() {
+            return;
+        }
         let (api, chat) = (self.api.clone(), self.chat.clone());
-        self.busy = true;
+        self.busy = Some(what);
+        self.error = None;
+        self.ask = None;
+        cx.notify();
         fetch(
             cx,
             move || work(&api, &chat).map_err(|e| e.to_string()),
             move |c, r, cx| {
-                c.busy = false;
-                c.committed = r.is_ok() && done == "Committed";
-                c.note = Some(r.map_or_else(|e| e, |_| done.to_owned()));
+                c.busy = None;
+                match r {
+                    Ok(()) if what == "commit" => {
+                        c.committed = true;
+                        c.amend = false;
+                    }
+                    Ok(()) => {}
+                    Err(e) => c.error = Some(e),
+                }
                 c.refresh(cx);
             },
         );
     }
 
-    fn stage(&mut self, paths: Vec<String>, on: bool, cx: &mut Context<Self>) {
+    fn post(&mut self, route: &'static str, paths: Vec<String>, cx: &mut Context<Self>) {
         if paths.is_empty() {
             return;
         }
-        let done = if on { "Staged" } else { "Unstaged" };
-        self.write(done, move |api, chat| api.stage(chat, &paths, on), cx);
+        self.write(
+            route,
+            move |api, chat| api.git_post(chat, route, json!({ "paths": paths })),
+            cx,
+        );
     }
 
-    fn commit(&mut self, cx: &mut Context<Self>) {
-        let text = self.message.read(cx).value().to_string();
-        if text.trim().is_empty() || self.busy {
+    fn stage(&mut self, paths: Vec<String>, on: bool, cx: &mut Context<Self>) {
+        self.post(if on { "stage" } else { "unstage" }, paths, cx);
+    }
+
+    fn sync(&mut self, route: &'static str, cx: &mut Context<Self>) {
+        self.write(route, move |api, chat| api.git_post(chat, route, json!({})), cx);
+    }
+
+    fn ask_discard(&mut self, paths: Vec<String>, cx: &mut Context<Self>) {
+        let files: Vec<GitFile> = self
+            .files(false)
+            .into_iter()
+            .filter(|f| paths.contains(&f.path))
+            .cloned()
+            .collect();
+        if files.is_empty() {
             return;
         }
-        self.write("Committed", move |api, chat| api.commit(chat, &text), cx);
+        let (title, action) = rules::discard_ask(&files);
+        self.ask = Some(Ask {
+            title,
+            action,
+            run: AskRun::Discard(paths),
+        });
+        cx.notify();
+    }
+
+    fn confirm(&mut self, cx: &mut Context<Self>) {
+        let Some(ask) = self.ask.take() else { return };
+        match ask.run {
+            AskRun::Discard(paths) => self.post("discard", paths, cx),
+            AskRun::StageAllAndCommit => self.commit_now(true, cx),
+        }
+    }
+
+    fn generate(&mut self, cx: &mut Context<Self>) {
+        if self.busy.is_some() || self.chat.is_empty() {
+            return;
+        }
+        let (api, chat, amend) = (self.api.clone(), self.chat.clone(), self.amend);
+        self.busy = Some("message");
+        self.error = None;
+        cx.notify();
+        fetch(
+            cx,
+            move || api.commit_message(&chat, amend).map_err(|e| e.to_string()),
+            |c, r, cx| {
+                c.busy = None;
+                match r {
+                    Ok(m) => c.drafted = Some(m),
+                    Err(e) => c.error = Some(e),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    fn text(&self, cx: &App) -> String {
+        self.message.read(cx).value().to_string()
+    }
+
+    // With nothing staged, Commit asks to stage every change first.
+    fn commit(&mut self, cx: &mut Context<Self>) {
+        self.commit_then(None, cx);
+    }
+
+    fn commit_then(&mut self, publish: Option<bool>, cx: &mut Context<Self>) {
+        self.publish = publish;
+        if self.text(cx).trim().is_empty() || self.busy.is_some() {
+            return;
+        }
+        let unstaged = self.files(false).len();
+        if self.amend || !self.files(true).is_empty() {
+            return self.commit_now(false, cx);
+        }
+        if unstaged == 0 {
+            return;
+        }
+        self.ask = Some(Ask {
+            title: format!(
+                "Stage all {unstaged} {} and commit?",
+                if unstaged == 1 { "change" } else { "changes" }
+            ),
+            action: "Stage All & Commit",
+            run: AskRun::StageAllAndCommit,
+        });
+        cx.notify();
+    }
+
+    fn commit_now(&mut self, stage_all: bool, cx: &mut Context<Self>) {
+        let (text, amend) = (self.text(cx), self.amend);
+        let all: Vec<String> = self.files(false).iter().map(|f| f.path.clone()).collect();
+        let (publish, upstream) = (self.publish.take(), self.upstream.is_some());
+        self.write(
+            "commit",
+            move |api, chat| {
+                if stage_all {
+                    api.stage(chat, &all, true)?;
+                }
+                api.commit(chat, &text, amend)?;
+                if publish == Some(true) && upstream {
+                    api.git_post(chat, "pull", json!({}))?;
+                }
+                if publish.is_some() {
+                    api.git_post(chat, "push", json!({}))?;
+                }
+                Ok(())
+            },
+            cx,
+        );
     }
 
     fn files(&self, staged: bool) -> Vec<&GitFile> {
@@ -124,175 +303,17 @@ impl Changes {
             .collect()
     }
 
-    fn section(&self, staged: bool, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let files = self.files(staged);
-        let all: Vec<String> = files.iter().map(|f| f.path.clone()).collect();
-        let (title, action, tip) = if staged {
-            ("Staged Changes", "Unstage All", "−")
-        } else {
-            ("Changes", "Stage All", "+")
-        };
-        let header = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .px(tokens::SPACE_8)
-            .pt(tokens::SPACE_8)
-            .text_size(tokens::TEXT_META)
-            .text_color(c.fg_muted)
-            .child(format!("{} ({})", title.to_uppercase(), files.len()))
-            .child(
-                Button::new(("all", staged as usize))
-                    .label(action)
-                    .ghost()
-                    .xsmall()
-                    .disabled(files.is_empty() || self.busy)
-                    .on_click(cx.listener(move |ch, _, _, cx| ch.stage(all.clone(), !staged, cx))),
-            );
-        let rows = files.into_iter().enumerate().map(|(i, f)| {
-            let (open, one) = (f.path.clone(), vec![f.path.clone()]);
-            let (dir, name) = f.path.rsplit_once('/').map_or(("", f.path.as_str()), |(d, n)| (d, n));
-            let tone = match f.status.as_str() {
-                _ if f.conflict => c.err,
-                "A" | "?" => c.ok,
-                "D" => c.err,
-                _ => c.warn,
-            };
-            div()
-                .id((if staged { "staged" } else { "work" }, i))
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_6)
-                .h(tokens::H_TREE)
-                .px(tokens::SPACE_8)
-                .hover(|d| d.bg(c.list_hover))
-                .child(div().flex_none().text_color(c.fg_strong).child(name.to_owned()))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .whitespace_nowrap()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(c.fg_muted)
-                        .child(dir.to_owned()),
-                )
-                .child(
-                    Button::new((if staged { "unstage" } else { "stage" }, i))
-                        .label(tip)
-                        .ghost()
-                        .xsmall()
-                        .disabled(self.busy)
-                        .on_click(cx.listener(move |ch, _, _, cx| {
-                            cx.stop_propagation();
-                            ch.stage(one.clone(), !staged, cx)
-                        })),
-                )
-                .child(div().flex_none().w(px(12.)).text_color(tone).child(if f.conflict {
-                    "!".into()
-                } else {
-                    f.status.clone()
-                }))
-                .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenDiff(open.clone()))))
-        });
-        div().flex().flex_col().child(header).children(rows)
-    }
-
     pub fn bridge_state(&self) -> serde_json::Value {
         let paths = |staged| self.files(staged).iter().map(|f| f.path.clone()).collect::<Vec<_>>();
         serde_json::json!({
             "branch": self.status.as_ref().map(|s| &s.branch),
             "staged": paths(true),
             "unstaged": paths(false),
-            "note": self.note,
+            "error": self.error,
+            "busy": self.busy,
+            "amend": self.amend,
+            "ask": self.ask.as_ref().map(|a| &a.title),
+            "lastFetch": self.last_fetch,
         })
-    }
-}
-
-impl Render for Changes {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if std::mem::take(&mut self.committed) {
-            self.message.update(cx, |m, cx| m.set_value("", window, cx));
-        }
-        let c = Theme::of(cx).c;
-        let branch = self.status.as_ref().map(|s| {
-            let mut t = s.branch.clone();
-            if s.ahead > 0 {
-                t.push_str(&format!(" ↑{}", s.ahead));
-            }
-            if s.behind > 0 {
-                t.push_str(&format!(" ↓{}", s.behind));
-            }
-            t
-        });
-        let can_commit = !self.busy && !self.files(true).is_empty();
-        div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_4)
-                    .px(tokens::SPACE_8)
-                    .h(tokens::H_HEADER)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .text_color(c.fg_strong)
-                            .child(branch.unwrap_or_default()),
-                    )
-                    .child(
-                        Button::new("scm-refresh")
-                            .label("Refresh")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|ch, _, _, cx| ch.refresh(cx))),
-                    )
-                    .child(
-                        Button::new("scm-history")
-                            .label("History")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowHistory))),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap(tokens::SPACE_4)
-                    .px(tokens::SPACE_8)
-                    .child(div().flex_1().child(Input::new(&self.message)))
-                    .child(
-                        Button::new("scm-commit")
-                            .label("Commit")
-                            .primary()
-                            .xsmall()
-                            .disabled(!can_commit)
-                            .on_click(cx.listener(|ch, _, _, cx| ch.commit(cx))),
-                    ),
-            )
-            .children(self.note.clone().map(|n| {
-                div()
-                    .px(tokens::SPACE_8)
-                    .pt(tokens::SPACE_4)
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .child(n)
-            }))
-            .child(
-                div()
-                    .id("scm-files")
-                    .flex_1()
-                    .overflow_y_scroll()
-                    .child(self.section(true, cx))
-                    .child(self.section(false, cx)),
-            )
     }
 }

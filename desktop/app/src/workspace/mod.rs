@@ -70,6 +70,10 @@ impl Workspace {
                 w.editor.update(cx, |e, cx| e.open_diff(&ev.0, window, cx));
                 cx.notify();
             }),
+            cx.subscribe_in(&changes, window, |w, _, ev: &OpenFile, window, cx| {
+                w.show_history = false;
+                w.open(ev, window, cx)
+            }),
             cx.subscribe(&changes, |w, _, _: &ShowHistory, cx| {
                 w.show_history = true;
                 w.history.update(cx, |h, cx| h.reload(cx));
