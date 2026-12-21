@@ -369,6 +369,8 @@ fn model_item(m: &Model, current: Option<&str>, store: &Entity<Store>, muted: Hs
             .child(name.clone())
             .when(!about.is_empty(), |d| {
                 d.child(
+                        .max_w(px(430.))
+                        .truncate()
                     div()
                         .text_size(tokens::TEXT_SMALL)
                         .text_color(muted)
