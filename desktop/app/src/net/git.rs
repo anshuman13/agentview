@@ -136,6 +136,12 @@ impl Api {
         self.git_get(chat, "file", &[("rev", rev), ("path", path)])
     }
 
+    // The file's commits, newest first, following renames.
+    pub fn file_log(&self, chat: &str, path: &str, limit: usize) -> NetResult<GraphPage> {
+        let limit = limit.to_string();
+        self.git_get(chat, "log", &[("path", path), ("limit", &limit)])
+    }
+
     pub fn graph(&self, chat: &str, skip: usize, limit: usize) -> NetResult<GraphPage> {
         let (skip, limit) = (skip.to_string(), limit.to_string());
         self.git_get(chat, "graph", &[("skip", &skip), ("limit", &limit)])

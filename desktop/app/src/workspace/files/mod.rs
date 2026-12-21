@@ -1,5 +1,6 @@
 // The chat folder's files: the explorer tree, the ⌘P switcher and search across files with replace.
 mod explorer;
+pub mod outline;
 mod rules;
 pub mod search;
 mod switcher;
