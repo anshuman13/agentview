@@ -11,7 +11,6 @@ body {
   background: var(--surf-bg);
   color: var(--fg);
   font: var(--text-body) / var(--lh) var(--font-ui);
-  -webkit-font-smoothing: antialiased;
 }
 ::selection {
   background: var(--selection);

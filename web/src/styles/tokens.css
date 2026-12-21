@@ -157,7 +157,7 @@
   }
 }
 
-/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are surf-bg, sidebar surf-sidebar, title, activity and status bars surf-chrome (the darkest), menus surf-overlay. */
+/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text lifted 21 Dec to reach 6.5:1 on every surface like VS Code; card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are surf-bg, sidebar surf-sidebar, title, activity and status bars surf-chrome (the darkest), menus surf-overlay. */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -171,7 +171,7 @@
   --border-strong: #4a4a4a;
   --border-card: #2b2b2b;
   --fg-faint: var(--fg-muted);
-  --fg-muted: #9c9c9c;
+  --fg-muted: #aaaaaa;
   --fg: #efefef;
   --fg-strong: #f7f7f7;
   --hue-violet: #c19aff;

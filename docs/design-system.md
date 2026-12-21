@@ -55,7 +55,8 @@ The guidance lives once, in `docs/design/`, and renders on `/design/<slug>`:
 
 Weights are 400 and 600 only, written literally. `--code-fs` (13px) is the code size the user sets in Settings >
 Appearance. Line heights are `--lh-*` ratios and `--line-*` pixel lines. `styles/typeLadder.test.ts` pins the four
-sizes and the reading size and fails on any other font size in feature CSS.
+sizes and the reading size and fails on any other font size in feature CSS. Text keeps the system font smoothing
+(no `-webkit-font-smoothing: antialiased`, like VS Code's default), so light text on dark keeps its stroke weight.
 
 Markdown (`.md`: replies, wiki and meeting pages) spaces paragraphs, lists, code and tables `--md-gap` (12px), list
 items `--md-item-gap` (4px) and puts `--md-head-gap` (16px) above a heading. Tables draw row dividers only (`--border`
@@ -166,7 +167,7 @@ time the status dots, skeletons and the indeterminate Progress. How motion is us
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `--fg` / `--fg-strong` | #efefef / #f7f7f7 | #191919 / #0f0f0f | text |
-| `--fg-muted` | #9c9c9c | #616161 | secondary text |
+| `--fg-muted` | #aaaaaa | #616161 | secondary text, 6.5:1 or more on every dark surface (VS Code Dark Modern) |
 | `--border` | #393a3a | #e5e5e5 | hairlines, overlay and field borders |
 | `--border-strong` | #4a4a4a | #cfcfcf | focused raw inputs, chip outlines |
 | `--field` | #2a2a2a | #ebebeb | field fill |
