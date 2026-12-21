@@ -8,32 +8,29 @@ use gpui_kit::*;
 use super::prefs::{CODE_FONT_SIZES, Prefs, TAB_SIZES, THEMES};
 use super::rules;
 use super::{GROUPS, Settings};
-use crate::finance::view::{group, note, section};
+use crate::finance::page;
+use crate::finance::view::note;
 use crate::hub::home::Go;
-use crate::hub::wiki::index::small;
-use crate::ops::{frame, header, row, tag};
+use crate::ops::tag;
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
 
 type Pick = Box<dyn Fn(&mut Settings, &str, &mut Window, &mut Context<Settings>)>;
 
-// A segmented choice: the current option filled, the others plain.
+// A segmented choice as web's SegmentedControl.
 fn seg(id: &str, options: Vec<(String, String)>, current: &str, pick: Pick, cx: &mut Context<Settings>) -> AnyElement {
+    let c = Theme::of(cx).c;
     let pick = std::rc::Rc::new(pick);
-    div()
-        .flex()
-        .flex_none()
-        .gap(tokens::SPACE_4)
-        .children(options.into_iter().map(|(value, label)| {
-            let b = Button::new(SharedString::from(format!("{id}-{value}")))
-                .label(label)
-                .xsmall();
+    let items: Vec<_> = options
+        .into_iter()
+        .map(|(value, label)| {
             let pick = pick.clone();
-            if value == current { b.primary() } else { b.ghost() }
+            page::seg_item(SharedString::from(format!("{id}-{value}")), label, value == current, &c)
                 .on_click(cx.listener(move |s, _, window, cx| pick(s, &value, window, cx)))
-        }))
-        .into_any_element()
+        })
+        .collect();
+    page::seg_track(items, &c).into_any_element()
 }
 
 fn on_off(id: &str, on: bool, set: fn(&mut Prefs, bool), cx: &mut Context<Settings>) -> AnyElement {
@@ -53,15 +50,35 @@ fn on_off(id: &str, on: bool, set: fn(&mut Prefs, bool), cx: &mut Context<Settin
     )
 }
 
+// Web's SettingsRow: the label with its muted hint beside it, the control at the end.
 fn setting(id: &str, label: &str, hint: &str, trailing: AnyElement, c: &Colors) -> AnyElement {
-    row(
-        SharedString::from(format!("st-{id}")),
-        label.into(),
-        hint.into(),
-        vec![trailing],
-        c,
-    )
-    .into_any_element()
+    div()
+        .id(SharedString::from(format!("st-{id}")))
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .min_h(tokens::H_NAV)
+        .px(page::INSET)
+        .child(
+            div()
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .items_baseline()
+                .gap(tokens::SPACE_8)
+                .child(div().flex_none().text_color(c.fg).child(label.to_string()))
+                .when(!hint.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .min_w_0()
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.fg_muted)
+                            .child(hint.to_string()),
+                    )
+                }),
+        )
+        .child(trailing)
+        .into_any_element()
 }
 
 impl Settings {
@@ -130,12 +147,18 @@ impl Settings {
     fn models(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(public) = self.public.clone() else {
-            return vec![note("Loading…", &c).into_any_element()];
+            return vec![page::empty_line("Loading…", &c).px(page::INSET).into_any_element()];
         };
         let mut out = vec![];
-        let router_btn = small("st-router", if self.router_open { "Close" } else { "Configure" })
-            .on_click(cx.listener(|s, _, window, cx| s.toggle_router(window, cx)))
-            .into_any_element();
+        let router_btn = page::button(
+            "st-router",
+            if self.router_open { "Close" } else { "Configure" },
+            None,
+            false,
+            &c,
+        )
+        .on_click(cx.listener(|s, _, window, cx| s.toggle_router(window, cx)))
+        .into_any_element();
         out.push(setting("router", "OpenRouter", "", router_btn, &c));
         if self.router_open {
             out.push(self.router_form(cx));
@@ -175,20 +198,20 @@ impl Settings {
         let has_key = view.is_some_and(|v| v.has_key);
         let mut key_row = vec![
             div().flex_1().child(Input::new(&self.key).xsmall()).into_any_element(),
-            small("st-key-save", "Save key")
+            page::button("st-key-save", "Save key", None, false, &c)
                 .on_click(cx.listener(|s, _, window, cx| s.save_key(false, window, cx)))
                 .into_any_element(),
         ];
         if has_key {
             key_row.push(
-                small("st-key-remove", "Remove key")
+                page::button("st-key-remove", "Remove key", None, false, &c)
                     .on_click(cx.listener(|s, _, window, cx| s.save_key(true, window, cx)))
                     .into_any_element(),
             );
         }
         let fav_label = if ch.favorite { "Remove favorite" } else { "Add favorite" };
         let fav = (ch.valid && view.is_some() && !self.busy).then(|| {
-            small("st-fav", fav_label).on_click(cx.listener(move |s, _, window, cx| {
+            page::button("st-fav", fav_label, None, false, &c).on_click(cx.listener(move |s, _, window, cx| {
                 let id = s.model_id(cx);
                 let Some(v) = s.router.as_ref() else { return };
                 let mut favs = v.favorites.clone();
@@ -200,21 +223,26 @@ impl Settings {
                 s.router_load(Some(serde_json::json!({ "favorites": favs })), false, window, cx);
             }))
         });
-        let refresh = small("st-refresh", if self.busy { "Loading…" } else { "Refresh catalog" })
-            .on_click(cx.listener(|s, _, window, cx| s.router_load(None, true, window, cx)));
+        let refresh = page::button(
+            "st-refresh",
+            if self.busy { "Loading…" } else { "Refresh catalog" },
+            None,
+            false,
+            &c,
+        )
+        .on_click(cx.listener(|s, _, window, cx| s.router_load(None, true, window, cx)));
         let hits = view.map(|v| rules::suggestions(v, &id)).unwrap_or_default();
         let hit_rows = hits.into_iter().map(|x| {
             let fav = view.is_some_and(|v| v.favorites.contains(&x));
             let pick = x.clone();
-            row(
+            page::list_row(
                 SharedString::from(format!("st-hit-{x}")),
+                None,
                 x,
-                if fav { "Favorite".into() } else { String::new() },
+                fav.then(|| "Favorite".into_any_element()),
                 vec![],
                 &c,
             )
-            .cursor_pointer()
-            .hover(|d| d.bg(c.list_hover))
             .on_click(cx.listener(move |s, _, window, cx| {
                 let v = pick.clone();
                 s.model.update(cx, |i, cx| i.set_value(v, window, cx));
@@ -258,7 +286,7 @@ impl Settings {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_6)
-            .px(tokens::SPACE_8)
+            .px(page::INSET)
             .pb(tokens::SPACE_12)
             .child(div().flex().items_center().gap(tokens::SPACE_4).children(key_row))
             .child(Input::new(&self.model).xsmall())
@@ -273,7 +301,7 @@ impl Settings {
     fn macs(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(connect) = self.connect.clone() else {
-            return vec![note("Loading…", &c).into_any_element()];
+            return vec![page::empty_line("Loading…", &c).px(page::INSET).into_any_element()];
         };
         let base = self.api.base().to_string();
         let mut out = vec![setting(
@@ -297,24 +325,26 @@ impl Settings {
                 mac.url.clone()
             };
             let pick = mac.clone();
-            out.push(
-                row(
-                    SharedString::from(format!("st-mac-{}", mac.url)),
-                    mac.name.clone(),
-                    meta,
-                    vec![tag("Use", c.accent)],
-                    &c,
-                )
-                .cursor_pointer()
-                .hover(|d| d.bg(c.list_hover))
-                .on_click(cx.listener(move |s, _, window, cx| s.use_mac(&pick, window, cx)))
-                .into_any_element(),
-            );
+            let use_it = page::button(
+                SharedString::from(format!("st-mac-{}", mac.url)),
+                "Use",
+                None,
+                false,
+                &c,
+            )
+            .on_click(cx.listener(move |s, _, window, cx| s.use_mac(&pick, window, cx)))
+            .into_any_element();
+            out.push(setting(&format!("mac-row-{}", mac.url), &mac.name, &meta, use_it, &c));
         }
         if let Some(problem) = connect.netbird {
-            out.push(note(problem, &c).into_any_element());
+            out.push(page::empty_line(problem, &c).px(page::INSET).into_any_element());
         }
-        out.push(note("Switching opens the app again on that Mac.", &c).into_any_element());
+        out.push(
+            page::empty_line("Switching opens the app again on that Mac.", &c)
+                .px(page::INSET)
+                .text_size(tokens::TEXT_SMALL)
+                .into_any_element(),
+        );
         out
     }
 
@@ -338,7 +368,7 @@ impl Settings {
 
     fn tools(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
-        let open = small("st-mcp", "Open")
+        let open = page::button("st-mcp", "Open", None, false, &c)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Go(Page::Mcp))))
             .into_any_element();
         vec![setting("mcp", "MCP servers", "", open, &c)]
@@ -352,19 +382,10 @@ impl Render for Settings {
             .flex()
             .flex_col()
             .flex_none()
-            .w(px(160.))
+            .w(px(200.))
             .children(GROUPS.iter().map(|&g| {
-                row(
-                    SharedString::from(format!("st-group-{g}")),
-                    g.into(),
-                    String::new(),
-                    vec![],
-                    &c,
-                )
-                .cursor_pointer()
-                .when(g == self.group, |d| d.bg(c.list_selected))
-                .hover(|d| d.bg(c.list_hover))
-                .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)))
+                page::nav_row(SharedString::from(format!("st-group-{g}")), g, g == self.group, &c)
+                    .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)))
             }));
         let rows = match self.group {
             "Appearance" => self.appearance(cx),
@@ -374,21 +395,42 @@ impl Render for Settings {
             "Tools" => self.tools(cx),
             _ => self.about(cx),
         };
-        let pane = div()
-            .flex_1()
-            .min_w_0()
-            .child(group([section(self.group, None, &c)]).children(rows));
-        let body = div().flex().gap(tokens::SPACE_12).child(list).child(pane);
+        let head = div()
+            .flex()
+            .items_center()
+            .h(tokens::H_NAV)
+            .px(page::INSET)
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(c.fg)
+            .child(self.group);
+        let pane = div().flex().flex_col().flex_1().min_w_0().child(head).children(rows);
+        let note = self.note.clone().map(|n| page::empty_line(n, &c).px(page::INSET));
         div()
             .id("settings-page")
             .track_focus(&self.focus)
+            .flex()
+            .flex_col()
             .size_full()
-            .child(frame(
-                "settings-scroll",
-                header(None, "Settings", vec![], &c),
-                self.note.clone(),
-                body,
-                &c,
-            ))
+            .items_center()
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .max_w(px(664.))
+                    .h_full()
+                    .child(page::header(None, "Settings", vec![], &c))
+                    .children(note)
+                    .child(
+                        div()
+                            .id("settings-scroll")
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .pt(tokens::SPACE_8)
+                            .pb(tokens::SPACE_24)
+                            .child(div().flex().child(list).child(pane)),
+                    ),
+            )
     }
 }
