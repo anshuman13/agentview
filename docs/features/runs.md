@@ -34,50 +34,28 @@ resumes a minute after the reset.
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
 `~/.agentview/spawned.json` (`server/src/session/build/spawned.ts`); a session gets one parent at most, a build started
-from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. In the calling chat's
-transcript the tool call shows as a build card (`BuildCard.tsx`, `BuildCard.kt`, text from `buildCardLogic.ts` /
-`BuildCardLogic.kt` on `shared/fixtures/build-card.json`): the spec name, the state (Writing spec, Waiting for approval,
-Running, Paused, Needs you, Done, Stopped), "Task n of N", the last round and Open, from `GET /api/chat/spawned`,
-refreshed when the chat's events change and every 30 s until the build ends. While the build chat is open, a card
-waiting for approval has Build all and a paused or blocked one Resume (the row's `runId`), which sends the run's resume
-to the build chat. The MCP tool `approve_build` does the same from the calling chat: every paused build it (or an
-earlier sub-chat of it) started resumes, or only the one its `chat` names; agents call it when you say a waiting build
-looks good. Once the build's run has a spec, the card, the bar row and the build chat's status line (web; Android
-under its status line) offer Open spec: `GET /api/chat/spawned` gives each build its spec's full path (`spec`, checked
-in `build-card.json` and `build-rows.json`), and Open spec opens it in the editor on web (`app/openSpec.tsx`,
-`setUi({ openFile })`) and in the file panel on Android (`panels.openFile`), so the spec can be read while the build
-runs. A card whose build is not found shows the
-tool's result text. While a build the chat started is open (not Done or Stopped), a bar pinned under the chat header
-(`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows one wrapped line per build: its spec, "Task n of N" and the
-last round, with the state, Open spec and Build all (or Resume) beside it on web and under it on Android, so a build is
-approved without opening its chat. The count comes from the spec's task lines; while the spec waits or is written the
-round is left out, since the spec agent's own summary can name a stale count. The bar shows three builds with Show all,
-and never takes more than a third of the transcript (web) or screen (Android); past that it scrolls inside. A tap on the
-row opens the build chat. The build chat's header shows "Started from <parent title>" with a back arrow under the title (on web also a back
-arrow at the left of the header), and a tap opens the parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`);
-before the build chat's session is saved it reads "Started from another chat" from the live chat's `spawnedBy`. A paused
-build chat shows Build all (waiting for approval) or Resume under its title on web. On Android under its status line it shows what the build is doing
-now: "Task n of N · <task> · until HH:MM" with the whole first line of the first open task, wrapped over as many
-lines as it needs, or Writing the spec, Finding more work,
-Writing the recap, All N tasks done. The line closes the header block with its own background and the border under it,
-so the transcript starts below it (`buildHead` in `sessions/runs/runLogic.ts` and `RunsLogic.kt`; the run's `task`
-is set with its progress from the spec).
+from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. 
 
-On the web a chat's run heads its Agents rail (`RailHead`), on Android its Agents sheet (`RunActions` and `RunRows` in
-`RunsUi.kt`): tries show Open board and Stop, jobs Stop, and with no run the header has Stop all agents. Under the state
-line ("Tries · 3 chats", "Job · <branch>", "Paused · <why>") come the Now row, the agent's latest status or the last round
-("Round 4 · 02:10 · progress: merged X"), whichever is newer, with its meta from `nowMeta` in `sessions/runs/runLogic.ts` and
-`RunsLogic.kt` (the status time, "Next: ...", the steps left), and the run's what text
-with the total cost. The running agents stay in the Agents pane below. The controls take a run id, so they work from
-any screen. The chat header (Android) and the web status bar read "Running · 2 agents" while agents run with no turn and
-"Idle" only with no run and no agent. Beside it the Android agents chip reads "Agents" when that line already gives the
-count, else "N agents", or "Run" for a run with no agents (`agentChipLabel`).
+On the phone the tool call shows in the calling chat as a build card (`BuildCard.kt`, `shared/fixtures/build-card.json`): the
+spec name, the state (Writing spec, Waiting for approval, Running, Paused, Needs you, Done, Stopped), "Task n of N", the last
+round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events change and every 30 s until the build ends. A
+card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
+build the chat started is open, a bar under the chat header (`BuildBar.kt`, `build-rows.json`) shows one wrapped line per
+build with the same buttons, three builds and then Show all. The build chat's header shows "Started from <parent title>",
+which opens the parent, and what the build does now: "Task n of N · <task> · until HH:MM".
+
+The desktop app has the "Started from" line and its back arrow, but no build card or bar: open the build chat from the
+sidebar and answer there. The MCP tool `approve_build` works from the calling chat on either client: every paused build it
+started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
+
+On the phone a chat's run heads its Agents sheet (`RunActions` and `RunRows` in `RunsUi.kt`): tries show Open board and Stop,
+jobs Stop. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
+run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
+desktop's status bar does.
 
 A run needs you while its last round is blocked or a question, or it is paused for your approval, until a later round
-or a message from you in that chat (the server decides this, so web and phone agree). There is no separate list of runs:
-a run shows in its chat's run head, and a hub job's failed runs on its job page. A coding job's
-run that waits for review shows its review card in place of the run head in the Agents rail (web) and above the composer of its chat (phone): the summary row
-(last round, branch, size and age) with Needs you, the first 3 changed files with Show all, and Commit, push and open a
-PR with Approve (behind a confirm) and a More menu with Revise… and Discard. Sessions and Open chats rows of a chat with
-an active run show the run tag ("Paused" in warn, else the sync icon) or "Needs you" in warn. The status bar shows "N running"
-and "· M need you" in warn while a chat runs or waits on you (the Overview Running counts), and a click opens Sessions.
+or a message from you in that chat (the server decides this, so both clients agree). There is no separate list of runs:
+a run shows in its chat, and a hub job's failed runs on its job page. On the phone a coding job's run that waits for review
+shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and
+Commit, push and open a PR with Approve (behind a confirm) and a menu with Revise… and Discard. The desktop's status bar
+shows how many chats run.
