@@ -8,7 +8,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, TreeRow, fetch, join, moved_path, parent_of, tree_rows};
+use super::{OpenFile, Search, TreeRow, fetch, join, moved_path, parent_of, tree_rows};
 use crate::net::{Api, TreeEntry};
 use crate::theme::{Theme, file_icon, icons, tokens};
 
@@ -30,6 +30,7 @@ pub struct Explorer {
     confirm_delete: bool,
     error: Option<String>,
     input: Entity<InputState>,
+    search: Entity<Search>,
     // The editor's open files with their unsaved state, and the shown one.
     pub open: Vec<(String, bool)>,
     pub shown: Option<String>,
@@ -49,7 +50,7 @@ pub struct CloseFile(pub String);
 impl EventEmitter<CloseFile> for Explorer {}
 
 impl Explorer {
-    pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(api: Api, search: Entity<Search>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
         let sub = cx.subscribe(&input, |e, _, ev: &InputEvent, cx| {
             if let InputEvent::PressEnter { .. } = ev {
@@ -68,6 +69,7 @@ impl Explorer {
             confirm_delete: false,
             error: None,
             input,
+            search,
             open: vec![],
             shown: None,
             root: String::new(),
@@ -550,6 +552,7 @@ impl Render for Explorer {
             })
             .collect();
         let selected = self.selected.clone();
+        let searching = self.search.read(cx).active(cx);
         let tree = uniform_list("explorer-rows", rows.len(), move |range, _, _| {
             range
                 .map(|i| {
@@ -629,13 +632,20 @@ impl Render for Explorer {
             .child(div().h(tokens::SPACE_8).flex_none())
             .child(files_header)
             .child(repo)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(searching, |d| d.flex_1().min_h_0())
+                    .child(self.search.clone()),
+            )
             .children(editing)
             .children(
                 self.error
                     .clone()
                     .map(|e| div().px(tokens::SPACE_12).text_color(c.err).child(e)),
             )
-            .child(tree)
+            .when(!searching, |d| d.child(tree))
             .child(fold("outline", "Outline", 1))
             .child(fold("timeline", "Timeline", 2))
     }

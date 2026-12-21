@@ -2,15 +2,14 @@
 // grouped by file; a result opens its file at the line. Replace writes the shown matches of one file or of all.
 use std::time::Duration;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, SearchInput, fetch, replace_lines, search_regex};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, file_icon, icons, tokens};
 
 // Files were written by a replace, so a shown file reads itself again.
 pub struct FilesChanged;
@@ -25,6 +24,9 @@ pub struct Search {
     case: bool,
     word: bool,
     regex: bool,
+    // The Replace field behind the chevron, the include and exclude globs behind the ellipsis.
+    show_replace: bool,
+    show_details: bool,
     pub hits: Vec<SearchHit>,
     more: bool,
     note: Option<String>,
@@ -65,6 +67,8 @@ impl Search {
             case: false,
             word: false,
             regex: false,
+            show_replace: false,
+            show_details: false,
             hits: vec![],
             more: false,
             note: None,
@@ -77,6 +81,11 @@ impl Search {
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.chat = chat.to_owned();
         self.search(cx);
+    }
+
+    // A query is typed, so its results stand in for the Explorer tree.
+    pub fn active(&self, cx: &App) -> bool {
+        !self.q.read(cx).value().trim().is_empty()
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -210,35 +219,80 @@ impl Search {
 impl Render for Search {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let flag = |id: &'static str, label: &'static str, on: bool, which: u8, cx: &mut Context<Self>| {
-            Button::new(id)
-                .label(label)
-                .xsmall()
-                .when(on, |b| b.primary())
-                .when(!on, |b| b.ghost())
-                .on_click(cx.listener(move |s, _, _, cx| s.toggle(which, cx)))
+        let icon = |name: &str, color: Hsla| {
+            svg()
+                .path(icons::path(name))
+                .size(px(16.))
+                .flex_none()
+                .text_color(color)
         };
+        let tool = |id: &'static str, name: &'static str, on: bool| {
+            div()
+                .id(id)
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(20.))
+                .rounded(tokens::R_CONTROL)
+                .cursor_pointer()
+                .when(on, |d| d.bg(c.accent).text_color(c.fg_strong))
+                .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+                .child(icon(name, if on { c.fg_strong } else { c.fg }))
+        };
+        let flag = |id: &'static str, name: &'static str, on: bool, which: u8, cx: &mut Context<Self>| {
+            tool(id, name, on).on_click(cx.listener(move |s, _, _, cx| s.toggle(which, cx)))
+        };
+        let toggles = div()
+            .flex()
+            .gap(px(2.))
+            .child(flag("case", "case-sensitive", self.case, 0, cx))
+            .child(flag("word", "whole-word", self.word, 1, cx))
+            .child(flag("regex", "regex", self.regex, 2, cx));
         let mut groups: Vec<AnyElement> = vec![];
         let mut last: Option<&str> = None;
         for (i, h) in self.hits.iter().enumerate() {
             if last != Some(h.path.as_str()) {
                 last = Some(&h.path);
                 let path = h.path.clone();
+                let (dir, name) = h.path.rsplit_once('/').unwrap_or(("", &h.path));
+                let count = self.hits.iter().filter(|x| x.path == h.path).count();
                 groups.push(
                     div()
+                        .id(("hit-file", i))
+                        .group("hit-file")
                         .flex()
                         .items_center()
-                        .justify_between()
-                        .pt(tokens::SPACE_8)
-                        .px(tokens::SPACE_8)
-                        .text_color(c.fg_strong)
-                        .child(div().min_w_0().overflow_hidden().text_ellipsis().child(h.path.clone()))
+                        .gap(tokens::SPACE_6)
+                        .h(tokens::H_TREE)
+                        .px(tokens::SPACE_12)
+                        .whitespace_nowrap()
+                        .hover(|d| d.bg(c.list_hover))
+                        .child(file_icon::icon(name, false, false))
+                        .child(div().flex_none().text_color(c.fg).child(name.to_owned()))
                         .child(
-                            Button::new(("replace-file", i))
-                                .label("Replace")
-                                .ghost()
-                                .xsmall()
-                                .on_click(cx.listener(move |s, _, _, cx| s.replace(Some(path.clone()), cx))),
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .text_size(tokens::TEXT_SMALL)
+                                .text_color(c.fg_muted)
+                                .child(dir.to_owned()),
+                        )
+                        .when(self.show_replace, |d| {
+                            d.child(
+                                tool("replace-file", "replace-all", false)
+                                    .on_click(cx.listener(move |s, _, _, cx| s.replace(Some(path.clone()), cx))),
+                            )
+                        })
+                        .child(
+                            div()
+                                .px(tokens::SPACE_6)
+                                .rounded(px(9.))
+                                .bg(c.list_selected)
+                                .text_size(tokens::TEXT_META)
+                                .child(count.to_string()),
                         )
                         .into_any_element(),
                 );
@@ -249,14 +303,21 @@ impl Render for Search {
                     .id(("hit", i))
                     .flex()
                     .gap(tokens::SPACE_8)
-                    .px(tokens::SPACE_16)
+                    .pl(px(34.))
+                    .pr(tokens::SPACE_12)
                     .h(tokens::H_TREE)
                     .items_center()
                     .whitespace_nowrap()
                     .overflow_hidden()
+                    .cursor_pointer()
                     .hover(|d| d.bg(c.list_hover))
-                    .child(div().text_color(c.fg_muted).child(h.line.to_string()))
-                    .child(StyledText::new(h.text.clone()).with_highlights(hit_ranges(&h.text, &h.ranges, c.selection)))
+                    .child(
+                        StyledText::new(h.text.trim_start().to_owned()).with_highlights(hit_ranges_trimmed(
+                            &h.text,
+                            &h.ranges,
+                            c.selection,
+                        )),
+                    )
                     .on_click(cx.listener(move |_, _, _, cx| {
                         cx.emit(OpenFile {
                             path: path.clone(),
@@ -277,48 +338,119 @@ impl Render for Search {
             (n, true) => Some(format!("{n}+ results in {files} files")),
             (n, false) => Some(format!("{n} results in {files} files")),
         };
-        div()
+        let active = !self.q.read(cx).value().trim().is_empty();
+        let form = div()
             .flex()
-            .flex_col()
-            .size_full()
-            .gap(tokens::SPACE_4)
-            .p(tokens::SPACE_8)
-            .child(Input::new(&self.q))
+            .gap(px(2.))
+            .pl(tokens::SPACE_4)
+            .pr(tokens::SPACE_12)
             .child(
-                div()
-                    .flex()
-                    .gap(tokens::SPACE_4)
-                    .child(flag("case", "Aa", self.case, 0, cx))
-                    .child(flag("word", "Word", self.word, 1, cx))
-                    .child(flag("regex", ".*", self.regex, 2, cx)),
+                tool(
+                    "toggle-replace",
+                    if self.show_replace {
+                        "chevron-down"
+                    } else {
+                        "chevron-right"
+                    },
+                    false,
+                )
+                .h_auto()
+                .on_click(cx.listener(|s, _, _, cx| {
+                    s.show_replace = !s.show_replace;
+                    cx.notify();
+                })),
             )
             .child(
                 div()
-                    .flex()
-                    .gap(tokens::SPACE_4)
-                    .child(div().flex_1().child(Input::new(&self.replace)))
-                    .child(
-                        Button::new("replace-all")
-                            .label("Replace All")
-                            .xsmall()
-                            .disabled(self.hits.is_empty())
-                            .on_click(cx.listener(|s, _, _, cx| s.replace(None, cx))),
-                    ),
-            )
-            .child(Input::new(&self.include))
-            .child(Input::new(&self.exclude))
-            .children(self.note.clone().map(|n| div().text_color(c.fg_muted).child(n)))
-            .children(summary.map(|s| div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(s)))
-            .child(
-                div()
-                    .id("search-hits")
                     .flex()
                     .flex_col()
                     .flex_1()
-                    .overflow_y_scroll()
-                    .children(groups),
+                    .min_w_0()
+                    .gap(tokens::SPACE_4)
+                    .child(Input::new(&self.q).small().suffix(toggles))
+                    .when(self.show_replace, |d| {
+                        d.child(
+                            Input::new(&self.replace).small().suffix(
+                                tool("replace-all", "replace-all", false)
+                                    .when(self.hits.is_empty(), |d| d.opacity(0.4))
+                                    .on_click(cx.listener(|s, _, _, cx| s.replace(None, cx))),
+                            ),
+                        )
+                    }),
+            );
+        div()
+            .flex()
+            .flex_col()
+            .when(active, |d| d.size_full())
+            .w_full()
+            .gap(tokens::SPACE_4)
+            .py(tokens::SPACE_4)
+            .text_size(tokens::TEXT_BODY)
+            .child(form)
+            .child(div().flex().justify_end().pr(tokens::SPACE_12).child(
+                tool("details", "ellipsis", self.show_details).on_click(cx.listener(|s, _, _, cx| {
+                    s.show_details = !s.show_details;
+                    cx.notify();
+                })),
+            ))
+            .when(self.show_details, |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(tokens::SPACE_4)
+                        .pl(px(26.))
+                        .pr(tokens::SPACE_12)
+                        .child(
+                            div()
+                                .text_size(tokens::TEXT_META)
+                                .text_color(c.fg_muted)
+                                .child("files to include"),
+                        )
+                        .child(Input::new(&self.include).small())
+                        .child(
+                            div()
+                                .text_size(tokens::TEXT_META)
+                                .text_color(c.fg_muted)
+                                .child("files to exclude"),
+                        )
+                        .child(Input::new(&self.exclude).small()),
+                )
+            })
+            .children(
+                self.note
+                    .clone()
+                    .map(|n| div().px(tokens::SPACE_12).text_color(c.fg_muted).child(n)),
             )
+            .children(summary.map(|s| {
+                div()
+                    .px(tokens::SPACE_12)
+                    .text_size(tokens::TEXT_META)
+                    .text_color(c.fg_muted)
+                    .child(s)
+            }))
+            .when(active, |d| {
+                d.child(
+                    div()
+                        .id("search-hits")
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .overflow_y_scroll()
+                        .children(groups),
+                )
+            })
     }
+}
+
+// The hit's ranges after its leading whitespace is cut off.
+fn hit_ranges_trimmed(text: &str, ranges: &[[usize; 2]], bg: Hsla) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
+    let cut = text.len() - text.trim_start().len();
+    hit_ranges(text, ranges, bg)
+        .into_iter()
+        .filter(|(r, _)| r.start >= cut)
+        .map(|(r, s)| (r.start - cut..r.end - cut, s))
+        .collect()
 }
 
 // The server's match ranges count UTF-16 units, as JS does; text styles take byte ranges.

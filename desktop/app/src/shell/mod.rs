@@ -320,8 +320,7 @@ impl Shell {
             return;
         }
         let pane = match page {
-            Page::Search => Some(Pane::Search),
-            Page::Files => Some(Pane::Explorer),
+            Page::Search | Page::Files => Some(Pane::Explorer),
             Page::Changes => Some(Pane::Changes),
             _ => None,
         };
@@ -550,7 +549,7 @@ impl Shell {
     }
 
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
-        self.sidebar.update(cx, |s, cx| s.open_page(Page::Search, cx));
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
         let search = self.workspace.read(cx).search.clone();
         search.update(cx, |s, cx| s.focus(window, cx));
     }
