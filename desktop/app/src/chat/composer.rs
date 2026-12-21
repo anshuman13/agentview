@@ -1,16 +1,17 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
-use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, InputEvent, Paste, Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::head::{
-    can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices, model_row,
-    provider_label, settings_label,
+    Model, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
+    model_label, model_row, newest_models, provider_label,
 };
 use super::timeline::icon;
+use super::voice::{self, Heard, Listening, Words};
 use crate::net::{Api, server};
 use crate::protocol::ClientMessage;
 use crate::shell::RunInTerminal;
@@ -32,10 +33,20 @@ pub fn message(text: &str, running: bool, id: String) -> Option<ClientMessage> {
     })
 }
 
+// Voice input while the mic is on, or while its last words arrive.
+struct Voice {
+    listening: Option<Listening>,
+    // The text voice put in the field; typing over it ends voice.
+    shown: String,
+    _task: Task<()>,
+}
+
 pub struct Composer {
     store: Entity<Store>,
     input: Entity<TextareaState>,
     hint: String,
+    voice: Option<Voice>,
+    voice_note: Option<String>,
     _subs: Vec<Subscription>,
 }
 
@@ -59,6 +70,8 @@ impl Composer {
             store,
             input,
             hint: String::new(),
+            voice: None,
+            voice_note: None,
             _subs: subs,
         }
     }
@@ -150,7 +163,85 @@ impl Composer {
         .detach();
     }
 
+    // The mic button: listens until it is clicked again, the message is sent or the text is edited by hand.
+    fn toggle_voice(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.notify();
+        self.voice_note = None;
+        if let Some(v) = &mut self.voice {
+            match &mut v.listening {
+                Some(l) if l.on() => l.finish(),
+                _ => self.voice = None,
+            }
+            return;
+        }
+        self.focus(window, cx);
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let (tx, rx) = async_channel::unbounded();
+            let started = voice::ask().await.and_then(|()| Listening::start(tx));
+            let ok = this.update(cx, |c, cx| {
+                cx.notify();
+                let text = c.text(cx);
+                match (started, &mut c.voice) {
+                    (Ok(l), Some(v)) => {
+                        v.listening = Some(l);
+                        v.shown.clone_from(&text);
+                        Some(Words::after(&text))
+                    }
+                    (Err(e), _) => {
+                        c.voice_note = Some(e);
+                        None
+                    }
+                    _ => None,
+                }
+            });
+            if let Ok(Some(mut words)) = ok {
+                while let Ok(heard) = rx.recv().await {
+                    let more = this.update_in(cx, |c, window, cx| c.hear(heard, &mut words, window, cx));
+                    if !matches!(more, Ok(true)) {
+                        break;
+                    }
+                }
+            }
+            let _ = this.update(cx, |c, cx| {
+                c.voice = None;
+                cx.notify();
+            });
+        });
+        self.voice = Some(Voice {
+            listening: None,
+            shown: String::new(),
+            _task: task,
+        });
+    }
+
+    // Puts what was heard in the field; false ends voice.
+    fn hear(&mut self, heard: Heard, words: &mut Words, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let now = self.text(cx);
+        let Some(v) = &mut self.voice else { return false };
+        match heard {
+            Heard::Text { text, ended } => {
+                if now != v.shown {
+                    return false;
+                }
+                v.shown = words.hear(&text, ended);
+                let text = v.shown.clone();
+                self.input.update(cx, |i, cx| i.set_value(text, window, cx));
+                true
+            }
+            Heard::Failed(e) => {
+                // Turning the mic off before a word was said is no failure.
+                if v.listening.as_ref().is_some_and(Listening::on) {
+                    self.voice_note = Some(e);
+                }
+                false
+            }
+            Heard::Done => false,
+        }
+    }
+
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.voice = None;
+        self.voice_note = None;
         let text = self.text(cx);
         if let Some(cmd) = shell_command(&text) {
             window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
@@ -164,72 +255,89 @@ impl Composer {
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
     }
 
-    // The settings pill's menu: permission mode, model and effort, each a submenu as web's chat settings.
-    fn settings_menu(&self, label: String, mode_icon: &'static str, cx: &App) -> impl IntoElement + use<> {
+    // The permission mode button and its menu.
+    fn mode_menu(&self, cx: &App) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
         let session = &self.store.read(cx).chats.session;
         let provider = session.provider.clone();
         let mode = session.permission_mode.clone().unwrap_or_else(|| "default".into());
-        let models = model_choices(session);
-        let model = model_row(session);
-        let efforts = can(session, "effort").then(|| effort_choices(session));
-        let effort = session.effort.clone();
         let store = self.store.clone();
-        let send = move |store: &Entity<Store>, msg: ClientMessage| {
-            let store = store.clone();
-            move |_: &ClickEvent, _: &mut Window, cx: &mut App| store.update(cx, |s, cx| s.send(msg.clone(), cx))
-        };
-        Button::new("chat-settings")
+        Button::new("chat-mode")
             .ghost()
             .small()
             .text_color(c.fg_muted)
-            .child(icon(mode_icon, px(16.), c.fg_muted))
-            .child(div().text_size(tokens::TEXT_SMALL).child(label))
-            .child(icon("chevron-down", px(16.), c.fg_muted))
-            .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, window, cx| {
-                let (to_mode, to_model, to_effort) = (store.clone(), store.clone(), store.clone());
-                let (mode, provider) = (mode.clone(), provider.clone());
-                let mut m = m.min_w(px(200.)).label("Chat settings");
-                m = m.submenu("Permission mode", window, cx, move |mut m, _, _| {
-                    for v in mode_choices(provider.as_deref()) {
-                        let msg = ClientMessage::SetPermissionMode { mode: (*v).into() };
-                        m = m.item(
-                            PopupMenuItem::new(mode_label(Some(v)))
-                                .checked(mode == *v)
-                                .on_click(send(&to_mode, msg)),
-                        );
-                    }
-                    m
-                });
-                let (models, model) = (models.clone(), model.clone());
-                if !models.is_empty() {
-                    m = m.submenu("Model", window, cx, move |mut m, _, _| {
-                        m = m.max_h(px(420.)).scrollable(true);
-                        for (v, name) in &models {
-                            let msg = ClientMessage::SetModel { model: v.clone() };
-                            let checked = model.as_deref() == Some(v.as_str());
-                            m = m.item(
-                                PopupMenuItem::new(name.clone())
-                                    .checked(checked)
-                                    .on_click(send(&to_model, msg)),
-                            );
-                        }
-                        m
+            .child(icon(mode_icon(Some(&mode)), px(16.), c.fg_muted))
+            .child(
+                div()
+                    .text_size(tokens::TEXT_SMALL)
+                    .child(mode_label(Some(&mode)).to_owned()),
+            )
+            .child(icon("chevron-down", px(14.), c.fg_muted))
+            .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
+                let m = m.min_w(px(180.)).check_side(Side::Right).label("Permission mode");
+                mode_choices(provider.as_deref()).iter().fold(m, |m, v| {
+                    let msg = ClientMessage::SetPermissionMode { mode: (*v).into() };
+                    m.item(
+                        PopupMenuItem::new(mode_label(Some(v)))
+                            .checked(mode == *v)
+                            .on_click(sends(&store, msg)),
+                    )
+                })
+            })
+    }
+
+    // The model button and its menu, as Claude desktop's: the newest models with what each is for, then Effort and
+    // More models.
+    fn model_menu(&self, cx: &App) -> impl IntoElement + use<> {
+        let c = Theme::of(cx).c;
+        let session = &self.store.read(cx).chats.session;
+        let (name, level) = model_label(session);
+        let model = model_row(session);
+        let (mut models, older) = newest_models(model_choices(session), model.as_deref());
+        // The agent's own default repeats a listed model.
+        if models.len() > 1 && model.as_deref() != Some("default") {
+            models.retain(|m| m.value != "default");
+        }
+        let efforts = level.map(|l| (l, effort_choices(session)));
+        let effort = session.effort.clone();
+        let store = self.store.clone();
+        Button::new("chat-model")
+            .ghost()
+            .small()
+            .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg).child(name))
+            .children(level.map(|l| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(l)))
+            .child(icon("chevron-down", px(14.), c.fg_muted))
+            .dropdown_menu_with_anchor(Anchor::BottomRight, move |m, window, cx| {
+                let mut m = m.min_w(px(260.)).check_side(Side::Right);
+                for row in &models {
+                    m = m.item(model_item(row, model.as_deref(), &store, c.fg_muted));
+                }
+                if efforts.is_some() || !older.is_empty() {
+                    m = m.separator();
+                }
+                if let Some((level, efforts)) = efforts.clone() {
+                    let (effort, store) = (effort.clone(), store.clone());
+                    m = m.submenu(format!("Effort · {level}"), window, cx, move |m, _, _| {
+                        efforts.iter().fold(m.check_side(Side::Right), |m, v| {
+                            let msg = ClientMessage::SetEffort { effort: (*v).into() };
+                            m.item(
+                                PopupMenuItem::new(effort_label(v))
+                                    .checked(effort.as_deref() == Some(*v))
+                                    .on_click(sends(&store, msg)),
+                            )
+                        })
                     });
                 }
-                if let Some(efforts) = efforts.clone() {
-                    let effort = effort.clone();
-                    m = m.submenu("Effort", window, cx, move |mut m, _, _| {
-                        for v in &efforts {
-                            let msg = ClientMessage::SetEffort { effort: (*v).into() };
-                            let checked = effort.as_deref() == Some(*v);
-                            m = m.item(
-                                PopupMenuItem::new(effort_label(v))
-                                    .checked(checked)
-                                    .on_click(send(&to_effort, msg)),
-                            );
-                        }
-                        m
+                if !older.is_empty() {
+                    let (older, store) = (older.clone(), store.clone());
+                    m = m.submenu("More models", window, cx, move |m, _, _| {
+                        let m = m.max_h(px(420.)).scrollable(true);
+                        older.iter().fold(m, |m, row| {
+                            let msg = ClientMessage::SetModel {
+                                model: row.value.clone(),
+                            };
+                            m.item(PopupMenuItem::new(row.name.clone()).on_click(sends(&store, msg)))
+                        })
                     });
                 }
                 m
@@ -241,6 +349,36 @@ impl Composer {
             self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
         }
     }
+}
+
+fn sends(store: &Entity<Store>, msg: ClientMessage) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+    let store = store.clone();
+    move |_, _, cx| store.update(cx, |s, cx| s.send(msg.clone(), cx))
+}
+
+// A model's row: its name over what it is for.
+fn model_item(m: &Model, current: Option<&str>, store: &Entity<Store>, muted: Hsla) -> PopupMenuItem {
+    let (name, about) = (m.name.clone(), m.about.clone());
+    let msg = ClientMessage::SetModel { model: m.value.clone() };
+    PopupMenuItem::element(move |_, _| {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .py(tokens::SPACE_4)
+            .child(name.clone())
+            .when(!about.is_empty(), |d| {
+                d.child(
+                    div()
+                        .text_size(tokens::TEXT_SMALL)
+                        .text_color(muted)
+                        .child(about.clone()),
+                )
+            })
+    })
+    .accessibility_label(m.name.clone())
+    .checked(current == Some(m.value.as_str()))
+    .on_click(sends(store, msg))
 }
 
 impl Render for Composer {
@@ -255,13 +393,15 @@ impl Render for Composer {
             session.compacting == Some(true),
             running,
         );
-        let settings = settings_label(session);
-        let mode = mode_icon(session.permission_mode.as_deref());
         let context = context_percent(session);
         if self.hint != hint {
             self.hint = hint.clone();
             self.input.update(cx, |i, cx| i.set_placeholder(hint, window, cx));
         }
+        let note = match &self.voice {
+            Some(v) if v.listening.as_ref().is_some_and(Listening::on) => Some("Listening…".to_owned()),
+            _ => self.voice_note.clone(),
+        };
         let this = cx.entity();
         let toolbar = |id: &'static str, name: &'static str| {
             div()
@@ -300,10 +440,15 @@ impl Render for Composer {
             .pr(tokens::SPACE_4)
             .pb(tokens::SPACE_4)
             .pl(px(2.))
-            .child(self.settings_menu(settings, mode, cx))
+            .child(self.mode_menu(cx))
             .child(div().flex_1())
+            .child(self.model_menu(cx))
             .child(toolbar("attach", "file-add").on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))))
-            .child(toolbar("voice", "mic"))
+            .child(
+                toolbar("voice", if self.voice.is_some() { "mic-filled" } else { "mic" })
+                    .when(self.voice.is_some(), |d| d.bg(c.list_selected))
+                    .on_click(cx.listener(|c, _, window, cx| c.toggle_voice(window, cx))),
+            )
             .child(action);
         div()
             .flex()
@@ -335,11 +480,12 @@ impl Render for Composer {
             .child(
                 div()
                     .flex()
-                    .justify_end()
+                    .justify_between()
                     .h(px(16.))
                     .text_size(tokens::TEXT_META)
                     .line_height(px(16.))
                     .text_color(c.fg_muted)
+                    .child(div().children(note))
                     .children(context.map(|p| format!("{p}% context"))),
             )
             .text_color(c.fg)

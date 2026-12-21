@@ -38,8 +38,8 @@ pub fn context_percent(s: &SessionInfo) -> Option<u32> {
     Some(((used / at) * 100.).round().min(100.) as u32)
 }
 
-// "Opus 5.5 · Medium · Auto": the model's shown name, the effort and the permission mode, as web's settings button.
-pub fn settings_label(s: &SessionInfo) -> String {
+// The model button's "Opus 5.5" and, where the provider has efforts, "Medium".
+pub fn model_label(s: &SessionInfo) -> (String, Option<&'static str>) {
     let model = s.model.as_deref().unwrap_or("default");
     let shown = s.rest.get("models").and_then(Value::as_array).and_then(|ms| {
         ms.iter()
@@ -52,7 +52,7 @@ pub fn settings_label(s: &SessionInfo) -> String {
         None => short_model(model),
     };
     let effort = effort_label(s.effort.as_deref().unwrap_or_default());
-    format!("{model} · {effort} · {}", mode_label(s.permission_mode.as_deref()))
+    (model, can(s, "effort").then_some(effort))
 }
 
 // Web's `shortModel`: "claude-opus-5-5" and "Opus 5.5 (1M)" both read "Opus 5.5".
@@ -101,18 +101,62 @@ pub fn mode_choices(provider: Option<&str>) -> &'static [&'static str] {
     }
 }
 
-// The session's models as (value, shown name).
-pub fn model_choices(s: &SessionInfo) -> Vec<(String, String)> {
+#[derive(Clone, Debug, PartialEq)]
+pub struct Model {
+    pub value: String,
+    pub name: String,
+    pub about: String,
+}
+
+// The session's models.
+pub fn model_choices(s: &SessionInfo) -> Vec<Model> {
     let models = s.rest.get("models").and_then(Value::as_array);
     models
         .into_iter()
         .flatten()
         .filter_map(|m| {
             let value = m.get("value")?.as_str()?;
-            let name = m.get("displayName").and_then(Value::as_str).unwrap_or(value);
-            Some((value.to_owned(), name.to_owned()))
+            let text = |key: &str| m.get(key).and_then(Value::as_str);
+            Some(Model {
+                value: value.to_owned(),
+                name: text("displayName").unwrap_or(value).to_owned(),
+                about: text("description").unwrap_or_default().to_owned(),
+            })
         })
         .collect()
+}
+
+// "Opus 5.5 (1M)" as its family and version numbers, without trailing zeros.
+fn version(name: &str) -> Option<(&str, Vec<u32>)> {
+    let at = name.find(|c: char| c.is_ascii_digit())?;
+    let family = name[..at].strip_suffix(char::is_whitespace)?.trim_end();
+    let rest = &name[at..];
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit() && c != '.')
+        .unwrap_or(rest.len());
+    let mut nums: Vec<u32> = rest[..end].split('.').filter_map(|n| n.parse().ok()).collect();
+    while nums.last() == Some(&0) {
+        nums.pop();
+    }
+    (!family.is_empty()).then_some((family, nums))
+}
+
+// Shared `newestModels`: the newest version of each family, names without a version and the current model, then the rest.
+pub fn newest_models(models: Vec<Model>, current: Option<&str>) -> (Vec<Model>, Vec<Model>) {
+    let newest = |m: &Model| {
+        let Some((family, nums)) = version(&m.name) else {
+            return true;
+        };
+        Some(m.value.as_str()) == current
+            || !models
+                .iter()
+                .filter_map(|o| version(&o.name))
+                .any(|(f, n)| f == family && n > nums)
+    };
+    let keep: Vec<bool> = models.iter().map(newest).collect();
+    let (new, old): (Vec<_>, Vec<_>) = models.into_iter().zip(keep).partition(|(_, k)| *k);
+    let only = |l: Vec<(Model, bool)>| l.into_iter().map(|(m, _)| m).collect();
+    (only(new), only(old))
 }
 
 // Shared `modelRow`: the listed model the chat runs, by value or by its short name.
@@ -121,9 +165,9 @@ pub fn model_row(s: &SessionInfo) -> Option<String> {
     let rows = model_choices(s);
     let name = short_model(model);
     rows.iter()
-        .find(|(v, _)| v == model)
-        .or_else(|| rows.iter().find(|(_, n)| short_model(n) == name))
-        .map(|(v, _)| v.clone())
+        .find(|m| m.value == model)
+        .or_else(|| rows.iter().find(|m| short_model(&m.name) == name))
+        .map(|m| m.value.clone())
 }
 
 // Web's `effortsFor`: the efforts the chat's model lists, or all of them.

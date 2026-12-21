@@ -13,6 +13,8 @@
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>AgentViewUI</key><string>gpui</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>AgentView listens while the chat's mic button is on.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>AgentView turns your speech into the chat message.</string>
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsArbitraryLoadsInWebContent</key><true/>

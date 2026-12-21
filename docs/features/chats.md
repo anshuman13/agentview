@@ -70,6 +70,11 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
   permission mode, such as "Opus 5.5 · Medium · Auto": effort shows only when the model supports it, and the mode is
   always named, Default and Supervised included. Web and Android build it with the same rule (`settingsLabel` in
   `shared/workspace/providers.ts`, mirrored in `ComposerLogic.kt`)
+- In the desktop app the composer has a permission mode button on the left and a model button on the right ("Opus 5.6
+  Medium"), whose menu lists the newest models with what each is for, then Effort and More models. The mic button turns
+  speech into text in the field with Apple's Speech framework (on the Mac itself when the language allows it) until it
+  is clicked again, the message is sent or the text is edited by hand; macOS asks for Speech Recognition and the
+  microphone the first time (`voice.rs` in `desktop/app/src/chat`)
 - On the phone, the composer's settings chip opens Chat settings with the models listed directly (one tap picks), then
   the permission modes (Supervised follows Auto), Account and Effort. The model you pick
   becomes the default for new chats, including the New chat shortcut. The web chip opens the same settings as a pick

@@ -6,6 +6,7 @@ mod pending;
 mod review;
 mod rows;
 mod timeline;
+mod voice;
 
 pub use composer::{Composer, message};
 pub use pending::{Picks, answers, pick, sends_on_click};

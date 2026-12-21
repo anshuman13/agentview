@@ -241,3 +241,49 @@ fn attached_files_get_the_web_marks() {
     assert_eq!(attach_mark("image/png", "/p/a.png"), "[Image: /p/a.png] ");
     assert_eq!(attach_mark("application/octet-stream", "/p/a.txt"), "[File: /p/a.txt] ");
 }
+
+#[test]
+fn newest_models_match_the_shared_fixture() {
+    use super::head::{Model, newest_models};
+    #[derive(serde::Deserialize)]
+    struct Case {
+        name: String,
+        current: Option<String>,
+        models: Vec<String>,
+        shown: Vec<String>,
+    }
+    let path = format!(
+        "{}/../../shared/fixtures/newest-models.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for c in cases {
+        let models = c.models.iter().map(|n| Model {
+            value: n.clone(),
+            name: n.clone(),
+            about: String::new(),
+        });
+        let (new, old) = newest_models(models.collect(), c.current.as_deref());
+        assert_eq!(
+            new.iter().map(|m| &m.name).collect::<Vec<_>>(),
+            c.shown.iter().collect::<Vec<_>>(),
+            "{}",
+            c.name
+        );
+        assert_eq!(new.len() + old.len(), c.models.len());
+    }
+}
+
+#[test]
+fn voice_keeps_the_words_said_before_a_pause() {
+    use super::voice::Words;
+    let mut w = Words::after("Hi");
+    assert_eq!(w.hear("fix", false), "Hi fix");
+    assert_eq!(w.hear("fix the bug.", true), "Hi fix the bug.");
+    assert_eq!(w.hear("Then", false), "Hi fix the bug. Then");
+    assert_eq!(w.hear("Then push", true), "Hi fix the bug. Then push");
+    assert_eq!(w.hear("", true), "Hi fix the bug. Then push");
+    let mut all = Words::after("");
+    assert_eq!(all.hear("One.", true), "One.");
+    assert_eq!(all.hear("One. Two", false), "One. Two");
+}
