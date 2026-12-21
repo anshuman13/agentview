@@ -153,6 +153,32 @@ The native Android client in `android/` speaks the same protocol; see [Phone and
 Its design tokens come from `android/tokens.css`, a frozen copy of the web tokens from 5 Dec 2026: web token changes no
 longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that file. Never edit it to follow the web.
 
+## GPUI desktop app
+
+`desktop/` is a Cargo workspace for the native desktop app that will replace the Tauri window (`app/src-tauri`). The
+crate `desktop/app` (binary `agentview`) runs on crates.io `gpui` through `gpui-kit`, with `gpui-webview` for web views
+(see `docs/decisions.md`). Until phase 4 of `.agentview/specs/gpui-desktop-app.md` both apps exist side by side: the
+Tauri app is still the installed `/Applications/AgentView.app`, and the GPUI app runs only from `bun run --cwd desktop
+dev`. Both talk to the unchanged server; the server needs no change, since the GPUI app sends no Origin header (as on
+Android).
+
+Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol.ts` messages; an unknown `type` is
+logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` resume and Android's backoff,
+`POST /api/cmd`, the earlier-events fetch; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
+entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
+saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending cards, composer), `webview/` and
+`theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
+
+Pages not yet built in GPUI show through the web view bridge: `webview::PAGES` lists them, the sidebar shows a row for
+each above the chats, and each opens the web app's `?page=<id>&frame` in its own web view, built on first open and kept
+hidden while another page shows, so it keeps its state. The `frame` flag makes the web app render only that page
+(`FramedApp` in `web/src/app/AppParts.tsx`), without its shell. As each page is ported its id leaves `PAGES`. The native
+web view paints over GPUI content in its bounds, so no GPUI popover may overlap it.
+
+Rules web and Android test through `shared/fixtures/*.json` are ported to Rust and run the same files from `desktop/`
+tests. `bun run check:rust` runs fmt, clippy, tests and `cargo deny` (licences, bans, sources from `desktop/deny.toml`:
+MIT-compatible licences only, no Zed crate but `gpui*`) for `app/src-tauri` and `desktop/`. Run it when either changes.
+
 ## Code shape
 
 - Layers call downward only. Web: components call hooks and `*Logic.ts` files, which call the API module

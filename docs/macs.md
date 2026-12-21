@@ -122,6 +122,20 @@ The desktop window app runs a test bridge on 127.0.0.1:7778 (`app/src-tauri/src/
 only) so agents can test the real app: `bun scripts/desktop.ts eval "<js>"` runs JS in the window and prints its JSON
 result, `keys "text hello" shift+Enter Backspace` sends native macOS key events to the window (autocorrect and the
 input method see them as typing), and `shot /abs/path.png` saves a WebKit snapshot of the page.
+
+The GPUI desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app)) runs beside the Tauri app
+until it replaces it. `bun run --cwd desktop dev` builds and opens it (`build` makes a release binary); `cargo` comes
+from `app/env.sh`, so run cargo as `../app/env.sh cargo ...` from `desktop/`. It talks to `http://127.0.0.1:7777`
+only, with no Mac picker yet. A second launch raises the open window. Its frame is saved to `gpui-window.json` and its
+single-instance socket is `gpui.sock`, both in `~/Library/Application Support/no.pradhan.agentview`, so neither clashes
+with the Tauri app's files. ⇧⌘Space is registered by whichever app starts first; the other shows the failure (the GPUI
+app in its bridge `state`). Its test bridge is on 127.0.0.1:7779 (`desktop/app/src/shell/bridge.rs`, no token,
+localhost only): `bun scripts/desktop.ts --gpui state` prints the page, chat rows, open chat, transcript and composer
+state and the opened web views, `--gpui keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
+names capitalised as on the Tauri bridge), and `--gpui shot /abs/path.png` saves GPUI's last rendered frame without
+the web view pixels. The bridge has no mouse or scroll. A shot taken while the window is inactive can show a stale
+frame; launching the binary again raises the window and the next shot is current.
+
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
 Each Mac can carry a label, set in web Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
