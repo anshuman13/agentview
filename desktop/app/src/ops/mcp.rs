@@ -314,8 +314,9 @@ impl McpPage {
             .mb(tokens::SPACE_8)
             .child(
                 div()
-                    .flex_1()
-                    .min_w_0()
+                    .flex_grow(1.)
+                    .flex_shrink_0()
+                    .whitespace_nowrap()
                     .text_size(tokens::TEXT_TITLE)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c.fg_strong)
@@ -345,7 +346,7 @@ impl McpPage {
             .flex_col()
             .gap(tokens::SPACE_16)
             .children(self.error.clone().map(|e| error_line(e, &c)))
-            .when(!rows.is_empty() || loading, |d| d.child(self.bar(&counts, &c, cx)));
+            .child(self.bar(&counts, &c, cx));
         if self.probed.is_some() && rows.is_empty() {
             return body.child(muted("No MCP servers yet", &c));
         }
@@ -714,7 +715,7 @@ impl McpPage {
                     &c,
                 ))
             })
-            .children(tool_groups)
+            .when(!tools.is_empty(), |d| d.children(tool_groups))
     }
 }
 
