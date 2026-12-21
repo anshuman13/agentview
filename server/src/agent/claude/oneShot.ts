@@ -54,6 +54,9 @@ export async function oneShot(input: OneShotInput): Promise<OneShotResult> {
       stopOnOverage(input.account, m);
       if (m.type === 'assistant') messages.push(m.message);
       if (m.type !== 'result') continue;
+      // A refused login is a success with is_error set and the refusal as its text.
+      if (m.subtype === 'success' && m.is_error)
+        return { text: '', structured: null, error: m.result || 'Failed', messages };
       return m.subtype === 'success'
         ? { text: m.result, structured: m.structured_output ?? null, error: '', messages }
         : { text: '', structured: null, error: m.errors?.join('; ') || m.subtype, messages };

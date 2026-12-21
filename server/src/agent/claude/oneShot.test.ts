@@ -54,6 +54,12 @@ describe('oneShot', () => {
     });
   });
 
+  it('reports a refused login as an error, not as the answer', async () => {
+    result = { subtype: 'success', is_error: true, result: 'Not logged in · Please run /login' };
+    const r = await oneShot({ ...base, tools: [] });
+    expect(r).toMatchObject({ text: '', error: 'Not logged in · Please run /login' });
+  });
+
   it('aborts the query when the signal fires', async () => {
     result = { subtype: 'success', result: '' };
     const c = new AbortController();

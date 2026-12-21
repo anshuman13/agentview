@@ -10,5 +10,6 @@ export async function haiku(prompt: string, account: Account, timeout: number) {
     maxTurns: 1,
     signal: AbortSignal.timeout(timeout),
   });
-  return r.error ? '' : r.text;
+  if (r.error) throw new Error(r.error);
+  return r.text;
 }
