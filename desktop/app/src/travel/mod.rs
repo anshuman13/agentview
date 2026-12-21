@@ -58,6 +58,8 @@ pub struct Travel {
     pub confirm: bool,
     pub menu: bool,
     pub sheet: Option<Sheet>,
+    // The sheet's save runs; it stays open until the server took it.
+    saving: bool,
     pub name: Entity<InputState>,
     pub from: Entity<InputState>,
     pub to: Entity<InputState>,
@@ -113,6 +115,7 @@ impl Travel {
             confirm: false,
             menu: false,
             sheet: None,
+            saving: false,
             name,
             from,
             to,
@@ -255,6 +258,7 @@ impl Travel {
     }
 
     pub fn open_sheet(&mut self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) {
+        self.note = None;
         match &sheet {
             Sheet::Home => {
                 let home = self.data.as_ref().map(|d| d.home.clone()).unwrap_or_default();
@@ -278,15 +282,29 @@ impl Travel {
     }
 
     pub fn save_sheet(&mut self, cx: &mut Context<Self>) {
-        let Some(sheet) = self.sheet.clone() else { return };
+        let Some(sheet) = self.sheet.clone().filter(|_| !self.saving) else {
+            return;
+        };
         let value = |i: &Entity<InputState>, cx: &Context<Self>| i.read(cx).value().trim().to_string();
         match sheet {
             Sheet::Home => {
                 let home = value(&self.home, cx);
-                self.sheet = None;
+                self.saving = true;
                 self.run(
                     move |api| api.travel_home(&home),
-                    |t, got, cx| t.say(got.map_or_else(|e| e, |()| "Home address saved".into()), cx),
+                    |t, got, cx| {
+                        t.saving = false;
+                        if got.is_ok() {
+                            t.sheet = None;
+                        }
+                        t.say(
+                            got.map_or_else(
+                                |e| format!("Home address not saved: {e}"),
+                                |()| "Home address saved".into(),
+                            ),
+                            cx,
+                        );
+                    },
                     cx,
                 );
             }
@@ -303,16 +321,21 @@ impl Travel {
                 if let Some(id) = &id {
                     body["id"] = Value::from(id.clone());
                 }
-                self.sheet = None;
+                self.saving = true;
                 self.run(
                     move |api| api.travel_save(&body),
-                    |t, got, cx| match got {
-                        Ok(trip) => {
-                            t.open = Some(trip.id);
-                            t.listed = false;
-                            cx.notify();
+                    |t, got, cx| {
+                        t.saving = false;
+                        match got {
+                            Ok(trip) => {
+                                t.sheet = None;
+                                t.note = None;
+                                t.open = Some(trip.id);
+                                t.listed = false;
+                                cx.notify();
+                            }
+                            Err(e) => t.say(format!("Trip not saved: {e}"), cx),
                         }
-                        Err(e) => t.say(format!("Trip not saved: {e}"), cx),
                     },
                     cx,
                 );
