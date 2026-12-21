@@ -1,7 +1,9 @@
 // The code editor: one or two groups of tabs over gpui-component's code editor, one buffer per file shared by both
 // groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
 mod drafts;
+mod gutter;
 mod language;
+mod marks;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -14,11 +16,13 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gpui_kit::component::input::{EditorState, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt};
+use gpui_kit::component::input::{
+    EditorState, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt,
+};
 use gpui_kit::*;
 
 use super::files::fetch;
-use crate::net::{Api, Saved, has_language};
+use crate::net::{Api, GitBlame, Saved, has_language};
 use crate::shell::FindInFiles;
 use drafts::{ChatEditor, Draft, HotExit};
 
@@ -55,6 +59,16 @@ struct Doc {
     go_to: Option<(usize, usize)>,
     // The pending diagnostics request, half a second after the last edit.
     check: Option<Task<()>>,
+    // The text at HEAD the change markers compare against; empty for a file git does not track.
+    head: String,
+    blame: Option<GitBlame>,
+    // For each line of the text, its line on disk (None for an unsaved one), to find its blame.
+    to_disk: Vec<Option<usize>>,
+    marks: [Option<GutterDecorationCollection>; 2],
+    marked: usize,
+    // Each view's caret line, so a move to another line shows that line's blame.
+    lines: [usize; 2],
+    mark: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
 
@@ -184,6 +198,8 @@ impl Editor {
                         doc.dirty = doc.draft.as_ref().is_some_and(|d| d.text != f.content);
                         doc.mtime = doc.draft.as_ref().map_or(f.mtime, |d| d.mtime);
                         doc.disk = f.content;
+                        doc.head = f.original;
+                        e.load_blame(&key, cx);
                     }
                     Err(err) => doc.error = Some(err.to_string()),
                 }
@@ -219,6 +235,7 @@ impl Editor {
                 match r {
                     Ok(f) => {
                         doc.disk = f.content;
+                        doc.head = f.original;
                         doc.mtime = f.mtime;
                         doc.draft = None;
                         doc.dirty = false;
@@ -229,6 +246,7 @@ impl Editor {
                     }
                     Err(err) => doc.error = Some(err.to_string()),
                 }
+                e.load_blame(&key, cx);
                 e.schedule_keep(cx);
                 cx.notify();
             });
@@ -298,8 +316,10 @@ impl Editor {
             view.update(cx, |s, _| language::attach(s, lang, open));
             self.check(path, cx);
         }
+        let marks = view.update(cx, |s, cx| s.create_gutter_decorations_collection(vec![], cx));
         let key = path.to_owned();
         let k2 = key.clone();
+        let k3 = key.clone();
         let subs = vec![
             cx.subscribe_in(&view, window, move |e, v, ev: &InputEditsEvent, window, cx| {
                 e.mirror(&key, v, ev, window, cx)
@@ -312,10 +332,13 @@ impl Editor {
                 }
                 _ => {}
             }),
+            cx.observe(&view, move |e, v, cx| e.caret_moved(&k3, group, &v, cx)),
         ];
         let doc = self.docs.get_mut(path).unwrap();
+        doc.marks[group] = Some(marks);
         doc.draft = None;
         doc._subs.extend(subs);
+        self.mark(path, cx);
         view
     }
 
@@ -358,6 +381,7 @@ impl Editor {
             cx.notify();
         }
         self.schedule_keep(cx);
+        self.mark(path, cx);
         if has_language(path) {
             self.check(path, cx);
         }
@@ -450,6 +474,8 @@ impl Editor {
                         doc.conflict = false;
                         doc.error = None;
                         doc.dirty = doc.text(cx) != doc.disk;
+                        e.load_blame(&key, cx);
+                        e.mark(&key, cx);
                         if close {
                             e.drop_tab(&key, cx);
                         }
@@ -621,6 +647,8 @@ impl Editor {
             "dirty": dirty,
             "conflicts": conflicts,
             "goTo": self.go_to_open,
+            "blame": self.blame_label(self.focused, cx),
+            "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }

@@ -131,3 +131,71 @@ fn completion_replaces_the_typed_word_and_skips_snippet_bodies() {
         (range, "foo".into())
     );
 }
+
+mod gutter_rules {
+    use super::super::gutter::{ChangeKind, UNCOMMITTED, age, change_ranges, disk_lines, inline_label, line_hash};
+    use crate::net::{BlameCommit, BlameHunk, GitBlame};
+
+    const BASE: &str = "a\nb\nc\nd\ne";
+
+    #[test]
+    fn change_ranges_mark_adds_deletes_and_modifies() {
+        let r = change_ranges(BASE, "x\na\nb\nd\nE");
+        let got: Vec<_> = r.iter().map(|r| (r.kind, r.from, r.to, r.top)).collect();
+        assert_eq!(
+            got,
+            [
+                (ChangeKind::Add, 1, 1, false),
+                (ChangeKind::Delete, 3, 3, false),
+                (ChangeKind::Modify, 5, 5, false),
+            ]
+        );
+        assert_eq!(change_ranges(BASE, BASE), []);
+        let top = change_ranges(BASE, "b\nc\nd\ne");
+        assert_eq!((top[0].kind, top[0].from, top[0].top), (ChangeKind::Delete, 1, true));
+    }
+
+    #[test]
+    fn disk_lines_skip_unsaved_lines() {
+        assert_eq!(disk_lines("a\nb\nc", "a\nnew\nc"), [Some(1), None, Some(3)]);
+        assert_eq!(disk_lines("a\nb\nc", "b\nc"), [Some(2), Some(3)]);
+    }
+
+    #[test]
+    fn inline_label_names_the_author_age_and_subject() {
+        let commit = |author: &str, email: &str| BlameCommit {
+            author: author.into(),
+            email: email.into(),
+            at: 0.0,
+            subject: "Fix it".into(),
+        };
+        let blame = GitBlame {
+            hunks: vec![
+                BlameHunk {
+                    hash: "h1".into(),
+                    start: 1,
+                    count: 2,
+                },
+                BlameHunk {
+                    hash: "h2".into(),
+                    start: 3,
+                    count: 1,
+                },
+            ],
+            commits: [
+                ("h1".into(), commit("Ann", "ann@x")),
+                ("h2".into(), commit("Me", "ME@x")),
+            ]
+            .into(),
+            me: Some("me@x".into()),
+        };
+        let day = 86_400_000.0;
+        assert_eq!(line_hash(&blame, 2), "h1");
+        assert_eq!(line_hash(&blame, 4), UNCOMMITTED);
+        assert_eq!(inline_label("h1", &blame, 3.0 * day), "Ann, 3d · Fix it");
+        assert_eq!(inline_label("h2", &blame, 400.0 * day), "you, 1y · Fix it");
+        assert_eq!(inline_label(UNCOMMITTED, &blame, 0.0), "Not committed yet");
+        assert_eq!(age(0.0, 30_000.0), "now");
+        assert_eq!(age(0.0, 45.0 * day), "1mo");
+    }
+}

@@ -16,6 +16,9 @@ pub struct TreeEntry {
 pub struct FileText {
     #[serde(default)]
     pub content: String,
+    // The text at HEAD, empty for a file git does not track.
+    #[serde(default)]
+    pub original: String,
     pub mtime: Option<f64>,
     #[serde(default)]
     pub binary: bool,
@@ -56,7 +59,7 @@ pub struct SearchQuery {
 }
 
 impl Api {
-    fn get_text(&self, url: &str) -> NetResult<String> {
+    pub(super) fn get_text(&self, url: &str) -> NetResult<String> {
         let mut r = self.agent.get(url).call()?;
         Ok(r.body_mut().with_config().limit(64 << 20).read_to_string()?)
     }

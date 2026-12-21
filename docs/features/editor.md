@@ -38,6 +38,19 @@ chats), written 300 ms after an edit and on page hide; a save or Don't Save drop
 server-restart reload or reopening the desktop app brings back every dirty tab with its dot and reopens the chat's tabs
 when no file is shown. A restored buffer whose file changed on disk since shows the "Changed on disk" banner at once.
 
+## Desktop app (GPUI)
+
+The GPUI window's editor (`desktop/app/src/workspace/editor/`, see architecture.md) has tabs in one or two groups,
+save with the mtime check and the "Changed on disk" banner, hot exit, find and replace, Go to Line, format, and for
+TypeScript and Python completions, hover, diagnostics and go to definition. Its gutter shows the change markers
+(green, blue and red bars from a Rust port of `changeRanges`, `gutter.rs`), and a strip under each group shows the
+blame of the caret's line in the inline blame's words (`you, 3d · subject`, or "Not committed yet" for a line changed
+since the last save or commit). Everything else on this page is web only for now: the follow eye and agent edit
+cards opening files, the diff against HEAD and Compare with Saved, the change peek, Stage, Unstage and Revert Change
+and ⌥F5 change navigation, the blame gutter and hover card, Markdown and CSV views, Add to chat, completion details
+and auto-imports, signature help, snippets, breadcrumbs, sticky scroll, outline, Local History, minimap, links and
+colors, Go to Symbol, Go Back and Forward, and the editor settings.
+
 ## Change markers
 
 The editable file view of a file with a HEAD version shows bars in a gutter after the line numbers

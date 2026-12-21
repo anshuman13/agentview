@@ -141,6 +141,20 @@ impl Editor {
             .child(self.tab_strip(g, cx))
             .children(conflict)
             .child(div().flex_1().min_h_0().child(body))
+            .children(self.blame_label(g, cx).map(|label| {
+                div()
+                    .flex_none()
+                    .px(tokens::SPACE_12)
+                    .py(tokens::SPACE_2)
+                    .border_t_1()
+                    .border_color(c.border)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .child(label)
+            }))
             .into_any_element()
     }
 
