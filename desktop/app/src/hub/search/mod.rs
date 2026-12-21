@@ -41,6 +41,7 @@ pub fn init(cx: &mut App) {
 }
 
 // A picked hit for the shell to open: a task, meeting, Library page or routine by profile and id.
+#[derive(Clone)]
 pub struct Open {
     pub kind: Kind,
     pub profile: String,

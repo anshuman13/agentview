@@ -6,7 +6,7 @@ use gpui_webview::WebView;
 use crate::net::server;
 
 // Page id and sidebar title: hub lists first, then the workbench pages.
-pub const PAGES: &[(&str, &str)] = &[("summary", "Slack summary"), ("sketches", "Sketches")];
+pub const PAGES: &[(&str, &str)] = &[("sketches", "Sketches")];
 
 pub fn url(page: &str) -> String {
     format!("{}/?page={page}&frame", server())

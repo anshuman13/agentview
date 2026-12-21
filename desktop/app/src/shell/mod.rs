@@ -24,6 +24,7 @@ use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::search::rules::Kind;
 use crate::hub::search::{self, HubSearch};
+use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, Wiki};
 use crate::net::{Api, server, set_server};
@@ -67,6 +68,7 @@ pub struct Shell {
     board: Entity<Board>,
     jobs: Entity<Jobs>,
     hub_search: Entity<HubSearch>,
+    summary: Entity<Summary>,
     finance: Entity<Finance>,
     travel: Entity<Travel>,
     deploy: Entity<Deploy>,
@@ -184,6 +186,7 @@ impl Shell {
         let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), dir.clone(), window, cx));
+        let summary = cx.new(|cx| Summary::new(hub.clone(), cx));
         let finance = cx.new(|cx| Finance::new(store.read(cx).api(), dir.clone(), window, cx));
         let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
@@ -226,6 +229,13 @@ impl Shell {
             cx.subscribe_in(&hub_search, window, |s, _, open: &search::Open, window, cx| {
                 s.open_hit(open, window, cx);
             }),
+            cx.subscribe_in(&summary, window, |s, _, open: &search::Open, window, cx| {
+                s.open_hit(open, window, cx);
+            }),
+            cx.subscribe(&summary, |s, _, go: &Go, cx| {
+                let page = go.0;
+                s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
+            }),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -248,6 +258,7 @@ impl Shell {
             board,
             jobs,
             hub_search,
+            summary,
             finance,
             travel,
             deploy,
@@ -352,6 +363,10 @@ impl Shell {
                 s.load(window, cx);
                 s.focus.focus(window, cx);
             });
+        }
+        if page == Page::Summary {
+            let focus = self.summary.read(cx).focus.clone();
+            focus.focus(window, cx);
         }
         if page == Page::HubSearch {
             self.hub_search.update(cx, |s, cx| s.focus_field(window, cx));
@@ -489,7 +504,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel", "deploy", "github", "mcp", "usage", "settings", "design"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "summary", "finance", "travel", "deploy", "github", "mcp", "usage", "settings", "design"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -517,6 +532,7 @@ impl Shell {
             "ask": self.ask.read(cx).bridge_state(cx),
         });
         state["design"] = self.design.read(cx).bridge_state();
+        state["summary"] = self.summary.read(cx).bridge_state(cx);
         state
     }
 }
@@ -560,6 +576,7 @@ impl Render for Shell {
             Page::Board => self.board.clone().into_any_element(),
             Page::Jobs => self.jobs.clone().into_any_element(),
             Page::HubSearch => self.hub_search.clone().into_any_element(),
+            Page::Summary => self.summary.clone().into_any_element(),
             Page::Finance => self.finance.clone().into_any_element(),
             Page::Travel => self.travel.clone().into_any_element(),
             Page::Deploy => self.deploy.clone().into_any_element(),

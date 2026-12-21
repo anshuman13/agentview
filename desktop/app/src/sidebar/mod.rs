@@ -24,6 +24,7 @@ pub enum Page {
     Board,
     Jobs,
     HubSearch,
+    Summary,
     Finance,
     Travel,
     Deploy,
@@ -50,6 +51,7 @@ impl Page {
             Page::Board => "board",
             Page::Jobs => "jobs",
             Page::HubSearch => "hub-search",
+            Page::Summary => "summary",
             Page::Finance => "finance",
             Page::Travel => "travel",
             Page::Deploy => "deploy",
@@ -69,7 +71,14 @@ impl Page {
     pub fn is_hub(self) -> bool {
         matches!(
             self,
-            Page::Home | Page::Tasks | Page::Meetings | Page::Wiki | Page::Board | Page::Jobs | Page::HubSearch
+            Page::Home
+                | Page::Tasks
+                | Page::Meetings
+                | Page::Wiki
+                | Page::Board
+                | Page::Jobs
+                | Page::HubSearch
+                | Page::Summary
         )
     }
 }
@@ -220,6 +229,7 @@ impl Render for Sidebar {
             (Page::Board, "Board"),
             (Page::Jobs, "Routines"),
             (Page::HubSearch, "Search hub"),
+            (Page::Summary, "Slack summary"),
             (Page::Finance, "Finance"),
             (Page::Travel, "Travel"),
             (Page::Files, "Files"),

@@ -136,3 +136,17 @@ impl Api {
             .collect())
     }
 }
+
+impl Api {
+    // POST /api/assistant/slack/summary: the hub reads Slack and writes a brief; returns the suggested tasks added.
+    pub fn hub_summarize_slack(&self) -> Result<i64, String> {
+        let v = self.json_call(
+            "POST",
+            "/api/assistant/slack/summary",
+            &[],
+            &Value::Null,
+            Duration::from_secs(300),
+        )?;
+        Ok(v["added"].as_i64().unwrap_or(0))
+    }
+}

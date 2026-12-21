@@ -8,6 +8,7 @@ pub mod meetings;
 pub mod plan;
 pub mod rows;
 pub mod search;
+pub mod summary;
 pub mod tasks;
 pub mod time;
 pub mod wiki;
