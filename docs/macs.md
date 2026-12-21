@@ -2,10 +2,8 @@
 
 ## Phone
 
-Run "Open on Phone" from the command palette for a QR code. Works over NetBird.
-
-The page listens on one event stream from the Mac and resumes it from the last event it saw after a drop, so a
-tab that was in the background catches up without a reload. A link that stays silent for 50 s is reopened.
+The phone app takes the Mac's address under More > Mac address and works over NetBird. It listens on one event stream
+from the Mac and resumes it from the last event it saw after a drop.
 
 Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Codex task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
 not attach them again.
@@ -19,11 +17,10 @@ not a list of names lets in only this Mac.
 ## Native Android app
 
 `android/` holds the phone app, a native Kotlin and Jetpack Compose client, "AgentView" (package
-`no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. The phone app talks to the same
-server as the web app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` hub proxy.
+`no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. It talks to the same
+server as the desktop app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` hub proxy.
 
-Colors, type and spacing come from `android/tokens.css` (a frozen copy of the web tokens from 5 Dec 2026, edited only
-for Android) and the icons from the codicons in `node_modules`:
+Colors, type and spacing come from `android/tokens.css` (the phone's own token file) and the icons from the codicons in `node_modules`:
 `./gradlew generateTokens generateIcons` writes `Tokens.kt` and `Codicons.kt`, so a change to that file reaches the app on the
 next generate and build. TokenGen applies native overrides, listed under Phone in `design-system.md`. Screens build from the shared components in `Components.kt`.
 The two text fonts in `res/font` are Latin subsets (Basic Latin, Latin-1 and Latin Extended-A, general punctuation, arrows): redo them with `hb-subset <font>.ttf --unicodes=... --layout-features='*'` when the UI needs a glyph outside that.
@@ -97,18 +94,12 @@ and the outbox is sent on every connect.
 
 ## Macs
 
-The Mac's name in the status bar (on the phone: More > Mac address, above the address field) lists the other Macs on NetBird
-that run AgentView, with a dot for whether an agent is working there. The top row is the Mac in use, the one this
-window talks to, marked "in use". Click one to switch to it; a banner names the
-Mac you landed on. The phone app remembers the Mac you used last; it gets the list from that Mac and shows a spinner, or the error with
-Retry, until it comes. The server probes the other Macs at most every 5 s and answers with its last list while a new
-probe runs, so a sleeping Mac does not hold the list for the probe timeout of 6 s.
-The desktop app lists the same Macs in Settings > Macs, with a This computer row so a Mac that stopped answering
-still leaves somewhere to switch to.
-
-An address typed into the Macs popover must be a NetBird name (`name.netbird.cloud`) or `localhost`: the content
-security policy cannot name an IP range, so IP addresses are refused with "Use your Mac's NetBird name, like
-name.netbird.cloud." The phone app is native and still takes NetBird IPs.
+The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under More > Mac address.
+The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:
+the desktop app restarts on it, the phone reconnects. The list comes from the Mac in use; on the desktop a This computer row
+stays when that Mac stops answering, and the phone shows the error with Retry and an address field that also takes a NetBird
+IP. The server probes the other Macs at most every 5 s and answers with its last list while a new probe runs, so a sleeping
+Mac does not hold the list for the probe timeout of 6 s.
 
 The desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app)) is a native GPUI app. `bun run app`
 (or `bun run --cwd desktop dev`) builds and opens a dev build; `build` makes a release binary. `cargo` comes from
@@ -152,19 +143,19 @@ windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/ap
 copy in each energy state and samples frames, CPU, power and idle wakeups for 60 s; `as-is` samples it as it stands. It also
 needs an unlocked screen for the frames.
 
-A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
+A Mac cannot reach its own NetBird address, so the Mac you are on is recognised by its address and opens on
 localhost.
-Each Mac can carry a label, set in web Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
+Each Mac can carry a label, set in the desktop app under Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
 most 64 characters, no control characters; empty goes back to the hostname). `/api/connect` answers the label as
-`hostname`, read on each request, so the status bar renames at once and the other Macs' lists (web and phone) show it
+`hostname`, read on each request, so the other Macs' lists show it
 within their 5 s probe cache.
 
 Other Macs follow the main Mac (the one running the hub). When the main Mac's `origin/main` moves after a push, it sends
 `POST /api/update` to every other Mac on NetBird; each Mac also checks once when its server starts. The update
 fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than its code (desktop or shared
 changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
-update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server, which rebuilds the web
-app. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
+update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server when
+`server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
 
 The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none', built }`
 (`built` is the commit in `app-built.sha`; 'none' without `/Applications/AgentView.app` or with self-update off). The

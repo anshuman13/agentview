@@ -1,7 +1,7 @@
 # AgentView
 
 A workspace for AI coding agents: chats run on Claude Code, Codex or a model through OpenRouter, behind one UI.
-VS Code layout on the desktop, a native Android app on the phone.
+A native Mac app (GPUI, Rust) on the desktop and a native Android app on the phone, both on one local server.
 
 ## Run
 
@@ -19,11 +19,12 @@ installed and their logins.
 
 | Command | |
 | --- | --- |
-| `bun run serve` | Server and vite, no reload on server changes |
-| `bun run dev` | Same, with server reload |
+| `bun run dev` | The server, restarted when its code changes |
+| `bun run app` | Build and open a dev build of the desktop app (`desktop/`) |
 | `bun run native [-- <adb serial>]` | Test and build the native Android app (`android/`), and install it on that device |
 | `bun run check` | Format, lint, type checks and all unit tests |
-| `bun run test` | Unit tests only (bun test; server, web and shared) |
+| `bun run test` | Unit tests only (server, shared and scripts) |
+| `bun run check:rust` | Format, clippy, tests and licence check of the desktop app |
 | `cd assistant && bun test` | Hub tests (bun test) |
 
 Both test runs load `test-setup.ts`, which points the agent config, usage limit and findings folders at a temp dir.
@@ -38,19 +39,18 @@ Restarting the server keeps running chats alive; see [architecture](docs/archite
 - Steering while the agent works, editable next steps, permission and question cards, rewind and fork
 - Editor with diffs, Source Control, GitHub pull requests with review findings, a terminal, and your Chrome
 - Deploy and MCP server pages
-- Codex: Overview, Tasks, Meetings, Jobs and Wiki, synced with an assistant hub that scans Slack, Gmail, the calendar
+- The hub: Home, Tasks, Meetings, Library, Board and Routines, synced with an assistant hub that scans Slack, Gmail, the calendar
   and meeting transcripts ([details](docs/features/hub.md#codex)):
-  - Overview with Up next, Needs you and the Today list
-  - Tasks with a focus timer, estimates suggested from similar done tasks, and up to 3 weekly goals
+  - Home with what needs you and the Today list
   - Person pages with their Slack DM summary, open asks, your promises and unanswered mail
   - Related wiki claims, meetings and Slack tasks shown while you write
   - Urgent pushes held during a meeting and sent as one when it ends
 - Team and effort settings
-- Notifications on the Mac, in the browser and on the phone through ntfy; works from a phone and across Macs over NetBird
+- Notifications on the Mac and the phone; works from a phone and across Macs over NetBird
 
 ## Docs
 
-- [Features](docs/features.md): an index of one file per area (layout, Codex, chats, models, workspace, runs, tools, keyboard)
+- [Features](docs/features.md): an index of one file per area (layout, editor, hub, chats, models, workspace, runs, tools, keyboard)
 - [Integrations](docs/integrations.md): Chrome and MCP servers
 - [Phone and other Macs](docs/macs.md), including the [native Android app](docs/macs.md#native-android-app)
 - [Assistant plan](docs/assistant.md) and [Codex wiki and meetings](docs/codex-wiki.md)

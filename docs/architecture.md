@@ -253,7 +253,7 @@ Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
   (`finance/FinanceApi.kt`, `travel/TravelApi.kt`, `codex/meetings/MeetingsApi.kt`): a class over `Api` reached as
   `hub.finance`, `hub.travel`, `hub.meetings`, with typed `suspend` calls. Wire types shared across features are in
   `net/Wire.kt`. Every `ServerMessage` type is a branch of `parseMessage` in `net/Protocol.kt` or in its `IGNORED`
-  set; `shared/parity.test.ts` checks it.
+  set; `shared/protocolParity.test.ts` checks it.
 - Errors: wrap a suspend call in `attempt { }` (`net/Api.kt`), not `runCatching`, so a cancelled coroutine stays
   cancelled.
 - Notices: `Hub.notify(text, undo)` is the one writer of `hub.notice`; with `undo` it emits an `Undoable` instead.
@@ -292,7 +292,7 @@ anything else.
 2. Provider table `shared/workspace/providers.ts`, mirrored in Android `net/Providers.kt`: `providerLabel`, `billing`
    (`usd`, `none`, `plan`) and `providerModes` (the permission modes a provider offers). Fixed per provider.
 3. Capabilities (`SessionInfo.capabilities`) name only the controls a provider cannot serve; the UI hides each and says so
-   (`chat/capabilitiesLogic.ts`, Android `CapabilitiesLogic.kt`). The list (`Capabilities` in `shared/protocol.ts`):
+   (Android `CapabilitiesLogic.kt`). The list (`Capabilities` in `shared/protocol.ts`):
    `rewind`, `mcp` (the MCP page), `mcpEdit` (Add, toggle and Log in on MCP servers), `connectors` (the provider's
    connectors: claude.ai connectors or ChatGPT apps), `effort`, `stopTask`, `subagents`, `forkAt`, `contextUsage`, `addDir`.
    Codex serves `stopTask` for subagents only, by interrupting the child thread's turn, and `contextUsage`, estimated

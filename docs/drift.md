@@ -9,7 +9,8 @@ which starts one `drift-checker` agent per doc; both Claude files point here.
 Give each checker one file under `docs/` and this brief. It is read-only.
 
 Check the doc's concrete claims against the code: routes, file paths, function and setting names, row layouts, limits,
-timings and defaults. Open the code each claim points at.
+timings and defaults. Open the code each claim points at. The clients are the desktop app
+(`desktop/`) and the phone app (`android/`); a claim that names neither must hold for both.
 
 Report only differences, one finding per claim the code contradicts or no longer has:
 - doc: the doc path and the heading the claim sits under

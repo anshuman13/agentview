@@ -1,105 +1,7 @@
 # Codex Wiki and Meetings
 
-Codex (the Assistant pane, `web/src/hub/Codex.tsx`) gets a Wiki and Meetings, modelled on Stilla.
-The wiki is the priority and has to look
-good: calm typography, generous spacing, one accent colour, no boxed clutter.
-
-## Navigation
-
-The Codex sidebar (desktop) and drawer (phone) list Overview, Tasks, Meetings, Jobs and Wiki. Opening a wiki page or a meeting keeps the list selected and shows a back arrow in the
-header. The view state (`list`, `open` id) lives in `web/src/hub/view.ts`, shared by the nav and the pane.
-
-## Wiki index
-
-```
-Desktop (main column ≥ 880px wide)
-┌───────────────────────────────────────────────┬──────────────────────┐
-│ Wiki                              🔍  + New   │ RECENTLY UPDATED  2⚑ │
-│ ┌───────────────────────────────────────────┐ │ ● Platform           │
-│ │ ✦ Engineering                             │ │   Edge service owns  │
-│ │ What the team runs, who owns what, ...    │ │   auth and budgets   │
-│ │ 6 pages · 48 claims · updated 2h ago      │ │   Meeting · 2h       │
-│ └───────────────────────────────────────────┘ │ ⚑ Pricing            │
-│ TEAMS                                         │   Prices ship Tue    │
-│ ┌──────────────┐ ┌──────────────┐ ┌────────┐  │   contested · 1d     │
-│ │ Platform     │ │ Data         │ │ + New  │  │ ...                  │
-│ │ Gateway, MCP │ │ Importer ... │ │  page  │  │                      │
-│ │ 3 Oct        │ │ yesterday    │ │        │  │                      │
-│ └──────────────┘ └──────────────┘ └────────┘  │                      │
-│ PROJECTS                                      │                      │
-│ ...                                           │                      │
-│ ┌───────────────────────────────────────────┐ │                      │
-│ │ ✦ Ask the wiki…                       ↑   │ │                      │
-└─┴───────────────────────────────────────────┴─┴──────────────────────┘
-```
-
-- Header: title, search (filters cards and claims by text), "New page" (placeholder: creates an empty page).
-- Overview card: the organisation page, wider, with a soft accent wash, its summary and counts.
-- Sections (small caps label) of page cards in a responsive grid: title, two-line summary, updated date, a small
-  contested marker when the page has contested claims. The last card in each section is a dashed "New page".
-- Right column: "Recently updated", a feed of the latest claims (added, superseded, contested) with the page name,
-  the claim text clamped to two lines, source icon and age. A pill shows the contested count and filters the feed
-  to contested claims. Clicking an entry opens the page scrolled to that claim.
-- "Ask the wiki" composer pinned at the bottom; it opens a chat with the wiki claims as context (the existing
-  `ask()` path), so it works before the scheduler exists.
-- Narrower than 880px (container query) the feed moves below the sections.
-
-## Wiki page
-
-```
-┌───────────────────────────────────────────────┬──────────────────┐
-│ ← Wiki / Teams                                │ ON THIS PAGE     │
-│ Platform                                      │ Ownership        │
-│ Runs the agent gateway and the MCP servers.   │ Runbooks         │
-│ Updated 2h ago · 14 claims · 1 contested      │ Decisions        │
-│                                               │                  │
-│ OWNERSHIP                                     │ SOURCES          │
-│ Edge service owns auth and budgets for     ¶  │ ◷ 5 meetings     │
-│ every MCP call.                               │ # 4 Slack        │
-│ ◷ Edge service sync · # #infra · 21 Oct  ⚑    │ ◆ 3 Linear       │
-│                                               │ ⑂ 2 PRs          │
-│ Vendor MCPs connect directly.                 │                  │
-│ ◷ Edge service sync · 21 Oct                  │                  │
-│   ̶V̶e̶n̶d̶o̶r̶ ̶M̶C̶P̶s̶ ̶g̶o̶ ̶t̶h̶r̶o̶u̶g̶h̶ ̶t̶h̶e̶ ̶g̶a̶t̶e̶w̶a̶y̶  superseded 21 Oct │                  │
-│                                               │                  │
-│ ┃ Budgets reset monthly.            Contested │                  │
-│ ┃ "They reset weekly since October" (you)     │                  │
-└───────────────────────────────────────────────┴──────────────────┘
-```
-
-- Header: breadcrumb back to the index and section, title, summary as a lede, meta line.
-- Claims grouped under headings. A claim row is one sentence in body text, then a quiet line of source chips
-  (icon and label; meeting, Slack channel, Linear id, PR number; links open the source) and the date.
-- Hover (desktop) or tap (phone) shows the anchor ¶ (copies a link to `#claim-id`) and Contest.
-- Contest opens an inline field for a reason; the claim gets an amber edge, a "Contested" label and the reason
-  with who and when. "Resolve" clears it.
-- A superseded claim is shown struck through and faint under the claim that replaced it, with its date.
-- Right column (desktop): "On this page" heading links and a source count summary. On the phone it is hidden.
-- Ask composer scoped to the page ("Ask about Platform").
-
-## Meetings
-
-- List: search (titles, people, notes, summaries, decisions, and transcript text on the hub with a snippet of the hit),
-  an Upcoming strip that steps through days with meetings, then past meetings grouped by day.
-- Meeting page (`web/src/hub/meetings/MeetingPage.tsx`): back, a Section header with the title, one button (Join
-  while live with a calendar link, else Notes) and a More menu (Open calendar, Copy follow-up, Copy as Markdown, Read
-  again, Delete notes with Undo), then chips for time, room, "Recorded 46 min", N people and the series, and the
-  people as links. The Android page has the same More menu, and a Read now or Retry button on the state line. Sections: My actions (left out when only To review has items), To review (with Confirm all), Summary (AI), Pinned, Decisions, the prep
-  card for an upcoming meeting, Talk time, earlier meetings of the series, My notes, then folded Unassigned, Others
-  took, Not mine and the Transcript. Talk time is a bar of the top five speakers' share of words ("Name: text" lines
-  or a name line before its text), with the action and decision counts.
-- Series page (`web/src/hub/meetings/SeriesPage.tsx`): a Section header with the series title, Open next (the soonest
-  upcoming meeting, hidden when none) and a More menu (Open calendar, Notes template cycles the series' pick), then
-  chips for the cadence (median gap of past occurrences, none when irregular) and N people, open actions and occurrences.
-- Meeting actions are tasks (`items` rows with `meeting_id`). A row has a date chip, Copy as message and a New Linear
-  issue link; a suggested one has Not mine (✕) and Mine (✓).
-- The composer at the bottom asks about the meeting.
-
-## Phone layout
-
-Single column. Header with the drawer button, title and actions. Wiki index: overview card, sections as a one
-column list of compact cards, "Recently updated" after the sections, composer pinned at the bottom. Page: claims
-full width, actions always visible as small icons. Meetings and meeting page stack the same way.
+How the wiki's claims and the meetings are stored, proposed and checked. What the pages show is in
+[hub.md](features/hub.md#library).
 
 ## Data model
 
@@ -114,8 +16,8 @@ next restart.
 | meetings | title, starts_at, ends_at, people, calendar_url, recorded_ms, notes, summary, decisions, transcript, tries, room, room_me, others | `notes` are mine; `summary`, `decisions` (JSON list), `room` and `others` come from the transcript import; `transcript` is the pipeline state and `tries` its count |
 | actions | meeting_id, kind, target, title, body, fields, status, result_url | Synced, but nothing in the hub writes it; meeting actions are `items` |
 
-Client (`web/src/hub/data`): the sync engine is generalised from `items` to a table list with per-table fields;
-the snapshot gains `pages`, `facts`, `meetings`, `actions`; the phone's local SQLite gets the same tables.
+Clients sync these tables like `items`: the desktop into `assistant.db` (`desktop/hubstore`), the phone into its own cache
+(`codex/CodexRows.kt`).
 
 No data goes in the code: this repo is public, so there is no sample data or fixture of real content.
 
@@ -165,17 +67,10 @@ the chat's folder; Claude can mark a claim personal when it is about my personal
 Approving a claim sets it live, makes its proposed page live, and sets `superseded_by` on the claim it replaces.
 Rejecting keeps the row as `rejected` so Claude sees it in `wiki_search` and does not propose it again.
 
-### Review in Codex
+### Review
 
-- Wiki index: a "To review" section above the sections with a count, one approve card per proposal: the claim,
-  target page and heading (or Memory), what it replaces (struck through), sources, the chat it came from. Buttons
-  Edit, Reject and Approve, as on the meeting action cards. Two or more loose Memory claims from one chat (none replacing a
-  claim) share one card: "From chat <title>", the claim texts, Approve all and Reject all. Rejected cards collapse with Undo.
-  Proposals on a live page are grouped into one card per page, except ones that replace a claim, which get their own
-  card so the old text shows.
-- The nav shows the review count next to Wiki.
-- A "Memory" card in the index lists live claims without a page.
-- Live claims Claude proposed show a small "Claude" source chip linking to the chat.
+Every proposal of the profile waits in Review, grouped by page, with what it replaces, its source and the chat it came from.
+Approve, Edit, Reject with a reason and Undo are on both clients ([hub.md](features/hub.md#library)).
 
 ### Updates from meeting decisions
 

@@ -25,7 +25,7 @@ is an assistant, and every send is logged and reversible by me.
   write page (`assistant/src/slack/corrections.ts`)
 - Jobs run a prompt on a schedule with read-only tools plus the MCP tools the job lists (`assistant/src/jobs/jobs.ts`); every
   job can call `ask_context` to read my wiki claims, decisions and open tasks
-- A job with a repo (picked on the job page, on the web only; the phone shows it read-only) codes instead: the hub posts it to
+- A job with a repo (picked on the phone's job page) codes instead: the hub posts it to
   `POST /api/jobs/start` on the server of its own Mac, which makes a `jobs/<slug>-<stamp>` worktree of that repo and opens
   an unattended claude chat in it (no push, no `gh`, changes left uncommitted), on the job's picked account when it has
   one (an optional `account` in the post; any other value than `main`, `alt` or `alt2` is a 400), else the folder's. The run shows in its chat's run head as
@@ -92,7 +92,7 @@ dry run: the app sends the draft as it reads on the phone with the request, so a
 a failed send stays on the draft card with a Retry button and the next scan posts it again (3 tries, then one push). If someone answered the thread first, nothing is posted and the ask
 closes. An ask the scan tiers hold or escalate (a decision, approval, review, something urgent) is tagged needs-you: its draft is
 the concrete step I will take and when, or the one missing detail asked back, or empty (never only "will check, get back to you"); the push says "Needs you" and has no Send action, and the card shows "Needs your decision" with a quiet Send
-note. On web each ask is an open task whose draft shows on the task page as the approval card (the Reply queue is gone; Android keeps it until its twin is removed). A tier answer that rests on a live wiki claim with confidence 0.8 or more is tagged faq: the
+note. Each ask is an open task whose draft shows on the task as the approval card. A tier answer that rests on a live wiki claim with confidence 0.8 or more is tagged faq: the
 push body says "FAQ answer, 90% sure" before the claim. The morning brief lists the asks still open oldest first with who asked and the age, the ones
 from yesterday or older under their own heading. At the first scan from 17:00 on a weekday the hub writes a day digest
 (`briefs` kind `day`, `dayDigest`): what I sent (and how many edited), what failed, what I skipped and what still waits, as JSON `rows`
