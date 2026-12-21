@@ -1,3 +1,4 @@
+import { each } from '../testEach';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import {
@@ -34,8 +35,9 @@ import {
 const fx = JSON.parse(readFileSync(new URL('../fixtures/world.json', import.meta.url), 'utf8'));
 
 describe('instrumentKey', () => {
-  for (const c of fx.instrumentKey)
-    it(c.name, () => expect(instrumentKey(...(c.args as [string, string, string, string]))).toBe(c.expected));
+  each('fx.instrumentKey', fx.instrumentKey, (c) =>
+    expect(instrumentKey(...(c.args as [string, string, string, string]))).toBe(c.expected),
+  );
 });
 
 describe('world universe', () => {
@@ -121,16 +123,15 @@ describe('world universe', () => {
 
 describe('resolveWorld', () => {
   const byKey = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
-  for (const c of fx.resolveWorld)
-    it(c.name, () => {
-      const e = byKey.get(c.key);
-      if (!e) throw new Error(`No universe entry ${c.key}`);
-      expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
-    });
+  each('fx.resolveWorld', fx.resolveWorld, (c) => {
+    const e = byKey.get(c.key);
+    if (!e) throw new Error(`No universe entry ${c.key}`);
+    expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
+  });
 });
 
 describe('worldBatches', () => {
-  for (const c of fx.worldBatches) it(c.name, () => expect(worldBatches(c.asks, c.kind)).toEqual(c.expected));
+  each('fx.worldBatches', fx.worldBatches, (c) => expect(worldBatches(c.asks, c.kind)).toEqual(c.expected));
 
   const asks: WorldAsk[] = WORLD_UNIVERSE.map((e, i) => ({
     conid: e.conid ?? 1000 + i,
@@ -161,36 +162,36 @@ describe('worldBatches', () => {
 
 describe('regionDue', () => {
   const byId = new Map(REGIONS.map((r) => [r.id, r]));
-  for (const c of fx.regionDue)
-    it(c.name, () => {
-      const region = byId.get(c.region);
-      if (!region) throw new Error(`No region ${c.region}`);
-      expect(regionDue(region, Date.parse(c.now), c.state)).toBe(c.expected);
-    });
+  each('fx.regionDue', fx.regionDue, (c) => {
+    const region = byId.get(c.region);
+    if (!region) throw new Error(`No region ${c.region}`);
+    expect(regionDue(region, Date.parse(c.now), c.state)).toBe(c.expected);
+  });
 });
 
 describe('backfillQueue', () => {
-  for (const c of fx.backfillQueue)
-    it(c.name, () => expect(backfillQueue(c.world, Date.parse(c.now))).toEqual(c.expected));
+  each('fx.backfillQueue', fx.backfillQueue, (c) =>
+    expect(backfillQueue(c.world, Date.parse(c.now))).toEqual(c.expected),
+  );
 });
 
 describe('rollBrent', () => {
-  for (const c of fx.rollBrent) it(c.name, () => expect(rollBrent(c.contracts, c.today)).toEqual(c.expected));
+  each('fx.rollBrent', fx.rollBrent, (c) => expect(rollBrent(c.contracts, c.today)).toEqual(c.expected));
 });
 
 describe('changes', () => {
-  for (const c of fx.changes) it(c.name, () => expect(changes(c.bars, c.quote, c.today)).toEqual(c.expected));
+  each('fx.changes', fx.changes, (c) => expect(changes(c.bars, c.quote, c.today)).toEqual(c.expected));
 });
 
 describe('weeklyPoints', () => {
-  for (const c of fx.weeklyPoints) it(c.name, () => expect(weeklyPoints(c.bars)).toEqual(c.expected));
+  each('fx.weeklyPoints', fx.weeklyPoints, (c) => expect(weeklyPoints(c.bars)).toEqual(c.expected));
 });
 
 describe('worldView', () => {
   const c = fx.worldView;
   const view = worldView(c.world, c.closes, Date.parse(c.now));
   const rows = [view.macro, ...view.regions, view.companies, view.sectors].flatMap((s) => s.rows);
-  for (const r of c.rows) it(r.name, () => expect(rows.find((x) => x.key === r.key)).toMatchObject(r.expected));
+  each('c.rows', c.rows, (r) => expect(rows.find((x) => x.key === r.key)).toMatchObject(r.expected));
 
   it('orders the index sections and carries as of, errors and the sizing note', () => {
     const s = c.sections;
@@ -206,28 +207,28 @@ describe('worldView', () => {
 });
 
 describe('heatStep', () => {
-  for (const c of fx.heatStep) it(c.name, () => expect(heatStep(c.dayPct)).toBe(c.expected));
+  each('fx.heatStep', fx.heatStep, (c) => expect(heatStep(c.dayPct)).toBe(c.expected));
 });
 
 describe('movers', () => {
-  for (const c of fx.movers)
-    it(c.name, () => {
-      const m = movers({ companies: { rows: c.companies } } as never, c.n, c.watchlist);
-      expect({ gainers: m.gainers.map((r) => r.key), losers: m.losers.map((r) => r.key) }).toEqual(c.expected);
-    });
+  each('fx.movers', fx.movers, (c) => {
+    const m = movers({ companies: { rows: c.companies } } as never, c.n, c.watchlist);
+    expect({ gainers: m.gainers.map((r) => r.key), losers: m.losers.map((r) => r.key) }).toEqual(c.expected);
+  });
 });
 
 describe('watchMoverRows', () => {
-  for (const c of fx.watchMoverRows) it(c.name, () => expect(watchMoverRows(c.market)).toEqual(c.expected));
+  each('fx.watchMoverRows', fx.watchMoverRows, (c) => expect(watchMoverRows(c.market)).toEqual(c.expected));
 });
 
 describe('sectorRows', () => {
-  for (const c of fx.sectorRows)
-    it(c.name, () => expect(sectorRows({ sectors: { rows: c.sectors } } as never, c.range)).toEqual(c.expected));
+  each('fx.sectorRows', fx.sectorRows, (c) =>
+    expect(sectorRows({ sectors: { rows: c.sectors } } as never, c.range)).toEqual(c.expected),
+  );
 });
 
 describe('treemap', () => {
-  for (const c of fx.treemap) it(c.name, () => expect(treemap(c.tiles, c.width, c.height)).toEqual(c.expected));
+  each('fx.treemap', fx.treemap, (c) => expect(treemap(c.tiles, c.width, c.height)).toEqual(c.expected));
 
   it('fills the box with areas in proportion to the values', () => {
     const rects = treemap(
@@ -245,18 +246,18 @@ describe('treemap', () => {
 });
 
 describe('portfolioShown', () => {
-  for (const c of fx.portfolioShown) it(c.name, () => expect(portfolioShown(c.pref)).toBe(c.expected));
+  each('fx.portfolioShown', fx.portfolioShown, (c) => expect(portfolioShown(c.pref)).toBe(c.expected));
 });
 
 describe('marketsAsk', () => {
-  for (const c of fx.marketsAsk) it(c.name, () => expect(marketsAsk(c.view)).toBe(c.expected));
+  each('fx.marketsAsk', fx.marketsAsk, (c) => expect(marketsAsk(c.view)).toBe(c.expected));
   it('has nothing personal', () => {
     for (const c of fx.marketsAsk) expect(c.expected).not.toMatch(/NOK|shares|My position|My trades/);
   });
 });
 
 describe('worldText', () => {
-  for (const c of fx.worldText) it(c.name, () => expect(worldText(c.view)).toBe(c.expected));
+  each('fx.worldText', fx.worldText, (c) => expect(worldText(c.view)).toBe(c.expected));
   it('names unavailable entries and shows no personal numbers', () => {
     const text = fx.worldText[0].expected;
     expect(text).toContain('Dow Jones: No data from IB (IB has no contract)');
@@ -270,13 +271,15 @@ describe('universe', () => {
 });
 
 describe('detailPage', () => {
-  for (const c of fx.detailPage) it(c.name, () => expect(detailPage(c.key, c.watchlist)).toBe(c.expected));
+  each('fx.detailPage', fx.detailPage, (c) => expect(detailPage(c.key, c.watchlist)).toBe(c.expected));
 });
 
 describe('instrumentNumbers', () => {
-  for (const c of fx.instrumentNumbers) it(c.name, () => expect(instrumentNumbers(c.input, c.now)).toEqual(c.expected));
+  each('fx.instrumentNumbers', fx.instrumentNumbers, (c) =>
+    expect(instrumentNumbers(c.input, c.now)).toEqual(c.expected),
+  );
 });
 
 describe('noDataText', () => {
-  for (const c of fx.noDataText) it(c.name, () => expect(noDataText(c.status, c.reason)).toBe(c.expected));
+  each('fx.noDataText', fx.noDataText, (c) => expect(noDataText(c.status, c.reason)).toBe(c.expected));
 });

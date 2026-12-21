@@ -1,3 +1,4 @@
+import { each } from '../testEach';
 import { describe, expect, it } from 'bun:test';
 import moves from '../fixtures/board-moves.json';
 import tokens from '../fixtures/board-tokens.json';
@@ -34,34 +35,31 @@ const card = (o: Partial<BoardCard> & { id: string }): BoardCard => ({
 });
 
 describe('board tokens', () => {
-  for (const c of tokens.parse)
-    it(`parse "${c.text}"`, () =>
-      expect(parseTokens(c.text)).toBe(c.value === 'invalid' ? undefined : (c.value as number | null)));
-  for (const c of tokens.format) it(`format ${c.n}`, () => expect(formatTokens(c.n)).toBe(c.text));
-  for (const c of tokens.chip) it(`chip: ${c.name}`, () => expect(tokenChip(c.used, c.est)).toEqual(c.chip));
+  each('parse ""', tokens.parse, (c) =>
+    expect(parseTokens(c.text)).toBe(c.value === 'invalid' ? undefined : (c.value as number | null)),
+  );
+  each('format', tokens.format, (c) => expect(formatTokens(c.n)).toBe(c.text));
+  each('chip', tokens.chip, (c) => expect(tokenChip(c.used, c.est)).toEqual(c.chip));
 });
 
 describe('board moves', () => {
-  for (const c of moves.sort)
-    it(`sort: ${c.name}`, () =>
-      expect(sortCards(c.cards.map(card), c.order as Order).map((x) => x.id)).toEqual(c.expected));
-  for (const c of moves.drop)
-    it(`drop: ${c.name}`, () =>
-      expect(dropOrder(c.others.map(card), c.index, c.order as Order, card(c.moving), c.to as Column)).toBe(
-        c.expected,
-      ));
+  each('sort', moves.sort, (c) =>
+    expect(sortCards(c.cards.map(card), c.order as Order).map((x) => x.id)).toEqual(c.expected),
+  );
+  each('drop', moves.drop, (c) =>
+    expect(dropOrder(c.others.map(card), c.index, c.order as Order, card(c.moving), c.to as Column)).toBe(c.expected),
+  );
 });
 
 describe('board view', () => {
-  for (const c of view.read) it(`read: ${c.name}`, () => expect(readView(c.text)).toEqual(c.expected as never));
-  for (const c of view.cards)
-    it(`cards: ${c.name}`, () => {
-      const r = viewCards(c.cards.map(card), { order: c.order as Order, repo: c.repo }, c.since);
-      expect(Object.fromEntries(Object.entries(r.columns).map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual(c.columns);
-      expect(r.hidden).toBe(c.hidden);
-    });
-  for (const c of view.lanes) it(`lanes: ${c.name}`, () => expect(lanes(c.cards.map(card))).toEqual(c.expected));
-  for (const c of view.wip) it(`wip ${c.count} of ${c.limit}`, () => expect(wip(c.count, c.limit)).toEqual(c.expected));
+  each('read', view.read, (c) => expect(readView(c.text)).toEqual(c.expected as never));
+  each('cards', view.cards, (c) => {
+    const r = viewCards(c.cards.map(card), { order: c.order as Order, repo: c.repo }, c.since);
+    expect(Object.fromEntries(Object.entries(r.columns).map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual(c.columns);
+    expect(r.hidden).toBe(c.hidden);
+  });
+  each('lanes', view.lanes, (c) => expect(lanes(c.cards.map(card))).toEqual(c.expected));
+  each('wip  of', view.wip, (c) => expect(wip(c.count, c.limit)).toEqual(c.expected));
 });
 
 describe('periodStart', () => {

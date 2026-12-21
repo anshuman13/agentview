@@ -1,3 +1,4 @@
+import { each } from '../testEach';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
@@ -15,10 +16,9 @@ const cases = JSON.parse(readFileSync(path.join(__dirname, '..', 'fixtures', 'pr
 const rows = (h: Case['history']) => h.map((r, i) => ({ ...r, updated_at: i + 1 }));
 
 describe('gateProposal', () => {
-  for (const c of cases)
-    it(c.name, () =>
-      expect<unknown>(gateProposal(c.text, c.source, c.onPage, decisionHistory(rows(c.history)))).toBe(c.expected),
-    );
+  each('cases', cases, (c) =>
+    expect<unknown>(gateProposal(c.text, c.source, c.onPage, decisionHistory(rows(c.history)))).toBe(c.expected),
+  );
 
   it('keeps every rejection, so an old one still blocks a similar claim', () => {
     const history = decisionHistory(

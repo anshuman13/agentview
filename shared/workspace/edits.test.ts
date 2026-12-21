@@ -1,3 +1,4 @@
+import { each } from '../testEach';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { editMarks, editPairs, replyLine, roundOf, type EditCount } from './edits';
@@ -48,5 +49,5 @@ describe('editPairs', () => {
     count: EditCount;
     expected: { add: string; del: string };
   }[];
-  for (const c of cases) it(c.name, () => expect(editMarks(c.count)).toEqual(c.expected));
+  each('cases', cases, (c) => expect(editMarks(c.count)).toEqual(c.expected));
 });

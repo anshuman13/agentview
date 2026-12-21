@@ -1,3 +1,4 @@
+import { each } from '../testEach';
 import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { taskDay, weekBoard, weekStrip } from './taskDays';
@@ -5,11 +6,10 @@ import { taskDay, weekBoard, weekStrip } from './taskDays';
 const load = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8'));
 const fixture = load('task-days.json');
 
-for (const c of fixture.cases)
-  it(`taskDay: ${c.name}`, () => {
-    const out = taskDay(c.at == null ? null : Date.parse(c.at), Date.parse(c.now));
-    expect(out).toEqual(/^\d{4}-/.test(c.out) ? Date.parse(c.out) : c.out);
-  });
+each('taskDay', fixture.cases, (c) => {
+  const out = taskDay(c.at == null ? null : Date.parse(c.at), Date.parse(c.now));
+  expect(out).toEqual(/^\d{4}-/.test(c.out) ? Date.parse(c.out) : c.out);
+});
 
 type FixRow = { key: string; at: string | null; ends_at?: string; status?: string; rank?: number };
 const rows = (list: FixRow[]) =>

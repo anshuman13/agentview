@@ -1,3 +1,4 @@
+import { each } from '../testEach';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import {
@@ -33,55 +34,48 @@ const ids = () => {
 };
 
 describe('travel', () => {
-  for (const c of fx.totals)
-    it(`totalsText: ${c.name}`, () => expect(totalsText(c.receipts as Receipt[])).toBe(c.expected));
-  for (const c of fx.sortTrips)
-    it(`sortTrips: ${c.name}`, () =>
-      expect(sortTrips(c.trips as Trip[], c.today).map((t) => t.id)).toEqual(c.expected));
-  for (const c of fx.splitTrips)
-    it(`splitTrips: ${c.name}`, () => {
-      const out = splitTrips(c.trips as Trip[], c.today);
-      expect([out.active.map((t) => t.id), out.archived.map((t) => t.id)]).toEqual([c.active, c.archived]);
-    });
-  for (const c of fx.tripState)
-    it(`tripState: ${c.name}`, () => {
-      expect(tripState(c.trip, c.today)).toBe(c.state);
-      expect(tripStateText(c.trip, c.today)).toBe(c.text);
-    });
-  for (const c of fx.tripFacts)
-    it(`tripFacts: ${c.name}`, () => expect(tripFacts(c.trip, c.receipts as Receipt[], c.today)).toEqual(c.expected));
-  for (const c of fx.cleanPlan) it(`cleanPlan: ${c.name}`, () => expect(cleanPlan(c.raw, ids())).toEqual(c.expected));
-  for (const c of fx.cleanChecklist)
-    it(`cleanChecklist: ${c.name}`, () => expect(cleanChecklist(c.raw, ids())).toEqual(c.expected));
-  for (const c of fx.tripKind) it(`tripKind: ${c.name}`, () => expect(tripKind(c.trip as Trip)).toBe(c.expected));
-  for (const c of fx.tripAsk)
-    it(`tripAsk: ${c.name}`, () => {
-      expect(tripAsk(c.trip as Trip, c.receipts as Receipt[], c.home)).toBe(c.expected);
-      expect(tripKind(c.trip as Trip) === 'work' ? 'work' : 'personal').toBe(c.profile);
-    });
-  for (const c of fx.parseTrips)
-    it(`parseTrips: ${c.name}`, () => expect(parseTrips(c.text, ids())).toEqual(c.expected));
-  for (const c of fx.mergeTrips)
-    it(`mergeTrips: ${c.name}`, () => {
-      const out = mergeTrips({ receipts: [], ...c.data }, c.found, ids(), 5, c.today);
-      expect(out.trips).toMatchObject(c.expected.trips);
-      expect([out.added, out.updated]).toEqual([c.expected.added, c.expected.updated]);
-    });
-  for (const c of fx.applyTripSave)
-    it(`applyTripSave: ${c.name}`, () => {
-      const out = applyTripSave(c.old as Trip, c.fields, ids());
-      expect(out).toMatchObject(c.expected);
-      expect(!!out.edited).toBe(c.edited);
-    });
-  for (const c of fx.groupPlan)
-    it(`groupPlan: ${c.name}`, () =>
-      expect(groupPlan(c.plan as PlanItem[]).map((g) => ({ day: g.day, ids: g.items.map((i) => i.id) }))).toEqual(
-        c.expected,
-      ));
-  for (const c of fx.nextItem)
-    it(`nextItem: ${c.name}`, () => expect(nextItem(c.plan as PlanItem[], c.now)?.id ?? null).toBe(c.expected));
-  for (const c of fx.fileTrip)
-    it(`fileTrip: ${c.name}`, () => expect(fileTrip(c.trips as Trip[], c.date, c.today)?.id ?? null).toBe(c.expected));
+  each('totalsText', fx.totals, (c) => expect(totalsText(c.receipts as Receipt[])).toBe(c.expected));
+  each('sortTrips', fx.sortTrips, (c) =>
+    expect(sortTrips(c.trips as Trip[], c.today).map((t) => t.id)).toEqual(c.expected),
+  );
+  each('splitTrips', fx.splitTrips, (c) => {
+    const out = splitTrips(c.trips as Trip[], c.today);
+    expect([out.active.map((t) => t.id), out.archived.map((t) => t.id)]).toEqual([c.active, c.archived]);
+  });
+  each('tripState', fx.tripState, (c) => {
+    expect(tripState(c.trip, c.today)).toBe(c.state);
+    expect(tripStateText(c.trip, c.today)).toBe(c.text);
+  });
+  each('tripFacts', fx.tripFacts, (c) =>
+    expect(tripFacts(c.trip, c.receipts as Receipt[], c.today)).toEqual(c.expected),
+  );
+  each('cleanPlan', fx.cleanPlan, (c) => expect(cleanPlan(c.raw, ids())).toEqual(c.expected));
+  each('cleanChecklist', fx.cleanChecklist, (c) => expect(cleanChecklist(c.raw, ids())).toEqual(c.expected));
+  each('tripKind', fx.tripKind, (c) => expect(tripKind(c.trip as Trip)).toBe(c.expected));
+  each('tripAsk', fx.tripAsk, (c) => {
+    expect(tripAsk(c.trip as Trip, c.receipts as Receipt[], c.home)).toBe(c.expected);
+    expect(tripKind(c.trip as Trip) === 'work' ? 'work' : 'personal').toBe(c.profile);
+  });
+  each('parseTrips', fx.parseTrips, (c) => expect(parseTrips(c.text, ids())).toEqual(c.expected));
+  each('mergeTrips', fx.mergeTrips, (c) => {
+    const out = mergeTrips({ receipts: [], ...c.data }, c.found, ids(), 5, c.today);
+    expect(out.trips).toMatchObject(c.expected.trips);
+    expect([out.added, out.updated]).toEqual([c.expected.added, c.expected.updated]);
+  });
+  each('applyTripSave', fx.applyTripSave, (c) => {
+    const out = applyTripSave(c.old as Trip, c.fields, ids());
+    expect(out).toMatchObject(c.expected);
+    expect(!!out.edited).toBe(c.edited);
+  });
+  each('groupPlan', fx.groupPlan, (c) =>
+    expect(groupPlan(c.plan as PlanItem[]).map((g) => ({ day: g.day, ids: g.items.map((i) => i.id) }))).toEqual(
+      c.expected,
+    ),
+  );
+  each('nextItem', fx.nextItem, (c) => expect(nextItem(c.plan as PlanItem[], c.now)?.id ?? null).toBe(c.expected));
+  each('fileTrip', fx.fileTrip, (c) =>
+    expect(fileTrip(c.trips as Trip[], c.date, c.today)?.id ?? null).toBe(c.expected),
+  );
   it('KIND_ICONS', () => expect(KIND_ICONS).toEqual(fx.kindIcons));
 
   it('cleanPlan caps lengths and items', () => {
