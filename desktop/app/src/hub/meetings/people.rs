@@ -57,7 +57,7 @@ impl Meetings {
         let now = now_ms();
         let meetings = self.meetings(cx);
         let members = series_meetings(&meetings, profile, series, now);
-        let page = div().flex().flex_col().child(back_bar("Meetings", cx));
+        let page = div().flex().flex_col().child(back_bar(self.back_label(), cx));
         let Some(first) = members.first() else {
             return page.child(muted("No meetings", &c));
         };
@@ -202,7 +202,7 @@ impl Meetings {
         div()
             .flex()
             .flex_col()
-            .child(back_bar("Back", cx))
+            .child(back_bar(self.back_label(), cx))
             .child(title(shown, &c))
             .child(muted(sub, &c))
             .when(!commit_rows.is_empty(), |d| {

@@ -75,6 +75,7 @@ pub struct Meetings {
     folds: HashSet<String>,
     cursor: Option<String>,
     reveal: Reveal,
+    page_scroll: ScrollHandle,
     notes: Entity<TextareaState>,
     notes_for: Option<String>,
     transcript: Option<(String, Transcript)>,
@@ -143,6 +144,7 @@ impl Meetings {
             folds: HashSet::new(),
             cursor: None,
             reveal: Reveal::default(),
+            page_scroll: ScrollHandle::new(),
             notes,
             notes_for: None,
             transcript: None,
@@ -252,6 +254,9 @@ impl Meetings {
 
     fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.transcript_open = false;
+        self.transcript_query.update(cx, |i, cx| i.set_value("", window, cx));
+        self.page_scroll.set_offset(point(px(0.), px(0.)));
+        self.note = None;
         if let View::Meeting(k) = &self.view {
             let notes = self
                 .find(k, cx)
@@ -289,6 +294,14 @@ impl Meetings {
             self.view = self.back.pop().unwrap_or(View::List);
         }
         self.enter(window, cx);
+    }
+
+    // Where back leads: the list by name, any other view as plain Back.
+    pub fn back_label(&self) -> &'static str {
+        match self.back.last() {
+            None | Some(View::List) => "Meetings",
+            Some(_) => "Back",
+        }
     }
 
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {

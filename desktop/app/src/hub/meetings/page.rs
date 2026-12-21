@@ -328,7 +328,7 @@ impl Meetings {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .child(back_bar(if event { "Event" } else { "Meetings" }, cx))
+            .child(back_bar(self.back_label(), cx))
             .child(div().pb(tokens::SPACE_8).child(head));
         let links = links_of(m);
         if !links.is_empty() {

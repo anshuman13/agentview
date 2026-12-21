@@ -58,10 +58,10 @@ pub fn muted(s: impl Into<SharedString>, c: &Colors) -> Div {
         .child(s.into())
 }
 
-pub fn back_bar(label: &str, cx: &mut Context<Meetings>) -> Div {
+pub fn back_bar(label: &'static str, cx: &mut Context<Meetings>) -> Div {
     let c = Theme::of(cx).c;
     div().flex().child(
-        kit::action("meetings-back", label.to_string(), "arrow-left", &c)
+        kit::action("meetings-back", label, "arrow-left", &c)
             .ml(-tokens::SPACE_8)
             .on_click(cx.listener(|p, _, window, cx| p.back(window, cx))),
     )
@@ -236,7 +236,7 @@ impl Render for Meetings {
             View::Meeting(k) => match self.find(&k, cx) {
                 Some(m) => self.page_el(&m, cx),
                 None => div()
-                    .child(back_bar("Meetings", cx))
+                    .child(back_bar(self.back_label(), cx))
                     .child(muted("This meeting is gone", &c)),
             },
             View::Series { profile, title } => self.series_el(&profile, &title, cx),
@@ -259,7 +259,9 @@ impl Render for Meetings {
             .size_full()
             .overflow_y_scroll()
             .on_action(cx.listener(Self::back_key))
-            .when(paged, |d| d.key_context(super::PAGE_CONTEXT))
+            .when(paged, |d| {
+                d.key_context(super::PAGE_CONTEXT).track_scroll(&self.page_scroll)
+            })
             .when(!paged, |d| {
                 d.key_context(super::CONTEXT)
                     .track_scroll(&self.reveal.scroll)
