@@ -4,22 +4,21 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::market::{WATCH_SORTS, quotes_as_of, sparkline, watch_rows};
-use super::page;
-use super::view::{Row, error_line, group, nb, note, price, spark, value_row, when};
+use super::view::{Row, card_group, error_line, nb, note, price, spark, value_row, when};
 use crate::hub::now_ms;
-use crate::theme::Theme;
+use crate::theme::{Theme, kit};
 
 fn sign(n: f64) -> String {
     format!("{}{}", if n > 0.0 { "+" } else { "" }, nb(n, 2, 2))
 }
 
 impl Finance {
-    pub(super) fn watchlist_el(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn watchlist_el(&self, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let Some(m) = self.market.data.clone() else {
             return match &self.market.error {
-                Some(e) => error_line(format!("Could not load the watchlist: {e}"), &c),
-                None => note("Loading…", &c),
+                Some(e) => error_line(format!("Could not load the watchlist: {e}"), &c).into_any_element(),
+                None => crate::theme::kit::empty("Loading…", &c).into_any_element(),
             };
         };
         let rows = watch_rows(&m, self.watch_sort);
@@ -40,7 +39,7 @@ impl Finance {
                 let held = r.source == "holding";
                 let remove = (!held).then(|| {
                     let s = r.symbol.clone();
-                    page::icon_button(SharedString::from(format!("fn-unwatch-{}", r.symbol)), "close", &c)
+                    kit::icon_button(SharedString::from(format!("fn-unwatch-{}", r.symbol)), "close", &c)
                         .opacity(0.)
                         .group_hover("fn-watch", |d| d.opacity(1.))
                         .on_click(cx.listener(move |f, _, _, cx| {
@@ -82,18 +81,18 @@ impl Finance {
                 cx,
             )
         });
-        let head = page::section_head(
+        let head = super::view::head_row(
             "fn-watch-head",
             "Watchlist",
             Some(m.watchlist.len().to_string()),
-            None,
+            sorts.map(IntoElement::into_any_element),
             None,
             &c,
         );
-        group([head])
+        card_group([head])
             .children(quotes_as_of(&m).map(|q| note(format!("Quotes as of {}, {}", when(q.at), q.session), &c)))
-            .children(sorts)
             .when(rows.is_empty(), |d| d.child(note("The watchlist is empty", &c)))
             .children(list)
+            .into_any_element()
     }
 }

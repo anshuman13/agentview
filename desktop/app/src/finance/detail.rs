@@ -11,14 +11,13 @@ use super::market::{
 };
 use super::rules::{add_days, holding_rows, trade_gap};
 use super::view::{
-    Row, chart_color, error_line, group, line_chart, nb, nok, note, pct, price, qty, section, value_row, when,
+    Row, card_group, chart_color, error_line, line_chart, nb, nok, note, pct, price, qty, section, value_row, when,
 };
 use super::world::no_data_text;
 use crate::hub::now_ms;
 use crate::hub::wiki::AskChat;
-use crate::hub::wiki::index::small;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 fn plain_pct(n: Option<f64>) -> String {
     n.map_or("-".into(), |n| format!("{}%", nb(n, 2, 2)))
@@ -29,9 +28,9 @@ fn kv(label: &str, value: String, sub: Option<String>, value_tone: Option<f64>, 
         .flex()
         .items_center()
         .gap(tokens::SPACE_8)
-        .min_h(tokens::H_NAV)
-        .px(tokens::SPACE_8)
-        .child(div().w(px(240.)).text_color(c.fg_muted).child(label.to_string()))
+        .min_h(px(40.))
+        .px(kit::ROW_PAD)
+        .child(div().w(px(200.)).text_color(c.fg_muted).child(label.to_string()))
         .child(
             div()
                 .text_color(if value_tone.is_some() {
@@ -51,35 +50,35 @@ fn today() -> String {
 impl Finance {
     fn top_el(&self, title: &str, name: Option<String>, ask: Option<String>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
+        let sub = name.filter(|n| n != title);
         div()
             .flex()
-            .items_center()
+            .flex_col()
             .gap(tokens::SPACE_8)
-            .px(tokens::SPACE_4)
-            .pb(tokens::SPACE_8)
-            .child(small("fn-back", "←").on_click(cx.listener(|f, _, window, cx| f.back(window, cx))))
             .child(
-                div()
-                    .text_size(tokens::TEXT_TITLE)
-                    .text_color(c.fg_strong)
-                    .child(title.to_string()),
+                div().flex().child(
+                    kit::action("fn-back", "Finance", "chevron-left", &c)
+                        .on_click(cx.listener(|f, _, window, cx| f.back(window, cx))),
+                ),
             )
-            .children(
-                name.filter(|n| n != title)
-                    .map(|n| div().text_color(c.fg_muted).child(n)),
-            )
-            .child(div().flex_1())
-            .children(ask.map(|text| {
-                small("fn-stock-ask", "Ask Claude").on_click(cx.listener(move |_, _, _, cx| {
+            .child(kit::title_bar(title.to_string(), sub, &c).children(ask.map(|text| {
+                kit::button("fn-stock-ask", "Ask Claude", &c).on_click(cx.listener(move |_, _, _, cx| {
                     cx.emit(AskChat {
                         text: text.clone(),
                         profile: "personal".into(),
                     });
                 }))
-            }))
+            })))
     }
 
-    fn price_el(&self, bars: &[Bar], marks: Vec<(String, bool)>, cur: &str, cx: &mut Context<Self>) -> Div {
+    fn price_el(
+        &self,
+        bars: &[Bar],
+        marks: Vec<(String, bool)>,
+        cur: &str,
+        foot: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let c = Theme::of(cx).c;
         let series = price_series(bars, self.stock_range, &today());
         let ranges: Vec<(&'static str, &'static str)> = STOCK_RANGES.iter().map(|r| (*r, *r)).collect();
@@ -114,25 +113,35 @@ impl Finance {
             )
         });
         let values: Vec<f64> = series.points.iter().map(|p| p.close).collect();
-        group([section("Price", Some(picker.into_any_element()), &c)])
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .p(tokens::SPACE_16)
             .children(change.map(|t| {
                 div()
-                    .px(tokens::SPACE_8)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(super::view::tone(series.change_abs, &c))
                     .child(t)
             }))
-            .when(!marks.is_empty(), |d| d.child(note("Dots: green buy, red sell", &c)))
-            .child(if values.len() > 1 {
-                div().px(tokens::SPACE_8).child(line_chart(
-                    values,
-                    chart_color(series.change_abs, &c),
-                    px(860.),
-                    px(180.),
-                    dots,
-                ))
-            } else {
-                note("No closes stored yet", &c)
+            .when(!marks.is_empty(), |d| {
+                d.child(
+                    div()
+                        .text_size(tokens::TEXT_SMALL)
+                        .text_color(c.fg_muted)
+                        .child("Dots: green buy, red sell"),
+                )
             })
+            .child(if values.len() > 1 {
+                line_chart(values, chart_color(series.change_abs, &c), px(680.), px(180.), dots).into_any_element()
+            } else {
+                div()
+                    .text_color(c.fg_muted)
+                    .child("No closes stored yet")
+                    .into_any_element()
+            })
+            .children(foot.map(|f| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(f)));
+        card_group([section("Price", Some(picker.into_any_element()), &c), body]).into_any_element()
     }
 
     fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> Div {
@@ -245,7 +254,7 @@ impl Finance {
                     &c,
                 )
             };
-            group([
+            card_group([
                 section("Options", None, &c),
                 note(
                     format!(
@@ -263,15 +272,16 @@ impl Finance {
         div()
             .flex()
             .flex_col()
+            .gap(px(28.))
             .child(self.top_el(&symbol, Some(s.entry.name.clone()), Some(ask), cx))
-            .child(self.price_el(&bars, marks, &cur, cx))
+            .child(self.price_el(&bars, marks, &cur, None, cx))
             .children(gap.map(|d| {
                 note(
                     format!("Trades before {d} are not in the IB sync; upload an IB activity statement to add them"),
                     &c,
                 )
             }))
-            .child(group([
+            .child(card_group([
                 section("Key numbers", None, &c),
                 kv("Last", format!("{}{cur}", price(k.last)), last_sub, None, &c),
                 kv("Day", day, None, k.day_abs, &c),
@@ -288,7 +298,7 @@ impl Finance {
             ]))
             .children(position.map(|p| kv("My position", p, None, None, &c)))
             .child(
-                group([section("Earnings", None, &c)])
+                card_group([section("Earnings", None, &c)])
                     .children(next.map(|d| kv("Next date", d, None, None, &c)))
                     .child(earnings),
             )
@@ -311,7 +321,7 @@ impl Finance {
             } else {
                 "Not synced yet"
             };
-            return div().flex().flex_col().child(top).child(note(text, &c));
+            return div().flex().flex_col().gap(px(28.)).child(top).child(note(text, &c));
         }
         let rate = r.is_some_and(|r| r.kind == "rate");
         let value = |v: Option<f64>| match v {
@@ -370,19 +380,25 @@ impl Finance {
                         )
                     })
                     .collect();
-                group([section("VIX term structure", None, &c)])
+                card_group([section("VIX term structure", None, &c)])
                     .when(t.stress, |d| d.child(error_line(STRESS_NOTE, &c)))
                     .children(rows)
             });
         div()
             .flex()
             .flex_col()
+            .gap(px(28.))
             .child(top)
             .when(!tags.is_empty(), |d| d.child(note(tags, &c)))
             .children(vix)
-            .child(self.price_el(&p.bars, vec![], "", cx))
-            .children(p.history_from.clone().map(|h| note(format!("History from {h}"), &c)))
-            .child(group([
+            .child(self.price_el(
+                &p.bars,
+                vec![],
+                "",
+                p.history_from.as_ref().map(|h| format!("History from {h}")),
+                cx,
+            ))
+            .child(card_group([
                 section("Key numbers", None, &c),
                 kv("Last", value(last), at.map(when), None, &c),
                 kv("Day", pct(ch.day), None, ch.day, &c),
@@ -419,7 +435,7 @@ impl Finance {
             }
         };
         let top = self.top_el(&key, None, None, cx);
-        div().flex().flex_col().child(top).child(match err {
+        div().flex().flex_col().gap(px(28.)).child(top).child(match err {
             Some(e) => error_line(e, &c),
             None => note(format!("Loading {key}"), &c),
         })

@@ -7,7 +7,7 @@ use gpui_kit::*;
 use super::Finance;
 use super::page;
 use super::personal_rules::{budget_summary, mortgage_split, net_worth};
-use super::view::{Row, error_line, group, nb, nok, note, section, stat, stats, value_row};
+use super::view::{Row, card_group, error_line, nb, nok, note, section, stat, stats, value_row};
 use crate::theme::{Theme, tokens};
 
 fn pct1(n: Option<f64>) -> String {
@@ -22,10 +22,14 @@ impl Finance {
     pub(super) fn personal_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         if !self.mine() {
-            return div()
-                .flex()
-                .flex_col()
-                .child(self.hidden_row("fn-hidden-personal", "My finances hidden", cx));
+            return crate::theme::kit::list(
+                vec![
+                    self.hidden_row("fn-hidden-personal", "My finances hidden", cx)
+                        .into_any_element(),
+                ],
+                crate::theme::kit::ROW_PAD,
+                &c,
+            );
         }
         let Some(page) = &self.personal.data else {
             return match &self.personal.error {
@@ -97,8 +101,8 @@ impl Finance {
             })
             .collect();
         let recent: Vec<_> = months.iter().take(12).rev().collect();
-        let dark = c.surf_bg.l < 0.5;
-        let (one, two): (Hsla, Hsla) = (page::marks(&c).one, rgb(if dark { 0xeb6834 } else { 0xd95926 }).into());
+        let marks = page::marks(&c);
+        let (one, two) = (marks.one, marks.six);
         let top = recent
             .iter()
             .flat_map(|p| [p.gross, p.net])
@@ -160,28 +164,32 @@ impl Finance {
             )
             .children(bars);
         let income = if d.payslips.is_empty() {
-            group([section("Income", None, &c)]).child(note(
+            div().child(card_group([section("Income", None, &c)]).child(note(
                 "No payslips yet. Import them with the finance tool's import_payslips.",
                 &c,
-            ))
+            )))
         } else {
-            group([
-                section("Income", None, &c),
-                stats([
-                    stat(
-                        &format!("Gross {year}"),
-                        nok(Some(ytd.0)),
-                        None,
-                        Some(plural(ytd.3)),
-                        &c,
-                    ),
-                    stat(&format!("Tax {year}"), nok(Some(ytd.1)), None, None, &c),
-                    stat(&format!("Net {year}"), nok(Some(ytd.2)), None, None, &c),
-                ]),
-            ])
-            .child(group([section("Last 12 months", None, &c), pairs]))
-            .child(group([section("Per year", None, &c)]).children(per_year))
-            .child(group([section("Months", None, &c)]).children(month_rows))
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(28.))
+                .child(card_group([
+                    section("Income", None, &c),
+                    stats([
+                        stat(
+                            &format!("Gross {year}"),
+                            nok(Some(ytd.0)),
+                            None,
+                            Some(plural(ytd.3)),
+                            &c,
+                        ),
+                        stat(&format!("Tax {year}"), nok(Some(ytd.1)), None, None, &c),
+                        stat(&format!("Net {year}"), nok(Some(ytd.2)), None, None, &c),
+                    ]),
+                ]))
+                .child(card_group([section("Last 12 months", None, &c), pairs]))
+                .child(card_group([section("Per year", None, &c)]).children(per_year))
+                .child(card_group([section("Months", None, &c)]).children(month_rows))
         };
         let cash_total: f64 = d.cash.iter().map(|a| a.balance).sum();
         let cash: Vec<Stateful<Div>> = d
@@ -211,15 +219,16 @@ impl Finance {
         div()
             .flex()
             .flex_col()
+            .gap(px(28.))
             .child(income)
             .child(
-                group([
+                card_group([
                     section("Cash", None, &c),
                     stats([stat("Total cash", nok(Some(cash_total)), None, None, &c)]),
                 ])
                 .children(cash),
             )
-            .child(group([
+            .child(card_group([
                 section("Mortgage", None, &c),
                 stats([
                     stat(
@@ -243,7 +252,7 @@ impl Finance {
                 ]),
             ]))
             .child(
-                group([
+                card_group([
                     section("Budget", None, &c),
                     stats([
                         stat("Monthly income", nok(b.income), None, None, &c),
@@ -259,14 +268,14 @@ impl Finance {
                 ])
                 .children(lines),
             )
-            .child(group([
+            .child(card_group([
                 section("Pension", None, &c),
                 stats([
                     stat("Balance", nok(d.pension.balance), None, as_of(&d.pension.as_of), &c),
                     stat("Employer rate", pct1(d.pension.rate_pct), None, None, &c),
                 ]),
             ]))
-            .child(group([
+            .child(card_group([
                 section("Net worth", None, &c),
                 stats([
                     stat("Total", nok(Some(w.total)), None, None, &c),

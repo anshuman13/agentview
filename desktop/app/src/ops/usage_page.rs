@@ -10,7 +10,7 @@ use crate::finance::page;
 use crate::hub::now_ms;
 use crate::net::Api;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 pub struct UsagePage {
     api: Api,
@@ -85,7 +85,7 @@ impl UsagePage {
             .iter()
             .map(|a| {
                 let id = a.account.clone();
-                page::seg_item(
+                kit::seg_item(
                     SharedString::from(format!("usage-pick-{id}")),
                     a.name.clone(),
                     id == current,
@@ -98,21 +98,18 @@ impl UsagePage {
                 }))
             })
             .collect();
-        Some(div().flex().child(page::seg_track(items, &c)))
+        Some(div().flex().child(kit::segmented(items, &c)))
     }
 
-    // Web's Meter: the label and the percent on one line, a 4px track, then the reset time.
+    // Each limit as a card row: the label and the percent, a meter, then the reset time.
     fn limits_el(a: &UsageAccount, c: &Colors) -> Div {
         let rows = usage::limit_rows(a.latest.as_ref(), now_ms());
         if rows.is_empty() {
-            return page::empty_line("No limits sampled yet", c);
+            return kit::empty("No limits sampled yet", c);
         }
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_12)
-            .px(page::INSET)
-            .children(rows.into_iter().map(|r| {
+        let rows = rows
+            .into_iter()
+            .map(|r| {
                 let fill = if r.pct >= 90.0 {
                     c.err
                 } else if r.pct >= 70.0 {
@@ -123,16 +120,24 @@ impl UsagePage {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(tokens::SPACE_4)
+                    .gap(tokens::SPACE_6)
+                    .px(kit::ROW_PAD)
+                    .py(tokens::SPACE_12)
                     .child(
                         div()
                             .flex()
+                            .items_baseline()
                             .gap(tokens::SPACE_8)
-                            .child(div().flex_1().text_color(c.fg).child(r.label))
-                            .child(div().text_color(c.fg_muted).child(format!("{}%", r.pct))),
+                            .child(div().flex_1().text_color(c.fg_strong).child(r.label))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(c.fg_strong)
+                                    .child(format!("{}%", r.pct)),
+                            ),
                     )
                     .child(
-                        div().h(px(4.)).w_full().rounded_full().bg(c.list_hover).child(
+                        div().h(px(6.)).w_full().rounded_full().bg(c.separator).child(
                             div()
                                 .h_full()
                                 .rounded_full()
@@ -140,8 +145,13 @@ impl UsagePage {
                                 .w(relative((r.pct / 100.0).clamp(0.0, 1.0) as f32)),
                         ),
                     )
-                    .when(!r.text.is_empty(), |d| d.child(page::meta(r.text, c)))
-            }))
+                    .when(!r.text.is_empty(), |d| {
+                        d.child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(r.text))
+                    })
+                    .into_any_element()
+            })
+            .collect();
+        kit::list(rows, kit::ROW_PAD, c)
     }
 
     fn week_el(a: &UsageAccount, c: &Colors) -> Option<Div> {
@@ -165,35 +175,38 @@ impl UsagePage {
         .into_iter()
         .filter(|s| !s.points.is_empty())
         .collect();
-        Some(
-            page::section(page::section_head("usage-week", "Last 7 days", None, None, None, c)).child(
-                page::line_chart(
-                    series,
-                    Some(0.0),
-                    |n| format!("{}%", usage::jround(n)),
-                    page::long_day,
-                    c,
-                ),
-            ),
-        )
+        Some(kit::group(
+            kit::section("Last 7 days", c),
+            kit::card(c).p(tokens::SPACE_16).child(page::line_chart(
+                series,
+                Some(0.0),
+                |n| format!("{}%", usage::jround(n)),
+                page::long_day,
+                c,
+            )),
+        ))
     }
 
     fn tokens_el(&self, a: &UsageAccount, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let totals = usage::token_totals(&a.days);
-        let kinds = TOKEN_KINDS.iter().zip(totals).map(|((_, label), (_, v))| {
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_12)
-                .h(tokens::H_NAV)
-                .px(page::INSET)
-                .child(div().flex_1().text_color(c.fg_muted).child(label.to_string()))
-                .child(div().text_color(c.fg).child(usage::tokens(v)))
-        });
+        let kinds = TOKEN_KINDS
+            .iter()
+            .zip(totals)
+            .map(|((_, label), (_, v))| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_12)
+                    .h(px(40.))
+                    .px(kit::ROW_PAD)
+                    .child(div().flex_1().text_color(c.fg_strong).child(label.to_string()))
+                    .child(div().text_color(c.fg_muted).child(usage::tokens(v)))
+                    .into_any_element()
+            })
+            .collect();
         let bars = usage::day_bars(&a.days);
         let max = bars.iter().map(|b| b.total).fold(0.0, f64::max);
-        let grid = page::marks(&c).grid;
         let lines = bars.into_iter().rev().map(|b| {
             let day = b
                 .day
@@ -204,50 +217,42 @@ impl UsagePage {
             div()
                 .flex()
                 .items_center()
-                .gap(tokens::SPACE_6)
-                .h(px(18.))
+                .gap(tokens::SPACE_12)
+                .h(px(20.))
                 .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg)
-                .child(div().w(px(96.)).flex_none().child(day))
+                .text_color(c.fg_muted)
+                .child(div().w(px(56.)).flex_none().child(day))
+                .child(
+                    div().flex().flex_1().items_center().h(px(12.)).child(
+                        div()
+                            .h(px(10.))
+                            .when(share > 0.0, |d| d.min_w(px(4.)))
+                            .rounded_full()
+                            .bg(c.accent_fill)
+                            .w(relative(share)),
+                    ),
+                )
                 .child(
                     div()
-                        .flex()
-                        .flex_1()
-                        .items_center()
-                        .h(px(16.))
-                        .child(div().w(px(1.)).h_full().bg(grid))
-                        .child(
-                            div()
-                                .h(px(12.))
-                                .rounded_r(tokens::R_CONTROL)
-                                .bg(c.accent_fill)
-                                .w(relative(share)),
-                        ),
+                        .flex_none()
+                        .w(px(64.))
+                        .text_right()
+                        .text_color(c.fg)
+                        .child(usage::tokens(b.total)),
                 )
-                .child(div().flex_none().child(usage::tokens(b.total)))
         });
         div()
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_16)
-            .pt(tokens::SPACE_8)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c.fg)
-                    .child(
-                        page::icon_button("usage-back", "arrow-left", &c).on_click(cx.listener(|p, _, _, cx| {
-                            p.tokens_open = false;
-                            cx.notify();
-                        })),
-                    )
-                    .child(format!("Tokens per day, last {} days", a.days.len())),
-            )
-            .child(div().flex().flex_col().children(kinds))
-            .child(div().flex().flex_col().gap(tokens::SPACE_2).children(lines))
+            .gap(px(28.))
+            .child(kit::group(
+                kit::section("Totals", &c),
+                kit::list(kinds, kit::ROW_PAD, &c),
+            ))
+            .child(kit::group(
+                kit::section(format!("Last {} days", a.days.len()), &c),
+                kit::card(&c).p(tokens::SPACE_16).gap(tokens::SPACE_4).children(lines),
+            ))
     }
 }
 
@@ -255,57 +260,71 @@ impl Render for UsagePage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let a = self.account().cloned();
-        let head = page::header(None, "Usage", vec![], &c);
-        let body = match (&a, &self.error, &self.report) {
-            (_, Some(e), _) => page::empty_line(format!("Usage could not be loaded: {e}"), &c),
-            (_, None, None) => page::empty_line("Loading usage…", &c),
-            (None, None, Some(_)) => page::empty_line("No Claude accounts or Codex are signed in", &c),
-            (Some(a), None, Some(_)) => {
-                let single = self.report.as_ref().is_some_and(|r| r.accounts.len() == 1);
-                let inner = if self.tokens_open {
-                    self.tokens_el(a, cx)
-                } else {
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(tokens::SPACE_16)
-                        .pt(tokens::SPACE_8)
-                        .child(Self::limits_el(a, &c))
-                        .children(Self::week_el(a, &c))
-                        .child(
-                            page::nav_row("usage-tokens", "Tokens per day", false, &c)
-                                .child(page::chevron(&c))
-                                .on_click(cx.listener(|p, _, _, cx| {
-                                    p.tokens_open = true;
-                                    cx.notify();
-                                })),
-                        )
-                };
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_16)
-                    .children(self.picker(cx))
-                    .when(single, |d| {
-                        d.child(page::section_head("usage-name", &a.name, None, None, None, &c))
-                    })
-                    .child(inner)
-            }
+        let many = self.report.as_ref().is_some_and(|r| r.accounts.len() > 1);
+        let sub = match &a {
+            Some(a) if self.tokens_open => Some(format!("Tokens per day, {}", a.name)),
+            Some(_) if many => Some("Plan limits and token use per account".to_string()),
+            Some(a) => Some(a.name.clone()),
+            None => None,
         };
+        let title = kit::title_bar(if self.tokens_open { "Tokens" } else { "Usage" }, sub, &c);
+        let mut col = kit::column();
+        match (&a, &self.error, &self.report) {
+            (_, Some(e), _) => {
+                col = col
+                    .child(title)
+                    .child(kit::empty(format!("Usage could not be loaded: {e}"), &c))
+            }
+            (_, None, None) => col = col.child(title).child(kit::empty("Loading usage…", &c)),
+            (None, None, Some(_)) => {
+                col = col
+                    .child(title)
+                    .child(kit::empty("No Claude accounts or Codex are signed in", &c))
+            }
+            (Some(a), None, Some(_)) => {
+                if self.tokens_open {
+                    let back = kit::action("usage-back", "Usage", "chevron-left", &c)
+                        .ml(px(-8.))
+                        .on_click(cx.listener(|p, _, _, cx| {
+                            p.tokens_open = false;
+                            cx.notify();
+                        }));
+                    col = col
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(tokens::SPACE_8)
+                                .mt(px(-20.))
+                                .child(div().flex().child(back))
+                                .child(title.children(self.picker(cx))),
+                        )
+                        .child(self.tokens_el(a, cx));
+                } else {
+                    col = col.child(title.children(self.picker(cx)));
+                    let tokens_row = kit::row("usage-tokens", &c)
+                        .child(kit::tile("graph", c.accent))
+                        .child(kit::lines(
+                            "Tokens per day",
+                            Some(format!("Last {} days by kind", a.days.len())),
+                            &c,
+                        ))
+                        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+                        .on_click(cx.listener(|p, _, _, cx| {
+                            p.tokens_open = true;
+                            cx.notify();
+                        }));
+                    col = col
+                        .child(kit::group(kit::section("Limits", &c), Self::limits_el(a, &c)))
+                        .children(Self::week_el(a, &c))
+                        .child(kit::list(vec![tokens_row.into_any_element()], kit::LEAD_INSET, &c));
+                }
+            }
+        }
         div()
             .id("usage-page")
             .track_focus(&self.focus)
-            .flex()
-            .flex_col()
             .size_full()
-            .child(head)
-            .child(
-                div()
-                    .id("usage-scroll")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(div().max_w(px(1152.)).px(page::INSET).pb(tokens::SPACE_24).child(body)),
-            )
+            .child(kit::page("usage-scroll", col))
     }
 }
