@@ -664,32 +664,31 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
                 }),
                 cx,
             );
-            // The press waits a frame, so the hover the move set is painted and menus take the click.
+            // A drawn frame between the move and the press paints the hover, so menus take the click; a hidden
+            // window draws no frames of its own.
+            window.draw(cx).clear(cx);
+            for n in 1..=c.count {
+                window.dispatch_event(
+                    PlatformInput::MouseDown(MouseDownEvent {
+                        button,
+                        position,
+                        modifiers,
+                        click_count: n,
+                        first_mouse: false,
+                    }),
+                    cx,
+                );
+                window.dispatch_event(
+                    PlatformInput::MouseUp(MouseUpEvent {
+                        button,
+                        position,
+                        modifiers,
+                        click_count: n,
+                    }),
+                    cx,
+                );
+            }
             window.refresh();
-            window.on_next_frame(move |window, cx| {
-                for n in 1..=c.count {
-                    window.dispatch_event(
-                        PlatformInput::MouseDown(MouseDownEvent {
-                            button,
-                            position,
-                            modifiers,
-                            click_count: n,
-                            first_mouse: false,
-                        }),
-                        cx,
-                    );
-                    window.dispatch_event(
-                        PlatformInput::MouseUp(MouseUpEvent {
-                            button,
-                            position,
-                            modifiers,
-                            click_count: n,
-                        }),
-                        cx,
-                    );
-                }
-                window.refresh();
-            });
             (200, format!("clicked {} {}", c.x, c.y))
         }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
