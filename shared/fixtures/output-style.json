@@ -1,5 +1,5 @@
 [
-  { "name": "unset reads as Default", "value": null, "label": "Default", "back": "default" },
+  { "name": "unset reads as Concise", "value": null, "label": "Concise", "back": "Concise" },
   { "name": "the CLI default is Default", "value": "default", "label": "Default", "back": "default" },
   { "name": "a known style keeps its name", "value": "Concise", "label": "Concise", "back": "Concise" },
   { "name": "an unknown style reads as Default", "value": "Pirate", "label": "Default", "back": "default" }

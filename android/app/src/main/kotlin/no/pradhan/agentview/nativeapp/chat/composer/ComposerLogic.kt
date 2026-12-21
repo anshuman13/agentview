@@ -46,7 +46,12 @@ fun reviewLabel(running: Boolean, hasChanges: Boolean) =
 // "default".
 val OUTPUT_STYLES = listOf("Default", "Proactive", "Concise", "Explanatory", "Learning")
 fun outputStyleValue(label: String) = if (label == "Default") "default" else label
-fun outputStyleLabel(value: String?) = OUTPUT_STYLES.find { outputStyleValue(it) == value } ?: "Default"
+const val DEFAULT_OUTPUT_STYLE = "Concise"
+
+fun outputStyleLabel(value: String?): String {
+    val v = value ?: DEFAULT_OUTPUT_STYLE
+    return OUTPUT_STYLES.find { outputStyleValue(it) == v } ?: "Default"
+}
 
 fun usageHigh(u: PlanUsage?) = maxOf(u?.week?.pct ?: 0.0, u?.fiveHour?.pct ?: 0.0) >= USAGE_HIGH_PCT
 

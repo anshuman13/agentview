@@ -45,6 +45,7 @@ import { continuedTurn } from './stream/subagents.js';
 import { StreamText } from './stream/stream.js';
 import { historyFrom } from './sessions/transcript.js';
 import { OPENROUTER_PREFIX } from '../../../../shared/workspace/openrouter.js';
+import { DEFAULT_OUTPUT_STYLE } from '../../../../shared/chat/chatMenu.js';
 import { claudeTokens, recordCall } from '../../usage/calls.js';
 import { forkAt } from './sessions/forkAt.js';
 import { addedDirs, saveAddedDirs } from './addedDirs.js';
@@ -302,8 +303,9 @@ export class ClaudeDriver implements AgentDriver {
       if (model) void q.setModel(cliModel(model)).catch(keepCurrent);
       if (permissionMode) void q.setPermissionMode(permissionMode as PermissionMode).catch(keepCurrent);
     }
-    const style = this.state.session.outputStyle;
-    if (style) void q.applyFlagSettings({ outputStyle: style }).catch(keepCurrent);
+    void q
+      .applyFlagSettings({ outputStyle: this.state.session.outputStyle ?? DEFAULT_OUTPUT_STYLE })
+      .catch(keepCurrent);
     if (this.allowed.length) void q.applyFlagSettings({ permissions: { allow: this.allowed } }).catch(keepCurrent);
   }
 

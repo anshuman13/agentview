@@ -4,5 +4,6 @@ export const reviewLabel = (running: boolean, hasChanges: boolean) =>
 // Claude's output styles as Claude.app lists them; Default is the CLI's 'default'.
 export const OUTPUT_STYLES = ['Default', 'Proactive', 'Concise', 'Explanatory', 'Learning'];
 export const outputStyleValue = (label: string) => (label === 'Default' ? 'default' : label);
+export const DEFAULT_OUTPUT_STYLE = 'Concise';
 export const outputStyleLabel = (value: string | null | undefined) =>
-  OUTPUT_STYLES.find((l) => outputStyleValue(l) === value) ?? 'Default';
+  OUTPUT_STYLES.find((l) => outputStyleValue(l) === (value ?? DEFAULT_OUTPUT_STYLE)) ?? 'Default';
