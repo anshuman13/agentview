@@ -286,6 +286,44 @@ pub fn tag_of(r: &McpRow) -> Option<&'static str> {
     }
 }
 
+// The grey line under a row's name: an optional tag, then its parts (web subtitleOf).
+pub fn subtitle_of(r: &McpRow, labels: &Labels) -> (Option<&'static str>, Vec<String>) {
+    let keep = |v: Vec<String>| v.into_iter().filter(|p| !p.is_empty()).collect();
+    if kind(r) == "claudeai" {
+        let account = r.account.as_deref().map(|a| label_of(labels, a)).unwrap_or_default();
+        return (None, keep(vec!["Connector".into(), account]));
+    }
+    if r.connector.is_some() {
+        return (
+            None,
+            keep(vec![
+                "Built-in integration".into(),
+                r.source.clone().unwrap_or_default(),
+            ]),
+        );
+    }
+    if type_of(r) == "Web" {
+        let host = r
+            .command
+            .as_deref()
+            .and_then(|c| c.split_once("://"))
+            .map(|(_, rest)| rest.split(['/', '?', '#']).next().unwrap_or("").to_string())
+            .unwrap_or_default();
+        return (None, keep(vec!["Custom connector".into(), host]));
+    }
+    (tag_of(r), vec!["Local MCP server".into()])
+}
+
+// The Work or Personal group: an account's connectors follow the account, other rows the saved choice.
+pub fn group_of(r: &McpRow, groups: &serde_json::Value) -> &'static str {
+    match r.account.as_deref() {
+        Some("main") => "personal",
+        Some(_) => "work",
+        None if groups[group_key(r)] == "personal" => "personal",
+        None => "work",
+    }
+}
+
 pub fn source_of(r: &McpRow, labels: &Labels) -> String {
     if let Some(s) = &r.source {
         return s.clone();
