@@ -49,7 +49,6 @@ import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.CopyText
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -65,7 +64,6 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
 
 @Composable
@@ -76,7 +74,6 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
     val muted by hub.muted.collectAsStateWithLifecycle()
     val saved = remember(ws.saved) { rowsById(ws.saved) }
     val scope = rememberCoroutineScope()
-    val copyText = rememberCopyText()
     val menu = remember { mutableStateOf<String?>(null) }
     val open = rememberUpdatedState(onOpen)
     return remember(
@@ -93,7 +90,7 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
                 ws,
                 saved
             ).toSet(),
-            muted, shownId, dialogs, scope, copyText, menu
+            muted, shownId, dialogs, scope, menu
         )
     }
 }
@@ -195,7 +192,6 @@ class ChatRows(
     private val shownId: String?,
     private val dialogs: SessionDialogs,
     private val scope: CoroutineScope,
-    private val copyText: CopyText,
     private val opening: MutableState<String?>,
 ) {
     val seen get() = ws.seen
@@ -224,11 +220,6 @@ class ChatRows(
             onUnread = { sessionId?.let { hub.markUnread(it) } },
             muted = sessionId != null && sessionId in muted,
             onMute = { sessionId?.let { hub.setMuted(it, it !in muted) } },
-            onLink = {
-                sessionId?.let {
-                    copyText("${hub.origin.value}/?session=$it", "Link")
-                }
-            },
             onSwipePin = sessionId?.takeIf { !hub.readOnly }?.let { id -> { hub.pin(id, id !in pins, undo = true) } },
             onSwipeArchive = sessionId?.takeIf { !hub.readOnly && !busy }?.let { id ->
                 {
@@ -357,8 +348,6 @@ class RowActions(
     },
     val muted: Boolean = false,
     val onMute: () -> Unit = {
-    },
-    val onLink: () -> Unit = {
     },
     val onRetry: (() -> Unit)? = null,
     val onSwipePin: (() -> Unit)? = null,
@@ -497,12 +486,6 @@ internal fun ChatListRow(
                         actions.onMute()
                     }
                 )
-            }
-            if (actions.canPin) {
-                MenuItem("Copy link", "link", {
-                    close()
-                    actions.onLink()
-                })
             }
             if (actions.canPin) {
                 MenuItem("Rename", "edit", {
