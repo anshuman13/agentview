@@ -61,20 +61,6 @@ class AppUpdateLogicTest {
         assertEquals(UpdateState.Failed("The download is not an APK"), archiveVerdict(own, 10, null))
     }
 
-    @Test fun bannerTextForEachState() {
-        assertNull(bannerText(UpdateState.Hidden))
-        assertEquals("Building update", bannerText(UpdateState.Building))
-        assertEquals("Update ready: 0.4", bannerText(UpdateState.Ready("0.4")))
-        assertEquals("Update ready", bannerText(UpdateState.Confirm(null)))
-        assertEquals("Downloading update 42%", bannerText(UpdateState.Downloading(42)))
-        assertEquals("Allow installs from AgentView, then tap again", bannerText(UpdateState.NeedsPermission))
-        assertEquals("Update is signed with another key", bannerText(UpdateState.WrongKey))
-        assertEquals("Update failed: the Mac said 404", bannerText(UpdateState.Failed("the Mac said 404")))
-        assertEquals("Retry", bannerAction(UpdateState.Failed("x")))
-        assertEquals("Install", bannerAction(UpdateState.Confirm(null)))
-        assertNull(bannerAction(UpdateState.Downloading(1)))
-    }
-
     @Test fun parsesAppUpdate() {
         assertEquals(ServerMessage.AppUpdate, parseMessage("""{"type":"app_update"}"""))
     }

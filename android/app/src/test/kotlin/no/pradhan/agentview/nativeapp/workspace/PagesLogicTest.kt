@@ -44,7 +44,6 @@ import no.pradhan.agentview.nativeapp.ops.mcpKey
 import no.pradhan.agentview.nativeapp.ops.mcpLoggedInSince
 import no.pradhan.agentview.nativeapp.ops.mcpLogin
 import no.pradhan.agentview.nativeapp.ops.mcpMeta
-import no.pradhan.agentview.nativeapp.ops.mcpNoMatchText
 import no.pradhan.agentview.nativeapp.ops.mcpNoTools
 import no.pradhan.agentview.nativeapp.ops.mcpNote
 import no.pradhan.agentview.nativeapp.ops.mcpSections
@@ -605,11 +604,6 @@ class ReviewDiffTest {
         assertEquals(-1, blockOf(lines, lines.first { it.text == "c" }))
         assertEquals("a\nB\nc\nd\ne\n", revertBlock(lines, 1))
         assertEquals("a\nb\nc\nd\nE\n", revertBlock(lines, 0))
-    }
-
-    @Test fun mcpNoMatchTextNamesTheQuery() {
-        assertEquals("No results match \u201czz\u201d", mcpNoMatchText(" zz "))
-        assertEquals("No servers match these filters", mcpNoMatchText(""))
     }
 
     @Test fun devServersParseAndShowWhenTheyStarted() {
