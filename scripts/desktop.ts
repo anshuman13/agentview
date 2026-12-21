@@ -5,7 +5,7 @@
 // --gpui, the flag from before the GPUI app was the only one, is still accepted and ignored.
 const argv = process.argv.slice(2).filter((a) => a !== '--gpui');
 const [cmd, ...args] = argv;
-const port = 7778;
+const port = Number(process.env.AGENTVIEW_BRIDGE_PORT ?? 7778);
 const routes: Record<string, () => string> = {
   state: () => '',
   frames: () => '',

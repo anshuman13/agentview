@@ -10,6 +10,14 @@ use std::time::Duration;
 
 pub const PORT: u16 = 7778;
 
+// AGENTVIEW_BRIDGE_PORT lets a second test copy run beside the first.
+pub fn port() -> u16 {
+    std::env::var("AGENTVIEW_BRIDGE_PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(PORT)
+}
+
 pub enum Route {
     State,
     Keys(Vec<Keystroke>),
@@ -24,7 +32,8 @@ pub struct Request {
 
 pub fn start() -> async_channel::Receiver<Request> {
     let (tx, rx) = async_channel::unbounded();
-    match TcpListener::bind(("127.0.0.1", PORT)) {
+    let port = port();
+    match TcpListener::bind(("127.0.0.1", port)) {
         Ok(listener) => {
             std::thread::Builder::new()
                 .name("bridge".into())
@@ -36,7 +45,7 @@ pub fn start() -> async_channel::Receiver<Request> {
                 })
                 .expect("bridge thread");
         }
-        Err(e) => log::warn!("test bridge: port {PORT}: {e}"),
+        Err(e) => log::warn!("test bridge: port {port}: {e}"),
     }
     rx
 }

@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 pub const SOCKET: &str = "gpui.sock";
 
 pub fn data_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("AGENTVIEW_DATA_DIR") {
+        return PathBuf::from(dir);
+    }
     let home = std::env::var_os("HOME").unwrap_or_default();
     PathBuf::from(home).join("Library/Application Support/no.pradhan.agentview")
 }
