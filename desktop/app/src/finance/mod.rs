@@ -5,6 +5,7 @@ pub mod data;
 mod detail;
 pub mod market;
 mod markets;
+pub mod page;
 mod personal;
 pub mod personal_rules;
 mod portfolio;
