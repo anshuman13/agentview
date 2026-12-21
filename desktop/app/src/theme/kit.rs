@@ -36,7 +36,7 @@ pub fn column() -> Div {
 
 // A large title over an optional muted line; actions go on the right with `.child`.
 pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
-    div().flex().items_end().gap(tokens::SPACE_12).child(
+    div().flex().items_center().gap(tokens::SPACE_8).child(
         div()
             .flex()
             .flex_col()
@@ -245,4 +245,76 @@ pub fn empty(text: impl Into<SharedString>, c: &Colors) -> Div {
             .text_color(c.fg_muted)
             .child(text.into()),
     )
+}
+
+// The page's one primary action: a warm capsule.
+pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .h(px(28.))
+        .px(tokens::SPACE_12)
+        .rounded_full()
+        .bg(c.warm)
+        .text_color(c.on_accent)
+        .text_size(tokens::TEXT_SMALL)
+        .font_weight(FontWeight::MEDIUM)
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.9))
+        .child(icon(icon_name, px(14.), c.on_accent))
+        .child(label.into())
+}
+
+// A quiet text action with an icon, for page and section headers.
+pub fn action(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .h(px(28.))
+        .px(tokens::SPACE_8)
+        .rounded_full()
+        .cursor_pointer()
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg)
+        .hover(|d| d.bg(c.card_hover))
+        .child(icon(icon_name, px(14.), c.fg_muted))
+        .child(label.into())
+}
+
+// A muted line at the end of a card that shows more rows.
+pub fn more_row(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .h(px(36.))
+        .px(ROW_PAD)
+        .pl(LEAD_INSET)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(|d| d.bg(c.card_hover).text_color(c.fg_strong))
+        .child(label.into())
+        .child(icon("chevron-down", px(12.), c.fg_muted))
+}
+
+// A rounded field around an input, as the search boxes use.
+pub fn field(c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .h(px(36.))
+        .px(tokens::SPACE_12)
+        .rounded(px(10.))
+        .border_1()
+        .border_color(c.card_border)
+        .bg(c.card)
 }
