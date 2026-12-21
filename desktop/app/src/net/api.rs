@@ -2,6 +2,8 @@ use crate::protocol::{ClientMessage, Earlier};
 use std::error::Error;
 use std::time::Duration;
 
+use serde_json::Value;
+
 pub const SERVER: &str = "http://127.0.0.1:7777";
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
@@ -71,6 +73,66 @@ impl Api {
             .limit(64 << 20)
             .read_to_string()?;
         Ok(serde_json::from_str(&body)?)
+    }
+}
+
+impl Api {
+    // A JSON route: POST sends `body` (`{}` for null), a reply of 400 or more is an error with the server's text.
+    pub(super) fn json_call(
+        &self,
+        method: &str,
+        path: &str,
+        query: &[(&str, &str)],
+        body: &Value,
+        wait: Duration,
+    ) -> Result<Value, String> {
+        let url = self.url(path, query);
+        let sent = match method {
+            "POST" => self
+                .agent
+                .post(&url)
+                .config()
+                .http_status_as_error(false)
+                .timeout_global(Some(wait))
+                .build()
+                .header("content-type", "application/json")
+                .send(if body.is_null() {
+                    "{}".to_string()
+                } else {
+                    body.to_string()
+                }),
+            "DELETE" => self
+                .agent
+                .delete(&url)
+                .config()
+                .http_status_as_error(false)
+                .timeout_global(Some(wait))
+                .build()
+                .call(),
+            _ => self
+                .agent
+                .get(&url)
+                .config()
+                .http_status_as_error(false)
+                .timeout_global(Some(wait))
+                .build()
+                .call(),
+        };
+        let mut r = sent.map_err(|e| e.to_string())?;
+        let status = r.status().as_u16();
+        let text = r
+            .body_mut()
+            .with_config()
+            .limit(64 << 20)
+            .read_to_string()
+            .map_err(|e| e.to_string())?;
+        let v: Value = serde_json::from_str(&text).unwrap_or_default();
+        if status >= 400 {
+            return Err(v["error"]
+                .as_str()
+                .map_or_else(|| format!("Server returned HTTP {status}"), str::to_owned));
+        }
+        Ok(v)
     }
 }
 
