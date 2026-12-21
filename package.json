@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@vscode/codicons": "^0.0.36",
     "concurrently": "^9.1.0"
   }
 }
