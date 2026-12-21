@@ -9,6 +9,9 @@ model; **Older models** ("7 more") shows the rest (`newestModels` in `shared/wor
 
 Any chat can ask Fable 5.1 about a hard problem. Each call needs your approval.
 
+A Claude chat or subagent may not run a foreground Bash `sleep` over 5 seconds outside an `until`/`while`/`for` loop;
+the call is refused with a hint to poll the real condition or use `run_in_background` (`server/src/agent/claude/sleepGuard.ts`).
+
 **Effort** in the same menu (or the palette) sets how hard the model thinks, from low to max, per chat. New chats start at medium. The footer
 pill shows the current level next to the model.
 

@@ -271,6 +271,7 @@ export class ClaudeDriver implements AgentDriver {
       beforeAgent: (input, _id, { signal }) => this.toolHooks.beforeAgent(input, signal),
       beforeEdit: async (input) => this.toolHooks.beforeEdit(input, unattended),
       beforeStatus: async (input) => this.toolHooks.beforeStatus(input),
+      beforeBash: async (input) => this.toolHooks.beforeBash(input),
       onSubagentStart: async (input) => this.toolHooks.onSubagentStart(input),
       beforeTool: async (input) => (unattended ? this.toolHooks.beforeTool(input, unattended) : {}),
       afterTool: async (input) => this.toolHooks.afterTool(input),

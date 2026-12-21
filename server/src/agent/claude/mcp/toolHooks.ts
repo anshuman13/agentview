@@ -6,6 +6,7 @@ import { denyTool, editDenied, toolDenied } from '../unattended.js';
 import type { Unattended } from '../../unattended.js';
 import { bigBroRequest, bigBroVerdict } from './approval.js';
 import { BIG_BRO } from '../../../../../shared/protocol.js';
+import { longSleep, SLEEP_REFUSAL } from '../sleepGuard.js';
 
 const STATUS_EVERY = 8;
 export const SUBAGENT_STEPS =
@@ -50,6 +51,15 @@ export class ToolHooks {
     if (denied) return denyTool(denied);
     if (file) this.host.captureEdit(file);
     return {};
+  }
+
+  beforeBash(input: HookInput): HookJSONOutput {
+    if (input.hook_event_name !== 'PreToolUse') return {};
+    const { command, run_in_background } = (input.tool_input ?? {}) as {
+      command?: string;
+      run_in_background?: boolean;
+    };
+    return longSleep(command ?? '', run_in_background) ? denyTool(SLEEP_REFUSAL) : {};
   }
 
   beforeTool(input: HookInput, unattended: Unattended): HookJSONOutput {

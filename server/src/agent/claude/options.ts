@@ -96,6 +96,7 @@ export function agentOptions(o: {
   beforeAgent: HookCallback;
   beforeEdit: HookCallback;
   beforeStatus: HookCallback;
+  beforeBash: HookCallback;
   onSubagentStart: HookCallback;
   beforeTool: HookCallback;
   afterTool: HookCallback;
@@ -185,6 +186,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
         { matcher: 'Agent|Task', hooks: [o.beforeAgent] },
         { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit] },
         { matcher: 'mcp__agentview__set_status', hooks: [o.beforeStatus] },
+        { matcher: 'Bash', hooks: [o.beforeBash] },
         ...(o.unattended
           ? [{ matcher: 'WebFetch|ListMcpResourcesTool|ReadMcpResourceTool|mcp__.*', hooks: [o.beforeTool] }]
           : []),
