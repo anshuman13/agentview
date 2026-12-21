@@ -92,6 +92,8 @@ impl Travel {
         };
         let subs = vec![
             cx.subscribe(&name, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
+            cx.subscribe(&from, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
+            cx.subscribe(&to, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
             cx.subscribe(&home, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
             cx.subscribe(&notes, |t, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::Blur) {
