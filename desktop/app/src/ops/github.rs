@@ -1,0 +1,99 @@
+// The GitHub page's rules, ported from web/src/ops/githubLogic.ts and pulls.tsx.
+use super::data::{AutoMerge, CheckState, PullRequest};
+
+pub struct Setup {
+    pub title: &'static str,
+    pub text: &'static str,
+    pub cmd: Option<&'static str>,
+}
+
+// What to do about a pull request list error: install gh, sign in, or open a GitHub repo.
+pub fn setup_for(error: &str) -> Option<Setup> {
+    let e = error.to_lowercase();
+    if e.contains("not installed") {
+        Some(Setup {
+            title: "GitHub CLI not installed",
+            text: "Install it, then refresh",
+            cmd: Some("brew install gh"),
+        })
+    } else if e.contains("not logged in") {
+        Some(Setup {
+            title: "Not signed in to GitHub",
+            text: "Sign in with the GitHub CLI, then refresh",
+            cmd: Some("gh auth login"),
+        })
+    } else if e.contains("no github remote") {
+        Some(Setup {
+            title: "No GitHub remote",
+            text: "Open a chat in a folder whose repository lives on GitHub",
+            cmd: None,
+        })
+    } else {
+        None
+    }
+}
+
+pub fn check_text(state: CheckState) -> &'static str {
+    match state {
+        CheckState::Success => "Checks passed",
+        CheckState::Failure => "Checks failed",
+        CheckState::Pending => "Checks running",
+        CheckState::None => "No checks",
+    }
+}
+
+pub fn check_mark(state: CheckState) -> &'static str {
+    match state {
+        CheckState::Success => "✓",
+        CheckState::Failure => "✗",
+        CheckState::Pending => "●",
+        CheckState::None => "○",
+    }
+}
+
+// The review state's chip text and whether it asks for attention.
+pub fn review_chip(state: &str) -> Option<(&'static str, bool)> {
+    Some(match state {
+        "APPROVED" => ("Approved", false),
+        "CHANGES_REQUESTED" => ("Changes requested", true),
+        "REVIEW_REQUIRED" => ("Review required", true),
+        "COMMENTED" => ("Commented", false),
+        "DISMISSED" => ("Dismissed", false),
+        "PENDING" => ("Pending", true),
+        _ => return None,
+    })
+}
+
+pub fn auto_merge_meta(armed: Option<&AutoMerge>) -> String {
+    match armed {
+        None => "Off".into(),
+        Some(AutoMerge { error: Some(e), .. }) => format!("Merge failed · {e}"),
+        Some(a) => a.note.clone(),
+    }
+}
+
+// The chat that made a PR: the same number in the same repository (both carry the server's repoKey).
+pub fn pr_chat<'a, C>(
+    live: &'a [C],
+    pr: &PullRequest,
+    of: impl Fn(&C) -> (Option<u64>, Option<String>),
+) -> Option<&'a C> {
+    let repo = pr.repo.clone()?;
+    live.iter().find(|c| of(c) == (Some(pr.number), Some(repo.clone())))
+}
+
+pub fn groups(prs: &[PullRequest]) -> [(&'static str, &'static str, Vec<&PullRequest>); 3] {
+    [
+        (
+            "Waiting for my review",
+            "No pull requests waiting for you",
+            prs.iter().filter(|p| p.review_requested).collect(),
+        ),
+        (
+            "My pull requests",
+            "No pull requests of yours",
+            prs.iter().filter(|p| p.mine).collect(),
+        ),
+        ("All open", "No open pull requests", prs.iter().collect()),
+    ]
+}

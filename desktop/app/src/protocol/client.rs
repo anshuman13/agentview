@@ -56,4 +56,13 @@ pub enum ClientMessage {
         provider: &'static str,
         text: String,
     },
+    // Asks the chat's agent for its MCP servers; the reply comes as a session update.
+    McpStatus,
+    McpReconnect {
+        name: String,
+    },
+    McpToggle {
+        name: String,
+        enabled: bool,
+    },
 }

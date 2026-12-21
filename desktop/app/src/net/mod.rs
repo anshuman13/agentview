@@ -4,6 +4,7 @@ mod finance;
 mod git;
 mod hub;
 mod language;
+mod ops;
 mod sse;
 mod stream;
 mod terms;

@@ -26,6 +26,11 @@ use crate::hub::search::{self, HubSearch};
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, Wiki};
 use crate::net::{Api, SERVER};
+use crate::ops::OpenChat;
+use crate::ops::deploy::Deploy;
+use crate::ops::mcp::{self, McpPage};
+use crate::ops::pulls::{self, Pulls};
+use crate::ops::usage_page::UsagePage;
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
@@ -61,6 +66,10 @@ pub struct Shell {
     hub_search: Entity<HubSearch>,
     finance: Entity<Finance>,
     travel: Entity<Travel>,
+    deploy: Entity<Deploy>,
+    pulls: Entity<Pulls>,
+    mcp: Entity<McpPage>,
+    usage: Entity<UsagePage>,
     ask: Entity<AskBar>,
     page: Page,
     web: WebPages,
@@ -83,6 +92,8 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     search::init(cx);
     finance::init(cx);
     travel::init(cx);
+    mcp::init(cx);
+    pulls::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
@@ -167,6 +178,10 @@ impl Shell {
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), dir.clone(), window, cx));
         let finance = cx.new(|cx| Finance::new(store.read(cx).api(), dir.clone(), window, cx));
         let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
+        let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
+        let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
+        let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
+        let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -191,6 +206,9 @@ impl Shell {
             cx.subscribe(&ask, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
             cx.subscribe(&finance, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
             cx.subscribe(&travel, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
+            cx.subscribe(&pulls, |s, _, open: &OpenChat, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_chat(&open.0, cx));
+            }),
             cx.subscribe_in(&hub_search, window, |s, _, open: &search::Open, window, cx| {
                 s.open_hit(open, window, cx);
             }),
@@ -218,6 +236,10 @@ impl Shell {
             hub_search,
             finance,
             travel,
+            deploy,
+            pulls,
+            mcp,
+            usage,
             ask,
             page: Page::Chat,
             web: WebPages::default(),
@@ -279,6 +301,30 @@ impl Shell {
             self.travel.update(cx, |t, cx| {
                 t.load(cx);
                 t.focus.focus(window, cx);
+            });
+        }
+        if page == Page::Deploy {
+            self.deploy.update(cx, |d, cx| {
+                d.load(cx);
+                d.focus.focus(window, cx);
+            });
+        }
+        if page == Page::GitHub {
+            self.pulls.update(cx, |p, cx| {
+                p.load(false, cx);
+                p.focus.focus(window, cx);
+            });
+        }
+        if page == Page::Mcp {
+            self.mcp.update(cx, |m, cx| {
+                m.load(false, cx);
+                m.focus.focus(window, cx);
+            });
+        }
+        if page == Page::Usage {
+            self.usage.update(cx, |u, cx| {
+                u.load(cx);
+                u.focus.focus(window, cx);
             });
         }
         if page == Page::HubSearch {
@@ -417,7 +463,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "finance", "travel", "deploy", "github", "mcp", "usage"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -437,6 +483,10 @@ impl Shell {
             "hubSearch": self.hub_search.read(cx).bridge_state(cx),
             "finance": self.finance.read(cx).bridge_state(),
             "travel": self.travel.read(cx).bridge_state(),
+            "deploy": self.deploy.read(cx).bridge_state(),
+            "pulls": self.pulls.read(cx).bridge_state(),
+            "mcp": self.mcp.read(cx).bridge_state(cx),
+            "usage": self.usage.read(cx).bridge_state(),
             "ask": self.ask.read(cx).bridge_state(cx),
         })
     }
@@ -483,6 +533,10 @@ impl Render for Shell {
             Page::HubSearch => self.hub_search.clone().into_any_element(),
             Page::Finance => self.finance.clone().into_any_element(),
             Page::Travel => self.travel.clone().into_any_element(),
+            Page::Deploy => self.deploy.clone().into_any_element(),
+            Page::GitHub => self.pulls.clone().into_any_element(),
+            Page::Mcp => self.mcp.clone().into_any_element(),
+            Page::Usage => self.usage.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();

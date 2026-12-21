@@ -26,6 +26,10 @@ pub enum Page {
     HubSearch,
     Finance,
     Travel,
+    Deploy,
+    GitHub,
+    Mcp,
+    Usage,
     Files,
     Search,
     Changes,
@@ -46,6 +50,10 @@ impl Page {
             Page::HubSearch => "hub-search",
             Page::Finance => "finance",
             Page::Travel => "travel",
+            Page::Deploy => "deploy",
+            Page::GitHub => "github",
+            Page::Mcp => "mcp",
+            Page::Usage => "usage",
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
@@ -213,6 +221,10 @@ impl Render for Sidebar {
             (Page::Files, "Files"),
             (Page::Search, "Search"),
             (Page::Changes, "Source Control"),
+            (Page::Deploy, "Deploy"),
+            (Page::GitHub, "Pull requests"),
+            (Page::Mcp, "MCP servers"),
+            (Page::Usage, "Usage"),
         ]
         .into_iter()
         .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))

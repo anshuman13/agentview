@@ -3,6 +3,7 @@ pub mod diff;
 pub mod finance;
 pub mod hub;
 pub mod net;
+pub mod ops;
 pub mod protocol;
 pub mod shell;
 pub mod sidebar;

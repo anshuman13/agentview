@@ -186,6 +186,9 @@ or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `
 `personal_rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json` and
 `world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over
 `/api/travel*`, `net/travel.rs`; `rules.rs` ports the page's part of `shared/finance/travel.ts` with `travel.json`),
+`ops/` (Deploy, Pull requests, MCP servers and Usage over the chat's ops routes, `net/ops.rs`; `mcp_rules.rs`,
+`usage.rs` and `github.rs` port the web ops logic with `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`
+and `usage.json`),
 `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 

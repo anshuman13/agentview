@@ -1,0 +1,140 @@
+use jiff::tz::TimeZone;
+use serde_json::{Value, json};
+
+use super::data::{McpRow, PullRequest, UsageReport};
+use super::mcp_rules::{self as mcp, Filter, default_labels};
+use super::{github, usage};
+
+fn fixture(name: &str) -> Value {
+    let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn cases(name: &str) -> Vec<Value> {
+    let v = fixture(name).as_array().unwrap().clone();
+    assert!(!v.is_empty(), "{name}");
+    v
+}
+
+fn close(a: f64, b: &Value, n: &str) {
+    assert!((a - b.as_f64().unwrap()).abs() < 1e-9, "{n}: {a} vs {b}");
+}
+
+#[test]
+fn usage_fixture() {
+    let fx = fixture("usage");
+    let now = fx["now"].as_i64().unwrap();
+    let report: UsageReport = serde_json::from_value(fx["report"].clone()).unwrap();
+    let expected = fx["expected"].as_array().unwrap();
+    assert_eq!(report.accounts.len(), expected.len());
+    for (a, e) in report.accounts.iter().zip(expected) {
+        let n = a.account.as_str();
+        assert_eq!(n, e["account"]);
+        let limits: Vec<Value> = usage::limit_rows(a.latest.as_ref(), now)
+            .into_iter()
+            .map(|r| json!({ "label": r.label, "pct": r.pct as i64, "text": r.text }))
+            .collect();
+        assert_eq!(Value::from(limits), e["limits"], "{n}");
+        let (five, week) = usage::day_peaks(&a.series, now, &TimeZone::UTC);
+        for (got, want) in [(five, &e["peaks"]["fiveHour"]), (week, &e["peaks"]["week"])] {
+            let want = want.as_array().unwrap();
+            assert_eq!(got.len(), want.len(), "{n}");
+            for ((day, v), w) in got.iter().zip(want) {
+                assert_eq!(day, w["day"].as_str().unwrap(), "{n}");
+                close(*v, &w["value"], n);
+            }
+        }
+        let bars = usage::day_bars(&a.days);
+        let want = e["bars"].as_array().unwrap();
+        assert_eq!(bars.len(), want.len());
+        for (b, w) in bars.iter().zip(want) {
+            assert_eq!(b.day, w["day"].as_str().unwrap());
+            assert_eq!(b.label, w["label"].as_str().unwrap());
+            close(b.total, &w["total"], n);
+            for (p, wp) in b.parts.iter().zip(w["parts"].as_array().unwrap()) {
+                close(*p, wp, n);
+            }
+        }
+        for (k, v) in usage::token_totals(&a.days) {
+            assert_eq!(usage::tokens(v), e["totals"][k].as_str().unwrap(), "{n} {k}");
+        }
+    }
+}
+
+#[test]
+fn mcp_groups() {
+    let labels = default_labels();
+    for c in cases("mcp-groups") {
+        let n = c["name"].as_str().unwrap();
+        let rows: Vec<McpRow> = serde_json::from_value(c["rows"].clone()).unwrap();
+        let query = c["query"].as_str().unwrap_or("");
+        let rows: Vec<McpRow> = rows
+            .into_iter()
+            .filter(|r| mcp::mcp_matches(r, query, &labels))
+            .collect();
+        let hidden: Vec<String> = serde_json::from_value(c["hidden"].clone()).unwrap_or_default();
+        let is_hidden = |r: &McpRow| hidden.contains(&r.name);
+        let f = match c.get("filter") {
+            Some(f) => Filter {
+                show: f["show"].as_str().unwrap().into(),
+                place: f["where"].as_str().unwrap().into(),
+            },
+            None => Filter::default(),
+        };
+        let menu = mcp::filter_counts(&rows, &f, &is_hidden);
+        let f = mcp::valid_filter(&f, &menu);
+        let names: Vec<&str> = mcp::mcp_list(&rows, &f, &is_hidden)
+            .iter()
+            .map(|r| r.name.as_str())
+            .collect();
+        assert_eq!(Value::from(names), c["expected"], "{n}");
+        if let Some(counts) = c.get("counts") {
+            assert_eq!(serde_json::to_value(mcp::status_counts(&rows)).unwrap(), *counts, "{n}");
+        }
+        if let Some(m) = c.get("menu") {
+            assert_eq!(serde_json::to_value(&menu).unwrap(), *m, "{n}");
+        }
+    }
+}
+
+#[test]
+fn mcp_detail() {
+    for c in cases("mcp-detail") {
+        let n = c["name"].as_str().unwrap();
+        let mut row = c["row"].clone();
+        if row["connector"].as_bool() == Some(true) {
+            row["connector"] =
+                json!({ "id": row["name"], "name": row["name"], "status": "needs-auth", "enabled": false });
+        } else if let Some(o) = row.as_object_mut() {
+            o.remove("connector");
+        }
+        let row: McpRow = serde_json::from_value(row).unwrap();
+        let got = mcp::detail_state(&row, c["canEdit"] == true, c["connectors"] == true);
+        assert_eq!(serde_json::to_value(got).unwrap(), c["expected"], "{n}");
+    }
+}
+
+#[test]
+fn toggle_connector() {
+    for c in cases("toggle-connector") {
+        let got = mcp::toggle_connector(c["tools"].as_str().unwrap(), c["id"].as_str().unwrap());
+        assert_eq!(got, c["expected"].as_str().unwrap(), "{}", c["name"]);
+    }
+}
+
+// Two repos can have a PR with the same number: the chat must be in the PR list's repository.
+#[test]
+fn pr_chat_matches_the_repository() {
+    let pr = |number: u64, repo: &str| -> PullRequest {
+        serde_json::from_value(json!({
+            "number": number, "title": "", "author": "", "branch": "", "draft": false, "review": "",
+            "checks": "none", "updatedAt": "", "url": "", "repo": repo,
+        }))
+        .unwrap()
+    };
+    let live = [("other", 12, "/src/site"), ("mine", 12, "/src/app")];
+    let of = |c: &(&str, u64, &str)| (Some(c.1), Some(c.2.to_string()));
+    assert_eq!(github::pr_chat(&live, &pr(12, "/src/app"), of).unwrap().0, "mine");
+    assert_eq!(github::pr_chat(&live, &pr(12, "/src/site"), of).unwrap().0, "other");
+    assert!(github::pr_chat(&live, &pr(7, "/src/app"), of).is_none());
+}

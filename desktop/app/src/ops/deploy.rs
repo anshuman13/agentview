@@ -1,0 +1,489 @@
+// The Deploy page: the open chat's repo's deploy app, each environment with what is deployed there, Deploy (HEAD or a
+// typed branch or commit) and Roll back after a confirm, and the running deploy's log, polled every 3 s.
+use std::time::Duration;
+
+use gpui_kit::component::Sizable;
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use serde_json::{Value, json};
+
+use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
+use super::{chat_id, frame, header, mono, row, short, tag};
+use crate::finance::view::{error_line, group, note, section};
+use crate::hub::wiki::index::small;
+use crate::net::Api;
+use crate::store::Store;
+use crate::theme::tokens::Colors;
+use crate::theme::{Theme, tokens};
+
+const POLL: Duration = Duration::from_secs(3);
+
+// The latest deploy when it is not the one in place: running, failed, or done but not yet shown as deployed.
+pub fn pending_latest(env: &DeployEnv) -> Option<&DeployRecord> {
+    let l = env.latest.as_ref()?;
+    let same = env.deployed.as_ref().is_some_and(|d| d.id == l.id) && l.state == "success";
+    (!l.state.is_empty() && l.state != "inactive" && !same).then_some(l)
+}
+
+pub fn env_meta(env: &DeployEnv, s: &DeployStatus) -> String {
+    let Some(d) = &env.deployed else {
+        return "Nothing deployed".into();
+    };
+    let at = jiff::Timestamp::strptime("%Y-%m-%dT%H:%M:%S%.fZ", &d.at)
+        .or_else(|_| d.at.parse::<jiff::Timestamp>())
+        .map(|t| crate::hub::wiki::index::ago(t.as_millisecond()))
+        .unwrap_or_default();
+    let by = if d.by.is_empty() {
+        String::new()
+    } else {
+        format!(" by {}", d.by)
+    };
+    let head = if d.sha == s.head.sha { " · HEAD" } else { "" };
+    let reference = if d.reference.is_empty() {
+        &s.head.branch
+    } else {
+        &d.reference
+    };
+    format!("{reference} · {at}{by}{head}")
+}
+
+pub fn warning(env: &DeployEnv) -> Option<&'static str> {
+    if env.name.contains("prod") {
+        Some("This is a production environment.")
+    } else if env.default_branch_only {
+        Some("Only the default branch deploys here.")
+    } else {
+        None
+    }
+}
+
+#[derive(Clone)]
+pub enum Ask {
+    // Deploys `Some(sha)`, or the branch or commit typed in the field.
+    Deploy { env: DeployEnv, reference: Option<String> },
+    Rollback { env: DeployEnv },
+}
+
+pub struct Deploy {
+    api: Api,
+    store: Entity<Store>,
+    pub focus: FocusHandle,
+    chat: String,
+    pub app: String,
+    pub status: Option<DeployStatus>,
+    pub error: Option<String>,
+    pub loading: bool,
+    pub job: Option<DeployJob>,
+    pub ask: Option<Ask>,
+    reference: Entity<InputState>,
+}
+
+impl Deploy {
+    pub fn new(api: Api, store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let reference = cx.new(|cx| InputState::new(window, cx).placeholder("Branch or commit"));
+        Self {
+            api,
+            store,
+            focus: cx.focus_handle(),
+            chat: String::new(),
+            app: String::new(),
+            status: None,
+            error: None,
+            loading: false,
+            job: None,
+            ask: None,
+            reference,
+        }
+    }
+
+    pub fn load(&mut self, cx: &mut Context<Self>) {
+        let chat = chat_id(&self.store, cx);
+        if chat != self.chat {
+            self.chat = chat.clone();
+            self.app.clear();
+            self.status = None;
+            self.error = None;
+        }
+        self.loading = true;
+        cx.notify();
+        let (api, app) = (self.api.clone(), self.app.clone());
+        cx.spawn(async move |this, cx| {
+            let got = cx.background_spawn(async move { api.deploy_status(&chat, &app) }).await;
+            let _ = this.update(cx, |d, cx| {
+                d.loading = false;
+                match got {
+                    Ok(s) => {
+                        d.status = Some(s);
+                        d.error = None;
+                    }
+                    Err(e) => {
+                        d.status = None;
+                        d.error = Some(e);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn pick_app(&mut self, app: String, cx: &mut Context<Self>) {
+        self.app = app;
+        self.load(cx);
+    }
+
+    fn open_ask(&mut self, ask: Ask, window: &mut Window, cx: &mut Context<Self>) {
+        if let (Ask::Deploy { reference: None, .. }, Some(s)) = (&ask, &self.status) {
+            let branch = s.head.branch.clone();
+            self.reference.update(cx, |i, cx| i.set_value(branch, window, cx));
+            self.reference.read(cx).focus_handle(cx).focus(window, cx);
+        }
+        self.ask = Some(ask);
+        cx.notify();
+    }
+
+    fn run(&mut self, cx: &mut Context<Self>) {
+        let (Some(ask), Some(s)) = (self.ask.take(), self.status.clone()) else {
+            return;
+        };
+        let typed = self.reference.read(cx).value().trim().to_string();
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        cx.spawn(async move |this, cx| {
+            let got = cx
+                .background_spawn(async move {
+                    match ask {
+                        Ask::Deploy { env, reference } => {
+                            api.deploy_run(&chat, &s.app, &env.name, &reference.unwrap_or(typed))
+                        }
+                        Ask::Rollback { env } => {
+                            let sha = env.rollback_to.map(|r| r.sha).unwrap_or_default();
+                            api.deploy_rollback(&chat, &s.app, &env.name, &sha)
+                        }
+                    }
+                })
+                .await;
+            let _ = this.update(cx, |d, cx| {
+                let job = got.unwrap_or_else(|e| DeployJob {
+                    lines: vec![e],
+                    done: true,
+                    ..Default::default()
+                });
+                d.track(job, cx);
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    // Shows the job and polls it until it is done; a finished deploy reloads the environments.
+    fn track(&mut self, job: DeployJob, cx: &mut Context<Self>) {
+        let done = job.done;
+        let id = job.id.clone();
+        self.job = Some(job);
+        cx.notify();
+        if done {
+            self.load(cx);
+            return;
+        }
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(POLL).await;
+            let job_id = id.clone();
+            let got = cx.background_spawn(async move { api.deploy_job(&chat, &job_id) }).await;
+            let _ = this.update(cx, |d, cx| {
+                let Some(held) = d.job.clone().filter(|j| j.id == id) else {
+                    return;
+                };
+                let next = match got {
+                    Ok(j) => match j.error {
+                        Some(e) => DeployJob {
+                            done: true,
+                            lines: [held.lines, vec![e]].concat(),
+                            ..held
+                        },
+                        None => j,
+                    },
+                    Err(_) => held,
+                };
+                d.track(next, cx);
+            });
+        })
+        .detach();
+    }
+
+    pub fn bridge_state(&self) -> Value {
+        json!({
+            "app": self.status.as_ref().map(|s| &s.app),
+            "envs": self.status.as_ref().map(|s| s.envs.iter().map(|e| &e.name).collect::<Vec<_>>()),
+            "job": self.job.as_ref().map(|j| json!({ "done": j.done, "ok": j.ok, "lines": j.lines.len() })),
+            "asking": self.ask.is_some(),
+            "loading": self.loading,
+            "error": self.error,
+        })
+    }
+
+    fn env_row(&self, env: &DeployEnv, s: &DeployStatus, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+        let mut trailing = vec![];
+        if let Some(l) = pending_latest(env) {
+            let (text, color) = match l.state.as_str() {
+                "success" => ("Deployed".to_string(), c.ok),
+                "failure" | "error" => (
+                    if l.description.is_empty() {
+                        "Failed".into()
+                    } else {
+                        l.description.clone()
+                    },
+                    c.err,
+                ),
+                _ => (
+                    if l.description.is_empty() {
+                        "Deploying".into()
+                    } else {
+                        l.description.clone()
+                    },
+                    c.warn,
+                ),
+            };
+            trailing.push(tag(text, color));
+        }
+        let name = &env.name;
+        let (e1, e2, e3) = (env.clone(), env.clone(), env.clone());
+        let head = s.head.sha.clone();
+        trailing.push(
+            Button::new(SharedString::from(format!("dp-deploy-{name}")))
+                .label("Deploy")
+                .tooltip(format!("Deploy {}", short(&head)))
+                .xsmall()
+                .on_click(cx.listener(move |d, _, window, cx| {
+                    d.open_ask(
+                        Ask::Deploy {
+                            env: e1.clone(),
+                            reference: Some(head.clone()),
+                        },
+                        window,
+                        cx,
+                    );
+                }))
+                .into_any_element(),
+        );
+        trailing.push(
+            small(SharedString::from(format!("dp-ref-{name}")), "Branch…")
+                .on_click(cx.listener(move |d, _, window, cx| {
+                    d.open_ask(
+                        Ask::Deploy {
+                            env: e2.clone(),
+                            reference: None,
+                        },
+                        window,
+                        cx,
+                    );
+                }))
+                .into_any_element(),
+        );
+        if env.rollback_to.is_some() && env.deployed.is_some() {
+            trailing.push(
+                small(SharedString::from(format!("dp-rollback-{name}")), "Roll back")
+                    .on_click(
+                        cx.listener(move |d, _, window, cx| d.open_ask(Ask::Rollback { env: e3.clone() }, window, cx)),
+                    )
+                    .into_any_element(),
+            );
+        }
+        row(
+            SharedString::from(format!("dp-env-{name}")),
+            env.label.clone(),
+            env_meta(env, s),
+            trailing,
+            c,
+        )
+    }
+
+    fn ask_el(&self, ask: &Ask, s: &DeployStatus, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let (title, detail, env, action, field) = match ask {
+            Ask::Deploy {
+                env,
+                reference: Some(r),
+            } => (
+                format!("Deploy to {}?", env.label),
+                format!(
+                    "Deploys {} (HEAD of {}) of {} to {} through the deploy service.",
+                    short(r),
+                    s.head.branch,
+                    s.app,
+                    env.label
+                ),
+                env,
+                "Deploy",
+                false,
+            ),
+            Ask::Deploy { env, reference: None } => (
+                format!("Deploy to {}?", env.label),
+                format!(
+                    "Branch or commit of {} to deploy to {} through the deploy service.",
+                    s.app, env.label
+                ),
+                env,
+                "Deploy",
+                true,
+            ),
+            Ask::Rollback { env } => {
+                let (to, from) = (
+                    env.rollback_to.clone().unwrap_or_default(),
+                    env.deployed.clone().unwrap_or_default(),
+                );
+                (
+                    format!("Roll back {}?", env.label),
+                    format!("Redeploys {} in place of {}.", short(&to.sha), short(&from.sha)),
+                    env,
+                    "Roll back",
+                    false,
+                )
+            }
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .mx(tokens::SPACE_8)
+            .mb(tokens::SPACE_12)
+            .p(tokens::SPACE_12)
+            .rounded(tokens::R_DIALOG)
+            .border_1()
+            .border_color(c.border)
+            .bg(c.surf_panel)
+            .child(div().text_color(c.fg_strong).child(title))
+            .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg).child(detail))
+            .children(warning(env).map(|w| div().text_size(tokens::TEXT_SMALL).text_color(c.warn).child(w)))
+            .when(field, |d| d.child(Input::new(&self.reference)))
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .gap(tokens::SPACE_4)
+                    .child(small("dp-ask-cancel", "Cancel").on_click(cx.listener(|d, _, _, cx| {
+                        d.ask = None;
+                        cx.notify();
+                    })))
+                    .child(
+                        Button::new("dp-ask-run")
+                            .label(action)
+                            .primary()
+                            .xsmall()
+                            .on_click(cx.listener(|d, _, _, cx| d.run(cx))),
+                    ),
+            )
+    }
+
+    fn job_el(&self, job: &DeployJob, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let (text, color) = match (job.done, job.ok) {
+            (false, _) => ("Deploying…", c.warn),
+            (true, true) => ("Deployed", c.ok),
+            (true, false) => ("Deploy did not succeed", c.err),
+        };
+        let url = job.url.clone();
+        let mut meta: Vec<AnyElement> = vec![];
+        if !url.is_empty() {
+            meta.push(
+                small("dp-job-open", "Open")
+                    .on_click(move |_, _, cx| cx.open_url(&url))
+                    .into_any_element(),
+            );
+        }
+        if job.done {
+            meta.push(
+                small("dp-job-close", "Close")
+                    .on_click(cx.listener(|d, _, _, cx| {
+                        d.job = None;
+                        cx.notify();
+                    }))
+                    .into_any_element(),
+            );
+        }
+        let head = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_4)
+            .px(tokens::SPACE_8)
+            .h(tokens::H_HEADER)
+            .child(div().flex_1().text_color(color).child(text))
+            .children(meta);
+        group([head, mono(job.lines.join("\n"), &c).whitespace_normal()])
+    }
+}
+
+impl Render for Deploy {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let s = self.status.clone();
+        let mut actions: Vec<AnyElement> = vec![];
+        if let Some(s) = s.as_ref().filter(|s| s.apps.len() > 1) {
+            for a in &s.apps {
+                let app = a.clone();
+                let b = Button::new(SharedString::from(format!("dp-app-{a}")))
+                    .label(a.clone())
+                    .xsmall();
+                actions.push(
+                    if *a == s.app { b.primary() } else { b.ghost() }
+                        .on_click(cx.listener(move |d, _, _, cx| d.pick_app(app.clone(), cx)))
+                        .into_any_element(),
+                );
+            }
+        }
+        actions.push(
+            small("dp-refresh", if self.loading { "Loading…" } else { "Refresh" })
+                .on_click(cx.listener(|d, _, _, cx| d.load(cx)))
+                .into_any_element(),
+        );
+        let head = header(
+            None,
+            s.as_ref().map_or("Deploy".to_string(), |s| s.app.clone()),
+            actions,
+            &c,
+        );
+        let mut body = div();
+        if let Some(e) = &self.error {
+            body = body.child(if e.contains("no deploy app") {
+                note("No deploy app here. This repo has no .deploy/app.yaml", &c)
+            } else {
+                error_line(e.clone(), &c)
+            });
+        }
+        if let (Some(ask), Some(st)) = (self.ask.clone(), &s) {
+            body = body.child(self.ask_el(&ask, st, cx));
+        }
+        if let Some(st) = &s {
+            let rows: Vec<_> = st
+                .envs
+                .iter()
+                .map(|e| self.env_row(e, st, &c, cx).into_any_element())
+                .collect();
+            let url = st.service_url.clone();
+            body = body
+                .child(group([section(format!("Environments {}", rows.len()), None, &c)]).children(rows))
+                .child(group([row(
+                    "dp-service",
+                    "Open in the deploy service".into(),
+                    String::new(),
+                    vec![],
+                    &c,
+                )
+                .cursor_pointer()
+                .hover(|d| d.bg(c.list_hover))
+                .on_click(move |_, _, cx| cx.open_url(&url))]));
+        } else if self.error.is_none() {
+            body = body.child(note("Loading…", &c));
+        }
+        if let Some(job) = self.job.clone() {
+            body = body.child(self.job_el(&job, cx));
+        }
+        div()
+            .id("deploy-page")
+            .track_focus(&self.focus)
+            .size_full()
+            .child(frame("deploy-scroll", head, None, body, &c))
+    }
+}
