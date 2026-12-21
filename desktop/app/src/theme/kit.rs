@@ -253,6 +253,27 @@ pub fn empty(text: impl Into<SharedString>, c: &Colors) -> Div {
 
 // The page's one primary action: a blue capsule.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    primary_still(id, label, icon_name, c)
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.9))
+}
+
+// The primary button while it cannot be used.
+pub fn primary_off(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    icon_name: &str,
+    c: &Colors,
+) -> Stateful<Div> {
+    primary_still(id, label, icon_name, c).opacity(0.4)
+}
+
+fn primary_still(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    icon_name: &str,
+    c: &Colors,
+) -> Stateful<Div> {
     div()
         .id(id)
         .flex()
@@ -266,8 +287,6 @@ pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_na
         .text_color(c.on_accent)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
-        .cursor_pointer()
-        .hover(|d| d.opacity(0.9))
         .child(icon(icon_name, px(14.), c.on_accent))
         .child(label.into())
 }
@@ -328,6 +347,17 @@ pub const ROW_GROUP: &str = "kit-row";
 
 // A round icon button.
 pub fn icon_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    icon_still(id, icon_name, c)
+        .cursor_pointer()
+        .hover(|d| d.bg(c.list_hover))
+}
+
+// The icon button while it cannot be used.
+pub fn icon_button_off(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    icon_still(id, icon_name, c).opacity(0.35)
+}
+
+fn icon_still(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
         .flex()
@@ -336,8 +366,6 @@ pub fn icon_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Sta
         .justify_center()
         .size(px(28.))
         .rounded_full()
-        .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
         .child(icon(icon_name, px(15.), c.fg_muted))
 }
 

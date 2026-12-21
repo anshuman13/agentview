@@ -88,6 +88,7 @@ impl Jobs {
             _ if on => c.ok,
             _ => c.border_strong,
         };
+        let run_id = SharedString::from(format!("job-run-{k}"));
         kit::row(SharedString::from(format!("job-{k}")), &c)
             .child(
                 div()
@@ -103,17 +104,16 @@ impl Jobs {
                     .filter(|s| matches!(s.status, "running" | "failed" | "waiting"))
                     .map(|s| badge_el(&s, &c)),
             )
-            .child(
-                kit::icon_button(SharedString::from(format!("job-run-{k}")), "play", &c)
-                    .when(!can_run, |d| d.opacity(0.35).cursor_default())
+            .child(if can_run {
+                kit::icon_button(run_id, "play", &c)
                     .tooltip(|w, cx| Tooltip::new("Run now").build(w, cx))
                     .on_click(cx.listener(move |p, _, _, cx| {
                         cx.stop_propagation();
-                        if can_run {
-                            p.run_now(&run, cx);
-                        }
-                    })),
-            )
+                        p.run_now(&run, cx);
+                    }))
+            } else {
+                kit::icon_button_off(run_id, "play", &c)
+            })
             .child(
                 kit::hover_button(SharedString::from(format!("job-del-{k}")), "trash", &c)
                     .tooltip(|w, cx| Tooltip::new("Delete").build(w, cx))
@@ -342,16 +342,14 @@ impl Jobs {
                             .tooltip(|w, cx| Tooltip::new("Delete").build(w, cx))
                             .on_click(cx.listener(move |p, _, window, cx| p.remove(&del, window, cx))),
                     )
-                    .child(
-                        kit::primary("job-page-run", "Run now", "play", &c)
-                            .when(!can_run, |d| d.opacity(0.4).cursor_default())
-                            .on_click(cx.listener(move |p, _, _, cx| {
-                                if can_run {
-                                    p.save_text(cx);
-                                    p.run_now(&run, cx);
-                                }
-                            })),
-                    ),
+                    .child(if can_run {
+                        kit::primary("job-page-run", "Run now", "play", &c).on_click(cx.listener(move |p, _, _, cx| {
+                            p.save_text(cx);
+                            p.run_now(&run, cx);
+                        }))
+                    } else {
+                        kit::primary_off("job-page-run", "Run now", "play", &c)
+                    }),
             )
             .child(self.when_el(j, cx))
             .child(

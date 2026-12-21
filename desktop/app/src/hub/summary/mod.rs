@@ -310,16 +310,16 @@ impl Render for Summary {
         let now = now_ms();
         let report = build_report(self.hub.read(cx).rows("items"), self.range, self.status, now);
         let markdown = report.markdown.clone();
-        let label = if self.busy { "Summarizing" } else { "Summarize" };
         let mut col = kit::column()
             .child(
                 kit::title_bar("Summary", Some(report.title.clone()), &c)
                     .children(self.note.clone().map(|n| kit::meta(n, c.fg_muted)))
-                    .child(
-                        kit::primary("sm-summarize", label, "sparkle", &c)
-                            .when(self.busy, |d| d.opacity(0.6))
-                            .on_click(cx.listener(|s, _, _, cx| s.summarize(cx))),
-                    ),
+                    .child(if self.busy {
+                        kit::primary_off("sm-summarize", "Summarizing", "sparkle", &c)
+                    } else {
+                        kit::primary("sm-summarize", "Summarize", "sparkle", &c)
+                            .on_click(cx.listener(|s, _, _, cx| s.summarize(cx)))
+                    }),
             )
             .child(
                 div()
