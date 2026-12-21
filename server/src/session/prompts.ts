@@ -8,9 +8,6 @@ export const UNATTENDED_INSTRUCTION =
   'No one is watching this chat. Work only in this worktree, leave your changes uncommitted, and do not push or open a pull request. End with one line saying what changed, or "Nothing to do".';
 
 export class Prompts {
-  // Prompts wait for the connector check in turn, so two quick messages keep their order.
-  private gate: Promise<unknown> = Promise.resolve();
-
   constructor(private s: AgentSession) {}
 
   private known(id: string) {
@@ -26,10 +23,6 @@ export class Prompts {
     const { state, waiting } = this.s;
     if (this.known(id)) return;
     if (state.session.running) return waiting.queue(text, id, voice);
-    this.gate = this.gate.then(() => this.s.mcp.pickUpConnectors());
-    await this.gate;
-    if (this.known(id)) return;
-    if (this.s.state.session.running) return waiting.queue(text, id, voice);
     this.s.sendPrompt(text, id, voice);
   }
 

@@ -1,5 +1,5 @@
 import type { McpServerConfig, Query } from '@anthropic-ai/claude-agent-sdk';
-import { connectorStatus, inSettings, mcpFrom } from './mcp.js';
+import { inSettings, mcpFrom } from './mcp.js';
 
 type McpAuth = { mcpAuthenticate(name: string): Promise<{ authUrl?: string; callbackPort?: number }> };
 
@@ -23,21 +23,6 @@ export class McpControl {
 
   async reconnect(name: string) {
     await this.current()?.reconnectMcpServer(name);
-  }
-
-  async pickUpConnectors(account: string) {
-    const q = this.current();
-    if (!q) return false;
-    const list = await q.mcpServerStatus().catch(() => null);
-    const stale = mcpFrom(list ?? []).filter((m) => m.type === 'claudeai' && m.status === 'needs-auth');
-    if (!stale.length) return false;
-    const known = await Promise.race([
-      connectorStatus().catch(() => null),
-      new Promise<null>((r) => setTimeout(r, 3000, null)),
-    ]);
-    const ready = stale.filter((m) => known?.[account]?.some((c) => c.name === m.name && c.status === 'connected'));
-    for (const m of ready) await q.reconnectMcpServer(m.name).catch(() => undefined);
-    return ready.length > 0;
   }
 
   async toggle(name: string, enabled: boolean) {
