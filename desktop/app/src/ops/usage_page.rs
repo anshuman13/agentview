@@ -325,6 +325,13 @@ impl Render for UsagePage {
             .id("usage-page")
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::page("usage-scroll", col))
+            .child(kit::page(
+                if self.tokens_open {
+                    "usage-tokens-page"
+                } else {
+                    "usage-page-list"
+                },
+                col,
+            ))
     }
 }
