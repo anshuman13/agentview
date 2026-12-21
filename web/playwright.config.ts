@@ -20,7 +20,7 @@ function live(pid: string): boolean {
 function freePort(port: number): boolean {
   for (const pid of listeners(port)) {
     const cmd = sh(`ps -o command= -p ${pid} 2>/dev/null || true`);
-    if (!/e2e\/stub\.ts|\/vite /.test(cmd) || live(pid)) return false;
+    if (!/stub\/stub\.ts|\/vite /.test(cmd) || live(pid)) return false;
     try {
       process.kill(Number(pid));
     } catch {
@@ -101,7 +101,12 @@ export default defineConfig({
   },
   projects: [{ name: 'webkit', use: { browserName: 'webkit', viewport: { width: 1440, height: 900 } } }],
   webServer: [
-    { command: 'bun e2e/stub.ts', port: STUB, reuseExistingServer: false, env: { STUB_PORT: String(STUB) } },
+    {
+      command: 'bun ../scripts/stub/stub.ts',
+      port: STUB,
+      reuseExistingServer: false,
+      env: { STUB_PORT: String(STUB) },
+    },
     {
       command: `${build}bunx vite preview --port ${WEB} --strictPort --bypass-lock --outDir ${OUT}`,
       port: WEB,

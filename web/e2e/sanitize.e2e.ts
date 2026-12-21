@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { HOSTILE_DIAGRAMS } from './fixtures/hostileDiagrams';
+import { HOSTILE_DIAGRAMS } from '../../scripts/stub/fixtures/hostileDiagrams';
 import { openExplorer } from './screens';
 
 // clean() on WebKit's own HTML parser: the unit tests run it on a fake

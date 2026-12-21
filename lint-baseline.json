@@ -328,7 +328,7 @@
  "style/useNodejsImportProtocol web/src/styles/motion.test.ts": 2,
  "style/useNodejsImportProtocol web/src/styles/typeLadder.test.ts": 2,
  "style/useTemplate web/e2e/screens.ts": 1,
- "style/useTemplate web/e2e/stub.ts": 2,
+ "style/useTemplate scripts/stub/stub.ts": 2,
  "style/useTemplate web/src/hub/ask/data/search.ts": 2,
  "style/useTemplate web/src/hub/meetings/data/meetingMarkdown.ts": 5,
  "style/useTemplate web/src/hub/meetings/data/meetings.ts": 2,

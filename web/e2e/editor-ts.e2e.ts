@@ -1,7 +1,7 @@
 import { expect, test } from './test';
 import { editorFiles, openExplorer, tree } from './screens';
-import { TS_PROJECT } from './fixtures/tsProject';
-import { PY_PROJECT } from './fixtures/pyProject';
+import { TS_PROJECT } from '../../scripts/stub/fixtures/tsProject';
+import { PY_PROJECT } from '../../scripts/stub/fixtures/pyProject';
 import { existsSync } from 'node:fs';
 
 // The Editor tab (docs/features/editor.md): TypeScript and Biome language features and code navigation.

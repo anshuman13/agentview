@@ -116,7 +116,7 @@ browser is two Playwright files in `web/e2e/`, run in WebKit:
 `layout.e2e.ts` loads each design screen (`e2e/screens.ts`) once, resizes it to 1024x700, 1440x900 and 2560x1440 and fails
 on cropped text, list rows off their row token, overlapping siblings, a control outside its pane, sideways page scroll
 and low text contrast in light and dark; `design.e2e.ts` checks fixed measurements (row heights, shared edges, keyboard
-moves). Neither takes screenshots. `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API
+moves). Neither takes screenshots. `bun run e2e` starts the stub server (`scripts/stub/stub.ts`, :7788, standing in for the API
 server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 10s, reused while `web/src`, `shared/` and the build
 inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per two cores, in 20
 to 60 seconds depending on the Mac. No test reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports. A run

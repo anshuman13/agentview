@@ -1,4 +1,6 @@
-// Stands in for the AgentView server and the hub during the e2e suite: Vite proxies /api here (AV_PORT).
+// Stands in for the AgentView server and the hub: the web e2e suite (Vite proxies /api here, AV_PORT) and the desktop
+// test copy (scripts/desktop-test.sh --stub) talk to it. STUB_IDLE=1 leaves no chat and no build running.
+// Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
@@ -33,6 +35,8 @@ const noop = () => {
 };
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
+if (PORT === 7777 || PORT === 7790) throw new Error(`the stub must not take port ${PORT}, a live one`);
+const IDLE = process.env.STUB_IDLE === '1';
 const enc = new TextEncoder();
 
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
@@ -64,10 +68,12 @@ function initMessages(id: string | null, long = false) {
   const base = Date.now() - 60_000;
   const state =
     id === 'c3' ? diagram : id === 'c6' ? hostile : id === 'c4' ? empty : long && id === 'c5' ? longChat() : chat;
+  const session = IDLE ? { ...state.session, running: false } : state.session;
+  const idle = IDLE ? { status: 'Idle', running: false } : {};
   return [
-    { type: 'init', state: { ...state, events: shift(state.events, base) }, boot: 1 },
-    { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, lastActive: Date.now() })) },
-    { type: 'runs', runs: [buildRun(base)] },
+    { type: 'init', state: { ...state, ...idle, session, events: shift(state.events, base) }, boot: 1 },
+    { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, ...idle, lastActive: Date.now() })) },
+    { type: 'runs', runs: IDLE ? [] : [buildRun(base)] },
     { type: 'attention', items: [] },
   ];
 }
@@ -1042,6 +1048,15 @@ const LONG: Record<string, (u: URL) => unknown> = {
 // With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
 
+const writes: { method: string; path: string; body: string }[] = [];
+async function recorded(req: Request) {
+  const u = new URL(req.url);
+  if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
+  const body = await req.text();
+  if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+  return answer(req);
+}
+
 Bun.serve({
   port: PORT,
   hostname: '127.0.0.1',
@@ -1049,7 +1064,7 @@ Bun.serve({
   fetch(req, server) {
     if (isLong(req) && new URL(req.url).searchParams.has('term') && server.upgrade(req)) return;
     // Read the whole body first: answering a large POST before reading it breaks the proxied connection.
-    const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : req.arrayBuffer().then(() => answer(req));
+    const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : recorded(req);
     return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
   },
   websocket: {
@@ -1133,4 +1148,4 @@ function answer(req: Request) {
   return json([]);
 }
 
-console.log(`e2e stub on :${PORT}`);
+console.log(`stub on :${PORT}`);
