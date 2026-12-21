@@ -71,18 +71,18 @@ kill(-host, SIGKILL)
 unlink(marker)
 print(failed == 0 ? "stopGroup: 4 cases pass" : "stopGroup: failures above")
 
-// openPlan: the desktop app when installed (with the chat link when there is one), the browser otherwise.
+// openPlan: the desktop app when installed (with the chat link when there is one), else nothing to open.
 let home = URL(string: "http://localhost:7777")!
 let chatLink = URL(string: "http://localhost:7777/?chat=abc")!
 let installed = URL(fileURLWithPath: "/Applications/AgentView.app")
 let trashed = URL(fileURLWithPath: "/Users/me/.Trash/AgentView.app")
 let plans: [(String, URL, URL?, OpenPlan)] = [
-  ("no app", home, nil, .browser(home)),
-  ("no app, chat", chatLink, nil, .browser(chatLink)),
+  ("no app", home, nil, .notInstalled),
+  ("no app, chat", chatLink, nil, .notInstalled),
   ("app", home, installed, .app(installed, chat: nil)),
   ("app, chat", chatLink, installed, .app(installed, chat: chatLink)),
   ("app, empty chat", URL(string: "http://localhost:7777/?chat=")!, installed, .app(installed, chat: nil)),
-  ("app in Trash", chatLink, trashed, .browser(chatLink)),
+  ("app in Trash", chatLink, trashed, .notInstalled),
 ]
 var planFails = 0
 for (name, url, app, want) in plans where openPlan(url, desktopApp: app) != want {

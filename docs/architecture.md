@@ -14,7 +14,7 @@ Three processes run on each Mac, and the hub runs on the Mac mini:
 The menu bar app is built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`. Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
 too. No failure counts while a desktop app build holds a live pid in `~/.agentview/app-build.pid`, since the build is
-what slows the server. "Open AgentView" and notification clicks open the installed desktop app with the chat link, else the browser
+what slows the server. "Open AgentView" and notification clicks open the installed desktop app with the chat link, or say that it is not installed
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 

@@ -172,19 +172,27 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   }
 }
 
-// Opens AgentView where the user works: the desktop app, raised, with the chat link when there is one, or the browser.
+// Opens AgentView where the user works: the desktop app, raised, with the chat link when there is one.
 func openAgentView(_ url: URL) {
   let ws = NSWorkspace.shared
   switch openPlan(url, desktopApp: ws.urlForApplication(withBundleIdentifier: "no.pradhan.agentview")) {
-  case .browser(let url): ws.open(url)
+  case .notInstalled: showOpenProblem("The AgentView desktop app is not installed", "Run desktop/install.sh in the AgentView folder.")
   case .app(let app, let chat):
     let config = NSWorkspace.OpenConfiguration()
     config.activates = true
-    let fallback: (NSRunningApplication?, Error?) -> Void = { _, error in
-      if error != nil { DispatchQueue.main.async { ws.open(url) } }
+    let done: (NSRunningApplication?, Error?) -> Void = { _, error in
+      if let error { DispatchQueue.main.async { showOpenProblem("AgentView did not open", error.localizedDescription) } }
     }
-    if let chat { ws.open([chat], withApplicationAt: app, configuration: config, completionHandler: fallback) } else { ws.openApplication(at: app, configuration: config, completionHandler: fallback) }
+    if let chat { ws.open([chat], withApplicationAt: app, configuration: config, completionHandler: done) } else { ws.openApplication(at: app, configuration: config, completionHandler: done) }
   }
+}
+
+func showOpenProblem(_ title: String, _ detail: String) {
+  let alert = NSAlert()
+  alert.messageText = title
+  alert.informativeText = detail
+  NSApp.activate(ignoringOtherApps: true)
+  alert.runModal()
 }
 
 final class Bar: NSObject, NSApplicationDelegate {
