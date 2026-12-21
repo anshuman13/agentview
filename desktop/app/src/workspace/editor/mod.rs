@@ -230,19 +230,27 @@ impl Editor {
         {
             self.docs.remove(&old);
         }
-        self.show_file(path, None, window, cx);
+        // The keys stay in the explorer, where F2 and Delete act on the row.
+        self.show_file(path, None, false, window, cx);
     }
 
     fn open_at(&mut self, path: &str, at: Option<(usize, usize)>, window: &mut Window, cx: &mut Context<Self>) {
         self.groups[self.focused].open(path);
         self.groups[self.focused].pin(path);
-        self.show_file(path, at, window, cx);
+        self.show_file(path, at, true, window, cx);
     }
 
-    fn show_file(&mut self, path: &str, at: Option<(usize, usize)>, window: &mut Window, cx: &mut Context<Self>) {
+    fn show_file(
+        &mut self,
+        path: &str,
+        at: Option<(usize, usize)>,
+        keys: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.groups[self.focused].diff = None;
         self.load(path, None, cx);
-        self.take_focus = true;
+        self.take_focus = keys;
         if at.is_some() {
             self.docs.get_mut(path).unwrap().go_to = at;
         }
@@ -324,7 +332,13 @@ impl Editor {
         }
     }
 
-    // Reads the open files without unsaved text again and shows those another program changed.
+    // The keys go to the shown file at the next draw.
+    pub fn focus_shown(&mut self, cx: &mut Context<Self>) {
+        self.take_focus = self.shown().is_some();
+        cx.notify();
+    }
+
+    // Reads the open files again and shows those another program changed; one with unsaved text only takes a new HEAD.
     pub fn reload_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let clean: Vec<String> = self
             .docs
@@ -412,6 +426,9 @@ impl Editor {
                 continue;
             };
             if !doc.loaded || doc.error.is_some() || doc.binary || doc.picture {
+                if doc.loaded && g == self.focused && std::mem::take(&mut self.take_focus) {
+                    window.focus(&self.focus, cx);
+                }
                 continue;
             }
             if doc.views[g].is_none() {

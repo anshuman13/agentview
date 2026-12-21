@@ -101,6 +101,7 @@ impl Workspace {
             }),
             cx.subscribe(&history, |w, _, _: &CloseHistory, cx| {
                 w.show_history = false;
+                w.editor.update(cx, |e, cx| e.focus_shown(cx));
                 cx.notify();
             }),
             cx.subscribe(&explorer, |w, _, ev: &CloseFile, cx| {

@@ -160,6 +160,7 @@ impl Editor {
                         if ev.click_count() > 1 {
                             e.groups[g].pin(&p);
                         }
+                        e.take_focus = true;
                         e.schedule_keep(cx);
                         cx.notify();
                     }))
