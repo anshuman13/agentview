@@ -512,7 +512,7 @@ impl Travel {
             .iter()
             .map(|r| {
                 let pdf = r.mime == "application/pdf";
-                kit::row(SharedString::from(format!("tv-receipt-{}", r.id)), &c)
+                kit::still_row(SharedString::from(format!("tv-receipt-{}", r.id)))
                     .child(kit::tile(if pdf { "file-pdf" } else { "file-media" }, c.fg_muted))
                     .child(kit::lines(
                         if r.merchant.is_empty() {
