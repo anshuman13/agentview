@@ -69,7 +69,6 @@ import no.pradhan.agentview.nativeapp.app.barHidden
 import no.pradhan.agentview.nativeapp.app.barState
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatFiles
-import no.pradhan.agentview.nativeapp.app.hub.clearShells
 import no.pradhan.agentview.nativeapp.app.hub.interrupt
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.setDirs
@@ -86,9 +85,6 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Spinner
@@ -266,15 +262,14 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     ComposerSheets(hub, s, session, sheet, attach) { sheet = it }
 }
 
-// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop,
-// then
-// "Finished N"; every row opens to its command and output (web BackgroundShells.tsx).
+// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop;
+// a finished one drops off. Every row opens to its command and output (web BackgroundShells.tsx).
 @Composable
 private fun BackgroundShells(hub: Hub) {
     val shells by hub.store.state.select { it.session?.shells.orEmpty() }
-    if (shells.isEmpty()) return
     val now by rememberNow(shells.any { it.endedAt == null })
     val rows = shellRows(shells, now)
+    if (rows.running.isEmpty()) return
     var open by remember { mutableStateOf<String?>(null) }
     // While any task runs every row keeps a Stop-sized slot at its end, so times and chevrons line up.
     val slot = rows.running.isNotEmpty()
@@ -353,19 +348,6 @@ private fun BackgroundShells(hub: Hub) {
             )
         }
         rows.running.forEach { key(it.toolUseId) { ShellLine(it, true) } }
-        if (rows.finished.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Finished ${rows.finished.size}", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
-                Button(
-                    "Clear",
-                    { hub.clearShells() },
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm,
-                    enabled = !hub.readOnly
-                )
-            }
-        }
-        rows.finished.forEach { key(it.toolUseId) { ShellLine(it, false) } }
     }
 }
 

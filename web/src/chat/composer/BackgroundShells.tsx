@@ -2,15 +2,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { shellRows, type ShellRow } from '../../../../shared/chat/backgroundShells';
 import { useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, Pressable, Tooltip } from '../../ui';
+import { IconButton, Pressable, Tooltip } from '../../ui';
 import { useTick } from '../../ui/util';
-import { clearShells, stopTask } from '../chatActions';
+import { stopTask } from '../chatActions';
 import { Shell } from '../transcript/rows/StepDetail';
 
 const NONE: never[] = [];
 
-// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop, then
-// "Finished N" with their duration; every row opens to its command and output. Android: Composer.kt BackgroundShells.
+// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop;
+// a finished one drops off. Every row opens to its command and output. Android: Composer.kt BackgroundShells.
 export function BackgroundShells() {
   const shells = useStore((s) => s.session.shells ?? NONE);
   const now = useTick(
@@ -18,11 +18,9 @@ export function BackgroundShells() {
     shells.some((t) => !t.endedAt),
   );
   const [open, setOpen] = useState<string | null>(null);
-  if (!shells.length) return null;
-  const { running, finished } = shellRows(shells, now);
-  // While any shell runs, every row keeps the Stop slot, so times and chevrons line up across both groups.
-  const slot = running.length > 0;
-  const row = (t: ShellRow, stop: boolean) => (
+  const { running } = shellRows(shells, now);
+  if (!running.length) return null;
+  const row = (t: ShellRow) => (
     <div key={t.toolUseId}>
       <div className="cp-bg-row">
         <Pressable
@@ -37,11 +35,9 @@ export function BackgroundShells() {
           <span className={t.failed ? 'cp-bg-time cp-bg-failed' : 'cp-bg-time'}>{t.time}</span>
           <Icon name={open === t.toolUseId ? 'chevron-down' : 'chevron-right'} small />
         </Pressable>
-        {slot && (
-          <span className="cp-bg-slot">
-            {stop && <IconButton icon="debug-stop" label={`Stop ${t.label}`} onClick={() => stopTask(t.toolUseId)} />}
-          </span>
-        )}
+        <span className="cp-bg-slot">
+          <IconButton icon="debug-stop" label={`Stop ${t.label}`} onClick={() => stopTask(t.toolUseId)} />
+        </span>
       </div>
       {open === t.toolUseId && (
         <ShellOutput text={t.detail} command={shells.find((x) => x.toolUseId === t.toolUseId)?.command} />
@@ -50,21 +46,10 @@ export function BackgroundShells() {
   );
   return (
     <div className="cp-bg" role="group" aria-label="Background tasks">
-      {running.length > 0 && (
-        <div className="cp-bg-row cp-bg-head">
-          <span className="cp-bg-label">Running {running.length}</span>
-        </div>
-      )}
-      {running.map((t) => row(t, true))}
-      {finished.length > 0 && (
-        <div className="cp-bg-row cp-bg-head">
-          <span className="cp-bg-label">Finished {finished.length}</span>
-          <Button variant="ghost" small onClick={clearShells}>
-            Clear
-          </Button>
-        </div>
-      )}
-      {finished.map((t) => row(t, false))}
+      <div className="cp-bg-row cp-bg-head">
+        <span className="cp-bg-label">Running {running.length}</span>
+      </div>
+      {running.map(row)}
     </div>
   );
 }

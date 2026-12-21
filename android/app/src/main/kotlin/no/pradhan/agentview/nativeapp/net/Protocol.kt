@@ -737,4 +737,3 @@ fun closeCmd(id: String) = cmd("close") { put("id", id) }
 fun openSessionCmd(sessionId: String) = cmd("open_session") { put("sessionId", sessionId) }
 fun rewindCmd(id: String) = cmd("rewind") { put("id", id) }
 fun stopTaskCmd(toolUseId: String) = cmd("stop_task") { put("toolUseId", toolUseId) }
-fun clearShellsCmd() = cmd("clear_shells")

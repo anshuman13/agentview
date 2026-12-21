@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.SendFailure
 import no.pradhan.agentview.nativeapp.net.allowBlockedCmd
 import no.pradhan.agentview.nativeapp.net.answerCmd
-import no.pradhan.agentview.nativeapp.net.clearShellsCmd
 import no.pradhan.agentview.nativeapp.net.closeCmd
 import no.pradhan.agentview.nativeapp.net.contextUsageCmd
 import no.pradhan.agentview.nativeapp.net.enc
@@ -238,7 +237,6 @@ internal suspend fun Hub.typeInTerminal(cmd: String) {
 fun Hub.rewind(id: String) = post(rewindCmd(id), store.wanted)
 
 fun Hub.stopTask(toolUseId: String) = post(stopTaskCmd(toolUseId), store.wanted)
-fun Hub.clearShells() = post(clearShellsCmd(), store.wanted)
 
 fun Hub.setModel(model: String) {
     setLastModel(modelGroup(store.state.value.session?.provider, providers.value), model)
