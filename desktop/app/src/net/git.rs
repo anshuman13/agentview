@@ -81,6 +81,10 @@ pub struct GraphPage {
     pub commits: Vec<GraphCommit>,
     #[serde(default)]
     pub head: String,
+    #[serde(default)]
+    pub upstream: Option<String>,
+    #[serde(default, rename = "lastFetch")]
+    pub last_fetch: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -107,11 +111,10 @@ impl Api {
 
     // A git write; a refusal answers with the server's error text.
     pub fn git_post(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
-        self.git_send(chat, route, body).map(|_| ())
+        self.git_post_value(chat, route, body).map(|_| ())
     }
 
-    // A git write that answers with JSON.
-    fn git_send(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
+    fn git_post_value(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
         let url = self.url(&format!("/api/git/{route}"), &[("chat", chat)]);
         let mut r = self
             .agent
@@ -121,12 +124,13 @@ impl Api {
             .build()
             .header("content-type", "application/json")
             .send(body.to_string())?;
+        let ok = r.status().as_u16() < 400;
         let text = r.body_mut().read_to_string().unwrap_or_default();
-        let json = serde_json::from_str::<Value>(&text).ok();
-        if r.status().as_u16() < 400 {
-            return Ok(json.unwrap_or(Value::Null));
+        if ok {
+            return Ok(serde_json::from_str(&text).unwrap_or(Value::Null));
         }
-        let msg = json
+        let msg = serde_json::from_str::<Value>(&text)
+            .ok()
             .and_then(|v| v["error"].as_str().map(str::to_owned))
             .unwrap_or(text);
         Err(msg.into())
@@ -139,6 +143,12 @@ impl Api {
     // The file at a commit, or at `INDEX` for its staged text.
     pub fn rev_file(&self, chat: &str, rev: &str, path: &str) -> NetResult<GitRevFile> {
         self.git_get(chat, "file", &[("rev", rev), ("path", path)])
+    }
+
+    // The file's commits, newest first, following renames.
+    pub fn file_log(&self, chat: &str, path: &str, limit: usize) -> NetResult<GraphPage> {
+        let limit = limit.to_string();
+        self.git_get(chat, "log", &[("path", path), ("limit", &limit)])
     }
 
     pub fn graph(&self, chat: &str, skip: usize, limit: usize) -> NetResult<GraphPage> {
@@ -157,12 +167,18 @@ impl Api {
     }
 
     pub fn commit(&self, chat: &str, message: &str, amend: bool) -> NetResult<()> {
-        self.git_post(chat, "commit", json!({ "message": message, "amend": amend }))
+        let body = if amend {
+            json!({ "message": message, "amend": true })
+        } else {
+            json!({ "message": message })
+        };
+        self.git_post(chat, "commit", body)
     }
 
-    // A message for the staged change (or the last commit when amending), written by the server's model.
+    // A commit message the server writes for the staged changes, or for the last commit with `amend`.
     pub fn commit_message(&self, chat: &str, amend: bool) -> NetResult<String> {
-        let v = self.git_send(chat, "commit-message", json!({ "amend": amend }))?;
+        let body = if amend { json!({ "amend": true }) } else { json!({}) };
+        let v = self.git_post_value(chat, "commit-message", body)?;
         Ok(v["message"].as_str().unwrap_or_default().to_owned())
     }
 

@@ -10,8 +10,8 @@ use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, Search, TreeRow, fetch, join, moved_path, parent_of, tree_rows};
-use crate::net::{Api, TreeEntry};
+use super::{OpenFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
+use crate::net::{Api, GraphCommit, TreeEntry, has_language};
 use crate::theme::{Theme, file_icon, icons, tokens};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +43,13 @@ pub struct Explorer {
     changed: HashMap<String, String>,
     // Open Editors, Outline and Timeline folds.
     folds: [bool; 3],
+    // The shown file's Outline symbols and Timeline commits, and the file each was loaded for.
+    symbols: Vec<outline::Symbol>,
+    commits: Vec<GraphCommit>,
+    loaded: [String; 2],
+    // The shown file's row is scrolled to once its folders are listed.
+    reveal: bool,
+    scroll: UniformListScrollHandle,
     _sub: Subscription,
 }
 
@@ -82,6 +89,11 @@ impl Explorer {
             branch: String::new(),
             changed: HashMap::new(),
             folds: [true, false, false],
+            symbols: vec![],
+            commits: vec![],
+            loaded: [String::new(), String::new()],
+            reveal: false,
+            scroll: UniformListScrollHandle::new(),
             _sub: sub,
         }
     }
@@ -96,10 +108,84 @@ impl Explorer {
     }
 
     pub fn set_open(&mut self, open: Vec<(String, bool)>, shown: Option<String>, cx: &mut Context<Self>) {
-        if open != self.open || shown != self.shown {
-            self.open = open;
-            self.shown = shown;
-            cx.notify();
+        if open == self.open && shown == self.shown {
+            return;
+        }
+        let follow = shown != self.shown;
+        self.open = open;
+        self.shown = shown.clone();
+        if let Some(path) = shown.filter(|_| follow) {
+            let mut p = parent_of(&path);
+            while !p.is_empty() {
+                self.expanded.insert(p.to_owned());
+                p = parent_of(p);
+            }
+            self.selected = Some(path);
+            self.reveal = true;
+            self.relist(cx);
+        }
+        self.load_folds(cx);
+        cx.notify();
+    }
+
+    // Loads the open Outline and Timeline for the shown file when they were loaded for another one.
+    fn load_folds(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.shown.clone() else {
+            return;
+        };
+        if self.chat.is_empty() {
+            return;
+        }
+        if self.folds[1] && self.loaded[0] != path {
+            self.loaded[0] = path.clone();
+            let (api, chat, p, at) = (self.api.clone(), self.chat.clone(), path.clone(), path.clone());
+            fetch(
+                cx,
+                move || -> Vec<outline::Symbol> {
+                    let Ok(file) = api.read_file(&chat, &p) else {
+                        return vec![];
+                    };
+                    if outline::has_markdown(&p) {
+                        return outline::markdown(&file.content);
+                    }
+                    if has_language(&p)
+                        && let Ok(r) = api.ts(&chat, &p, &file.content, "navtree", 0)
+                    {
+                        return r
+                            .symbols
+                            .unwrap_or_default()
+                            .into_iter()
+                            .map(|s| outline::Symbol {
+                                icon: outline::kind_icon(&s.kind),
+                                name: s.name,
+                                line: s.line,
+                                depth: s.depth,
+                            })
+                            .collect();
+                    }
+                    outline::scan(&file.content)
+                },
+                move |e, symbols, cx| {
+                    if e.loaded[0] == at {
+                        e.symbols = symbols;
+                        cx.notify();
+                    }
+                },
+            );
+        }
+        if self.folds[2] && self.loaded[1] != path {
+            self.loaded[1] = path.clone();
+            let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.clone());
+            fetch(
+                cx,
+                move || api.file_log(&chat, &p, 50).map(|g| g.commits).unwrap_or_default(),
+                move |e, commits, cx| {
+                    if e.loaded[1] == path {
+                        e.commits = commits;
+                        cx.notify();
+                    }
+                },
+            );
         }
     }
 
@@ -213,6 +299,15 @@ impl Explorer {
     fn relist(&mut self, cx: &mut Context<Self>) {
         let (rows, missing) = tree_rows(&self.dirs, &self.expanded, false);
         self.rows = rows;
+        if self.reveal
+            && let Some(i) = self
+                .selected
+                .as_ref()
+                .and_then(|s| self.rows.iter().position(|r| &r.path == s))
+        {
+            self.reveal = false;
+            self.scroll.scroll_to_item(i, ScrollStrategy::Center);
+        }
         for p in missing {
             self.load(p, cx);
         }
@@ -408,6 +503,7 @@ impl Render for Explorer {
                 .when_some(fold, |d, (i, _)| {
                     d.cursor_pointer().on_click(cx.listener(move |e, _, _, cx| {
                         e.folds[i] = !e.folds[i];
+                        e.load_folds(cx);
                         cx.notify();
                     }))
                 })
@@ -673,6 +769,7 @@ impl Render for Explorer {
                 })
                 .collect()
         })
+        .track_scroll(&self.scroll)
         .flex_1();
         let fold = |id: &'static str, label: &'static str, i: usize| {
             div()
@@ -680,6 +777,80 @@ impl Render for Explorer {
                 .border_color(c.border)
                 .child(header(id, label, Some((i, self.folds[i]))))
         };
+        let shown = self.shown.clone().unwrap_or_default();
+        let fold_row = |id: ElementId, depth: usize, icon_name: &'static str, text: String, meta: Option<String>| {
+            div()
+                .id(id)
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(tokens::SPACE_6)
+                .h(tokens::H_TREE)
+                .pl(px(28.) + px(8.) * depth as f32)
+                .pr(tokens::SPACE_12)
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .cursor_pointer()
+                .hover(|d| d.bg(c.list_hover))
+                .child(icon(icon_name, c.fg_muted))
+                .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().child(text))
+                .children(meta.map(|m| {
+                    div()
+                        .flex_none()
+                        .text_size(tokens::TEXT_SMALL)
+                        .text_color(c.fg_muted)
+                        .child(m)
+                }))
+        };
+        let fold_list = |rows: Vec<AnyElement>, empty: &'static str| {
+            div()
+                .id(empty)
+                .flex()
+                .flex_col()
+                .flex_none()
+                .max_h(px(240.))
+                .overflow_y_scroll()
+                .when(rows.is_empty(), |d| {
+                    d.child(div().h(tokens::H_TREE).pl(px(28.)).text_color(c.fg_muted).child(empty))
+                })
+                .children(rows)
+        };
+        let outline_rows: Vec<AnyElement> = self
+            .symbols
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let (path, line) = (shown.clone(), s.line);
+                fold_row(("sym", i).into(), s.depth, s.icon, s.name.clone(), None)
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.emit(OpenFile {
+                            path: path.clone(),
+                            line: Some(line),
+                        })
+                    }))
+                    .into_any_element()
+            })
+            .collect();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0., |d| d.as_millis() as f64);
+        let timeline_rows: Vec<AnyElement> = self
+            .commits
+            .iter()
+            .enumerate()
+            .map(|(i, cm)| {
+                let path = shown.clone();
+                let meta = format!("{}, {}", cm.author.split(' ').next().unwrap_or(""), ago(now - cm.at));
+                fold_row(("commit", i).into(), 0, "git-commit", cm.subject.clone(), Some(meta))
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.emit(OpenFile {
+                            path: path.clone(),
+                            line: None,
+                        })
+                    }))
+                    .into_any_element()
+            })
+            .collect();
         div()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
@@ -758,10 +929,25 @@ impl Render for Explorer {
             )
             .when(!searching, |d| d.child(tree))
             .child(fold("outline", "Outline", 1))
+            .when(self.folds[1], |d| d.child(fold_list(outline_rows, "No symbols")))
             .child(fold("timeline", "Timeline", 2))
+            .when(self.folds[2], |d| d.child(fold_list(timeline_rows, "No commits")))
     }
 }
 
 fn shown_dir(p: &str) -> &str {
     if p.is_empty() { "the root" } else { p }
+}
+
+// "now", "5m", "3h", "2d", "4w", "8mo" since a time in ms.
+fn ago(ms: f64) -> String {
+    let m = (ms / 60_000.).max(0.) as u64;
+    match m {
+        0 => "now".into(),
+        1..=59 => format!("{m}m"),
+        60..=1439 => format!("{}h", m / 60),
+        1440..=20159 => format!("{}d", m / 1440),
+        20160..=86399 => format!("{}w", m / 10080),
+        _ => format!("{}mo", m / 43200),
+    }
 }

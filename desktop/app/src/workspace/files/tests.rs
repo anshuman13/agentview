@@ -109,3 +109,26 @@ fn whole_word_and_bad_regex() {
     };
     assert!(search_regex(&bad).is_err());
 }
+
+#[test]
+fn outline_reads_markdown_headings_outside_fences() {
+    let s = super::outline::markdown("# A\ntext\n```\n# not\n```\n## B ##\n#nope\n");
+    let got: Vec<(&str, usize, usize)> = s.iter().map(|x| (x.name.as_str(), x.line, x.depth)).collect();
+    assert_eq!(got, vec![("A", 1, 0), ("B", 6, 1)]);
+}
+
+#[test]
+fn outline_scans_declarations_with_nesting() {
+    let src = "pub struct Foo {\n}\nimpl<T> Bar for Foo where T: X {\n    pub(crate) async fn go(&self) {}\n    let x = 1;\n}\nmacro_rules! m {}\n";
+    let s = super::outline::scan(src);
+    let got: Vec<(&str, &str, usize, usize)> = s.iter().map(|x| (x.name.as_str(), x.icon, x.line, x.depth)).collect();
+    assert_eq!(
+        got,
+        vec![
+            ("Foo", "symbol-structure", 1, 0),
+            ("Bar for Foo", "symbol-class", 3, 0),
+            ("go", "symbol-method", 4, 1),
+            ("m", "symbol-method", 7, 0),
+        ]
+    );
+}

@@ -13,7 +13,6 @@ use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 
 use crate::net::SavedSession;
-use crate::shell::update::AppUpdate;
 use crate::store::Store;
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
@@ -177,12 +176,11 @@ pub struct Sidebar {
     ws_panel: bool,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
-    pub update: Entity<AppUpdate>,
     saved: Vec<SavedSession>,
     filter: Entity<InputState>,
     folded: Vec<String>,
     unfolded: Vec<String>,
-    _subs: [Subscription; 3],
+    _subs: [Subscription; 2],
     _poll: Task<()>,
 }
 
@@ -195,7 +193,6 @@ pub fn init(cx: &mut App) {
 
 impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let update = cx.new(AppUpdate::new);
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
         let poll = cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             loop {
@@ -216,7 +213,6 @@ impl Sidebar {
         Self {
             _subs: [
                 cx.observe(&store, |_, _, cx| cx.notify()),
-                cx.observe(&update, |_, _, cx| cx.notify()),
                 cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         cx.notify();
@@ -224,7 +220,6 @@ impl Sidebar {
                 }),
             ],
             _poll: poll,
-            update,
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -311,6 +306,44 @@ impl Sidebar {
             }
         }
         cx.notify();
+    }
+
+    // Opens the Sessions view, keeping it open when it already shows.
+    pub fn show_sessions(&mut self, cx: &mut Context<Self>) {
+        if !(self.shown && self.view == View::Sessions && !self.pane_shown()) {
+            self.show_view(View::Sessions, cx);
+        }
+    }
+
+    fn footer(&self, cx: &Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let button = |id: &'static str, icon: &str| {
+            div()
+                .id(id)
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(22.))
+                .rounded(tokens::R_CONTROL)
+                .cursor_pointer()
+                .hover(|d| d.bg(c.list_hover))
+                .child(Self::icon(icon, px(16.), c.fg_muted))
+        };
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(tokens::SPACE_4)
+            .h(tokens::H_HEADER)
+            .px(tokens::SPACE_8)
+            .child(
+                button("foot-settings", "settings-gear")
+                    .on_click(cx.listener(|s, _, _, cx| s.open_page(Page::Settings, cx))),
+            )
+            .child(
+                button("foot-help", "question")
+                    .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::shell::OpenPalette), cx)),
+            )
     }
 
     fn select(&mut self, delta: i32, cx: &mut Context<Self>) {
@@ -662,20 +695,6 @@ impl Render for Sidebar {
             self.opened = None;
         }
         let linked = store.linked;
-        let notice = self.update.read(cx).item().map(|item| {
-            let update = self.update.clone();
-            div()
-                .id("app-update")
-                .px(tokens::SPACE_16)
-                .py(tokens::SPACE_4)
-                .text_size(tokens::TEXT_META)
-                .text_color(if item.click { c.accent } else { c.fg_muted })
-                .child(item.text)
-                .when(item.click, |d| {
-                    d.cursor_pointer()
-                        .on_click(move |_, _, cx| update.update(cx, |u, cx| u.build(cx)))
-                })
-        });
         let pane = self.pane.clone().filter(|_| self.pane_shown());
         let panel = self.shown.then(|| {
             if let Some(pane) = pane {
@@ -717,7 +736,7 @@ impl Render for Sidebar {
                             .child("Connecting"),
                     )
                 })
-                .children(notice)
+                .when(self.view == View::Sessions, |d| d.child(self.footer(cx)))
         });
         div()
             .id("sidebar")

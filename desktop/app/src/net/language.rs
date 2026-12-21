@@ -56,7 +56,18 @@ pub struct TsReply {
     pub info: Option<TsInfo>,
     pub spans: Option<Vec<TsSpan>>,
     pub diagnostics: Option<Vec<TsDiagnostic>>,
+    pub symbols: Option<Vec<TsSymbol>>,
     pub error: Option<String>,
+}
+
+// A symbol of the file from navtree: 1-based line, depth from 0.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TsSymbol {
+    pub name: String,
+    pub kind: String,
+    pub line: usize,
+    #[serde(default)]
+    pub depth: usize,
 }
 
 // Files the server answers language requests for (`TS_FILE` and `PY_FILE` in server/src/workspace/language).
