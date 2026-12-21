@@ -107,6 +107,11 @@ impl Api {
 
     // A git write; a refusal answers with the server's error text.
     pub fn git_post(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
+        self.git_send(chat, route, body).map(|_| ())
+    }
+
+    // A git write that answers with JSON.
+    fn git_send(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
         let url = self.url(&format!("/api/git/{route}"), &[("chat", chat)]);
         let mut r = self
             .agent
@@ -116,12 +121,12 @@ impl Api {
             .build()
             .header("content-type", "application/json")
             .send(body.to_string())?;
-        if r.status().as_u16() < 400 {
-            return Ok(());
-        }
         let text = r.body_mut().read_to_string().unwrap_or_default();
-        let msg = serde_json::from_str::<Value>(&text)
-            .ok()
+        let json = serde_json::from_str::<Value>(&text).ok();
+        if r.status().as_u16() < 400 {
+            return Ok(json.unwrap_or(Value::Null));
+        }
+        let msg = json
             .and_then(|v| v["error"].as_str().map(str::to_owned))
             .unwrap_or(text);
         Err(msg.into())
@@ -151,8 +156,14 @@ impl Api {
         self.git_post(chat, if on { "stage" } else { "unstage" }, json!({ "paths": paths }))
     }
 
-    pub fn commit(&self, chat: &str, message: &str) -> NetResult<()> {
-        self.git_post(chat, "commit", json!({ "message": message }))
+    pub fn commit(&self, chat: &str, message: &str, amend: bool) -> NetResult<()> {
+        self.git_post(chat, "commit", json!({ "message": message, "amend": amend }))
+    }
+
+    // A message for the staged change (or the last commit when amending), written by the server's model.
+    pub fn commit_message(&self, chat: &str, amend: bool) -> NetResult<String> {
+        let v = self.git_send(chat, "commit-message", json!({ "amend": amend }))?;
+        Ok(v["message"].as_str().unwrap_or_default().to_owned())
     }
 
     // Writes `content` as the file's staged text.
