@@ -61,13 +61,12 @@ class TokenGenTest {
         assertTrue(dark.contains("    border = Color(0xFF393A3A),"))
     }
 
-    @Test fun committedTokensMatchTheWeb() {
-        val web = File("../../agentview/web/src/styles/tokens.css")
-        if (!web.exists()) return
+    @Test fun committedTokensMatchTheCss() {
+        val css = File("../tokens.css").readText()
         val committed = File("src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Tokens.kt").readText()
         assertEquals(
             "Run ./gradlew generateTokens",
-            TokenGen.generate(web.readText(), "no.pradhan.agentview.nativeapp.ui"),
+            TokenGen.generate(css, "no.pradhan.agentview.nativeapp.ui"),
             committed
         )
     }

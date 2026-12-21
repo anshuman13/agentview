@@ -10,7 +10,7 @@ object IconGen {
 
     private val line = Regex("""^\s*'?([a-z0-9-]+)'?: \{ d: '([^']+)'(, fill: true)? \},$""", RegexOption.MULTILINE)
 
-    // shared/text/lineIcons.ts: name to SVG path data (20 x 20 box) and whether it is filled.
+    // Name to SVG path data (20 x 20 box) and whether it is filled.
     fun parseLines(
         ts: String
     ): List<Triple<String, String, Boolean>> = line.findAll(ts).map {
