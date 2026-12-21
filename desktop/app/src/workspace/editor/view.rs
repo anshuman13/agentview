@@ -13,8 +13,7 @@ use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
 use super::{CONTEXT, Editor, is_doc};
 use crate::diff::{DiffMode, diff_view};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, icons, tokens};
+use crate::theme::{Theme, file_icon, icons, tokens};
 
 fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_owned()
@@ -22,11 +21,6 @@ fn name_of(path: &str) -> String {
 
 fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)
-}
-
-// The file's icon in tabs and breadcrumbs; theme::file_icon takes its place once it lands.
-fn file_icon(_name: &str, c: &Colors) -> Svg {
-    icon("file", px(14.), c.fg_muted)
 }
 
 // Doc headings as web's .doc: 16px to h3, body size below, a 16px gap between blocks.
@@ -80,7 +74,7 @@ impl Editor {
                                 .bg(c.accent_fill),
                         )
                     })
-                    .child(file_icon(path, &c))
+                    .child(file_icon::icon(path, false, false))
                     .child(div().when(preview, |d| d.italic()).child(name_of(path)))
                     .child(
                         div()
@@ -130,7 +124,9 @@ impl Editor {
                 .items_center()
                 .gap(tokens::SPACE_4)
                 .min_w_0()
-                .when(i == last, |d| d.flex_none().text_color(c.fg).child(file_icon(p, &c)))
+                .when(i == last, |d| {
+                    d.flex_none().text_color(c.fg).child(file_icon::icon(p, false, false))
+                })
                 .child(div().overflow_hidden().text_ellipsis().child(p.to_string()))
                 .into_any_element();
             sep.into_iter().chain([crumb])

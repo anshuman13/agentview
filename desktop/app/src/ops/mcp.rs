@@ -3,20 +3,22 @@
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::{Icon, Selectable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
 use super::data::{ConnectorGroup, McpRow};
 use super::mcp_rules::{self as rules, Filter, Labels, SHOWS};
-use super::{chat_id, frame, header, row, session_field, tag};
+use super::{chat_id, row, session_field, tag};
 use crate::finance::view::{error_line, group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::ClientMessage;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, icons, tokens};
 
 actions!(mcp, [Back]);
 
@@ -46,7 +48,7 @@ pub struct McpPage {
 
 impl McpPage {
     pub fn new(api: Api, store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let query = cx.new(|cx| InputState::new(window, cx).placeholder("Search servers"));
+        let query = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
         let subs = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.subscribe(&query, |_, _, ev: &InputEvent, cx| {
@@ -161,8 +163,11 @@ impl McpPage {
     }
 
     fn hide(&mut self, r: &McpRow, cx: &mut Context<Self>) {
-        let key = rules::hide_key(r);
         let group = if self.is_hidden(r) { "shown" } else { "hidden" };
+        self.save_group(rules::hide_key(r), group, cx);
+    }
+
+    fn save_group(&mut self, key: String, group: &'static str, cx: &mut Context<Self>) {
         let (api, chat) = (self.api.clone(), chat_id(&self.store, cx));
         cx.spawn(async move |this, cx| {
             let got = cx
@@ -199,54 +204,127 @@ impl McpPage {
         })
     }
 
-    fn filter_el(&self, counts: &rules::FilterCounts, cx: &mut Context<Self>) -> Div {
-        let chip = |id: String, label: String, on: bool, pick: Box<dyn Fn(&mut Self)>, cx: &mut Context<Self>| {
-            let b = Button::new(SharedString::from(id)).label(label).xsmall();
-            if on { b.primary() } else { b.ghost() }.on_click(cx.listener(move |p, _, _, cx| {
-                pick(p);
-                cx.notify();
-            }))
-        };
-        let shows: Vec<_> = counts
-            .show
-            .iter()
-            .map(|(k, n)| {
-                let label = SHOWS.iter().find(|s| s.0 == k).map_or(k.as_str(), |s| s.1);
-                let k2 = k.clone();
-                chip(
-                    format!("mcp-show-{k}"),
-                    format!("{label} {n}"),
-                    self.filter.show == *k,
-                    Box::new(move |p| p.filter.show = k2.clone()),
-                    cx,
-                )
-            })
-            .collect();
-        let places: Vec<_> = counts
-            .place
-            .iter()
-            .map(|(k, n)| {
-                let k2 = k.clone();
-                let label = rules::where_label(k, &self.labels);
-                chip(
-                    format!("mcp-where-{k}"),
-                    format!("{label} {n}"),
-                    self.filter.place == *k,
-                    Box::new(move |p| p.filter.place = k2.clone()),
-                    cx,
-                )
-            })
-            .collect();
+    fn bar(&self, counts: &rules::FilterCounts, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let me = cx.entity().downgrade();
+        let (filter, labels) = (self.filter.clone(), self.labels.clone());
+        let (shows, places) = (counts.show.clone(), counts.place.clone());
+        let narrowed = filter.show != "all" || filter.place != "all";
+        let filter_btn =
+            Button::new("mcp-filter")
+                .icon(codicon("list-filter"))
+                .ghost()
+                .small()
+                .tooltip("Filter")
+                .selected(narrowed)
+                .dropdown_menu_with_anchor(Anchor::TopRight, move |mut m, _, _| {
+                    m = m.min_w(px(200.)).label("Show");
+                    for (k, _) in &shows {
+                        let label = SHOWS.iter().find(|s| s.0 == k).map_or(k.as_str(), |s| s.1);
+                        let (k, me) = (k.clone(), me.clone());
+                        m = m.item(
+                            PopupMenuItem::new(label.to_string())
+                                .checked(filter.show == k)
+                                .on_click(move |_, _, cx| {
+                                    let _ = me.update(cx, |p, cx| {
+                                        p.filter.show = k.clone();
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    if places.len() > 2 {
+                        m = m.separator().label("Source");
+                        for (k, _) in &places {
+                            let (label, k, me) = (rules::where_label(k, &labels), k.clone(), me.clone());
+                            m = m.item(PopupMenuItem::new(label).checked(filter.place == k).on_click(
+                                move |_, _, cx| {
+                                    let _ = me.update(cx, |p, cx| {
+                                        p.filter.place = k.clone();
+                                        cx.notify();
+                                    });
+                                },
+                            ));
+                        }
+                    }
+                    m
+                });
+        let refresh = Button::new("mcp-refresh")
+            .icon(codicon("refresh"))
+            .ghost()
+            .small()
+            .loading(self.busy)
+            .tooltip(if self.busy { "Checking" } else { "Check again" })
+            .on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
+        let claude = session_field(&self.store, "provider", cx) != "codex";
+        let command = if claude { "claude mcp add" } else { "codex mcp add" };
+        let provider = if claude { "Claude" } else { "Codex" };
+        let add = Button::new("mcp-add")
+            .icon(codicon("add"))
+            .label("Add")
+            .primary()
+            .bg(c.accent_fill)
+            .border_color(c.accent_fill)
+            .text_color(c.on_accent)
+            .small()
+            .child(icon("chevron-down", px(14.), c.on_accent))
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                let m = m.item(
+                    PopupMenuItem::new(format!("Add MCP server with {provider}"))
+                        .icon(codicon("terminal"))
+                        .on_click(move |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(command.to_string()));
+                        }),
+                );
+                if claude {
+                    m.item(
+                        PopupMenuItem::new("Add claude.ai connector")
+                            .icon(codicon("globe"))
+                            .on_click(|_, _, cx| cx.open_url(CONNECTORS_URL)),
+                    )
+                } else {
+                    m
+                }
+            });
+        let search = div()
+            .flex()
+            .items_center()
+            .flex_shrink(1.)
+            .w(px(224.))
+            .min_w_0()
+            .h(tokens::H_CONTROL)
+            .ml(tokens::SPACE_8)
+            .mr(tokens::SPACE_4)
+            .pl(tokens::SPACE_6)
+            .gap(tokens::SPACE_4)
+            .border_1()
+            .border_color(c.border)
+            .rounded(tokens::R_CONTROL)
+            .bg(c.field)
+            .child(icon("search", px(14.), c.fg_muted))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(Input::new(&self.query).appearance(false).small()),
+            );
         div()
             .flex()
-            .flex_col()
+            .items_center()
             .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .pb(tokens::SPACE_8)
-            .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(shows))
-            .when(places.len() > 2, |d| {
-                d.child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(places))
-            })
+            .mb(tokens::SPACE_8)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_size(tokens::TEXT_TITLE)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c.fg_strong)
+                    .child("MCP servers"),
+            )
+            .child(search)
+            .child(filter_btn)
+            .child(refresh)
+            .child(add)
     }
 
     fn list_el(&self, rows: &[McpRow], cx: &mut Context<Self>) -> Div {
@@ -261,82 +339,259 @@ impl McpPage {
         let counts = rules::filter_counts(&searched, &self.filter, &hidden);
         let f = rules::valid_filter(&self.filter, &counts);
         let list = rules::mcp_list(&searched, &f, &hidden);
-        let sum = rules::status_counts(rows);
+        let loading = rows.is_empty() && self.probed.is_none() && self.error.is_none();
         let mut body = div()
-            .child(
-                div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(Input::new(&self.query)),
-            )
-            .child(self.filter_el(&counts, cx))
-            .child(note(
-                format!(
-                    "{} of {} connected{}",
-                    sum.connected,
-                    sum.total,
-                    if sum.needs_you > 0 {
-                        format!(" · {} need you", sum.needs_you)
-                    } else {
-                        String::new()
-                    }
-                ),
-                &c,
-            ));
-        if list.is_empty() {
-            return body.child(note(
-                if rows.is_empty() && self.probed.is_none() {
-                    "Loading servers…".into()
-                } else {
-                    rules::no_match_text(&query)
-                },
-                &c,
-            ));
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
+            .children(self.error.clone().map(|e| error_line(e, &c)))
+            .when(!rows.is_empty() || loading, |d| d.child(self.bar(&counts, &c, cx)));
+        if self.probed.is_some() && rows.is_empty() {
+            return body.child(muted("No MCP servers yet", &c));
         }
-        for (title, items) in rules::mcp_sections(&list) {
+        if loading {
+            return body.child(muted("Loading servers…", &c));
+        }
+        let narrowed = f.show != "all" || f.place != "all";
+        if list.is_empty() {
+            return body.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .child(muted(rules::no_match_text(&query), &c))
+                    .when(narrowed, |d| {
+                        d.child(
+                            small("mcp-clear", "Clear filters").on_click(cx.listener(|p, _, window, cx| {
+                                p.filter = Filter::default();
+                                p.query.update(cx, |q, cx| q.set_value("", window, cx));
+                                cx.notify();
+                            })),
+                        )
+                    }),
+            );
+        }
+        for (i, (title, items)) in rules::mcp_sections(&list).into_iter().enumerate() {
             let lines: Vec<_> = items
                 .into_iter()
-                .map(|r| self.server_row(r, &c, cx).into_any_element())
+                .enumerate()
+                .map(|(j, r)| self.server_row(r, j > 0, &c, cx).into_any_element())
                 .collect();
-            body = body.child(group([section(format!("{title} {}", lines.len()), None, &c)]).children(lines));
+            body = body.child(
+                div()
+                    .when(i > 0, |d| d.mt(tokens::SPACE_24))
+                    .child(
+                        div()
+                            .mb(tokens::SPACE_4)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.fg_strong)
+                            .child(title),
+                    )
+                    .child(div().flex().flex_col().mx(-tokens::SPACE_8).children(lines)),
+            );
         }
         body
     }
 
-    fn server_row(&self, r: &McpRow, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn name_mark(r: &McpRow, c: &Colors) -> AnyElement {
         let (status, reason) = rules::state_of(r);
-        let color = match status {
-            "done" => c.ok,
-            "failed" => c.err,
-            "waiting" => c.warn,
-            _ => c.fg_muted,
+        if r.status == "pending" || r.status == "probing" {
+            return icon("loading", px(14.), c.fg_muted).into_any_element();
+        }
+        if status == "done" {
+            return icon("verified", px(14.), c.fg_muted).into_any_element();
+        }
+        let (bg, fg) = match status {
+            "failed" => (c.err.opacity(0.15), c.err),
+            "waiting" => (c.warn.opacity(0.15), c.warn),
+            _ => (c.list_selected, c.fg_muted),
         };
-        let meta = [
-            Some(rules::source_of(r, &self.labels)),
-            Some(rules::type_of(r).to_string()),
-            rules::tag_of(r).map(str::to_string),
-        ]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · ");
-        let key = rules::row_key(r);
-        row(
-            SharedString::from(format!("mcp-row-{key}")),
-            rules::short_name(&r.name).to_string(),
-            meta,
-            vec![tag(reason, color)],
-            c,
-        )
-        .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
-        .on_click(cx.listener(move |p, _, _, cx| {
-            p.open = Some(key.clone());
-            p.note = None;
-            cx.notify();
-        }))
+        let text = if r.status == "needs-auth" && status != "skipped" {
+            "Sign-in expired".to_string()
+        } else {
+            reason
+        };
+        div()
+            .flex_none()
+            .px(tokens::SPACE_6)
+            .rounded_full()
+            .bg(bg)
+            .text_color(fg)
+            .text_size(tokens::TEXT_META)
+            .line_height(px(18.))
+            .child(text)
+            .into_any_element()
     }
 
+    fn subtitle(&self, r: &McpRow, personal: bool, c: &Colors) -> Div {
+        let (pill, parts) = rules::subtitle_of(r, &self.labels);
+        let bits: Vec<(String, bool)> = pill
+            .map(|p| (p.to_string(), true))
+            .into_iter()
+            .chain(personal.then(|| ("Personal".to_string(), true)))
+            .chain(parts.into_iter().map(|p| (p, false)))
+            .collect();
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(tokens::SPACE_6)
+            .min_w_0()
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.fg_muted)
+            .children(bits.into_iter().enumerate().flat_map(|(i, (text, is_pill))| {
+                let sep = (i > 0).then(|| div().child("·").into_any_element());
+                let part = if is_pill {
+                    div()
+                        .px(tokens::SPACE_4)
+                        .rounded(tokens::R_CONTROL)
+                        .bg(c.list_selected)
+                        .text_size(tokens::TEXT_META)
+                        .line_height(px(18.))
+                        .child(text)
+                } else {
+                    div().child(text)
+                };
+                sep.into_iter().chain([part.into_any_element()])
+            }))
+    }
+
+    fn server_row(&self, r: &McpRow, divider: bool, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+        let key = rules::row_key(r);
+        let group = rules::group_of(r, &self.groups);
+        let web = rules::type_of(r) == "Web";
+        let off = rules::status_group(r) == "Off";
+        let pick = {
+            let key = key.clone();
+            cx.listener(
+                move |p: &mut Self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>| {
+                    p.open = Some(key.clone());
+                    p.note = None;
+                    cx.notify();
+                },
+            )
+        };
+        let reconnect = self.reconnect_of(r).map(|how| {
+            let (row, key) = (r.clone(), key.clone());
+            Button::new(SharedString::from(format!("mcp-reconnect-{key}")))
+                .label("Reconnect")
+                .small()
+                .on_click(cx.listener(move |p, _, _, cx| match how {
+                    "connectors" => cx.open_url(CONNECTORS_URL),
+                    "reconnect" => {
+                        p.send(ClientMessage::McpReconnect { name: row.name.clone() }, cx);
+                        p.say("Reconnecting…", cx);
+                    }
+                    _ => {
+                        p.open = Some(key.clone());
+                        cx.notify();
+                    }
+                }))
+        });
+        let me = cx.entity().downgrade();
+        let (row, is_hidden) = (r.clone(), self.is_hidden(r));
+        let other = if group == "work" { "personal" } else { "work" };
+        let more = Button::new(SharedString::from(format!("mcp-more-{key}")))
+            .icon(codicon("ellipsis"))
+            .ghost()
+            .small()
+            .tooltip("More")
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                let (me2, row2) = (me.clone(), row.clone());
+                let m = m.item(
+                    PopupMenuItem::new(if is_hidden { "Show" } else { "Hide" })
+                        .icon(codicon(if is_hidden { "eye" } else { "eye-closed" }))
+                        .on_click(move |_, _, cx| {
+                            let _ = me2.update(cx, |p, cx| p.hide(&row2, cx));
+                        }),
+                );
+                if row.account.is_some() {
+                    return m;
+                }
+                let (me3, gk) = (me.clone(), rules::group_key(&row).to_string());
+                m.item(
+                    PopupMenuItem::new(if other == "work" {
+                        "Move to Work"
+                    } else {
+                        "Move to Personal"
+                    })
+                    .icon(codicon("arrow-swap"))
+                    .on_click(move |_, _, cx| {
+                        let _ = me3.update(cx, |p, cx| p.save_group(gk.clone(), other, cx));
+                    }),
+                )
+            });
+        div()
+            .id(SharedString::from(format!("mcp-row-{key}")))
+            .relative()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_12)
+            .min_h(px(48.))
+            .py(tokens::SPACE_6)
+            .px(tokens::SPACE_8)
+            .rounded(tokens::R_DIALOG)
+            .cursor_pointer()
+            .hover(|d| d.bg(c.list_hover))
+            .when(divider, |d| {
+                d.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left(px(44.))
+                        .right(tokens::SPACE_8)
+                        .h(px(1.))
+                        .bg(c.border),
+                )
+            })
+            .on_click(pick)
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(tokens::SPACE_24)
+                    .child(icon(if web { "globe" } else { "terminal" }, px(20.), c.fg_muted)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(tokens::SPACE_2)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap(tokens::SPACE_6)
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_color(if off { c.fg_muted } else { c.fg_strong })
+                                    .child(rules::short_name(&r.name).to_string()),
+                            )
+                            .child(Self::name_mark(r, c)),
+                    )
+                    .child(self.subtitle(r, r.account.is_none() && group == "personal", c)),
+            )
+            .children(reconnect)
+            .child(div().flex().flex_none().justify_center().w(tokens::H_NAV).child(more))
+    }
+
+    // What a row's Reconnect button does, when it has one (web reconnectOf).
+    fn reconnect_of(&self, r: &McpRow) -> Option<&'static str> {
+        if r.status == "needs-auth" && rules::state_of(r).0 == "waiting" {
+            return Some(if r.kind.as_deref() == Some("claudeai") {
+                "connectors"
+            } else {
+                "detail"
+            });
+        }
+        (r.status == "failed").then_some(if r.live { "reconnect" } else { "detail" })
+    }
     fn detail_el(&self, r: &McpRow, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let s = rules::detail_state(r, self.can("mcpEdit", cx), self.can("connectors", cx));
@@ -472,23 +727,33 @@ impl Render for McpPage {
             .as_ref()
             .and_then(|k| rows.iter().find(|r| rules::row_key(r) == *k))
             .cloned();
-        let back = open.is_some().then(|| {
-            small("mcp-back", "←")
-                .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx)))
-                .into_any_element()
-        });
-        let refresh = small("mcp-refresh", if self.busy { "Checking…" } else { "Refresh" })
-            .on_click(cx.listener(|p, _, _, cx| p.load(true, cx)))
-            .into_any_element();
-        let title = open
-            .as_ref()
-            .map_or("MCP servers".to_string(), |r| rules::short_name(&r.name).to_string());
-        let head = header(back, title, vec![refresh], &c);
         let body = match &open {
-            Some(r) => self.detail_el(r, cx),
-            None => div()
-                .children(self.error.clone().map(|e| error_line(format!("Probe failed: {e}"), &c)))
-                .child(self.list_el(&rows, cx)),
+            Some(r) => {
+                let head = div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
+                    .mb(tokens::SPACE_8)
+                    .child(
+                        Button::new("mcp-back")
+                            .icon(codicon("arrow-left"))
+                            .ghost()
+                            .small()
+                            .tooltip("Back")
+                            .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx))),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(tokens::TEXT_TITLE)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.fg_strong)
+                            .child(rules::short_name(&r.name).to_string()),
+                    );
+                div().child(head).child(self.detail_el(r, cx))
+            }
+            None => self.list_el(&rows, cx),
         };
         div()
             .id("mcp-page")
@@ -496,6 +761,29 @@ impl Render for McpPage {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back))
             .size_full()
-            .child(frame("mcp-scroll", head, self.note.clone(), body, &c))
+            .bg(c.surf_bg)
+            .text_size(tokens::TEXT_BODY)
+            .text_color(c.fg)
+            .overflow_y_scroll()
+            .child(
+                div()
+                    .pt(tokens::SPACE_16)
+                    .px(tokens::SPACE_12)
+                    .pb(px(48.))
+                    .children(self.note.clone().map(|n| note(n, &c)))
+                    .child(body),
+            )
     }
+}
+
+fn codicon(name: &str) -> Icon {
+    Icon::empty().path(icons::path(name))
+}
+
+fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
+    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+fn muted(text: impl Into<SharedString>, c: &Colors) -> Div {
+    div().text_color(c.fg_muted).child(text.into())
 }

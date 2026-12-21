@@ -196,14 +196,3 @@ pub fn is_doc(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     [".md", ".markdown", ".mdx"].iter().any(|e| lower.ends_with(e))
 }
-
-// The files of every group once each, in tab order, for Open Editors.
-pub fn open_files(groups: &[Tabs]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for f in groups.iter().flat_map(|t| &t.files) {
-        if !out.contains(f) {
-            out.push(f.clone());
-        }
-    }
-    out
-}

@@ -1,5 +1,5 @@
 use super::drafts::{ChatEditor, Draft, HotExit};
-use super::{Tabs, code_lang, grammar, is_doc, open_files, parse_go_to};
+use super::{Tabs, code_lang, grammar, is_doc, parse_go_to};
 
 #[test]
 fn code_lang_matches_the_shared_fixture() {
@@ -219,7 +219,7 @@ fn a_preview_open_replaces_the_preview_tab_and_pinning_keeps_it() {
 }
 
 #[test]
-fn markdown_shows_rendered_until_toggled_and_open_files_dedupe() {
+fn markdown_shows_rendered_until_toggled() {
     let mut t = Tabs::default();
     assert!(is_doc("docs/A.MD") && !is_doc("a.rs"));
     assert!(!t.shows_source("a.md") && t.shows_source("a.rs"));
@@ -227,8 +227,4 @@ fn markdown_shows_rendered_until_toggled_and_open_files_dedupe() {
     assert!(t.shows_source("a.md"));
     t.toggle_source("a.md");
     assert!(!t.shows_source("a.md"));
-    let mut u = Tabs::default();
-    t.files = vec!["a".into(), "b".into()];
-    u.files = vec!["b".into(), "c".into()];
-    assert_eq!(open_files(&[t, u]), ["a", "b", "c"]);
 }

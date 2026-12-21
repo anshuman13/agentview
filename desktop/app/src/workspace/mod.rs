@@ -1,5 +1,5 @@
-// The chat folder's workspace: the explorer, search or Source Control pane beside the editor (or the history graph),
-// the terminal panel under them, and the ⌘P switcher over the window.
+// The chat folder's workspace: the editor (or the history graph) with the terminal panel under it, the explorer,
+// search or Source Control pane the sidebar shows, and the ⌘P switcher over the window.
 pub mod changes;
 pub mod editor;
 pub mod files;
@@ -8,11 +8,10 @@ pub mod terminal;
 use gpui_kit::*;
 
 use crate::store::Store;
-use crate::theme::{Theme, tokens};
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory};
 use editor::{Editor, GitChanged};
-use files::{Explorer, OpenFile, Search, Switcher, search::FilesChanged};
+use files::{CloseFile, Explorer, OpenFile, Search, Switcher, search::FilesChanged};
 use std::path::PathBuf;
 use terminal::Terminal;
 
@@ -81,6 +80,16 @@ impl Workspace {
                 w.show_history = false;
                 cx.notify();
             }),
+            cx.subscribe(&explorer, |w, _, ev: &CloseFile, cx| {
+                w.editor.update(cx, |e, cx| e.close_everywhere(&ev.0, cx))
+            }),
+            cx.observe(&editor, |w, editor, cx| {
+                let (open, shown) = {
+                    let e = editor.read(cx);
+                    (e.open_files(), e.shown().map(str::to_owned))
+                };
+                w.explorer.update(cx, |x, cx| x.set_open(open, shown, cx));
+            }),
             cx.subscribe(&editor, |w, _, _: &GitChanged, cx| {
                 w.changes.update(cx, |c, cx| c.refresh(cx))
             }),
@@ -113,7 +122,18 @@ impl Workspace {
             return;
         }
         self.chat = id.clone();
-        self.explorer.update(cx, |e, cx| e.set_chat(&id, cx));
+        let cwd = self
+            .store
+            .read(cx)
+            .chats
+            .rows()
+            .find(|c| c.id == id)
+            .map(|c| c.cwd.clone())
+            .unwrap_or_default();
+        self.explorer.update(cx, |e, cx| {
+            e.set_root(&cwd, cx);
+            e.set_chat(&id, cx)
+        });
         self.search.update(cx, |s, cx| s.set_chat(&id, cx));
         self.editor.update(cx, |e, cx| e.set_chat(&id, cx));
         self.changes.update(cx, |c, cx| c.set_chat(&id, cx));
@@ -138,42 +158,33 @@ pub struct Opened;
 
 impl EventEmitter<Opened> for Workspace {}
 
+impl Workspace {
+    // The pane the sidebar shows beside the editor.
+    pub fn pane_view(&self) -> AnyView {
+        match self.pane {
+            Pane::Explorer => self.explorer.clone().into(),
+            Pane::Search => self.search.clone().into(),
+            Pane::Changes => self.changes.clone().into(),
+        }
+    }
+}
+
 impl Render for Workspace {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = Theme::of(cx).c;
-        let pane = match self.pane {
-            Pane::Explorer => self.explorer.clone().into_any_element(),
-            Pane::Search => self.search.clone().into_any_element(),
-            Pane::Changes => self.changes.clone().into_any_element(),
-        };
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let main = if self.show_history && self.pane == Pane::Changes {
             self.history.clone().into_any_element()
         } else {
             self.editor.clone().into_any_element()
         };
-        div()
-            .track_focus(&self.focus)
-            .flex()
-            .size_full()
-            .child(
-                div()
-                    .w(tokens::SIDEBAR_W)
-                    .h_full()
-                    .flex_none()
-                    .bg(c.surf_sidebar)
-                    .border_r_1()
-                    .border_color(c.border)
-                    .child(pane),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(div().flex_1().min_h_0().child(main))
-                    .child(self.terminal.clone()),
-            )
+        div().track_focus(&self.focus).flex().size_full().child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .child(div().flex_1().min_h_0().child(main))
+                .child(self.terminal.clone()),
+        )
     }
 }

@@ -138,3 +138,28 @@ fn pr_chat_matches_the_repository() {
     assert_eq!(github::pr_chat(&live, &pr(12, "/src/site"), of).unwrap().0, "other");
     assert!(github::pr_chat(&live, &pr(7, "/src/app"), of).is_none());
 }
+
+#[test]
+fn mcp_subtitle_and_group() {
+    let row = |v: Value| serde_json::from_value::<McpRow>(v).unwrap();
+    let labels = default_labels();
+    let web =
+        row(json!({"name": "docs", "status": "connected", "type": "http", "command": "https://mcp.example.com/sse"}));
+    assert_eq!(
+        mcp::subtitle_of(&web, &labels),
+        (None, vec!["Custom connector".into(), "mcp.example.com".into()])
+    );
+    let local = row(json!({"name": "db_local", "status": "connected", "scope": "project", "command": "uvx db"}));
+    assert_eq!(
+        mcp::subtitle_of(&local, &labels),
+        (Some("Repo"), vec!["Local MCP server".into()])
+    );
+    let conn = row(json!({"name": "claude.ai Gmail", "status": "connected", "type": "claudeai", "account": "main"}));
+    assert_eq!(
+        mcp::subtitle_of(&conn, &labels).1,
+        vec!["Connector".to_string(), "Account 1".into()]
+    );
+    assert_eq!(mcp::group_of(&conn, &Value::Null), "personal");
+    assert_eq!(mcp::group_of(&local, &json!({"db": "personal"})), "personal");
+    assert_eq!(mcp::group_of(&web, &Value::Null), "work");
+}

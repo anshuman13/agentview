@@ -326,11 +326,16 @@ impl Shell {
             _ => None,
         };
         if let Some(pane) = pane {
-            self.workspace.update(cx, |w, cx| {
+            let view = self.workspace.update(cx, |w, cx| {
                 w.pane = pane;
                 if pane == Pane::Changes {
                     w.changes.update(cx, |c, cx| c.refresh(cx));
                 }
+                cx.notify();
+                w.pane_view()
+            });
+            self.sidebar.update(cx, |s, cx| {
+                s.pane = Some(view);
                 cx.notify();
             });
         }
