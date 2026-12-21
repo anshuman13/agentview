@@ -640,7 +640,7 @@ impl Sketches {
             );
         }
         column
-            .when(list.len() > SEARCH_MIN, |d| {
+            .when(list.len() > SEARCH_MIN || !query.is_empty(), |d| {
                 d.child(
                     kit::field(&c)
                         .child(kit::icon("search", px(14.), c.fg_muted))
