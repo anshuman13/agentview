@@ -140,6 +140,15 @@ fn client_messages_as_web_sends_them() {
     );
     assert_eq!(json(ClientMessage::Interrupt), r#"{"type":"interrupt"}"#);
     assert_eq!(
+        json(ClientMessage::Review {
+            id: "r".into(),
+            action: "undo",
+            file: Some("a.ts".into()),
+            hunk: Some(0)
+        }),
+        r#"{"type":"review","id":"r","action":"undo","file":"a.ts","hunk":0}"#
+    );
+    assert_eq!(
         json(ClientMessage::SendNow { id: "q".into() }),
         r#"{"type":"send_now","id":"q"}"#
     );

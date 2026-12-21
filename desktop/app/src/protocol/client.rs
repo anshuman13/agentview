@@ -34,6 +34,15 @@ pub enum ClientMessage {
     AllowBlocked {
         id: String,
     },
+    // Keeps or undoes the chat's changes: all of them, one file's, or one hunk of a file.
+    Review {
+        id: String,
+        action: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        file: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hunk: Option<usize>,
+    },
     Interrupt,
     View {
         id: String,

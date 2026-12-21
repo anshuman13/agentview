@@ -1,0 +1,117 @@
+use serde::Deserialize;
+use serde_json::Value;
+
+use super::rules::{
+    Cell, DiffKind, Mark, StatTone, diff_kinds, inline_rows, is_unified_diff, revert_block, split_diff, split_rows,
+    stat_change,
+};
+
+fn fixture<T: for<'de> Deserialize<'de>>(name: &str) -> T {
+    let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn split_diff_matches_the_shared_fixture() {
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        diff: String,
+        expected: serde_json::Map<String, Value>,
+    }
+    for c in fixture::<Vec<Case>>("split-diff") {
+        // serde_json's map sorts its keys, so the files compare in path order.
+        let mut want: Vec<(String, String)> = c
+            .expected
+            .into_iter()
+            .map(|(k, v)| (k, v.as_str().unwrap().to_owned()))
+            .collect();
+        let mut got = split_diff(&c.diff);
+        got.sort();
+        want.sort();
+        assert_eq!(got, want, "{}", c.name);
+    }
+}
+
+#[test]
+fn diff_lines_match_the_shared_fixture() {
+    #[derive(Deserialize)]
+    struct Case {
+        text: String,
+        diff: bool,
+        kinds: Vec<DiffKind>,
+    }
+    for c in fixture::<Vec<Case>>("diff-lines") {
+        assert_eq!(is_unified_diff(&c.text), c.diff, "{}", c.text);
+        assert_eq!(diff_kinds(&c.text), c.kinds, "{}", c.text);
+    }
+}
+
+#[test]
+fn revert_block_matches_the_shared_fixture() {
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        original: String,
+        content: String,
+        block: usize,
+        expected: String,
+    }
+    for c in fixture::<Vec<Case>>("revert-block") {
+        assert_eq!(revert_block(&c.original, &c.content, c.block), c.expected, "{}", c.name);
+    }
+}
+
+#[test]
+fn stat_change_matches_the_shared_fixture() {
+    #[derive(Deserialize)]
+    struct Case {
+        value: f64,
+        base: Option<f64>,
+        text: String,
+        tone: StatTone,
+    }
+    #[derive(Deserialize)]
+    struct File {
+        cases: Vec<Case>,
+    }
+    for c in fixture::<File>("stat-change").cases {
+        assert_eq!(
+            stat_change(c.value, c.base),
+            (c.text, c.tone),
+            "{} {:?}",
+            c.value,
+            c.base
+        );
+    }
+}
+
+#[test]
+fn inline_rows_number_each_side() {
+    let rows = inline_rows("a\nb\nc", "a\nB\nc\nd");
+    let got: Vec<(Mark, Option<usize>, Option<usize>)> = rows.iter().map(|r| (r.mark, r.old, r.new)).collect();
+    assert_eq!(
+        got,
+        [
+            (Mark::Same, Some(1), Some(1)),
+            (Mark::Del, Some(2), None),
+            (Mark::Add, None, Some(2)),
+            (Mark::Same, Some(3), Some(3)),
+            (Mark::Add, None, Some(4)),
+        ]
+    );
+}
+
+#[test]
+fn split_rows_pair_removed_and_added_lines() {
+    let cell = |n: usize, t: &str, changed: bool| -> Cell { Some((n, t.into(), changed)) };
+    assert_eq!(
+        split_rows("a\nb\nc\nz", "a\nB\nz"),
+        [
+            (cell(1, "a", false), cell(1, "a", false)),
+            (cell(2, "b", true), cell(2, "B", true)),
+            (cell(3, "c", true), None),
+            (cell(4, "z", false), cell(3, "z", false)),
+        ]
+    );
+}

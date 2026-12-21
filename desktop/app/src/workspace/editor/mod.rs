@@ -22,11 +22,24 @@ use gpui_kit::component::input::{
 use gpui_kit::*;
 
 use super::files::fetch;
+use crate::diff::{DiffMode, Mark, block_starts, inline_rows, split_rows};
 use crate::net::{Api, GitBlame, Saved, has_language};
 use crate::shell::FindInFiles;
 use drafts::{ChatEditor, Draft, HotExit};
 
-actions!(editor, [Save, CloseTab, SplitEditor, GoToLine, FormatDocument]);
+actions!(
+    editor,
+    [
+        Save,
+        CloseTab,
+        SplitEditor,
+        GoToLine,
+        FormatDocument,
+        ToggleDiff,
+        NextChange,
+        PreviousChange
+    ]
+);
 
 const CONTEXT: &str = "CodeEditor";
 
@@ -37,6 +50,9 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-\\", SplitEditor, Some(CONTEXT)),
         KeyBinding::new("ctrl-g", GoToLine, Some(CONTEXT)),
         KeyBinding::new("shift-alt-f", FormatDocument, Some(CONTEXT)),
+        KeyBinding::new("cmd-alt-d", ToggleDiff, Some(CONTEXT)),
+        KeyBinding::new("f7", NextChange, Some(CONTEXT)),
+        KeyBinding::new("shift-f7", PreviousChange, Some(CONTEXT)),
         // The editor's own find takes ⌘F; replace moves to ⌥⌘F as on web, so ⇧⌘F stays search across files.
         KeyBinding::new("cmd-alt-f", Replace, Some("Input")),
         KeyBinding::new("cmd-shift-f", FindInFiles, Some("Input")),
@@ -101,6 +117,11 @@ pub struct Editor {
     // An open hands the keys to the shown file once its view exists.
     take_focus: bool,
     persist: Option<Task<()>>,
+    // Holds the keys while a group shows a diff, which has no input of its own.
+    focus: FocusHandle,
+    diff_scroll: [UniformListScrollHandle; 2],
+    // The change block row each group's diff last moved to with F7.
+    diff_at: [Option<usize>; 2],
     _sub: Subscription,
 }
 
@@ -125,6 +146,9 @@ impl Editor {
             go_to_open: false,
             take_focus: false,
             persist: None,
+            focus: cx.focus_handle(),
+            diff_scroll: Default::default(),
+            diff_at: [None; 2],
             _sub: sub,
         }
     }
@@ -142,7 +166,11 @@ impl Editor {
         self.groups = saved
             .groups
             .into_iter()
-            .map(|(files, active)| Tabs { files, active })
+            .map(|(files, active)| Tabs {
+                files,
+                active,
+                diff: None,
+            })
             .filter(|t| !t.files.is_empty())
             .collect();
         if self.groups.is_empty() {
@@ -161,6 +189,7 @@ impl Editor {
 
     fn open_at(&mut self, path: &str, at: Option<(usize, usize)>, window: &mut Window, cx: &mut Context<Self>) {
         self.groups[self.focused].open(path);
+        self.groups[self.focused].diff = None;
         self.load(path, None, cx);
         self.take_focus = true;
         if at.is_some() {
@@ -635,6 +664,66 @@ impl Editor {
         }));
     }
 
+    // ⌥⌘D steps the focused group through the editor, the inline diff and the split diff against HEAD.
+    fn on_toggle_diff(&mut self, _: &ToggleDiff, window: &mut Window, cx: &mut Context<Self>) {
+        let g = self.focused;
+        if self.groups[g].shown().is_none() {
+            return;
+        }
+        self.groups[g].diff = match self.groups[g].diff {
+            None => Some(DiffMode::Inline),
+            Some(DiffMode::Inline) => Some(DiffMode::Split),
+            Some(DiffMode::Split) => None,
+        };
+        self.diff_at[g] = None;
+        match (self.groups[g].diff, self.focused_view()) {
+            (None, Some(v)) => v.update(cx, |s, cx| s.focus(window, cx)),
+            _ => window.focus(&self.focus, cx),
+        }
+        cx.notify();
+    }
+
+    // The rows of the focused group's diff that start a change block.
+    fn diff_blocks(&self, cx: &App) -> Vec<usize> {
+        let tabs = &self.groups[self.focused];
+        let (Some(mode), Some(doc)) = (tabs.diff, tabs.shown().and_then(|p| self.docs.get(p))) else {
+            return Vec::new();
+        };
+        let text = doc.text(cx);
+        match mode {
+            DiffMode::Inline => block_starts(&inline_rows(&doc.head, &text), |r| r.mark != Mark::Same),
+            DiffMode::Split => block_starts(&split_rows(&doc.head, &text), |(l, r)| {
+                [l, r].iter().any(|c| c.as_ref().is_some_and(|c| c.2))
+            }),
+        }
+    }
+
+    // F7 and ⇧F7 scroll the diff to the next or previous change block, wrapping around.
+    fn step_change(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let blocks = self.diff_blocks(cx);
+        let (Some(&first), Some(&last)) = (blocks.first(), blocks.last()) else {
+            return;
+        };
+        let g = self.focused;
+        let row = match self.diff_at[g] {
+            None if forward => first,
+            None => last,
+            Some(at) if forward => blocks.iter().copied().find(|&b| b > at).unwrap_or(first),
+            Some(at) => blocks.iter().rev().copied().find(|&b| b < at).unwrap_or(last),
+        };
+        self.diff_at[g] = Some(row);
+        self.diff_scroll[g].scroll_to_item(row.saturating_sub(3), ScrollStrategy::Top);
+        cx.notify();
+    }
+
+    fn on_next_change(&mut self, _: &NextChange, _: &mut Window, cx: &mut Context<Self>) {
+        self.step_change(true, cx);
+    }
+
+    fn on_previous_change(&mut self, _: &PreviousChange, _: &mut Window, cx: &mut Context<Self>) {
+        self.step_change(false, cx);
+    }
+
     // For the test bridge: each group's tabs, the shown files, the dirty ones and the caret's 1-based line.
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
         let dirty: Vec<&String> = self.docs.iter().filter(|(_, d)| d.dirty).map(|(p, _)| p).collect();
@@ -649,6 +738,7 @@ impl Editor {
             "goTo": self.go_to_open,
             "blame": self.blame_label(self.focused, cx),
             "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),
+            "diff": self.groups.iter().map(|t| t.diff.map(DiffMode::label)).collect::<Vec<_>>(),
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }

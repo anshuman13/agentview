@@ -2,6 +2,7 @@
 // events in at the top, with answer buttons for pending questions and permissions.
 mod composer;
 mod pending;
+mod review;
 mod rows;
 
 pub use composer::{Composer, message};
@@ -266,7 +267,7 @@ impl Transcript {
                     })
                     .into_any_element()
             }
-            ChatEvent::Review { files, .. } => note(format!("Review: {} files", files.len()), c.fg_muted),
+            ChatEvent::Review { id, files, result, .. } => review::card(this, id, files, result.as_deref(), &c),
             ChatEvent::Agent(a) => note(
                 format!("{}: {} ({})", a.subagent_type, a.description, a.status),
                 c.fg_muted,

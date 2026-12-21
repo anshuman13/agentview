@@ -6,7 +6,8 @@ use gpui_kit::component::input::{Editor as CodeEditor, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{CONTEXT, Editor};
+use super::{CONTEXT, Editor, ToggleDiff};
+use crate::diff::{DiffMode, diff_view};
 use crate::theme::{Theme, tokens};
 
 fn name_of(path: &str) -> String {
@@ -78,6 +79,14 @@ impl Editor {
                 .text_color(c.err)
                 .child(d.error.clone().unwrap_or_default())
                 .into_any_element(),
+            Some((_, Some(d))) if d.loaded && self.groups[g].diff.is_some() => diff_view(
+                ("diff", g),
+                &d.head,
+                &d.text(cx),
+                self.groups[g].diff.unwrap(),
+                &self.diff_scroll[g],
+                cx,
+            ),
             Some((_, Some(d))) if d.views[g].is_some() => CodeEditor::new(d.views[g].as_ref().unwrap())
                 .bordered(false)
                 .h_full()
@@ -138,7 +147,38 @@ impl Editor {
                     }
                 }),
             )
-            .child(self.tab_strip(g, cx))
+            .child(
+                div()
+                    .flex()
+                    .bg(c.surf_chrome)
+                    .child(div().flex_1().min_w_0().child(self.tab_strip(g, cx)))
+                    .when(self.groups[g].shown().is_some(), |d| {
+                        let label = match self.groups[g].diff {
+                            None => "Diff",
+                            Some(DiffMode::Inline) => "Inline",
+                            Some(DiffMode::Split) => "Split",
+                        };
+                        d.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .px(tokens::SPACE_4)
+                                .border_b_1()
+                                .border_color(c.border)
+                                .child(
+                                    Button::new(("diff-mode", g))
+                                        .label(label)
+                                        .ghost()
+                                        .xsmall()
+                                        .tooltip("Diff against HEAD: editor, inline, split (⌥⌘D)")
+                                        .on_click(cx.listener(move |e, _, window, cx| {
+                                            e.focused = g;
+                                            e.on_toggle_diff(&ToggleDiff, window, cx);
+                                        })),
+                                ),
+                        )
+                    }),
+            )
             .children(conflict)
             .child(div().flex_1().min_h_0().child(body))
             .children(self.blame_label(g, cx).map(|label| {
@@ -234,6 +274,7 @@ impl Render for Editor {
         });
         div()
             .key_context(CONTEXT)
+            .track_focus(&self.focus)
             .relative()
             .flex()
             .flex_col()
@@ -243,6 +284,9 @@ impl Render for Editor {
             .on_action(cx.listener(Self::on_split))
             .on_action(cx.listener(Self::on_go_to))
             .on_action(cx.listener(Self::on_format))
+            .on_action(cx.listener(Self::on_toggle_diff))
+            .on_action(cx.listener(Self::on_next_change))
+            .on_action(cx.listener(Self::on_previous_change))
             .children(self.close_prompt(cx))
             .child(div().flex().flex_1().min_h_0().children(groups))
             .children(go_to)

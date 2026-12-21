@@ -42,6 +42,14 @@ pub fn rows(events: &[ChatEvent]) -> Vec<Row> {
             }
             ChatEvent::User { queued, .. } => (u64::from(*queued), None),
             ChatEvent::Blocked { allowed, .. } => (u64::from(*allowed), None),
+            // Each Keep or Undo decides a hunk or file and changes the card's height.
+            ChatEvent::Review { files, result, .. } => {
+                let decided = files
+                    .iter()
+                    .map(|f| f.hunks.iter().filter(|h| h.state.is_some()).count() + usize::from(f.state.is_some()))
+                    .sum::<usize>();
+                (((decided as u64) << 1) | u64::from(result.is_some()), None)
+            }
             ChatEvent::Agent(a) => (u64::from(a.ended_at.is_some()), None),
             _ => (0, None),
         };

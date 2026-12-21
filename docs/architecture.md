@@ -166,7 +166,9 @@ Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol
 logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` resume and Android's backoff,
 `POST /api/cmd`, the earlier-events fetch; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
-saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending cards, composer), `workspace/files/`
+saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending and review cards, composer), `diff/` (Rust ports of
+`fileDiff`, `revertBlock`, `splitDiff`, `diffKinds` and `statChange` with their fixtures; the inline and split diff
+views), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with web's fuzzy match,
 ⇧⌘F search with replace using JS replacement rules), `workspace/editor/` (gpui-component's code editor with
 tree-sitter grammars per language web highlights, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime

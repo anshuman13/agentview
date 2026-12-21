@@ -106,11 +106,15 @@ pub fn parse_go_to(text: &str, lines: usize) -> Option<(usize, usize)> {
     Some((line, num(2).unwrap_or(1).max(1)))
 }
 
+use crate::diff::DiffMode;
+
 // One editor group's tabs, the shown one by index.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Tabs {
     pub files: Vec<String>,
     pub active: Option<usize>,
+    // The shown file as a diff against HEAD instead of the editor.
+    pub diff: Option<DiffMode>,
 }
 
 impl Tabs {
