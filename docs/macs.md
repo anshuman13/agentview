@@ -8,7 +8,7 @@ The page listens on one event stream from the Mac and resumes it from the last e
 tab that was in the background catches up without a reload. A link that stays silent for 50 s is reopened.
 
 Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Codex task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
-not attach them again. The desktop window app opens mailto and vscode links in the Mac apps that handle them.
+not attach them again.
 
 AgentView only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
 websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
@@ -19,8 +19,7 @@ not a list of names lets in only this Mac.
 ## Native Android app
 
 `android/` holds the phone app, a native Kotlin and Jetpack Compose client, "AgentView" (package
-`no.pradhan.agentview.native`). The Tauri WebView phone app was removed on 9 Nov 2026; `app/` now builds only the
-desktop window app. The phone app talks to the same
+`no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. The phone app talks to the same
 server as the web app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` hub proxy.
 
 Colors, type and spacing come from `android/tokens.css` (a frozen copy of the web tokens from 5 Dec 2026, edited only
@@ -104,40 +103,31 @@ window talks to, marked "in use". Click one to switch to it; a banner names the
 Mac you landed on. The phone app remembers the Mac you used last; it gets the list from that Mac and shows a spinner, or the error with
 Retry, until it comes. The server probes the other Macs at most every 5 s and answers with its last list while a new
 probe runs, so a sleeping Mac does not hold the list for the probe timeout of 6 s.
-The desktop window app bundles the web UI and calls the chosen Mac (the server accepts the origins
-`http://tauri.localhost` and `tauri://localhost` only from this Mac and NetBird peers); the web UI shows an offline state
-with Retry and the Mac list when that Mac cannot be reached.
-In the desktop window the list always has a This computer row unless the window is already on it or the connected
-Mac lists it, and the "Can't reach" screen has a Use this computer button: the list comes from the connected Mac, so
-without the row a Mac that stopped answering would leave nothing to switch to.
+The desktop app lists the same Macs in Settings > Macs, with a This computer row so a Mac that stopped answering
+still leaves somewhere to switch to.
 
 An address typed into the Macs popover must be a NetBird name (`name.netbird.cloud`) or `localhost`: the content
 security policy cannot name an IP range, so IP addresses are refused with "Use your Mac's NetBird name, like
 name.netbird.cloud." The phone app is native and still takes NetBird IPs.
-The desktop window app registers ⇧⌘Space system-wide: it raises the window and focuses the composer. The key is the
-constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the macOS Input Sources key Ctrl+Option+Space.
-When another app holds the key, the status bar shows "Quick entry key is taken by another app" once (a click
-dismisses it) and the keyboard help marks the row unavailable; the page reads it from the `quick_entry_failure` command.
-The desktop window app runs a test bridge on 127.0.0.1:7778 (`app/src-tauri/src/bridge.rs`, no token, localhost
-only) so agents can test the real app: `bun scripts/desktop.ts eval "<js>"` runs JS in the window and prints its JSON
-result, `keys "text hello" shift+Enter Backspace` sends native macOS key events to the window (autocorrect and the
-input method see them as typing), and `shot /abs/path.png` saves a WebKit snapshot of the page.
 
-The GPUI desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app)) runs beside the Tauri app
-until it replaces it. `bun run --cwd desktop dev` builds and opens it (`build` makes a release binary); `cargo` comes
-from `app/env.sh`, so run cargo as `../app/env.sh cargo ...` from `desktop/`. It talks to `http://127.0.0.1:7777`
-unless Settings > Macs picked another Mac: the pick is saved as `mac` in `gpui-settings.json` (with the theme and
-editor options) and the app restarts on it; This computer goes back to localhost. A second launch raises the open window. Its frame is saved to `gpui-window.json` and its
-single-instance socket is `gpui.sock`, both in `~/Library/Application Support/no.pradhan.agentview`, so neither clashes
-with the Tauri app's files. ⇧⌘Space is registered by whichever app starts first; the other shows the failure (the GPUI
-app in its bridge `state`). Its test bridge is on 127.0.0.1:7779 (`desktop/app/src/shell/bridge.rs`, no token,
-localhost only): `bun scripts/desktop.ts --gpui state` prints the page, chat rows, open chat, transcript and composer
+The desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app)) is a native GPUI app. `bun run app`
+(or `bun run --cwd desktop dev`) builds and opens a dev build; `build` makes a release binary. `cargo` comes from
+`desktop/env.sh`, so run cargo as `./env.sh cargo ...` from `desktop/`. It talks to `http://127.0.0.1:7777` unless
+Settings > Macs picked another Mac: the pick is saved as `mac` in `gpui-settings.json` (with the theme and editor
+options) and the app restarts on it; This computer goes back to localhost. A second launch raises the open window. Its
+frame is saved to `gpui-window.json` and its single-instance socket is `gpui.sock`, both in
+`~/Library/Application Support/no.pradhan.agentview`.
+It registers ⇧⌘Space system-wide (`desktop/app/src/shell/quick.rs`): the key raises the window and focuses the
+composer. When another app holds the key, the failure shows in the bridge `state`.
+
+Its test bridge is on 127.0.0.1:7778 (`desktop/app/src/shell/bridge.rs`, no token, localhost only), so agents can test
+the real app: `bun scripts/desktop.ts state` prints the page, chat rows, open chat, transcript and composer
 state, the command palette (open, query, shown rows, recent ids), the editor's tabs, shown files, caret line, dirty files, diagnostics count, caret-line
 blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
-files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, query, sections, cursor, selection count, open sheet and strip, and Meetings' view (list, meeting with its state, notes and transcript, series or person), query, chips, sections and cursor, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note and whether Undo shows, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, hub Search's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, providers, Mac name, Macs and OpenRouter state, the Design page's open page and page slugs, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `--gpui keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
-names capitalised as on the Tauri bridge, PageUp, PageDown, Home and End included), `--gpui frames` gives the frame
-times (count, p50, p95, max in ms) since its last call, and `--gpui shot /abs/path.png` saves GPUI's last rendered frame without
+files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, query, sections, cursor, selection count, open sheet and strip, and Meetings' view (list, meeting with its state, notes and transcript, series or person), query, chips, sections and cursor, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note and whether Undo shows, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, hub Search's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, providers, Mac name, Macs and OpenRouter state, the Design page's open page and page slugs, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
+names capitalised, PageUp, PageDown, Home and End included), `frames` gives the frame
+times (count, p50, p95, max in ms) since its last call, and `shot /abs/path.png` saves GPUI's last rendered frame without
 the sketch preview's pixels. The bridge has no mouse or scroll. A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
@@ -165,7 +155,7 @@ beside the installed one as `AgentView.app.new`, then swaps it in, writes `app-b
 AgentView. Until you do, the sidebar of the running window reads "Reopen to finish the update", since its own commit
 differs from `built`.
 
-`scripts/start.sh` replaces an older (Tauri) build in `/Applications/AgentView.app` with the GPUI app once: it runs
+`scripts/start.sh` replaces an older (web view) build in `/Applications/AgentView.app` with the GPUI app once: it runs
 `desktop/install.sh`, writes `app-built.sha`, quits the old app and opens the new one. The GPUI bundle carries
 `AgentViewUI = gpui` in its Info.plist, which is how the script tells them apart. The menu bar's Open AgentView and
 notification clicks open the app by bundle id with their link; a link with `?chat=<id>` from localhost or a NetBird
@@ -194,7 +184,7 @@ Steps for Claude:
 2. Unpack `~/Downloads/mini-config.tgz` into `~` without overwriting existing files, then delete it
 3. Run `scripts/start.sh`
 4. Check that `curl -s http://localhost:7777/api/connect` lists a NetBird address
-5. `brew install rustup && rustup default stable`, then `sh desktop/install.sh`, which builds the desktop window app
+5. `brew install rustup && rustup default stable`, then `sh desktop/install.sh`, which builds the desktop app
    and installs it at `/Applications/AgentView.app`
 6. Tell me to turn on Open at login in the AgentView menu bar menu,
    click Allow in Chrome's remote debugging prompt, and add the MCP servers (`claude mcp add`, then `/mcp` to sign in)

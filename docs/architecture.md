@@ -112,7 +112,7 @@ fallback hold. Rolldown (Vite 8) keeps lazy views apart but puts the shared `web
 first paint measured the same with it there as with it split out under Vite 7.
 
 Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
-browser is two Playwright files in `web/e2e/`, run in WebKit (standing in for the Tauri window's WKWebView):
+browser is two Playwright files in `web/e2e/`, run in WebKit:
 `layout.e2e.ts` loads each design screen (`e2e/screens.ts`) once, resizes it to 1024x700, 1440x900 and 2560x1440 and fails
 on cropped text, list rows off their row token, overlapping siblings, a control outside its pane, sideways page scroll
 and low text contrast in light and dark; `design.e2e.ts` checks fixed measurements (row heights, shared edges, keyboard
@@ -155,11 +155,11 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 
 ## GPUI desktop app
 
-`desktop/` is a Cargo workspace for the native desktop app that will replace the Tauri window (`app/src-tauri`). The
+`desktop/` is a Cargo workspace for the native desktop app. The
 crate `desktop/app` (binary `agentview`) runs on crates.io `gpui` through `gpui-kit`, with `gpui-webview` for web views
 (see `docs/decisions.md`). `desktop/install.sh` builds it into an `AgentView.app` bundle (`desktop/Info.plist`, bundle
-id `no.pradhan.agentview` as the Tauri app had) and installs it at `/Applications/AgentView.app`; `bun run --cwd desktop
-dev` runs it unbundled. Both talk to the unchanged server; the server needs no change, since the GPUI app sends no Origin header (as on
+id `no.pradhan.agentview`) and installs it at `/Applications/AgentView.app`; `bun run --cwd desktop
+dev` runs it unbundled. It talks to the same server as web and Android; the server needs no change, since the GPUI app sends no Origin header (as on
 Android).
 
 Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol.ts` messages; an unknown `type` is
@@ -198,11 +198,10 @@ fixtures), `palette/` (the ⇧⌘P / F1 command palette over every sidebar page,
 `rules.rs` ports web's command ranking) and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
-The crate `desktop/hubstore` holds the local hub copy both desktop apps use: the SQLite store the Tauri app's
-`assistant_*` commands call (a path dependency until Tauri is retired) and Rust ports of the web's `local.ts`,
+The crate `desktop/hubstore` holds the local hub copy the app's `hub/` uses: the SQLite store and Rust ports of the web's `local.ts`,
 `sync.ts`, `localRows.ts` and `runSync` (schema and column upgrades, guarded row swaps, field-time merge, batched push
 with parking after three rejects). Its synced columns come from `shared/fixtures/tables.json`, so a new hub column
-needs no Rust change. Both apps may open the same `assistant.db` at once (WAL).
+needs no Rust change.
 
 Every page is GPUI; `sidebar::PAGES` lists them in sidebar order and the palette offers each. The one web view left
 shows a sketch's HTML on the Sketches page, loaded with the sandboxed document `sketch_doc` builds. A native web view
@@ -211,7 +210,7 @@ opens the files page first.
 
 Rules web and Android test through `shared/fixtures/*.json` are ported to Rust and run the same files from `desktop/`
 tests. `bun run check:rust` runs fmt, clippy, tests and `cargo deny` (licences, bans, sources from `desktop/deny.toml`:
-MIT-compatible licences only, no Zed crate but `gpui*`) for `app/src-tauri` and `desktop/`. Run it when either changes.
+MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it when it changes.
 
 ## Code shape
 
@@ -431,12 +430,10 @@ changes the hostname. It also refuses a peer that is not loopback, a `Host` othe
 `localhost:<port>`, and any request with an `Origin` header, then checks the Bearer token in `~/.agentview/ask-token`
 (see Ask in `docs/features/tools.md`).
 
-The web page and the desktop window run under a content security policy (CSP) from one source, `csp(target)` in
-`web/csp.ts`: scripts only from the app itself (no inline script; the theme boot script is `web/public/theme.js`),
-inline styles allowed, and `connect-src` limited to the same origin, `localhost` and `*.netbird.cloud` on any port
-(the desktop variant adds the `ws:` forms, Tauri IPC and Mac hosts for images). The build adds the web variant as a
-meta tag (`cspMeta()` in `web/vite.config.ts`, skipped for the desktop build and the dev server); `tauri.conf.json`
-holds the desktop variant, and `web/csp.test.ts` fails if the two drift. The e2e fixture fails any test whose page
+The web page runs under a content security policy (CSP) from `csp()` in `web/csp.ts`: scripts only from the app itself (no inline script; the theme boot script is `web/public/theme.js`),
+inline styles allowed, and `connect-src` limited to the same origin, `localhost` and `*.netbird.cloud` on any port.
+The build adds it as a meta tag (`cspMeta()` in `web/vite.config.ts`, skipped for the dev server), and
+`web/csp.test.ts` checks its connect and script rules. The e2e fixture fails any test whose page
 reports a CSP violation or a "Refused to" console message.
 
 ## Setup for a new user

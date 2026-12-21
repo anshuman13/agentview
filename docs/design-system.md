@@ -655,8 +655,7 @@ a SectionHeader with its state icon, count and limit over a list with one tab st
 ### Page shell
 Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-scroll` > `.mt-page` on `--surf-bg` and add no
 wrapper, padding or background of their own. The workbench is the 48px activity bar, the sidebar on `--surf-sidebar`
-with 4px sashes, the editor on `--surf-bg` and the 22px status bar; in Tauri a 35px title bar holds the traffic
-lights. Min sizes and narrow widths are in [Layout](design/layout.md#min-sizes-and-overflow).
+with 4px sashes, the editor on `--surf-bg` and the 22px status bar. Min sizes and narrow widths are in [Layout](design/layout.md#min-sizes-and-overflow).
 
 ### Status language and writing
 See [Voice and tone](design/voice.md).

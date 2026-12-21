@@ -13,7 +13,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `shared/`: code all three use; `protocol.ts` is the wire protocol. A new column in `tables.ts` also goes in
   `shared/fixtures/tables.json` and `SYNCED_FIELDS` in Android `CodexRows.kt`.
 - `android/`: native Kotlin/Compose app, feature packages under `app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
-- `app/`: the Tauri desktop window app; `app/menubar` the menu bar app that runs the server.
+- `desktop/`: the native GPUI desktop app (Rust); `app/menubar` the menu bar app that runs the server.
 - `scripts/`: start scripts, lint and git hooks.
 
 ## Checks
@@ -28,7 +28,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - A lint finding above the baseline is fixed in the code. The baseline only shrinks: `bun scripts/lint.ts --update`
   after fixing old findings.
 - `bun run e2e` (layout tests in WebKit, under a minute) only when web layout, CSS or components change. `android/check.sh` (detekt and
-  unit tests) only when `android/` changes. `bun run check:rust` only when `app/src-tauri` or `desktop/` changes; it needs `cargo-deny` (`brew install cargo-deny`).
+  unit tests) only when `android/` changes. `bun run check:rust` only when `desktop/` changes; it needs `cargo-deny` (`brew install cargo-deny`).
 - Desktop app behaviour is tested in the real app through its test bridge (`bun scripts/desktop.ts`, see
   `docs/macs.md`), not in Chrome.
 - A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the e2e stub or the
