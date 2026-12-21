@@ -466,7 +466,8 @@ impl Changes {
             out.push(
                 div()
                     .flex_none()
-                    .pl(tokens::SPACE_24)
+                    .flex()
+                    .pl(tokens::SPACE_16)
                     .child(
                         Button::new("scm-ignore-folder")
                             .label("Add folder to .gitignore")

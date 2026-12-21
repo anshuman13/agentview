@@ -110,11 +110,12 @@ async function merging(cwd: string, args: string[], what: string) {
 async function ignore(cwd: string, body: Body) {
   const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
   if (!paths.length) throw new Error('Pick a file');
-  const top = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
+  // git names the top folder without links, so a path relative to it is built from the prefix of `cwd` instead.
+  const [top = '', prefix = ''] = (await git(cwd, ['rev-parse', '--show-toplevel', '--show-prefix'])).split('\n');
   const lines: string[] = [];
   for (const p of paths) {
-    const file = path.relative(top, safeResolve(cwd, p)).split(path.sep).join('/');
-    if (!file) throw new Error('Pick a file');
+    const file = path.join(prefix, path.relative(cwd, safeResolve(cwd, p)));
+    if (file === '.') throw new Error('Pick a file');
     if ((await git(cwd, ['ls-files', '--', p])).trim()) throw new Error(`${p} is tracked; untrack it first`);
     lines.push(`/${file}${p.endsWith('/') ? '/' : ''}`);
   }

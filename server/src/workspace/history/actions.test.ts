@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { GraphPage } from '../../../../shared/protocol.js';
@@ -148,6 +148,18 @@ describe('branch, tag, cherry-pick and revert', () => {
     await post(r.dir, 'delete-tag', { name: 'v1' });
     expect(r.sh(['tag', '--list'])).toBe('');
     await expect(post(r.dir, 'delete-tag', { name: 'v1' })).rejects.toThrow('No tag');
+  });
+});
+
+describe('ignore', () => {
+  it('writes the path from the top folder when the project is reached through a link', async () => {
+    const { dir } = tempRepo();
+    mkdirSync(path.join(dir, 'sub'));
+    const link = path.join(tempDir(), 'link');
+    symlinkSync(dir, link);
+    await post(link, 'ignore', { paths: ['sub/notes.txt'] });
+    await post(path.join(link, 'sub'), 'ignore', { paths: ['other.txt'] });
+    expect(readFileSync(path.join(dir, '.gitignore'), 'utf8')).toBe('/sub/notes.txt\n/sub/other.txt\n');
   });
 });
 
