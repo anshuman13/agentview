@@ -153,12 +153,13 @@ impl Sketches {
         self.html = None;
         self.problem = None;
         self.sync_preview(window, cx);
-        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let (api, chat, path) = (self.api.clone(), self.chat.clone(), file.path.clone());
         cx.spawn_in(window, async move |this, cx| {
-            let got = cx
-                .background_spawn(async move { api.read_file(&chat, &file.path) })
-                .await;
+            let got = cx.background_spawn(async move { api.read_file(&chat, &path) }).await;
             let _ = this.update_in(cx, |s, window, cx| {
+                if s.open.as_ref() != Some(&file.name) {
+                    return;
+                }
                 match got {
                     Ok(f) if f.binary => s.problem = Some("failed"),
                     Ok(f) if f.content.len() > MAX_SKETCH => s.problem = Some("large"),
