@@ -25,6 +25,7 @@ export const WIKI_RULES = [
   'Date anything that can change ("As of 28 Oct 2026, ..."). Prefer several specific claims over one summary. Give each claim its sources (Slack, Linear or PR links).',
   'Call wiki_search first. Do not repeat a live, proposed or rejected claim; pass replaces when a claim updates or contradicts a live one. Prefer the newest claims; treat old, retired and superseded ones as history and contested ones as unsettled.',
   'Never propose secrets, credentials, tokens or file contents.',
+  'When the user asks to remove a claim, retire it with wiki_retire.',
 ].join(' ');
 
 // The profile's approved Memory claims for the system text, newest first. It reads what the hub mirror holds and pulls
@@ -213,5 +214,29 @@ export const wikiProposeTool = defineTool({
     const filed =
       found && found.id !== a.page && found.title !== a.page ? ` Filed under existing page ${found.title}.` : '';
     return `Proposed [${id}] for the user to approve${pageId ? '' : ' in memory'}.${filed}${similarNote}`;
+  },
+});
+
+export const wikiRetireTool = defineTool({
+  name: 'wiki_retire',
+  description:
+    'Retire a live or proposed wiki or memory claim the user asked to remove, by its id from wiki_search. It stops being given to Claude; the user can restore it in the wiki.',
+  schema: { id: z.string(), profile: PROFILE },
+  async handler({ id, profile }, { cwd }) {
+    const key = id.trim().replace(/^\[(.*)\]$/, '$1');
+    const { facts } = await own(cwd, profile);
+    const fact = facts.find((r) => r.id === key);
+    if (!fact || !['live', 'proposed'].includes(state(fact)))
+      return `No live or proposed claim [${key}]. Call wiki_search for its id.`;
+    await hubPush([
+      {
+        table: 'facts',
+        id: key,
+        profile: fact.profile as HubChange['profile'],
+        updated_at: Date.now(),
+        fields: { state: 'retired' },
+      },
+    ]);
+    return `Retired [${key}]: ${fact.text}`;
   },
 });

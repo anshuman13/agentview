@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'bun:test';
 import { givenPreferences, type Preference } from '../../../../shared/workspace/preferences.js';
-import { preferencesText, wikiProposeTool, wikiSearchTool } from './wiki.js';
+import { preferencesText, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing.js';
 
 afterEach(() => unstubAllGlobals());
@@ -136,4 +136,36 @@ test('preferencesText is empty and does not throw while the hub is unreachable',
     }),
   );
   expect(() => preferencesText('/tmp')).not.toThrow();
+});
+
+test('wiki_retire retires only a live or proposed claim of the profile', async () => {
+  const fact = (id: string, profile: string, state: string) => ({
+    table: 'facts',
+    id,
+    profile,
+    deleted: false,
+    updated_at: 1,
+    fields: { text: `claim ${id}`, state },
+  });
+  const changes = [fact('live1', 'work', 'live'), fact('old', 'work', 'retired'), fact('other', 'personal', 'live')];
+  const pushed: { changes: { id: string; fields: unknown }[] }[] = [];
+  stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') pushed.push(JSON.parse(String(init.body)));
+      return json(200, { version: 1, hasMore: false, changes: init?.method === 'POST' ? [] : changes });
+    }),
+  );
+  const ctx = {
+    cwd: '/tmp',
+    chatId: null,
+    provider: 'claude' as const,
+    host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '' },
+  };
+  const retire = (id: string) => wikiRetireTool.handler({ id, profile: 'work' }, ctx);
+  expect(await retire('[live1]')).toBe('Retired [live1]: claim live1');
+  expect(await retire('old')).toContain('No live or proposed claim [old]');
+  expect(await retire('other')).toContain('No live or proposed claim [other]');
+  expect(pushed).toHaveLength(1);
+  expect(pushed[0].changes[0]).toMatchObject({ id: 'live1', fields: { state: 'retired' } });
 });

@@ -10,7 +10,7 @@ import { runCodeTool } from './runCode.js';
 import { STATUS_RULES, statusTool } from './status.js';
 import type { Tool, ToolCtx } from './tool.js';
 import { TRAVEL_RULES, travelTool } from './travel.js';
-import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiSearchTool } from './wiki.js';
+import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
 
 // The tools every provider's chats get, as mcp__agentview__<name>.
 export const TOOLS: Tool[] = [
@@ -19,6 +19,7 @@ export const TOOLS: Tool[] = [
   wikiSearchTool,
   wikiPageTool,
   wikiProposeTool,
+  wikiRetireTool,
   chatSearchTool,
   dataFindTool,
   dataWriteTool,
