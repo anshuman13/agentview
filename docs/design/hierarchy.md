@@ -1,20 +1,21 @@
 # Hierarchy and typography
 
-Four type sizes in the whole app plus the reading size, and two weights. Hierarchy comes from weight, case and space,
-not from more sizes. The sizes are in the Type table of [docs/design-system.md](../design-system.md#type) and on the
-Type token page.
+Few sizes. Hierarchy comes from weight, case and space first. The sizes are in the Type table of
+[docs/design-system.md](../design-system.md#type) and on the Type token page; the phone has its own ladder under
+[Phone](../design-system.md#phone-native-android).
 
 ## Which size where
-- `--text-body` 13px: row labels, fields, menus, running UI text.
-- `--text-small` 12px: descriptions, buttons, header lines under a title, tooltips, shortcuts.
-- `--text-meta` 11px: SectionHeader labels (uppercase, 600), badges, field hints, chart axes.
-- `--text-title` 16px 600: the one page or chat title. No hero sizes, no serif.
-- `--text-reading` 15px on 21px: replies, messages and Markdown documents; code stays `--font-code`.
+- 13px: row labels, fields, menus, running text.
+- 12px: descriptions, buttons, meta lines, shortcuts.
+- 11px: section labels, badges, chart axes.
+- 16px: the title of a workbench page or a chat.
+- 26px bold: the title of a hub page, once.
+- 15px: replies, messages and Markdown documents.
 
 ## Weight and space
-- 400 for text, 600 for titles, SectionHeaders, field labels and badges. Nothing else.
-- A row's description is the same line, dimmed; a group starts with a SectionHeader, not a bigger size.
-- Feature CSS sets only these sizes (`styles/typeLadder.test.ts`).
+- Regular for text, semibold for titles, section labels and badges.
+- A row's description is dimmed, not smaller by more than one step; a group starts with a section label, not a bigger size.
+- Views take their sizes from the tokens.
 
 ```do
 example: two-sizes
@@ -25,22 +26,20 @@ example: many-sizes
 ```
 
 ## Message chrome
-- In a chat bubble only the message body uses `--text-reading`. Meta lines (queued, time, sender, state) are
-  `--text-small` `--fg-muted`.
-- Inline actions in a bubble are icon buttons at its end, never raw links or full-size buttons. A queued message is a
-  dashed bubble with Delete, Edit and Send now icons.
+- In a chat only the message body uses the reading size. Meta lines (queued, time, state) are small and muted.
+- Actions on a message are small and sit at its end. A queued message says what it waits for and has Send now.
 
 ```do
-Dashed bubble: text, then trash, edit and arrow-up icons
+Waiting for Claude's next step · Send now (small, muted)
 ```
 
 ```dont
-Queued, Send now (15px reading size, raw link)
+Queued, Send now (15px, as large as the message)
 ```
 
 ## Text colour
-- Text is `--fg` or `--fg-muted`. Muted is for descriptions and meta, never for the only label of a control.
-- Accent text (`--accent-text`, `--link`) only on things that act.
+- Text is the primary or the muted colour. Muted is for descriptions and meta, never for the only label of a control.
+- Accent text only on things that act.
 
 ```do
 example: muted-meta

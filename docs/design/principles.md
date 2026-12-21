@@ -1,11 +1,11 @@
 # Principles
 
-A desktop tool in the manner of VS Code's workbench: function first, little said, quiet solid chrome. Source
-control is the reference screen (see [docs/design-system.md](../design-system.md#worked-example-source-control)).
+A desktop tool in the manner of VS Code's workbench, with a phone app beside it: function first, little said, quiet solid
+chrome. Source Control is the reference for the workbench (see [docs/design-system.md](../design-system.md#worked-example-source-control)).
 
 ## Calm
 - Solid neutral greys, the system font for text and replies, the system monospace for code.
-- No borders or boxes where a SectionHeader or space does the job; instant hover; short motion (see [Motion](motion-usage.md)).
+- No borders or boxes where a label or space does the job; instant hover; short motion (see [Motion](motion-usage.md)).
 - Content first: chrome is quiet grey; controls get louder only when they act or are selected.
 
 ```do
@@ -17,8 +17,8 @@ example: loud-row
 ```
 
 ## One accent
-- Blue `--accent` marks interaction: focus, selection, links, the one primary action.
-- Agents are teal (`--agent`), so they never read as a control. Running work is blue `--accent-fill`.
+- Blue marks interaction: focus, the picked item, links, the one primary action.
+- Agents are teal, so they never read as a control.
 - Profile marks and status colours follow [Colour usage](colour-usage.md).
 
 ```do
@@ -31,14 +31,14 @@ example: many-primaries
 
 ## Function first
 - One job per screen and one primary action. A page that does two things is two pages.
-- Honest controls: a Switch only for on and off, a SegmentedControl only for a pick from 2 to 6 values, a
-  TextField for text. No decorative chips, no counts that nobody acts on, no numbers in a meta line unless they are the
+- Honest controls: a switch only for on and off, a segmented control only for a pick from 2 to 6 values, a field for
+  text. Only what acts has a hover. No decorative chips, no counts that nobody acts on, no numbers in a meta line unless they are the
   value of the row.
 
 ## Say less
 - A row is a short title and its current value as meta ("Away", "Off"; "Covers", "DMs and 3 channels").
-- No sentences, no "how it works" prose and no hint paragraphs on the page; an explanation sits behind one info
-  IconButton that opens a dialog, and a field's hint is its placeholder. Wording follows [Voice and tone](voice.md).
+- No sentences, no "how it works" prose and no hint paragraphs on the page; a field's hint is its
+  placeholder. Wording follows [Voice and tone](voice.md).
 
 ```do
 Autopilot · Away
@@ -49,9 +49,9 @@ Autopilot is currently set to away mode, which means replies are drafted for you
 ```
 
 ## Space, not boxes
-- Groups are separated by a SectionHeader, never by cards, nested panels, borders or dividers. Rows are square and
-  run the full width of their list.
-- Spacing stays on the `--space-*` scale. See [Layout and grid](layout.md).
+- Workbench groups are separated by a section label; rows are square and run the full width of their list.
+- A hub page puts each group in one card with hairlines between its rows. Never a card in a card, and never a card per row.
+- Spacing stays on the scale. See [Layout and grid](layout.md).
 
 ```do
 example: space-groups
@@ -68,10 +68,9 @@ example: boxed-groups
   that opens a page of its own.
 
 ## Hierarchy from weight and space
-- Four type sizes in the whole app (11, 12, 13 and 16px, plus 15px reading); hierarchy comes from weight, case and
-  space, not from more sizes.
+- Few type sizes; hierarchy comes from weight, case and space, not from more sizes.
   See [Hierarchy and typography](hierarchy.md).
 
 ## Dense and even
-- 22px tree rows, 28px nav rows, 26px controls (22px small). One trailing slot per row shows the state at rest and
-  the actions on hover, in the same place. AgentView is a desktop app; the Android app keeps its own touch sizes.
+- 22px tree rows, 28px sidebar rows, 40px hub rows and 26px controls. One trailing slot per row shows the state at rest
+  and the actions on hover, in the same place. The phone keeps its own touch sizes.

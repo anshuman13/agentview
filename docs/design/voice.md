@@ -1,6 +1,6 @@
 # Voice and tone
 
-UI text in KiroCrew style (Nov 2026): short, plain and in sentence case. The one extra line is the limit.
+UI text is short, plain and in sentence case. The one extra line is the limit.
 
 ## Labels
 - Sentence case, plain words, second person. No exclamation marks, no em dashes; a middle dot joins hints
@@ -17,7 +17,7 @@ Click Here To Copy The Link!
 
 ## Value as meta
 - Settings rows stay title and value; the value is the meta ("Away", "Off", "DMs and 3 channels").
-- No "how it works" prose on the page; explanations stay behind the info button.
+- No "how it works" prose on the page.
 
 ```do
 Away
@@ -34,7 +34,7 @@ You are currently away
   person rows say "To review", wiki pages "Needs review", held autopilot replies "Held". Use them as Badges, not in
   prose.
 - Reasons are under 6 words in meta: "someone else answered", "second ask in 3 days".
-- Times are relative within today ("14:20"), a weekday beyond ("Tue"), from `clock` and `ago` in codex/time.
+- Times are relative within today ("14:20"), a weekday beyond ("Tue").
 
 ```do
 example: status-badges
