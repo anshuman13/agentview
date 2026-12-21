@@ -221,18 +221,8 @@ impl Render for StatusBar {
             Tone::Warn => "debug-pause",
             Tone::Idle => "check",
         };
-        let state_svg = Self::icon(state_icon, c.fg_muted).size(px(16.));
-        let state_icon = if tone == Tone::Running {
-            state_svg
-                .with_animation(
-                    "status-spin",
-                    Animation::new(Duration::from_millis(1500)).repeat(),
-                    |s, t| s.with_transformation(Transformation::rotate(percentage(t))),
-                )
-                .into_any_element()
-        } else {
-            state_svg.into_any_element()
-        };
+        // Static: an endless spin makes GPUI repaint the whole window every frame while a chat runs.
+        let state_icon = Self::icon(state_icon, c.fg_muted).size(px(16.)).into_any_element();
         let (running, waiting) = run_counts(&store.chats.live);
         let active = if session.provider.as_deref() == Some("codex") {
             Some("codex".to_string())
