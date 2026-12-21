@@ -4,6 +4,7 @@ use serde_json::{Map, Value};
 use std::path::Path;
 use std::sync::Mutex;
 
+#[derive(Default)]
 pub struct Db(Mutex<Option<Connection>>);
 
 fn to_sql(v: &Value) -> Result<Sql, String> {

@@ -1,0 +1,223 @@
+// The local hub copy as a GPUI entity (the web's `LocalStore`): opens `assistant.db` in the app data folder, keeps the
+// shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use gpui_kit::{App, AppContext, Context, Entity, Task};
+use hubstore::sync::{Row, TABLES};
+use hubstore::{LocalStore, Synced};
+use serde_json::{Value, json};
+
+use crate::net::Api;
+
+const SYNC_EVERY: Duration = Duration::from_secs(60);
+
+pub fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+pub struct Hub {
+    pub ready: bool,
+    // Why the copy is locked, or the last sync error.
+    pub message: String,
+    // The name an unreadable old copy was kept under when it opened.
+    pub kept: Option<String>,
+    pub tables: HashMap<&'static str, Vec<Row>>,
+    pub paused: Vec<Value>,
+    pub scans: Vec<Value>,
+    pub syncing: bool,
+    store: Arc<LocalStore>,
+    api: Api,
+    // A read that finishes after a later read of the same table started is dropped.
+    seqs: HashMap<&'static str, u64>,
+    again: bool,
+    _timer: Task<()>,
+}
+
+impl Hub {
+    pub fn open(api: Api, dir: PathBuf, cx: &mut App) -> Entity<Self> {
+        cx.new(|cx: &mut Context<Self>| {
+            let store = Arc::new(LocalStore::new());
+            let opening = store.clone();
+            cx.spawn(async move |this, cx| {
+                let stamp = (now_ms() / 1000).to_string();
+                let opened = cx
+                    .background_spawn(async move { opening.open(&dir.join("assistant.db"), &stamp) })
+                    .await;
+                let _ = this.update(cx, |hub, cx| {
+                    match opened {
+                        Ok(kept) => {
+                            hub.ready = true;
+                            hub.message.clear();
+                            hub.kept = kept;
+                            hub.refresh(&TABLES, cx);
+                            hub.sync(cx);
+                        }
+                        Err(e) => hub.message = e,
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+            let timer = cx.spawn(async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(SYNC_EVERY).await;
+                    if this.update(cx, |hub, cx| hub.sync(cx)).is_err() {
+                        break;
+                    }
+                }
+            });
+            Self {
+                ready: false,
+                message: "Locked".into(),
+                kept: None,
+                tables: HashMap::new(),
+                paused: Vec::new(),
+                scans: Vec::new(),
+                syncing: false,
+                store,
+                api,
+                seqs: HashMap::new(),
+                again: false,
+                _timer: timer,
+            }
+        })
+    }
+
+    pub fn rows(&self, table: &str) -> &[Row] {
+        self.tables.get(table).map_or(&[], Vec::as_slice)
+    }
+
+    // Re-reads the named tables off the UI thread.
+    pub fn refresh(&mut self, tables: &[&'static str], cx: &mut Context<Self>) {
+        if !self.ready {
+            return;
+        }
+        let seqs: Vec<(&'static str, u64)> = tables
+            .iter()
+            .map(|t| {
+                let n = self.seqs.entry(t).or_insert(0);
+                *n += 1;
+                (*t, *n)
+            })
+            .collect();
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let now = now_ms();
+            let names: Vec<&'static str> = seqs.iter().map(|s| s.0).collect();
+            let read = cx
+                .background_spawn(
+                    async move { names.iter().map(|t| store.read(t, now)).collect::<Result<Vec<_>, _>>() },
+                )
+                .await;
+            let _ = this.update(cx, |hub, cx| match read {
+                Ok(rows) => {
+                    for ((t, n), rows) in seqs.into_iter().zip(rows) {
+                        if hub.seqs.get(t) == Some(&n) {
+                            hub.tables.insert(t, rows);
+                        }
+                    }
+                    cx.notify();
+                }
+                Err(e) => log::warn!("hub read failed: {e}"),
+            });
+        })
+        .detach();
+    }
+
+    // One sync round; a request while one runs starts another once it ends.
+    pub fn sync(&mut self, cx: &mut Context<Self>) {
+        if !self.ready {
+            return;
+        }
+        if self.syncing {
+            self.again = true;
+            return;
+        }
+        self.syncing = true;
+        let (store, api) = (self.store.clone(), self.api.clone());
+        cx.spawn(async move |this, cx| {
+            let done: Result<Synced, String> = cx
+                .background_spawn(async move { store.sync(|since, changes, full| api.hub_sync(since, changes, full)) })
+                .await;
+            let _ = this.update(cx, |hub, cx| {
+                hub.syncing = false;
+                match done {
+                    Ok(out) => {
+                        hub.paused = out.paused.unwrap_or(std::mem::take(&mut hub.paused));
+                        hub.scans = out.scans.unwrap_or(std::mem::take(&mut hub.scans));
+                        hub.message = out.rejected.unwrap_or_default();
+                        let touched: Vec<&'static str> =
+                            TABLES.iter().copied().filter(|t| out.touched.contains(*t)).collect();
+                        hub.refresh(&touched, cx);
+                    }
+                    Err(e) => hub.message = e,
+                }
+                if std::mem::take(&mut hub.again) {
+                    hub.sync(cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // Runs a write off the UI thread, then re-reads `table` and syncs; a failure shows as the message.
+    fn write(
+        &mut self,
+        table: &'static str,
+        f: impl FnOnce(&LocalStore, i64) -> Result<(), String> + Send + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.ready {
+            self.message = "Not saved: Locked".into();
+            cx.notify();
+            return;
+        }
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let done = cx.background_spawn(async move { f(&store, now_ms()) }).await;
+            let _ = this.update(cx, |hub, cx| {
+                if let Err(e) = done {
+                    hub.message = format!("Not saved: {e}");
+                    cx.notify();
+                }
+                hub.refresh(&[table], cx);
+                hub.sync(cx);
+            });
+        })
+        .detach();
+    }
+
+    pub fn edit_row(&mut self, table: &'static str, row: Row, patch: Row, cx: &mut Context<Self>) {
+        self.write(table, move |s, now| s.edit_row(table, &row, &patch, now), cx);
+    }
+
+    pub fn update(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
+        self.write("items", move |s, now| s.update(&row, &patch, now), cx);
+    }
+
+    pub fn capture(&mut self, row: Row, cx: &mut Context<Self>) {
+        self.write("items", move |s, _| s.capture(&row), cx);
+    }
+
+    pub fn move_item(&mut self, row: Row, profile: String, goal: Option<String>, cx: &mut Context<Self>) {
+        self.write(
+            "items",
+            move |s, now| s.move_item(&row, &profile, goal.as_deref(), now),
+            cx,
+        );
+    }
+
+    pub fn bridge_state(&self) -> Value {
+        let rows: serde_json::Map<String, Value> = TABLES
+            .iter()
+            .map(|t| (t.to_string(), json!(self.rows(t).len())))
+            .collect();
+        json!({ "ready": self.ready, "message": self.message, "syncing": self.syncing, "rows": rows })
+    }
+}

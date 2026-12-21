@@ -178,8 +178,16 @@ and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line
 `language.rs`, change markers and caret-line blame in `gutter.rs` and `marks.rs`, and the diff modes with block Stage,
 Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control page and the history graph with compare,
 lanes ported from `graph/lanes.ts`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
-`/api/terms` terminal painted on a canvas, plus run-in-terminal), `webview/` and
+`/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
+`assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
+`/api/assistant/sync` once a minute and after each edit), `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
+
+The crate `desktop/hubstore` holds the local hub copy both desktop apps use: the SQLite store the Tauri app's
+`assistant_*` commands call (a path dependency until Tauri is retired) and Rust ports of the web's `local.ts`,
+`sync.ts`, `localRows.ts` and `runSync` (schema and column upgrades, guarded row swaps, field-time merge, batched push
+with parking after three rejects). Its synced columns come from `shared/fixtures/tables.json`, so a new hub column
+needs no Rust change. Both apps may open the same `assistant.db` at once (WAL).
 
 Pages not yet built in GPUI show through the web view bridge: `webview::PAGES` lists them, the sidebar shows a row for
 each above the chats, and each opens the web app's `?page=<id>&frame` in its own web view, built on first open and kept

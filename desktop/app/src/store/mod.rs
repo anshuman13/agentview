@@ -3,7 +3,7 @@ mod chats;
 mod rules;
 
 pub use chats::Chats;
-pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
+pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_held, with_new};
 
 use crate::net::{Api, EventStream, ROW_WINDOW, StreamEvent};
 use crate::protocol::ClientMessage;

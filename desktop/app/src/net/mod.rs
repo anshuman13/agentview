@@ -1,6 +1,7 @@
 mod api;
 mod files;
 mod git;
+mod hub;
 mod language;
 mod sse;
 mod stream;

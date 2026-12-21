@@ -13,6 +13,7 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::chat::Transcript;
+use crate::hub::Hub;
 use crate::net::{Api, SERVER};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
@@ -38,6 +39,7 @@ pub struct Shell {
     sidebar: Entity<Sidebar>,
     transcript: Entity<Transcript>,
     workspace: Entity<Workspace>,
+    hub: Entity<Hub>,
     page: Page,
     web: WebPages,
     quick: QuickEntry,
@@ -125,6 +127,7 @@ impl Shell {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
+        let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -149,6 +152,7 @@ impl Shell {
             sidebar,
             transcript,
             workspace,
+            hub,
             page: Page::Chat,
             web: WebPages::default(),
             quick,
@@ -285,6 +289,7 @@ impl Shell {
             "changes": ws.changes.read(cx).bridge_state(),
             "history": ws.show_history.then(|| ws.history.read(cx).bridge_state()),
             "terminal": ws.terminal.read(cx).bridge_state(cx),
+            "hub": self.hub.read(cx).bridge_state(),
         })
     }
 }

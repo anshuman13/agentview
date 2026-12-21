@@ -42,6 +42,7 @@ gpui-kit = { version = "1.1.0", features = [
 # test-support gives Window::render_to_image for the test bridge's shot.
 gpui_platform = { version = "0.3.0", features = ["test-support"] }
 gpui-webview = "1.1.0"
+hubstore = { path = "../hubstore" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 log = "0.4.35"
 lsp-types = "0.97"

@@ -200,6 +200,7 @@ dependencies = [
  "gpui-kit",
  "gpui-webview",
  "gpui_platform",
+ "hubstore",
  "image",
  "log",
  "lsp-types",
@@ -3948,6 +3949,7 @@ name = "hubstore"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "serde",
  "serde_json",
 ]
 
