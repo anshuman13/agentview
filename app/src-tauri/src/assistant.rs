@@ -236,7 +236,6 @@ pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<
     }
 }
 
-/// What the locked page says when the Keychain did not give the key, with what to do next.
 fn unreadable(e: &str) -> String {
     if e == TIMED_OUT {
         "Could not read the hub key from the Keychain: macOS is asking for access. Choose Always Allow in the Keychain \

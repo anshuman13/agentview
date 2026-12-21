@@ -35,7 +35,6 @@ fn open_external(url: &tauri::Url) {
     }
 }
 
-// A blocked link that is not http opens in its Mac app.
 fn navigate(_webview: &tauri::Webview, url: &tauri::Url) -> bool {
     if trusted(url) {
         return true;
@@ -131,7 +130,6 @@ fn save_frame(app: &tauri::AppHandle, saved: &frame::Saved) {
     }
 }
 
-/// Saves where the window is now, in points; not while it is minimized or full screen.
 fn remember_frame(window: &tauri::WebviewWindow) {
     if window.is_minimized().unwrap_or(true) || window.is_fullscreen().unwrap_or(true) {
         return;
@@ -153,7 +151,6 @@ fn remember_frame(window: &tauri::WebviewWindow) {
     save_frame(app, &saved);
 }
 
-/// The work area of every display in points, the primary first.
 fn displays(app: &tauri::AppHandle) -> Vec<frame::Rect> {
     let primary = app.primary_monitor().ok().flatten().map(|m| *m.position());
     let mut monitors = app.available_monitors().unwrap_or_default();
@@ -227,7 +224,6 @@ fn assistant_open(app: tauri::AppHandle, store: State<Store>, key: String) -> Re
     store.open_or_set_aside(&data_dir(&app)?.join("assistant.db"), &key, &stamp())
 }
 
-/// The local time as YYYYMMDD-HHMMSS, from `date` so no time zone crate is needed.
 fn stamp() -> String {
     std::process::Command::new("date")
         .arg("+%Y%m%d-%H%M%S")

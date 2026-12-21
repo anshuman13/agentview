@@ -47,7 +47,6 @@ impl Default for Saved {
     }
 }
 
-/// A zoom level the webview accepts: 1 for anything unreadable, else held to 20% to 1000%.
 pub fn zoom(z: f64) -> f64 {
     if z.is_finite() {
         z.clamp(MIN_ZOOM, MAX_ZOOM)
@@ -56,7 +55,6 @@ pub fn zoom(z: f64) -> f64 {
     }
 }
 
-/// The zoom after a hotkey: "in" and "out" move 20%, anything else resets to 100%. Rounded so steps do not drift.
 pub fn step(z: f64, step: &str) -> f64 {
     let next = match step {
         "in" => z + 0.2,
@@ -66,9 +64,6 @@ pub fn step(z: f64, step: &str) -> f64 {
     zoom((next * 10.0).round() / 10.0)
 }
 
-/// Where the window opens, given the displays' work areas (the primary first). The saved frame goes to the display it
-/// overlaps most, or the primary when its display is gone; without one the default size is centred on the primary.
-/// The frame then shrinks to fit that display and moves inside it. None only when no display is known.
 pub fn place(saved: Option<Rect>, displays: &[Rect]) -> Option<Rect> {
     let primary = *displays.first()?;
     let (frame, display) =
