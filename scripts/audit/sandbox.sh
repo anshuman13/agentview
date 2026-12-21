@@ -68,6 +68,10 @@ aport="$(free_port)"
 
 mkdir -p "$dir/.agentview/assistant" "$dir/.agentview/logs" "$dir/workspace/demo"
 echo '{"roots":["~/workspace"]}' >"$dir/.agentview/settings.json"
+# A login without credentials: chats open, and a turn fails before it reaches an account. With its own CLAUDE_CONFIG_DIR
+# the CLI also looks for a Keychain entry of its own, never the real one.
+mkdir -p "$dir/.claude"
+echo '{"oauthAccount":{},"hasCompletedOnboarding":true}' >"$dir/.claude/.claude.json"
 
 cat >"$dir/sandbox.env" <<EOF
 export HOME='$dir'
@@ -84,7 +88,8 @@ export ASSISTANT_PORT='$aport'
 export ASSISTANT_HUB='http://localhost:$aport'
 export ASSISTANT_PUBLIC='http://localhost:$aport'
 export PROJECT_DIR='$dir/workspace/demo'
-unset CLAUDE_CONFIG_DIR CODEX_HOME AGENTVIEW_ALT_CLAUDE AGENTVIEW_ALT2_CLAUDE AGENTVIEW_DEV_WEB
+export CLAUDE_CONFIG_DIR='$dir/.claude'
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CODEX_HOME AGENTVIEW_ALT_CLAUDE AGENTVIEW_ALT2_CLAUDE AGENTVIEW_DEV_WEB
 EOF
 
 # shellcheck disable=SC1091
