@@ -29,7 +29,7 @@ fn title_case(s: &str) -> String {
 fn tone(col: &str, c: &Colors) -> Hsla {
     match col {
         "planned" => c.accent,
-        "building" => c.warm,
+        "building" => c.accent,
         "check" => c.warn,
         "done" => c.ok,
         "dropped" => c.border_strong,
@@ -219,7 +219,7 @@ impl Board {
             .py(px(10.))
             .rounded(px(10.))
             .border_1()
-            .border_color(if picked { c.warm } else { c.card_border })
+            .border_color(if picked { c.accent } else { c.card_border })
             .bg(c.card)
             .shadow_xs()
             .cursor_pointer()
@@ -303,7 +303,7 @@ impl Board {
                 .py(tokens::SPACE_6)
                 .rounded(px(10.))
                 .border_1()
-                .border_color(c.warm)
+                .border_color(c.accent_fill)
                 .bg(c.card)
                 .child(Input::new(&self.add).appearance(false))
         });
@@ -588,7 +588,7 @@ impl Render for Board {
                 .border_1()
                 .border_dashed()
                 .border_color(c.card_border)
-                .child(kit::tile("project", c.warm))
+                .child(kit::tile("project", c.accent))
                 .child(
                     div()
                         .text_size(tokens::TEXT_HEADLINE)

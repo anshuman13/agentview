@@ -122,7 +122,7 @@ impl Wiki {
                         .items_center()
                         .gap(tokens::SPACE_8)
                         .px(tokens::SPACE_8)
-                        .child(kit::icon("sparkle", px(14.), c.warm))
+                        .child(kit::icon("sparkle", px(14.), c.accent))
                         .child(div().flex_1().child(Input::new(&self.ask).appearance(false))),
                 )
             }
@@ -294,9 +294,9 @@ impl Wiki {
                     .gap(tokens::SPACE_12)
                     .p(px(14.))
                     .rounded(tokens::R_CARD)
-                    .bg(c.warm_soft)
+                    .bg(c.accent_soft)
                     .cursor_pointer()
-                    .child(kit::tile("lightbulb-sparkle", c.warm))
+                    .child(kit::tile("lightbulb-sparkle", c.accent))
                     .child(kit::lines(
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
@@ -324,7 +324,7 @@ impl Wiki {
         let memory = stats.get(&None).map_or(0, |s| s.claims);
         top.push(
             kit::row("wiki-memory", &c)
-                .child(kit::tile("sparkle", c.warm))
+                .child(kit::tile("sparkle", c.accent))
                 .child(kit::lines("Memory", Some("What Claude remembers about you".into()), &c))
                 .child(kit::meta(plural(memory, "claim"), c.fg_muted))
                 .child(kit::icon("chevron-right", px(14.), c.fg_muted))
@@ -347,7 +347,7 @@ impl Wiki {
                     kit::row(SharedString::from(format!("page-{}", key(&p))), &c)
                         .child(page_tile(&c))
                         .child(kit::lines(page_title(&p), Some(plural(claims, "claim")), &c))
-                        .when(review, |d| d.child(kit::pill("Needs review", c.warm)))
+                        .when(review, |d| d.child(kit::pill("Needs review", c.accent)))
                         .child(
                             kit::hover_button(SharedString::from(format!("archive-{}", key(&p))), "archive", &c)
                                 .tooltip(|w, cx| Tooltip::new("Archive").build(w, cx))

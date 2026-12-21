@@ -62,8 +62,7 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         ("card-border", c.card_border),
         ("separator", c.separator),
         ("card-hover", c.card_hover),
-        ("warm", c.warm),
-        ("warm-soft", c.warm_soft),
+        ("accent-soft", c.accent_soft),
     ]
 }
 

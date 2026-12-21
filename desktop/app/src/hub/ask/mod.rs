@@ -183,7 +183,7 @@ impl Render for AskBar {
             .justify_center()
             .size(px(28.))
             .rounded_full()
-            .when(typed, |d| d.bg(c.warm).cursor_pointer())
+            .when(typed, |d| d.bg(c.accent_fill).cursor_pointer())
             .when(!typed, |d| d.bg(c.border))
             .child(kit::icon(
                 "arrow-up",
