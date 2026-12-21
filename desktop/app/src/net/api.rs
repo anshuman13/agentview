@@ -12,7 +12,7 @@ pub type NetResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 #[derive(Clone)]
 pub struct Api {
     base: String,
-    agent: ureq::Agent,
+    pub(super) agent: ureq::Agent,
 }
 
 impl Api {

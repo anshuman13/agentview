@@ -1,0 +1,343 @@
+// ⇧⌘F: search across the chat folder's files with case, word and regex options and include/exclude globs, results
+// grouped by file; a result opens its file at the line. Replace writes the shown matches of one file or of all.
+use std::time::Duration;
+
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{Disableable, Sizable};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::{OpenFile, SearchInput, fetch, replace_lines, search_regex};
+use crate::net::{Api, SearchHit, SearchQuery};
+use crate::theme::{Theme, tokens};
+
+// Files were written by a replace, so a shown file reads itself again.
+pub struct FilesChanged;
+
+pub struct Search {
+    api: Api,
+    chat: String,
+    q: Entity<InputState>,
+    replace: Entity<InputState>,
+    include: Entity<InputState>,
+    exclude: Entity<InputState>,
+    case: bool,
+    word: bool,
+    regex: bool,
+    pub hits: Vec<SearchHit>,
+    more: bool,
+    note: Option<String>,
+    // Bumped per search, so a slow reply to an older query is dropped.
+    run: u64,
+    pending: Option<Task<()>>,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<OpenFile> for Search {}
+impl EventEmitter<FilesChanged> for Search {}
+
+impl Search {
+    pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut input =
+            |p: &'static str, cx: &mut Context<Self>| cx.new(|cx| InputState::new(window, cx).placeholder(p));
+        let q = input("Search", cx);
+        let replace = input("Replace", cx);
+        let include = input("files to include", cx);
+        let exclude = input("files to exclude", cx);
+        let subs = [&q, &include, &exclude]
+            .into_iter()
+            .map(|i| {
+                cx.subscribe(i, |s, _, ev: &InputEvent, cx| match ev {
+                    InputEvent::Change => s.later(cx),
+                    InputEvent::PressEnter { .. } => s.search(cx),
+                    _ => {}
+                })
+            })
+            .collect();
+        Self {
+            api,
+            chat: String::new(),
+            q,
+            replace,
+            include,
+            exclude,
+            case: false,
+            word: false,
+            regex: false,
+            hits: vec![],
+            more: false,
+            note: None,
+            run: 0,
+            pending: None,
+            _subs: subs,
+        }
+    }
+
+    pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
+        self.chat = chat.to_owned();
+        self.search(cx);
+    }
+
+    pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.q.update(cx, |i, cx| i.focus(window, cx));
+    }
+
+    fn query(&self, cx: &App) -> SearchQuery {
+        SearchQuery {
+            q: self.q.read(cx).value().to_string(),
+            case: self.case,
+            word: self.word,
+            regex: self.regex,
+            include: self.include.read(cx).value().to_string(),
+            exclude: self.exclude.read(cx).value().to_string(),
+        }
+    }
+
+    fn later(&mut self, cx: &mut Context<Self>) {
+        self.pending = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(300)).await;
+            let _ = this.update(cx, |s, cx| s.search(cx));
+        }));
+    }
+
+    pub fn search(&mut self, cx: &mut Context<Self>) {
+        self.pending = None;
+        self.run += 1;
+        let query = self.query(cx);
+        if self.chat.is_empty() || query.q.trim().len() < 2 {
+            self.hits.clear();
+            self.more = false;
+            self.note = None;
+            cx.notify();
+            return;
+        }
+        let (api, chat, run) = (self.api.clone(), self.chat.clone(), self.run);
+        fetch(
+            cx,
+            move || api.search(&chat, &query),
+            move |s, r, cx| {
+                if s.run != run {
+                    return;
+                }
+                match r {
+                    Ok(r) => {
+                        s.note = r.error;
+                        s.hits = r.hits;
+                        s.more = r.more;
+                    }
+                    Err(e) => s.note = Some(e.to_string()),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    fn toggle(&mut self, which: u8, cx: &mut Context<Self>) {
+        let flag = match which {
+            0 => &mut self.case,
+            1 => &mut self.word,
+            _ => &mut self.regex,
+        };
+        *flag = !*flag;
+        self.search(cx);
+    }
+
+    // Replaces the shown matches in `only` or in every file with results; a file changed on disk since is skipped.
+    fn replace(&mut self, only: Option<String>, cx: &mut Context<Self>) {
+        let q = self.query(cx);
+        let by = self.replace.read(cx).value().to_string();
+        let input = SearchInput {
+            q: &q.q,
+            replace: &by,
+            case: q.case,
+            word: q.word,
+            regex: q.regex,
+        };
+        let re = match search_regex(&input) {
+            Ok(re) => re,
+            Err(e) => {
+                self.note = Some(e);
+                cx.notify();
+                return;
+            }
+        };
+        let mut targets: Vec<(String, Vec<usize>)> = vec![];
+        for h in self.hits.iter().filter(|h| only.as_ref().is_none_or(|p| *p == h.path)) {
+            match targets.last_mut() {
+                Some((p, lines)) if *p == h.path => lines.push(h.line),
+                _ => targets.push((h.path.clone(), vec![h.line])),
+            }
+        }
+        let (api, chat, regex) = (self.api.clone(), self.chat.clone(), q.regex);
+        fetch(
+            cx,
+            move || {
+                let (mut done, mut skipped) = (0, 0);
+                for (path, lines) in targets {
+                    let wrote = api.read_file(&chat, &path).and_then(|f| {
+                        let after = replace_lines(&f.content, &re, &by, regex, Some(&lines));
+                        if after == f.content {
+                            return Ok(false);
+                        }
+                        api.write_file(&chat, &path, &after, f.mtime).map(|_| true)
+                    });
+                    match wrote {
+                        Ok(true) => done += 1,
+                        Ok(false) => {}
+                        Err(_) => skipped += 1,
+                    }
+                }
+                (done, skipped)
+            },
+            |s, (done, skipped), cx| {
+                s.note = Some(match skipped {
+                    0 => format!("Replaced in {done} files"),
+                    n => format!("Replaced in {done} files, {n} changed on disk or failed"),
+                });
+                cx.emit(FilesChanged);
+                let note = s.note.clone();
+                s.search(cx);
+                s.note = note;
+            },
+        );
+    }
+}
+
+impl Render for Search {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let flag = |id: &'static str, label: &'static str, on: bool, which: u8, cx: &mut Context<Self>| {
+            Button::new(id)
+                .label(label)
+                .xsmall()
+                .when(on, |b| b.primary())
+                .when(!on, |b| b.ghost())
+                .on_click(cx.listener(move |s, _, _, cx| s.toggle(which, cx)))
+        };
+        let mut groups: Vec<AnyElement> = vec![];
+        let mut last: Option<&str> = None;
+        for (i, h) in self.hits.iter().enumerate() {
+            if last != Some(h.path.as_str()) {
+                last = Some(&h.path);
+                let path = h.path.clone();
+                groups.push(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .pt(tokens::SPACE_8)
+                        .px(tokens::SPACE_8)
+                        .text_color(c.fg_strong)
+                        .child(div().min_w_0().overflow_hidden().text_ellipsis().child(h.path.clone()))
+                        .child(
+                            Button::new(("replace-file", i))
+                                .label("Replace")
+                                .ghost()
+                                .xsmall()
+                                .on_click(cx.listener(move |s, _, _, cx| s.replace(Some(path.clone()), cx))),
+                        )
+                        .into_any_element(),
+                );
+            }
+            let (path, line) = (h.path.clone(), Some(h.line));
+            groups.push(
+                div()
+                    .id(("hit", i))
+                    .flex()
+                    .gap(tokens::SPACE_8)
+                    .px(tokens::SPACE_16)
+                    .h(tokens::H_TREE)
+                    .items_center()
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .hover(|d| d.bg(c.list_hover))
+                    .child(div().text_color(c.fg_muted).child(h.line.to_string()))
+                    .child(StyledText::new(h.text.clone()).with_highlights(hit_ranges(&h.text, &h.ranges, c.selection)))
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.emit(OpenFile {
+                            path: path.clone(),
+                            line,
+                        })
+                    }))
+                    .into_any_element(),
+            );
+        }
+        let files = self
+            .hits
+            .iter()
+            .map(|h| &h.path)
+            .collect::<std::collections::HashSet<_>>()
+            .len();
+        let summary = match (self.hits.len(), self.more) {
+            (0, _) => None,
+            (n, true) => Some(format!("{n}+ results in {files} files")),
+            (n, false) => Some(format!("{n} results in {files} files")),
+        };
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .gap(tokens::SPACE_4)
+            .p(tokens::SPACE_8)
+            .child(Input::new(&self.q))
+            .child(
+                div()
+                    .flex()
+                    .gap(tokens::SPACE_4)
+                    .child(flag("case", "Aa", self.case, 0, cx))
+                    .child(flag("word", "Word", self.word, 1, cx))
+                    .child(flag("regex", ".*", self.regex, 2, cx)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .gap(tokens::SPACE_4)
+                    .child(div().flex_1().child(Input::new(&self.replace)))
+                    .child(
+                        Button::new("replace-all")
+                            .label("Replace All")
+                            .xsmall()
+                            .disabled(self.hits.is_empty())
+                            .on_click(cx.listener(|s, _, _, cx| s.replace(None, cx))),
+                    ),
+            )
+            .child(Input::new(&self.include))
+            .child(Input::new(&self.exclude))
+            .children(self.note.clone().map(|n| div().text_color(c.fg_muted).child(n)))
+            .children(summary.map(|s| div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(s)))
+            .child(
+                div()
+                    .id("search-hits")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .children(groups),
+            )
+    }
+}
+
+// The server's match ranges count UTF-16 units, as JS does; text styles take byte ranges.
+fn hit_ranges(text: &str, ranges: &[[usize; 2]], bg: Hsla) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
+    let style = HighlightStyle {
+        background_color: Some(bg),
+        ..Default::default()
+    };
+    let byte_at = |u: usize| {
+        let mut units = 0;
+        for (b, ch) in text.char_indices() {
+            if units >= u {
+                return b;
+            }
+            units += ch.len_utf16();
+        }
+        text.len()
+    };
+    ranges
+        .iter()
+        .map(|&[a, b]| (byte_at(a), byte_at(b)))
+        .filter(|(a, b)| a < b)
+        .map(|(a, b)| (a..b, style))
+        .collect()
+}

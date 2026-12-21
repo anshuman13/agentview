@@ -166,7 +166,10 @@ Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol
 logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` resume and Android's backoff,
 `POST /api/cmd`, the earlier-events fetch; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
-saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending cards, composer), `webview/` and
+saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending cards, composer), `workspace/files/`
+(the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with web's fuzzy match,
+⇧⌘F search with replace using JS replacement rules, and a read-only view of the opened file at its line until the
+editor lands), `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
 Pages not yet built in GPUI show through the web view bridge: `webview::PAGES` lists them, the sidebar shows a row for

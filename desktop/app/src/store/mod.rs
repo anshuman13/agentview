@@ -51,6 +51,10 @@ impl Store {
         })
     }
 
+    pub fn api(&self) -> Api {
+        self.api.clone()
+    }
+
     pub fn chat_id(&self) -> &str {
         &self.chats.session.id
     }

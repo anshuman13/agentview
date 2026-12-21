@@ -1,0 +1,111 @@
+use std::collections::{HashMap, HashSet};
+
+use super::{SearchInput, best_matches, fuzzy_match, moved_path, parent_of, replace_lines, search_regex, tree_rows};
+use crate::net::TreeEntry;
+
+fn entry(name: &str, dir: bool, hidden: bool) -> TreeEntry {
+    TreeEntry {
+        name: name.into(),
+        dir,
+        hidden,
+    }
+}
+
+#[test]
+fn tree_rows_walk_expanded_folders_and_report_missing() {
+    let dirs = HashMap::from([
+        (
+            "".to_string(),
+            vec![
+                entry("src", true, false),
+                entry("lib", true, false),
+                entry(".env", false, true),
+            ],
+        ),
+        ("src".to_string(), vec![entry("a.rs", false, false)]),
+    ]);
+    let expanded = HashSet::from(["src".to_string(), "lib".to_string()]);
+    let (rows, missing) = tree_rows(&dirs, &expanded, false);
+    let paths: Vec<_> = rows.iter().map(|r| (r.path.as_str(), r.depth)).collect();
+    assert_eq!(paths, [("src", 0), ("src/a.rs", 1), ("lib", 0)]);
+    assert_eq!(missing, ["lib"]);
+    assert_eq!(tree_rows(&dirs, &expanded, true).0.len(), 4);
+}
+
+#[test]
+fn paths_move_with_their_folder() {
+    assert_eq!(parent_of("a/b/c.ts"), "a/b");
+    assert_eq!(parent_of("c.ts"), "");
+    assert_eq!(moved_path("a/b", "a", "x").as_deref(), Some("x/b"));
+    assert_eq!(moved_path("a", "a", "x").as_deref(), Some("x"));
+    assert_eq!(moved_path("ab/c", "a", "x"), None);
+}
+
+#[test]
+fn fuzzy_prefers_the_file_name() {
+    let paths: Vec<String> = ["src/store/chats.rs", "web/src/chat/Chat.tsx", "docs/cheats.md"]
+        .map(String::from)
+        .into();
+    let best: Vec<_> = best_matches(&paths, "chat", 3).into_iter().map(|(p, _)| p).collect();
+    assert_eq!(best, ["src/store/chats.rs", "web/src/chat/Chat.tsx", "docs/cheats.md"]);
+    assert_eq!(
+        fuzzy_match("src/store/chats.rs", "chat").map(|m| m.hits),
+        Some(vec![10, 11, 12, 13])
+    );
+    assert_eq!(
+        fuzzy_match("docs/cheats.md", "cht").map(|m| m.hits),
+        Some(vec![5, 6, 9])
+    );
+    assert_eq!(fuzzy_match("a/b.rs", "zz"), None);
+    assert_eq!(fuzzy_match("a/b.rs", " ").map(|m| m.score), Some(0.0));
+}
+
+fn replace(text: &str, q: &str, by: &str, regex: bool, lines: Option<&[usize]>) -> String {
+    let s = SearchInput {
+        q,
+        replace: by,
+        case: false,
+        word: false,
+        regex,
+    };
+    replace_lines(text, &search_regex(&s).unwrap(), by, regex, lines)
+}
+
+#[test]
+fn replace_follows_js_replacement_rules() {
+    assert_eq!(replace("a.b a.b", "a.b", "$&!", false, None), "$&! $&!");
+    assert_eq!(
+        replace("foo-bar", r"(\w+)-(\w+)", "$2-$1 $$ [$&]", true, None),
+        "bar-foo $ [foo-bar]"
+    );
+    assert_eq!(replace("ab", r"(a)", "$12", true, None), "a2b");
+    assert_eq!(replace("ab", r"(a)", "$3", true, None), "$3b");
+    assert_eq!(replace("ab", r"(?<x>a)", "<$<x>>", true, None), "<a>b");
+    assert_eq!(replace("xay", "a", "[$`|$']", true, None), "x[x|y]y");
+}
+
+#[test]
+fn replace_only_on_the_listed_lines() {
+    let text = "Foo\nfoo\r\nfoo foo\n";
+    assert_eq!(replace(text, "foo", "x", false, Some(&[1, 3])), "x\nfoo\r\nx x\n");
+    assert_eq!(replace(text, "foo", "x", false, None), "x\nx\r\nx x\n");
+}
+
+#[test]
+fn whole_word_and_bad_regex() {
+    let s = SearchInput {
+        q: "a",
+        replace: "",
+        case: true,
+        word: true,
+        regex: false,
+    };
+    assert!(search_regex(&s).unwrap().is_match("x a y"));
+    assert!(!search_regex(&s).unwrap().is_match("xay"));
+    let bad = SearchInput {
+        q: "(",
+        regex: true,
+        ..s
+    };
+    assert!(search_regex(&bad).is_err());
+}

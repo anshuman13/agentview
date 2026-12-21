@@ -200,6 +200,7 @@ dependencies = [
  "gpui_platform",
  "image",
  "log",
+ "regex",
  "serde",
  "serde_json",
  "ureq",

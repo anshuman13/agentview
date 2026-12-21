@@ -6,3 +6,4 @@ pub mod sidebar;
 pub mod store;
 pub mod theme;
 pub mod webview;
+pub mod workspace;

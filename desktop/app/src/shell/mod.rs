@@ -17,16 +17,18 @@ use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
 use crate::webview::{PAGES, WebPages};
+use crate::workspace::{Opened, Pane, Workspace};
 use bridge::{Request, Route};
 use frame::Rect;
 use quick::QuickEntry;
 
-actions!(shell, [FocusComposer]);
+actions!(shell, [FocusComposer, GoToFile, FindInFiles]);
 
 pub struct Shell {
     store: Entity<Store>,
     sidebar: Entity<Sidebar>,
     transcript: Entity<Transcript>,
+    workspace: Entity<Workspace>,
     page: Page,
     web: WebPages,
     quick: QuickEntry,
@@ -40,7 +42,11 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     init(cx);
     sidebar::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
-    cx.bind_keys([KeyBinding::new("cmd-shift-space", FocusComposer, None)]);
+    cx.bind_keys([
+        KeyBinding::new("cmd-shift-space", FocusComposer, None),
+        KeyBinding::new("cmd-p", GoToFile, None),
+        KeyBinding::new("cmd-shift-f", FindInFiles, None),
+    ]);
     Theme::follow(cx.window_appearance(), cx);
     let (quick, presses) = QuickEntry::register();
     let displays: Vec<Rect> = cx
@@ -106,11 +112,17 @@ impl Shell {
     fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
+        let workspace = cx.new(|cx| Workspace::new(store.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.observe_in(&sidebar, window, |s, _, window, cx| s.follow_page(window, cx)),
+            cx.subscribe(&workspace, |s, _, _: &Opened, cx| {
+                if !matches!(s.page, Page::Files | Page::Search) {
+                    s.sidebar.update(cx, |b, cx| b.open_page(Page::Files, cx));
+                }
+            }),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -124,6 +136,7 @@ impl Shell {
             store,
             sidebar,
             transcript,
+            workspace,
             page: Page::Chat,
             web: WebPages::default(),
             quick,
@@ -141,8 +154,19 @@ impl Shell {
         }
         let web = match page {
             Page::Web(id) => Some(id),
-            Page::Chat => None,
+            _ => None,
         };
+        let pane = match page {
+            Page::Search => Some(Pane::Search),
+            Page::Files => Some(Pane::Explorer),
+            _ => None,
+        };
+        if let Some(pane) = pane {
+            self.workspace.update(cx, |w, cx| {
+                w.pane = pane;
+                cx.notify();
+            });
+        }
         self.web.show(web, window, cx);
         cx.notify();
     }
@@ -151,6 +175,20 @@ impl Shell {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
         let composer = self.transcript.read(cx).composer.clone();
         composer.update(cx, |c, cx| c.focus(window, cx));
+    }
+
+    // ⌘P over a web page shows the files first: a web view covers anything drawn over it.
+    fn go_to_file(&mut self, _: &GoToFile, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(self.page, Page::Web(_)) {
+            self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
+        }
+        self.workspace.update(cx, |w, cx| w.show_switcher(window, cx));
+    }
+
+    fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Search, cx));
+        let search = self.workspace.read(cx).search.clone();
+        search.update(cx, |s, cx| s.focus(window, cx));
     }
 
     // Saves the frame half a second after the last move or resize.
@@ -176,6 +214,8 @@ impl Shell {
 
     fn state(&self, window: &Window, cx: &App) -> serde_json::Value {
         let store = self.store.read(cx);
+        let ws = self.workspace.read(cx);
+        let switcher = ws.switcher.read(cx);
         let b = rect(window.bounds());
         json!({
             "window": { "x": b.x, "y": b.y, "width": b.w, "height": b.h, "active": window.is_window_active() },
@@ -196,7 +236,11 @@ impl Shell {
             "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
-            "openFiles": [],
+            "openFiles": ws.viewer.read(cx).path.iter().collect::<Vec<_>>(),
+            "openLine": ws.viewer.read(cx).line,
+            "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
+            "switcher": switcher.open.then(|| switcher.shown(cx)),
+            "searchHits": ws.search.read(cx).hits.len(),
         })
     }
 }
@@ -232,16 +276,32 @@ impl Render for Shell {
                     .into_any_element(),
             },
             Page::Chat => self.transcript.clone().into_any_element(),
+            Page::Files | Page::Search => self.workspace.clone().into_any_element(),
         };
+        let switcher = self.workspace.read(cx).switcher.clone();
+        let overlay = switcher.read(cx).open.then(|| {
+            div()
+                .absolute()
+                .top(px(64.))
+                .left_0()
+                .right_0()
+                .flex()
+                .justify_center()
+                .child(switcher)
+        });
         div()
             .flex()
             .size_full()
             .bg(c.surf_bg)
             .text_color(c.fg)
             .text_size(tokens::TEXT_BODY)
+            .relative()
             .on_action(cx.listener(Self::focus_composer))
+            .on_action(cx.listener(Self::go_to_file))
+            .on_action(cx.listener(Self::find_in_files))
             .child(self.sidebar.clone())
             .child(div().flex_1().min_w_0().child(main))
+            .children(overlay)
     }
 }
 

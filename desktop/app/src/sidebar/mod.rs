@@ -17,6 +17,8 @@ const CONTEXT: &str = "Sidebar";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Chat,
+    Files,
+    Search,
     // A page shown through the web view, by its id in `webview::PAGES`.
     Web(&'static str),
 }
@@ -25,6 +27,8 @@ impl Page {
     pub fn name(self) -> &'static str {
         match self {
             Page::Chat => "chat",
+            Page::Files => "files",
+            Page::Search => "search",
             Page::Web(id) => id,
         }
     }
@@ -168,20 +172,21 @@ impl Render for Sidebar {
                 }))
             })
             .collect();
-        let pages: Vec<_> = PAGES
-            .iter()
-            .map(|&(id, title)| {
+        let pages: Vec<_> = [(Page::Files, "Files"), (Page::Search, "Search")]
+            .into_iter()
+            .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))
+            .map(|(page, title)| {
                 self.row(
-                    ElementId::Name(format!("page-{id}").into()),
+                    ElementId::Name(format!("page-{}", page.name()).into()),
                     title.into(),
                     None,
-                    self.page == Page::Web(id),
+                    self.page == page,
                     focused,
                     cx,
                 )
                 .on_click(cx.listener(move |s, _, window, cx| {
                     s.focus.focus(window, cx);
-                    s.open_page(Page::Web(id), cx);
+                    s.open_page(page, cx);
                 }))
             })
             .collect();

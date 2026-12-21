@@ -18,6 +18,7 @@ gpui_platform = { version = "0.3.0", features = ["test-support"] }
 gpui-webview = "1.1.0"
 image = { version = "0.25", default-features = false, features = ["png"] }
 log = "0.4.35"
+regex = "1.12"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 ureq = { version = "3.6.0", default-features = false }

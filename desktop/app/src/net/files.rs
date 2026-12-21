@@ -1,0 +1,119 @@
+// The chat folder's file routes: listing, reading and writing, search, and create, rename and delete.
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::{Api, NetResult};
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TreeEntry {
+    pub name: String,
+    pub dir: bool,
+    #[serde(default)]
+    pub hidden: bool,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct FileText {
+    #[serde(default)]
+    pub content: String,
+    pub mtime: Option<f64>,
+    #[serde(default)]
+    pub binary: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SearchHit {
+    pub path: String,
+    pub line: usize,
+    pub text: String,
+    #[serde(default)]
+    pub ranges: Vec<[usize; 2]>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct SearchReply {
+    pub hits: Vec<SearchHit>,
+    #[serde(default)]
+    pub more: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SearchQuery {
+    pub q: String,
+    pub case: bool,
+    pub word: bool,
+    pub regex: bool,
+    pub include: String,
+    pub exclude: String,
+}
+
+impl Api {
+    fn get_text(&self, url: &str) -> NetResult<String> {
+        let mut r = self.agent.get(url).call()?;
+        Ok(r.body_mut().with_config().limit(64 << 20).read_to_string()?)
+    }
+
+    fn post_fs(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
+        let url = self.url(route, &[("chat", chat)]);
+        self.agent
+            .post(&url)
+            .header("content-type", "application/json")
+            .send(body.to_string())?;
+        Ok(())
+    }
+
+    // Every file of the chat's folder (git's tracked and untracked ones), sorted.
+    pub fn files(&self, chat: &str) -> NetResult<Vec<String>> {
+        Ok(serde_json::from_str(
+            &self.get_text(&self.url("/api/files", &[("chat", chat)]))?,
+        )?)
+    }
+
+    pub fn dir(&self, chat: &str, path: &str) -> NetResult<Vec<TreeEntry>> {
+        let url = self.url("/api/dir", &[("chat", chat), ("path", path)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    pub fn read_file(&self, chat: &str, path: &str) -> NetResult<FileText> {
+        let url = self.url("/api/file", &[("chat", chat), ("path", path)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409, an error here.
+    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>) -> NetResult<()> {
+        let mtime = mtime.map(|m| m.to_string()).unwrap_or_default();
+        let url = self.url("/api/file", &[("chat", chat), ("path", path), ("mtime", &mtime)]);
+        self.agent.put(&url).send(text)?;
+        Ok(())
+    }
+
+    pub fn search(&self, chat: &str, s: &SearchQuery) -> NetResult<SearchReply> {
+        let on = |b: bool| if b { "1" } else { "" };
+        let url = self.url(
+            "/api/search",
+            &[
+                ("chat", chat),
+                ("q", &s.q),
+                ("case", on(s.case)),
+                ("word", on(s.word)),
+                ("regex", on(s.regex)),
+                ("include", s.include.trim()),
+                ("exclude", s.exclude.trim()),
+            ],
+        );
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    pub fn create(&self, chat: &str, path: &str, dir: bool) -> NetResult<()> {
+        self.post_fs(chat, "/api/fs/create", json!({ "path": path, "dir": dir }))
+    }
+
+    pub fn rename(&self, chat: &str, from: &str, to: &str) -> NetResult<()> {
+        self.post_fs(chat, "/api/fs/rename", json!({ "from": from, "to": to }))
+    }
+
+    pub fn delete(&self, chat: &str, path: &str) -> NetResult<()> {
+        self.post_fs(chat, "/api/fs/delete", json!({ "path": path }))
+    }
+}
