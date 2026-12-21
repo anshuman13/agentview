@@ -27,7 +27,6 @@ describe('findScope', () => {
 
 describe('focusOf', () => {
   stubGlobal('document', { body: {} });
-  // An element inside ancestors given as 'class class' or '[role]'; closest handles the selector forms focusOf uses.
   const inside = (...ancestors: string[]) =>
     ({
       closest: (selector: string) =>

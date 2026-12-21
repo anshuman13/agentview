@@ -3,7 +3,6 @@ import { areaVar } from '../../../shared/workspace/area';
 import { Icon } from './Icon';
 import { cx } from './util';
 
-// look="line" is the design language's empty state: one 13px muted line and at most one action (icon and hint unused).
 export function EmptyState({
   icon,
   area,
@@ -46,7 +45,6 @@ export function EmptyState({
   );
 }
 
-// A pill search box above a list; Escape clears it.
 export function SearchBox({
   value,
   onChange,

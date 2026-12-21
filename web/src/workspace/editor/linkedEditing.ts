@@ -4,7 +4,6 @@ import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 
 export type Range = { from: number; to: number };
 
-// The opening and closing tag names of the HTML (or XML) element whose tag name is at pos, from the syntax tree.
 export function tagPair(state: EditorState, pos: number): Range[] {
   const tree = syntaxTree(state);
   for (const side of [-1, 1] as const) {

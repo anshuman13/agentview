@@ -2,7 +2,6 @@ export const MIN_MS = 1500;
 const MAX_QUICK = 3;
 const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported']);
 
-// The browser ends a session on a pause; quick counts the sessions in a row that ended early with no words.
 export function voiceResumes({
   error,
   stopped,

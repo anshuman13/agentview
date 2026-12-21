@@ -6,7 +6,6 @@ const WORD = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
 const WORD_BEFORE = /[\p{L}_$][\p{L}\p{N}_$]*$/u;
 const MAX_WORDS = 5000;
 
-// The words of each text in order, first occurrence only; skip is the range of the word being typed in the first text.
 export function bufferWords(texts: string[], skip?: { from: number; to: number }): string[] {
   const words = new Set<string>();
   texts.forEach((text, i) => {
@@ -25,7 +24,6 @@ const track = ViewPlugin.define((view) => {
   return { destroy: () => openViews.delete(view) };
 });
 
-// VS Code's wordBasedSuggestions: the words of this buffer, then of the other open editors.
 export function wordSource(context: CompletionContext, others: () => string[] = otherTexts): CompletionResult | null {
   const typed = context.matchBefore(WORD_BEFORE);
   if (!context.explicit && (!typed || typed.text.length < 2)) return null;

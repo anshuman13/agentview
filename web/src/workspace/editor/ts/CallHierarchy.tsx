@@ -11,8 +11,6 @@ const DIRS = [
 
 const keyOf = (parent: string, c: TsCall) => `${parent}/${c.path}:${c.line}:${c.col}`;
 
-// ⇧⌥H's panel under the editor: the functions at the caret as a tree of their callers, or of the calls they make;
-// a node's children load when it opens, a click opens its call site.
 export function CallHierarchy() {
   const calls = tsCalls.use();
   const [kids, setKids] = useState<Record<string, TsCall[] | 'loading'>>({});

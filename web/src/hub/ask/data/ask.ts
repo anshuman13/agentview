@@ -64,8 +64,6 @@ const words = (t: string) =>
       .filter((w) => w.length >= 4),
   );
 
-// Work or personal for a question asked with the All filter: travel and private words, or a word shared with a
-// personal calendar event in the coming week, mean personal; work words or a shared work meeting word mean work.
 export function guessProfile(question: string, meetings: Meeting[], fallback: Profile, now = Date.now()): Profile {
   const q = words(question);
   const near = live(meetings).filter(
@@ -105,7 +103,6 @@ export function askText(
 
 let asking = false;
 
-// Sends the question to a new Ask chat for the profile, in the profile's own Ask folder on the current Mac.
 export function ask(text: string, profile: Profile) {
   const s = getState();
   if (!s.ui.connected) {
@@ -159,7 +156,6 @@ export function wikiAskText(question: string, pages: Page[], facts: Fact[], page
 
 const RUN_OUTPUT_MAX = 6000;
 
-// The prompt Ask Claude on a job run sends: the job's name, when it ran and its output, cut at 6000 characters.
 export function runAsk(name: string, startedAt: number, output: string) {
   const cut =
     output.length > RUN_OUTPUT_MAX

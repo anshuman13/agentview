@@ -39,7 +39,6 @@ export function showCached(id: string) {
   set({ events: hit.events, earlier: hit.earlier });
 }
 
-// One page of events before the oldest held one; false when it did not arrive, with a notice unless the chat or server changed meanwhile.
 export async function loadEarlier() {
   const chat = getState().session.id;
   const was = view.boot;

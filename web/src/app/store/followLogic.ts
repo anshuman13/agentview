@@ -15,7 +15,6 @@ export function followChange<U extends FollowUi>(ui: U, source: 'tool' | 'watche
   return changed.includes(path) ? ui : { ...ui, changed: [...changed, path] };
 }
 
-// Opens the oldest waiting file and takes it off the list.
 export function nextChanged<U extends FollowUi>(ui: U): U {
   const [path, ...changed] = ui.changed ?? [];
   return path ? { ...ui, openFile: path, openLine: null, openFrom: null, followed: path, changed } : ui;

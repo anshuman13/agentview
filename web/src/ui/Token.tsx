@@ -3,8 +3,6 @@ import { Icon } from './Icon';
 import { Tooltip } from './overlays/Tooltip';
 import { cx } from './util';
 
-// A 22px removable token: optional 16px icon, a label cut at the end with the full text in a Tooltip, and a 20px
-// close button. `keepFocus` leaves focus where it is (tokens inside a text field).
 export function Token({
   label,
   icon,

@@ -23,7 +23,6 @@ import { UNTITLED } from '../../../../../shared/util';
 
 type Props = { row: ItemRow; onClose: () => void; onAsk: (r: ItemRow) => void };
 
-// The open task is a page: title and notes save when they lose focus or the task closes.
 export function TaskEditor({ row, onClose, onAsk }: Props) {
   const act = useActions();
   const { store, snap } = useAssistant();

@@ -8,8 +8,6 @@ export const LinkAction = ({ label, title, onClick }: { label: string; title?: s
   </Button>
 );
 
-// A transcript fold: one 22px row (twistie, icon, title, dimmed meta, state at rest and actions on hover) over its
-// body, with no box around it. With onOpen the row has no body to fold: it opens the thing instead.
 export function TranscriptBox({
   id,
   title,

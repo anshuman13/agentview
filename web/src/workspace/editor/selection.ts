@@ -24,7 +24,6 @@ export const expandHistory = StateField.define<readonly EditorSelection[]>({
   },
 });
 
-// VS Code's Expand Selection (Ctrl+Shift+Cmd+Right): the next syntax node around each selection.
 export const expandSelection: StateCommand = ({ state, dispatch }) => {
   let next: Transaction | null = null;
   selectParentSyntax({
@@ -39,7 +38,6 @@ export const expandSelection: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
-// Shrink Selection (Ctrl+Shift+Cmd+Left): back to the selection the last Expand Selection started from.
 export const shrinkSelection: StateCommand = ({ state, dispatch }) => {
   const stack = state.field(expandHistory, false) ?? [];
   const last = stack[stack.length - 1];
@@ -48,7 +46,6 @@ export const shrinkSelection: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
-// The word at an empty cursor, or the main selection's text.
 function mainText(state: EditorState) {
   const main = state.selection.main;
   if (!main.empty) return { from: main.from, to: main.to };
@@ -56,7 +53,6 @@ function mainText(state: EditorState) {
   return word ? { from: word.from, to: word.to } : null;
 }
 
-// Change All Occurrences (⌘F2): a selection on every occurrence of the main selection or the word at the caret.
 export const changeAllOccurrences: StateCommand = ({ state, dispatch }) => {
   const range = mainText(state);
   if (!range) return false;
@@ -70,7 +66,6 @@ export const changeAllOccurrences: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
-// Add Cursors to Line Ends (⇧⌥I): a cursor at the end of every line each selection touches.
 export const addCursorsToLineEnds: StateCommand = ({ state, dispatch }) => {
   const ends = new Set<number>();
   for (const r of state.selection.ranges) {

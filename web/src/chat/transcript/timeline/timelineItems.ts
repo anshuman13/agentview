@@ -30,8 +30,6 @@ const toInput = (it: ToolItem, live: boolean): TimelineInput => ({
 type Note = Extract<Item, { kind: 'assistant' }>;
 export type Segment = { kind: 'note'; it: Note } | { kind: 'tools'; input: TimelineInput[] };
 
-// A fold's items in order as the timeline draws them: Claude's text between tool calls as notes, and each run of tool
-// items between them as the shared timeline rules take them, with each tool item by id for drawing the rows.
 export function timelineItems(hidden: Item[], live: boolean) {
   const byId = new Map<string, ToolItem>();
   const segments: Segment[] = [];

@@ -235,7 +235,6 @@ export function services(rows: Row[]): Service[] {
 
 export type Group = 'work' | 'personal';
 
-// claude.ai connectors belong to the chat's Claude account: main is the personal one, the others are work.
 export const accountGroup = (a: string): Group => (a === 'main' ? 'personal' : 'work');
 export const shortName = (name: string) => name.replace(/^claude\.ai /, '');
 export const hideKey = (s: { name: string }) => `hide:${s.name}`;
@@ -262,7 +261,6 @@ export const SHOWS: [Show, string][] = [
 ];
 const ACCOUNTS = Object.keys(ACCOUNT_LABEL) as Account[];
 
-// Where a row comes from for the Source filter: a claude.ai account's connectors, or the configured servers.
 export const whereOf = (r: Row): Exclude<Where, 'all'> =>
   r.type === 'claudeai' && r.account ? (r.account as Account) : r.connector ? 'apps' : 'servers';
 export const whereLabel = (w: Where) =>
@@ -305,7 +303,6 @@ export function mcpList(rows: Row[], f: McpFilter, isHidden: (r: Row) => boolean
     );
 }
 
-// Menu counts: the Show items count the rows the Source lets through, and the other way round. Empty sources are left out.
 export function filterCounts(rows: Row[], f: McpFilter, isHidden: (r: Row) => boolean) {
   const show = (k: Show) =>
     rows.filter((r) => shows(r, k, isHidden(r)) && (f.where === 'all' || whereOf(r) === f.where)).length;
@@ -319,13 +316,11 @@ export function filterCounts(rows: Row[], f: McpFilter, isHidden: (r: Row) => bo
   };
 }
 
-// A saved Source that has no rows any more falls back to All.
 export const validFilter = (f: McpFilter, counts: ReturnType<typeof filterCounts>): McpFilter => ({
   show: SHOWS.some(([k]) => k === f.show) ? f.show : 'all',
   where: counts.where.some(([k]) => k === f.where) ? f.where : 'all',
 });
 
-// The page subtitle counts every row that is not hidden.
 export const statusCounts = (rows: Row[]) => ({
   connected: rows.filter((r) => statusGroup(r) === 'Connected').length,
   total: rows.length,
@@ -333,7 +328,6 @@ export const statusCounts = (rows: Row[]) => ({
 });
 
 type McpCounts = { connected: number; total: number; needsYou: number };
-// The More sheet shows the MCP page's section counts once that page has loaded, else the chat's servers.
 export const moreMcpCounts = (page: McpCounts | null, chat: McpCounts) => page ?? chat;
 
 const TONE: Record<BadgeSpec['status'], string> = {
@@ -346,10 +340,8 @@ const TONE: Record<BadgeSpec['status'], string> = {
   new: '',
   running: 'busy',
 };
-// Dot tone for a row: connecting and checking rows shimmer, the rest follow their badge status.
 export const dotTone = (r: Row) => (r.status === 'pending' || r.status === 'probing' ? 'wait' : TONE[stateOf(r)[0]]);
 
-// One line under the name: the error or reason when not connected; connected rows need none, their section says where they come from.
 export const rowNote = (r: Row) => {
   if (r.status === 'failed' && r.error) return r.error;
   const [status, reason] = stateOf(r);
@@ -369,7 +361,6 @@ export function mcpMatches(r: Row, query: string) {
     .every((w) => text.includes(w));
 }
 
-// Claude's connector page splits tools into Interactive and Read-only; a server without read-only hints keeps one Tools list.
 export function toolGroups<T extends { readOnly?: boolean }>(tools: T[]): [string, T[]][] {
   if (!tools.some((t) => t.readOnly)) return [['Tools', tools]];
   return (
@@ -380,7 +371,6 @@ export function toolGroups<T extends { readOnly?: boolean }>(tools: T[]): [strin
   ).filter(([, l]) => l.length);
 }
 
-// Claude's line under a tool: "Takes 3 inputs: a, b, and c", naming the first three. Names are { name } parts.
 export function toolInputParts(schema?: {
   properties?: Record<string, unknown>;
 }): (string | { name: string })[] | null {
@@ -404,11 +394,9 @@ export function toolInputs(schema?: { properties?: Record<string, unknown> }): s
   );
 }
 
-// Claude's no-results line under the toolbar.
 export const noMatchText = (query: string) =>
   query.trim() ? `No results match \u201c${query.trim()}\u201d` : 'No servers match these filters';
 
-// The grey line under a row's name, like Claude's Connectors list, from the fields the row has: no maker or host is guessed.
 export function subtitleOf(r: Row): { pill?: string; parts: string[] } {
   if (r.type === 'claudeai')
     return {
@@ -428,7 +416,6 @@ export function subtitleOf(r: Row): { pill?: string; parts: string[] } {
 }
 
 export type Section = 'Needs attention' | 'Active' | 'Off';
-// The list's sections: servers that need a login or failed on top, then the connected ones, then the off ones.
 export function mcpSections(rows: Row[]): [Section, Row[]][] {
   const of = (r: Row): Section => {
     const g = statusGroup(r);

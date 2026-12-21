@@ -16,7 +16,6 @@ export function setKeyOverride(id: string, key: string | null) {
 
 type Keyed = { id?: string; key?: string; label?: string };
 
-// The bindings with each overridden id's key swapped in; bindings without an id keep theirs.
 export const withOverrides = <T extends Keyed>(bindings: T[], overrides: Record<string, string>): T[] =>
   bindings.map((b) => (b.id && overrides[b.id] ? { ...b, key: overrides[b.id] } : b));
 
@@ -84,14 +83,12 @@ export function strokeOf(
 }
 
 let pending = false;
-// Opens Settings at its Keyboard Shortcuts group (⌘K ⌘S and Preferences: Open Keyboard Shortcuts).
 export function openKeybindings() {
   pending = true;
   command('page:settings');
   window.dispatchEvent(new Event('settings:keybindings'));
   return true;
 }
-// Whether an open is waiting for Settings to show the group; Settings clears it once shown.
 export const keybindingsPending = () => pending;
 export const clearKeybindingsOpen = () => {
   pending = false;

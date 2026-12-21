@@ -6,7 +6,6 @@ import { setView } from '../view';
 // Task rows on Tasks and in Overview Today, in screen order.
 const ROWS = '.tasks [data-row], .ov-today [data-row]';
 
-// Keys on a focused task: j/k or arrows move, Enter or Space opens, x done or back to open, s snooze to the next morning, Delete removes.
 export function rowKey(
   e: React.KeyboardEvent<HTMLElement>,
   row: ItemRow,

@@ -21,10 +21,8 @@ export type FileTarget = { path: string; chat?: string };
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 export const isPyFile = (path: string) => /\.pyi?$/.test(path);
-// TypeScript and JavaScript files go to tsserver, Python files to the project's pyright, both through /api/ts.
 export const hasLanguageServer = (path: string) => isTsFile(path) || isPyFile(path);
 
-// The offset of a 1-based line and column, clamped to the document.
 export function offsetOf(doc: Text, line: number, col: number) {
   const l = doc.line(Math.min(Math.max(line, 1), doc.lines));
   return Math.min(l.from + Math.max(col, 1) - 1, l.to);

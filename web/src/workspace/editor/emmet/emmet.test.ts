@@ -13,7 +13,6 @@ const LANGS = {
   'a.css': css(),
 };
 
-// The expansion at the '|' in doc.
 function at(path: keyof typeof LANGS, doc: string) {
   const pos = doc.indexOf('|');
   const state = EditorState.create({ doc: doc.replace('|', ''), extensions: [LANGS[path], emmet(path)] });

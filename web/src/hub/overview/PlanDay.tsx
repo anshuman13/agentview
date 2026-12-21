@@ -20,8 +20,6 @@ const propose = (meetings: Meeting[], tasks: ItemRow[], now: number): Slot[] =>
     now,
   ).map((p) => ({ task: p.task.task, span: p.span }));
 
-// Plan your day, from the Home More menu: slots for today's estimated tasks in the free work gaps; Accept sets each
-// task's due time, with one undo.
 export function PlanDay({
   meetings,
   tasks,

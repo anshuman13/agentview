@@ -21,7 +21,6 @@ import {
   type Meeting,
 } from '../../wiki/data/wiki';
 
-// Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.
 export function groupMeetings(meetings: Meeting[], now = Date.now()) {
   const day = new Map<Meeting, number>();
   for (const m of live(meetings)) if (m.starts_at != null && m.starts_at <= now) day.set(m, dayStart(m.starts_at));
@@ -41,8 +40,6 @@ export function groupMeetings(meetings: Meeting[], now = Date.now()) {
   return groups;
 }
 
-// A meeting's actions are the tasks linked to it: open and done ones are mine, suggested ones wait for me to keep or
-// dismiss them, unassigned ones nobody took, and dismissed ones were not mine.
 export const actionsOf = (items: ItemRow[], m: { profile: Profile; id: string }) =>
   items.filter((r) => !r.deleted && r.meeting_id === m.id && r.profile === m.profile);
 
@@ -50,7 +47,6 @@ type ActionCount = { total: number; done: number; review: number; unassigned: nu
 const NO_ACTIONS: ActionCount = { total: 0, done: 0, review: 0, unassigned: 0, dismissed: 0 };
 const counted = new WeakMap<ItemRow[], Map<string, ActionCount>>();
 
-// Action counts for every meeting, built once per items array.
 function actionCounts(items: ItemRow[]) {
   let out = counted.get(items);
   if (!out) {
@@ -102,7 +98,6 @@ const words = (s: string) => {
   return (t.includes('@') ? t.slice(0, t.indexOf('@')).replace(/[._+-]+/g, ' ') : t).split(/\s+/).filter(Boolean);
 };
 
-// A person's name, or "First Last" derived from an email like first.last@host.
 export const displayName = (s: string) =>
   s.includes('@')
     ? words(s)
@@ -114,7 +109,6 @@ export const displayName = (s: string) =>
 export const sameName = (a: string, b: string) => words(a).join(' ').toLowerCase() === words(b).join(' ').toLowerCase();
 const MAX_PEOPLE = 8;
 
-// The best name for a person: a non-email form some meeting lists for them, else one derived from the email.
 export const nameOf = (meetings: Meeting[], person: string) =>
   person.includes('@')
     ? (live(meetings)
@@ -122,7 +116,6 @@ export const nameOf = (meetings: Meeting[], person: string) =>
         .find((p) => !p.includes('@') && sameName(p, person)) ?? displayName(person))
     : person.trim();
 
-// Meetings the person attended, newest first.
 export const meetingsOf = (meetings: Meeting[], person: string) =>
   live(meetings)
     .filter((m) => peopleOf(m).some((p) => sameName(p, person)))
@@ -131,7 +124,6 @@ export const meetingsOf = (meetings: Meeting[], person: string) =>
 export const decisionsWith = (log: Decision[], person: string) =>
   person ? log.filter((d) => peopleOf(d.meeting).some((p) => sameName(p, person))) : log;
 
-// What the person took on in meetings, newest meeting first.
 export const commitmentsOf = (meetings: Meeting[], person: string) =>
   meetingsOf(meetings, person).flatMap((m) =>
     othersOf(m)
@@ -208,7 +200,6 @@ export function seriesOf(meetings: Meeting[], m: Meeting) {
 }
 
 const seriesMembers = new WeakMap<Meeting[], Set<string>>();
-// Keys (profile + id) of meetings that belong to a series of 2 or more, computed once per meetings array.
 export function inSeries(meetings: Meeting[]) {
   let out = seriesMembers.get(meetings);
   if (out) return out;
@@ -247,7 +238,6 @@ export function seriesMeetings(meetings: Meeting[], profile: string, title: stri
     .sort((a, b) => b.starts_at! - a.starts_at!);
 }
 
-// What this meeting repeats from the previous one in its series: decisions made again and questions still being asked.
 export function seriesRepeats(m: Meeting, prev: Meeting) {
   const norm = (t: string) => t.trim().toLowerCase();
   const before = new Set(listOf(prev.decisions).map(norm));
@@ -288,7 +278,6 @@ export function briefFor(meeting: Meeting, items: ItemRow[], facts: Fact[]): Mee
   return { tasks, claims };
 }
 
-// A calendar event with no other attendees; the import always stores cal: people as a JSON list.
 export const isSolo = (m: Meeting) => m.id.startsWith('cal:') && m.people === '[]';
 
 const CALL_HOSTS = ['meet.google.com', 'zoom.us', 'teams.microsoft.com', 'teams.live.com', 'whereby.com'];
@@ -298,12 +287,10 @@ const isCallLink = (url: string) => {
   return CALL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
 };
 
-// A solo calendar event with no call link: a plain page without the meeting sections.
 export const isEvent = (m: Meeting) => isSolo(m) && !linksOf(m).some((l) => isCallLink(l.url));
 
 export type MeetingState = 'upcoming' | 'live' | 'waiting' | 'done' | 'missing' | 'manual';
 
-// Where a meeting is between the calendar and its transcript.
 export function meetingState(m: Meeting, now = Date.now()): MeetingState {
   if (!m.id.startsWith('cal:')) return 'manual';
   if (m.starts_at != null && m.starts_at > now) return 'upcoming';
@@ -314,7 +301,6 @@ export function meetingState(m: Meeting, now = Date.now()): MeetingState {
   return 'waiting';
 }
 
-// What an empty My actions or Summary section says, by meeting state.
 export function meetingEmpty(state: MeetingState, part: 'actions' | 'summary') {
   if (part === 'summary')
     return state === 'missing'
@@ -325,18 +311,15 @@ export function meetingEmpty(state: MeetingState, part: 'actions' | 'summary') {
   return { title: 'No actions yet', hint: 'Your actions from the transcript land here and in Today' };
 }
 
-// The row's one state badge: Live while it runs.
 export function meetingBadge(m: Meeting, now: number) {
   return m.starts_at! <= now && (m.ends_at ?? m.starts_at!) > now ? 'Live' : null;
 }
 
-// Whole minutes left when the meeting starts within the next 10 minutes, else null.
 export function joinMinutes(m: Meeting, now: number) {
   const left = m.starts_at! - now;
   return left > 0 && left <= 600000 ? Math.ceil(left / 60000) : null;
 }
 
-// The row's meta line: the time, with the day on any other day than today unless noDay. Room and people are on the page.
 export function meetingMeta(m: Meeting, now: number, noDay?: boolean) {
   const otherDay = m.starts_at! >= dayEnd(now) || m.starts_at! < dayStart(now);
   return `${!noDay && otherDay ? `${dayLabel(m.starts_at!, true)}, ` : ''}${clock(m.starts_at!)}${m.ends_at ? ` - ${clock(m.ends_at)}` : ''}`;
@@ -360,7 +343,6 @@ export function foldFactsOf(m: Meeting, items: ItemRow[], series: Set<string>, n
 export type Dated = Meeting & { starts_at: number };
 export type MeetingDays = { today: Dated[]; week: Dated[]; earlier: Dated[] };
 
-// The default list: today's meetings and the next 7 days in time order, and every day before today newest first.
 export function meetingDays(meetings: Meeting[], now = Date.now()): MeetingDays {
   const today = dayStart(now),
     tomorrow = dayEnd(now),
@@ -370,7 +352,6 @@ export function meetingDays(meetings: Meeting[], now = Date.now()): MeetingDays 
       .filter((m): m is Dated => m.starts_at != null)
       .sort((a, b) => a.starts_at - b.starts_at),
   );
-  // A meeting still running from before midnight counts for today.
   const before = (m: Dated) => m.starts_at < today && (m.ends_at ?? m.starts_at) <= now;
   const earlier = dated.filter(before);
   return {
@@ -380,7 +361,6 @@ export function meetingDays(meetings: Meeting[], now = Date.now()): MeetingDays 
   };
 }
 
-// One list's meetings folded day by day: each day's routine meetings become one entry.
 export function foldByDay(rows: Dated[], facts: (m: Meeting) => FoldFacts) {
   const days: Dated[][] = [];
   for (const m of rows) {
@@ -396,15 +376,12 @@ const span = (ms: number) => {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}`;
 };
 
-// How long until the meeting starts, or until it ends while it runs; null when neither is known.
 export function countdown(m: Meeting, now: number) {
   if (m.starts_at! > now) return m.starts_at! - now < 60000 ? 'Starts now' : `Starts in ${span(m.starts_at! - now)}`;
   if (!m.ends_at || m.ends_at <= now) return null;
   return `Ends in ${span(m.ends_at - now)}`;
 }
 
-// The shared meeting search (every word in title, people, notes, summary or decisions and every @person in the people,
-// ranked), then those only the hub found in the transcript text (said, by profile:id) that have every @person.
 export function searchMeetings<M extends Meeting>(
   meetings: M[],
   query: string,
@@ -419,8 +396,6 @@ export function searchMeetings<M extends Meeting>(
   return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`) && attends(m, people))];
 }
 
-// How a Meetings page search row shows: the plain query words marked in its title and transcript text, and the query
-// its transcript opens at when the row was found there.
 export function meetingRowSearch(m: Meeting, query: string, said?: string) {
   const plain = parseQuery(query).words.join(' ');
   return {
@@ -519,7 +494,6 @@ export function topicTimeline(
 export const MEETING_CHIPS = ['Mine', 'With actions', 'Not recorded', 'Series'] as const;
 export type MeetingChip = (typeof MEETING_CHIPS)[number];
 
-// Past meetings that pass every chip that is on; no chips keeps them all.
 export function filterMeetings(meetings: Meeting[], items: ItemRow[], chips: MeetingChip[], now = Date.now()) {
   if (!chips.length) return meetings;
   const series = chips.includes('Series') ? inSeries(meetings) : null;
@@ -549,7 +523,6 @@ const CADENCES: [number, number, string][] = [
   [26, 35, 'Monthly'],
 ];
 
-// The usual gap between consecutive occurrences, or null when it is irregular or there is only one.
 export function cadenceOf(members: Meeting[]) {
   const times = members.map((m) => m.starts_at!).sort((a, b) => a - b);
   const gaps = times
@@ -562,11 +535,9 @@ export function cadenceOf(members: Meeting[]) {
   return CADENCES.find(([lo, hi]) => days >= lo && days <= hi)?.[2] ?? null;
 }
 
-// The distinct people across the occurrences of a series.
 export const seriesPeople = (members: Meeting[]) =>
   members.flatMap(peopleOf).reduce<string[]>((all, p) => (all.some((q) => sameName(p, q)) ? all : [...all, p]), []);
 
-// The soonest upcoming meeting of a series page.
 export function nextInSeries(meetings: Meeting[], profile: string, title: string, now = Date.now()) {
   const inside = inSeries(meetings);
   return live(meetings)
@@ -578,7 +549,6 @@ export function nextInSeries(meetings: Meeting[], profile: string, title: string
 
 const ACTION_ORDER: Record<string, number> = { open: 0, done: 1 };
 
-// The meeting page's My actions: open ones first, then done ones, each oldest change first.
 export const myActions = (all: ItemRow[]) =>
   all
     .filter((r) => r.status === 'open' || r.status === 'done')
@@ -587,7 +557,6 @@ export const myActions = (all: ItemRow[]) =>
         (ACTION_ORDER[a.status ?? ''] ?? 2) - (ACTION_ORDER[b.status ?? ''] ?? 2) || a.updated_at - b.updated_at,
     );
 
-// The meeting page's meta line: weekday and time span; for a meeting also room, people and recorded minutes.
 export function pageMeta(m: Meeting, event: boolean) {
   const n = peopleOf(m).length;
   const time = m.starts_at
@@ -604,7 +573,6 @@ export function pageMeta(m: Meeting, event: boolean) {
     .join(' · ');
 }
 
-// An action row's badge: To review while suggested, Overdue when open past its time, Done when done.
 export function actionBadge(row: ItemRow, now = Date.now()) {
   const at = atTime(row.at);
   if (row.status === 'suggested') return { status: 'waiting', label: 'To review' } as const;
@@ -612,11 +580,9 @@ export function actionBadge(row: ItemRow, now = Date.now()) {
   return row.status === 'done' ? ({ status: 'done' } as const) : null;
 }
 
-// Who an action can be assigned to: the meeting's people, with the current assignee first when not among them.
 export const assignChoices = (cur: string | null, names: string[]) =>
   cur && !names.includes(cur) ? [cur, ...names] : names;
 
-// What a key does on a focused suggested action: move to the next or previous one, accept or dismiss it.
 export function reviewKey(key: string): 'next' | 'prev' | 'accept' | 'dismiss' | null {
   if (key === 'j' || key === 'ArrowDown') return 'next';
   if (key === 'k' || key === 'ArrowUp') return 'prev';

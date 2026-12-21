@@ -17,7 +17,6 @@ import { formatTarget } from '../save/format';
 
 const fetched = new Map<string, { at: number; schema: Promise<Schema | null> }>();
 
-// The schema a file names in $schema (read from the repo by the server), else the built-in one for its name.
 export async function schemaFor(path: string, text: string): Promise<Schema | null> {
   const ref = /"\$schema"\s*:\s*"([^"]+)"/.exec(text)?.[1];
   if (!ref || /^[a-z]+:/i.test(ref)) return builtinSchema(path);
@@ -43,7 +42,6 @@ async function completions(context: CompletionContext): Promise<CompletionResult
   const at = locate(text, typed.from);
   const start = typed.from;
   const quoted = typed.text.startsWith('"');
-  // Replaces the typed word and the closing quote the editor added after the caret.
   const insert = (view: EditorView, text: string) => {
     const head = view.state.selection.main.head;
     const to = head + (quoted && view.state.sliceDoc(head, head + 1) === '"' ? 1 : 0);
@@ -91,7 +89,6 @@ const hover = hoverTooltip(async (view, pos) => {
   return null;
 });
 
-// Unknown keys, wrong types and values outside an enum, by the file's schema.
 export async function jsonSchemaProblems(path: string, text: string): Promise<Problem[]> {
   if (!isJson(path)) return [];
   const schema = await schemaFor(path, text);

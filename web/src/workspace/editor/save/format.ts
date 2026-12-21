@@ -27,8 +27,6 @@ export function formatEdits(old: string, next: string, lines?: [number, number])
   return edits.filter((e) => doc.lineAt(e.from).number >= lines[0] && doc.lineAt(e.to).number <= lines[1]);
 }
 
-// The lines the main selection covers; a caret means its own line, and a selection ending at a line start stops
-// on the line before.
 export function selectedLines(state: EditorState): [number, number] {
   const { from, to } = state.selection.main;
   const first = state.doc.lineAt(from);
@@ -79,8 +77,6 @@ export async function listFormatters(path: string, chat?: string): Promise<Forma
 // Format Document With... and Configure Default Formatter...'s open quick pick.
 export const formatterPick = createStore<{ view: EditorView; step: 'with' | 'default' } | null>(null);
 
-// Formats the view's file (or only the selected lines) with the project's formatter and applies it as one undo step.
-// False when nothing was applied: no formatter (a toast unless quiet), an error (a toast), or typing meanwhile.
 export async function formatView(
   view: EditorView,
   opts: { selection?: boolean; quiet?: boolean; formatter?: string } = {},

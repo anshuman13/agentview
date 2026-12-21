@@ -107,7 +107,6 @@ export const Tasks = memo(function Tasks({
     </div>
   );
 });
-// The claims a turn read, each with what became of it; a claim that is not Gone opens on its wiki page, a replaced one at the end of its chain.
 function UsedClaims({ claims }: { claims: Claim[] }) {
   const facts = useAssistantTable('facts');
   return (

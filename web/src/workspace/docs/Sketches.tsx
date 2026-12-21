@@ -269,8 +269,6 @@ const newSketch = () => {
   window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text: '/sketch ' } }));
 };
 
-// The sketch runs in a frame with no scripts and no access to this origin, scaled down to the pane.
-// `fitWidth` scales to the stage's width only, for a stage that grows with the frame (a sheet that scrolls).
 export function SketchFrame({
   name,
   html,

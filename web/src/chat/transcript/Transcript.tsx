@@ -82,7 +82,6 @@ export const Transcript = memo(function Transcript() {
 // The verbs the working line takes, one per turn, like Claude's "Stewing...".
 const VERBS = ['Stewing', 'Pondering', 'Brewing', 'Mulling', 'Tinkering', 'Simmering', 'Churning', 'Noodling'];
 
-// "··· Stewing... 15s" under a running turn: pulsing dots, a verb, how long it has run and the output tokens so far.
 function Working() {
   const turn = useStore((s) => s.session.turn);
   const now = useTick(1000, Boolean(turn));
@@ -121,7 +120,6 @@ function EndLine({ text, label, onPress }: { text: string; label: string; onPres
   );
 }
 
-// The finished top-level reply a node lies in.
 function TranscriptView({
   loaded,
   sessionId,

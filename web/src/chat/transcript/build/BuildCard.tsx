@@ -8,7 +8,6 @@ import { buildCard } from './buildCardLogic';
 import { SpecButton } from '../../../app/openSpec';
 import { BUILD_TOOL, str, type ToolResult, type ToolUse } from '../rows/steps';
 
-// A build the agent started with start_build: its spec, state, task and last round, Open spec and Open for the build chat.
 export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const sessionId = useStore((s) => s.session.sessionId);
   const index = useStore((s) =>

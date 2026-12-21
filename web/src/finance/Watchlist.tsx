@@ -85,7 +85,6 @@ function WatchRows({
   );
 }
 
-// The Watchlist view, sorted by a column header, with remove on rows you added.
 export function WatchlistScreen({
   market,
   mine,

@@ -12,7 +12,6 @@ type Props = {
   dropComment: (i: number) => void;
 };
 
-// A picked page element: hovering or focusing the chip shows the crop of the page, the selector and the text.
 function ElementChip({ el, drop }: { el: PickedElement; drop: () => void }) {
   const name = elementChip(el);
   return (

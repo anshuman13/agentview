@@ -2,7 +2,6 @@ import { Icon } from '../../../ui/Icon';
 import { ListRow, Tooltip } from '../../../ui';
 import { alarmCard, type ToolResult, type ToolUse } from './steps';
 
-// An alarm the agent set on the phone: the time, its label and whether the phone took it.
 export function AlarmCard({ use, result, running }: { use: ToolUse; result?: ToolResult; running: boolean }) {
   const { time, label, status, tone } = alarmCard(use, result, running);
   return (

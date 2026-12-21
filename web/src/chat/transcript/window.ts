@@ -22,8 +22,6 @@ export function revealMore(shown: number, total: number, batch = ROW_WINDOW): nu
 const EARLIER_REPLIES = 3;
 const EARLIER_AUTO_PAGES = 3;
 
-// A chat that opens on too few replies loads earlier pages by itself, a few times.
-// Whether a message hit from the sidebar lies before the loaded events: older than the first one, or with no time, not found in them.
 export function hitBeforeLoaded(events: ChatEvent[], query: string, at: number | null): boolean {
   if (at == null) return findInChat(events, query).length === 0;
   return !events.length || events[0].at > at;

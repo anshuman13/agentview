@@ -4,7 +4,6 @@ import { Overlay, TextField } from '../../../ui';
 import { closeGoToLine, goToLine, goToTarget, onGoToLine } from '../find/find';
 import { parseGoTo } from '../find/findQuery';
 
-// VS Code's Go to Line quick input (Ctrl+G): `line` or `line:col`, Enter moves the caret there with the line centred.
 export function GoToLine({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
   const target = useSyncExternalStore(onGoToLine, goToTarget);
   if (!target || target !== viewRef.current) return null;

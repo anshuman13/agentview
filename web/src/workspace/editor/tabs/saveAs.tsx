@@ -11,7 +11,6 @@ import { getTabs, swapPath } from './tabStore';
 type Ask = { from: string; chat?: string; done: (to: string | null) => void };
 const asking = createStore<Ask | null>(null);
 
-// The input starts in the file's folder; an untitled file starts in the folder of the last file tab.
 function startPath(from: string) {
   const real = isUntitled(from) ? [...getTabs().files].reverse().find((f) => !isUntitled(f)) : from;
   const folder = real?.includes('/') ? real.slice(0, real.lastIndexOf('/') + 1) : '';
@@ -30,8 +29,6 @@ const askPath = (from: string, chat?: string) =>
     asking.set({ from, chat, done });
   });
 
-// Writes the text at a path picked in the quick input; with swap the tab reopens at the new path.
-// Null when the input was cancelled.
 export async function saveAs(chat: string, from: string, text: string, readChat?: string, swap = true) {
   const to = await askPath(from, readChat);
   if (!to) return null;

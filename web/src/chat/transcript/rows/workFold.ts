@@ -28,7 +28,6 @@ export type Work = {
   note?: string;
 };
 
-// What a fold without tool work holds: the one note's first line, else their count.
 const noteOf = (it: Item) => ('text' in it ? firstLine(it.text) : '');
 const notes = (items: Item[]) =>
   (items.length === 1 ? noteOf(items[0]) : '') || (items.length > 0 ? plural(items.length, 'note') : '');
@@ -144,7 +143,6 @@ type Tasks = { done: StatusStep[]; next: StatusStep[]; now: string };
 export const turnStarts = (events: ChatEvent[]) =>
   new Set(events.flatMap((e) => (e.kind === 'user' && !e.midTurn ? [e.id] : [])));
 
-// Each prompt's tasks from its top-level set_status calls: the finished ones (a repeated title keeps its first place), then the latest call's next list that is not done yet, and the latest status text.
 function stepsByTurn(events: ChatEvent[], starts: Set<string>) {
   const out = new Map<string, Tasks>();
   let key = '';
@@ -254,7 +252,6 @@ function replyAt(group: Item[]) {
 }
 const CARD_TOOLS = new Set([ALARM_TOOL, BUILD_TOOL, OPEN_TOOL]);
 
-// foldTurns over a run of whole turns; endsChat says whether the run's last turn is the chat's last.
 function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, endsChat: boolean): FoldRow[] {
   const prompts = new Set(events.filter((e) => e.kind === 'user').map((e) => e.id));
   const starts = turnStarts(events);

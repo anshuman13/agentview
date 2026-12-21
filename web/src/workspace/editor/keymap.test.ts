@@ -19,7 +19,6 @@ import {
 } from './commands';
 import { expandHistory } from './selection';
 
-// Runs the binding for `key` as a state command; `|` marks cursors and `[...]` selections in the doc.
 function press(key: string, marked: string) {
   const ranges = [];
   let doc = '';

@@ -1,6 +1,5 @@
 import { type EditorView, layer, RectangleMarker } from '@codemirror/view';
 
-// "80, 120" to [80, 120]; anything that is not a positive whole number is dropped.
 export function parseRulers(text: string): number[] {
   return text
     .split(',')

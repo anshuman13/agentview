@@ -11,8 +11,6 @@ import { hitBeforeLoaded } from '../window';
 import { foldRows, subChatRow, type SubChat } from './subChatsLogic';
 import { useSubChats, type SubFeed } from './useSubChats';
 
-// The chat's earlier sub-chats as collapsed rows, oldest first; a tap shows that sub-chat's transcript, read-only.
-// `find` is a message search hit in one of them: that row unfolds and opens, loads earlier pages until the hit's time, and scrolls to it.
 export function SubChatRows({
   sessionId,
   cwd,

@@ -47,7 +47,6 @@ const view = (id: string) => send({ type: 'view', id });
 const ids = () => getState().events.map((e) => e.id);
 const seenPosts = () => fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/sessions/seen'));
 
-// Views c0..c(n-1) in turn, each settled with two rows.
 function walk(n: number) {
   const all = Array.from({ length: n }, (_, i) => `c${i}`);
   live(...all);

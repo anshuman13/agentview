@@ -1,11 +1,8 @@
 import type { GitFile, GraphPage } from '../../../../shared/protocol';
 import { ROW_CAP } from '../../ui';
 
-// Row selection in the Changes tree: a row's key tells staged from working-tree copies of one path.
 export const keyOf = (f: GitFile) => `${f.staged ? 's' : 'w'}:${f.path}`;
 
-// The labels of a conflicted row's Accept All items; a rebase swaps ours (upstream) and theirs (your commit), and a
-// revert's theirs is the parent of the reverted commit.
 export function conflictSides(page: GraphPage | null | undefined) {
   const from = (name: string | undefined, fallback: string) => (name ? `Accept All from ${name}` : fallback);
   if (page?.operation === 'rebase')
@@ -31,7 +28,6 @@ export function conflictSides(page: GraphPage | null | undefined) {
 export type ClickMods = { shift: boolean; toggle: boolean };
 export type PickState = { picked: Set<string>; anchor: string | null };
 
-// Shift picks the range from the anchor, ⌘/Ctrl toggles one row (starting from the open file), a plain click clears and opens.
 export function clickPick(
   state: PickState,
   list: GitFile[],
@@ -59,7 +55,6 @@ export function clickPick(
   return { picked: new Set(), anchor: key, open: true };
 }
 
-// A row action applies to all picked rows when the row is one of them, else to the row alone.
 export const targets = (picked: ReadonlySet<string>, f: GitFile, list: GitFile[]) =>
   picked.has(keyOf(f)) ? list.filter((g) => picked.has(keyOf(g))) : [f];
 
@@ -75,7 +70,6 @@ export function discardAsk(list: GitFile[]) {
   };
 }
 
-// The top folder that holds most untracked files once there are more than ROW_CAP, offered for .gitignore.
 export function crowdedFolder(files: GitFile[]) {
   const untracked = files.filter((f) => f.status === '?');
   if (untracked.length <= ROW_CAP) return undefined;

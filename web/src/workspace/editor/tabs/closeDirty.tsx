@@ -13,8 +13,6 @@ function saveKey(chat: string, key: string) {
   return isUntitled(path) && b ? saveAs(chat, path, b.text, b.from, false) : saveBuffer(key);
 }
 
-// Closing files with unsaved text asks Save, Don't Save or Cancel; close runs once the files are saved or dropped.
-// Null when nothing is dirty: close at once.
 function closeRequest(chat: string, paths: string[], close: () => void): ConfirmRequest | null {
   const keys = paths.map((p) => bufferKey(chat, p)).filter((k) => getBuffer(k));
   if (!keys.length) return null;

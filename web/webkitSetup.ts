@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { webkit } from '@playwright/test';
 
-// Probe once before Playwright starts a fresh worker for every failed browser launch.
 export default async function webkitSetup() {
   if (process.platform !== 'darwin' || process.env.PW_TEST_CONNECT_WS_ENDPOINT) return;
   // AppKit aborts even headless when the sandbox denies registration. Probe without initializing AppKit.
@@ -38,7 +37,6 @@ for service in ('com.apple.coreservices.launchservicesd', 'com.apple.windowserve
   }
 }
 
-// AgentView runs outside the agent's sandbox and starts a Playwright server for this repo.
 async function serverEndpoint(denied: string) {
   const dir = encodeURIComponent(resolve(import.meta.dirname, '..'));
   const why = `macOS denied access to ${denied.split('\n').join(', ')}, so WebKit cannot launch here`;

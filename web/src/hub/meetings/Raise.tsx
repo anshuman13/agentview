@@ -33,7 +33,6 @@ export async function raise(store: AssistantStore, text: string, person: string,
   }
 }
 
-// Marks open points raised once the meeting they wait for has ended.
 export function useMarkRaised() {
   const store = useAssistantStore();
   const snap = useAssistantData();
@@ -42,7 +41,6 @@ export function useMarkRaised() {
   }, [store, snap.items, snap.meetings]);
 }
 
-// A Raise button that opens a row of recent attendees to raise the text with.
 export function RaiseWith({
   text,
   profile,

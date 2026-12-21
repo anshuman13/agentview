@@ -119,7 +119,6 @@ function ReviewRow({
   );
 }
 
-// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once.
 export function ReviewList() {
   const { pages, facts } = useCodex();
   const review = useReview();

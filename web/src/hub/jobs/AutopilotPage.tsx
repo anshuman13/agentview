@@ -34,7 +34,6 @@ const SEEN: Record<string, BadgeSpec> = {
 
 type Which = 'info' | 'away' | 'covers' | 'never' | 'model' | 'activity';
 
-// A dry run's reply as an approval card while its ask is still open: Send posts the exact text for real, Not now skips the ask.
 function DryRun({ reply, onDone }: { reply: AutopilotReply; onDone: (id: string) => void }) {
   const store = useAssistantStore();
   const [busy, setBusy] = useState(false);
@@ -70,7 +69,6 @@ function DryRun({ reply, onDone }: { reply: AutopilotReply; onDone: (id: string)
 function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () => void }) {
   const items = useAssistantTable('items');
   const [all, setAll] = useState(false);
-  // A held reply whose ask I closed or dismissed is no longer waiting on me.
   const seen = (r: AutopilotReply): BadgeSpec => {
     const item = r.status === 'held' ? items.find((i) => i.id === r.id && i.source === 'slack') : null;
     return item && item.status !== 'suggested' && item.status !== 'open'
@@ -137,7 +135,6 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
   );
 }
 
-// Reading and drafting is the main setting; sending on its own is a beta behind Auto send, with its settings under it.
 function SettingRows({
   state,
   onOpen,
@@ -202,7 +199,6 @@ function SettingRows({
   );
 }
 
-// The settings of replying on my behalf in Slack: one row per setting, each opening a sheet with just its fields.
 export function AutopilotPage() {
   const store = useAssistantStore();
   const [state, setState] = useState<AutopilotState | null>(null);

@@ -4,8 +4,6 @@ import { cx } from './util';
 
 const isCut = (el: HTMLElement | null) => !!el && el.scrollWidth > el.clientWidth;
 
-// What a click or Enter does: a cut text outside a row opens to wrap, and an open one folds back. Text that fits, and
-// text in a row whose own target is the route, keep their state.
 export const oneLineToggle = (s: { cut: boolean; open: boolean; inRow?: boolean }) =>
   !s.inRow && (s.cut || s.open) ? !s.open : s.open;
 
@@ -20,7 +18,6 @@ type ViewProps = {
   textRef?: Ref<HTMLSpanElement>;
 };
 
-// The markup for a OneLine in a known state, kept apart so a test can render it without a browser.
 export function OneLineView({ children, full, cut, open, inRow, className, onToggle, textRef }: ViewProps) {
   const text = full ?? (typeof children === 'string' ? children : undefined);
   const expands = !inRow && (cut || open);

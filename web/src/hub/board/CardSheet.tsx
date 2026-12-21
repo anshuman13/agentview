@@ -17,7 +17,6 @@ import { CardChats } from '../../app/boardChats';
 
 const PRIORITIES = ['None', 'Low', 'Medium', 'High'];
 
-// The specs in a repo, for the picker; the card's own spec stays listed when the repo no longer has it.
 function useSpecs(repo: string, own: string | null) {
   const [specs, setSpecs] = useState<string[]>([]);
   useEffect(() => {
@@ -56,7 +55,6 @@ const used = (info?: CardInfo) => {
   return `${formatTokens(total)}: ${formatTokens(t.input)} in, ${formatTokens(t.output)} out, ${formatTokens(t.cacheWrite)} cache write, ${formatTokens(t.cacheRead)} cache read`;
 };
 
-// The card sheet: every field of a card in FormRows, saved with the one primary button.
 export function CardSheet({
   card,
   info,

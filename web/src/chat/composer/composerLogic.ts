@@ -37,7 +37,6 @@ export const rankCommands = <T extends { name: string }>(commands: T[], query: s
 
 export const rankFiles = (files: string[], query: string, limit = MAX_ROWS) => rank(files, (f) => f, query, limit);
 
-// "@chat:" lists other chats by title; picking one inserts @chat:<session id>, which the server expands to its transcript.
 export const chatQuery = (t: Trigger) => (t?.kind === 'file' && t.query.startsWith('chat:') ? t.query.slice(5) : null);
 
 export const rankChats = (chats: SavedSession[], query: string, limit = MAX_ROWS) =>
@@ -76,7 +75,6 @@ export const append = (text: string, add: string) => {
 
 const MARK = '\\[(?:Image|File): [^\\]]+\\]';
 
-// An attachment is the "[Image: path]" or "[File: path]" marker in the prompt text. The composer edits the body and shows the markers as chips.
 export function splitMarks(text: string) {
   const marks = text.match(new RegExp(MARK, 'g')) ?? [];
   const body = text.replace(new RegExp(` ?(?:${MARK} ?)+$`), '').replace(new RegExp(` ?${MARK} ?`, 'g'), ' ');
@@ -145,7 +143,6 @@ export function turnEnd(events: ChatEvent[], label: string) {
   return `${label} finished`;
 }
 
-// The line under a failed chat's transcript: the turnEnd text cut to its first line, null when the turn did not end in an error.
 export function failedLine(events: ChatEvent[], label: string) {
   const end = turnEnd(events, label);
   const prefix = `${label} stopped:`;
@@ -159,12 +156,10 @@ export const fileCache = new Map<string, string[]>();
 
 export const STORED_KEY = 'agentview.prompts';
 
-// A draft lives under the chat's Claude session id, which outlives the live chat id, and under the live id until the chat has one.
 export const draftKey = (chat: string, sessionId?: string | null) => sessionId || chat;
 
 const storageKey = (key: string) => `agentview.draft.${key}`;
 
-// A draft stored under the live id before the chat had a session id moves to the session id's key when read.
 export function readDraft(key: string, liveId?: string) {
   const stored = readText(storageKey(key));
   if (stored || !liveId || liveId === key) return stored ?? '';
@@ -173,7 +168,6 @@ export function readDraft(key: string, liveId?: string) {
   return old;
 }
 
-// The first non-empty line of a draft, for the sidebar's Draft: line.
 export const draftLine = (text: string) =>
   text
     .split('\n')
@@ -184,7 +178,6 @@ export function saveDraft(key: string, text: string) {
   saveText(storageKey(key), text || null);
 }
 
-// The mode Shift+Tab switches to: the next one the provider offers, wrapping around.
 export const nextMode = (modes: { value: string }[], mode: string) =>
   modes[(modes.findIndex((m) => m.value === mode) + 1) % modes.length].value;
 
@@ -203,7 +196,6 @@ export type ContextRow = {
 };
 export type ContextPanel = { used: string; amount: string; fill: number; rows: ContextRow[] };
 
-// The context panel: the meter's percent (share of the auto-compact point), then the total against the window, then the agent's rows; part is the row's share of the bar, tone numbers the rows in the window, gap opens the reserve and free rows.
 export function contextPanel(
   usage: ContextUsage | null | undefined,
   context: number | null,

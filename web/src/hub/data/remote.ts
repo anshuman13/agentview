@@ -129,7 +129,6 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     await this.refresh(Object.keys(this.tables));
   }
 
-  // Saves are coalesced: rows touched within SAVE_DELAY are written once, as they are at flush time.
   private save(table: string, ...keys: string[]) {
     const set = this.unsaved.get(table) ?? new Set<string>();
     keys.forEach((k) => set.add(k));

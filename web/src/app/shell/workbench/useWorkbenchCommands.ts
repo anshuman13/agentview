@@ -18,7 +18,6 @@ type Workbench = {
   setPhone: Setter<boolean>;
 };
 
-// Runs the commands the palette and shortcuts send as agentview:command events.
 export function useWorkbenchCommands(w: Workbench) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the other handlers only call state setters, so only toggleTheme must be fresh
   useEffect(() => {
@@ -37,7 +36,6 @@ export function useWorkbenchCommands(w: Workbench) {
       else if (kind === 'toggleChat') w.setChatOpen((v) => !v);
       else if (kind === 'theme') w.toggleTheme();
     };
-    // A chat step's output opened in a new untitled editor tab.
     const onText = (e: Event) => {
       newUntitled((e as CustomEvent<string>).detail);
       showTab(w, 'code');

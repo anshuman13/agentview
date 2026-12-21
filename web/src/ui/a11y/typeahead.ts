@@ -2,7 +2,6 @@ import { useRef } from 'react';
 
 export const TYPE_RESET = 700;
 
-// The next label starting with `buffer`, searching from `from`; a repeated single letter cycles past the current item.
 export function typeAhead(labels: string[], from: number, buffer: string): number {
   const lower = buffer.toLowerCase();
   const cycle = [...lower].every((c) => c === lower[0]);
@@ -15,13 +14,11 @@ export function typeAhead(labels: string[], from: number, buffer: string): numbe
   return -1;
 }
 
-// The item whose letter key matches, like Claude.app's title dropdown; letter keys win over type-ahead.
 export function letterItem(keys: (string | null | undefined)[], key: string): number {
   const k = key.toLowerCase();
   return keys.findIndex((x) => !!x && x.toLowerCase() === k);
 }
 
-// A key that types into the buffer: one printable character, not space, no modifier, not composing.
 export const isTypeKey = (e: {
   key: string;
   ctrlKey: boolean;
@@ -30,7 +27,6 @@ export const isTypeKey = (e: {
   isComposing?: boolean;
 }) => e.key.length === 1 && e.key !== ' ' && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey;
 
-// The typed buffer: keys pressed within TYPE_RESET ms of the last one add to it, a later key starts over.
 export function typeBuffer(reset = TYPE_RESET) {
   let text = '';
   let last = -Infinity;

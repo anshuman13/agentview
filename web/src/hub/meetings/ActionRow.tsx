@@ -73,7 +73,6 @@ const Pop = ({ anchor, children }: { anchor: RefObject<HTMLElement | null>; chil
 
 type Close = (f: () => void) => () => void;
 
-// Keys on a focused suggested action: j/k move between them, y accepts and n dismisses, then focus moves to the next.
 function reviewKeys(accept: () => void, dismiss: () => void) {
   const suggestedRows = () => [...document.querySelectorAll<HTMLElement>('.mt-act.suggested')];
   return (e: React.KeyboardEvent<HTMLElement>) => {
@@ -103,7 +102,6 @@ function reviewKeys(accept: () => void, dismiss: () => void) {
 
 type MenuKind = 'more' | 'assign' | 'snooze';
 
-// The kebab's popover: the More menu, or the Assign or Snooze menu it leads to.
 function ActionMenus({
   row,
   meeting,
@@ -214,8 +212,6 @@ function ActionMenus({
   );
 }
 
-// An action from a meeting: a title, a meta line, one button for its status and a kebab with the rest. Suggested ones
-// are kept (Today) or dismissed (Not mine, by swipe or n); unassigned ones can be taken; dismissed ones restored.
 export function ActionRow({
   row,
   meeting,
@@ -317,8 +313,6 @@ export function ActionRow({
   return el;
 }
 
-// A suggested meeting action as an approval: the task exactly as it will be added, Not now moves it to Not mine,
-// Create adds it to Today, the pencil changes its title first.
 export function ActionApproval({ row, meeting }: { row: ItemRow; meeting: Meeting }) {
   const store = useAssistantStore();
   const change = (patch: Patch, text: string) => {

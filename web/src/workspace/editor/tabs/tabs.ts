@@ -23,7 +23,6 @@ export function openTab(s: TabState, path: string, preview = false, dirty: strin
   return { ...s, files, closed, preview: path };
 }
 
-// Editing, a double-click or Keep Editor turns the preview tab into a normal one.
 export const keepTab = (s: TabState, path: string): TabState => (s.preview === path ? { ...s, preview: null } : s);
 
 export function closeTabs(s: TabState, paths: string[]): TabState {
@@ -37,7 +36,6 @@ export function closeTabs(s: TabState, paths: string[]): TabState {
   };
 }
 
-// The files each close command takes; pinned tabs stay for Others, to the Right and Saved.
 export function othersOf(s: TabState, keep: string) {
   return s.files.filter((f) => f !== keep && !s.pinned.includes(f));
 }
@@ -53,7 +51,6 @@ export function pinTab(s: TabState, path: string, on: boolean): TabState {
   return ordered({ ...keepTab(s, path), pinned: on ? [...s.pinned, path] : s.pinned.filter((f) => f !== path) });
 }
 
-// Moves a tab to `to` (an index in files); it stays within its own group, pinned or not.
 export function moveTab(s: TabState, path: string, to: number): TabState {
   const from = s.files.indexOf(path);
   if (from < 0) return s;
@@ -67,14 +64,12 @@ export function moveTab(s: TabState, path: string, to: number): TabState {
   return { ...s, files, pinned };
 }
 
-// The last closed file that is not open again, and the state with it reopened.
 export function reopenTab(s: TabState): { state: TabState; path: string } | null {
   const path = [...s.closed].reverse().find((f) => !s.files.includes(f));
   if (!path) return null;
   return { state: openTab({ ...s, closed: s.closed.filter((f) => f !== path) }, path), path };
 }
 
-// The file shown after closing: the shown one if it stays, else its right neighbour, else its left one.
 export function nextShown(before: string[], after: string[], shown: string | null): string | null {
   if (shown && after.includes(shown)) return shown;
   const i = shown ? before.indexOf(shown) : -1;
@@ -83,7 +78,6 @@ export function nextShown(before: string[], after: string[], shown: string | nul
   return right ?? left ?? null;
 }
 
-// The tab `step` places away from the shown one, wrapping around.
 export function stepTab(s: TabState, shown: string | null, step: number): string | null {
   if (!s.files.length) return null;
   const i = shown ? s.files.indexOf(shown) : -1;
@@ -91,7 +85,6 @@ export function stepTab(s: TabState, shown: string | null, step: number): string
   return s.files[(((i < 0 ? 0 : i + step) % n) + n) % n];
 }
 
-// A path after from moved to to: the path itself or one inside it as a folder; other paths stay.
 export const movedPath = (p: string, from: string, to: string) =>
   p === from ? to : p.startsWith(`${from}/`) ? to + p.slice(from.length) : p;
 
@@ -118,14 +111,12 @@ export const comparePath = (a: string, b: string) => `${COMPARE}${a}\n${b}`;
 export const compareSides = (p: string) => p.slice(COMPARE.length).split('\n') as [string, string];
 export const tabTitle = (p: string) => (isCompare(p) ? compareSides(p).join(' ↔ ') : p);
 
-// The lowest free "Untitled-N" among the open tabs.
 export function untitledName(open: string[]) {
   let n = 1;
   while (open.includes(`${UNTITLED}Untitled-${n}`)) n++;
   return `${UNTITLED}Untitled-${n}`;
 }
 
-// Save As: the tab takes the new path in its place; a tab already open at that path is dropped.
 export function swapTab(s: TabState, from: string, to: string): TabState {
   if (!s.files.includes(from) || from === to) return s;
   const swap = (list: string[]) => list.filter((f) => f !== to).map((f) => (f === from ? to : f));

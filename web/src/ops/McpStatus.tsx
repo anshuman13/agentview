@@ -52,8 +52,6 @@ function toolKeyOf(events: readonly ChatEvent[]): string {
 }
 const ALL: McpFilter = { show: 'all', where: 'all' };
 
-// The funnel menu of Claude's Connectors page: what to show, then where it comes from, each with a count and a check on the current one.
-// Claude's Add button with a chevron: add a server through the chat, or a claude.ai connector on claude.ai.
 function AddMenu({ claudeAi, account }: { claudeAi: boolean; account?: string }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLSpanElement>(null);

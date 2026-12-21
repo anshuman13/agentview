@@ -99,7 +99,6 @@ const pasteAndDrop = (path: string) =>
     },
   });
 
-// The link warnings of a Markdown buffer, with the texts of the Markdown files it links into.
 export async function markdownProblems(path: string, text: string) {
   if (!isDocPath(path)) return [];
   const others = [
@@ -115,7 +114,6 @@ export async function markdownProblems(path: string, text: string) {
   return linkProblems(path, text, await repoFiles(), texts);
 }
 
-// Markdown buffers: link path and heading completions, URL paste over a selection, Explorer drops as links.
 export function markdownAuthoring(path: string) {
   if (!isDocPath(path)) return [];
   const autocomplete = (c: CompletionContext) => linkSource(path, c);

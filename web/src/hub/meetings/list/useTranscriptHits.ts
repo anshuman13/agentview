@@ -4,7 +4,6 @@ import { useView } from '../../view';
 
 const NO_HITS = new Map<string, string>();
 
-// What the hub finds in the transcripts of the filter's profiles for the query, by profile:id with a snippet; empty until it answers.
 export function useTranscriptHits(query: string) {
   const store = useAssistantStore();
   const { filter } = useView();

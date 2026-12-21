@@ -14,7 +14,6 @@ export function filterFolders(folders: Folder[], chats: ChatSession[], filter: s
   });
 }
 
-// The confirm text for removing a worktree; the branch is kept.
 export const removeTreeAsk = (w: Worktree) => ({
   title: `Remove this ${w.project} worktree?`,
   detail: w.name,

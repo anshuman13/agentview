@@ -5,7 +5,6 @@ import { chainSpec, specTasks, type SubChat } from './subChatsLogic';
 
 export type SubFeed = { events: ChatEvent[]; earlier: number; loading: boolean; error?: string };
 
-// The chat's earlier sub-chats, the task lines of their build spec, and the transcripts of the rows the reader expanded.
 export function useSubChats(sessionId: string | null) {
   const [subs, setSubs] = useState<SubChat[]>([]);
   const [tasks, setTasks] = useState<string[] | undefined>();

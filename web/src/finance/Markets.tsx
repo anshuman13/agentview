@@ -30,7 +30,6 @@ const lastText = (r: WorldRow) => (r.last === null ? '-' : r.kind === 'rate' ? `
 const noDataLine = (r: WorldRow) => noDataText(r.status, r.reason);
 const tags = (r: WorldRow) => [r.via, r.label, r.stale && r.day && `quote from ${r.day}`].filter(Boolean).join(' · ');
 
-// The page header's "as of": the newest of the sections' times.
 export const marketsAsOf = (w: WorldView) =>
   newestAsOf([w.macro, ...w.regions, w.companies, w.sectors].map((s) => s.asOf));
 
@@ -38,7 +37,6 @@ const hasData = (r: WorldRow) => r.status === 'ok' && r.last !== null;
 
 type Fold = { open: boolean; onToggle: () => void };
 
-// A section folded closed by default, its state remembered per device.
 function useFold(key: string): Fold {
   const [open, setOpen] = useState(() => readFlag(key, false));
   return {
@@ -50,7 +48,6 @@ function useFold(key: string): Fold {
   };
 }
 
-// at is the page header's "as of"; a section names its own time only when it is more than an hour from it.
 function Head({
   label,
   section: s,
@@ -86,7 +83,6 @@ function Head({
   );
 }
 
-// Rows with no data stay out of a table and are named in one muted line; the tooltip gives each reason.
 function NoDataLine({ rows }: { rows: WorldRow[] }) {
   if (!rows.length) return null;
   return (
@@ -133,7 +129,6 @@ export function MacroStrip({
   );
 }
 
-// 1M and 1Y are left out of the table; the name's tooltip carries them with the source tags.
 function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => void }) {
   const c = r.changes;
   const tip = [`1M ${pct(c.m1)} · 1Y ${pct(c.y1)}`, tags(r)].filter(Boolean).join(' · ');
@@ -157,7 +152,6 @@ function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => 
 
 const REGION_PREF = 'av.finance.region';
 
-// Indexes: one table, the region picked in a segmented control (remembered per device).
 export function IndexesSection({
   regions,
   at,

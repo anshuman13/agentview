@@ -19,7 +19,6 @@ const ATTENTION_ICON: Record<AttentionItem['kind'], string> = {
   deploy: 'rocket',
 };
 
-// Chats waiting on the user plus GitHub items the server flagged (failing CI, reviews, assigned issues).
 export function NeedsYou({ n, filter, children }: { n: number; filter: string; children: ReactNode }) {
   const all = useStore((s) => s.attention);
   const items = useMemo(() => {

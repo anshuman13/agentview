@@ -6,7 +6,6 @@ import { ShowMenu } from './nav';
 
 type Props = { title: string; search?: ReactNode; action?: ReactNode; menu?: ReactNode };
 
-// The page body starts at the header's bottom edge, measured from the page's top.
 const below = (el: HTMLElement | null) =>
   el?.parentElement ? el.getBoundingClientRect().bottom - el.parentElement.getBoundingClientRect().top : 0;
 

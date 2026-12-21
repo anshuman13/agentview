@@ -5,8 +5,6 @@ import type { AssistantStore } from './data/store';
 const CALENDAR_FRESH = 15 * 60_000;
 let lastCalendar = 0;
 
-// Unlocks the store whenever the app comes back into view, and once it is ready imports the calendar unless it or the
-// hub did within the last minutes. Returns the calendar error, if any, and a retry for it.
 export function useHubLifecycle(store: AssistantStore, ready: boolean, root: RefObject<HTMLElement | null>) {
   const [calError, setCalError] = useState('');
   useEffect(() => {

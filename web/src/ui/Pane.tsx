@@ -4,8 +4,6 @@ import { Icon } from './Icon';
 import { MenuItem, MoreMenu } from './overlays/Menu';
 import { cx } from './util';
 
-// A sidebar pane or page: the header and an optional footer outside the one scroll area, `--pane-inset` for the parts
-// inside, and a size container so the pane responds to its own width.
 export function Pane({
   header,
   footer,
@@ -29,7 +27,6 @@ export function Pane({
   );
 }
 
-// Title, then search and actions on a 35px first line; the search shrinks first, then the title wraps.
 export function PageHeader({
   title,
   lead,
@@ -68,7 +65,6 @@ export function PageHeader({
 
 export type ToolbarAction = { icon: string; label: string; onClick: () => void; disabled?: boolean };
 
-// At most 3 icon actions shown; the rest go in a More menu.
 export function Toolbar({
   actions,
   label,
@@ -107,7 +103,6 @@ export function Toolbar({
   );
 }
 
-// A settings or form line: label and one hint on the left, a value and the control on the right, on the pane inset.
 export function FormRow({
   label,
   hint,
@@ -133,8 +128,6 @@ export function FormRow({
   );
 }
 
-// One setting on an `--h-nav` row: label and one hint on the left, one trailing control at the end. With onClick the
-// whole row is the target and ends in the value and a chevron (a group or a choice on its own page).
 export function SettingsRow({
   label,
   hint,

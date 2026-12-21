@@ -2,7 +2,6 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 type Focusable = { focus: () => void } | null | undefined;
 
-// Esc closes and puts focus back on the trigger; other keys pass. Returns whether it closed.
 export function dismissKey(e: { key: string; stopPropagation: () => void }, close: () => void, trigger?: Focusable) {
   if (e.key !== 'Escape') return false;
   e.stopPropagation();
@@ -11,7 +10,6 @@ export function dismissKey(e: { key: string; stopPropagation: () => void }, clos
   return true;
 }
 
-// Whether a press at `target` lands outside the box and its trigger.
 export const pressedOutside = (target: Node, box: Node | null | undefined, trigger: Node | null | undefined) =>
   !box?.contains(target) && !trigger?.contains(target);
 

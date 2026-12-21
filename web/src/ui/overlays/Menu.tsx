@@ -27,8 +27,6 @@ import {
 
 const FOCUSABLE = 'button:not(:disabled), a[href], select:not(:disabled)';
 
-// A menu in the top layer, placed from the trigger (below and left aligned, flipped
-// when it does not fit; from `anchor` when given), fading in from the trigger's corner, and focusing its first item only when opened by keyboard.
 export function Menu({
   trigger,
   anchor,
@@ -160,7 +158,6 @@ export function MenuItem({
 
 export const MenuSeparator = () => <div role="separator" className="ui-menu-sep" />;
 
-// The small "More" icon button that toggles a Menu of children under it. button lets the caller keep the ref to refocus it.
 export function MoreMenu({
   open,
   setOpen,

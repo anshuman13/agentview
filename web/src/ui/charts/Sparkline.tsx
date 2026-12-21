@@ -1,6 +1,5 @@
 import { cx } from '../util';
 
-// A small trend line with no axis, gain or loss by the period's direction, muted when unknown.
 export function Sparkline({ closes, up }: { closes: number[]; up: boolean | null }) {
   if (closes.length < 2) return <span className="chart-spark" aria-hidden="true" />;
   const lo = Math.min(...closes),

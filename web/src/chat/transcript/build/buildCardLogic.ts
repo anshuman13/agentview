@@ -46,7 +46,6 @@ const resumeOf = (b: SpawnedBuild): BuildCardResume =>
     ? { chat: b.chatId, run: b.runId, label: b.state === 'approval' ? 'Build all' : 'Resume' }
     : null;
 
-// The card for the index-th start_build call in a chat: matched by the chat id its result names, else by order.
 export function buildCard(
   input: BuildCardInput,
   result: string | null | undefined,
@@ -94,8 +93,6 @@ export type BuildRow = {
 
 export const openBuilds = (builds: SpawnedBuild[]) => builds.filter((b) => b.state !== 'done' && b.state !== 'stopped');
 
-// Every build a chat started, finished ones too, as indented rows under its Sessions row and in the build bar: title,
-// task, state and last round, with Build all or Resume.
 export const buildRows = (builds: SpawnedBuild[]): BuildRow[] =>
   builds.map((b) => ({
     sessionId: b.sessionId,

@@ -8,7 +8,6 @@ const noop = () => {
   // The test reads the markup; the toggle is checked through oneLineToggle.
 };
 
-// The span a OneLineView renders, inside its Tooltip when it has one.
 const span = (el: ReactElement) => {
   const props = el.props as { children: ReactElement; onClick?: () => void };
   return props.onClick ? el : props.children;

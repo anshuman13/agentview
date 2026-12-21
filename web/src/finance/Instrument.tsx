@@ -41,7 +41,6 @@ export function Top({ title, name, onBack }: { title: string; name?: string; onB
   );
 }
 
-// An index, FX pair, rate, commodity, future or crypto: price chart over up to 10 years and key numbers, no earnings or options.
 function InstrumentScreen({
   page,
   market,
@@ -159,7 +158,6 @@ function InstrumentScreen({
   );
 }
 
-// The detail page for a Finance key: tracked and opened stocks and ETFs and watchlist symbols get the stock page, the rest the instrument page.
 export function DetailScreen({
   symbol,
   data,

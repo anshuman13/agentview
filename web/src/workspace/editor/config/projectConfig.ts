@@ -109,7 +109,6 @@ function fromEditorconfig(c: ProjectConfig, { props, from }: Editorconfig) {
   take('encoding', CHARSETS[props.charset], 'charset');
 }
 
-// VS Code's order for one file: .editorconfig over the language block over the workspace settings.
 export function mergeConfig(reply: ProjectReply, path: string): ProjectConfig {
   const c: ProjectConfig = { from: {} };
   const settings = reply.settings ?? {};
@@ -123,8 +122,6 @@ export function mergeConfig(reply: ProjectReply, path: string): ProjectConfig {
   return c;
 }
 
-// The indent a file starts with: the project's over the browser's, detected from the content unless .editorconfig
-// sets it or the project turns Detect Indentation off; from says where it came from.
 export function indentConfig(c: ProjectConfig, browser: Indent) {
   const fallback = { spaces: c.insertSpaces ?? browser.spaces, size: c.tabSize ?? browser.size };
   return {
@@ -163,7 +160,6 @@ const loaded = new Map<string, { at: number; config: Promise<ProjectConfig> }>()
 const configs = new Map<string, ProjectConfig>();
 const EMPTY: ProjectConfig = { from: {} };
 
-// The file's project settings through GET /api/editor-config, read again after 10 s.
 export function loadProjectConfig(path: string, chat?: string): Promise<ProjectConfig> {
   const q = `path=${encodeURIComponent(path)}`;
   const url = chat
@@ -183,5 +179,4 @@ export function loadProjectConfig(path: string, chat?: string): Promise<ProjectC
   return config;
 }
 
-// The last loaded project settings of a file, empty before its editor has opened.
 export const projectConfig = (path: string) => configs.get(path) ?? EMPTY;

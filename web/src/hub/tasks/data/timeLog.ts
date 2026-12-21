@@ -1,6 +1,5 @@
 export type Session = { id: string; at: number; min: number };
 
-// A task's time log is JSON text; anything that is not a list of sessions reads as empty.
 export function parseLog(raw: string | null | undefined): Session[] {
   try {
     const list: unknown = JSON.parse(raw ?? '[]');
@@ -15,7 +14,6 @@ export function parseLog(raw: string | null | undefined): Session[] {
 
 export const appendSession = (raw: string | null | undefined, s: Session) => JSON.stringify([...parseLog(raw), s]);
 
-// The patch that drops a session and takes its minutes off spent, not below 0.
 export function removeSession(raw: string | null | undefined, spent: number | null | undefined, id: string) {
   const list = parseLog(raw);
   const gone = list.find((s) => s.id === id);

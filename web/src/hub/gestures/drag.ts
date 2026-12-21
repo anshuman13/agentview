@@ -14,7 +14,6 @@ const edge = (p: number, start: number, end: number) =>
 let active = false;
 export const isDragging = () => active;
 
-// The drop section under the point and the index among its rows, leaving out the dragged row.
 function locate(x: number, y: number, key: string, attr: string): Drop | null {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]');
   if (!el) return null;

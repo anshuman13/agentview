@@ -256,7 +256,6 @@ type MoreProps = {
   talkers: number;
 };
 
-// The folded Context group of a meeting: talk time, the series, the whole-series button and who was there.
 function MeetingContext({
   m,
   all,

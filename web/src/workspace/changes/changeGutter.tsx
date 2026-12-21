@@ -61,7 +61,6 @@ const changes = StateField.define<{ ranges: ChangeRange[]; markers: RangeSet<Cha
 
 const rangesOf = (state: EditorState) => state.field(changes, false)?.ranges ?? null;
 
-// Replaces the editor text with next, changing only the text between their common start and end.
 function replaceText(view: EditorView, next: string) {
   const doc = view.state.doc.toString();
   let a = 0;
@@ -201,8 +200,6 @@ const KEYS = [
   { key: 'Shift-Alt-F5', run: goToChange(-1), id: 'previousChange', label: 'Go to Previous Change' },
 ];
 
-// VS Code's change bars in the editable view: green added, blue modified, a red triangle where lines were deleted,
-// against the HEAD text. A click on a bar peeks the HEAD text with Stage Change and Revert Change; Alt+F5 steps through the changes.
 export const changeGutter = (original: string, path: string, index = false) => [
   headText.of(original),
   filePath.of(path),
@@ -239,7 +236,6 @@ addEditorCommands(
   KEYS.map((k) => ({ id: `editor:${k.id}`, label: `Editor: ${k.label}`, key: keyLabel(k.key), run: k.run })),
 );
 
-// The selected lines, a caret counting as its line.
 const selectedLines = (state: EditorState): LineSpan[] =>
   state.selection.ranges.map((r) => ({ from: state.doc.lineAt(r.from).number, to: state.doc.lineAt(r.to).number }));
 

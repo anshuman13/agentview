@@ -14,7 +14,6 @@ export function cellText(c: WeekCell, i: number) {
   };
 }
 
-// The shown group a tap on the cell scrolls to: the day's own group, else the next one after it, ending at No date.
 export function stripTarget(days: Day[], day: number) {
   return days.find((d) => d.rows.length > 0 && (d.day ?? Infinity) >= day)?.key;
 }

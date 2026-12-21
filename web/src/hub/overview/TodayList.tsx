@@ -14,7 +14,6 @@ import { blockId, isBlock, meetingTitle, shownTitle } from '../../../../shared/u
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
 
-// "N of M done" for today: tasks done today against those plus the open ones due today or overdue; undated ones do not count.
 export function todayDone(doneToday: ItemRow[], dueToday: ItemRow[], overdue: ItemRow[]) {
   const open = new Set(
     [...dueToday, ...overdue].filter((r) => r.status === 'open' && r.at != null).map((r) => r.profile + r.id),
@@ -22,7 +21,6 @@ export function todayDone(doneToday: ItemRow[], dueToday: ItemRow[], overdue: It
   return doneCount(doneToday.filter((r) => r.status === 'done').length, open);
 }
 
-// Scrolls a Tasks section into view once the page has rendered it.
 function showSection(id: string, tries = 20) {
   const el = document.getElementById(id);
   if (el) el.scrollIntoView({ block: 'start' });
@@ -94,9 +92,6 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
   );
 }
 
-// Home Today from todayRows: the morning brief row until opened, overdue first (three or more fold into one row opening
-// Tasks, with Move N overdue to today in the header), then the rest of today in time order; 7 rows, then a dimmed line of
-// links on the section edge: "N more in Tasks", "N without a date" and "N from recent meetings", all opening Tasks there.
 export function TodayList({
   entries,
   meetings,

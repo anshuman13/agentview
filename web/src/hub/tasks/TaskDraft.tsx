@@ -9,9 +9,6 @@ import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../ask/dat
 import { tagList } from './AddSheet';
 import { suggestionsOf } from './taskSource';
 
-// The reply of a Slack ask as an approval card: Send posts it in the thread as me, the pencil edits it first,
-// Not now drops it. With more than one suggestion a segmented control picks which one the card shows.
-// An ask tagged needs-you by the scan is a decision or something urgent: the draft is a holding line and Send is quiet.
 export function Draft({
   row,
   store,
@@ -125,7 +122,6 @@ function LinkRow({ url }: { url: string }) {
   );
 }
 
-// The URLs in the notes as readable rows, from the text as typed.
 export function Links({ text }: { text: string }) {
   const [all, setAll] = useState(false);
   const urls = useMemo(() => linksIn(text, Infinity), [text]);

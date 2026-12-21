@@ -72,7 +72,6 @@ export const editTitle = (edit: PersonalEdit): string =>
           ? 'Edit budget'
           : 'Edit pension';
 
-// Lines the sheet lists under the fields: budget outgoings or payslip extras.
 export const linesLabel = (edit: PersonalEdit): string | null =>
   edit.kind === 'budget' ? 'Outgoings per month' : edit.kind === 'payslip' ? 'Extras' : null;
 
@@ -99,7 +98,6 @@ export function initialForm(edit: PersonalEdit, data: PersonalData): Form {
   return { values, lines };
 }
 
-// A number as typed: spaces and nbsp ignored, comma or dot decimals. Empty is null.
 export const readNumber = (s: string): number | null | undefined => {
   const t = s
     .replace(/[\s  ]/g, '')
@@ -135,7 +133,6 @@ function readLines(lines: Line[]): { lines: { id?: string; name: string; amount:
   return { lines: out };
 }
 
-// The one change a sheet posts, or the first field it cannot read.
 export function formChange(edit: PersonalEdit, form: Form): { change: PersonalChange } | { error: string } {
   const v: Record<string, string | number | null> = {};
   for (const f of editFields(edit)) {

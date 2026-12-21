@@ -76,7 +76,6 @@ function recordTool(turn: Turn, e: ToolUse, result: ToolResult | undefined) {
   }
 }
 
-// Builds from events[from] on, resuming from a snapshot taken before `from`. With `split`, also returns a snapshot taken before events[split].
 function turnsFrom(events: ChatEvent[], from = 0, split?: number, seed?: Snapshot) {
   const results = new Map<string, ToolResult>();
   for (const e of events.slice(from)) if (e.kind === 'tool_result') results.set(e.toolUseId, e);

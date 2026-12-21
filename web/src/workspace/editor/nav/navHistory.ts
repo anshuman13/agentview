@@ -12,7 +12,6 @@ const JUMP_LINES = 10;
 
 const sameLine = (a: Loc | undefined, b: Loc) => !!a && a.path === b.path && a.line === b.line;
 
-// A new location drops the forward list, as a new branch of history.
 export function pushNav(h: NavHistory, loc: Loc): NavHistory {
   if (sameLine(h.back.at(-1), loc)) return { back: h.back, forward: [] };
   return { back: [...h.back, loc].slice(-NAV_CAP), forward: [] };
@@ -78,7 +77,6 @@ export const navTracker = (path: string) =>
     here = loc;
   });
 
-// A view opening on a path the history went to puts the caret where it was.
 export function takePendingCaret(path: string): Loc | null {
   if (pending?.path !== path) return null;
   const p = pending;
@@ -126,7 +124,6 @@ export function goForward() {
 
 const fileShown = () => !!getState().ui.openFile;
 
-// ⌃- / ⌃⇧- anywhere while a file is shown, and the mouse back and forward buttons over the editor.
 export function startNavHistory() {
   shownFile = getState().ui.openFile;
   subscribe(() => {

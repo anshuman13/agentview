@@ -59,7 +59,6 @@ export const useToast = () => store.use();
 
 const ICON: Record<ToastTone, string | undefined> = { default: undefined, ok: 'pass', err: 'error' };
 
-// The polite live region and the toast in it; the region stays mounted so each new text is announced.
 export function Toast({
   text,
   tone = 'default',
@@ -107,7 +106,6 @@ export function Toast({
   );
 }
 
-// The app's one toast host, fed by toast(); mounted once in App.
 export function Toaster() {
   const t = useToast();
   useEffect(() => {

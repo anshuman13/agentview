@@ -19,7 +19,6 @@ export const fetchDeployJob = (id: string) => fetch(api(`/api/deploy/job/${id}`)
 export const fetchDeployStatus = (app: string) =>
   fetch(api(`/api/deploy/status${app ? `?app=${q(app)}` : ''}`)).then((r) => r.json());
 
-// The chat's provider's connector groups: claude.ai connectors per Claude account, or Codex's ChatGPT apps.
 export const fetchMcpConnectors = (chat: string, refresh: boolean) =>
   get<ConnectorGroup[]>(`/api/mcp/connectors?chat=${q(chat)}${refresh ? '&refresh=1' : ''}`);
 

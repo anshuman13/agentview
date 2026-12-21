@@ -6,7 +6,6 @@ import { createTranscriptBuilder, firstLine } from './steps';
 import { Row } from '../Transcript';
 import { foldTurns } from './workFold';
 
-// One turn's tool calls and Claude's text between them, in the order they ran, in their own tab.
 export function WorkPane({ turn }: { turn: string }) {
   const events = useStore((s) => s.events);
   const cwd = useStore((s) => s.session.cwd);

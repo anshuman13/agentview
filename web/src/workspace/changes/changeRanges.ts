@@ -41,7 +41,6 @@ export function changeRanges(original: string, content: string): ChangeRange[] {
   return out;
 }
 
-// The next (dir 1) or previous change from a line, wrapping around the file.
 export function stepChange(ranges: ChangeRange[], line: number, dir: 1 | -1): ChangeRange | null {
   if (!ranges.length) return null;
   if (dir === 1) return ranges.find((r) => r.from > line) ?? ranges[0];

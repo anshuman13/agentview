@@ -25,7 +25,6 @@ export const PRIORITIES: [number, string][] = [
 export { REMINDS };
 export const tagList = (tags: string | null | undefined) => (tags ?? '').split(/\s+/).filter(Boolean);
 
-// A flag coloured by priority, like TickTick's.
 export function Flag({ priority }: { priority: number | null | undefined }) {
   return (
     <span className={`as-flag p${priority ?? 0}`}>
@@ -34,7 +33,6 @@ export function Flag({ priority }: { priority: number | null | undefined }) {
   );
 }
 
-// The repeat, tags and estimate read from the typed text, as read-only chips.
 export const ParsedChips = ({ chips }: { chips: [string, string][] }) => (
   <>
     {chips.map(([icon, label]) => (
@@ -49,7 +47,6 @@ export const ParsedChips = ({ chips }: { chips: [string, string][] }) => (
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const startOf = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
-// TickTick's date sheet: quick days, a month, then time and repeat rows.
 export function DateSheet({
   value,
   cadence,
@@ -207,7 +204,6 @@ export function DateSheet({
   );
 }
 
-// TickTick's quick add: a bottom sheet with title, description, date and list, and a send button.
 export function AddSheet({ filter, voice, onClose }: { filter: Filter; voice?: number; onClose: () => void }) {
   const store = useAssistantStore();
   const [title, setTitle] = useState('');

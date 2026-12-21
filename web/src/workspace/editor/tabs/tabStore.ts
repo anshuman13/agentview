@@ -53,7 +53,6 @@ const groups = createStore<Groups>({ split: false, focused: 0, other: NO_OTHER }
 export const useGroups = () => groups.use();
 export const getGroups = groups.get;
 
-// Splits the editor: the focused group's file opens again in a new group on the right, which takes focus.
 export function splitEditor() {
   const { openFile, openFrom } = getState().ui;
   if (groups.get().split || !openFile) return;
@@ -70,7 +69,6 @@ export function focusGroup(g: Group) {
   setUi({ openFile: other.file, openFrom: other.from, openLine: null });
 }
 
-// The focused group's last tab closed: the other group fills the editor again.
 function unsplit() {
   const { other } = groups.get();
   groups.set({ split: false, focused: 0, other: NO_OTHER });
@@ -78,7 +76,6 @@ function unsplit() {
   setUi({ openFile: other.file, openFrom: other.from, openLine: null });
 }
 
-// Hot exit brings back a chat's saved tabs and groups after a reload.
 export function restoreGroups(chat: string, v: { tabs: TabState; split: boolean; focused: Group; other: OtherGroup }) {
   tabsChat = chat;
   tabs.set(v.tabs);
@@ -89,7 +86,6 @@ export function onTabsChange(l: () => void) {
   groups.subscribe(l);
 }
 
-// A chat switch drops the split.
 export function resetGroups() {
   groups.set({ split: false, focused: 0, other: NO_OTHER });
 }
@@ -106,7 +102,6 @@ export function closeFiles(paths: string[]) {
   if (next !== shown) setUi({ openFile: next, follow: false });
 }
 
-// A deleted file or folder: its tabs close in both groups and leave the reopen stack.
 export function dropPaths(gone: (p: string) => boolean) {
   const g = groups.get();
   if (g.split) {
@@ -138,7 +133,6 @@ export function showTab(step: number) {
   if (path) setUi(tabFile(path));
 }
 
-// Palette entries for the tab strip; Close Other Editors leaves files with unsaved text open.
 const shownFile = () => getState().ui.openFile;
 addEditorCommands([
   {
@@ -173,7 +167,6 @@ addEditorCommands([
   },
 ]);
 
-// A renamed file or folder: tabs in both groups, the shown file and the reopen stack follow it.
 export function movePaths(from: string, to: string) {
   movePathsNav(from, to);
   setTabs(moveTabs(getTabs(), from, to));
@@ -188,7 +181,6 @@ export function movePaths(from: string, to: string) {
 const untitledSeeds = new Map<string, string>();
 export const untitledSeed = (path: string) => untitledSeeds.get(path) ?? '';
 
-// ⌘N: a new untitled tab in the focused group, shown at once, empty or holding text.
 export function newUntitled(text = '') {
   const path = untitledName([...getTabs().files, ...groups.get().other.tabs.files]);
   untitledSeeds.set(path, text);
@@ -197,7 +189,6 @@ export function newUntitled(text = '') {
   return path;
 }
 
-// Save As: the file's tabs in both groups and the shown file take the new path.
 export function swapPath(from: string, to: string) {
   setTabs(swapTab(getTabs(), from, to));
   const g = groups.get();
@@ -221,7 +212,6 @@ export function takePreview(path: string) {
   return on;
 }
 
-// Editing, a double-click or Keep Editor: the preview tab stays as a normal tab.
 export function keepFile(path: string | null) {
   if (path === previewNext) previewNext = null;
   if (path && getTabs().preview === path) setTabs(keepTab(getTabs(), path));
@@ -234,7 +224,6 @@ export const useDocView = (g: Group, path: string) => docViews.use((m) => m[docK
 export const setDocView = (g: Group, path: string, on: boolean) =>
   docViews.set({ ...docViews.get(), [docKey(g, path)]: on });
 
-// ⌘K V: the focused file's source stays in this group and its document opens in the other one, splitting if needed.
 export function openPreviewToSide() {
   const path = getState().ui.openFile;
   if (!path || !(isDocPath(path) || isTablePath(path))) return false;
@@ -292,9 +281,6 @@ addEditorCommands([
   },
 ]);
 
-// Moves a tab of the focused group into the other one at `at` (the end by default), splitting first if there is one
-// group. The tab keeps its pin, preview mark and document view (unsaved text is per file), the target group takes
-// focus and shows it, and a group left empty closes.
 export function moveToOtherGroup(path: string, at?: number) {
   const g = groups.get();
   const src = getTabs();
@@ -322,7 +308,6 @@ export function moveToOtherGroup(path: string, at?: number) {
   return true;
 }
 
-// ⌃⌘← / ⌃⌘→: the shown tab moves into the left or right group; with one group it splits.
 export function moveShownToGroup(dir: -1 | 1) {
   const g = groups.get();
   const shown = getState().ui.openFile;

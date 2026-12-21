@@ -17,7 +17,6 @@ import { useClaimEdits } from './useClaimEdits';
 import { REVIEW, shortDate } from './shared';
 import { meetingTitle, pageTitle } from '../../../../shared/util';
 
-// On phones the replaced claim is clamped to two lines; a tap shows all of it.
 export function Replaces({ old, similar }: { old: Fact; similar?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -154,7 +153,6 @@ const staleRow = (title: Map<string, string | null>) => (f: Fact) => (
   <StaleRow key={f.profile + f.id} fact={f} title={title} />
 );
 
-// Claims a later meeting decision may have changed; opening one goes to the claim to edit or replace it.
 function driftRow(title: Map<string, string | null>) {
   return ({ fact: f, decision: d }: ReturnType<typeof driftFacts>[number]) => (
     <ListRow

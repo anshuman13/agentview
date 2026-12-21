@@ -1,6 +1,5 @@
 export const isTablePath = (path: string) => /\.(csv|tsv)$/i.test(path);
 
-// The delimiter that splits the first line into the most fields, outside quotes.
 export function sniffDelimiter(text: string, path = '') {
   if (/\.tsv$/i.test(path)) return '\t';
   const line = text.slice(0, text.indexOf('\n') + 1 || undefined);
@@ -8,7 +7,6 @@ export function sniffDelimiter(text: string, path = '') {
   return [',', ';', '\t', '|'].reduce((best, d) => (count(d) > count(best) ? d : best), ',');
 }
 
-// RFC 4180: quoted fields may hold the delimiter, newlines and "" for a quote.
 export function parseCsv(text: string, delim = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -43,7 +41,6 @@ export function parseCsv(text: string, delim = ','): string[][] {
 
 const num = (s: string) => (s.trim() !== '' && !Number.isNaN(Number(s)) ? Number(s) : null);
 
-// Numbers sort as numbers and come before text; empty cells go last.
 export function sortRows(rows: string[][], col: number, desc: boolean) {
   const cmp = (a: string, b: string) => {
     if (!a !== !b) return a ? -1 : 1;

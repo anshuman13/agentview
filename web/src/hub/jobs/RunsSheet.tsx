@@ -106,7 +106,6 @@ export function RunsRow({ latest, onOpen }: { latest?: Run; onOpen: () => void }
   );
 }
 
-// The 10 latest runs of a job in a bottom sheet; the latest starts open with the output search.
 export function RunsSheet({
   job,
   runs,

@@ -23,7 +23,6 @@ const field = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-// Marks every read and write of the symbol at the caret, asked 250 ms after the caret or text stops moving.
 export function symbolHighlights(ask: (view: EditorView, pos: number) => Promise<Highlight[]>) {
   const plugin = ViewPlugin.fromClass(
     class {

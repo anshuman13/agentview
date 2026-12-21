@@ -5,7 +5,6 @@ import { cx } from '../ui/util';
 export const toneOf = (n: number | null | undefined) =>
   cx(n != null && n > 0 && 'fn-up', n != null && n < 0 && 'fn-down');
 
-// A finance list row: name, one meta line, the number trailing and an optional toned change after it.
 export function ValueRow({
   label,
   meta,

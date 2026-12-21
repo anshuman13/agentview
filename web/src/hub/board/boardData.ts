@@ -54,7 +54,6 @@ export function toCard(r: ItemRow): Card {
   };
 }
 
-// The cards of the profile the Show filter picks, both under All.
 export function useCards(filter: Filter): Card[] {
   const items = useAssistantTable('items');
   return useMemo(
@@ -94,7 +93,6 @@ export function useBoardView(): [BoardView, (patch: Partial<BoardView>) => void]
 
 const REFRESH = 60_000;
 
-// Each card's tokens and spec progress from the server; refreshed while the page shows. A failed ask keeps the last.
 export function useCardInfo(cards: Card[]): Record<string, CardInfo> {
   const asks: CardAsk[] = cards.map((c) => ({ id: c.id, chats: c.chats, repo: c.repo, spec: c.spec }));
   const key = JSON.stringify(asks);
@@ -119,8 +117,6 @@ export function useCardInfo(cards: Card[]): Record<string, CardInfo> {
 
 export type CardPr = { n: number; cwd: string };
 
-// The pull requests of a card's linked chats and of the builds they started, from the live chat list (nothing is
-// fetched for them); one per repo and number.
 export function cardPrs(chats: string[], live: LiveChat[]): CardPr[] {
   const found = new Map<string, CardPr>();
   for (const c of live) {
@@ -134,7 +130,6 @@ export type CardPatch = Partial<
   Pick<ItemRow, 'title' | 'text' | 'repo' | 'est_tokens' | 'spec' | 'chats' | 'priority' | 'tags' | 'board'>
 >;
 
-// Add, move, edit, delete and drop, each with the toast the design asks for.
 export function useBoardActions(view: BoardView, cards: Card[], filter: Filter) {
   const store = useAssistantStore();
   const latest = useRef(cards);
@@ -149,14 +144,11 @@ export function useBoardActions(view: BoardView, cards: Card[], filter: Filter) 
     await store.update(row, { board: col, board_order: first, repo });
   };
 
-  // repo is the lane a card was dropped in (rows by repo): undefined keeps the card's repo.
-  // The cards a drop index counts among: the column's, in the lane (or under the repo filter) when there is one.
   const neighbours = (card: Card, to: Column, repo: string | null | undefined) => {
     const lane = repo === undefined ? view.repo : repo;
     return columnCards(to, card.id).filter((c) => lane == null || c.repo === lane);
   };
 
-  // repo is the lane a card was dropped in (rows by repo): undefined keeps the card's repo.
   const move = (card: Card, to: Column, index: number, announce = true, repo?: string | null) => {
     const board_order = dropOrder(neighbours(card, to, repo), index, view.order, card, to);
     const moved = to !== card.column || (repo !== undefined && repo !== card.repo);
@@ -171,7 +163,6 @@ export function useBoardActions(view: BoardView, cards: Card[], filter: Filter) 
 
   const edit = (card: Card, patch: CardPatch) => store.update(card.row, patch);
 
-  // The card sheet's save: a new column is a move (to the end, with its toast), the rest an edit.
   const save = (card: Card, { board, ...patch }: CardPatch) => {
     if (board && board !== card.column) move(card, columnOf(board), Infinity);
     void edit(card, patch);

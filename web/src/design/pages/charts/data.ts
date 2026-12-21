@@ -1,6 +1,5 @@
 import { chartColor, type LineSeries } from '../../../ui';
 
-// Made-up values for the chart gallery pages.
 const days = (n: number) =>
   Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i * 7)).toISOString().slice(0, 10));
 const walk = (n: number, start: number, step: (i: number) => number) => {

@@ -10,7 +10,6 @@ import { sentAt, type Item } from './steps';
 
 const FOLD_LINES = 6;
 
-// Text clamped at FOLD_LINES with Show more on overflow; the open state is kept under `id`.
 function Folded({ id, className, children }: { id: string; className: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(() => readBox(id, false));

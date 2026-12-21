@@ -10,7 +10,6 @@ import { previewOf } from '../../files/searchReplace';
 
 const Editor = lazy(() => import('../../Editor').then((m) => ({ default: m.Editor })));
 
-// One side of the compare: the file on disk, or its unsaved text when it has some.
 function useSide(path: string) {
   const chat = useStore((s) => s.session.id);
   const unsaved = useBufferText(bufferKey(chat, path));
@@ -38,7 +37,6 @@ function useSide(path: string) {
   return { text: unsaved ?? disk.text, error: disk.error };
 }
 
-// Compare Files: the left file against the right one in the split diff, read-only; Esc closes it.
 export function ComparePane({ path, focused }: { path: string; focused: boolean }) {
   const [a, b] = compareSides(path);
   const left = useSide(a);

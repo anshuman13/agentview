@@ -13,7 +13,6 @@ type Target = {
 };
 
 const PICK_KEYS: Record<string, 'model' | 'mode' | 'effort'> = { KeyI: 'model', KeyM: 'mode', KeyE: 'effort' };
-// ⇧⌘M in the editor or a panel under it toggles Problems instead.
 const inEditor = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.cm-editor, .cd-refs');
 
 export function useComposerEvents({ ta, wantCaret, setText, setPick, root, canEffort }: Target) {

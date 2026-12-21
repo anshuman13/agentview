@@ -6,8 +6,6 @@ import { cx } from './util';
 
 export type Filter = { key: string; label: string };
 
-// The filter words of a query (in `keys`, any case, each once) and the other words with single spaces; a trailing
-// space after typed text stays so typing carries on.
 export function splitFilters(query: string, keys: readonly string[]): { on: string[]; text: string } {
   const key = (w: string) => keys.find((x) => x === w.toLowerCase());
   const words = query.split(/\s+/).filter(Boolean);
@@ -17,10 +15,8 @@ export function splitFilters(query: string, keys: readonly string[]): { on: stri
   return { on, text: rest.join(' ') + (trailing ? ' ' : '') };
 }
 
-// The query back from its filter words and the typed text.
 export const joinFilters = (on: readonly string[], text: string) => [...on, text].filter(Boolean).join(' ');
 
-// The one filter row: a SegmentedControl for the type when there is one, then toggle chips that show a check when on.
 export function FilterBar<T extends string>({
   type,
   filters = [],
@@ -52,7 +48,6 @@ export function FilterBar<T extends string>({
   );
 }
 
-// One toggle chip of a FilterBar, for a filter that stands alone: a check when on, aria-pressed.
 export function FilterChip({
   on,
   className,
@@ -68,8 +63,6 @@ export function FilterChip({
   );
 }
 
-// A search field that shows the active filters as removable tokens before the typed text. Backspace at the start
-// removes the last token; the token buttons keep focus in the field.
 export function TokenField({
   tokens,
   onRemove,

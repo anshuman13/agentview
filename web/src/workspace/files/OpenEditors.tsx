@@ -26,7 +26,6 @@ function useSettledList(list: string[]) {
   return grew ? shown.filter((f) => list.includes(f)) : list;
 }
 
-// The editor's file tabs as a list, in tab order.
 export function OpenEditors({ cwd }: { cwd: string }) {
   const openFile = useStore((s) => s.ui.openFile);
   const recent = useStore((s) => s.recentFiles);

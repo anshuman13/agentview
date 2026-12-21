@@ -11,7 +11,6 @@ import { fetchOpened, openInstrument } from './worldApi';
 const loadError = (e: unknown) => loadErrorText(errText(e));
 const meta = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 
-// The search box and its IB matches: one search_contracts query on the mini per Search press (up to 2 minutes).
 function HitSearch({
   title,
   label,

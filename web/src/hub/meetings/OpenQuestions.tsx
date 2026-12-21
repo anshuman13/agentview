@@ -6,7 +6,6 @@ import { Button, Pressable, sectionCount, SectionHeader } from '../../ui';
 import { openMeeting } from '../view';
 import { resolveQuestion, useResolvedQuestions } from './resolvedQuestions';
 
-// Questions the meetings left open; Resolve hides one for good on every device.
 export function OpenQuestions({ questions }: { questions: Question[] }) {
   const resolved = useResolvedQuestions();
   const rows = useMemo(() => questions.filter((q) => !resolved.includes(questionKey(q))), [questions, resolved]);

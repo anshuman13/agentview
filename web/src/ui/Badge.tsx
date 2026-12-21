@@ -43,9 +43,6 @@ export function Badge({ status, label, reason, count }: BadgeSpec & { count?: nu
   );
 }
 
-// The state icon on a Sessions row, chats and builds alike, one glyph each: an amber arc while working, an amber
-// question mark when it needs a yes, a green dot for done and unread, a red dot for failed; idle has none. The word is
-// the tooltip and the accessible name.
 export function StateIcon({ state }: { state: RowState | null }) {
   if (!state) return <span className="si si-idle" />;
   const label = ROW_STATE_LABEL[state];
@@ -58,7 +55,6 @@ export function StateIcon({ state }: { state: RowState | null }) {
   );
 }
 
-// The count of chats working or waiting as a pill with the working arc: on a collapsed project or a Mac.
 export function StateCount({ n, label }: { n: number; label: string }) {
   if (!n) return null;
   return (

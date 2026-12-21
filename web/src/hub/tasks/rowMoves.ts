@@ -11,7 +11,6 @@ type Act = ReturnType<typeof useActions>;
 
 const sameRow = (a: ItemRow, b: ItemRow) => a.profile === b.profile && a.id === b.id;
 
-// Dropping sets the order of the day's rows and moves the task to that day.
 export function dropRow(act: Act, days: Day[], startOfDay: number, row: ItemRow, d: Drop) {
   const target = days.find((x) => x.key === d.section);
   if (!target || (target.day == null && target.key !== 'nodate')) return;
@@ -31,7 +30,6 @@ const movedSnack = (act: Act, row: ItemRow, label: string) =>
     undo: () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }),
   });
 
-// A drop on a week strip day moves the task to that day and keeps its rank.
 export function dropOnDay(act: Act, row: ItemRow, day: number, label: string) {
   const at = moveTo(row, day);
   if (at === undefined) return;

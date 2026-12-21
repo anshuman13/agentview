@@ -36,7 +36,6 @@ async function loadFile(host: EditorView, path: string): Promise<PeekFile> {
   return { key: bufferKey(getState().session.id, path), path, chat, disk: readEol(path, d.content), mtime: d.mtime };
 }
 
-// An edit in the peek is unsaved text of its file, which gets a tab when it has none.
 function keepEdit(f: PeekFile, text: string) {
   const b = getBuffer(f.key);
   setBuffer(f.key, text === f.disk ? null : { text, mtime: b?.mtime ?? f.mtime, from: b?.from ?? f.chat });
@@ -217,8 +216,6 @@ class PeekWidget extends WidgetType {
   }
 }
 
-// Alt+F12 and Shift+F12: an inline block under the caret's line with the target file in an editable view and, for
-// references, the locations beside it; Esc closes it.
 export function peekWidget(open: Open) {
   const field = StateField.define<{ at: number; target: PeekTarget } | null>({
     create: () => null,

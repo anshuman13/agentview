@@ -16,7 +16,6 @@ export function designSearch(search: string, set: { theme?: Theme }): string {
   return s ? `?${s}` : '';
 }
 
-// The page slug of /design/<slug>; '' for /design itself.
 export const designSlug = (pathname: string) => /^\/design\/([a-z0-9-]+)\/?$/.exec(pathname)?.[1] ?? '';
 
 export const designPath = (slug: string) => (slug ? `/design/${slug}` : '/design');

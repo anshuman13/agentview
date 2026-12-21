@@ -94,7 +94,6 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
     const n = span === 7 ? f.n7 : f.n30;
     return `${n} ${n === 1 ? 'time' : 'times'} · ${lastUsed(f.last, today)}`;
   };
-  // Kind and devices sit in the tooltip so the row keeps two facts.
   const usedTip = (f: UsedFeature) =>
     [KIND[f.kind], splitText(span === 7 ? f.split7 : f.split30)].filter(Boolean).join(' · ');
   const save = (next: string[], text: string, back: string[]) =>

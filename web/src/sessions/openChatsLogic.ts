@@ -21,11 +21,9 @@ type Ctx = {
 export type PinnedRow = { c?: LiveChat; s?: ChatSession; title: string; repo: string };
 export type SectionRows = { name: string; count: number; rows: { c?: LiveChat; s: ChatSession; repo: string }[] };
 
-// The most urgent live chat whose root is the row.
 const liveOf = (live: LiveChat[], root: Ctx['root'], id: string) =>
   [...live].sort(byUrgency).find((x) => root(x.sessionId) === id);
 
-// A pinned chat shows its live chat when one is open, else its saved row; rows that miss the search drop out.
 export function pinnedRows(pinned: Iterable<string>, { live, chats, folders, filter, root }: Ctx): PinnedRow[] {
   const find = chatFinder(filter, chats);
   return [...pinned].flatMap((id) => {
@@ -59,7 +57,6 @@ export function sectionRows(
     .filter((g) => g.rows.length);
 }
 
-// The Done chats among every listed row: folder groups, pinned rows and section rows (live when open, else saved).
 export function listedDone(
   groups: RepoGroup[],
   pinned: PinnedRow[],
@@ -76,7 +73,6 @@ export function listedDone(
   );
 }
 
-// The live chat ids in sidebar order that are Done or need the user, for ⌥⇧↓ / ⌥⇧↑.
 export const unreadOrder = (
   order: string[],
   live: LiveChat[],

@@ -31,7 +31,6 @@ export function rovingNext(
   return (at + step + count) % count;
 }
 
-// Arrow, Home and End keys move focus among the items in `box` matching `selector`.
 export function useRovingFocus(
   box: RefObject<HTMLElement | null>,
   selector: string,

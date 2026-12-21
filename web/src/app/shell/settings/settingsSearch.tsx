@@ -7,7 +7,6 @@ const Search = createContext({ query: '', group: '' });
 export const SettingsSearch = Search.Provider;
 export const useSettingsSearch = () => useContext(Search);
 
-// Every word of the query is in the group name, the label or the hint.
 export function settingMatches(query: string, ...texts: unknown[]) {
   const hay = texts
     .filter((t) => typeof t === 'string')

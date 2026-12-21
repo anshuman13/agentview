@@ -9,7 +9,6 @@ const sizes = [
   { width: 2560, height: 1440 },
 ];
 
-// After a resize, two painted frames: resize observers run, React commits and the new layout is drawn.
 function painted(page: Page) {
   return page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -262,8 +261,6 @@ test.describe('Codex head in a narrow editor', () => {
   }
 });
 
-// Title bar, activity bar and status bar against VS Code: 35px header with the traffic-light inset, 48px activity cells
-// with 24px icons and a 2px active bar, a 22px status bar that hides low-priority items instead of wrapping or cutting.
 const fakeTauri = () => {
   (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke: async () => null };
 };
@@ -598,8 +595,6 @@ test.describe('long session scrolling', () => {
   }
 });
 
-// Long code and terminal (stub cookie av-long=1): the changed file has 5000 lines, 300-character lines and a long path,
-// the terminal 3000 lines of scrollback with lines wider than the window. No cropping or overlap, light and dark.
 async function openLongCode(page: Page) {
   await page.goto('/');
   await page.locator('.activitybar [data-view="changes"]').click();

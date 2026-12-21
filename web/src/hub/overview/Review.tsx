@@ -7,8 +7,6 @@ import { setView } from '../view';
 import { ActionRow, confirmAll, dismissAll } from '../meetings/ActionRow';
 import { actionGroups, meetingGroupTitle } from '../../../../shared/chat/actionMenu';
 
-// Suggested actions grouped by meeting, or by source for Slack and Gmail asks, each group with Confirm all.
-// The hub gives my own promises from Slack and Gmail a said: id, and they group apart as "You said".
 export function Review({ rows }: { rows: ItemRow[] }) {
   const store = useAssistantStore();
   const { meetings } = useAssistantData();

@@ -39,7 +39,6 @@ const next = () => {
   }
 };
 
-// One request per URL until reload, at most 3 at once; a failed request stays null.
 export function linkTitle(url: string): Promise<string | null> {
   let p = titles.get(url);
   if (!p) {

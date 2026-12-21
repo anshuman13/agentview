@@ -45,7 +45,6 @@ export function Restarting() {
   );
 }
 
-// Shown once when the desktop app could not register ⇧⌘Space (DESK-11); a click dismisses it.
 export function QuickEntryItem() {
   const { taken, dismissed } = useQuickEntry();
   if (!taken || dismissed) return null;
@@ -72,8 +71,6 @@ export function RunsItem() {
 
 const STRIP_MS = 5 * 60_000;
 
-// The usage strip in the status bar: for each account its provider icon, a thin Meter (the closer of the two limits,
-// warning from 95%) and "42% 2h 48m · 59% 4d 6h"; a click opens Usage. The tooltip adds the even week pace and spend.
 export function UsageStrip() {
   const [report, setReport] = useState<UsageReport | null>(null);
   const live = useStore((s) => s.live);
@@ -82,7 +79,6 @@ export function UsageStrip() {
   const provider = useStore((s) => s.session.provider);
   useEffect(() => {
     let on = true;
-    // A failed read keeps the last strip.
     const load = () =>
       void fetchUsage(1).then(
         (r) => on && setReport(r),
@@ -96,7 +92,6 @@ export function UsageStrip() {
     };
   }, []);
   const now = Date.now();
-  // Only the account the open chat runs on; an OpenRouter chat has no plan limits to show.
   const accounts = (report?.accounts ?? []).filter(
     (a) => a.account === active && provider !== 'openrouter' && (a.latest?.fiveHour || a.latest?.week),
   );

@@ -19,7 +19,6 @@ export function filePath(text: string, link = false): { path: string; line?: num
   return { path: m[1].replace(/^\.\//, ''), ...(line && { line }) };
 }
 
-// A fenced block in one of these runs in the chat's terminal from its Run button.
 export const runsInTerminal = (lang: string) => ['sh', 'bash', 'zsh', 'shell'].includes(lang.toLowerCase());
 
 const openAttrs = (f: { path: string; line?: number }) =>
@@ -33,13 +32,11 @@ const decoded = (href: string) => {
   }
 };
 
-// A closed mermaid fence becomes a placeholder that diagramMount turns into a diagram; an open one stays code while it streams.
 export const diagramPlaceholder = (text: string, lang: string | undefined, raw: string) =>
   lang === 'mermaid' && /(```|~~~)\s*$/.test(raw)
     ? `<div class="md-diagram" data-src="${escapeHtml(text)}"></div>`
     : null;
 
-// With `files` false, paths stay plain code and links, for text that is not about a chat's folder.
 const markdown = (files: boolean) =>
   new Marked({
     gfm: true,

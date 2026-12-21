@@ -8,7 +8,6 @@ const cases: Case[] = JSON.parse(
   readFileSync(new URL('../../../shared/fixtures/code-colors.json', import.meta.url), 'utf8'),
 );
 
-// The kind of every character of code, or null where it is plain.
 async function kinds(c: Case): Promise<(string | null)[]> {
   const p = await parserFor(c.lang);
   expect(p).not.toBeNull();

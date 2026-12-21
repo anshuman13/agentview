@@ -7,7 +7,6 @@ import { removeMemory, restoreMemory, type RemovedMemory } from './chatApi';
 import type { MemoryFile } from '../../../shared/protocol';
 import { toast } from '../ui';
 
-// Puts text into the composer; the composer listens.
 export const insertText = (text: string) =>
   window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text } }));
 
@@ -16,7 +15,6 @@ export const shownWork = createStore<Record<string, string | null>>({});
 export const setShownWork = (host: string, turn: string | null) => shownWork.patch({ [host]: turn });
 export const workShown = (turn: string) => Object.values(shownWork.get()).includes(turn);
 
-// Opens one turn's tool calls in their own tab, or closes them when that turn's are already shown; the workbench listens.
 export const toggleWork = (turn: string) =>
   window.dispatchEvent(new CustomEvent(workShown(turn) ? 'close-work' : 'open-work', { detail: turn }));
 
@@ -36,7 +34,6 @@ export function sideChat() {
   setTimeout(stop, 30_000);
 }
 
-// Fork from here: a new chat holding this one up to and with the reply; the server opens it.
 export const forkReply = (replyId: string) => send({ type: 'new_session', upTo: replyId });
 
 // Fork chat: a new chat in the same folder and model that starts by summarising this one.

@@ -2,7 +2,6 @@ import { getChunks, getOriginalDoc } from '@codemirror/merge';
 import type { EditorState } from '@codemirror/state';
 import { GutterMarker, lineNumberWidgetMarker } from '@codemirror/view';
 
-// Old line numbers of the removed lines a deleted chunk at `pos` shows, or null when no lines were removed there.
 export const deletedLineNumbers = (state: EditorState, pos: number): number[] | null => {
   const chunk = getChunks(state)?.chunks.find((c) => c.fromB === pos && c.fromA < c.toA);
   if (!chunk) return null;

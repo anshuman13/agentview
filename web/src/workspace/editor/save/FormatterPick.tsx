@@ -14,8 +14,6 @@ import {
 
 const CONFIGURE = '\n configure';
 
-// Format Document With...: the file's formatters (the default one marked) and Configure Default Formatter..., which
-// lists them again and stores the pick for the file's language.
 export function FormatterPick({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
   const pick = formatterPick.use();
   const [list, setList] = useState<FormatterInfo[] | null>(null);

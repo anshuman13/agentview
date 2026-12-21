@@ -14,24 +14,19 @@ import { AgentRows } from './AgentRows';
 import { Line, NoteLine, label } from './TimelineLine';
 import { itemState, timelineItems, type Segment, type ToolItem } from './timelineItems';
 
-// The tool's name as the timeline shows it, an MCP tool by its own name.
 const toolName = (name: string) => (name.startsWith('mcp__') ? name.split('__').slice(2).join('__') : name);
 
-// "55 lines" for a step's output, nothing while it has none.
 const lineCount = (text?: string) => {
   const t = text?.trimEnd();
   return t ? plural(t.split('\n').length, 'line') : '';
 };
 
-// What a step's line says after the tool's name: a Bash step's description, an MCP tool's summary, else its object.
 function stepText(use: ToolUse, cwd: string, result?: ToolResult) {
   const { verb, object, mono, note } = stepLabel(use.name, use.input, cwd, result);
   if (use.name === 'Bash') return { text: label(verb, object, mono), note };
   return { text: label('', use.name.startsWith('mcp__') ? use.summary || '' : object || verb, mono), note };
 }
 
-// A step or an edited file as one line: the tool's name, what it did and its output's length; the command, input and
-// output only show open.
 export function StepLine({
   it,
   live,

@@ -21,7 +21,6 @@ export function splitDiff(diff: string) {
 
 const lineClass = (l: string) => (l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : l.startsWith('@@') ? 'hunk' : '');
 
-// A folder path that wraps after its slashes before it breaks inside a folder name.
 const breakAtSlashes = (dir: string) =>
   dir.split('/').map((s, i) => (
     <Fragment key={i}>
@@ -34,7 +33,6 @@ const breakAtSlashes = (dir: string) =>
     </Fragment>
   ));
 
-// fold.n changes each time Collapse all or Expand all is picked.
 export function Files({
   files,
   diffs,
@@ -79,7 +77,6 @@ export function Files({
   );
 }
 
-// One file's patch as coloured lines, as Files shows it under an open row.
 export const Patch = ({ text }: { text: string | undefined }) => (
   <pre className="gh-diff">
     {(text ?? 'No diff').split('\n').map((l, i) => (

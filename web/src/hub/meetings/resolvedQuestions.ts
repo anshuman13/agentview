@@ -25,7 +25,6 @@ async function load() {
   hold([...new Set([...posted, ...server, ...store.get()])].slice(0, KEEP));
 }
 
-// The resolved question keys; reloads from the Mac whenever the stream connects.
 export function useResolvedQuestions() {
   const connected = useStore((s) => s.ui.connected);
   useEffect(() => void load(), [connected]);

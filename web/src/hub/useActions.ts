@@ -23,7 +23,6 @@ type BulkStore = Pick<AssistantStore, 'update' | 'capture' | 'snapshot'>;
 export type BulkKind = 'done' | 'tomorrow' | 'snooze' | 'delete' | 'clear';
 const sameRow = (a: ItemRow, b: ItemRow) => a.profile === b.profile && a.id === b.id;
 
-// Marks one task done, creating its next repeat; null when that repeat is already being created.
 function markDone(store: BulkStore, r: ItemRow) {
   stopFocusFor(r);
   const next = nextRepeat(r, Date.now(), store.snapshot().items);

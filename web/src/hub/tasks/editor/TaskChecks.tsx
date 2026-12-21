@@ -32,7 +32,6 @@ export function TaskChecks({ text, putText, scroller }: Props) {
   );
   const over = drag?.over?.section === 'checks' ? drag.over.index : -1;
   const gap = <div key="gap" className="as-check-gap" />;
-  // Ticking a checklist line flips its box in the notes and saves at once.
   const toggle = (n: number) => {
     putText(toggleCheck(text, n));
   };

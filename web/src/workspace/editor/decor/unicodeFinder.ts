@@ -83,7 +83,6 @@ function inForeignWord(text: string, i: number): boolean {
   return false;
 }
 
-// The name and ASCII stand-in of a look-alike at text[i], or null where it is allowed.
 function lookAlike(text: string, i: number, context: 'comment' | 'string' | null): [string, string] | null {
   const ch = text[i];
   const quote = QUOTES[ch];
@@ -94,9 +93,6 @@ function lookAlike(text: string, i: number, context: 'comment' | 'string' | null
   return [`Fullwidth ${ascii}`, ascii];
 }
 
-// VS Code's editor.unicodeHighlight: invisible characters everywhere, characters confused with ASCII only when
-// `confusables` (off in Markdown and plain text), outside comments and, for curly quotes, outside strings.
-// `where` tells if a document position is in a comment or string; `offset` is the position of text[0].
 export function unicodeFlags(
   text: string,
   offset: number,

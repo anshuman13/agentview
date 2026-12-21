@@ -22,7 +22,6 @@ function occursOn(r: Rule, d: Date) {
   return r.kind === 'dow' && d.getDay() === r.dow;
 }
 
-// The first matching time strictly after `after`. A month day past the month's end falls on its last day.
 function nextAfter(r: Rule, after: number) {
   const base = new Date(after);
   for (let k = 0; k < 400; k++) {
@@ -67,7 +66,6 @@ function read(m: RegExpExecArray, now: Date): Rule | null {
 
 type Repeat = { title: string; text: string; at: number };
 
-// "Water plants every monday 9" gives the title, the "Repeats:" line and the first due time.
 export function parseRepeat(typed: string, now = new Date()): Repeat | null {
   const m = RULE_RE.exec(typed);
   const r = m && read(m, now);
@@ -81,13 +79,11 @@ export const isRepeat = (text: string | null) => !!text && /^\s*Repeats:/.test(t
 
 export type Cadence = 'never' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
 
-// Adds, replaces or removes (rule null) the "Repeats:" first line of a task's text.
 export function withRule(text: string, rule: string | null) {
   const rest = isRepeat(text) ? text.replace(/^[^\n]*\n?/, '') : text;
   return rule ? (rest ? `${rule}\n${rest}` : rule) : rest;
 }
 
-// The rule line for a cadence, timed and anchored on the due time (or `now` without one).
 export function cadenceLine(c: Exclude<Cadence, 'never' | 'custom'>, at: number | null, now = Date.now()) {
   const d = new Date(at ?? now);
   const kind = { daily: 'day', weekdays: 'weekday', weekly: 'dow', monthly: 'month' }[c] as Rule['kind'];
@@ -100,7 +96,6 @@ export function cadenceLine(c: Exclude<Cadence, 'never' | 'custom'>, at: number 
   });
 }
 
-// Which choice the text's rule is, given the due time; a rule that is none of them is custom.
 export function cadenceOf(text: string | null, at: number | null): Cadence {
   if (!text || !isRepeat(text)) return 'never';
   const m = RULE_RE.exec(text.split('\n')[0]);
@@ -118,7 +113,6 @@ export function cadenceOf(text: string | null, at: number | null): Cadence {
     : 'custom';
 }
 
-// The text with its repeat rule moved to a new due time, or null when it has no simple rule or nothing changes.
 export function moveRule(text: string | null, from: number | null, to: number | null): string | null {
   const c = cadenceOf(text, from);
   if (to == null || c === 'never' || c === 'custom') return null;
@@ -134,7 +128,6 @@ export function skipTarget(row: ItemRow, now: number) {
   return r ? nextAfter(r, Math.max(atTime(row.at) ?? now, now)) : null;
 }
 
-// The row to create when a repeating task is done, or null. Skips a copy that already exists.
 export function nextRepeat(
   row: ItemRow,
   now: number,

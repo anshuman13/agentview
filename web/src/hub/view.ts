@@ -66,7 +66,6 @@ export function useSpotBack(scroller: RefObject<HTMLElement | null>, list: List)
 type Return = Pick<View, 'list' | 'open' | 'person' | 'series' | 'tag'>;
 let wikiReturn: Return | null = null;
 
-// The direction of the last change drives the page transition in CSS.
 export const setView = (patch: Partial<View>) => {
   const next = { ...view, ...patch };
   if (next.list !== view.list || next.open !== view.open) wikiReturn = null;
@@ -175,7 +174,6 @@ export const copyText = (text: string, done: string) =>
     () => toast('Copy failed'),
   );
 
-// Escape (unless a field has focus, or inField is set) goes back from a wiki page or meeting.
 export function useEscapeBack(back: () => void, { inField = false } = {}) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -189,7 +187,6 @@ export function useEscapeBack(back: () => void, { inField = false } = {}) {
   });
 }
 
-// When an inline editor closes and focus fell to the page, it goes back to the button that opened it.
 export function useFocusBack<T extends HTMLElement>(open: boolean) {
   const ref = useRef<T>(null);
   const was = useRef(open);

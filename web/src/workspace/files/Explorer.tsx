@@ -172,10 +172,8 @@ function TreeRow(p: TreeRowProps) {
   );
 }
 
-// A compare tab has no row in the tree.
 const treeFile = (p: string | null) => (p && isCompare(p) ? null : p);
 
-// Select for Compare holds a file; Compare with Selected on another opens the two in a compare tab.
 function CompareItems({ path, onDone }: { path: string; onDone: () => void }) {
   const first = useCompareSelected();
   return (

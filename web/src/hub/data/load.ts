@@ -27,14 +27,12 @@ const mondayOf = (now: number, back: number) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) - 7 * back).getTime();
 };
 
-// All-day calendar events start and end at local midnight (a day across a clock change is 23 or 25 hours).
 const midnight = (t: number) => {
   const d = new Date(t);
   return d.getHours() === 0 && d.getMinutes() === 0;
 };
 export const isAllDay = (m: Meeting) => m.ends_at! > m.starts_at! && midnight(m.starts_at!) && midnight(m.ends_at!);
 
-// Minutes per recurring series (a title seen at least twice) over the last `weeks` weeks and the change against the `weeks` before (null when the series is new), most minutes first, with done and total meeting actions and the oldest open one's time.
 function timeBySeries(meetings: Meeting[], items: ItemRow[], now: number, weeks: number) {
   const actions = new Map<string, ItemRow[]>();
   for (const r of items) {
@@ -108,7 +106,6 @@ function timeBySeries(meetings: Meeting[], items: ItemRow[], now: number, weeks:
     }));
 }
 
-// Minutes of meetings still ahead between now and the end of the day, overlaps counted once, all-day events left out.
 export function meetingTimeLeft(meetings: Meeting[], now: number, endOfDay: number) {
   const spans = meetings
     .filter((m) => m.starts_at != null && m.ends_at != null && !isAllDay(m))
@@ -125,7 +122,6 @@ export function meetingTimeLeft(meetings: Meeting[], now: number, endOfDay: numb
   return Math.round(total / 60_000);
 }
 
-// Hours in meetings per week (Monday to Sunday, local time, oldest first, current week last) and who I shared the most hours with.
 export const hoursText = (h: number) => `${h.toFixed(1)} h`;
 
 export function meetingLoad(meetings: Meeting[], now: number, weeks = 4, items: ItemRow[] = []) {

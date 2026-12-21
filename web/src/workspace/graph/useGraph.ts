@@ -65,7 +65,6 @@ const fetcherOf = ({ search, path, lines }: Source, scope: GraphScope, hide: str
   return search ? (skip: number) => fetchSearch(search, skip, scope, hide) : null;
 };
 
-// Loads the page after `from`; an answer for an older key is dropped. Other lists keep `page` null and get no lanes.
 async function loadPage(from: Graph, key: string, loader: Loader) {
   loader.busy = true;
   try {
@@ -90,8 +89,6 @@ async function loadPage(from: Graph, key: string, loader: Loader) {
   }
 }
 
-// The commit graph's pages, laid out as they arrive, or the pages of a commit search or file history; a new `key`
-// or source reloads from the first page, and an empty `key` loads nothing.
 export function useGraph(key: string, search = '', path = '', lines = '') {
   const [graph, setGraph] = useState<Graph>(EMPTY);
   const loader = useRef<Loader>({ key: '', fetch: null, scope: 'all', hide: [], busy: false, set: setGraph });
@@ -113,7 +110,6 @@ export function useGraph(key: string, search = '', path = '', lines = '') {
   return { ...graph, next };
 }
 
-// Lines added and deleted per commit, fetched in the background in batches once the column is on.
 export function useStats(commits: GraphCommit[], on: boolean) {
   const [stats, setStats] = useState<Record<string, Stat>>({});
   const asked = useRef(new Set<string>());

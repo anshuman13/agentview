@@ -92,7 +92,6 @@ export function stepMatch(state: EditorState, query: SearchQuery, dir: 1 | -1): 
   return before ?? last;
 }
 
-// Preserve Case: the replacement takes the matched text's case (lower, UPPER or Capitalized).
 export function preserveCase(matched: string, text: string): string {
   if (matched.toUpperCase() === matched.toLowerCase()) return text;
   if (matched === matched.toUpperCase()) return text.toUpperCase();
@@ -101,7 +100,6 @@ export function preserveCase(matched: string, text: string): string {
   return text;
 }
 
-// The text that replaces one match: $& and $1 refer to the regex match; Preserve Case applies last.
 function replacement(state: EditorState, query: SearchQuery, hit: Hit, keepCase: boolean): string {
   const match = hit.match;
   const text = match
@@ -118,7 +116,6 @@ function replacement(state: EditorState, query: SearchQuery, hit: Hit, keepCase:
   return keepCase ? preserveCase(state.sliceDoc(hit.from, hit.to), text) : text;
 }
 
-// Replace All's changes: every match, inside the Find in Selection range when it is on.
 export function replaceAllChanges(state: EditorState, query: SearchQuery, keepCase: boolean): ChangeSpec[] {
   return [...hits(state, query)].map((hit) => ({
     from: hit.from,
@@ -137,13 +134,11 @@ export function replaceOneChange(state: EditorState, query: SearchQuery, keepCas
   return null;
 }
 
-// The last 20 find (or replace) queries, oldest first, without repeats.
 export function remember(list: string[], text: string): string[] {
   if (!text) return list;
   return [...list.filter((t) => t !== text), text].slice(-20);
 }
 
-// "42" or "42:7" from the Go to Line field, clamped to the document; null when it is not a line number.
 export function parseGoTo(text: string, lines: number): { line: number; col: number } | null {
   const m = /^\s*:?\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(text);
   if (!m) return null;

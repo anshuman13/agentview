@@ -25,7 +25,6 @@ export const repeatLabel = (c: Cadence) => REPEATS.find(([v]) => v === c)?.[1] ?
 
 const startOf = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
-// A day and an optional "HH:MM" make a due time: today without a time is no due time, a later day without one is 09:00.
 export const composeDue = (day: number, time: string | null, now = Date.now()) => {
   if (time) {
     const [h, m] = time.split(':').map(Number);
@@ -34,7 +33,6 @@ export const composeDue = (day: number, time: string | null, now = Date.now()) =
   return startOf(day) === startOf(now) ? null : new Date(day).setHours(MORNING, 0, 0, 0);
 };
 
-// The quick days: Today, Tomorrow, Next Monday, and This evening before 19:00. A quick day without a time keeps the picked time.
 export function quickDays(now: Date): { icon: string; label: string; day: number; time?: string }[] {
   const today = startOf(now.getTime());
   const plus = (n: number) => new Date(today).setDate(now.getDate() + n);
@@ -48,7 +46,6 @@ export function quickDays(now: Date): { icon: string; label: string; day: number
   ];
 }
 
-// The month grid from Monday: blank cells before the 1st, then each day's start.
 export function monthCells(month: number): (number | null)[] {
   const m = new Date(month);
   const lead = (m.getDay() + 6) % 7;

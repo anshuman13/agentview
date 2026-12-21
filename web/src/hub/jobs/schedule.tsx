@@ -55,13 +55,11 @@ export function at(t: number, now = Date.now()) {
 
 export { queued, runMeta, runsOf };
 
-// The tasks a job's add_task wrote (source job, people the job name): open first, then done, newest first.
 export const tasksOf = (items: ItemRow[], j: Job) =>
   items
     .filter((i) => !i.deleted && i.profile === j.profile && i.source === 'job' && i.people === j.name)
     .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || madeAt(b) - madeAt(a));
 
-// A job the user just added: the preset's name, schedule and prompt, else a blank weekday 08:00 job.
 export const newJob = (profile: Profile, preset?: JobPreset): Job => ({
   id: newId(),
   profile,
@@ -83,7 +81,6 @@ export const newJob = (profile: Profile, preset?: JobPreset): Job => ({
   ...preset,
 });
 
-// The fields a name and prompt edit changes: a blank name saves as "Untitled job", a blank prompt stays blank.
 export function jobEdits(j: Pick<Job, 'name' | 'prompt'>, name: string, prompt: string) {
   const patch: { name?: string; prompt?: string } = {};
   if (name !== (j.name ?? '')) patch.name = name.trim() || 'Untitled job';
@@ -91,7 +88,6 @@ export function jobEdits(j: Pick<Job, 'name' | 'prompt'>, name: string, prompt: 
   return patch;
 }
 
-// Until when the hub holds the job's runs for its account's usage limit (the `jobScan` pause), or null.
 export const heldUntil = (j: Job, paused: Paused[], now: number) =>
   paused.find((p) => p.scan === jobScan(j) && p.until > now)?.until ?? null;
 
@@ -132,7 +128,6 @@ export type RoutineRow = {
   at: number | null;
 };
 
-// A run's result in one line: Failed, Nothing new, or the first line of its output without Markdown marks.
 const resultOf = (r?: Run) => {
   if (!r) return '';
   if (r.status === 'running') return 'Running';
@@ -142,8 +137,6 @@ const resultOf = (r?: Run) => {
   return first.replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, '') || 'Done';
 };
 
-// The Routines list by state: Running (a run going now), Planned (on, waiting for its next run), Done (off); each row
-// with the state icon of its newest run, that run's result and when it ended.
 export function routineGroups(jobs: Job[], runs: Run[]): { group: RoutineGroup; rows: RoutineRow[] }[] {
   const rows = jobs.map((job) => {
     const last = runsOf(runs, job)[0];

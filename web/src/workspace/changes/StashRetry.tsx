@@ -6,9 +6,6 @@ const BLOCKED =
 
 type Blocked = { action: string; body: { ref?: string }; error: string; verb: string; untracked: boolean };
 
-// A checkout or pull git refused over local edits or untracked files. Stash and Retry stashes them (untracked ones
-// too when they are in the way), reruns the action and pops the stash; a pop that conflicts goes to the kept stash
-// Banner, a rerun that fails keeps the stash. Any other action clears it.
 export function useStashRetry(run: (action: string, body: object) => Promise<boolean>) {
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const note = (action: string, body: object, error?: string) => {

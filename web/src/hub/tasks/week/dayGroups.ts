@@ -6,10 +6,8 @@ import type { Day } from '../TaskGroup';
 import { taskDay } from '../../../../../shared/tasks/taskDays';
 import { groupOrder } from '../../../../../shared/tasks/taskGroups';
 
-// Rows keep the order they were dragged into; the rest follow by due time.
 const ranked = (rs: ItemRow[]) =>
   [...rs].sort((a, b) => (a.rank ?? 1e15) - (b.rank ?? 1e15) || (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));
-// A day's tasks sort by part of the day; tasks without a time come first.
 const partOf = (r: ItemRow) => {
   const at = atTime(r.at);
   if (at == null) return 0;

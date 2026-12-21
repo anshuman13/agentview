@@ -5,8 +5,6 @@ import { addEditorCommands } from '../commands';
 import { stickyScroll } from '../settings';
 import { stickyLines } from './scopes';
 
-// VS Code's sticky scroll: the header lines of the scopes the top line is inside stay pinned over the editor's top,
-// at most 5; a click on one scrolls to it and puts the caret there.
 function rowDom(view: EditorView, n: number, gutter: number): HTMLElement {
   const { state } = view;
   const line = state.doc.line(n);

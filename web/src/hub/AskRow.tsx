@@ -15,7 +15,6 @@ type Props = Omit<
   children?: ReactNode;
 };
 
-// A 28px ListRow with actions over its right end on hover or focus, and optional content under it (a draft, an answer field).
 export function AskRow({
   actions,
   children,

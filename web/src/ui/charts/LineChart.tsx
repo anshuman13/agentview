@@ -23,7 +23,6 @@ function Triangle({ kind }: { kind: ChartMarker['kind'] }) {
   );
 }
 
-// A line over time. area fills under a single series (AreaChart); more series stay plain lines.
 export function LineChart({
   series,
   markers = [],
@@ -116,7 +115,6 @@ export function LineChart({
 
 export type CurvePoint = { label: string; values: (number | null)[] };
 
-// Evenly spaced categories on x (e.g. VIX tenors), one line per value column; null values break nothing, they are skipped.
 export function CurveChart({
   points,
   lines,

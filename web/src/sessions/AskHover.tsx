@@ -5,7 +5,6 @@ import { CardChat } from '../chat/cards/cardChat';
 import { PendingAsk } from '../chat/cards/Pending';
 import { cssVars, SectionHeader } from '../ui';
 
-// Claude.app's hover card on a waiting row: answer the chat's first request without opening it.
 export function AskHover({ c, children }: { c: LiveChat; children: ReactNode }) {
   const [top, setTop] = useState<{ y: number; x: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

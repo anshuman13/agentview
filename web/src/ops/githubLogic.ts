@@ -30,7 +30,6 @@ const SETUP: Array<{ test: RegExp; icon: string; title: string; text: string; cm
   },
 ];
 
-// The setup step a list error asks for, or undefined when it is a plain error.
 export const setupFor = (error: string) => SETUP.find((s) => s.test.test(error));
 
 export const mergeWord = (method: string) => (method === 'merge' ? 'merge commit' : method);
@@ -38,7 +37,6 @@ export const mergeWord = (method: string) => (method === 'merge' ? 'merge commit
 export const autoMergeMeta = (armed: PullRequest['autoMerge']) =>
   !armed ? 'Off' : armed.error ? `Merge failed · ${armed.error}` : armed.note;
 
-// Auto-merge counts as on only while it is armed without an error.
 export const autoMergeOn = (armed: PullRequest['autoMerge']) => !!armed && !armed.error;
 
 export const autoMergeAsk = (pr: Pick<PullRequest, 'number' | 'title' | 'branch'>, method: string) => ({

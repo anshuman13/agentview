@@ -122,7 +122,6 @@ const ASK_RE =
 
 export const isQuestion = (text: string) => /\?\s*$/.test(text) || ASK_RE.test(text.trim());
 
-// Calendar rows were tasks before meetings had their own table; they stay hidden.
 const isCalendar = (r: ItemRow) => r.source === 'calendar';
 const statusTimes = new WeakMap<ItemRow, number>();
 export const statusTime = (r: ItemRow) => {
@@ -193,7 +192,6 @@ export function splitTitle(text: string): { title: string; text: string | null }
   return { title: first.slice(0, cut), text: [first.slice(cut).trim(), ...rest].join('\n').trim() || null };
 }
 
-// A task added from a meeting is an action of that meeting, labelled with its title.
 export function newCapture(
   text: string,
   type: 'task' | 'note' | 'goal' | 'card',

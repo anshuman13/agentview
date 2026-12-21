@@ -6,7 +6,6 @@ import { join } from 'node:path';
 const sh = (cmd: string) => execSync(cmd).toString().trim();
 const listeners = (port: number) => sh(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).split('\n').filter(Boolean);
 
-// A server whose ancestors include a Playwright runner belongs to a run still going (another chat's).
 function live(pid: string): boolean {
   for (let p = pid, i = 0; p && p !== '1' && i < 20; i++) {
     const [ppid = '', ...cmd] = sh(`ps -o ppid=,command= -p ${p} 2>/dev/null || true`).split(/\s+/);

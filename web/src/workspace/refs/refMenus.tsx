@@ -69,7 +69,6 @@ function SyncItems({ name, branch, run }: { name: string; branch?: RefBranch; ru
   );
 }
 
-// Create Branch From..., which checks the new branch out.
 export const branchFromAsk = (at: string, run: Run): ConfirmRequest => ({
   title: `Create branch from ${at}`,
   detail: 'The new branch is checked out.',
@@ -81,7 +80,6 @@ export const branchFromAsk = (at: string, run: Run): ConfirmRequest => ({
 
 const UNMERGED = /not fully merged: (\d+) commits? (?:is|are) only on it/;
 
-// Delete Branch, and on git's "not fully merged" refusal a second Confirm that retries with `git branch -D`.
 export function deleteBranchAsk(name: string, run: Run, ask: (r: ConfirmRequest) => void): ConfirmRequest {
   const unmerged = (error: string) => {
     const n = UNMERGED.exec(error)?.[1];
@@ -103,8 +101,6 @@ export function deleteBranchAsk(name: string, run: Run, ask: (r: ConfirmRequest)
   };
 }
 
-// The branch and ref menus of the Branches, Remotes and Tags lists and of the graph's ref labels. `current` is the
-// checked out branch: its own menu has no Merge, Rebase or Delete.
 export function refMenus({
   run,
   ask,

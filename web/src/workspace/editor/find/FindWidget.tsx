@@ -45,7 +45,6 @@ function countLabel(state: EditorState, error: string | null, search: string) {
   return `${current || '?'} of ${total}${total >= MATCH_CAP ? '+' : ''}`;
 }
 
-// Up and Down in a field step through its last 20 queries; past the newest the field is empty.
 function useHistory(list: () => string[], apply: (text: string) => void) {
   const at = useRef<number | null>(null);
   return (e: KeyboardEvent) => {
@@ -124,7 +123,6 @@ function FindWidget({ view, state, opened }: { view: EditorView; state: EditorSt
     closeSearchPanel(view);
     view.focus();
   };
-  // Alt+Cmd+letter toggles, Cmd+G steps, Cmd+F and Alt+Cmd+F switch the replace row.
   const modKey = (e: KeyboardEvent): (() => void) | undefined => {
     const toggle = TOGGLES.find((t) => t.code === e.code);
     if (toggle && e.altKey) return () => set({ [toggle.key]: !query[toggle.key] }, true);

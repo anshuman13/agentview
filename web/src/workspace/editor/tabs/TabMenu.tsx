@@ -13,13 +13,11 @@ export const closeGuarded = (guard: Guard, paths: string[]) => {
   if (paths.length) guard(paths, () => closeFiles(paths));
 };
 
-// Split Right: the tab opens again in a new right group.
 function splitRight(path: string) {
   setUi({ openFile: path, follow: false });
   splitEditor();
 }
 
-// The context menu of a file tab and of an Open editors row.
 export function TabMenuItems({
   path,
   tabs,

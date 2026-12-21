@@ -14,8 +14,6 @@ type Size = { width: number; height: number };
 export const showsTooltip = (e: { type: string; pointerType?: string }, focusVisible = false) =>
   e.type === 'focus' ? focusVisible : e.pointerType === 'mouse';
 
-// Where the tip goes beside its trigger: centred on the preferred side, flipped when that side has no room, and kept
-// EDGE px inside the viewport.
 export function placeTip(anchor: Rect, tip: Size, view: Size, side: 'top' | 'bottom' = 'top') {
   const above = anchor.top - GAP - tip.height;
   const below = anchor.bottom + GAP;

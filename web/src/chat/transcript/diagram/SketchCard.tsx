@@ -4,7 +4,6 @@ import { command } from '../../../ui/util';
 import { sketchName, sketchTitle } from '../../../../../shared/text/sketches';
 import { LinkAction, TranscriptBox } from '../rows/Box';
 
-// A mockup the agent wrote; a tap opens it on the Sketches page.
 export function SketchCard({ path, meta }: { path: string; meta: string }) {
   const name = sketchName(path);
   const open = () => {

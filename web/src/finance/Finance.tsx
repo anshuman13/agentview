@@ -178,7 +178,6 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
   );
 }
 
-// Stands in for the personal sections while the portfolio is hidden on this device.
 function PortfolioHidden() {
   return (
     <div className="ui-group">

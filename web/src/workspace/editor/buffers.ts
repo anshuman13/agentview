@@ -38,7 +38,6 @@ export function setBuffer(key: string, buffer: Buffer | null) {
   buffers.set(next);
 }
 
-// A renamed file's or folder's unsaved text follows it to the new path.
 export function moveBuffers(chat: string, from: (path: string) => string) {
   const next = new Map<string, Buffer>();
   for (const [k, b] of buffers.get())

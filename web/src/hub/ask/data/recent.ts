@@ -19,7 +19,6 @@ function store(next: SearchRecent) {
   } catch {}
 }
 
-// Calls f with the list whenever this tab or another one changes it.
 export function watchRecent(f: (r: SearchRecent) => void): () => void {
   const local = () => f(loadRecent());
   const other = (e: StorageEvent) => {
@@ -33,7 +32,6 @@ export function watchRecent(f: (r: SearchRecent) => void): () => void {
   };
 }
 
-// The palette's old list goes after the Search page's once: its task, meeting, wiki and job keys.
 export function carryOver(opened: string[], old: string[]): string[] {
   const keys = old.filter((k) => /^(task|meeting|wiki|job):/.test(k));
   return [...opened, ...keys.filter((k) => !opened.includes(k))].slice(0, RECENT_CAP);
@@ -54,7 +52,6 @@ export function changeRecent(f: (p: SearchRecent) => SearchRecent): SearchRecent
   return next;
 }
 
-// A palette open: the query when it has words, and the opened key when there is one.
 export const rememberPicked = (query: string, key: string | null) =>
   changeRecent((p) => ({
     queries: query.trim() ? rememberQuery(p.queries, query.trim()) : p.queries,

@@ -22,7 +22,6 @@ const round = (n: number) => Math.round(n * 10000) / 10000;
 export type LimitRow = { label: string; pct: number; text: string };
 export type DayBar = { day: string; label: string; total: number; parts: number[] };
 
-// "2h 30m", "3d 20h" to the reset; empty when the reset time is unknown.
 function timeLeft(resetsAt: number | null, now: number) {
   if (resetsAt == null) return '';
   const m = Math.max(0, Math.round((resetsAt - now) / 60_000));
@@ -32,13 +31,11 @@ function timeLeft(resetsAt: number | null, now: number) {
   return d ? `${d}d ${h}h` : h ? `${h}h ${min}m` : `${min}m`;
 }
 
-// "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
 export function resetText(resetsAt: number | null, now: number) {
   const left = timeLeft(resetsAt, now);
   return left && `resets in ${left}`;
 }
 
-// The usage strip's line for one account: 5-hour then week, each percent and time to reset, "42% 2h 48m · 59% 4d 6h".
 export function stripText(latest: UsageLatest | null, now: number) {
   const part = (w?: UsageWindow) => w && [`${Math.round(w.pct)}%`, timeLeft(w.resetsAt, now)].filter(Boolean).join(' ');
   return [part(latest?.fiveHour), part(latest?.week)].filter(Boolean).join(' · ');
@@ -50,7 +47,6 @@ const windowRow = (label: string, w: UsageWindow, now: number): LimitRow => ({
   text: resetText(w.resetsAt, now),
 });
 
-// The bars on a card: 5-hour, weekly, per-model weekly, then monthly extra usage.
 export function limitRows(latest: UsageLatest | null, now: number): LimitRow[] {
   if (!latest) return [];
   const rows: LimitRow[] = [];
@@ -69,7 +65,6 @@ export function limitRows(latest: UsageLatest | null, now: number): LimitRow[] {
   return rows;
 }
 
-// The 7-day line: each local day's highest 5-hour and weekly percent, oldest first; samples without the window are skipped.
 export function dayPeaks(series: UsageAccount['series'], now: number) {
   const line = (key: 'fiveHour' | 'week') => {
     const peak = new Map<string, number>();
@@ -86,7 +81,6 @@ export function dayPeaks(series: UsageAccount['series'], now: number) {
 
 const dayTotal = (d: UsageDay) => TOKEN_KINDS.reduce((t, k) => t + d[k], 0);
 
-// Stacked bars: each part's height as a share of the busiest day, in TOKEN_KINDS order.
 export function dayBars(days: UsageDay[]): DayBar[] {
   const max = Math.max(0, ...days.map(dayTotal));
   return days.map((d) => ({

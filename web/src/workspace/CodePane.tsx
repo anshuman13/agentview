@@ -170,7 +170,6 @@ function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; titl
   return <IconButton toolbar icon={icon} label={title} on={on} onClick={onClick} />;
 }
 
-// The editor's groups: one, or two side by side after Cmd+\; the shell strip shows the right one's tabs beside group 0's.
 export function CodePane() {
   const { split, focused } = useGroups();
   const drag = useTabDrag();
@@ -207,7 +206,6 @@ export function CodePane() {
   );
 }
 
-// A compare tab shows two files side by side; any other tab is a file of its own.
 function GroupBody({ group, focused }: { group: Group; focused: boolean }) {
   const other = useGroups().other.file;
   const shown = useStore((s) => s.ui.openFile);
@@ -400,7 +398,6 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
       return false;
     }
   };
-  // Code actions on save and Format on save run first; a failed step still saves.
   const saveEdited = async (text: string) => {
     if (untitled) return Boolean(await saveAs(chat, openFile, text, readChat));
     const view = viewRef.current;

@@ -94,7 +94,6 @@ export function ToReview({ m, review }: { m: Meeting; review: ItemRow[] }) {
   );
 }
 
-// The summary with its pins under it, or the pins alone in a Pinned section when there is no summary yet.
 export function SummarySections({
   m,
   prior,

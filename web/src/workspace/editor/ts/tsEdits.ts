@@ -22,7 +22,6 @@ async function readFile(path: string, chat?: string) {
   return (await r.json()) as { content: string; mtime?: number };
 }
 
-// Unsaved text of an open tab that is not mounted: its buffer, else the file on disk, with the edits applied.
 async function editBuffer(f: TsFileEdits, readChat?: string) {
   const key = bufferKey(getState().session.id, f.path);
   const buffer = getBuffer(key);
@@ -45,7 +44,6 @@ async function editOnDisk(f: TsFileEdits, readChat?: string) {
   if (!r.ok) throw new Error(`Could not write ${f.path}`);
 }
 
-// The files of an edit that are neither mounted, open in a tab, nor holding unsaved text.
 export function unopenedOf(files: TsFileEdits[]) {
   const chat = getState().session.id;
   const open = new Set([...getTabs().files, ...getGroups().other.tabs.files]);
@@ -55,8 +53,6 @@ export function unopenedOf(files: TsFileEdits[]) {
   );
 }
 
-// A mounted view takes the edits as one undo step; another open file gets them as unsaved text; a file not open is
-// written through the file route. Answers the paths that failed.
 export async function applyTsEdits(
   files: TsFileEdits[],
   unopened: Set<string>,

@@ -10,7 +10,6 @@ const MAX_PASTE_LINES = 2000;
 const pasteFormat = Annotation.define<boolean>();
 export const joinPasteFormat = (tr: Transaction, adjacent: boolean) => adjacent || tr.annotation(pasteFormat) === true;
 
-// The lines (1-based, in the new document) a transaction inserted into, or null when it changed nothing.
 export function pastedLines(tr: Transaction): [number, number] | null {
   let first = Infinity;
   let last = 0;
@@ -21,7 +20,6 @@ export function pastedLines(tr: Transaction): [number, number] | null {
   return last ? [first, last] : null;
 }
 
-// Applies the formatter's text to the pasted lines only. The paste's time puts it in the paste's undo step.
 export function pasteFormatSpec(state: EditorState, formatted: string, lines: [number, number], time: number) {
   const changes = formatEdits(state.doc.toString(), formatted, lines);
   if (!changes.length) return null;
@@ -47,7 +45,6 @@ const pasteFormatter = EditorView.updateListener.of((u) => {
   });
 });
 
-// The line Format on Type re-indents: the line where `}` or `;` was typed, or the line Enter left.
 export function typedLine(tr: Transaction): number | null {
   if (!tr.docChanged || !(tr.isUserEvent('input.type') || tr.annotation(Transaction.userEvent) === 'input'))
     return null;

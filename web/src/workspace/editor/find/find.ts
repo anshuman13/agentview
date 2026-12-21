@@ -37,7 +37,6 @@ export function rememberQuery(view: EditorView) {
   findHistory.replace = remember(findHistory.replace, q.replace);
 }
 
-// Selects the next (dir 1) or previous match; with no query yet it opens the widget (Cmd+G, Shift+Cmd+G, F3).
 export function stepFind(view: EditorView, dir: 1 | -1) {
   const query = getSearchQuery(view.state);
   if (!query.search) return searchPanelOpen(view.state) || openFind(view);
@@ -54,7 +53,6 @@ export function stepFind(view: EditorView, dir: 1 | -1) {
 export const findNextMatch: Command = (view) => stepFind(view, 1);
 export const findPreviousMatch: Command = (view) => stepFind(view, -1);
 
-// Cmd+E: the selection, or the word at the caret, becomes the find query without opening the widget.
 export const useSelectionForFind: Command = (view) => {
   const { state } = view;
   const main = state.selection.main;
@@ -68,7 +66,6 @@ export const useSelectionForFind: Command = (view) => {
   return true;
 };
 
-// Find in Selection (Alt+Cmd+L): on, it keeps the range selected when the widget opened, or the current selection (the caret's line when nothing is selected).
 export function toggleFindInSelection(view: EditorView, opened?: SelectionRange) {
   const { state } = view;
   if (state.field(findScope, false)) {
@@ -150,7 +147,6 @@ export function onGoToLine(f: () => void) {
   };
 }
 
-// Puts the caret on `line`:`col` (1-based, col clamped to the line) with the line centred.
 export function goToLine(view: EditorView, line: number, col: number) {
   const l = view.state.doc.line(Math.min(line, view.state.doc.lines));
   const pos = l.from + Math.min(col - 1, l.length);

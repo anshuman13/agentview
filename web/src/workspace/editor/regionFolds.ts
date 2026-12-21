@@ -5,7 +5,6 @@ const START = /^\s*(?:\/\/|\/\*|#|<!--)\s*#?region\b/;
 const END = /^\s*(?:\/\/|\/\*|#|<!--)\s*#?endregion\b/;
 const MAX_SCAN = 10_000;
 
-// The line of the #endregion that closes the #region on line n, nested regions counted.
 export function regionEnd(doc: Text, n: number): number | null {
   if (!START.test(doc.line(n).text)) return null;
   let depth = 1;

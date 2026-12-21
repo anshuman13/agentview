@@ -82,7 +82,6 @@ function headings(tree: Tree, doc: Text): Scope[] {
 
 const isMarkdown = (tree: Tree) => tree.type.name === 'Document';
 
-// The scopes around a position, outermost first.
 export function scopeChain(state: EditorState, pos: number): Scope[] {
   const tree = syntaxTree(state);
   if (isMarkdown(tree)) return headings(tree, state.doc).filter((h) => h.from <= pos && pos <= h.to);
@@ -95,7 +94,6 @@ export function scopeChain(state: EditorState, pos: number): Scope[] {
   return chain.map((s, depth) => ({ ...s, depth }));
 }
 
-// The file's top-level symbols (inside an export too); every heading in Markdown.
 export function topScopes(state: EditorState): Scope[] {
   const tree = syntaxTree(state);
   if (isMarkdown(tree)) return headings(tree, state.doc);
@@ -132,7 +130,6 @@ export function stickyLines(state: EditorState, topLine: number, max = 5): numbe
   return lines;
 }
 
-// Puts the caret on a symbol and scrolls it to the top, under its own sticky headers.
 export function jumpTo(view: EditorView, pos: number) {
   view.dispatch({
     selection: { anchor: pos },
@@ -144,7 +141,6 @@ export function jumpTo(view: EditorView, pos: number) {
   view.focus();
 }
 
-// Every symbol of the file in document order, nested ones one depth deeper; every heading in Markdown.
 export function allScopes(state: EditorState): Scope[] {
   const tree = syntaxTree(state);
   if (isMarkdown(tree)) return headings(tree, state.doc);

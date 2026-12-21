@@ -33,7 +33,6 @@ export type BoardCtx = {
   h: CardHandlers;
 };
 
-// The new card field on top of a column: Enter adds and stays open for the next, Escape or an empty blur closes.
 export function AddField({ onAdd, onClose }: { onAdd: (title: string) => void; onClose: () => void }) {
   const [title, setTitle] = useState('');
   const submit = () => {
@@ -64,7 +63,6 @@ export function AddField({ onAdd, onClose }: { onAdd: (title: string) => void; o
   );
 }
 
-// "+" and the column menu (Set limit, Hide column), shown on the header's hover or focus.
 function ColumnActions({ col, x }: { col: Column; x: BoardCtx }) {
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
@@ -97,7 +95,6 @@ function ColumnActions({ col, x }: { col: Column; x: BoardCtx }) {
   );
 }
 
-// A column header: state icon and name, the count or "2 of 2" against the limit, the token sums, the actions.
 export function ColumnHead({
   col,
   cards,
@@ -138,7 +135,6 @@ export function ColumnHead({
   );
 }
 
-// A column's cards with the drop line, the add field and the empty line; own scroll unless it sits in a lane.
 export function CardStack({
   col,
   cards,

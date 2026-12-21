@@ -11,7 +11,6 @@ type Props = {
   onClose: () => void;
 };
 
-// Asks for an optional stash message and whether untracked files go too (not for staged only), then runs POST stash-push.
 export function StashDialog({ request, ...props }: Props & { request: StashRequest | null }) {
   return request && <StashForm {...request} {...props} />;
 }

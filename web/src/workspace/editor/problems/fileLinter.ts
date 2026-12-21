@@ -45,8 +45,5 @@ const untrack = ViewPlugin.define((view) => ({
   },
 }));
 
-// Squiggles, Problems rows and status bar counts for JSON (parse errors, schema checks, Biome), Markdown (link checks) and CSS
-// (undefined custom properties) files;
-// TypeScript and Python files get theirs from tsFeatures.
 export const fileLinter = (path: string) =>
   isJson(path) || isDocPath(path) || isCssFile(path) ? [diagnostics, lintGutter(), untrack] : [];

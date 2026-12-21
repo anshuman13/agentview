@@ -179,7 +179,6 @@ export function mergeIncoming<R extends SyncRow = ItemRow>(
   return merged;
 }
 
-// crypto.randomUUID only exists on secure origins; other Macs load the app over plain http.
 export function newId(): string {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));

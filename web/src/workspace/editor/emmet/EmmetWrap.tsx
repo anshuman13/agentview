@@ -3,7 +3,6 @@ import type { EditorView } from '@codemirror/view';
 import { Overlay, TextField } from '../../../ui';
 import { emmetWrapView, wrapWithAbbreviation } from './emmet';
 
-// Emmet: Wrap with Abbreviation: Enter wraps the selected lines (or the caret's line) in the typed abbreviation.
 export function EmmetWrap({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
   const view = emmetWrapView.use();
   if (!view || view !== viewRef.current) return null;

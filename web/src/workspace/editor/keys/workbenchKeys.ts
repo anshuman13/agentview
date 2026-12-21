@@ -41,10 +41,8 @@ export const WORKBENCH_KEYS: Bound[] = [
 export const workbenchKey = (id: string, overrides = keyOverrides.get()) =>
   overrides[id] ?? WORKBENCH_KEYS.find((b) => b.id === id)?.key ?? '';
 
-// The key as the palette shows it ('⇧⌘P'), with the Keyboard Shortcuts change if there is one.
 export const workbenchLabel = (id: string) => keyLabel(workbenchKey(id));
 
-// Every rebindable key for the Keyboard Shortcuts table: the editor's commands, then the workbench's.
 export function keyRows(editor: { id?: string; key?: string; label?: string }[], overrides: Record<string, string>) {
   const rows: KeyRow[] = editor.flatMap((b) =>
     b.id && b.label && !b.id.startsWith('workbench.')
@@ -75,10 +73,8 @@ export function commandStroke(e: KeyboardEvent, mac: boolean) {
   return stroke && /(^|-)(Mod|Ctrl|Alt|Meta)-/.test(stroke) ? stroke : null;
 }
 
-// Whether the strokes (one, or a chord's two) are the workbench key of the id.
 export const isWorkbenchKey = (strokes: string, id: string, overrides = keyOverrides.get()) =>
   normalKey(strokes) === normalKey(workbenchKey(id, overrides));
 
-// Whether a stroke is the first of a workbench chord.
 export const startsChord = (stroke: string, overrides = keyOverrides.get()) =>
   WORKBENCH_KEYS.some((b) => normalKey(workbenchKey(b.id, overrides)).startsWith(`${normalKey(stroke)} `));

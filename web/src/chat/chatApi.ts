@@ -23,7 +23,6 @@ async function terminalId(chat: string): Promise<string | null> {
   }
 }
 
-// Runs the command in the chat's last terminal (or a new one) and shows it.
 export async function runInTerminal(cmd: string) {
   const id = await terminalId(getState().session.id);
   if (!id) return notice('Terminal unavailable');
@@ -38,7 +37,6 @@ export async function runInTerminal(cmd: string) {
 
 export const fetchMemory = () => fetchJson<MemoryFile[]>(api('/api/memory'));
 
-// Replaces a memory file's body; resolves to the body it had.
 export const saveMemory = (path: string, text: string) =>
   fetchJson<{ previous: string }>(api('/api/memory/save'), {
     method: 'POST',
@@ -66,7 +64,6 @@ async function writeRepoFile(file: string, text: string, mtime?: number, chat?: 
   if (!r.ok) throw new Error(await r.text());
 }
 
-// Appends a bullet to the instruction file and returns an undo that reads the file again and removes only that bullet.
 export async function addRepoRule(file: string, text: string, chat?: string) {
   const before = await readRepoFile(file, chat);
   const next = appendRule(before.text, text);
@@ -85,15 +82,12 @@ export const fetchRewindPreview = (id: string) =>
 
 export const fetchSavedSessions = () => fetch(api('/api/sessions')).then((r) => r.json());
 
-// The builds this session's chat started, oldest first, for the transcript's build cards.
 export const fetchSpawnedBuilds = (session: string) =>
   fetchJson<SpawnedBuild[]>(api(`/api/chat/spawned?session=${encodeURIComponent(session)}`));
 
-// The earlier sessions of the chat that holds this session, oldest first.
 export const fetchSubChats = (session: string) =>
   fetchJson<SubChat[]>(api(`/api/chat/subchats?session=${encodeURIComponent(session)}`));
 
-// A page of a sub-chat's saved events, read-only; an empty before gives the last page.
 export const fetchSubChatEvents = (session: string, before = '', limit = 150) =>
   fetchJson<{ events: ChatEvent[]; earlier?: number }>(
     api(
@@ -101,7 +95,6 @@ export const fetchSubChatEvents = (session: string, before = '', limit = 150) =>
     ),
   );
 
-// A text file in the chat's folder, such as a build spec.
 export const fetchTextFile = (path: string) =>
   fetchJson<{ content: string }>(api(`/api/file?path=${encodeURIComponent(path)}`)).then((r) => r.content);
 

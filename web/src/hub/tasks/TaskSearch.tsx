@@ -23,7 +23,6 @@ import { Icon } from '../../ui/Icon';
 import { openSearch, useView, type List } from '../view';
 import '../../styles/features/meetings.css';
 
-// / on Tasks opens the search when nothing else has focus.
 export function useTaskSearch(list: List, root: RefObject<HTMLElement | null>) {
   const [query, setQuery] = useState<string | null>(null);
   useEffect(() => {
@@ -66,7 +65,6 @@ export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: st
 const CHIP_KEYS = TASK_CHIPS.map((c) => c.token);
 const FILTERS = TASK_CHIPS.map((c) => ({ key: c.token, label: c.label }));
 
-// A search field whose filter words show as tokens ("Due today"), the typed text after them.
 export function QueryField({
   query,
   onQuery,
@@ -106,7 +104,6 @@ export const queryTitle = (q: string) =>
     ),
   );
 
-// A blank / field lists the last stored queries under the chips; a tap fills the field.
 export const blankQueries = (queries: string[], query: string, picking: boolean) =>
   picking || query.trim() ? [] : queries.slice(0, 5);
 
@@ -152,7 +149,6 @@ export function RecentQueries({
   );
 }
 
-// The filter chips: on when the token is in the query, a press adds or removes it.
 export const taskFilters = (query: string, onChange: (q: string) => void) => ({
   filters: FILTERS,
   on: CHIP_KEYS.filter((k) => hasToken(query, k)),
@@ -171,7 +167,6 @@ export function TaskChips({
   return <FilterBar className="task-chips" type={type} {...taskFilters(query, onChange)} />;
 }
 
-// All tasks and notes of the shown profile, ranked, not only the rows on screen.
 export const slashSearch = (items: ItemRow[], filter: string, query: string, now = Date.now()) =>
   searchTasks(
     items.filter((r) => isTask(r) && (filter === 'all' || r.profile === filter)),
@@ -179,7 +174,6 @@ export const slashSearch = (items: ItemRow[], filter: string, query: string, now
     now,
   );
 
-// A task opened from the / results goes in the Search page recents, like a Search page hit.
 export const rememberFound = (query: string, r: { profile: string; id: string }) =>
   changeRecent((p) => ({
     queries: rememberQuery(p.queries, query),

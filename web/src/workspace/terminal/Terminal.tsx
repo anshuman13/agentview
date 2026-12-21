@@ -73,7 +73,6 @@ function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarP
   );
 }
 
-// The terminal list comes first, as in VS Code's terminal dropdown; a narrow panel hides the tabs and switches here.
 function TermMenu({ tabs, active, pick }: { tabs: Tab[]; active: string; pick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLSpanElement>(null);
@@ -127,7 +126,6 @@ function TermMenu({ tabs, active, pick }: { tabs: Tab[]; active: string; pick: (
   );
 }
 
-// The terminal tabs of a chat: loaded from the server, opened on first show, and reattached after a server restart.
 function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
   const [tabs, setTabs] = useState<Tab[] | null>(null);
   const [active, setActive] = useState('');

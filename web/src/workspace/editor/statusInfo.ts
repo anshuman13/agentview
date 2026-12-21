@@ -8,7 +8,6 @@ import { encodingFrom, encodingOf, encodingPicks, readEncodings } from './save/e
 
 const FALLBACK: Indent = { spaces: true, size: 2 };
 
-// How many lines start with a tab or with spaces, and how often each step (1 to 8) between neighbouring indents occurs.
 function indentCounts(text: string) {
   let tabs = 0;
   let spaced = 0;
@@ -31,8 +30,6 @@ function indentCounts(text: string) {
   return { tabs, spaced, steps };
 }
 
-// VS Code's guess from the content: tabs when more lines start with a tab than with spaces, else the most common
-// step between the indents of neighbouring lines; the fallback when no line is indented.
 export function detectIndent(text: string, fallback: Indent = FALLBACK): Indent {
   const { tabs, spaced, steps } = indentCounts(text);
   if (tabs > spaced) return { spaces: false, size: fallback.size };
@@ -43,7 +40,6 @@ export function detectIndent(text: string, fallback: Indent = FALLBACK): Indent 
   return { spaces: true, size };
 }
 
-// The edits that rewrite each line's leading whitespace to `to` (tabs expanded at size).
 export function convertIndent(state: EditorState, to: Indent) {
   const changes: { from: number; to: number; insert: string }[] = [];
   for (let n = 1; n <= state.doc.lines; n++) {
@@ -59,7 +55,6 @@ export function convertIndent(state: EditorState, to: Indent) {
   return changes;
 }
 
-// Ln and Col (tabs count as tab size columns), the characters selected over all ranges and the range count.
 export function caretInfo(state: EditorState) {
   const { head } = state.selection.main;
   const line = state.doc.lineAt(head);
@@ -109,8 +104,6 @@ function startIndent(path: string, text: string, c: IndentConfig): Indent {
   return detected ? detectIndent(text, c.fallback) : c.fallback;
 }
 
-// The file's indent as tab size and indent unit, and a plugin that publishes the status on the next frame after a
-// selection, doc or indent change.
 export function statusInfo(
   path: string,
   text: string,

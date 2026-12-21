@@ -152,12 +152,10 @@ function onFileChanged(m: Extract<ServerMessage, { type: 'file_changed' }>) {
   }));
 }
 
-// The chat asked to show a file; it stops following for the rest of the turn so its next edits do not move away from it.
 function onOpenFile(m: Extract<ServerMessage, { type: 'open_file' }>) {
   setUi({ openFile: m.path, openLine: m.line ?? null, openFrom: null, follow: false });
 }
 
-// A new turn picks up following again after the user (or the chat) opened a file by hand, and may take the editor once.
 function onSession(m: Extract<ServerMessage, { type: 'session' }>) {
   set((s) => {
     const starts = m.session.running === true && !s.session.running;
@@ -197,7 +195,6 @@ function onAttention(m: Extract<ServerMessage, { type: 'attention' }>) {
   set({ attention: m.items });
 }
 
-// Model lists are kept per provider for the new chat sheet, which opens before any chat of that provider is on screen.
 function keepModels() {
   const { session } = getState();
   rememberModels(session.provider, session.models);

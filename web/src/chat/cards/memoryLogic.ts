@@ -28,7 +28,6 @@ export function memoryMark(file: MemoryFile, facts: Fact[], profile: Profile, no
   return file.at > 0 && now - file.at > RETIRE_AFTER ? { mark: 'Stale', claim: '' } : null;
 }
 
-// The mark's long form under the file's source line.
 export function markLine(m: MemoryMark, at: number) {
   if (m.mark === 'Conflicts') return `Similar to a claim you rejected: ${m.claim}`;
   if (m.mark === 'In wiki') return `Also in the wiki: ${m.claim}`;

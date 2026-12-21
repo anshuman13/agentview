@@ -5,7 +5,6 @@ import { cssVars, Button, TextField, toast } from '../../ui';
 import { docAskPrompt } from '../../../../shared/wiki/docEdit';
 import { useSelectionAt, type SelectionAt } from '../../ui/hooks/useSelectionAt';
 
-// Text selected in the rendered doc outside a block being edited.
 export const useSelectionAsk = (body: RefObject<HTMLElement | null>, scroller: RefObject<HTMLDivElement | null>) =>
   useSelectionAt(body, scroller, 320, (sel) => !body.current?.querySelector('.doc-b-edit')?.contains(sel.anchorNode));
 

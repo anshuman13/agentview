@@ -35,7 +35,6 @@ function goTo(view: EditorView, s: Pick<Sym, 'line' | 'col' | 'path'>) {
   jumpTo(view, offsetOf(view.state.doc, s.line, s.col));
 }
 
-// ':12' or ':12:5' as a line and column.
 export function lineTarget(q: string) {
   const m = /^:\s*(\d+)(?::(\d+))?\s*$/.exec(q);
   return m ? { line: Number(m[1]), col: Number(m[2] ?? 1) } : null;
@@ -77,7 +76,6 @@ function workspaceRows(view: EditorView, rest: string, found: Sym[] | null): Pic
   return { rows: found ? symRows(view, found, rest, true) : [], empty: found ? 'No matching symbols' : 'Searching...' };
 }
 
-// The rows of the switcher's '@', '#' and ':' modes, and the message to show when there are none.
 export function useSymbolPick(open: boolean, q: string): PickList | null {
   const mode = q[0] === '@' || q[0] === '#' || q[0] === ':' ? q[0] : '';
   const rest = q.slice(1).trim();

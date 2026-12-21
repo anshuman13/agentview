@@ -50,7 +50,6 @@ export type Actions = {
   deleteBuild: (id: string, title: string, done: () => void) => void;
 };
 
-// The toast after a chat moved to the bin; Undo puts it back with its pin, nesting and section, which the bin keeps.
 export const binnedToast = (text: string, id: string, back: () => void) =>
   toast(text, {
     undo: async () => {
@@ -112,7 +111,6 @@ type ChatRowProps = {
   section?: string;
 };
 
-// Nest under: the other chats as a searchable list, folder on the right.
 function NestPick({ id, onClose }: { id: string; onClose: () => void }) {
   const items = nestTargets(
     savedChats().filter((c) => !c.parentId),
@@ -131,7 +129,6 @@ function NestPick({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-// Move to section: the other sections with counts, and New section from the typed name.
 function SectionPick({ id, onClose }: { id: string; onClose: () => void }) {
   const chats = savedChats();
   const current = chats.find((c) => c.sessionId === id)?.section;
@@ -159,7 +156,6 @@ function SectionPick({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-// The chats nested under a row, indented below it; a tap opens one.
 export function NestedRows({ chats }: { chats?: ChatSession[] }) {
   if (!chats?.length) return null;
   return (
@@ -234,7 +230,6 @@ function ChatRow({
     const t = setTimeout(() => setRetrying(false), 3000);
     return () => clearTimeout(t);
   }, [retrying, state]);
-  // j and k step like the arrow keys (RowList handles those).
   const rowKey = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target !== e.currentTarget) return;
     const step = e.key === 'j' ? 1 : e.key === 'k' ? -1 : 0;
@@ -467,8 +462,6 @@ export const metaLine = (...parts: (string | undefined)[]) => parts.filter(Boole
 
 const draftTip = (draft: string) => (draft ? `Draft: ${draft}` : undefined);
 
-// The chat row and, once its twistie is open, the builds it started; nested chats always show below it. The open chat
-// and its children sit in one card.
 function Folded({
   row,
   builds,

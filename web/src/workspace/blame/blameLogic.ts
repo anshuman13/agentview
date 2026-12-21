@@ -5,7 +5,6 @@ import { age } from '../graph/GraphRow';
 // git blame's hash for lines changed in the working tree; edits in the editor get it too.
 export const UNCOMMITTED = '0'.repeat(40);
 
-// The hash of each line, index 0 for line 1; lines past the blame are uncommitted.
 export function lineHashes(blame: GitBlame, lines: number): string[] {
   const out = new Array<string>(lines).fill(UNCOMMITTED);
   for (const h of blame.hunks)
@@ -13,14 +12,11 @@ export function lineHashes(blame: GitBlame, lines: number): string[] {
   return out;
 }
 
-// The number of `line` in `hash`, the commit that blamed it; undefined when the blame has no such run.
 export function origLine(blame: GitBlame, hash: string, line: number) {
   const h = blame.hunks.find((x) => x.hash === hash && line >= x.start && line < x.start + x.count);
   return h && h.orig + line - h.start;
 }
 
-// Moves the per-line hashes through an edit: the lines a change touches become uncommitted, the rest keep their
-// commit. Whole lines inserted at a line start leave that line's commit alone.
 export function mapLines(hashes: string[], changes: ChangeSet, before: Text, after: Text): string[] {
   const parts: { at: number; drop: number; add: number }[] = [];
   changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
@@ -43,14 +39,12 @@ const NOT_YET = 'Not committed yet';
 
 export const isMe = (c: BlameCommit, me?: string) => Boolean(me) && c.email.toLowerCase() === me?.toLowerCase();
 
-// The inline text at the end of the cursor line: "you, 2d · subject".
 export function inlineLabel(hash: string, blame: GitBlame, now = Date.now()): string {
   const c = blame.commits[hash];
   if (hash === UNCOMMITTED || !c) return NOT_YET;
   return `${isMe(c, blame.me) ? 'you' : c.author}, ${age(c.at, now)} · ${c.subject}`;
 }
 
-// Age tint of a gutter line, 0 (oldest) to 4 (newest), spread over the file's own commits.
 export function heat(at: number, oldest: number, newest: number): number {
   if (newest <= oldest) return 4;
   return Math.round(((at - oldest) / (newest - oldest)) * 4);
@@ -63,7 +57,6 @@ export function span(blame: GitBlame): [number, number] {
   return times.length ? [Math.min(...times), Math.max(...times)] : [0, 0];
 }
 
-// The recent change line above a file: the newest commit among its lines and how many people wrote them.
 export function recentChange(blame: GitBlame, hashes: string[], now = Date.now()): string | null {
   const commits = [...new Set(hashes)].flatMap((h) =>
     h !== UNCOMMITTED && blame.commits[h] ? [blame.commits[h]] : [],

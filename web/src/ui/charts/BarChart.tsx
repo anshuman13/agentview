@@ -5,9 +5,6 @@ import { ChartEmpty, Legend } from './parts';
 
 export type BarRow = { key: string; label: string; value: number; tip?: string };
 
-// Signed horizontal bars around one zero line, gains and losses on either side, each with its signed value. With
-// `onSelect` each row is a button that opens its key. `plain` is for amounts that are not gains or losses: no sign,
-// one neutral colour.
 export function BarChart({
   rows,
   format,
@@ -79,7 +76,6 @@ function BarLine({
 
 export type PairRow = { key: string; label: string; values: (number | null)[] };
 
-// Horizontal bars, one row per label with one thin bar per series (such as gross and net per month) from one zero baseline.
 export function PairBars({
   rows,
   series,

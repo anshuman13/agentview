@@ -15,8 +15,6 @@ import { cx } from './util';
 export type FieldSize = 'sm' | 'md' | 'lg';
 export type ChoiceSize = 'sm' | 'md';
 
-// The anatomy every field shares: label, control, hint and error. The error replaces the hint and is wired to the
-// control through aria-describedby. group labels a fieldset-like group (RadioGroup) with a span instead of <label>.
 export function FieldFrame({
   label,
   hint,
@@ -168,7 +166,6 @@ export function TextField({
 export type SelectOption = { value: string; label: ReactNode; disabled?: boolean };
 type NativeSelect = Omit<ComponentPropsWithRef<'select'>, 'size'>;
 
-// A native select (best on phones) with the field look and a chevron; options or <option> children.
 export function Select({
   label,
   hint,
@@ -289,7 +286,6 @@ function Choice({
   );
 }
 
-// A checkbox for a yes/no that is saved with the form, or for picking several items from a list.
 export function Checkbox(props: Common & { size?: ChoiceSize } & NativeCheck) {
   return <Choice kind="checkbox" {...props} />;
 }
@@ -299,7 +295,6 @@ export function Switch(props: Common & { size?: ChoiceSize } & NativeCheck) {
   return <Choice kind="switch" {...props} />;
 }
 
-// One radio; inside a RadioGroup the group sets name, checked and onChange.
 export function Radio(props: Common & { size?: ChoiceSize } & NativeCheck) {
   return <Choice kind="radio" {...props} />;
 }

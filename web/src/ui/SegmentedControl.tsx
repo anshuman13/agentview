@@ -4,8 +4,6 @@ import { cx } from './util';
 
 export type SegmentOption<T extends string = string> = { value: T; label: ReactNode; count?: number };
 
-// One pick from 2 to 6 short options on a 26px track; the picked one sits on the thumb. A radiogroup with one tab
-// stop: Left, Right, Home and End move and pick, as native radios do.
 export function SegmentedControl<T extends string>({
   label,
   options,

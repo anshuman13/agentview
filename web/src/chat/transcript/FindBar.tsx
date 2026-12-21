@@ -31,7 +31,6 @@ export function requestFind(r: FindRequest, here: boolean) {
   if (here) window.dispatchEvent(new Event('agentview:find'));
 }
 
-// A hit in a sub-chat names the chat's root, which any of its sessions matches.
 const forChat = (r: FindRequest | null, sessionId: string | null) =>
   !!r && (r.sessionId === sessionId || r.sessionId === rootOf(sessionId));
 
@@ -43,7 +42,6 @@ export function takeFind(sessionId: string | null) {
   return r;
 }
 
-// The bar above the transcript: a field, the hit count, Previous and Next (Enter and Shift+Enter) and Close (Esc); Load earlier takes their place while a query has no hit and earlier events exist. `go` scrolls to a hit and returns a function that stops its retries. `start` fills the query and picks the hit nearest its time.
 export function FindBar({
   events,
   earlier,

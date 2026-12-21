@@ -11,7 +11,6 @@ const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 export const shortDay = (day: string) =>
   new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
-// On log, equal vertical distances are equal percentage moves; a series with a value at or below zero stays linear.
 export function linePlot(series: LineSeries[], baseline?: number, log = false) {
   const pts = series.flatMap((s) => s.points);
   const days = [...new Set(pts.map((p) => p.day))].sort();
@@ -28,7 +27,6 @@ export function linePlot(series: LineSeries[], baseline?: number, log = false) {
   return { days, lo, hi, x, y };
 }
 
-// Moves label positions apart so neighbours are at least gap apart, keeping each within 0..max and the input order.
 export function spreadLabels(ys: number[], gap: number, max: number): number[] {
   const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
   const p = order.map((i) => ys[i]);
@@ -60,7 +58,6 @@ export const linePath = (points: LinePoint[], x: (d: string) => number, y: (v: n
   return points.length > 1 ? d : `${d}l0.01,0`;
 };
 
-// The line closed down to the baseline, for an area fill under a single series.
 export const areaPath = (points: LinePoint[], x: (d: string) => number, y: (v: number) => number, base: number) =>
   points.length < 2
     ? ''

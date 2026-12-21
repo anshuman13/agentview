@@ -15,7 +15,6 @@ import { caretLine, RelatedStrip } from '../Related';
 
 const SAVE_AFTER = 800;
 
-// Saves while you type, and before the page hides or the meeting closes; takes synced notes while the field is not focused.
 export function MeetingNotes({ m, templates }: { m: Meeting; templates?: boolean }) {
   const store = useAssistantStore();
   const [text, setText] = useState(m.notes ?? '');

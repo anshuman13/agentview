@@ -2,8 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 
 export type SelectionAt = { quote: string; x: number; y: number; top: number };
 
-// Text selected inside body that accept takes, placed under the selection (y) in the scroller's coordinates so a popup
-// width wide stays inside it; top is the selection's top edge for a popup placed above it. Esc hides it.
 export function useSelectionAt(
   body: RefObject<HTMLElement | null>,
   scroller: RefObject<HTMLElement | null>,

@@ -9,8 +9,6 @@ import { applyFileEdits, offsetOf, requestTsText } from './tsApi';
 import { tsRename, tsViews } from './tsClient';
 import { applyTsEdits, pathOf, unopenedOf } from './tsEdits';
 
-// Runs a tsserver refactor on the selection from-to: its edits go to open buffers and unopened files like Rename, each
-// new file is created empty and opened with its text unsaved, and the rename input opens where tsserver asks.
 export async function runRefactor(view: EditorView, pick: TsRefactor, from: number, to: number) {
   const target = view.state.facet(formatTarget);
   if (!target) return;

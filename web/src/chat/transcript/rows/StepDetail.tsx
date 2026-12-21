@@ -80,8 +80,6 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
 const HEAD = 3;
 const TAIL = 5;
 
-// A shell step as Claude desktop shows it: one dark box with "$ command", the command words bold and wrapped lines
-// marked ↪, then under a divider the first and last lines of its output with "N more lines" between them.
 function BashDetail({ command, result }: { command: string; result?: ToolResult }) {
   const [all, setAll] = useState(false);
   const text = result?.text.replace(/\n+$/, '') ?? '';
@@ -125,18 +123,15 @@ function BashDetail({ command, result }: { command: string; result?: ToolResult 
   );
 }
 
-// A step's whole output in a new untitled editor tab; the workbench opens it.
 const openOutput = (text: string) => window.dispatchEvent(new CustomEvent('agentview:open-text', { detail: text }));
 
 const codeOr = (line: Span[] | undefined, text: string) => (line ? <Spans line={line} /> : text);
 
-// Read output is "N<tab>line" per line; the numbers go muted and the code gets its file's colours.
 function ReadOut({ path, text }: { path?: string; text: string }) {
   const rows = useMemo(() => text.split('\n').map((l) => /^(\s*\d+(?:\t|→))(.*)$/.exec(l) ?? l), [text]);
   const code = useMemo(() => rows.flatMap((m) => (typeof m === 'string' ? [] : [m[2]])).join('\n'), [rows]);
   const lines = useCodeLines(path, code);
   let k = 0;
-  // Each numbered row takes the next highlighted line, whether or not it has one.
   const next = () => lines?.[k++];
   return (
     <>
@@ -171,7 +166,6 @@ export function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
   );
 }
 
-// "+12 −3" in the diff colours, each part left out when 0.
 export function EditMarks({ count }: { count: EditCount }) {
   const { add, del } = editMarks(count);
   if (!add && !del) return null;

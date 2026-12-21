@@ -18,7 +18,6 @@ import {
   type Usage,
 } from './mcpHelpers';
 
-// The Status cell: a check when connected, a spinner while connecting, else the reason in its tone.
 export function StatusCell({ row }: { row: Row }) {
   const [status, reason] = stateOf(row);
   if (row.status === 'pending' || row.status === 'probing')
@@ -66,7 +65,6 @@ export function ServerIcon({ row }: { row: Row }) {
   );
 }
 
-// The mark after a row's name: Claude's verified check when connected, a spinner while connecting, else the state as a pill.
 function NameMark({ row }: { row: Row }) {
   const [status, reason] = stateOf(row);
   if (row.status === 'pending' || row.status === 'probing')
@@ -95,7 +93,6 @@ function NameMark({ row }: { row: Row }) {
   );
 }
 
-// The grey line under the name: the pills, then the parts, split by dots.
 function Subtitle({ row, personal }: { row: Row; personal: boolean }) {
   const sub = subtitleOf(row);
   const bits: [text: string, pill: boolean][] = [
@@ -115,7 +112,6 @@ function Subtitle({ row, personal }: { row: Row; personal: boolean }) {
   );
 }
 
-// A claude.ai connector signs in on claude.ai; a live server that failed reconnects in the chat; the rest log in on their page.
 function reconnectOf(row: Row, onPick: () => void) {
   if (row.status === 'needs-auth' && stateOf(row)[0] === 'waiting')
     return () => (row.type === 'claudeai' ? void openConnectors(row.account) : onPick());
@@ -123,7 +119,6 @@ function reconnectOf(row: Row, onPick: () => void) {
   return null;
 }
 
-// One row like Claude's Connectors list: logo, name with its mark, the grey line under it, Reconnect when it needs you, and a menu.
 export function ServiceRow({
   row,
   usage,

@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { money } from '../../../shared/finance/cost';
 import { createStore } from './hooks/createStore';
 
-// Enter or Space on a focusable element that is not a button clicks it.
 export const clickOnKey = (e: KeyboardEvent<HTMLElement>) => {
   if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
   e.preventDefault();
@@ -14,7 +13,6 @@ export function pressable(onClick: (e: MouseEvent<HTMLElement>) => void) {
   return { role: 'button' as const, tabIndex: 0, onClick, onKeyDown: clickOnKey };
 }
 
-// Grows a textarea to its text; the border is added back, as a border-box field's height includes it.
 export const fitHeight = (el: HTMLTextAreaElement | null) => {
   if (!el) return;
   el.style.height = 'auto';
@@ -38,7 +36,6 @@ export const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boo
 
 export const command = (id: string) => window.dispatchEvent(new CustomEvent('agentview:command', { detail: { id } }));
 
-// Brings the chat column on screen when it is hidden.
 export function showChat() {
   if (document.querySelector('.workbench')?.getAttribute('data-chat') === 'false') command('toggleChat');
 }
@@ -66,7 +63,6 @@ export function slotRef(id: string) {
 export const slotOf = (id: string) => slots.get()[id] ?? null;
 export const useSlot = (id: string) => slots.use((s) => s[id] ?? null);
 
-// Relative time: now, 5m, 3h, 2d, 4w; a suffix such as ' ago' where a sentence needs one.
 export function ago(t: number | string, suffix = '') {
   const at = typeof t === 'number' ? t : Date.parse(t);
   if (Number.isNaN(at)) return typeof t === 'string' ? t : '';
@@ -168,7 +164,6 @@ export function Hl({ text, hits, from = 0 }: { text: string; hits: number[]; fro
   return <>{[...text].map((c, i) => (hits.includes(from + i) ? <b key={i}>{c}</b> : c))}</>;
 }
 
-// Re-renders every `ms` while `on`, for relative times; returns the time of the last tick.
 export function useTick(ms: number, on = true) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -179,14 +174,12 @@ export function useTick(ms: number, on = true) {
   return now;
 }
 
-// Calls the latest `fn` when the component unmounts.
 export function useOnUnmount(fn: () => void) {
   const latest = useRef(fn);
   latest.current = fn;
   useEffect(() => () => latest.current(), []);
 }
 
-// Runs `fn` every `ms` while the tab is visible and `root` is on screen.
 export function usePoll(root: RefObject<HTMLElement | null>, ms: number, fn: () => unknown, deps: unknown[]) {
   useEffect(() => {
     const t = setInterval(() => !document.hidden && root.current?.offsetParent && fn(), ms);
@@ -196,7 +189,6 @@ export function usePoll(root: RefObject<HTMLElement | null>, ms: number, fn: () 
 
 const WEEK_HOURS = 7 * 24;
 
-// The share of the weekly limit used by now if it were spread evenly over the week, to the hour.
 export function weekPace(resetsAt: number, now = Date.now()) {
   const left = Math.min(WEEK_HOURS, Math.max(0, Math.ceil((resetsAt - now) / 3_600_000)));
   return Math.round(((WEEK_HOURS - left) / WEEK_HOURS) * 100);

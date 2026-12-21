@@ -57,7 +57,6 @@ export function memoryWhere(f: Pick<MemoryFile, 'path'>, cwd: string) {
 export const ruleFile = (cwd: string, files?: string[]) =>
   files?.[0]?.startsWith(`${cwd}/`) ? files[0].slice(cwd.length + 1) : 'CLAUDE.md';
 
-// Enter appends a bullet to the repo instruction file; Undo removes it again.
 function AddRule({ file, onSaved }: { file: string; onSaved: () => void }) {
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
@@ -187,8 +186,6 @@ function MemoryEdit({
   );
 }
 
-// What the agent is told and remembers in this folder, like Windsurf's memories panel. The repo instruction file and Claude's memory files can be changed.
-// `initial` opens that file once the list has loaded.
 export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: string; onClose: () => void }) {
   const [files, setFiles] = useState<MemoryFile[] | null>(null);
   const [open, setOpen] = useState<MemoryFile | null>(null);
@@ -335,7 +332,6 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
   );
 }
 
-// The wiki's Memory claims that new chats in this profile start with; a tap opens the claim on the Memory page, Retire drops it from the list.
 export function GivenClaims({ facts, cwd, onClose }: { facts: Fact[]; cwd: string; onClose: () => void }) {
   const profile = profileOfPath(cwd);
   const given = givenPreferences(facts, profile);

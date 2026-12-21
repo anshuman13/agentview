@@ -3,7 +3,6 @@ import { embedded, getState, subscribe } from '../store';
 import { showChat } from '../../sessions/openChat';
 import { tauriInvoke } from './tauri';
 
-// Shows a chat once the live list has it: on a cold start the list arrives after the page asks.
 function showWhenListed(id: string) {
   const listed = () => getState().live.some((c) => c.id === id);
   if (listed()) return showChat({ chatId: id });

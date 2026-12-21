@@ -28,7 +28,6 @@ export { tauriInvoke } from '../../app/runtime/tauri';
 import { tauriInvoke, type Invoke } from '../../app/runtime/tauri';
 import { toast } from '../../ui';
 
-// The hub through the chosen Mac's AgentView, which forwards to wherever that Mac's hub runs.
 export const hubUrl = () => apiUrl('/api/assistant');
 const SYNC_EVERY = 60000;
 // Edits to the removed sample meetings and pages were saved on the phone; cleared once, then everything is pulled again
@@ -196,7 +195,6 @@ export class LocalStore extends BaseStore implements AssistantStore {
     if (Object.keys(next).length) this.set(next as Partial<Snapshot>);
   }
 
-  // Merges or edits a row with compare-and-swap, retrying when another write lands between the read and the write.
   private async swap(name: string, profile: Profile, id: string, next: (local: SyncRow | undefined) => SyncRow) {
     for (let attempt = 0; attempt < 5; attempt++) {
       const local = (await this.query<SyncRow>(`SELECT * FROM ${name} WHERE profile = ? AND id = ?`, [profile, id]))[0];

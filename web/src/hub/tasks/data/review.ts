@@ -19,7 +19,6 @@ export const nextMonday = (now: number) => {
 const live = (r: ItemRow) => !r.deleted && r.source !== 'calendar';
 const isOpen = (r: ItemRow) => live(r) && r.status === 'open';
 
-// Creation time: the earliest field time, which is set when the row is captured.
 export const createdAt = (r: ItemRow) =>
   Math.min(r.updated_at, ...Object.values(parseTimes(r.field_times)).filter((t) => t > 0));
 const ageDays = (r: ItemRow, now: number) => Math.max(0, Math.floor((now - createdAt(r)) / DAY));
@@ -111,7 +110,6 @@ export function nudgeText(g: Waiting) {
   return `Hi ${first}, a quick nudge on ${what}. Any update when you have a moment? Thanks!`;
 }
 
-// The person a Slack or Gmail item names: "Ada · DM" for Slack, "Ada" for Gmail.
 const personOf = (people: string | null) =>
   (people ?? '')
     .split(' · ')[0]
@@ -120,11 +118,9 @@ const personOf = (people: string | null) =>
 const isAsk = (r: ItemRow) =>
   live(r) && (r.source === 'slack' || r.source === 'gmail') && (r.status === 'open' || r.status === 'suggested');
 
-// Open tasks that name the person and are not already shown as their asks.
 export const openTasksOf = (name: string, items: ItemRow[]) =>
   items.filter((r) => isOpen(r) && !isAsk(r) && sameName(personOf(r.people), name));
 
-// What waits between me and a person outside meetings: their DM summary, their asks to me, my promises to them and my unanswered mail.
 export function personInbox(name: string, items: ItemRow[], chats: Chat[], mail: Unanswered[]) {
   const theirs = items.filter((r) => isAsk(r) && sameName(personOf(r.people), name));
   return {
@@ -137,7 +133,6 @@ export function personInbox(name: string, items: ItemRow[], chats: Chat[], mail:
 
 export type Between = { title: string; meta: string; task?: ItemRow; url?: string };
 
-// Up to 5 rows of what is open between me and a person: my promises, their asks, my mail they have not answered, then the DM thread.
 export function betweenRows(inbox: ReturnType<typeof personInbox>, first: string): Between[] {
   const dm = inbox.dm;
   const rows: Between[] = [
@@ -149,7 +144,6 @@ export function betweenRows(inbox: ReturnType<typeof personInbox>, first: string
   return rows;
 }
 
-// The Monday to Friday day before now's day, as [start, end).
 function prevWorkday(now: number): Span {
   const d = new Date(dayStart(now));
   do d.setDate(d.getDate() - 1);

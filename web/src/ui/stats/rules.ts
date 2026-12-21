@@ -4,7 +4,6 @@
 export type StatTone = 'gain' | 'loss' | 'flat' | 'none';
 export type StatChange = { text: string; tone: StatTone };
 
-// Signed percent from base to value, one decimal; flat when it rounds to zero, none without a base.
 export function statChange(value: number, base: number | null | undefined): StatChange {
   if (base == null || base === 0 || !Number.isFinite(base) || !Number.isFinite(value))
     return { text: '', tone: 'none' };
@@ -19,7 +18,6 @@ export function statChange(value: number, base: number | null | undefined): Stat
 export type MeterLevel = 'ok' | 'near' | 'over';
 export const METER_NEAR = 0.9;
 
-// The filled share of the limit, 0 to 1, and the state: near from 90% of the limit (or `near`), over at or past it.
 export function meterState(value: number, limit: number, near = METER_NEAR): { fraction: number; state: MeterLevel } {
   if (!(limit > 0) || !Number.isFinite(value)) return { fraction: 0, state: 'ok' };
   const raw = value / limit;

@@ -5,7 +5,6 @@ import { chartColor } from './plot';
 
 export type ShareSlice = { key: string; label: string; value: number; share: number };
 
-// Shares of a whole as one split bar and a row per share (swatch, name, value, percent); replaces a donut.
 export function ShareBar({
   label,
   rows,

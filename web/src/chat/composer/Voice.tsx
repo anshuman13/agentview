@@ -25,7 +25,6 @@ export function recognizer() {
 const HOLD_MS = 400;
 const ERROR_MS = 7000;
 
-// With onSubmit it is the round Talk button: when dictation ends with words heard, onSubmit sends them.
 export function Voice({
   onText,
   onSubmit,

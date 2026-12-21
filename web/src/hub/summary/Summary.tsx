@@ -26,7 +26,6 @@ const KINDS = [
 type Kind = (typeof KINDS)[number][0];
 const kindOf = (kind: string | null): Kind => (kind === 'dm' || kind === 'mention' ? kind : 'channel');
 
-// The first lines of a markdown text, cut at a blank line when there is one and with an open code fence closed.
 const head = (lines: string[]) => {
   const blank = lines
     .slice(0, BRIEF_LINES + 1)
@@ -36,8 +35,6 @@ const head = (lines: string[]) => {
   return [...cut, ...(cut.filter((l) => l.trimStart().startsWith('```')).length % 2 ? ['```'] : [])].join('\n');
 };
 
-// Slack in one place: the running summary of each chat from the quarter-hourly Haiku read, and a Sonnet summary on demand.
-// The latest Slack brief, the Slack asks waiting for review, and a Sonnet summary on demand.
 function useSlack() {
   const store = useAssistantStore();
   const snap = useAssistantData();

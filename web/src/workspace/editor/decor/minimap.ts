@@ -21,7 +21,6 @@ type Measured = {
   last: number;
 };
 
-// Draws the non-blank runs of a token's text from column `col`; returns the column after it.
 function paintText(g: CanvasRenderingContext2D, text: string, col: number, tab: number, y: number): number {
   let run = -1;
   const flush = () => {

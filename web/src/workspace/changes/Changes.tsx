@@ -72,11 +72,9 @@ const headOf = (status: GitStatus | null | undefined, page: GraphPage | null | u
 // HEAD is pushed once a remote branch has it, so it is left out of the page's `local`.
 const isPushed = (head: string | undefined, page: GraphPage | null | undefined) =>
   !!head && !!page?.local && !page.local.includes(head);
-// Commit & Push and Commit & Sync need an `origin`; the header runs the pull and push.
 const publishVia = (publish: { current: Publish | null }, page: GraphPage | null | undefined): Publish | undefined =>
   page?.origin ? async (sync) => publish.current?.(sync) : undefined;
 
-// The row's ⋯ and right-click menu, like Claude.app's per-file menu in its diff pane. ListRow closes it on a pick.
 function RowMenuItems({
   file,
   cwd,
@@ -385,7 +383,6 @@ export function Changes() {
   const kept = useKeptStash(conflicts.length, (action, body) => run(action, body));
   const blocked = useStashRetry((action, body) => run(action, body));
   const changes = files.filter((f) => !f.staged && !f.conflict);
-  // A staged row opens HEAD against the index; any other row the working file.
   const open = (f: GitFile) =>
     setUi({
       openFile: f.path,
@@ -416,7 +413,6 @@ export function Changes() {
   const ignore = (list: GitFile[]) => run('ignore', paths(list));
   useScmCommand('git:stash', () => setStash({}));
   useScmCommand('git:branch', () => setAsk(branchFromAsk('HEAD', run)));
-  // Take a conflicted file from one side; the server refuses a file edited by hand until the Confirm says so.
   const resolve = async (f: GitFile, side: Side) => {
     setFailed('');
     try {

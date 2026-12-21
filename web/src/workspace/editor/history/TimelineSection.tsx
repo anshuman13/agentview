@@ -51,7 +51,6 @@ const restore = (path: string, item: TimelineItem, chat?: string) =>
     if (!(await restoreText(path, text))) toast('Open the file in the editor to restore it');
   });
 
-// The Explorer's Timeline section: the shown file's Local History snapshots and commits, newest first.
 export function TimelineSection() {
   const path = useStore((s) => s.ui.openFile);
   // The editable view's target names the chat of a file linked from another chat.

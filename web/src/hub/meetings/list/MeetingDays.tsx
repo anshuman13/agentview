@@ -10,7 +10,6 @@ import { foldLabel, type FoldEntry } from '../../../../../shared/tasks/meetingFo
 import { clock } from '../../../../../shared/util';
 import { dayLabel } from '../../data/dates';
 
-// A day's routine meetings as one row that opens in place.
 function FoldRow({ rows, now, noDay }: { rows: Dated[]; now: number; noDay: boolean }) {
   const [open, setOpen] = useState(false);
   const at = rows[0].starts_at;
@@ -46,7 +45,6 @@ function Entries({ entries, now, noDay }: { entries: FoldEntry<Dated>[]; now: nu
   );
 }
 
-// The default list: Today, Next 7 days, and every day before today under one collapsed Earlier group.
 export function MeetingDays({ meetings, items, now }: { meetings: Meeting[]; items: ItemRow[]; now: number }) {
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [shown, more] = useWindow('earlier');

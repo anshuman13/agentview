@@ -2,7 +2,6 @@ import type { HistoryEntry } from '../../../../../shared/protocol';
 import { apiUrl, fetchJson } from '../../../app/api';
 import { api } from '../../../app/store';
 
-// Local History routes; a chat names the repo of a file linked from another chat.
 const url = (path: string, chat?: string, id?: string) => {
   const u = `/api/local-history?path=${encodeURIComponent(path)}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
   return chat ? apiUrl(`${u}&chat=${encodeURIComponent(chat)}`) : api(u);

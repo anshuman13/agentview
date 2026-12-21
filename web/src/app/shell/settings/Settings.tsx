@@ -109,7 +109,6 @@ function PrivacySettings({ onBack }: Back) {
   );
 }
 
-// The label this Mac shows in the status bar and in every Macs list, saved on blur or Enter.
 function MacNameRow() {
   const saved = appSettings.use((s) => s.macLabel);
   const name = useMacName();
@@ -211,7 +210,6 @@ function ToolsSettings({ onBack }: Back) {
   );
 }
 
-// Things set once or only read: versions, the Mac's name, the design gallery and the feature use counts.
 export function AboutGroup({
   showDesign,
   phoneVersion,
@@ -254,9 +252,6 @@ const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
   About: AboutSettings,
 };
 
-// Settings: the search field, then the groups as a plain list on the left and the picked group's rows on the right
-// (the first group until one is picked). Under 520px the list and a group take turns, with Back. Typing filters the
-// rows of every group, each under its group's name.
 export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolean; phoneVersion?: string }) {
   const [group, setGroup] = useState<Group | null>(() => (keybindingsPending() ? 'Keyboard Shortcuts' : null));
   const [query, setQuery] = useState('');

@@ -63,7 +63,6 @@ const offsetAt = (doc: Text, line: number, col: number) => {
   return Math.min(l.from + Math.max(col, 1) - 1, l.to);
 };
 
-// Nests a flat list in document order by depth; a node's key is its ancestors' names and its own.
 function nest(list: Flat[]): OutlineNode[] {
   const roots: OutlineNode[] = [];
   const stack: { depth: number; node: OutlineNode }[] = [];
@@ -106,7 +105,6 @@ export function sortTree(nodes: OutlineNode[], sort: OutlineSort): OutlineNode[]
   return [...nodes].sort(by).map((n) => ({ ...n, children: sortTree(n.children, sort) }));
 }
 
-// The innermost symbol whose span holds the position, with its ancestors, outermost first.
 export function pathAt(nodes: OutlineNode[], pos: number): OutlineNode[] {
   const hit = nodes.find((n) => n.from <= pos && pos <= n.to);
   return hit ? [hit, ...pathAt(hit.children, pos)] : [];

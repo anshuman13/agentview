@@ -6,8 +6,6 @@ import { toast } from '../ui';
 let looking = 0;
 export const turnPending = () => looking > 0;
 
-// A prompt is in the transcript; it may take a moment to show after the chat opens.
-// Returns a function that stops the retries.
 export function showTurn(id: string, onFound?: (el: HTMLElement) => void) {
   let timer: ReturnType<typeof setTimeout>;
   let waiting = true;

@@ -28,17 +28,14 @@ const DRAFT_PROMPT =
 
 const subjectLength = (message: string) => message.split('\n')[0].length;
 
-// A second row keeps the count clear of the sparkle button.
 const messageRows = (message: string) =>
   Math.min(6, Math.max(subjectLength(message) > 50 ? 2 : 1, message.split('\n').length));
 
-// The commit-msg hook refuses a subject over 50 characters.
 function SubjectCount({ message }: { message: string }) {
   const n = subjectLength(message);
   return n > 50 ? <span className="scm-count">{n}/50</span> : null;
 }
 
-// ArrowUp in an empty or recalled box steps back through `subjects`, ArrowDown forward; typing ends recall.
 function useRecall(subjects: string[], setMessage: (text: string) => void) {
   const at = useRef(-1);
   return (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -55,7 +52,6 @@ function useRecall(subjects: string[], setMessage: (text: string) => void) {
 }
 
 const DRAFT_KEY = 'agentview:scm-draft:';
-// The typed message outlives the view: Source Control unmounts when another sidebar view opens.
 function useDraft(cwd: string) {
   const key = DRAFT_KEY + cwd;
   const read = () => readText(key, true) ?? '';
@@ -73,7 +69,6 @@ function useDraft(cwd: string) {
   return [message, setMessage] as const;
 }
 
-// Amend prefills HEAD's message and may commit with nothing staged, to reword it.
 export function CommitBox({
   cwd,
   branch,
@@ -147,7 +142,6 @@ export function CommitBox({
   useScmCommand('git:commitPush', publishCommand(false));
   useScmCommand('git:commitSync', publishCommand(true));
   const [writing, setWriting] = useState(false);
-  // Typed text is only replaced after the Confirm; the answer is checked against the box as it is when it comes back.
   const generate = async () => {
     if (writing) return;
     setWriting(true);

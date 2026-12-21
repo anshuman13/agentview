@@ -119,8 +119,6 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
   );
 }
 
-// One palette row: icon, label and dimmed description on one 24px line, an optional detail line under it. Each text
-// is a OneLine in a row (a quick input row): a cut one shows in full in its Tooltip.
 function Line({
   icon,
   label,

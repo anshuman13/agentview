@@ -8,8 +8,6 @@ export type Lens = LensTarget & { spans: TsSpan[] };
 
 const hasMod = (s: TsSymbol, mod: string) => (s.modifiers ?? '').split(',').includes(mod);
 
-// The symbols VS Code's TypeScript lenses go above, in navtree order: references on top-level functions, classes,
-// interfaces, methods and exported constants; implementations on interfaces and abstract classes and members.
 export function lensTargets(symbols: TsSymbol[], kinds: { references: boolean; implementations: boolean }) {
   const out: LensTarget[] = [];
   for (const s of symbols) {
@@ -110,8 +108,6 @@ type Ask = {
   open: (view: EditorView, lens: Lens) => void;
 };
 
-// Reference and implementation counts above the visible symbols, asked 500 ms after the text or scroll position
-// stops changing and kept per text version; the symbol's own declaration is not counted.
 export function codeLens(ask: Ask, kinds: { references: boolean; implementations: boolean }) {
   const plugin = ViewPlugin.fromClass(
     class {

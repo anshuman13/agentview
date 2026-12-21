@@ -255,7 +255,6 @@ const STAND_IN = 'Sub-agent started earlier';
 function orphanAgent(id: string, at: number): ToolUse {
   return { kind: 'tool_use', id, at, name: 'Agent', input: { description: STAND_IN }, summary: '' };
 }
-// Whether an Agent call is the stand-in for one on an earlier page.
 export const standIn = (use: ToolUse) => use.input.description === STAND_IN && Object.keys(use.input).length === 1;
 
 // open holds the agent calls being expanded, so a step that names an ancestor as its parent cannot loop.
@@ -336,7 +335,6 @@ function itemsFrom(
 const TEXT_KINDS = new Set(['assistant', 'user', 'system', 'blocked', 'review']);
 const textOnly = (e: ChatEvent) => TEXT_KINDS.has(e.kind) && !('parent' in e && e.parent);
 
-// Where the trailing run of top-level text events starts.
 export function tailStart(events: ChatEvent[]) {
   let i = events.length;
   while (i > 0 && textOnly(events[i - 1])) i--;
@@ -407,7 +405,6 @@ export function dayDividers(items: Item[], now: number) {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// When a prompt was sent, for its hover row: Just now, 5m, 2h, then the date.
 export function sentAt(at: number, now: number) {
   if (at <= 0) return '';
   const m = Math.max(0, Math.floor((now - at) / 60_000));
@@ -421,7 +418,6 @@ export function sentAt(at: number, now: number) {
 
 export const isDocFile = (path: string) => /\.(md|markdown|mdx)$/i.test(path);
 
-// The item that holds each Markdown file's doc card: its latest successful write or edit. Memory files stay in the work fold for its Remembered chip.
 export function docCards(items: Item[]) {
   const latest = new Map<string, string>();
   for (const it of items)
@@ -429,7 +425,6 @@ export function docCards(items: Item[]) {
   return new Set(latest.values());
 }
 
-// Replies that arrived after the reader scrolled up, for the Jump to latest button.
 export const newReplies = (items: Item[], lastSeenId: string) =>
   items
     .slice(items.findIndex((it) => it.id === lastSeenId) + 1 || items.length)
@@ -479,7 +474,6 @@ export function replyBefore(items: Item[], promptId: string) {
   return null;
 }
 
-// The last reply of each prompt that changed files, with the prompt a rewind goes back to.
 export function rewindReplies(items: Item[]) {
   const out = new Map<string, Rewind>();
   let prompt: Rewind | null = null;
@@ -536,14 +530,11 @@ export function runningStep(items: Item[], cwd = '') {
   return '';
 }
 
-// A tool call named as it happens: "Searching "foo" in src…".
 export function doingLabel(use: ToolUse, cwd = '') {
   const l = stepLabel(use.name, use.input, cwd);
   return `${[DOING[l.verb] ?? l.verb, l.object].filter(Boolean).join(' ')}…`;
 }
 
-// The last reply of each finished turn, when nothing follows it in the turn: the answers that get a Copy action.
-// A prompt or a system line ends a turn, and the running turn gets none yet.
 export function turnAnswers(items: Item[], running = false) {
   const out = new Set<string>();
   let last: Item | undefined;

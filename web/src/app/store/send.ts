@@ -10,7 +10,6 @@ import { saveText } from '../../ui/util';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// A command is one POST; a network failure retries and returns false, a server error shows up as a notice and returns null.
 async function post(m: ClientMessage, tries = 1, chat = getState().session.id): Promise<boolean | null> {
   // Built once: the chat in it is the target, so a retry after a chat switch still lands in the chat it was made for.
   const url = apiUrl(`/api/cmd?cid=${cid}&chat=${encodeURIComponent(chat)}`);
@@ -63,7 +62,6 @@ const isRunning = (chat: string) => {
 let flushing = false;
 let retry: ReturnType<typeof setTimeout> | undefined;
 
-// A refused message is dropped, back in the composer when its chat is shown; only a network failure keeps it queued.
 async function flushOne(q: Queued) {
   const ok = await post(queuedCommand(q, isRunning(q.chat)), 1, q.chat);
   if (ok === null && q.chat === getState().session.id)
@@ -130,7 +128,6 @@ function deliver(msg: Msg, onLost: () => void) {
   });
 }
 
-// A prompt for the open chat: queued while a turn runs, back in the composer if it is lost.
 export function sendToChat(message: string) {
   const lost = () => window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text: message } }));
   if (getState().session.running) queueNext(message, lost);
@@ -145,7 +142,6 @@ export function prompt(text: string, onLost: () => void, voice?: boolean) {
   deliver({ type: 'prompt', text, id: uid(), voice }, onLost);
 }
 
-// While Claude works, the message reaches it at its next step without stopping it.
 export function queueNext(text: string, onLost: () => void, voice?: boolean) {
   deliver({ type: 'queue', text, id: uid(), voice }, onLost);
 }

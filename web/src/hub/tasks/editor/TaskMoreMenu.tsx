@@ -75,7 +75,6 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
       ] as const
     ).flatMap(([label, t]) => (t == null ? [] : [[label, t] as const]));
   };
-  // Haiku fixes a quick or dictated task into a clear title and notes, and sets the time if the text says one.
   const tidy = async () => {
     setTidying(true);
     try {

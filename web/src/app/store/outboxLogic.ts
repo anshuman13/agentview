@@ -38,7 +38,6 @@ export function queuedCommand(q: Queued, running: boolean) {
   } as const;
 }
 
-// Sends the oldest first and stops at the first that fails, which stays queued; returns whether all went.
 export async function flushQueue(
   read: () => Queued[],
   send: (q: Queued) => Promise<boolean>,
@@ -51,7 +50,6 @@ export async function flushQueue(
   return true;
 }
 
-// After a cache hit the screen shows another chat than session.id until its init; a message goes to the chat on screen, through the outbox.
 export function sendTarget(sessionId: string, shownId: string) {
   return shownId && shownId !== sessionId ? { chat: shownId, queue: true } : { chat: sessionId, queue: false };
 }

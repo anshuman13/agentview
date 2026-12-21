@@ -52,7 +52,6 @@ export const buildRows = (chats: ChatSession[]) =>
 
 export const ownIds = (s: ChatSession) => s.members ?? [s.sessionId];
 
-// The row an open build chat folds into: by its saved session, else by the chat that started it (spawnedBy) while it has none.
 export function buildOfLive(chats: ChatSession[]) {
   const builds = buildRows(chats);
   const rows = new Map(chats.flatMap((c) => ownIds(c).map((id) => [id, c.sessionId] as const)));
@@ -64,8 +63,6 @@ export function buildOfLive(chats: ChatSession[]) {
 
 export type BuildsState = 'needs' | 'running' | null;
 
-// Needs you or Running when an open build chat of the row is.
-// own: the row's sessions, which place a build chat that just started and has no saved session yet.
 export function buildsState(live: LiveChat[], ids: string[] | undefined, own: string[] = []): BuildsState {
   if (!ids?.length && !live.some((c) => c.spawnedBy)) return null;
   const all = [...(ids ?? []), ...own];
@@ -77,7 +74,6 @@ export function buildsState(live: LiveChat[], ids: string[] | undefined, own: st
 }
 
 const roots = new WeakMap<ChatSession[], Map<string, string>>();
-// The row id (root session) of any member id of the listed chats; other ids map to themselves.
 export function rootLookup(chats: ChatSession[]) {
   let m = roots.get(chats);
   if (!m) {
@@ -238,7 +234,6 @@ export function worktreeRequest(d: Folder, track: (branch: string | null, error?
 const WEEK = 7 * 864e5;
 export const isDefault = (b?: string | null) => !b || b === 'main' || b === 'master' || b === 'HEAD';
 
-// The branch a chat row shows: the chat's own, or its folder's when the saved one is a helper subagent's worktree; none on a default branch or detached HEAD.
 export function chatBranch(saved?: string | null, repo?: string | null) {
   const b = saved && !saved.startsWith('worktree-agent-') ? saved : repo;
   return isDefault(b) ? undefined : b!;
@@ -434,10 +429,8 @@ export async function renameChat(sessionId: string, title: string) {
   listeners.forEach((on) => on('chats', cached.chats));
 }
 
-// The saved chat rows, for pickers that list other chats.
 export const savedChats = () => cached.chats;
 
-// Nest under: places chat id under parent's row, or un-nests it when parent is empty.
 export async function nestChat(sessionId: string, parent: string) {
   const r = await fetch(
     apiUrl(`/api/sessions/nest?id=${encodeURIComponent(sessionId)}&parent=${encodeURIComponent(parent)}`),
@@ -448,7 +441,6 @@ export async function nestChat(sessionId: string, parent: string) {
   listeners.forEach((on) => on('chats', cached.chats));
 }
 
-// Move to section: puts the chat in the named section, or takes it out when name is empty.
 export async function sectionChat(sessionId: string, name: string) {
   const r = await fetch(
     apiUrl(`/api/sessions/section?id=${encodeURIComponent(sessionId)}&name=${encodeURIComponent(name)}`),
@@ -469,7 +461,6 @@ export function findHere(folders: Folder[], cwd: string) {
   return { folder, tree, label: tree ? tree.name : (folder?.repo?.branch ?? '') };
 }
 
-// The folders a new chat or goal can start in: each repo, then its worktrees as "repo · worktree"; the folder of cwd first.
 export function dirChoices(folders: Folder[], cwd = '') {
   const dirs = folders.flatMap((f) => [
     { cwd: f.cwd, name: f.name },
@@ -528,7 +519,6 @@ export const repoName = (folders: Folder[], cwd: string) => {
   return key.split('/').pop() || key;
 };
 
-// How a chat's place is labelled: its repo, plus the worktree name when the folder is inside a worktree.
 export const chatPlace = (folders: Folder[], cwd: string) => {
   const { tree } = findHere(folders, cwd);
   return tree ? `${repoName(folders, cwd)} · ${tree.name.split('/').pop()}` : repoName(folders, cwd);
@@ -572,7 +562,6 @@ export function groupByRepo(
     return g;
   };
   const lookup = rootLookup(chats);
-  // A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
   const root = <T extends string | null | undefined>(id: T, first?: string): T => {
     const r = lookup(id);
     return (r && r !== id) || !first ? r : (lookup(first) as T);
@@ -613,7 +602,6 @@ export function groupByRepo(
   return [...m.values()].sort((a, b) => b.last - a.last);
 }
 
-// Needs you groups first, then the rest; a frozen key list keeps the rest in that order, with groups missing from it first.
 export function orderGroups(groups: RepoGroup[], frozen: readonly string[] | null = null) {
   const byLast = [...groups].sort((a, b) => b.last - a.last);
   return [
@@ -642,9 +630,6 @@ export function holdOrder(prev: HeldOrder | null, groups: RepoGroup[], loaded: b
 
 export type ChatState = 'needs' | 'failed' | 'running' | 'done';
 
-// Needs you, Failed and Running come from the live chat and its open builds; Done is activity newer than the last time
-// the chat was opened. A chat with sub-chats or builds reads the latest seen time of its root and members; Mark as unread
-// zeroes the root's.
 export function chatState(
   { live, saved, builds = null }: { live?: LiveChat; saved?: ChatSession; builds?: BuildsState },
   seen: Record<string, number>,
@@ -679,7 +664,6 @@ export function groupGlance(g: RepoGroup, seen: Record<string, number>, live: Li
 export const rowsById = (chats: ChatSession[]) =>
   new Map(chats.flatMap((s) => (s.members ?? [s.sessionId]).map((id) => [id, s] as const)));
 
-// The row ids of the listed chats that are Done.
 export const doneChats = (
   live: LiveChat[],
   saved: ChatSession[],
@@ -694,7 +678,6 @@ export const doneChats = (
     ...saved.filter((s) => chatState({ saved: s }, seen) === 'done').map((s) => s.sessionId),
   ].filter((id): id is string => Boolean(id));
 
-// Group keys that gained a live chat the previous list did not have; a chat that only moved between groups is not new.
 export const newChatGroups = (prev: ReadonlySet<string> | null, live: [id: string, group: string][]) =>
   prev ? [...new Set(live.filter(([id]) => !prev.has(id)).map(([, key]) => key))] : [];
 

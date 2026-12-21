@@ -67,7 +67,6 @@ const meeting = (id: string, title: string, start: number) =>
     people: 'Ada, Bo',
   }) as unknown as Meeting;
 
-// The link with this text in Today's dimmed line of counts.
 const countLink = (tree: unknown, text: string) => {
   const line = (tree as ReactElement<{ children: ReactElement<{ children: unknown }>[] }>).props
     .children[2] as ReactElement<{

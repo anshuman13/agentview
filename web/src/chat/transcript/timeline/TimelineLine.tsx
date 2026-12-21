@@ -15,8 +15,6 @@ export const Dot = ({ state }: { state: StepState }) => (
   <span className={`tr-tl-dot ${state}`} role="img" aria-label={STATE_WORD[state]} />
 );
 
-// One timeline row: its dot on the rail, one line that opens in place, and what it shows open. A row with something to
-// open ends in a chevron.
 export function Line({
   state,
   name,
@@ -64,7 +62,6 @@ export function Line({
   );
 }
 
-// Claude's text between tool calls: a grey dot on the rail and the text.
 export const NoteLine = ({ children }: { children: ReactNode }) => (
   <li className="tr-tl-row note">
     <span className="tr-tl-dot note" aria-hidden="true" />

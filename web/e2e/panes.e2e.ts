@@ -38,8 +38,6 @@ function widths(page: Page) {
   });
 }
 
-// Row and header text cut at a box's edge. Text wraps by default; only a OneLine (or a ListRow oneLine in a windowed
-// list) may cut, and it shows its full text on hover.
 function clipped(page: Page) {
   return page.evaluate(() => {
     const cutBox = (el: HTMLElement) => {

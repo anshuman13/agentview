@@ -27,8 +27,6 @@ export type TabItem = {
 export const tabId = (base: string, id: string) => `${base}-tab-${id}`;
 export const tabPanelId = (base: string, id: string) => `${base}-panel-${id}`;
 
-// A row of tabs: role="tablist" with one role="tab" per item, arrow keys, Home and End move between them
-// (useRovingFocus) and select on focus. `bar` is the editor strip (closable, full height), `line` the quiet underline.
 export function Tabs({
   items,
   value,
@@ -125,7 +123,6 @@ export function Tabs({
 
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
 
-// The panel a tab controls: pass the Tabs `id` and the tab's id.
 export function TabPanel({
   tabs,
   id,
@@ -158,7 +155,6 @@ export type TableColumn<R> = {
   render?: (row: R) => ReactNode;
 };
 
-// Rows and columns with dividers only: header semibold with no fill, sticky; scrolls sideways when wide.
 export function Table<R extends Record<string, unknown>>({
   columns,
   rows,
@@ -249,7 +245,6 @@ export function Avatar({
   );
 }
 
-// A bar: determinate with `value` (0 to max), indeterminate without.
 export function Progress({
   value,
   max = 100,
@@ -287,7 +282,6 @@ export function Progress({
   );
 }
 
-// A neutral spinner; still under reduced motion. With `label` it is a status of its own, else decoration.
 export function Spinner({ size = 'md', label, className }: { size?: 'sm' | 'md'; label?: string; className?: string }) {
   return (
     <span

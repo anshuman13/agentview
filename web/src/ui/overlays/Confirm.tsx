@@ -17,7 +17,6 @@ export type ConfirmRequest = {
   run: (value: string, second: string) => Promise<unknown>;
 };
 
-// Asks before a change that cannot be undone: a Dialog with role="alertdialog", Cancel and one action named by its verb.
 export function Confirm({
   title,
   detail,

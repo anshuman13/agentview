@@ -21,7 +21,6 @@ export function Icon({ name, small, spin, color }: { name: string; small?: boole
   return <i aria-hidden className={cls} style={color ? { color } : undefined} />;
 }
 
-// Icon's markup as an HTML string, for buttons built in rendered markdown.
 export function iconHtml(name: string) {
   const line = LINE_ICONS[name];
   const cls = `codicon codicon-${name} icon`;
@@ -30,7 +29,6 @@ export function iconHtml(name: string) {
   return `<i aria-hidden="true" class="${cls} line-icon"><svg viewBox="0 0 20 20" width="1em" height="1em" ${paint}><path d="${line.d}"></path></svg></i>`;
 }
 
-// A filled 16px icon from path data, for coloured glyphs such as file-type icons; a dim path is drawn at 60%.
 export function PathIcon({
   viewBox,
   paths,

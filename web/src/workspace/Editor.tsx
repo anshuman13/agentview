@@ -146,7 +146,6 @@ const quoteLine = (path: string, line: number, text: string) => toComposer(`\`${
 
 type Pick = { x: number; y: number; text: string };
 
-// The whole lines a selection in the file covers, as the composer quote; null when nothing is selected.
 function pickOf(view: EditorView, path: string): Pick | null {
   const { from, to, head } = view.state.selection.main;
   if (from === to) return null;
@@ -243,7 +242,6 @@ export function Editor({
     if (block < 0) quote();
     else setMenu({ x, y, block, quote, saved: now === file.content });
   };
-  // Revert edits the buffer as one undo step; saving writes it.
   const revert = (block: number) => {
     const view = viewRef.current;
     if (!view) return;
@@ -258,7 +256,6 @@ export function Editor({
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
   };
-  // Selected lines of the file (not the last commit's side of the split view) offer Add to chat.
   const readPick = (target: EventTarget) => {
     if ((target as Element).closest?.('.cd-find-host')) return;
     const view = viewRef.current;

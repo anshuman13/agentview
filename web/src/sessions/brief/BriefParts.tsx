@@ -12,7 +12,6 @@ import { command } from '../../ui/util';
 import { ChatDetailsMenu } from './ChatDetailsMenu';
 import { RailHead } from './RailHead';
 
-/** The title row: title with rename and PR, then pin, chat history, new chat and the details menu. Key it by chat so a rename ends on switch. */
 export function BriefHead({
   title,
   cwd,
@@ -83,7 +82,6 @@ export function BriefHead({
   );
 }
 
-/** The agents rail: its head with Back when an agent is open, and the agents list. */
 export function BriefRail({
   agentCount,
   selected,

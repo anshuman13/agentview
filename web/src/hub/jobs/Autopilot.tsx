@@ -11,7 +11,6 @@ export const focusRowOnReturn = () => {
   refocus = true;
 };
 
-// The row for replying on my behalf in Slack: the mode in one line, the switch, and a tap opens the page.
 export function Autopilot() {
   const store = useAssistantStore();
   const [state, setState] = useState<AutopilotState | null>(null);

@@ -13,11 +13,9 @@ import { age } from './GraphRow';
 const open = createStore(0);
 export const showGitOutput = () => open.set(open.get() + 1);
 
-// A failed git action's toast; Show Output opens Source Control with the run log.
 export const gitFailed = (err: unknown) =>
   toast(errText(err), { tone: 'err', action: { label: 'Show Output', run: () => runScmCommand('git:output') } });
 
-// Stops the newest running git write whose command is one of verbs, for banners that do not know its run id.
 export const stopGitRun = (verbs: string[]) =>
   fetchOutput()
     .then(({ runs }) => {
@@ -34,7 +32,6 @@ export const stoppedToast = (text: string) => {
   return !!m;
 };
 
-// The lock path in git's "Unable to create '.../index.lock': File exists", else ''.
 export const lockPath = (text: string) => /Unable to create '([^']*index\.lock)': File exists/.exec(text)?.[1] ?? '';
 
 // Remove Lock File... for a stale index.lock, behind a Confirm; while a Source Control write runs (its own lock) it is
@@ -85,7 +82,6 @@ export function RemoveLock({
   );
 }
 
-// Stop on a running git write; the run itself reports how it ended.
 export function StopGit({ verbs, id }: { verbs?: string[]; id?: number }) {
   const [stopping, setStopping] = useState(false);
   const stop = () => {
@@ -113,7 +109,6 @@ const runText = (run: GitRun) =>
     .filter(Boolean)
     .join('\n');
 
-// A running row starts open and keeps its tail in view until the user scrolls up; it stays open once the run ends.
 function RunRow({ run }: { run: GitRun }) {
   const [shown, setShown] = useState(!!run.running);
   const pre = useRef<HTMLPreElement>(null);
@@ -156,7 +151,6 @@ function RunRow({ run }: { run: GitRun }) {
   );
 }
 
-// Writes only until "Show read commands" is on.
 const listedRuns = (runs: GitRun[], reads: boolean) => runs.filter((r) => reads || r.write);
 
 function RunList({ runs, reads, setReads }: { runs: GitRun[]; reads: boolean; setReads: (on: boolean) => void }) {

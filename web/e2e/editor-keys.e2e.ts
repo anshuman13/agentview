@@ -13,7 +13,6 @@ async function open(page: Page, code: string) {
   const content = page.locator('.cd-pane .cm-content');
   await expect(content).toContainText(code.split('\n')[0]);
   const lines = page.locator('.cd-pane .cm-line');
-  // An empty line's innerText is a newline.
   const shown = () => lines.allInnerTexts().then((t) => t.map((l) => l.replace('\n', '')));
   return { content, shown };
 }

@@ -7,7 +7,6 @@ import { rowHeight } from '../../ui/hooks/useRowSlice';
 export type TreeEntry = { name: string; dir: boolean; hidden: boolean };
 export type Row = TreeEntry & { path: string; depth: number };
 
-// The visible rows: each folder's entries in order, an expanded folder's children right after it.
 export function treeRows(dirs: Record<string, TreeEntry[]>, expanded: Set<string>, showHidden: boolean) {
   const rows: Row[] = [];
   const missing: string[] = [];
@@ -32,7 +31,6 @@ const ancestors = (p: string) =>
     .slice(0, -1)
     .map((_, i, a) => a.slice(0, i + 1).join('/'));
 
-// The folders loaded so far, which are expanded, and the keyboard selection in the visible rows.
 export function useFileTree(cwd: string, openFile: string | null, recent: string[]) {
   const [dirs, setDirs] = useState<Record<string, TreeEntry[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(stored(`explorer.expanded:${cwd}`, [])));

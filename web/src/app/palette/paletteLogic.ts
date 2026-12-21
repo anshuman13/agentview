@@ -197,11 +197,9 @@ export function remember(recent: string[], id: string, max = MAX_ROWS): string[]
 
 export const itemKey = (i: { kind: string; profile: string; id: string }) => `${i.kind}:${rowKey(i)}`;
 
-// The Search page's recently opened key: a claim counts as its page, a claim with no page is not kept.
 export const openedKey = (i: PaletteItem): string | null =>
   i.kind !== 'claim' ? itemKey(i) : i.fact?.page_id ? `wiki:${i.profile}:${i.fact.page_id}` : null;
 
-// Items of the profile Show picks, as the Search page and seeAllCount keep them.
 export function paletteItems(
   data: Pick<Snapshot, 'items' | 'meetings' | 'pages' | 'facts' | 'jobs'>,
   filter: Filter = 'all',
@@ -245,7 +243,6 @@ export function paletteItems(
   return filter === 'all' ? all : all.filter((i) => i.profile === filter);
 }
 
-// Same total as the Search page: its groups plus the transcript hits.
 export function seeAllCount(
   data: Pick<Snapshot, 'items' | 'meetings' | 'facts' | 'pages' | 'jobs'>,
   filter: Filter,
@@ -268,7 +265,6 @@ export function seeAllCount(
   );
 }
 
-// Transcript hits as meeting items carrying the said text, for meetings the palette lists.
 export function saidItems(items: PaletteItem[], hits: Hit[], query: string): PaletteItem[] {
   const byKey = new Map(items.filter((i) => i.kind === 'meeting').map((i) => [itemKey(i), i]));
   return hits.flatMap((h) => {
@@ -285,7 +281,6 @@ export function recentItems(items: PaletteItem[], recent: string[], max = MAX_RE
     .map((item) => ({ item, hits: [] }));
 }
 
-// recent orders only a blank field; with words the order is the Search page's.
 export function rankItems(
   items: PaletteItem[],
   query: string,
@@ -345,7 +340,6 @@ export function rankItems(
   return rows.map((h) => (h.item.said || h.item.kind === 'task' ? h : withSnip(h, plain, words)));
 }
 
-// The fields the Search page snippets for each kind, only when the title has no hit (hitSnippet), as on the Search page.
 function snipText(i: PaletteItem, words: string[]): string {
   if (i.kind === 'meeting')
     return hitSnippet(i.title, words, i.meeting?.summary, i.meeting?.decisions, i.meeting?.notes, i.meeting?.people);
@@ -378,7 +372,6 @@ export const tabKinds = (tab: PaletteTab) => TAB_KINDS[tab];
 
 export type PaletteEntry = { row: Row } | { item: ItemHit } | { all: number } | { query: string };
 
-// A blank field: up to 5 stored queries, then the recently opened items, then the commands.
 export const blankEntries = (queries: string[], items: ItemHit[], rows: Row[]): PaletteEntry[] => [
   ...queries.slice(0, 5).map((query) => ({ query })),
   ...items.map((item) => ({ item })),

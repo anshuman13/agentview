@@ -72,7 +72,6 @@ const selectGate = ({ sync }: Snapshot) => ({
   loading: sync.syncing && !sync.last,
 });
 
-// The sync facts the tasks page shows, equal across ticks that change nothing else.
 export function useSyncGate() {
   return useAssistantSelect(selectGate, shallowEqual);
 }

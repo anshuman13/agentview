@@ -45,7 +45,6 @@ export function newChat(msg: NewSession = {}) {
   send({ type: 'new_session', ...msg, ...(model && { model }) });
 }
 
-// Runs once the chat a request opens is in view. A chat that was already open when the request went out is one the user switched to, not the new one.
 function whenOpened(request: () => void, failed: string, then: () => void) {
   const known = new Set([getState().session.id, ...getState().live.map((c) => c.id)]);
   const timer = setTimeout(() => {

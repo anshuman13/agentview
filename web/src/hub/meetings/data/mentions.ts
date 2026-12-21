@@ -11,7 +11,6 @@ export type Mentions = { shown: Mention[]; rest: Mention[] };
 type Entry = { mention: Mention; hay: string; words: Set<string>; order: number };
 
 const indexes = new WeakMap<object, Map<string, Entry[]>>();
-// One word index per source array, built once and reused while the array is unchanged.
 function indexOf<T extends object>(rows: T[], entries: (rows: T[]) => Omit<Entry, 'order'>[]) {
   let idx = indexes.get(rows);
   if (idx) return idx;
@@ -58,7 +57,6 @@ function hasPhrase(hay: string, phrase: string) {
   return false;
 }
 
-// Open tasks (due time, undated last) then meetings (newest first) that name the page title as a whole phrase and share a key word of the claim that the title lacks.
 export function mentionsOf(
   data: { items: ItemRow[]; meetings: Meeting[] },
   claim: { text: string | null; profile: string },

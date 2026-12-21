@@ -60,8 +60,6 @@ export function Button({
   );
 }
 
-// A 16px codicon button: 20px in rows, 22px in toolbars. The label is its accessible name and its tooltip; a title
-// that says more replaces the tooltip text and describes the button.
 export function IconButton({
   icon,
   label,
@@ -113,8 +111,6 @@ export function IconButton({
 
 export const COPIED_MS = 1200;
 
-// A IconButton that copies `text` and then shows a check labelled "Copied" for COPIED_MS, announced to screen
-// readers; no toast unless the copy fails.
 export function CopyButton({
   text,
   label = 'Copy',
@@ -149,8 +145,6 @@ export function CopyButton({
 
 const flashing = new WeakMap<HTMLElement, { label: string; timer: ReturnType<typeof setTimeout> }>();
 
-// CopyButton's check for a copy button built in rendered markdown: the icon turns to a check labelled Copied for
-// COPIED_MS, then back.
 export function flashCopied(btn: HTMLElement) {
   const was = flashing.get(btn);
   const label = was?.label ?? btn.getAttribute('aria-label') ?? 'Copy';
@@ -170,7 +164,6 @@ export function flashCopied(btn: HTMLElement) {
   });
 }
 
-// A primary Button with a chevron that opens a Menu of more actions; menu holds MenuItems and gets close().
 export function SplitButton({
   label,
   icon,
@@ -224,8 +217,6 @@ export function SplitButton({
   );
 }
 
-// A button with no chrome of its own: text, a row title or a tile that is clickable. It resets the native look and
-// keeps the focus ring; the feature lays it out. link gives it the link colour and an underline on hover.
 export function Pressable({
   link,
   className,

@@ -185,7 +185,6 @@ function addEditPens(root: ParentNode) {
   }
 }
 
-// The finished DOM for one render: sanitized, with edit pens when the file can be saved and Start buttons on spec tasks.
 export function renderDoc(html: string, path: string, tasks: SpecTask[], editable: boolean) {
   const tpl = document.createElement('template');
   tpl.innerHTML = html;

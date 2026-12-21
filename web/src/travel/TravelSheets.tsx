@@ -80,7 +80,6 @@ export function TripSheet({
   );
 }
 
-// The start address Claude plans the way to the airport from; empty clears it.
 export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: () => void; onSaved: () => void }) {
   const [value, setValue] = useState(home);
   const [busy, setBusy] = useState(false);
@@ -125,7 +124,6 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
 
 const KIND_LABELS = Object.fromEntries(PLAN_KINDS.map((k) => [k, k[0].toUpperCase() + k.slice(1)]));
 
-// Adds or edits one plan item, or deletes it; an item save sends the whole plan.
 export function PlanItemSheet({
   trip,
   item,

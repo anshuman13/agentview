@@ -35,7 +35,6 @@ const noop = () => {
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();
 
-// Fixture times are offsets from the first prompt, which the stub places a minute ago.
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
 
 // ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide); ?chat=c4 an empty new chat.
@@ -156,7 +155,6 @@ const longLive = () => [
   { ...live[0], id: 'cN', sessionId: 'sN', title: NON_LATIN, running: false, status: 'Idle', pr: 12345 },
   ...live,
 ];
-// ?chat=c5 with av-long: a finished chat of 2000 messages, some with a list and a code block, for the scrolling check.
 const longChat = () => ({
   ...chat,
   status: 'Idle',
@@ -178,7 +176,6 @@ const longChat = () => ({
       : { id: `u${i}`, kind: 'user', at: i * 1000, text: `Question ${i}: does store ${1000 + i} still drop rows?` },
   ),
 });
-// The Explorer root with av-long: 2000 files.
 const longDir = (u: URL) =>
   u.searchParams.get('path')
     ? []
@@ -201,7 +198,6 @@ const longStatus = () => ({
     })),
   ],
 });
-// The changed file with av-long: 5000 lines, every seventh a 300-character line, one changed line in ten.
 const longLine = (i: number) =>
   `  const row${i} = await warehouse.export({ store: ${1000 + i}, day: holidays.next(day), columns: ['opening_hours', 'closing_hours', 'store_name', 'region', 'updated_at'], retry: 3 });`;
 const longFileText = (changed: boolean) =>
@@ -211,7 +207,6 @@ const longFileText = (changed: boolean) =>
       : `  rows.push(${i}); // store ${1000 + i}`,
   ).join('\n') + '\n';
 const longFile = () => ({ content: longFileText(true), original: longFileText(false) });
-// A terminal with av-long: 3000 lines of test output, some longer than any window, coloured, ending at a prompt.
 const longScrollback = () =>
   Array.from({ length: 3000 }, (_, i) =>
     i % 50 === 0
@@ -384,7 +379,6 @@ const graphPage = (u: URL) => {
     more: skip + limit < all.length,
   };
 };
-// One stub commit's details: a body line and three files, one renamed.
 const commitDetails = (u: URL) => {
   const hash = u.searchParams.get('hash') ?? '';
   if (hash.startsWith('5a5a5a5'))
@@ -445,7 +439,6 @@ const revFile = (u: URL) => {
   lines[10] = `export const SESSION_MINUTES = ${old ? 15 : 60};`;
   return { exists: true, binary: false, content: `${lines.join('\n')}\n` };
 };
-// Commit search over the stub graph: message by default, `author:` and `sha:` prefixes, case-insensitive.
 const graphSearch = (u: URL) => {
   const q = (u.searchParams.get('q') ?? '').trim().toLowerCase();
   const skip = Number(u.searchParams.get('skip') ?? 0);
@@ -458,7 +451,6 @@ const graphSearch = (u: URL) => {
   );
   return { commits: hits.slice(skip, skip + limit), more: skip + limit < hits.length };
 };
-// File history: three commits of the file; Line history (`lines=a,b`): the one that touched them.
 const fileLog = (u: URL) => {
   const all = graphCommits();
   const commits = u.searchParams.get('lines') ? [all[0]] : [all[0], all[3], all[5]];
@@ -531,7 +523,6 @@ const branchDiff = {
 
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-// Daily closes on weekdays for the last `days` days, a rising wave that ends at `base`, oldest first.
 function closes(base: number, days: number) {
   const now = Date.now();
   return Array.from({ length: days }, (_, i) => now - (days - 1 - i) * 86_400_000)
@@ -572,7 +563,6 @@ const SEARCHED = {
 } as const;
 type Watch = (typeof WATCH)[number] | typeof SEARCHED;
 
-// ASML is the EUR listing (Eurex options); holdings take the watchlist's IB-style names.
 const entry = (w: Watch) => ({
   symbol: w.symbol,
   name: w.name,
@@ -583,13 +573,11 @@ const entry = (w: Watch) => ({
   added: '2026-01-05',
   source: w.source,
 });
-// Last Sunday 13:46 UTC: both US and Eurex sessions are closed.
 const lastSunday = () => {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() || 7));
   return d.setUTCHours(13, 46, 0, 0);
 };
-// The last trading day at 22:30 UTC, after the New York close.
 const afterClose = () => {
   const d = new Date();
   d.setUTCHours(22, 30, 0, 0);
@@ -611,7 +599,6 @@ const quoteOf = (w: Watch, at: number) => ({
   iv: w.symbol === 'ASML' ? null : 27.1,
 });
 
-// Gauges and quotes an hour old, seven watchlist symbols (two holdings, one without a quote change) with 3 months of closes.
 function marketPage() {
   const at = Date.now() - 3_600_000;
   const gauge = (symbol: string, last: number, dayAbs: number) => ({ symbol, last, dayAbs, at });
@@ -674,7 +661,6 @@ function stockPage(symbol: string | null) {
   };
 }
 
-// Markets an hour old: every entry with a conid quoted with 3 months of closes, OMXC25 unavailable, the rest pending.
 function worldData() {
   const at = Date.now() - 3_600_000;
   const priced = [...MACRO, ...WORLD_INDEXES, ...WORLD_COMPANIES, ...SECTOR_ETFS].filter((e) => e.conid);
@@ -709,7 +695,6 @@ const worldPage = () => {
   return { ...worldView(world, hist, Date.now()), syncing: false };
 };
 
-// Two opened instruments: the searched AMD and Roche on SIX.
 const opened = () => [
   {
     key: 'AMD',
@@ -772,7 +757,6 @@ const searchHits = [
   { symbol: 'NVDA', name: 'NVIDIA Corp', conid: 1002, exchange: 'NASDAQ', secType: 'STK' },
 ];
 
-// Accounts updated an hour ago (the second with a failed sync), holdings dated today and weekly values over the last 400 days.
 function financePage() {
   const now = Date.now();
   const day = 86_400_000;
@@ -1074,7 +1058,6 @@ Bun.serve({
   },
 });
 
-// A route answers with data, or with a Response of its own for an error status.
 const reply = (out: unknown) => (out instanceof Response ? out : json(out));
 
 // With the cookie av-ts=1, /api/ts asks a real tsserver about TS_PROJECT, written to a temp folder on first use.

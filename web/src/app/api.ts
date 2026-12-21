@@ -55,7 +55,6 @@ export async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 
 }
 export const apiUrl = (path: string) => base + path;
 
-// A POST with no body sends no content-type.
 export const postJson = <T>(path: string, body?: unknown) =>
   fetchJson<T>(
     apiUrl(path),
@@ -85,7 +84,6 @@ export const useApiBase = () =>
 
 const reported = new Map<string, number>();
 
-// Logs a client error in the server log, once per message per minute.
 export function reportClientError(err: unknown) {
   const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
   const now = Date.now();

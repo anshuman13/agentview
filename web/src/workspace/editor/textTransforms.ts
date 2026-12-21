@@ -1,7 +1,5 @@
 import { EditorSelection, type EditorState, type SelectionRange, type StateCommand } from '@codemirror/state';
 
-// The line blocks the selections cover, merged where they touch; a selection ending at a line's start leaves that
-// line out. One empty cursor means the whole document, as in VS Code.
 function lineBlocks(state: EditorState): { from: number; to: number }[] {
   const { doc, selection } = state;
   if (selection.ranges.length === 1 && selection.main.empty) return [{ from: 1, to: doc.lines }];
@@ -57,8 +55,6 @@ export const sortLinesAscending = rewriteLines((l) => [...l].sort(collator.compa
 export const sortLinesDescending = rewriteLines((l) => [...l].sort((a, b) => collator.compare(b, a)), 'input.sort');
 export const deleteDuplicateLines = rewriteLines((l) => [...new Set(l)], 'delete.dedupe');
 
-// VS Code's Join Lines: each selection's lines (or a cursor's line and the next) become one, the break and the next
-// line's indent replaced by a single space.
 export const joinLines: StateCommand = ({ state, dispatch }) => {
   if (state.readOnly) return false;
   const { doc } = state;
@@ -119,8 +115,6 @@ export const toTitleCase = transformCase((t) =>
     .replace(/(^|[^\p{L}\p{N}'])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase()),
 );
 
-// VS Code's Duplicate Selection: a copy of each selection goes right after it and becomes the selection; a cursor
-// duplicates its line.
 export const duplicateSelection: StateCommand = ({ state, dispatch }) => {
   if (state.readOnly) return false;
   const lines = new Set<number>();

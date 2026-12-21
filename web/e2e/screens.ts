@@ -107,8 +107,6 @@ export const jobs = [
   }),
 ];
 
-// Planning board cards: a long title, one card with every field, one with none, Building over its limit of 2, a
-// Done card from last month the period hides, and Dropped (hidden by default) for the rail.
 const card = (id: string, board: string, order: number, title: string, fields: Record<string, unknown> = {}) =>
   row('items', id, { title, text: '', status: 'card', board, board_order: order, at: null, ...fields });
 const APP = '/code/notes-app';
@@ -145,7 +143,6 @@ export const boardInfo = {
   c7: { tokens: t(0), spec: { missing: true } },
 };
 
-// The board view row with some choices changed: the List layout, or rows by repo.
 export const boardView = (view: Record<string, unknown>) =>
   row('briefs', 'board-view', {
     kind: 'board-view',
@@ -318,8 +315,6 @@ export const tree: Record<string, unknown[]> = {
   ],
 };
 
-// Answers `pathname` with the stub's JSON changed by `change`. A request the app aborted (a newer poll replaced it)
-// has a disposed response, and is left unanswered.
 export async function patchJson<T>(page: Page, pathname: string, change: (json: T) => unknown) {
   await page.route(
     (u) => u.pathname === pathname,
@@ -398,7 +393,6 @@ async function openBrowser(page: Page) {
   await page.mouse.move(640, 790);
 }
 
-// Opens the command palette, retrying the event until the app's listener is up.
 export async function showPalette(page: Page) {
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(async () => {

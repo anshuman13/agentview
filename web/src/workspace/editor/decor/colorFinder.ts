@@ -24,7 +24,6 @@ function args(value: string): Parsed | null {
   return parts.length === 3 && parts.every(Boolean) ? { fn: m[1].toLowerCase(), parts, alpha, comma } : null;
 }
 
-// A number, or a percentage as a fraction of `full`; null when it is not one or falls outside 0..max.
 function num(s: string, full: number, max = full): number | null {
   const m = /^(-?\d*\.?\d+)(%|deg)?$/.exec(s);
   if (!m) return null;
@@ -95,7 +94,6 @@ function parseHex(value: string): Rgba | null {
 
 const valid = (ns: (number | null)[]): ns is number[] => ns.every((n) => n !== null);
 
-// The RGB channels of a color function's three parts; null when one is invalid.
 function channels(p: Parsed): [number, number, number] | null {
   const [x, y, z] = p.parts;
   if (p.fn.startsWith('rgb')) {
@@ -110,7 +108,6 @@ function channels(p: Parsed): [number, number, number] | null {
   return p.fn === 'oklch' && !p.comma && valid(lch) ? oklchToRgb(lch[0], lch[1], lch[2]) : null;
 }
 
-// A CSS color in hex, rgb(), hsl() or oklch() notation as RGBA (0-255, alpha 0-1); null when it is not a valid one.
 export function parseColor(value: string): Rgba | null {
   if (value.startsWith('#')) return parseHex(value);
   const p = args(value);
@@ -119,7 +116,6 @@ export function parseColor(value: string): Rgba | null {
   return rgb && a !== null ? { r: rgb[0], g: rgb[1], b: rgb[2], a } : null;
 }
 
-// The valid colors in a piece of text.
 export function findColors(text: string, offset = 0): FoundColor[] {
   const out: FoundColor[] = [];
   for (const m of text.matchAll(COLOR_RE))
@@ -129,7 +125,6 @@ export function findColors(text: string, offset = 0): FoundColor[] {
 
 const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, '0');
 
-// The color as #rrggbb, the value a native color input takes.
 export const toHex = (c: Rgba) => `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`;
 
 const round = (n: number, digits: number) => String(Number(n.toFixed(digits)));
@@ -143,7 +138,6 @@ function formatHex(original: string, picked: string): string {
   return `#${/[A-F]/.test(h) ? out.toUpperCase() : out}`;
 }
 
-// The three parts of the color function `p` for an RGB color.
 function partsOf(p: Parsed, r: number, g: number, b: number): string[] {
   if (p.fn.startsWith('rgb')) return [r, g, b].map(String);
   if (p.fn.startsWith('hsl')) {
@@ -154,7 +148,6 @@ function partsOf(p: Parsed, r: number, g: number, b: number): string[] {
   return [p.parts[0].endsWith('%') ? `${round(L * 100, 2)}%` : round(L, 3), round(C, 3), round(H, 2)];
 }
 
-// The picked #rrggbb written in the notation of `original`: hex length, case, comma or space syntax and alpha kept.
 export function formatColor(original: string, picked: string): string {
   if (original.startsWith('#')) return formatHex(original, picked);
   const p = args(original);

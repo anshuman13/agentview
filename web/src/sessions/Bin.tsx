@@ -8,7 +8,6 @@ import type { BinnedSession } from '../../../shared/protocol';
 import { binLeft, deleteChat, get, repoName, restoreChat, type Folder } from './pickers/folders';
 import { metaLine } from './ChatRows';
 
-// While the Sessions search has text, the bin shows only its chats that match, behind a "Show N in the bin" row.
 export function Bin({
   folders,
   filter,

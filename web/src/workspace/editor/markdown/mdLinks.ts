@@ -8,7 +8,6 @@ const slug = (raw: string) =>
     .trim()
     .replace(/\s+/g, '-') || 'section';
 
-// The lines outside frontmatter and fenced code, with their 0-based numbers.
 function proseLines(text: string) {
   const lines = text.split('\n').map((l) => l.replace(/\r$/, ''));
   const out: { n: number; text: string }[] = [];
@@ -37,7 +36,6 @@ export function headingSlugs(text: string) {
   return ids;
 }
 
-// The link from one repo file to another, relative to the first file's folder.
 export function relativePath(from: string, to: string) {
   const a = from.split('/').slice(0, -1);
   const b = to.split('/');
@@ -50,7 +48,6 @@ export function relativePath(from: string, to: string) {
 
 export const encodeLink = (path: string) => path.replace(/[ ()<>]/g, encodeURIComponent);
 
-// The files and folders (ending in /) right inside the folder a typed link path points at, relative to the file.
 export function pathEntries(file: string, typed: string, files: string[]) {
   const dirPart = typed.slice(0, typed.lastIndexOf('/') + 1);
   const dir = resolve(file, dirPart || '.');
@@ -92,7 +89,6 @@ function linkAt(path: string, n: number, m: RegExpMatchArray): MdLink | null {
   };
 }
 
-// The relative links and link definitions of a Markdown text; external links and inline code are left out.
 export function localLinks(path: string, text: string): MdLink[] {
   return proseLines(text).flatMap(({ n, text: l }) => {
     const plain = l.replace(/`[^`]*`/g, (c) => ' '.repeat(c.length));
@@ -100,7 +96,6 @@ export function localLinks(path: string, text: string): MdLink[] {
   });
 }
 
-// Warnings for links to files that do not exist and to headings the target file lacks (VS Code's markdown.validate).
 export function linkProblems(path: string, text: string, files: string[], texts: Map<string, string>): Problem[] {
   const known = new Set(files);
   const isDir = (p: string) => !p || files.some((f) => f.startsWith(`${p}/`));

@@ -9,7 +9,6 @@ export const AUTO_FETCH_MS = 5 * 60_000;
 export const due = (lastFetch: number | undefined, now: number, busy: boolean, failed: boolean) =>
   !busy && !failed && (lastFetch === undefined || now - lastFetch >= AUTO_FETCH_MS);
 
-// The Fetch Automatically setting and its timer: `fetch` resolves false when it failed. `reset` after a manual Fetch.
 export function useAutoFetch(lastFetch: number | undefined, busy: boolean, fetch: () => Promise<boolean>) {
   const [on, setOn] = useState(() => readFlag(AUTO_FETCH_KEY, false));
   const [failed, setFailed] = useState(false);

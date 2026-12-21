@@ -50,7 +50,6 @@ const PART = /\.(?:lr|sh|sh-head|seg|seg-item)(?![\w-])[^\s>+~]*$/;
 const OLD_TOKEN =
   /var\(--(sp-\d|fs-|type-|size-|control-|radius|font-serif|font-doc|font\)|mono\)|font-mono|bg\)|surface\)|raised\)|sunken\)|group-card\)|hover\)|selected\)|dur\b|dur-|ease\))/g;
 
-/** String literals in a className value: "a b", {'a'}, {cx('a', x && 'b')}, {`a ${b}`}. */
 const literals = (node: ts.Node): string[] => {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
   if (ts.isTemplateExpression(node))
@@ -60,7 +59,6 @@ const literals = (node: ts.Node): string[] => {
   return out;
 };
 
-/** TSX rules for one source file. */
 export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
   const out: Record<string, number> = {};
   const add = (rule: string) => (out[rule] = (out[rule] ?? 0) + 1);

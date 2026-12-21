@@ -18,8 +18,6 @@ import { cx } from './util';
 
 const ROW = '.lr';
 
-// The 16px twistie column: a chevron, a spinner while loading, or empty for a leaf (expanded null) so its icon lines
-// up with its folder siblings. With onTwistie on the row, a click on the chevron toggles instead of clicking the row.
 function Twistie({ expanded, loading }: { expanded: boolean | null; loading?: boolean }) {
   const name = loading ? 'loading' : expanded ? 'chevron-down' : 'chevron-right';
   return <span className="lr-twistie">{expanded !== null && <Icon name={name} spin={loading} small />}</span>;
@@ -185,8 +183,6 @@ export function ListRow({
   );
 }
 
-// The box around ListRows: role tree, one tab stop (the selected row, else the first), arrows, Home, End and
-// type-ahead on the labels.
 export function RowList({
   label,
   className,

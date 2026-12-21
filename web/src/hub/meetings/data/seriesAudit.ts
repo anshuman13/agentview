@@ -20,8 +20,6 @@ type SeriesValue = {
   quiet: boolean;
 };
 
-// Recurring series (a title seen at least twice) over the last 8 weeks: hours, decisions and my actions (open or done).
-// A series is quiet when its meetings of the last 4 weeks brought no decision and no action of mine; quiet ones come first, most recent hours first.
 export function seriesAudit(meetings: Meeting[], items: ItemRow[], now: number): SeriesValue[] {
   const mine = new Map<string, number>();
   for (const r of items) {

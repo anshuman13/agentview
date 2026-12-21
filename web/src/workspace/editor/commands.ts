@@ -29,7 +29,6 @@ const extra: EditorCommand[] = [];
 export const addEditorCommands = (list: EditorCommand[]) => void extra.push(...list);
 const commandsOf = () => (active ? [...active.commands, ...extra] : []);
 
-// The editable file view while it is mounted; clearing passes the view so a newer one is not dropped.
 export function setActiveEditor(view: EditorView, commands: EditorCommand[]) {
   active = { view, commands };
 }
@@ -123,7 +122,6 @@ const LANG_NAMES: Record<string, string> = {
   env: 'Dotenv',
 };
 
-// The status bar's name for a file path or a language id; 'plaintext' and unknown files are Plain Text.
 export const languageName = (path: string) => LANG_NAMES[codeLang(path) ?? ''] ?? 'Plain Text';
 
 // Change Language Mode: the language id picked per file path for this session, and whether the pick is open.

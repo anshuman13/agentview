@@ -24,7 +24,6 @@ export const planApproveModes = (mode: string, provider?: Provider) =>
 
 const QUOTE_MAX = 80;
 
-// The plan's blocks split at blank lines, leaving fenced code whole.
 export function planParagraphs(plan: string): string[] {
   const out: string[] = [];
   let cur: string[] = [];
@@ -45,7 +44,6 @@ function planQuote(paragraph: string) {
   return `> ${flat.length > QUOTE_MAX ? `${flat.slice(0, QUOTE_MAX).trimEnd()}…` : flat}`;
 }
 
-// One message quoting each commented paragraph, then the comment; empty when there are none.
 export function planFeedback(paragraphs: string[], notes: Record<number, string>) {
   const parts = paragraphs.flatMap((p, i) => {
     const note = notes[i]?.trim();
@@ -54,7 +52,6 @@ export function planFeedback(paragraphs: string[], notes: Record<number, string>
   return parts.length ? `Comments on the plan:\n\n${parts.join('\n\n')}` : '';
 }
 
-// The command of a blocked Bash rule, unescaped; any other rule as it is.
 export function blockedRule(rule: string) {
   return rule.startsWith('Bash(')
     ? rule

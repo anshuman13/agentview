@@ -2,8 +2,6 @@ import type { SavedSession } from '../../../../shared/protocol';
 
 type Chat = Pick<SavedSession, 'sessionId' | 'title' | 'parentId' | 'spawnedBy'>;
 
-// A build chat's link back to the chat that started it: the parent row's title and its root session, which opens the parent's latest sub-chat.
-// Before the build chat's own session is saved, spawnedBy (the live chat's link) names the parent.
 export function startedFrom(
   chats: Chat[],
   sessionId: string | null | undefined,

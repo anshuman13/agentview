@@ -26,7 +26,6 @@ import '../styles/features/meetings.css';
 
 const profileName = (p: string) => (p === 'work' ? 'Work' : 'Personal');
 
-// Profile only under Show All, then the task state, then the rest; Overdue in the error colour, matched words bold.
 export function hitMeta(h: Hit, all: boolean): ReactNode {
   const parts = [all && profileName(h.profile), h.state, h.when, h.snippet].filter((p): p is string => !!p);
   const marks = !!h.snippetHits?.length;
@@ -93,7 +92,6 @@ export function Hits({
   );
 }
 
-// A blank field: the last queries (a tap fills the field) and the last opened hits with their live state, each with Clear.
 export function SearchStart({
   recent,
   opened,
@@ -168,7 +166,6 @@ export type ScopeGroup = {
   said?: boolean;
 };
 
-// One filter row: the scope (All always, the rest only with hits) and the filter chips under All, Tasks or no matches, then every group 5 at a time under All, or the scoped group alone.
 export function SearchResults({
   groups,
   scope,
@@ -222,7 +219,6 @@ export function SearchResults({
   );
 }
 
-// The row index to move to from active (-1 is the field): Down past the last row stays, Up from the first row is the field.
 export function nextHit(count: number, active: number, dir: 1 | -1): number {
   if (!count) return -1;
   return Math.max(-1, Math.min(count - 1, active + dir));
@@ -239,7 +235,6 @@ type PanelProps = {
 };
 type Key = { key: string; target: EventTarget | null; preventDefault: () => void };
 
-// Everything under a search field: the chips and recents of a blank field, the scoped results, arrow keys and Escape.
 export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelProps) {
   const snap = useAssistantData();
   const { meetings } = useCodex();

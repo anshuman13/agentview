@@ -45,7 +45,6 @@ const REVIEW: Record<string, [string, string]> = {
   DISMISSED: ['Dismissed', ''],
   PENDING: ['Pending', 'st-warn'],
 };
-// The PR part of a chat row, as on the phone: "#12 · Draft" or "#12 · Approved".
 export const prText = (n: number, pr?: Pick<PullRequest, 'draft' | 'review'>) => {
   const state = pr && (pr.draft ? 'Draft' : REVIEW[pr.review]?.[0]);
   return state ? `#${n} · ${state}` : `#${n}`;
@@ -62,7 +61,6 @@ export const StateChip = ({ state }: { state: string }) => {
   return r ? <span className={`chip pill sm ${r[1] || 'outline'}`}>{r[0]}</span> : null;
 };
 
-// The cached PR list of a repo, loaded once per cwd, for rows outside this pane.
 export function usePullRequests(cwd: string) {
   const l = useList();
   // biome-ignore lint/correctness/useExhaustiveDependencies: loads once per cwd; l.cwd is read from that render
@@ -72,7 +70,6 @@ export function usePullRequests(cwd: string) {
   return l.cwd === cwd ? l.prs : [];
 }
 
-// A chat's PR as a link with its check icon, for the chat row and the chat header.
 export function ChatPr({
   n,
   checks,

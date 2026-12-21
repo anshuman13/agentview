@@ -103,7 +103,6 @@ function VsIndexes({ data, range, today }: { data: FinanceData; range: SeriesRan
   );
 }
 
-// The first screen: the total with its change over the range, and the one value line it explains.
 export function Overview({ data, now }: { data: FinanceData; now: number }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
   const s = summary(data);
@@ -133,7 +132,6 @@ export function Overview({ data, now }: { data: FinanceData; now: number }) {
   );
 }
 
-// Held stocks whose buys are older than the IB sync reaches: say so and offer the statement upload.
 export function TradeGapNote({ day, onUpload }: { day: string; onUpload: () => void }) {
   const date = new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   return (
@@ -146,7 +144,6 @@ export function TradeGapNote({ day, onUpload }: { day: string; onUpload: () => v
   );
 }
 
-// The top of the Holdings page: one share bar (accounts when two or more, else currencies), the others behind a row.
 export function Allocation({ data, market }: { data: FinanceData; market: MarketPage | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const s = summary(data);
@@ -178,7 +175,6 @@ export function Allocation({ data, market }: { data: FinanceData; market: Market
   );
 }
 
-// Below the holdings: the portfolio against SPY and QQQ, gain per holding, drawdown and gains.
 export function Returns({ data, now, onUpload }: { data: FinanceData; now: number; onUpload: () => void }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
   const today = ymd(now);

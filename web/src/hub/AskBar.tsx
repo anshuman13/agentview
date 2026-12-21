@@ -139,7 +139,6 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
     )
       reset();
   };
-  // With no time in the text, the chips ask When? before the task is saved. A time picked from the chips is `picked`.
   const submit = async (picked?: number | null) => {
     if (!typed || busy.current) return;
     if (m === 'ask') {

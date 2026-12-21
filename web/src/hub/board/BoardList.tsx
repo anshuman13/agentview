@@ -6,7 +6,6 @@ import { CardMenu, stateIcon } from './BoardCard';
 import { AddField, ColumnHead, type BoardCtx } from './BoardColumn';
 import type { Card } from './boardData';
 
-// One card as a 28px nav row: state icon, title, repo, tokens at rest and More on hover.
 function CardRow({
   card,
   x,
@@ -58,7 +57,6 @@ function CardRow({
   );
 }
 
-// The List layout: a folding section per shown column, one row per card; rows drag between sections.
 export function BoardList({ columns, shown, x }: { columns: Record<Column, Card[]>; shown: Column[]; x: BoardCtx }) {
   const [closed, setClosed] = useState<Column[]>([]);
   return (

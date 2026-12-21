@@ -21,7 +21,6 @@ export const caretLine = (el: HTMLTextAreaElement) => {
   return v.slice(v.lastIndexOf('\n', at - 1) + 1, end < 0 ? v.length : end);
 };
 
-// The field keeps focus on press; a click blurs it first so its edit saves before the page changes.
 const keep = (e: React.MouseEvent) => e.preventDefault();
 const leave = (go: () => void) => () => {
   (document.activeElement as HTMLElement | null)?.blur();
@@ -82,7 +81,6 @@ export function RelatedStrip({ text, profile, skip = '' }: { text: string; profi
   return <RelatedList hits={hits} />;
 }
 
-// Past meetings and Slack chats that touched the saved task, shown without typing.
 export function RelatedToTask({ row }: { row: ItemRow }) {
   const snap = useAssistantData();
   const { meetings } = useCodex();

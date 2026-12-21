@@ -25,7 +25,6 @@ type Send = (m: object) => unknown;
 const devServerUrl = (port: number) => `http://localhost:${port}`;
 const startedText = (at: number) => (at ? `Started ${ago(at, ' ago').replace(/^now$/, 'just now')}` : '');
 
-// Dev servers (Claude.app's servers button): TCP ports listening on localhost whose process runs in the chat's folder.
 function ServersButton({ open }: { open: (url: string) => void }) {
   const [shown, setShown] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);

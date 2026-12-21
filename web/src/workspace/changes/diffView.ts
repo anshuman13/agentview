@@ -1,4 +1,3 @@
-// The Changes panel's ⋯ menu: which diffs are unfolded, and whether whitespace-only changes are hidden.
 export const toggled = (open: ReadonlySet<string>, path: string) => {
   const next = new Set(open);
   if (next.has(path)) next.delete(path);

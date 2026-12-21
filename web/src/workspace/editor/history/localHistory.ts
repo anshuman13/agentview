@@ -12,7 +12,6 @@ export type TimelineItem = { id: string; at: number; source: 'save' | 'agent' | 
 
 const KIND_LABEL = { save: 'Saved', agent: 'Agent edit' } as const;
 
-// Snapshots and commits mixed, newest first.
 export function timelineItems(entries: HistoryEntry[], commits: Pick<GraphCommit, 'hash' | 'subject' | 'at'>[]) {
   const items: TimelineItem[] = [
     ...entries.map((e) => ({ id: e.id, at: e.at, source: e.kind, label: KIND_LABEL[e.kind] })),
@@ -44,7 +43,6 @@ export async function deleteEntry(path: string, id: string, chat?: string) {
   bump();
 }
 
-// An agent write seen by the editor: the text it replaced.
 export function keepAgentEdit(path: string, text: string, chat?: string) {
   postAgentEdit(path, text, chat).then(bump, () => undefined);
 }

@@ -26,7 +26,6 @@ export function Pending() {
   const provider = useStore((s) => s.session.provider);
   const list = useRef<HTMLDivElement>(null);
   const count = useRef(pending.length);
-  // A card that is answered leaves; focus moves to the next card, or to the composer after the last.
   const lost = () => !document.activeElement || document.activeElement === document.body;
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a card leaves; lost reads the focus at that moment
   useEffect(() => {

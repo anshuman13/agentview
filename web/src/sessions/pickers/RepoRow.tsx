@@ -177,7 +177,6 @@ type FolderProps = {
   };
 };
 
-// A folder in the Workspace sidebar: its row, a worktree being created, then its worktrees and a page of its chats.
 export function FolderRows({
   d,
   active,

@@ -33,7 +33,6 @@ function openWithRef(path: string) {
   );
 }
 
-// Picking a ref opens the working file against the file at that ref; a file missing there shows as all added.
 export function RefChangesPick() {
   const shown = refPick.use();
   if (!shown) return null;
@@ -69,7 +68,6 @@ function openAtRevision(path: string) {
   );
 }
 
-// The file's path at `commits[at]`: walks the newer commits back through their renames when the path is missing there.
 async function pathAt(path: string, commits: GraphCommit[], at: number) {
   if ((await fetchRevFile(commits[at].hash, path)).exists) return path;
   let cur = path;
@@ -80,7 +78,6 @@ async function pathAt(path: string, commits: GraphCommit[], at: number) {
   return cur;
 }
 
-// Picking a commit opens the file read-only as it was at that commit.
 export function RevisionPick() {
   const shown = revPick.use();
   if (!shown) return null;
@@ -129,7 +126,6 @@ addEditorCommands([
   },
 ]);
 
-// File or Folder History, for a file its last change and its GitHub page at the current branch (HEAD when detached) if origin is GitHub.
 export function HistoryItems({ path, dir, onDone }: { path: string; dir?: boolean; onDone?: () => void }) {
   const [github, setGithub] = useState<string>();
   useEffect(() => {

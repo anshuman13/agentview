@@ -10,7 +10,6 @@ const tone = (n: number | null) => cx('fn-num', n !== null && n > 0 && 'fn-up', 
 const when = (t: number) =>
   new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-// The VIX page's term structure (9 days to 6 months, today and previous close) with the stress note.
 export function VixTerm({ market }: { market: MarketPage }) {
   const term = vixTerm(market.gauges, market.closes);
   return (

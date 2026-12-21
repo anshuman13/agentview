@@ -23,8 +23,6 @@ type GroupProps = {
   onNew: () => void;
 };
 
-// One project in Sessions: its head (folder icon and name; collapsed, the count of chats working or waiting) with New
-// chat, then open chats and the recent saved ones.
 export function RepoGroupView({ g, open, full, filter, row, savedRow, onToggle, onFull, onNew }: GroupProps) {
   const busy = g.running + g.waiting;
   return (
@@ -72,7 +70,6 @@ export type ChatHit = ReturnType<typeof searchHitRows<MessageHit>>[number];
 export const messageMeta = (h: Pick<MessageHit, 'title' | 'role' | 'at'>) =>
   metaLine(h.title || 'Untitled', h.role === 'user' ? 'You' : 'Agent', h.at ? ago(h.at) : undefined);
 
-// The Messages list under the folders: each hit with the search words in bold.
 export function MessageHits({
   hits,
   filter,
@@ -104,7 +101,6 @@ export function MessageHits({
   );
 }
 
-// Prompts and replies of every chat matching the sidebar search, from 3 characters.
 export function useMessageSearch(filter: string) {
   const [hits, setHits] = useState<ChatHit[]>([]);
   useEffect(() => {

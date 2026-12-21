@@ -29,7 +29,6 @@ function titleOf(t: HistoryTarget) {
   return t.end && t.end !== t.start ? `${name}:${t.start}-${t.end}` : `${name}:${t.start}`;
 }
 
-// The file's working changes, staged or not, as HEAD against the working file.
 function Uncommitted({ path }: { path: string }) {
   const changed = useGit().status?.files.some((f) => f.path === path);
   const shown = useStore((s) => s.ui.openRev?.path === path && isHeadRev(s.ui.openRev));
@@ -88,7 +87,6 @@ function Rows({ list, label, file, ...actions }: Actions & { list: GraphState; l
   );
 }
 
-// The asked history, cleared when another file opens.
 function useAsked(openFile?: string | null) {
   const asked = historyOf.use();
   const shown = useRef(openFile);
@@ -105,9 +103,6 @@ const labelOf = (t: HistoryTarget, lines: string) => {
   return t.dir ? 'Folder history' : 'File history';
 };
 
-// File history of the open file, or the file, folder or lines a menu, the palette or a blame card asked for until
-// another file opens. Rows act like graph rows: a click opens the commit's details, a file there its diff, the menu
-// the commit actions.
 export function History({ openFile, reload, ...actions }: Actions & { openFile?: string | null; reload: string }) {
   const asked = useAsked(openFile);
   const target = asked ?? (openFile ? { path: openFile } : null);
@@ -154,7 +149,6 @@ export function History({ openFile, reload, ...actions }: Actions & { openFile?:
   );
 }
 
-// The commit a blame card or a ref row asked for, with its details, until closed.
 export function OpenedCommit({ ...actions }: Actions) {
   const hash = commitToOpen.use();
   const details = useDetails(hash);

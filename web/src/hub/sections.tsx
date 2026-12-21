@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { save, stored } from '../ui/util';
 import { ShowAll } from '../ui';
 
-// The header line of an overview card: title, count and an optional control on the right.
 export function SectionHead({
   title,
   count,
@@ -34,7 +33,6 @@ export function SectionHead({
   );
 }
 
-// Open or closed for a folded SectionHeader group, remembered by id unless remember is false.
 export function useFold(id: string, remember = true) {
   const key = `codex.fold.${id}`;
   const [open, setOpen] = useState(() => remember && stored<boolean>(key, false));
@@ -47,7 +45,6 @@ export function useFold(id: string, remember = true) {
 
 const SHOWN = 5;
 
-// The first rows of a list with a Show all N button that expands in place and Show less after.
 export function Capped<T>({
   items,
   render,

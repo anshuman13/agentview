@@ -38,7 +38,6 @@ const GROUPS = [
   { value: 'personal' as Group, label: 'Personal' },
 ];
 
-// Name, status, the action buttons and the More menu.
 export function DetailHead({
   row,
   st,
@@ -166,7 +165,6 @@ export function DetailHead({
   );
 }
 
-// Command line, edit hint and the key/value list (error, env, source, account or group).
 export function DetailInfo({
   row,
   st,
@@ -255,7 +253,6 @@ export function DetailUsage({ usage }: { usage: Usage }) {
   );
 }
 
-// Tools list with its filter, collapsible groups, run form and description expansion; resets when the server changes.
 export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; label: string }) {
   const [q, setQ] = useState('');
   const [shut, setShut] = useState<Set<string>>(() => new Set());
@@ -371,7 +368,6 @@ export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; 
 
 type Schema = { properties?: Record<string, { type?: unknown; description?: string }>; required?: string[] };
 
-// Claude's inputs line: "Takes 3 inputs: a, b, and c" opens to each input's type and description, then the raw schema.
 function ToolInputs({ schema }: { schema?: Schema }) {
   const parts = toolInputParts(schema);
   if (!parts) return null;

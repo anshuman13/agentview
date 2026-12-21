@@ -127,7 +127,6 @@ type HubSpend = { usd: number; models: { model: string; usd: number; tokens: num
 export const transcriptPath = (m: { profile: Profile; id: string }) =>
   `/transcript?profile=${m.profile}&id=${encodeURIComponent(m.id)}`;
 
-// A meeting without stored transcript text answers 404.
 export async function transcriptOf(resp: Response) {
   if (resp.status === 404) return null;
   const data = await resp.json().catch(() => null);

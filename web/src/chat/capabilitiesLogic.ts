@@ -1,10 +1,8 @@
 import { EFFORT_LABEL, EFFORT_LEVELS, type Capabilities } from '../../../shared/protocol';
 import { modelRow } from '../../../shared/workspace/providers';
 
-// A chat without capabilities (an older host) supports everything.
 export const can = (caps: Capabilities | undefined, what: keyof Capabilities) => caps?.[what] !== false;
 
-// The effort levels the chat's model lists, or all of them when it lists none.
 export const effortsFor = (
   models: { value: string; displayName: string; efforts?: string[] }[],
   model: string | null,
@@ -14,7 +12,6 @@ export const effortsFor = (
   return listed ? EFFORT_LEVELS.filter((e) => listed.includes(e)) : [...EFFORT_LEVELS];
 };
 
-// The effort picker rows; the model's own default is tagged Recommended.
 export const effortChoices = (
   models: { value: string; displayName: string; efforts?: string[]; defaultEffort?: string }[],
   model: string | null,

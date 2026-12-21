@@ -61,7 +61,6 @@ export const tsReferences = createStore<{ view: EditorView; name: string; spans:
 export type CallDir = 'in' | 'out';
 export const tsCalls = createStore<{ view: EditorView; dir: CallDir; roots: TsCall[] } | null>(null);
 
-// The callers of item, or the functions it calls; empty when tsserver has no answer.
 export async function loadCalls(view: EditorView, dir: CallDir, item: TsCallLoc): Promise<TsCall[]> {
   const target = view.state.facet(formatTarget);
   if (!target) return [];
@@ -98,7 +97,6 @@ export function requestTs(
   return target ? requestTsText(target, op, text, { pos, entry, name }) : Promise.resolve(null);
 }
 
-// Moves the caret to a span in this file, or opens the other file at its line, as a preview tab from the references list.
 export function openSpan(view: EditorView, span: TsSpan, preview = false) {
   if (span.path === view.state.facet(formatTarget)?.path) {
     recordNav();
@@ -188,7 +186,6 @@ const highlights = symbolHighlights(async (view, pos) => {
   return r && 'highlights' in r ? r.highlights : [];
 });
 
-// The signature as highlighted code, then the docs.
 async function hoverCard(text: string, docs: string, lang = 'ts') {
   const dom = document.createElement('div');
   dom.className = 'cd-ts-hover';
@@ -304,7 +301,6 @@ const requestLint = (view: EditorView, text: string) => {
 const lintFixes = new WeakMap<EditorView, TsFix>();
 const lintFound = new WeakMap<EditorView, LintDiagnostic[]>();
 
-// Applies a rule's fix or disable comment as one undo step: the span between the texts' common start and end.
 async function applyLintRule(view: EditorView, action: 'fix' | 'disable', d: LintDiagnostic) {
   const doc = view.state.doc;
   const target = view.state.facet(formatTarget);
@@ -406,7 +402,6 @@ function untrack(view: EditorView) {
   if (tsCalls.get()?.view === view) tsCalls.set(null);
 }
 
-// The refactors tsserver offers for the main selection, or for the caret when nothing is selected.
 async function refactorsAt(view: EditorView) {
   const { from, to } = view.state.selection.main;
   const target = view.state.facet(formatTarget);
@@ -477,7 +472,6 @@ const fixAllCommand = (id: string, label: string, fixIds: string[]): EditorComma
     return true;
   },
 });
-// Restarts the file's language server, then asks the open views for their problems again.
 async function restartServer(view: EditorView) {
   const r = await requestTs(view, 'restart');
   if (!r) return;
@@ -496,7 +490,6 @@ async function findFileReferences(view: EditorView) {
   if (r && 'spans' in r) tsReferences.set({ view, name: path.slice(path.lastIndexOf('/') + 1), spans: r.spans });
 }
 
-// Opens path and lists its imports once its editor is mounted, for the Explorer's context menu.
 export function fileReferencesOf(path: string) {
   setUi({ openFile: path, follow: false });
   const started = Date.now();
@@ -532,7 +525,6 @@ const FIX_ALL_COMMANDS = [
   fixAllCommand('fixAll', 'Fix All', []),
 ];
 
-// F2 opens the rename input on the symbol at the caret.
 const renameCmd: Command = (view) => {
   const w = view.state.wordAt(view.state.selection.main.head);
   if (w) tsRename.set({ view, from: w.from, name: view.state.sliceDoc(w.from, w.to) });
@@ -551,7 +543,6 @@ export const tsLinkedRanges = async (view: EditorView, pos: number) => {
   return r && 'ranges' in r ? r.ranges : [];
 };
 
-// Parameter names and inferred types drawn inline; hold shows them only while Ctrl+Option is down.
 export const tsInlayHints = (path: string, hold: boolean) =>
   isTsFile(path) || isPyFile(path)
     ? inlayHints(async (view, from, to) => {
@@ -563,7 +554,6 @@ export const tsInlayHints = (path: string, hold: boolean) =>
       }, hold)
     : [];
 
-// "N references" and "N implementations" above the visible symbols of a TypeScript or JavaScript file; a click lists them.
 export const tsCodeLens = (path: string, kinds: { references: boolean; implementations: boolean }) =>
   isTsFile(path) && (kinds.references || kinds.implementations)
     ? codeLens(
@@ -686,11 +676,6 @@ const gotoOnClick = EditorView.domEventHandlers({
   },
 });
 
-// Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), call
-// hierarchy (Shift+Alt+H), quick fixes (Cmd+.), refactors (Ctrl+Shift+R), organize imports (Shift+Alt+O), signature
-// help and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
-// Python files get hover, completions, signature help, definition, references, peek, call hierarchy, rename and
-// diagnostics from the project's pyright, and organize imports from ruff.
 export const tsFeatures = (path: string) => {
   const ts = isTsFile(path);
   if (!ts && !isPyFile(path)) return [];

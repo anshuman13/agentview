@@ -8,7 +8,6 @@ import { headRev, isHeadRev, stepFile, stepFrom, workingFile } from './RevisionF
 const MAX_LOG = 1000;
 const logs = new Map<string, Promise<string[]>>();
 
-// A file's history as hashes, newest first, following renames; read again when a revision of it opens.
 function fileLog(path: string, fresh = false) {
   const known = logs.get(path);
   if (known && !fresh) return known;
@@ -22,14 +21,12 @@ function fileLog(path: string, fresh = false) {
 
 const logPath = (rev: OpenRev) => rev.log ?? rev.path;
 
-// Whether the working file differs from HEAD.
 const changedFromHead = (path: string) =>
   Promise.all([fetchRevFile('HEAD', path), workingFile(path)]).then(
     ([head, work]) => !head.exists || head.content !== work.content,
     () => false,
   );
 
-// Where the shown file stands in its history: a commit's diff, HEAD against the working file, or the working file.
 function position(): { path: string; at: string; rev?: OpenRev } | null {
   const { openRev: rev, openFile } = getState().ui;
   if (rev && rev.path === openFile) {
@@ -40,8 +37,6 @@ function position(): { path: string; at: string; rev?: OpenRev } | null {
   return openFile ? { path: openFile, at: 'file' } : null;
 }
 
-// Opens the older (1) or newer (-1) step of the shown file: a commit as its diff against its parent, HEAD against the
-// working file, or the plain working file.
 async function step(dir: 1 | -1) {
   const pos = position();
   if (!pos) return false;
@@ -75,7 +70,6 @@ const run = (dir: 1 | -1) => {
   return true;
 };
 
-// Opens a working file's last change: HEAD against it when it has uncommitted changes, else its newest commit's diff.
 export function openPreviousRevision(path: string) {
   setUi({ openFile: path, openRev: null, follow: false });
   void step(1);
@@ -86,7 +80,6 @@ addEditorCommands([
   { id: 'git:nextRevision', label: 'Git: Open Next Revision', key: '', run: () => run(-1) },
 ]);
 
-// Toolbar buttons that step to the older or newer commit of the shown file; a working file (no rev) has only Previous.
 export function RevisionStep({ path, rev }: { path: string; rev?: OpenRev }) {
   const log = rev ? logPath(rev) : path;
   const at = !rev ? 'file' : isHeadRev(rev) ? 'head' : rev.hash;

@@ -17,7 +17,6 @@ export function useSeenMark() {
   return mark;
 }
 
-// How many rows are shown, staged in over idle time, and loaded from earlier history on request.
 export function useRowWindow(
   count: number,
   replies: number,
@@ -60,7 +59,6 @@ export function useRowWindow(
 
   const showEarlier = async (auto = false) => {
     if (loading) return false;
-    // A page loaded by itself leaves a reader at the bottom there.
     const mark = () => {
       if (!(auto && stick.current)) grew.current = box.current?.scrollHeight ?? 0;
     };
@@ -93,7 +91,6 @@ export function useRowWindow(
     });
   }, [replies, earlier, loading]);
 
-  // Widens the window to the last `rows` rows.
   const reveal = (rows: number) => {
     if (rows <= Math.min(staged, shown)) return;
     const next = Math.max(shown, rows);

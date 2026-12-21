@@ -4,7 +4,6 @@ import { save, stored } from '../../ui/util';
 export const TAB_SIZES = [2, 4, 8] as const;
 export type RenderWhitespace = 'none' | 'boundary';
 
-// One editor setting kept per browser: its store and a setter that saves it.
 function setting<T>(key: string, fallback: T) {
   const store = createStore<T>(stored<T>(`agentview.${key}`, fallback));
   const set = (value: T) => {

@@ -31,7 +31,6 @@ export function useScmCommand(id: string, run: () => void) {
   }, [id]);
 }
 
-// Waits up to 2s for the lazily loaded Source Control view to mount and register the handler.
 export function runScmCommand(id: string): boolean {
   if (!SCM_COMMANDS.some((c) => c.id === id)) return false;
   command('view:changes');

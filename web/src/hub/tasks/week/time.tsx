@@ -53,13 +53,11 @@ export function when(at: number, now = Date.now(), withTime = false, clockOnly =
   return withTime ? `${date} ${time}` : date;
 }
 
-// A meeting's day and time for search hits: a bare clock today, else "Tomorrow 09:15", "Mon 09:15", "1 Dec 09:15".
 export const meetingWhen = (at: number, now = Date.now()) => {
   const s = when(at, now, true, true);
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-// The Tasks empty state names the first meeting still to start; a running one is not next.
 export function allClearText(meetings: Pick<Meeting, 'starts_at' | 'title'>[], now = Date.now()) {
   const next = meetings
     .filter((m) => m.starts_at != null && m.starts_at > now)
@@ -67,7 +65,6 @@ export function allClearText(meetings: Pick<Meeting, 'starts_at' | 'title'>[], n
   return next ? `All clear. Next: ${when(next.starts_at!, now, false, true)} ${meetingTitle(next)}` : 'All clear';
 }
 
-// A menu of morning and evening slots, plus a day picker that lands on that day's morning.
 export function PickTime({
   className,
   value,
@@ -137,7 +134,6 @@ const localDateTime = (t: number) => {
   return `${ymd(t)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-// Text that opens the device's date and time picker, or with skipAt a menu of skip and the picker; clearing the picker clears the time.
 export function PickDue({
   className,
   value,

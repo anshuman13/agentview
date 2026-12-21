@@ -14,7 +14,6 @@ import { textNodes } from './links';
 const STYLE_FILE = /\.(css|scss|sass|less)$/;
 export const hasColors = (path: string) => STYLE_FILE.test(path) || /\.[cm]?[jt]sx?$/.test(path);
 
-// Writes the picked color over the value the swatch sits before, in its notation, as one undo step.
 function pick(view: EditorView, dom: HTMLElement, value: string, picked: string) {
   const from = view.posAtDOM(dom);
   if (view.state.sliceDoc(from, from + value.length) !== value) return;
@@ -60,8 +59,6 @@ function build(view: EditorView, style: boolean): DecorationSet {
   return out.finish();
 }
 
-// VS Code's color decorators: a swatch before each color value in style files and TS/JS strings; clicking it opens
-// the native color picker.
 export const colorSwatches = (path: string) => {
   const style = STYLE_FILE.test(path);
   return ViewPlugin.fromClass(

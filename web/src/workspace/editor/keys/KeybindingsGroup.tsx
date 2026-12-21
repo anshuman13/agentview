@@ -21,7 +21,6 @@ const ALL_KEYS = [
 
 const shown = (key: string) => (key ? keyText(keyLabel(key)) : '');
 
-// Rows whose label or key has the text, or whose key is or starts with the recorded strokes.
 function filterRows(rows: KeyRow[], query: string, strokes: string[] | null) {
   if (strokes) {
     if (!strokes.length) return rows;
@@ -33,7 +32,6 @@ function filterRows(rows: KeyRow[], query: string, strokes: string[] | null) {
   return rows.filter((r) => [r.label, shown(r.key), keyLabel(r.key)].some((t) => t.toLowerCase().includes(q)));
 }
 
-// Keys pressed into a field: each stroke adds to a chord of at most two, a third starts over.
 function useStrokes() {
   const [strokes, setStrokes] = useState<string[]>([]);
   const press = (e: KeyboardEvent) => {
@@ -112,8 +110,6 @@ function RecordDialog({ row, onClose }: { row: KeyRow; onClose: () => void }) {
   );
 }
 
-// The Keyboard Shortcuts group of Settings: every editor and workbench command with its key, a filter by text or by pressed keys,
-// and per row a change (record a key or a two-stroke chord) and a reset.
 export function KeybindingsGroup({ onBack }: { onBack: () => void }) {
   const { query: search } = useSettingsSearch();
   const overrides = keyOverrides.use();

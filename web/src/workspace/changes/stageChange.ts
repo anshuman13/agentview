@@ -14,7 +14,6 @@ import {
   stagedBlock,
 } from './revertBlock';
 
-// Stage change block `block` of HEAD against the working text: the index text with only that block applied.
 export async function stageChange(path: string, head: string, work: string, block: number) {
   try {
     const index = await fetchRevFile('INDEX', path);
@@ -33,7 +32,6 @@ export async function stageChange(path: string, head: string, work: string, bloc
   }
 }
 
-// Unstage the staged part of change block `block` of HEAD against the working text: that block of the index put back.
 export async function unstageChange(path: string, head: string, work: string, block: number) {
   try {
     const index = await fetchRevFile('INDEX', path);
@@ -52,7 +50,6 @@ export async function unstageChange(path: string, head: string, work: string, bl
   }
 }
 
-// Stage Selected Ranges: the index text with the working changes on the selected lines applied.
 export async function stageLines(path: string, work: string, spans: LineSpan[]) {
   try {
     const index = await fetchRevFile('INDEX', path);
@@ -71,7 +68,6 @@ export async function stageLines(path: string, work: string, spans: LineSpan[]) 
   }
 }
 
-// Unstage Selected Ranges: the staged changes on the selected working lines taken back out of the index.
 export async function unstageLines(path: string, head: string, work: string, spans: LineSpan[]) {
   try {
     const index = await fetchRevFile('INDEX', path);

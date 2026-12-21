@@ -16,7 +16,6 @@ import { findPath, findUrls, type Found, resolvePath } from './linkFinder';
 const COMMENT = /Comment/;
 const STRING = /String/;
 
-// The comment and string nodes from `from` to `to`, or the whole range when the file has no syntax tree.
 export function textNodes(
   state: EditorState,
   from: number,
@@ -96,7 +95,6 @@ const followHint = hoverTooltip((view, pos) => {
   };
 });
 
-// Opens the link; false when go to definition should take the click.
 function follow(path: string, link: Link): boolean {
   if (link.url) {
     window.open(link.target, '_blank', 'noreferrer');

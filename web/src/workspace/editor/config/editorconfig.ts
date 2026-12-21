@@ -1,7 +1,6 @@
 export type EditorconfigFile = { dir: string; text: string };
 type Section = { glob: string; props: Record<string, string> };
 
-// The root flag and the [glob] sections of one .editorconfig; keys and values lowercased, # and ; lines skipped.
 export function parseEditorconfig(text: string) {
   let root = false;
   const sections: Section[] = [];
@@ -77,8 +76,6 @@ function apply(out: Editorconfig, props: Record<string, string>, name: string) {
   }
 }
 
-// The properties for a project path from its .editorconfig chain (nearest first): farther files first, later
-// sections over earlier ones, nothing past a file with root = true; "unset" removes a property.
 export function editorconfigFor(files: EditorconfigFile[], path: string): Editorconfig {
   const parsed = files.map((f) => ({ ...f, ...parseEditorconfig(f.text) }));
   const top = parsed.findIndex((f) => f.root);

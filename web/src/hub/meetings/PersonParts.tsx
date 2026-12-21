@@ -17,7 +17,6 @@ import { meetingTitle, shownTitle } from '../../../../shared/util';
 const FIRST = 5;
 const firstRows = <T,>(rows: T[], all: boolean) => (all ? rows : rows.slice(0, FIRST));
 
-// The rows of one list in an as-group: the first five, then Show all N. Folds again when another person opens.
 export function Group<T>({ rows, name, row }: { rows: T[]; name: string; row: (r: T) => ReactNode }) {
   const [shownFor, setShownFor] = useState<string | null>(null);
   const all = shownFor === name;

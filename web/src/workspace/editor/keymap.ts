@@ -110,7 +110,6 @@ const runSaveAll = () => {
   return true;
 };
 
-// The shown file's Word wrap toggle (CodePane), whatever the Word wrap setting.
 const toggleWordWrap = () => {
   command('editor:toggleWrap');
   return true;
@@ -257,7 +256,6 @@ const editKeymap = () => {
   return [keymap.of([...bindings, ...closeBracketsKeymap]), altLetters(bindings)];
 };
 const findKeymap = () => keymap.of(withOverrides(FIND_KEYS, keyOverrides.get()));
-// Find, Replace and Go to Line for a read-only view.
 export const findKeyBindings = () => findKeys.of(findKeymap());
 export const rebindKeys = (view: EditorView) =>
   view.dispatch({ effects: [editKeys.reconfigure(editKeymap()), findKeys.reconfigure(findKeymap())] });

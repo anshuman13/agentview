@@ -308,8 +308,6 @@ export function Committed({
   );
 }
 
-// The committed diff below the tree: its base branch, scope and whitespace choice, per folder, and the loaded diff.
-// Reload also refreshes the git status. A reply that lands after a newer request is dropped; a failed load keeps the diff shown.
 export function useBranchDiff(cwd: string, id: string) {
   const [base, setBase] = useState(() => savedBase(cwd));
   const [hideWs, setHideWs] = useState(() => stored(HIDE_WS_KEY, false));

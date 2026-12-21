@@ -155,7 +155,6 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
   );
 }
 
-// The Show filter as one More menu item: each pick moves to the next of All, Work, Personal.
 export function ShowItem({ onPick }: { onPick?: () => void }) {
   const { filter } = useView();
   const next = FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length];

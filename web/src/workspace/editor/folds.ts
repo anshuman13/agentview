@@ -3,7 +3,6 @@ import { ensureSyntaxTree, foldable, foldedRanges, foldEffect, syntaxTree, unfol
 
 type Range = { from: number; to: number };
 
-// The innermost foldable block around pos: from the nearest line at or above it that opens one.
 function enclosing(state: EditorState, pos: number): Range | null {
   for (let n = state.doc.lineAt(pos).number; n >= 1; n--) {
     const line = state.doc.line(n);
@@ -13,7 +12,6 @@ function enclosing(state: EditorState, pos: number): Range | null {
   return null;
 }
 
-// Every foldable block with its nesting level, 1 for the outermost.
 export function foldLevels(state: EditorState) {
   ensureSyntaxTree(state, state.doc.length, 200);
   const out: (Range & { level: number })[] = [];
@@ -75,7 +73,6 @@ export const unfoldRecursively = run((state) => {
   return effects;
 });
 
-// Folds every block at that nesting level, except those holding a cursor.
 export const foldLevel = (level: number) =>
   run((state) => {
     const heads = state.selection.ranges.map((r) => r.head);

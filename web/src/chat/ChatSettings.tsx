@@ -40,7 +40,6 @@ export function useChatSettings() {
   return { mode, modes, model, models, effort, review, modelName, effortName, modeInfo, menu };
 }
 
-// The chat settings menu and the pickers it opens.
 export function ChatSettings({ pick, setPick }: { pick: Pick | null; setPick: (p: Pick | null) => void }) {
   const cwd = useStore((s) => s.session.cwd);
   if (!pick) return null;

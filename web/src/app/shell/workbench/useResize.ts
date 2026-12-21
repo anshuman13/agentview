@@ -40,12 +40,9 @@ function limits(): Limits {
   };
 }
 
-// Whether the sidebar fits beside the page (and the chat, when it is open beside it): below this it collapses.
 export const sidebarFits = (win: number, chat: boolean, l: Limits) =>
   win >= 700 && win - l.bar - (chat ? l.chatMin : 0) - l.sideMin >= l.pageMin;
 
-// The widths the sidebar and chat show in a window: the page beside them gives up width last. Until the page has
-// --page-fit, the chat shrinks to its minimum first, then the sidebar to its minimum; the saved widths stay as they are.
 export function fitPanes(
   win: number,
   pref: { side: number; chat: number },
@@ -63,8 +60,6 @@ export function fitPanes(
   return { side: side || l.sideMin, chat: chat || Math.max(pref.chat, l.chatMin) };
 }
 
-// `sidebar` and `chat` say which panes are open beside the page; `fit` folds the sidebar away when the window gets
-// too narrow for it and brings it back when it fits again.
 export function useResize({ sidebar, chat, fit }: { sidebar: boolean; chat: boolean; fit: (fits: boolean) => void }) {
   const [chatW, setChatW] = useState(() => stored<number>('agentview.chatW', 480) || 480);
   const [termH, setTermH] = useState(() => stored<number>('agentview.termH', 240) || 240);

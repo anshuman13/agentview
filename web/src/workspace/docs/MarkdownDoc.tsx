@@ -23,7 +23,6 @@ export function copyCode(t: Element) {
   return Boolean(copy);
 }
 
-// The heading whose top has scrolled past the top of the box, for the outline highlight.
 function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: Heading[]) {
   const [active, setActive] = useState('');
   // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller is a ref that stays the same element
@@ -46,7 +45,6 @@ function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: 
   return active;
 }
 
-// One block at a time is edited in place: the block hides and a host element after it holds the editor.
 function useBlockEdit(text: string, blocks: MarkdownBlock[], onSave?: (text: string) => Promise<boolean>) {
   const [edit, setEdit] = useState<{ i: number; host: HTMLElement } | null>(null);
   const open = (pen: HTMLElement) => {

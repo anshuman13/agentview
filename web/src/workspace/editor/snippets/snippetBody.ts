@@ -6,7 +6,6 @@ type Part = { out: string; plain: string; end: number };
 const esc = (t: string) => t.replace(/[{}]/g, '\\$&');
 const field = (n: string, text = '') => (text ? `\${${n}:${text.replace(/[{}]/g, '')}}` : `\${${n}}`);
 
-// The index of the '}' closing a ${ whose body starts at j, past nested braces and escapes.
 function closing(s: string, j: number): number {
   let depth = 1;
   for (let i = j; i < s.length; i++) {
@@ -20,7 +19,6 @@ function closing(s: string, j: number): number {
 type Vars = Record<string, string>;
 const plainPart = (t: string, end: number): Part => ({ out: esc(t), plain: t, end });
 
-// ${n:...} or ${NAME:...} with its body from j: a field with the body's text, or the variable's value or default.
 function placeholder(s: string, j: number, n: string | undefined, name: string, vars: Vars): Part {
   const inner = parse(s, j, vars, true);
   const end = inner.end + 1;
@@ -28,7 +26,6 @@ function placeholder(s: string, j: number, n: string | undefined, name: string, 
   return vars[name] !== undefined ? plainPart(vars[name], end) : { ...inner, end };
 }
 
-// The tab stop, placeholder, choice or variable starting at the '$' at i, or null for a plain '$'.
 function dollar(s: string, i: number, vars: Vars): Part | null {
   const simple = /^\$(?:(\d+)|([A-Za-z_]\w*))/.exec(s.slice(i));
   if (simple) {
@@ -92,7 +89,6 @@ const VS_LANGS: Record<string, string> = {
   env: 'dotenv',
 };
 
-// The VS Code language id of a file path, as a snippet's scope names it.
 export function vsLang(path: string): string {
   const id = codeLang(path);
   return id ? (VS_LANGS[id] ?? id) : 'plaintext';
@@ -120,7 +116,6 @@ export const BUILTIN_SNIPPETS: ProjectSnippet[] = [
   builtin('Link', 'link', '[${1:text}](${2:url})$0', ['markdown']),
 ];
 
-// The snippets for a file: the project's first, then the built-in ones, each only in its scope.
 export const snippetsFor = (path: string, project: ProjectSnippet[]) => {
   const lang = vsLang(path);
   return [...project, ...BUILTIN_SNIPPETS].filter((s) => inScope(s, lang));

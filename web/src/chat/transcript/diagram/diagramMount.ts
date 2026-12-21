@@ -1,4 +1,3 @@
-// `edit` adds the Edit button, which sends the edited diagram to the composer.
 export function mountDiagramsIn(el: HTMLElement, edit = false): () => void {
   if (!el.querySelector('.md-diagram'))
     return () => {

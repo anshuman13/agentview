@@ -3,7 +3,6 @@ import { getState, useStore } from '../app/store';
 import { providerLabel } from '../../../shared/workspace/providers';
 import { turnEnd } from './composer/composerLogic';
 
-// Tells a screen reader when the agent's turn ends or it asks something, without reading every streamed word.
 export function Announcer() {
   const running = useStore((s) => s.session.running);
   const label = useStore((s) => providerLabel(s.session.provider));

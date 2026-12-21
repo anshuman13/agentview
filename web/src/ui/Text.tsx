@@ -4,7 +4,6 @@ import { cx } from './util';
 export type TextRole = 'body' | 'meta' | 'caption' | 'label' | 'reading';
 export type TextTone = 'default' | 'muted' | 'danger' | 'ok';
 
-// Running text in one type role; features stop writing font CSS. It wraps; one-line text is OneLine.
 export function Text({
   role = 'body',
   tone = 'default',
@@ -28,7 +27,6 @@ export function Text({
 export type HeadingRole = 'large-title' | 'title' | 'headline' | 'section';
 const ROLE_BY_LEVEL: Record<1 | 2 | 3 | 4, HeadingRole> = { 1: 'large-title', 2: 'title', 3: 'headline', 4: 'section' };
 
-// A heading: level sets the element, role the look (one step per level by default).
 export function Heading({
   level = 2,
   role,
@@ -47,7 +45,6 @@ export function Heading({
   );
 }
 
-// An inline link in --link with the focus ring; external opens a new tab.
 export function Link({
   href,
   external,

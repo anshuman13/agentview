@@ -2,7 +2,6 @@ import { type DragEvent, useState } from 'react';
 import { underPath } from '../editor/tabs/tabs';
 import { parentOf, type Row } from './useFileTree';
 
-// The folder a drop on row lands in: a folder row itself, a file row's folder, '' (the root) off the rows.
 const dropDir = (r: Row | null) => (!r ? '' : r.dir ? r.path : parentOf(r.path));
 const canMove = (from: string, dir: string) => parentOf(from) !== dir && !underPath(dir, from);
 

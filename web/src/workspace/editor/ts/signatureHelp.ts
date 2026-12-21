@@ -26,7 +26,6 @@ const signatureField = StateField.define<TsSignature | null>({
     }),
 });
 
-// The signature with the active parameter in bold, then that parameter's docs and the signature's docs.
 function card(sig: TsSignature) {
   const dom = document.createElement('div');
   dom.className = 'cd-ts-hover cd-ts-signature';
@@ -49,8 +48,6 @@ const typedOpenOrComma = (tr: Transaction) => {
 
 const isOpen = (state: EditorState) => state.field(signatureField, false) != null;
 
-// Typing '(' or ',' asks for the call's signature; while it shows, every edit or caret move asks again, and it
-// closes when tsserver finds no call at the caret.
 export function signatureHelp(ask: Ask) {
   let seq = 0;
   const refresh = (view: EditorView) => {

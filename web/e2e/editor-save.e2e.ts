@@ -122,7 +122,6 @@ test('hot exit: unsaved text and its dirty dot come back after a reload', async 
 const messy = 'export function add(a: number, b: number) {\nreturn a + b;\n      }\n';
 const tidy = 'export function add(a: number, b: number) {\n  return a + b;\n}\n';
 
-// Serves `messy` for every file, the formatted text for /api/format, and records PUT bodies.
 async function formatRoutes(page: import('@playwright/test').Page) {
   const puts: string[] = [];
   const formats: string[] = [];
@@ -167,7 +166,6 @@ async function formatRoutes(page: import('@playwright/test').Page) {
 test('Format Document replaces the text, marks the file dirty and undoes in one step', async ({ page }) => {
   const { formats, content } = await formatRoutes(page);
   const lines = page.locator('.cd-pane .cm-line');
-  // An empty line's innerText is a newline.
   const shown = () => lines.allInnerTexts().then((t) => t.map((l) => l.replace('\n', '')));
   await content.click();
   await page.keyboard.press('Shift+Alt+KeyF');

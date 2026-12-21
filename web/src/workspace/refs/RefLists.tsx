@@ -55,7 +55,6 @@ function Fold({
   );
 }
 
-// An annotated tag's tooltip: name, message, then tagger and date.
 const tagTip = (t: RefTag) => {
   if (!t.message) return undefined;
   const by = [t.tagger, t.at && new Date(t.at).toLocaleString()].filter(Boolean).join(', ');
@@ -96,7 +95,6 @@ const deleteGone = (names: string[], run: Run): ConfirmRequest => ({
   run: () => run('delete-gone', {}),
 });
 
-// The Branches header's ⋯ menu, shown when a branch other than the current one has a gone upstream.
 function BranchesMore({ gone, run, ask }: { gone: string[]; run: Run; ask: (r: ConfirmRequest) => void }) {
   const [open, setOpen] = useState(false);
   if (!gone.length) return null;
@@ -143,7 +141,6 @@ const renameStash = (stash: StashRef, run: Run): ConfirmRequest => ({
   run: (message) => run('stash-rename', { ref: stash.ref, message }),
 });
 
-// A stash's ⋯ and right-click menu, in the Stashes list and on its graph row.
 export function StashMenuItems({
   stash,
   run,
@@ -221,7 +218,6 @@ const restoreFromStash = (stash: StashRef, path: string, run: Run): ConfirmReque
   run: () => run('stash-file', { ref: stash.ref, path }),
 });
 
-// A stashed file opens read-only against the stash's first parent; an untracked one lives in its third parent.
 function StashFile({
   stash,
   file,
@@ -287,8 +283,6 @@ function StashFile({
   );
 }
 
-// A branch tracking a GitHub origin: its page there, and a new pull request against origin's default branch.
-// The head branch on origin a local branch tracks, or undefined.
 const originHead = (b: RefBranch) => (b.upstream?.startsWith('origin/') && !b.gone ? b.upstream.slice(7) : undefined);
 
 function GithubBranchItems({ branch, origin, pr }: { branch: RefBranch; origin?: RefRemote; pr?: BranchPr }) {
@@ -314,8 +308,6 @@ function GithubBranchItems({ branch, origin, pr }: { branch: RefBranch; origin?:
   );
 }
 
-// Branches, Remotes, Tags, Stashes, Worktrees and Contributors, from one `/api/git/refs` call.
-// A ref row opens its commit's details. Writes go through `run`.
 export function RefLists({ reload, run, onCompareWith }: Props) {
   const [refs, setRefs] = useState<GitRefs | null>(null);
   const prs = useBranchPrs(reload);

@@ -131,7 +131,6 @@ function usePeekedGroups(live: LiveChat[], folders: Folder[], collapsed: Record<
   return { peeking, unpeek };
 }
 
-// Counts the times the tab becomes visible after being hidden.
 function useShownCount() {
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -253,7 +252,6 @@ export function OpenChats() {
     />
   );
 
-  // A hit in a sub-chat opens its chat (the latest session) with that sub-chat expanded at the hit.
   const openHit = (h: ChatHit) => {
     const here = h.session === root(current);
     requestFind(

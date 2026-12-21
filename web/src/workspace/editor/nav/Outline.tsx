@@ -29,7 +29,6 @@ function reveal(view: EditorView, pos: number) {
   view.focus();
 }
 
-// The Explorer's Outline section: the shown file's symbols as a tree, following the caret.
 export function Outline() {
   const status = editorStatus.use();
   const view = status?.view ?? null;

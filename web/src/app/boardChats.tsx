@@ -13,7 +13,6 @@ import { Button, FormRow, IconButton, ListRow, QuickPick, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useStore } from './store';
 
-// The pull request chip: one PR shows its number and opens it; several show "3 PRs", and the tile opens the sheet.
 export function PrChip({ prs }: { prs: CardPr[] }) {
   if (!prs.length) return null;
   if (prs.length > 1) return <MetaItem icon="git-pull-request">{prs.length} PRs</MetaItem>;
@@ -25,8 +24,6 @@ export function PrChip({ prs }: { prs: CardPr[] }) {
   );
 }
 
-// Add to card, from a chat's More menu: every card, those in the chat's repo first, Done and Dropped last. The chat
-// counts toward the card's tokens and shows its pull request there.
 export function CardPick({ session, cwd, onClose }: { session: string; cwd: string; onClose: () => void }) {
   const store = useAssistantStore();
   const items = useAssistantTable('items');
@@ -63,8 +60,6 @@ export function CardPick({ session, cwd, onClose }: { session: string; cwd: stri
 
 const inRepo = (repo: string, cwd: string) => !repo || cwd === repo || cwd.startsWith(`${repo}/`);
 
-// The card's linked chats: each with its title and, while it runs, its pull request; a click shows the chat. Add chat
-// picks from the repo's chats, newest first. The chats count toward the card's tokens used.
 export function CardChats({
   repo,
   chats,

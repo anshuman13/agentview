@@ -1,6 +1,5 @@
 const SCROLL_IDLE_MS = 500;
 
-// Marks the window inactive (selection dims) and each scroller while it scrolls (its thumb shows until 500ms after).
 export function watchChrome(doc: Document = document) {
   const root = doc.documentElement;
   const active = () => root.toggleAttribute('data-inactive', !doc.hasFocus());

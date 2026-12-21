@@ -13,7 +13,6 @@ export function runLine(run: ChatRun) {
   return `Job · ${run.branch}`;
 }
 
-// "Build · 3 of 7 done · until 06:00", or what it waits for.
 export function buildLine(run: Pick<ChatRun, 'progress' | 'until' | 'phase' | 'why'>) {
   if (run.why) return `Build · ${run.why}`;
   const step =
@@ -27,7 +26,6 @@ export function buildLine(run: Pick<ChatRun, 'progress' | 'until' | 'phase' | 'w
   return `Build · ${step}${run.until ? ` · until ${hhmm(run.until)}` : ''}`;
 }
 
-// The build chat's header line: "Task 4 of 7 · <task> · until 06:00" with the whole task line, or the step it is on. Null for other runs.
 export function buildHead(run: Pick<ChatRun, 'kind' | 'phase' | 'progress' | 'task' | 'until'>) {
   if (run.kind !== 'build') return null;
   const [done, total] = (run.progress ?? '').split(' of ').map(Number);
@@ -50,7 +48,6 @@ export function buildHead(run: Pick<ChatRun, 'kind' | 'phase' | 'progress' | 'ta
 
 export type HeaderState = { text: string; tone: 'running' | 'needs' | 'failed' | 'warn' | 'idle' };
 
-// The state of a chat for the header: what needs the user first, then the running turn, running agents, the run between rounds.
 export function headerState(
   chat: Pick<LiveChat, 'pending' | 'failed' | 'stalled' | 'running' | 'status' | 'agentList'> & {
     run?: Pick<NonNullable<LiveChat['run']>, 'state' | 'why' | 'nextAt'>;
@@ -68,7 +65,6 @@ export function headerState(
   return { text: 'Idle', tone: 'idle' };
 }
 
-// The agents chip beside the header line: while agents run, the running count the line shows; else every agent in the chat.
 export const agentChipCount = (all: number, running: number) => running || all;
 
 export type LoopNow = {
@@ -79,7 +75,6 @@ export type LoopNow = {
   stepsLeft?: number;
 };
 
-// What the run card's first row shows: the agent's status or the last round, whichever is newer. A status from before the run started is ignored.
 export function loopNow(run: ChatRun, now?: LiveNow): LoopNow {
   const last = run.rounds.at(-1);
   if (now && now.at >= run.startedAt && (!last || now.at >= last.at)) {
@@ -94,7 +89,6 @@ export function loopNow(run: ChatRun, now?: LiveNow): LoopNow {
   return { title: firstRound(run.nextAt), at: null, source: 'none' };
 }
 
-// The meta line of the Now row: the status time, the next step and the steps left.
 export const nowMeta = (now: Pick<LoopNow, 'at' | 'next' | 'stepsLeft'>) =>
   [now.at && clock(now.at), now.next && `Next: ${now.next}`, now.stepsLeft && `${plural(now.stepsLeft, 'step')} left`]
     .filter(Boolean)
@@ -111,6 +105,5 @@ export const OUTCOME_DOT: Record<RoundOutcome, string> = {
   progress: '',
 };
 
-// What a waiting run asked in its last round: the row's meta line carries it after the age.
 export const askLine = (run: LiveChat['run']) =>
   run?.needsYou && (run.outcome === 'question' || run.outcome === 'blocked') ? run.line : undefined;

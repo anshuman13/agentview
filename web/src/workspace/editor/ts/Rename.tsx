@@ -16,8 +16,6 @@ async function applyRename(files: TsFileEdits[], unopened: Set<string>, readChat
   );
 }
 
-// F2's inline input under the symbol: Enter renames it everywhere tsserver finds it. Files that are not open are
-// written only after a Confirm naming them and their edit counts.
 export function Rename({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
   const target = tsRename.use();
   if (!target || target.view !== viewRef.current) return null;

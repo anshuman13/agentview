@@ -74,14 +74,12 @@ class Plus extends GutterMarker {
 }
 const plus = new Plus();
 
-// Opens the comment box on the caret's line: the keyboard path to the + gutter, which assistive tech does not see.
 const commentAtCaret = (view: EditorView) => {
   const line = view.state.doc.lineAt(view.state.selection.main.head).number;
   view.dispatch({ effects: setComment.of({ line, text: '', staged: false }) });
   return true;
 };
 
-// The + gutter, ⌥Enter on the caret's line and the inline comment box under its line, for the current side of a diff.
 export function lineComments(path: string) {
   const boxes = EditorView.decorations.compute([commentField], (state): DecorationSet => {
     const open = state.field(commentField);

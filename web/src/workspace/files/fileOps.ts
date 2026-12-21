@@ -14,7 +14,6 @@ export async function createEntry(path: string, dir: boolean) {
   if (!dir) setUi({ openFile: path, follow: false });
 }
 
-// The import edits tsserver makes for a moved TypeScript file or folder, with the unsaved text of open files.
 async function importEdits(from: string, to: string, dir: boolean) {
   const text = dir ? '' : (getBuffer(bufferKey(chat(), from))?.text ?? (await readText(from)));
   const others = buffersOf(chat())
@@ -26,8 +25,6 @@ async function importEdits(from: string, to: string, dir: boolean) {
   return r && 'edits' in r ? r.edits : [];
 }
 
-// Renames or moves on disk; importers of a TypeScript file or of the files in a folder are updated like Rename
-// Symbol, and tabs and unsaved text follow.
 export async function renameEntry(from: string, to: string, dir: boolean) {
   const edits = dir || (isTsFile(from) && isTsFile(to)) ? await importEdits(from, to, dir) : [];
   if (edits.length) await applyTsEdits(edits, unopenedOf(edits));
@@ -38,7 +35,6 @@ export async function renameEntry(from: string, to: string, dir: boolean) {
   return edits.filter((f) => !underPath(f.path, from)).length;
 }
 
-// The unsaved files a delete of path takes with it.
 export const dirtyUnder = (path: string) =>
   buffersOf(chat())
     .map((b) => b.path)

@@ -7,7 +7,6 @@ export function Swatch({ color }: { color: string }) {
   return <span className="chart-swatch" style={cssVars({ '--ch-c': color })} />;
 }
 
-// A row of swatch and name per series, in series order, above a plot with more than 3 series.
 export function Legend({ items }: { items: { key: string; label: string; color: string }[] }) {
   return (
     <div className="chart-legend">
@@ -21,7 +20,6 @@ export function Legend({ items }: { items: { key: string; label: string; color: 
   );
 }
 
-// The one quiet axis: the two end labels, high and low beside the plot (y) or start and end dates under it (x).
 export function Axis({ dir, ends }: { dir: 'x' | 'y'; ends: [ReactNode, ReactNode] }) {
   return (
     <span className={cx('chart-axis', dir, dir === 'y' && 'chart-num')}>
@@ -33,7 +31,6 @@ export function Axis({ dir, ends }: { dir: 'x' | 'y'; ends: [ReactNode, ReactNod
 
 export type TooltipRow = { key: string; color?: string; label?: ReactNode; value: ReactNode };
 
-// The hover readout at x percent of the plot: a title (the date) and one row per series; it flips left past the middle.
 export function ChartTooltip({ x, title, rows }: { x: number; title: ReactNode; rows: TooltipRow[] }) {
   return (
     <div className={cx('chart-tooltip', x > 50 && 'left')} style={cssVars({ '--ch-x': `${x}%` })} role="status">

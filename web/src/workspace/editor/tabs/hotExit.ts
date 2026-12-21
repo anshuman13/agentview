@@ -31,7 +31,6 @@ export function withView(saved: HotExit, chat: string, view: View): HotExit {
   return { ...saved, views: Object.fromEntries([...others.slice(-(VIEWS_CAP - 1)), [chat, view]]) };
 }
 
-// The file changed on disk after the buffer's text was read from it.
 export const isStale = (buffer: Buffer | undefined, diskMtime: number | undefined) =>
   buffer?.mtime !== undefined && diskMtime !== undefined && buffer.mtime !== diskMtime;
 
@@ -55,7 +54,6 @@ const later = () => {
   timer = setTimeout(write, 300);
 };
 
-// Opens the chat's saved tabs once, when it shows with no file open.
 function restoreView() {
   const { session, ui } = getState();
   if (!session.id || restoredChat === session.id) return;

@@ -79,7 +79,6 @@ function tabKey(e: KeyboardEvent): TabAct | null {
   return (stroke && TAB_ACTS.find((act) => isWorkbenchKey(stroke, `workbench.${act}`))) || null;
 }
 
-// ⌘1 / ⌘2: the group takes focus and its text the caret; nothing happens without a split.
 function focusGroupKey(g: Group) {
   if (!getGroups().split) return false;
   focusGroup(g);
@@ -87,7 +86,6 @@ function focusGroupKey(g: Group) {
   return true;
 }
 
-// ⌘N and ⇧⌘T work with no file shown.
 function openTabKey(act: 'new' | 'reopen', showFile: () => void) {
   if (act === 'new') newUntitled();
   else if (getTabs().closed.length) reopenClosed();
@@ -126,7 +124,6 @@ function useTabKeys(owner: boolean, fileShown: boolean, guard: Guard, showFile: 
       const act = tabKey(e);
       if (act && runTabKey(act, fileShown, fresh.current.guard, fresh.current.showFile)) e.preventDefault();
     };
-    // The palette's File: New Untitled Text File.
     const onCommand = (e: Event) => {
       if ((e as CustomEvent<{ id: string }>).detail.id === 'untitled')
         runTabKey('new', fileShown, fresh.current.guard, fresh.current.showFile);
@@ -149,8 +146,6 @@ function useGroupTabs(group: Group) {
   return focused ? { tabs: focusedTabs, shown: openFile } : { tabs: groups.other.tabs, shown: groups.other.file };
 }
 
-// The editor strip's file tabs: one per open file, with drag to reorder, middle-click close and a context menu.
-// Group 0's tabs sit in the shell's strip, which also owns the tab keys; a split's right group has its own strip.
 export function useFileTabs(fileShown: boolean, showFile: () => void, group: Group = 0) {
   const chat = useStore((s) => s.session.id);
   const cwd = useCodeDir();
@@ -168,7 +163,6 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
       fn(...a);
     };
 
-  // The menu opens at the pointer: the point is placed before the Menu below measures it.
   const placePoint = (el: HTMLSpanElement | null) => {
     point.current = el;
     if (el && menu) Object.assign(el.style, { left: `${menu.x}px`, top: `${menu.y}px` });
@@ -255,7 +249,6 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
       {group === 0 && <SaveAsInput />}
     </>
   );
-  // Picks a tab: its group takes focus and shows the file.
   const pick = (f: string) => {
     focusGroup(group);
     if (f !== getState().ui.openFile) setUi(tabFile(f));
@@ -266,7 +259,6 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
 
 const stay = () => undefined;
 
-// The tab strip of a split's right group, beside the shell strip.
 export function GroupTabs({ group, trailing }: { group: Group; trailing?: ReactNode }) {
   const { items, overlay, shown, pick, strip } = useFileTabs(true, stay, group);
   return (

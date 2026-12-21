@@ -15,10 +15,8 @@ export type ChatBuilds = {
   reload: () => void;
 };
 
-// The age at the end of a Sessions row in the muted mono style: "now", "49m", "3h".
 export const RowAge = ({ t }: { t: number }) => <span className="row-age">{rowAge(t, Date.now())}</span>;
 
-// Every build a chat started (oldest first) and the one state icon they fold into on the chat row.
 export function useChatBuilds(sessionId: string | undefined, members: string[] | undefined, live: BuildsState) {
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
   const has = !!sessionId && (!!members?.length || !!live);
@@ -48,8 +46,6 @@ export function useChatBuilds(sessionId: string | undefined, members: string[] |
   };
 }
 
-// The builds under an open chat row: a state icon, the provider icon, the title, while running "3 of 18", then the
-// model while its chat is open and the age; a tap opens the build.
 export function BuildRows({
   builds,
   reload,

@@ -32,14 +32,11 @@ export const nextTrip = (trips: Trip[], today: string) =>
 
 export const itemMeta = (i: PlanItem) => [i.ref, i.place].filter(Boolean).join(' · ');
 
-// The client's local time as "YYYY-MM-DD HH:MM", to compare with the plan's wall-clock times.
 export const localNow = () => new Date().toLocaleString('sv-SE').slice(0, 16);
 
-// A trip row's meta line: the dates and the receipts total, or the receipt count before any amount is read.
 export const tripMeta = (t: Trip, facts: TripFacts) =>
   [tripDates(t), facts.totals || (facts.receipts ? plural(facts.receipts, 'receipt') : '')].filter(Boolean).join(' · ');
 
-// A receipt row's meta line: the date and the category; the amount trails the row.
 export const receiptMeta = (r: Receipt) => [r.date ? fmt(r.date, false) : '', r.category].filter(Boolean).join(' · ');
 
 export function receiptAmount(r: Receipt) {

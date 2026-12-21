@@ -60,7 +60,6 @@ const alone = () => {
 export const embedded = typeof window !== 'undefined' && (window.self !== window.top || alone());
 const storedBeside = () => (embedded ? null : readText('agentview.beside') || null);
 
-// The eye toggle in the file bar, on unless turned off in this browser.
 export const storedFollow = () => readText(FOLLOW_KEY) !== '0';
 
 export const OUTBOX_KEY = 'agentview.outbox';
@@ -152,7 +151,6 @@ function setTitle() {
   if (document.title !== title) document.title = title;
 }
 
-// crypto.randomUUID only exists on secure origins; the phone and other Macs load over plain http.
 export const uid = () =>
   crypto.randomUUID?.() ??
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -176,7 +174,6 @@ export function setFindings(review: ReviewFindings | null) {
   if (review) set((s) => ({ findings: { ...s.findings, [review.target]: review } }));
 }
 
-// Chat to ask for on the first connect, from a deep link.
 export function presetChat(chat: string | null, sessionId: string | null) {
   set((s) => ({ session: { ...s.session, id: chat ?? s.session.id, sessionId: sessionId ?? s.session.sessionId } }));
 }
@@ -192,7 +189,6 @@ export function useStore<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));
 }
 
-// The folder the code pane shows: the worktree the agent last edited in, else the chat's folder.
 export const codeDirOf = (s: State) => s.session.workDir || s.session.cwd;
 export const useCodeDir = () => useStore(codeDirOf);
 

@@ -45,8 +45,6 @@ function draw(el: HTMLCanvasElement, row: LaneRow | undefined, hollow: boolean, 
   g.stroke();
 }
 
-// The lane cell: lines through the row and the commit's dot, drawn on a canvas in the lane colour tokens.
-// Without a row it is the Working Changes row: a hollow dot on lane 0 with a line down. A stash also gets a hollow dot.
 function Lanes({ row, hollow = !row }: { row?: LaneRow; hollow?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const width = Math.max(1, row?.width ?? 1) * LANE;
@@ -56,7 +54,6 @@ function Lanes({ row, hollow = !row }: { row?: LaneRow; hollow?: boolean }) {
   return <canvas ref={ref} className="graph-lanes" aria-hidden />;
 }
 
-// Short age: 5m, 3h, 4d, 3mo, 2y.
 export function age(at: number, now = Date.now()) {
   const m = Math.max(0, Math.floor((now - at) / 60_000));
   if (m < 60) return m < 1 ? 'now' : `${m}m`;
@@ -75,7 +72,6 @@ const HIDE_PREFIX = { branch: 'refs/heads/', remote: 'refs/remotes/', tag: 'refs
 type HideKind = keyof typeof HIDE_PREFIX;
 const hideable = (r: GraphRef): r is GraphRef & { kind: HideKind } => r.kind in HIDE_PREFIX;
 
-// Hides a branch, remote branch or tag from the graph of this repo, until "Show Hidden Refs" in the graph's More menu.
 export function HideRefItem({ kind, name }: { kind: HideKind; name: string }) {
   const cwd = useCodeDir();
   return (
@@ -222,8 +218,6 @@ export function CommitRow({
   );
 }
 
-// Text with its `#12` and `GH-12` as links when origin is GitHub; a click opens the link and does not pick the row.
-// A commit's `Co-authored-by:` people, in commit details and the blame card.
 export function CoAuthors({ people }: { people?: CoAuthor[] }) {
   if (!people?.length) return null;
   return (
@@ -265,7 +259,6 @@ export function Linked({ text, origin }: { text: string; origin?: string }) {
   });
 }
 
-// "#12" beside a branch with an open pull request; a click opens it on GitHub and does not pick the row.
 export function PrChip({ pr }: { pr?: BranchPr }) {
   if (!pr) return null;
   return (

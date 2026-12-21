@@ -175,7 +175,6 @@ export const live = <T extends Common & { state?: string | null }>(rows: T[]) =>
 export const archivedPages = (pages: Page[]) =>
   pages.filter((p) => !p.deleted && p.state === 'retired').sort((a, b) => b.updated_at - a.updated_at);
 
-// A claim is current unless a live claim supersedes it.
 export function currentClaim(facts: Fact[]) {
   const alive = new Set(live(facts).map(rowKey));
   return (f: Fact) => !f.superseded_by || !alive.has(`${f.profile}:${f.superseded_by}`);
@@ -196,8 +195,6 @@ export function ungivenPreferences(facts: Fact[], now = Date.now()) {
   );
 }
 
-// The claims shown on a page: current claims newest first under each heading, headings with the newest claim first,
-// each claim with the claims it superseded, directly or down the chain. Old claims are left to olderClaims.
 export function pageClaims(facts: Fact[], pageId: string | null, now = Date.now()) {
   const all = live(facts);
   const current = currentClaim(facts);
@@ -238,7 +235,6 @@ export function pageClaims(facts: Fact[], pageId: string | null, now = Date.now(
   return groups.sort((a, b) => newest(b) - newest(a));
 }
 
-// Retired claims and current ones past RETIRE_AFTER, newest first.
 export function olderClaims(facts: Fact[], pageId: string | null, now = Date.now()) {
   const current = currentClaim(facts);
   return facts
@@ -261,7 +257,6 @@ export const factTime = (f: Fact) => Math.max(f.at ?? 0, contestOf(f)?.at ?? 0, 
 export type PageStats = { claims: number; contested: number; updated: number };
 export const NO_STATS: PageStats = { claims: 0, contested: 0, updated: 0 };
 
-// Current claims per page in one pass; memory claims are under null.
 export function statsByPage(facts: Fact[]) {
   const current = currentClaim(facts);
   const out = new Map<string | null, PageStats>();
@@ -276,7 +271,6 @@ export function statsByPage(facts: Fact[]) {
   return out;
 }
 
-// Pages with a proposed claim waiting, built once per render.
 export const proposedPageIds = (facts: Fact[]) =>
   new Set(facts.filter((f) => !f.deleted && f.state === 'proposed' && f.page_id).map((f) => f.page_id));
 
@@ -356,7 +350,6 @@ export function restatedClaim(text: string, facts: Fact[], profile: Profile) {
   )?.fact;
 }
 
-// Saves a live Memory claim, superseding the Memory claim it restates; its undo deletes it and clears that.
 export function saveMemoryClaim(store: AssistantStore, fact: Fact) {
   const old = restatedClaim(fact.text ?? '', store.snapshot().facts, fact.profile);
   void store.editRow('facts', fact, old ? { replaces: old.id } : {});
@@ -382,7 +375,6 @@ export function searchWiki(pages: Page[], facts: Fact[], query: string) {
   return { pages: ranked, claims };
 }
 
-// A Wiki search card's marks: the plain words in the title; under a title without one, the marked summary snippet.
 export function wikiCardSearch(page: Page, query: string) {
   const words = parseQuery(query).words;
   const plain = words.join(' ');
@@ -392,13 +384,11 @@ export function wikiCardSearch(page: Page, query: string) {
   return { titleHits: matchHits(title, plain), summary, summaryHits: snip ? matchHits(snip, plain) : [] };
 }
 
-// The claims search shows: retired ones and live current ones.
 export function wikiClaims(facts: Fact[]) {
   const current = currentClaim(facts);
   return facts.filter((f) => !f.deleted && (f.state === 'retired' || ((f.state ?? 'live') === 'live' && current(f))));
 }
 
-// Current claims that a later decision (last `days` days) may change: the decision names the claim's page and shares at least two key words with the claim. Claims with a proposed replacement are left to Review. Newest decision first, one per claim.
 export function driftFacts(facts: Fact[], pages: Page[], meetings: Meeting[], now = Date.now(), days = 90) {
   const cutoff = now - days * 86_400_000;
   const decisions = decisionLog(meetings)
@@ -425,7 +415,6 @@ export function driftFacts(facts: Fact[], pages: Page[], meetings: Meeting[], no
   return out.sort((a, b) => b.decision.at - a.decision.at);
 }
 
-// Current claims on a page that are old by `at` and which no recent meeting about the page's title touches; oldest first.
 export function staleFacts(facts: Fact[], pages: Page[], meetings: Meeting[], now = Date.now()) {
   const cutoff = now - RETIRE_AFTER;
   const current = currentClaim(facts);
@@ -531,7 +520,6 @@ const decided = (state: string, at: number, reason: string | null = null) => ({
   reject_reason: reason,
 });
 
-// Approving sets the claim live, its proposed page live, and supersedes the claim it replaces.
 export function approveChanges(fact: Fact, pages: Page[], facts: Fact[], at = Date.now()) {
   const page = pages.find((p) => p.id === fact.page_id && p.profile === fact.profile && p.state === 'proposed');
   const old = replacedClaim(fact, facts);
@@ -544,7 +532,6 @@ export function approveChanges(fact: Fact, pages: Page[], facts: Fact[], at = Da
   ];
 }
 
-// For each proposed claim with no replaces, the current live claim of its profile that it repeats, keyed by profile and id.
 export function similarLive(list: Fact[], facts: Fact[]) {
   const current = currentClaim(facts);
   const claims = live(facts)
@@ -563,7 +550,6 @@ export function similarLive(list: Fact[], facts: Fact[]) {
   return out;
 }
 
-// Approving several claims at once sets their proposed pages live once. Each approval sees the claims the ones before it changed.
 export function approveAllChanges(list: Fact[], pages: Page[], facts: Fact[], at = Date.now()) {
   const seen = new Set<string>();
   const out: ReturnType<typeof approveChanges> = [];
@@ -586,7 +572,6 @@ export function approveAllChanges(list: Fact[], pages: Page[], facts: Fact[], at
   return out;
 }
 
-// Rejecting sets the claims rejected with the reason, and every proposed page whose proposals are all in the list.
 export function rejectChanges(
   list: Fact[],
   pages: Page[],
@@ -617,7 +602,6 @@ export type Decision = { meeting: Meeting; text: string; at: number };
 
 const decisionLogs = new WeakMap<Meeting[], Decision[]>();
 
-// Every decision line from the meetings, newest meeting first, computed once per meetings array.
 export const decisionLog = (meetings: Meeting[]): Decision[] => {
   let log = decisionLogs.get(meetings);
   if (!log) {
@@ -634,7 +618,6 @@ export const decisionLog = (meetings: Meeting[]): Decision[] => {
   return log;
 };
 
-// Current claims whose text names the person.
 export const claimsMentioning = (facts: Fact[], person: string) => {
   const name = person.trim().toLowerCase();
   if (!name) return [];

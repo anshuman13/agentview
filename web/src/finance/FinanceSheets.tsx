@@ -31,7 +31,6 @@ type Result = { name: string; text: string; ok?: boolean };
 
 const loadError = (e: unknown) => loadErrorText(errText(e));
 
-// Uploads IB activity statement CSVs one by one and lists what each added; `files` starts with a page drop.
 export function UploadSheet({
   files,
   onClose,
@@ -110,7 +109,6 @@ export function UploadSheet({
   );
 }
 
-// Edits one My finances section, cash account or payslip month, posts one change and reloads the view.
 export function PersonalSheet({
   edit,
   data,

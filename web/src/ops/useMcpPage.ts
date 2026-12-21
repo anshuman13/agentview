@@ -4,7 +4,6 @@ import { getState, send, notice } from '../app/store';
 import { fetchMcpConnectors, fetchMcpGroups, fetchMcpProbe, saveMcpGroup, setMcpConnector } from './opsApi';
 import type { Group } from './mcpHelpers';
 
-// The probed server list and the chat's provider's connector groups; load reconnects connectors that were logged in meanwhile.
 export function useMcpProbe(account: string, id: string, connectors: boolean) {
   const [probed, setProbed] = useState<McpServer[] | null>(null);
   const [busy, setBusy] = useState(false);

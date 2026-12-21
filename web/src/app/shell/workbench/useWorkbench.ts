@@ -16,7 +16,6 @@ import { setShownWork } from '../../../chat/chatActions';
 // Below 700px the sidebar starts folded away; useResize folds it whenever the page beside it gets too narrow.
 const NARROW = '(max-width: 699px)';
 
-// The workbench's navigation: the editor, the sidebar view and the panes that open and close.
 export function useWorkbench() {
   const openFile = useStore((s) => s.ui.openFile);
   const chatId = useStore((s) => s.session.id);
@@ -56,7 +55,6 @@ export function useWorkbench() {
       setSidebar(true);
     }
   };
-  // The lists go in the sidebar and the feed in the editor area.
   const openAssistant = (toggleSidebar = false) => {
     setEditor('assistant');
     if (toggleSidebar) setSidebar(false);

@@ -130,7 +130,6 @@ export function Brief() {
   );
 }
 
-// Open spec on a build chat, and Build all while it waits for approval of its spec or Resume on a paused or blocked one.
 function BuildActions({ run, cwd }: { run: ChatRun; cwd: string | null | undefined }) {
   if (run.kind !== 'build') return null;
   return (

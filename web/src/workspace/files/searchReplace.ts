@@ -21,7 +21,6 @@ export function replacedText(text: string, t: ReplaceTarget, s: SearchInput) {
   return t.lines ? replaceLines(text, re, s.replace, s.regex, t.lines) : replaceIn(text, re, s.replace, s.regex);
 }
 
-// Sets a buffer's text, as one undo step when its editor is shown; false when the file has no unsaved buffer.
 function setBufferText(key: string, to: string) {
   const b = getBuffer(key);
   if (!b) return false;
@@ -42,8 +41,6 @@ const undoStack: Change[][] = [];
 const UNDO_LIMIT = 20;
 export const canUndoReplace = () => undoStack.length > 0;
 
-// Replaces in each target once: unsaved buffers in place (stay dirty), other files read and written. Each replace is
-// one step on the undo stack.
 export async function replaceInFiles(targets: ReplaceTarget[], s: SearchInput, chat: string) {
   regexOf(s);
   let done = 0;

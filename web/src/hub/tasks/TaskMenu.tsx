@@ -10,7 +10,6 @@ const DAY = 86400_000;
 export const lateDays = (at: number, now: number) =>
   Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / DAY);
 
-// A task's More menu items from the shared taskMenu keys. late: due before today. onPick runs before each item's action.
 export function TaskMenuItems({
   row,
   late,
@@ -73,7 +72,6 @@ export function TaskMenuItems({
   return <>{taskMenu(row.status ?? '', late).map((k) => items[k])}</>;
 }
 
-// A row's due day is before today.
 export const isLateRow = (row: ItemRow, now: number) => {
   const at = atTime(row.at);
   return at != null && lateDays(at, now) > 0;

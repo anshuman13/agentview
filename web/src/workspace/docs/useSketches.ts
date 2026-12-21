@@ -37,7 +37,6 @@ export function useSketches(shown: boolean) {
   return { data, error, reload };
 }
 
-// The file's text, read again when the agent rewrites it.
 export function useSketch(path: string) {
   const recent = useStore((s) => s.recentFiles);
   const changed = recent[0]?.endsWith(path) ? recent : null;

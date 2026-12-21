@@ -30,7 +30,6 @@ import '../../styles/features/board.css';
 
 const RAIL = 'rail:';
 
-// Hidden columns: a narrow rail at the right; a row shows its column again and takes drops.
 function HiddenRail({
   cols,
   all,
@@ -62,7 +61,6 @@ function HiddenRail({
   );
 }
 
-// A column's limit, typed as a whole number; blank clears it.
 function LimitDialog({
   col,
   limit,
@@ -110,7 +108,6 @@ function LimitDialog({
   );
 }
 
-// Where a drop lands: a column (with the lane's repo under rows by repo), or a hidden column in the rail at its end.
 function dropTarget(d: Drop): { col: Column; index: number; repo?: string | null } | null {
   const rail = d.section.startsWith(RAIL);
   const [col, lane] = (rail ? d.section.slice(RAIL.length) : d.section).split(LANE_SEP) as [Column, string?];

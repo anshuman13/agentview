@@ -54,7 +54,6 @@ export function BackgroundShells() {
   );
 }
 
-// The open output follows its end as a running command writes more; the command line gets the Bash step's colours.
 function ShellOutput({ text, command }: { text: string; command?: string }) {
   const head = command ? `$ ${command}` : '';
   const colored = head && text.startsWith(head);

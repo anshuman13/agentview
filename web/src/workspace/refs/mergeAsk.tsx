@@ -20,7 +20,6 @@ function MergeMode({ pick }: { pick: { mode: Mode } }) {
   return <SegmentedControl label="Merge kind" options={MODES} value={mode} onChange={choose} />;
 }
 
-// "Merge into <current>" asks for the merge kind: git's default, --ff-only, --no-ff or --squash.
 export function mergeAsk(name: string, current: string, run: Run): ConfirmRequest {
   const pick: { mode: Mode } = { mode: 'default' };
   return {
@@ -35,7 +34,6 @@ export function mergeAsk(name: string, current: string, run: Run): ConfirmReques
   };
 }
 
-// Rebase the checked out branch onto a branch or a commit (`label` names it in the dialog).
 export const rebaseAsk = (current: string, ref: string, run: Run, label = ref): ConfirmRequest => ({
   title: `Rebase ${current} onto ${label}?`,
   detail: `The commits on ${current} that ${label} lacks are replayed on top of it, with new hashes.`,

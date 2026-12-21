@@ -20,7 +20,6 @@ export const boundaryWhitespace = ViewPlugin.define(
   { decorations: (v) => v.decorations },
 );
 
-// VS Code's Trim Trailing Whitespace (Cmd+K Cmd+X): drops the spaces and tabs at the end of every line.
 export const trimTrailingWhitespace: StateCommand = ({ state, dispatch }) => {
   if (state.readOnly) return false;
   const changes = [];

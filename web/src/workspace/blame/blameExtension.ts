@@ -79,7 +79,6 @@ function unhover(view: EditorView) {
   t.hide = setTimeout(() => view.state.field(cardField) && view.dispatch({ effects: card.of(null) }), HIDE_MS);
 }
 
-// The selected lines when the hovered line is inside the selection, else the hovered line.
 function rangeAt(view: EditorView, line: number) {
   const { from, to } = view.state.selection.main;
   const [a, b] = [view.state.doc.lineAt(from).number, view.state.doc.lineAt(to).number];
@@ -257,7 +256,6 @@ const recentField = StateField.define<DecorationSet>({
 const gutterSlot = new Compartment();
 const recentSlot = new Compartment();
 
-// Loads the blame once per editor and switches the gutter with the shared toggle.
 const loader = (path: string, rev?: string) =>
   ViewPlugin.define((view) => {
     let live = true;
@@ -290,7 +288,6 @@ const loader = (path: string, rev?: string) =>
     };
   });
 
-// With `rev` the blame of the file as it was in that commit, for a read-only revision view.
 export function blame(path: string, rev?: string): Extension {
   return [
     blamed.init(() => ({ blame: null, hashes: [], path, rev })),
@@ -302,8 +299,6 @@ export function blame(path: string, rev?: string): Extension {
   ];
 }
 
-// A GitHub permalink to the selected lines (a selection ending at a line start leaves that line out) at the
-// revision view's commit, else at HEAD; undefined when origin is not on GitHub.
 async function linesLink(view: EditorView) {
   const b = view.state.field(blamed, false);
   if (!b?.path) return undefined;

@@ -6,7 +6,6 @@ import { cx } from './util';
 
 const ICON = { info: 'info', warn: 'warning', err: 'error' } as const;
 
-// One line at the top of a pane body: a 16px icon, the text cut at the end, at most one action and an optional close.
 export function Banner({
   look = 'info',
   icon,

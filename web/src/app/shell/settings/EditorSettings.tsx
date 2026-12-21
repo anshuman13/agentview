@@ -84,7 +84,6 @@ function RulersRow() {
   );
 }
 
-// Settings > Editor: how the Editor tab shows and edits files, kept per browser.
 export function EditorSettings({ onBack }: { onBack: () => void }) {
   const size = codeFontSize.use();
   const tab = tabSize.use();

@@ -26,7 +26,6 @@ function connectorsByAccount(account: string, live: Row[]): Row[] {
     .flatMap(([a, rows]) => rows.map((r) => ({ ...r, account: a, live: false })));
 }
 
-// The provider's connector groups as table rows: a Claude account's claude.ai connectors, or a provider's own apps (Codex's ChatGPT apps).
 export const connectorRows = (groups: ConnectorGroup[]): Row[] =>
   groups.flatMap((g) =>
     g.connectors.map(

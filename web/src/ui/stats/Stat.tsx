@@ -35,9 +35,6 @@ export function StatTile({
   );
 }
 
-// A value against a limit: label and amount on one line, the bar, then one muted meta line (the reset time). The bar
-// turns --warn from 90% of the limit (or `near`) and --err at it; `mark` draws a thin line at that value (a pace or soft
-// limit).
 export function Meter({
   label,
   value,

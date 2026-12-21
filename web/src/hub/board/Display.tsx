@@ -122,7 +122,6 @@ export function Display({
   );
 }
 
-// The repo filter: All repos, then each repo the cards use; saved in the view.
 export function RepoFilter({
   repos,
   value,

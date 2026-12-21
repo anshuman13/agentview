@@ -10,7 +10,6 @@ import { useFocusBack, useView } from '../view';
 import { caretLine, RelatedStrip } from '../Related';
 import { shownTitle } from '../../../../shared/util';
 
-// A loose note: a capture that is not a task. Click to edit; the first line is its title.
 function NoteRow({ row }: { row: ItemRow }) {
   const store = useAssistantStore();
   const full = [row.title ?? '', row.text ?? ''].filter(Boolean).join('\n');

@@ -19,7 +19,6 @@ export function pathCopies(path: string, cwd: string) {
   return { absolute, relative: rel === '.' || rel.startsWith('/') ? null : rel, name: last(absolute) };
 }
 
-// What Attach as context puts in the composer: the path as an @ mention, relative to the chat's folder when it can be.
 export function mentionOf(path: string, cwd: string) {
   const { absolute, relative } = pathCopies(path, cwd);
   return `@${relative ?? absolute}`;

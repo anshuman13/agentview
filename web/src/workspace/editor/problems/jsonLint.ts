@@ -4,7 +4,6 @@ import type { EditorView } from '@codemirror/view';
 
 export const isJson = (path: string) => /\.jsonc?$/.test(path);
 
-// JSON files whose tools read comments and trailing commas.
 export const isJsonc = (path: string) =>
   /\.jsonc$/.test(path) || /(^|\/)(tsconfig[^/]*|biome)\.json$/.test(path) || /(^|\/)\.vscode\/[^/]+\.json$/.test(path);
 
@@ -32,7 +31,6 @@ function lineCol(doc: Text, pos: number) {
   return { line: line.number, col: pos - line.from + 1 };
 }
 
-// The parse error of a JSON or JSONC file, as a problem with source json.
 export function jsonProblems(path: string, text: string) {
   if (!isJson(path) || !text.trim()) return [];
   const doc = EditorState.create({ doc: isJsonc(path) ? blankJsonc(text) : text }).doc;

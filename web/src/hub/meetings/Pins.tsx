@@ -9,7 +9,6 @@ import { pinText } from '../../../../shared/util';
 
 type Sel = { text: string; x: number; y: number };
 
-// A non-empty selection inside the element; selectionchange covers mouse, keyboard and touch handles.
 function useSelectionIn(el: React.RefObject<HTMLElement | null>) {
   const [sel, setSel] = useState<Sel | null>(null);
   useEffect(() => {

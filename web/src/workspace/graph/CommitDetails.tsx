@@ -103,7 +103,6 @@ function FileRow({
   );
 }
 
-// A stash's untracked file opens from its third parent with nothing to compare against.
 const revOf = (d: GitCommitDetail, f: CommitFile): OpenRev =>
   f.status === '?'
     ? { hash: d.parents[2], path: f.path, base: null }
@@ -131,7 +130,6 @@ export const copyPath = (path: string) =>
     () => toast('Could not copy'),
   );
 
-// A file row's menu; the commit's own items need a commit, and a deleted file drops those that open it.
 function FileMenu({
   path,
   deleted,
@@ -195,7 +193,6 @@ function FileMenu({
   );
 }
 
-// Below a picked commit: its full message, author, date and sha, then its files; a file opens its diff in the editor.
 export function CommitDetails({
   got,
   height,

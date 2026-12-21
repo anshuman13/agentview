@@ -19,7 +19,6 @@ import { cmTemplate, snippetsFor } from './snippetBody';
 const TTL = 10_000;
 const cache = new Map<string, { at: number; list: Promise<ProjectSnippet[]> }>();
 
-// The project's .vscode/*.code-snippets through GET /api/snippets, read again after 10 s.
 function projectSnippets(chat?: string): Promise<ProjectSnippet[]> {
   const url = chat ? apiUrl(`/api/snippets?chat=${encodeURIComponent(chat)}`) : api('/api/snippets');
   const hit = cache.get(url);
@@ -51,7 +50,6 @@ function variables(view: EditorView, path: string): Record<string, string> {
   };
 }
 
-// Inserts a VS Code snippet body over from..to; Tab and Shift+Tab step through its fields, Esc leaves.
 export function applySnippet(view: EditorView, body: string, from: number, to: number, completion?: Completion) {
   const path = view.state.facet(formatTarget)?.path ?? '';
   snippet(cmTemplate(body, variables(view, path)))(view, completion ?? { label: '' }, from, to);
@@ -59,7 +57,6 @@ export function applySnippet(view: EditorView, body: string, from: number, to: n
 
 const WORD = /[\w$-]+$/;
 
-// The file's snippets by prefix, as the typed word grows or on Ctrl+Space.
 export async function snippetSource(ctx: CompletionContext): Promise<CompletionResult | null> {
   const typed = ctx.matchBefore(WORD);
   const target = ctx.state.facet(formatTarget);

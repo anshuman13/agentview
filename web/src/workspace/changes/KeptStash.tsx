@@ -3,8 +3,6 @@ import { Banner, Button } from '../../ui';
 
 const KEPT = /^Applying (stash@\{\d+\}) stopped on conflicts/;
 
-// A stash apply or pop that stopped on conflicts keeps the stash; once Changes has had conflicted rows and has none
-// left, a Banner offers to drop it. Dismissing it or any other stash action clears it.
 export function useKeptStash(conflicts: number, run: (action: string, body: object) => Promise<boolean>) {
   const [kept, setKept] = useState<{ ref: string; seen: boolean } | null>(null);
   useEffect(() => {

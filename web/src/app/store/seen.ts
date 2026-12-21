@@ -47,7 +47,6 @@ export const seenBefore = (sessionId: string) =>
   sessionId in before ? before[sessionId] : seenLoaded ? (getState().seen[sessionId] ?? 0) : -1;
 export const forgetSeenBefore = (sessionId: string) => void delete before[sessionId];
 
-// A sub-chat's mark also goes on its root, which its chat row reads.
 const markBoth = (id: string, value: number) => {
   mark(id, value);
   const root = rootOf(id);
@@ -60,5 +59,4 @@ export function markSeen(sessionId: string | null | undefined) {
   markBoth(sessionId, Date.now());
 }
 
-// Slack's Mark as unread: the chat shows as Done until it is opened again.
 export const markUnread = (sessionId: string) => markBoth(sessionId, 0);

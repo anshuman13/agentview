@@ -19,7 +19,6 @@ export const markTasksSeen = () => saveText(SEEN_KEY, String(Date.now()));
 const added = (items: ItemRow[]) =>
   items.filter((r) => !r.deleted && r.status === 'open' && r.group_name).sort((a, b) => statusTime(b) - statusTime(a));
 
-// Under the Home title: new tasks, running chats and the sync fact; a tap opens the Status sheet.
 export function StatusLine() {
   const snap = useAssistantData();
   const sync = useSyncStatus();
@@ -114,8 +113,6 @@ function Activity() {
 
 const ROUTINES_SHOWN = 5;
 
-// Routines by state (Running, Planned, Done), each a folding group of rows: state icon, name, the last result muted,
-// then the schedule and the age; "Show N more" after 5.
 function Routines({ onPick }: { onPick: () => void }) {
   const snap = useAssistantData();
   const { filter } = useView();

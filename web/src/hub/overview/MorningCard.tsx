@@ -33,8 +33,6 @@ export function useMornings(briefs: Brief[], filter: Filter, now: number) {
   return { unread, opened };
 }
 
-// The morning briefs in a sheet: each a live headline, the text stored at brief time as a muted line, then one
-// "Topic: status" line each without ended meetings and done tasks.
 export function MorningSheet({
   briefs,
   filter,
@@ -108,7 +106,6 @@ export function MorningSheet({
   );
 }
 
-// The headline the brief row shows as its meta: the first unread brief's, live.
 export function useMorningHeadline(b: Brief | undefined, now: number) {
   const snap = useAssistantData();
   if (!b) return '';

@@ -67,7 +67,6 @@ function drawOp(g: CanvasRenderingContext2D, op: MarkOp) {
   g.stroke();
 }
 
-// The frame and the marks as one PNG, at the frame's own size.
 async function composite(img: HTMLImageElement, marks: Mark[]) {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;

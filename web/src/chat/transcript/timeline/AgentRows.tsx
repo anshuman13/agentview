@@ -11,7 +11,6 @@ import { Line } from './TimelineLine';
 
 type AgentItem = Extract<Item, { kind: 'agent' }>;
 
-// What a running agent did last, as its step line says it.
 function lastStep(it: AgentItem) {
   const last = [...it.steps].reverse().find((s) => s.kind === 'step' || s.kind === 'agent');
   if (!last || (last.kind !== 'step' && last.kind !== 'agent')) return '';
@@ -22,8 +21,6 @@ function lastStep(it: AgentItem) {
 // The Agents rail listens for this; the same event the status line's agents button sends.
 const openInAgents = (id: string) => window.dispatchEvent(new CustomEvent('open-agent', { detail: id }));
 
-// The agents a turn started together, at the place they started: an indented row each (up to 3, then "+N more
-// agents"), live while they run, the report folded under each, and one combined line for two or more.
 export function AgentRows({ agents }: { agents: AgentItem[] }) {
   const events = useStore((s) => s.events);
   const live = useStore((s) => s.live.find((c) => c.id === s.session.id)?.agentList);

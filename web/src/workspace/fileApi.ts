@@ -15,7 +15,6 @@ export const fileRequest = (
   return fetch(chat ? apiUrl(`${url}&chat=${encodeURIComponent(chat)}`) : api(url), init);
 };
 
-// The Explorer's file operations and the TypeScript import edits for a rename.
 export const postFs = <T>(route: string, body: unknown) =>
   fetchJson<T>(api(route), {
     method: 'POST',
@@ -68,7 +67,6 @@ export const renameSketch = (name: string, to: string) =>
 export const deleteSketch = (name: string) =>
   fetchJson(api(`/api/sketches?name=${encodeURIComponent(name)}`), { method: 'DELETE' });
 
-// Saves the sketch's HTML through the browser's download.
 export async function downloadSketch(file: SketchFile) {
   const { content } = await readSketch(file.path);
   const url = URL.createObjectURL(new Blob([content], { type: 'text/html' }));

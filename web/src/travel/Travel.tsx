@@ -68,7 +68,6 @@ const FOLD = 5;
 const today = () => new Date().toLocaleDateString('sv-SE');
 const loadError = (e: unknown) => loadErrorText(errText(e));
 
-// The hidden file inputs for taking a photo, choosing photos and choosing files; the buttons click them.
 function useCapture(onPick: (list: FileList | null) => void) {
   const camera = useRef<HTMLInputElement>(null);
   const photos = useRef<HTMLInputElement>(null);
@@ -360,7 +359,6 @@ function Itinerary({ trip, onAdd, onOpen }: { trip: Trip; onAdd: () => void; onO
   );
 }
 
-// A tap flips the row at once and back when the save fails.
 function Checklist({ trip }: { trip: Trip }) {
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   useEffect(() => setFlipped({}), [trip.checklist]);

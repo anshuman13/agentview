@@ -7,7 +7,6 @@ function lastUserId(items: Item[]) {
   return '';
 }
 
-// Follows the bottom of the rows while the reader stays there, and tracks how far behind they are when they scroll up.
 export function useStickyScroll(items: Item[], last: ChatEvent | undefined, running: boolean) {
   const box = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
@@ -25,7 +24,6 @@ export function useStickyScroll(items: Item[], last: ChatEvent | undefined, runn
     return el && line ? line.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop : null;
   };
 
-  // Puts the New line at the top; true when that moved the scroll.
   const place = () => {
     const el = box.current;
     const top = lineTop();
@@ -37,7 +35,6 @@ export function useStickyScroll(items: Item[], last: ChatEvent | undefined, runn
     return true;
   };
 
-  // Opens at the New line, and keeps it there while rows above finish rendering, until the reader scrolls. New content that fits on screen leaves the chat at its end.
   const openAtLine = () => {
     const el = box.current;
     const top = lineTop();

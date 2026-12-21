@@ -10,7 +10,6 @@ const clean = (s: string) =>
     .replace(/[*_]/g, '')
     .trim();
 
-// Words per speaker after one label: "Name: text" lines, or a name line with the text on the lines after it.
 function tally(lines: string[], label: (i: number) => { name: string; rest: string } | null) {
   const words = new Map<string, number>();
   let who: string | null = null;

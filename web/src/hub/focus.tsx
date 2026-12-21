@@ -35,7 +35,6 @@ export const isFocused = (f: Focus | null, r: ItemRow) => f?.profile === r.profi
 const push = (body?: { title: string | null; end: number }) =>
   void (body ? postFocus(body) : deleteFocus()).catch(() => {});
 
-// Stopping adds the whole elapsed minutes to the task's spent minutes, at most 25 for a timed focus. False when the hub is locked.
 function finish() {
   const f = read();
   if (!f) return true;
@@ -95,7 +94,6 @@ const elapsed = (ms: number) => {
   return `${h ? `${h}:` : ''}${mm}:${String(s % 60).padStart(2, '0')}`;
 };
 
-// A slim bar over Codex while a focus timer runs: the task, the time so far against its estimate, and Stop.
 export function FocusBar() {
   const f = useFocus();
   const items = useAssistantTable('items');

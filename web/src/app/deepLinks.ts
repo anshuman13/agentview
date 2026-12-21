@@ -6,8 +6,6 @@ import { readText, saveText } from '../ui/util';
 const params = new URLSearchParams(location.search);
 const shellParam = params.get('shell');
 if (shellParam) saveText('agentview.shell', shellParam);
-// Deep links: ?view=github, ?page=deploy, ?page=sketches&slug=<file name>, ?page=finance&view=portfolio|watchlist|personal and/or &symbol=NVDA, ?chat=<live id>, ?session=<saved id> or ?beside=<live id>. Consumed once, then dropped from the URL.
-// A reload for a new server boot reopens the page that was on screen.
 const resumed = (() => {
   const p = readText(RESUME_PAGE, true);
   saveText(RESUME_PAGE, null, true);

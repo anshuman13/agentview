@@ -35,7 +35,6 @@ export type SaveStep = { label: string; run: (text: string) => Promise<string> }
 
 const isMarkdown = (path: string) => /\.(md|mdx|markdown)$/i.test(path);
 
-// Trailing spaces and tabs off every line except the given 1-based lines (the cursor lines on Auto Save).
 export const trimWhitespace = (text: string, keep: ReadonlySet<number> = new Set()) =>
   text
     .split('\n')
@@ -79,7 +78,6 @@ async function addMissingImports(target: FileTarget, text: string) {
 
 type SaveOn = { addImports?: boolean; organize: boolean; fixAll: boolean; format: boolean } & FileSteps;
 
-// The steps a save runs, in VS Code's order: file settings, code actions on save, then Format on save.
 export function saveSteps(target: FileTarget, on: SaveOn) {
   const steps = fileSteps(target.path, on);
   if (on.addImports && isTsFile(target.path))
@@ -127,7 +125,6 @@ export const settingsSteps = (target: FileTarget) =>
     ...fileSettings(target.path),
   });
 
-// Auto Save after delay runs only the file settings, and keeps the whitespace on the lines being typed.
 function autoSaveSteps(key: string, path: string, text: string) {
   const state = viewOf(key)?.state;
   const keep =
@@ -155,7 +152,6 @@ export async function savePipeline(
   return write(out);
 }
 
-// Shows what the save steps changed in the buffer's mounted view as one undo step, if it still shows the old text.
 export function applyToView(key: string, from: string, to: string) {
   const view = viewOf(key);
   if (from === to || !view || view.state.doc.toString() !== from) return;
@@ -165,7 +161,6 @@ export function applyToView(key: string, from: string, to: string) {
 // The last text written per buffer key: the shown file takes it as its disk text without reading it again.
 export const savedFiles = createStore<{ key: string; text: string; mtime?: number } | null>(null);
 
-// After a write: the buffer is dropped, or keeps text typed meanwhile with the new disk version.
 export function afterWrite(key: string, text: string, mtime?: number) {
   savedFiles.set({ key, text, mtime });
   const now = getBuffer(key);
@@ -201,8 +196,6 @@ export async function saveBuffer(key: string, kind: SaveKind = 'save') {
   });
 }
 
-// Save All (Alt+Cmd+S): writes every file with unsaved text through the save steps; Auto Save after delay runs
-// only the file settings. Untitled files wait for Save As.
 export async function saveAll(kind: SaveKind = 'save') {
   const keys = bufferKeys().filter((k) => !isUntitled(k.slice(k.indexOf('\n') + 1)));
   const saved = await Promise.all(keys.map((k) => saveBuffer(k, kind)));
@@ -213,7 +206,6 @@ export async function saveAll(kind: SaveKind = 'save') {
 
 const AUTO_SAVE_DELAY = 1000;
 
-// Auto Save: after a second without edits, or when an editor loses focus (window switches included).
 export function startAutoSave() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   onBuffersChange(() => {

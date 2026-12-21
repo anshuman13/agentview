@@ -28,7 +28,6 @@ export const ALL_SEVERITIES: Severity[] = ['error', 'warning', 'info'];
 
 const byPos = (a: Problem, b: Problem) => a.line - b.line || a.col - b.col;
 
-// The problems of each file that has any, files by path and problems by position, narrowed by the filter.
 export function groupProblems(byFile: ReadonlyMap<string, Problem[]>, filter?: ProblemFilter): ProblemGroup[] {
   const text = filter?.text.trim().toLowerCase() ?? '';
   const keep = (p: Problem) =>
@@ -44,7 +43,6 @@ export function groupProblems(byFile: ReadonlyMap<string, Problem[]>, filter?: P
     .filter((g) => g.problems.length);
 }
 
-// The problem after (or before, dir -1) a caret position across all files, wrapping around at the ends.
 export function nextProblem(
   groups: ProblemGroup[],
   at: { path: string; line: number; col: number },
@@ -82,11 +80,9 @@ const projectProblems = createStore<{ byFile: ReadonlyMap<string, Problem[]>; ru
 });
 export const useProjectProblems = () => projectProblems.use();
 
-// The open files' problems over the project's, which have no Biome diagnostics and may be older.
 export const wholeProject = (project: ReadonlyMap<string, Problem[]>, open: ReadonlyMap<string, Problem[]>) =>
   new Map([...project, ...open]);
 
-// The problems the panel and the status bar count show: the whole project's when its toggle is on.
 export function shownProblems() {
   return problemsPanel.get().whole ? wholeProject(projectProblems.get().byFile, problems.get()) : problems.get();
 }
@@ -112,7 +108,6 @@ export function setWholeProject(whole: boolean) {
   if (whole) void refreshProject();
 }
 
-// The status bar count follows the toggle: the project's totals while it is on.
 function countProject() {
   if (!problemsPanel.get().whole) return projectCounts.set(null);
   const all = [...shownProblems().values()].flat();
@@ -134,7 +129,6 @@ const isLintable = (path: string) => /\.([cm]?[jt]sx?|jsonc?|css|pyi?)$/.test(pa
 const isTs = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 const hasServer = (path: string) => isTs(path) || /\.pyi?$/.test(path);
 
-// A language server diagnostic's Problems source: "ts(2322)" or "pyright reportAttributeAccessIssue".
 export const diagSource = (d: TsDiagnostic) => (d.rule ? `pyright ${d.rule}` : `ts(${d.code})`);
 
 // The /api/lint reply as problems: source "biome <rule>", "eslint <rule>" or "ruff <code>".
@@ -169,7 +163,6 @@ async function fetchProblems(path: string) {
   setFileProblems(path, [...list, ...jsonProblems(path, text), ...lintProblems(path, lint)]);
 }
 
-// Fetches the open tabs not yet known and drops files no longer open.
 export async function refreshProblems() {
   const open = openFiles();
   const known = problems.get();
@@ -188,7 +181,6 @@ export function toggleProblems() {
   else openProblems();
 }
 
-// Moves the caret to a problem in the shown file, or opens its file at the problem's line.
 export function showProblem(p: Problem, view = activeEditorView()) {
   const target = view?.state.facet(formatTarget);
   if (view && target?.path === p.path) {
@@ -200,7 +192,6 @@ export function showProblem(p: Problem, view = activeEditorView()) {
   } else openPreview(p.path, { openLine: p.line });
 }
 
-// F8 / Shift+F8: the next problem in this file, then on into the next open file that has one.
 export function stepProblem(view: EditorView, dir: 1 | -1) {
   const path = view.state.facet(formatTarget)?.path;
   if (!path) return false;
@@ -215,7 +206,6 @@ export function stepProblem(view: EditorView, dir: 1 | -1) {
 export const nextProblemCmd = (view: EditorView) => stepProblem(view, 1);
 export const prevProblemCmd = (view: EditorView) => stepProblem(view, -1);
 
-// ⇧⌘M in the editor or a panel under it (elsewhere it opens the composer's permission mode).
 export function startProblems() {
   window.addEventListener('keydown', (e) => {
     if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.code !== 'KeyM') return;

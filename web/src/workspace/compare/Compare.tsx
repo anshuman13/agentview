@@ -19,7 +19,6 @@ const MODES = [
 export const WORKTREE = 'WORKTREE';
 const short = (ref: string) => (ref === WORKTREE ? 'Working Tree' : /^[0-9a-f]{40}$/.test(ref) ? ref.slice(0, 7) : ref);
 
-// A file of a Working Tree compare: the working file, editable, against the left side.
 const openWorking = (ref: string, hash: string) => (path: string) =>
   setUi({
     openFile: path,
@@ -29,8 +28,6 @@ const openWorking = (ref: string, hash: string) => (path: string) =>
 
 type Got = { key: string; data?: Awaited<ReturnType<typeof fetchCompare>>; error?: string };
 
-// Compare in Source Control: two ref buttons with a swap between them, a two-dot or three-dot switch, then the
-// commits in b and not in a and the files changed, in the Committed patch view.
 function CompareView({
   value,
   onChange,
@@ -144,7 +141,6 @@ function CompareView({
   );
 }
 
-// Compare while one is open.
 export function Compare({
   value,
   ...rest

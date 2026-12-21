@@ -5,7 +5,6 @@ import type { List } from '../view';
 
 export const pickable = (r: ItemRow) => !r.deleted && (r.status === 'open' || r.status === 'suggested');
 
-// Selection mode: the keys of the chosen tasks, or null when off.
 export function useTaskSelection(list: List, items: ItemRow[], resetKey: unknown[], onAdd: () => void) {
   const [picked, setPicked] = useState<Set<string> | null>(null);
   useEffect(() => setPicked(null), resetKey);

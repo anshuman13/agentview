@@ -9,7 +9,6 @@ export const RAISED = 'raised';
 const isPoint = (r: ItemRow) => !r.deleted && r.status === POINT && !!r.people?.trim();
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
-// The first meeting with the point's person that starts after the point was raised.
 export function pointMeeting(point: ItemRow, meetings: Meeting[]) {
   const since = madeAt(point);
   let best: Meeting | undefined;
@@ -27,14 +26,12 @@ export const pointsOf = (items: ItemRow[], person: string) =>
 export const pointsFor = (m: Meeting, items: ItemRow[], meetings: Meeting[]) =>
   items.filter((r) => isPoint(r) && pointMeeting(r, meetings) === m).sort((a, b) => madeAt(a) - madeAt(b));
 
-// Open points whose meeting has ended.
 export const endedPoints = (items: ItemRow[], meetings: Meeting[], now = Date.now()) =>
   items.filter((r) => {
     const m = isPoint(r) && pointMeeting(r, meetings);
     return !!m && (m.ends_at ?? m.starts_at!) <= now;
   });
 
-// What the meeting's attendees took on in the given earlier meetings, as "Name: what".
 export const theirActions = (m: Meeting, earlier: Meeting[]) => [
   ...new Set(
     earlier.flatMap((x) =>
@@ -45,7 +42,6 @@ export const theirActions = (m: Meeting, earlier: Meeting[]) => [
   ),
 ];
 
-// Attendees of the given meeting first, then of the latest meetings of the profile that have started.
 export function recentPeople(
   meetings: Meeting[],
   profile: Profile,

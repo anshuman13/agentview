@@ -49,7 +49,6 @@ export type Group = { hits: Hit[]; total: number };
 export type Results = { tasks: Group; meetings: Group; wiki: Group; jobs: Group; total: number };
 type SearchData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages: Page[]; jobs: Job[] };
 
-// The query's words marked in a hit's title and snippet.
 export const marked = (h: Hit, query: string): Hit => ({
   ...h,
   titleHits: matchHits(h.title, query),
@@ -96,7 +95,6 @@ const group = <T>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP, query = ''): G
 
 export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED, GOAL].includes(r.status ?? '');
 
-// A task hit marks the query's plain words, with a snippet only when its title has none (searchMarks).
 const taskHit = (r: ItemRow, query: string, now: number, due: (at: number) => string): Hit => {
   const m = searchMarks(r, query);
   return {
@@ -158,8 +156,6 @@ export function openedHits(
   });
 }
 
-// caps sets how many hits a group builds (GROUP_CAP by default); due formats a due time the way the task row does,
-// meetingAt a meeting's day and time.
 export function searchAll(
   data: SearchData,
   query: string,
@@ -237,7 +233,6 @@ type RelatedData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages
 type Index = Map<string, Related[]>;
 
 const indexes = new WeakMap<object, Index>();
-// One inverted index per source array, built once and reused while the array is unchanged.
 function indexOf<T extends object>(rows: T[], entries: (rows: T[]) => [Related, string][]) {
   let idx = indexes.get(rows);
   if (idx) return idx;
@@ -287,7 +282,6 @@ const slackEntries = (items: ItemRow[]): [Related, string][] =>
       [r.title, r.text, r.people].join(' '),
     ]);
 
-// The top hits sharing at least two key words with the text, most shared first, then newest; meetings yet to start are left out.
 export function related(
   data: RelatedData,
   text: string,
@@ -320,7 +314,6 @@ const peopleList = (s: string | null | undefined) => [
   ),
 ];
 
-// Past meetings and Slack chats of the saved task's profile: two shared title key words, or one plus a shared person. Most shared first, then newest (meeting start, Slack updated_at).
 export function relatedToTask(
   data: { items: ItemRow[]; meetings: Meeting[] },
   task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'text' | 'people'>,

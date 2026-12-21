@@ -82,7 +82,6 @@ const example = (body: string): Example => {
   return m ? { id: m[1] } : { text: body.trim() };
 };
 
-// Splits a guide into Markdown runs and Do / Don't pairs; a do block pairs with the dont block after it.
 export function parseGuide(source: string): GuidePart[] {
   const body = source.replace(/^# .*\n+/, '');
   const parts: GuidePart[] = [];

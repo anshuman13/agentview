@@ -6,7 +6,6 @@ import { TOKEN_GROUPS, liveValue, tokensIn, type TokenGroup } from '../tokens';
 
 const v = (name: string) => `var(${name})`;
 
-// A sample that shows what the token does; none where a value says it all.
 function sample(group: TokenGroup, name: string): ReactNode {
   const style = ((): CSSProperties | null => {
     if (group === 'colour')

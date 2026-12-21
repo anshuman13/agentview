@@ -17,7 +17,6 @@ export const deleteTrip = (id: string) => postJson('/api/travel/trip/delete', { 
 export const updateReceipt = (r: Partial<Receipt> & { id: string }) =>
   postJson<Receipt>('/api/travel/receipt/update', r);
 export const deleteReceipt = (id: string) => postJson('/api/travel/receipt/delete', { id });
-// An empty trip files the receipt by its date.
 export const uploadReceipt = (trip: string, f: Blob, name: string) =>
   fetchJson<Receipt>(apiUrl(`/api/travel/receipt?trip=${encodeURIComponent(trip)}&name=${encodeURIComponent(name)}`), {
     method: 'POST',

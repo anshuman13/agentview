@@ -14,7 +14,6 @@ const width = (text: string, tab: number) => {
   return -1;
 };
 
-// The indent columns of a line; a blank line takes the smaller of its nearest non-blank neighbours, as VS Code does.
 export function indentColumns(state: EditorState, n: number): number {
   const doc = state.doc;
   const own = width(doc.line(n).text, state.tabSize);

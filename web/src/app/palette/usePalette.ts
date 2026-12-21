@@ -32,9 +32,6 @@ import {
   type tabKinds,
 } from './paletteLogic';
 
-// ⌘⇧P or F1 toggles the palette, the agentview:palette event opens it; both start a fresh query on the All tab. Only one
-// quick input is open at a time: opening the palette closes Go to file and the repo picker, and opening either of those
-// closes the palette.
 export function usePaletteOpen(reset: () => void) {
   const [open, setOpen] = useState(false);
   const other = useStore((s) => s.ui.switcherOpen || s.ui.repoPicker);
@@ -67,7 +64,6 @@ export function usePaletteOpen(reset: () => void) {
   return [open, setOpen] as const;
 }
 
-// The command rows: pinned chats first (fetched each time the palette opens), then the ranked commands.
 export function useCommandRows(open: boolean, q: string, recent: string[]) {
   const models = useStore((s) => s.session.models);
   const model = useStore((s) => s.session.model);
@@ -108,8 +104,6 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
   return useMemo(() => rankCommands(commands, q, recent, MAX_ROWS + pinned.length), [commands, pinned, q, recent]);
 }
 
-// The Codex rows: tasks, meetings and the rest ranked for the query and tab, transcript hits, the recent searches
-// and the See all count. `cleared` reloads the recent searches after Clear.
 export function useItemRows(open: boolean, q: string, kinds: ReturnType<typeof tabKinds>, cleared: number) {
   const { filter } = useView();
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot(), filter) : []), [open, filter]);

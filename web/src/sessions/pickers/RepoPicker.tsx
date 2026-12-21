@@ -5,7 +5,6 @@ import { QuickPick } from '../../ui';
 import { useWorkspace } from './folders';
 import { newChat } from '../../app/newChat';
 
-// With text, the new chat starts with that first message, built from the picked folder, and the picker closes through onClose, as for a task.
 export function RepoPicker({ text, onClose }: { text?: (cwd: string) => string; onClose?: () => void }) {
   const cwd = useStore((s) => s.session.cwd);
   const { folders } = useWorkspace(null);

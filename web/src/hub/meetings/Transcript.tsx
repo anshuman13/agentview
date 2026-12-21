@@ -19,7 +19,6 @@ import { transcriptQueryFor } from '../view';
 import { rowKey } from '../data/sync';
 import { useSnackTask } from '../tasks/useSnackTask';
 
-// The transcript text stays on the hub; a summarized meeting fetches it for the talk time and the Transcript section, again after each new summary.
 export function useTranscript(m: Meeting, on: boolean) {
   const store = useAssistantStore();
   const [got, setGot] = useState<{ key: string; text: string | null; error?: string }>();
@@ -132,7 +131,6 @@ export function Transcript({
   );
 }
 
-// A calendar meeting that has started has a transcript to read.
 export const readable = (m: Meeting) => m.id.startsWith('cal:') && !!m.starts_at && m.starts_at <= Date.now();
 
 export function SummaryFormat({ m, series }: { m: Meeting; series: Meeting[] }) {
@@ -190,8 +188,6 @@ export function TranscriptButton({ m, label }: { m: Meeting; label: string }) {
   );
 }
 
-// The room microphone speaks for whoever sits in the room; asked once per meeting, a yes reads the transcript again with
-// that speaker as me.
 export function RoomMic({ m }: { m: Meeting }) {
   const store = useAssistantStore();
   const [busy, setBusy] = useState(false);

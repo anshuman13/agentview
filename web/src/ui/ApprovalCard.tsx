@@ -6,9 +6,6 @@ import { cx, reveal } from './util';
 
 export type ApprovalFact = { label: string; value: string };
 
-// Every yes or no in one shape: the exact text that will go out with its recipient, subject and attachment,
-// Not now and one primary button named for the act ("Send", "Create", "Post"). Edit is the pencil in the header;
-// onEdit gets the changed text, and act receives the text as shown so an edit made a moment ago is what goes out.
 export function ApprovalCard({
   title,
   facts = [],
@@ -131,7 +128,6 @@ export function AskCard({
   );
 }
 
-// AskCard's header line on its own, for a part inside the card (a file in a review).
 export function AskHead({
   icon,
   title,

@@ -33,7 +33,6 @@ const blur =
     send({ type: 'blur' });
   };
 
-// The desktop header's search field; its results show in HeadLayer under the header.
 export function HeadSearch(p: Props) {
   return (
     <QueryField

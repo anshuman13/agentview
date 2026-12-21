@@ -115,9 +115,6 @@ export function QuickPick({
   );
 }
 
-// A panel over a dimmed page that a press outside, Back or Esc closes (Esc inside the panel is the caller's, Esc before
-// focus reaches it closes it here): the shell of QuickPick,
-// the command palette and the shortcuts sheet. Focus goes back to its opener when it closes.
 export function Overlay({
   label,
   className,
@@ -161,7 +158,6 @@ export function Overlay({
   );
 }
 
-// The option list of a combobox: the field keeps focus and points at an option with aria-activedescendant.
 export function Listbox(props: ComponentPropsWithRef<'ul'>) {
   return <ul role="listbox" {...props} />;
 }

@@ -20,8 +20,6 @@ type Split = ReturnType<typeof useSplit>;
 
 const NO_PICK = { meeting: null, task: null, lead: null };
 
-// Home: Today only, the unread morning brief as its first row; with nothing for today one line and up to 3 Ideas.
-// Plan your day opens from the header's More menu (planning).
 export function Overview({
   s,
   dueToday,

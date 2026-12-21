@@ -15,7 +15,6 @@ const hoverField = StateField.define<Tooltip | null>({
   provide: (f) => showTooltip.from(f),
 });
 
-// The hover card at the caret (VS Code's Cmd+K Cmd+I); typing, a caret move or Escape closes it.
 export const showHover: Command = (view) => {
   const ask = view.state.facet(hoverSource);
   if (!ask) return false;

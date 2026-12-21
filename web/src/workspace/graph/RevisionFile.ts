@@ -18,7 +18,6 @@ export const workingFile = (path: string): Promise<GitRevFile> =>
       return { exists: true, binary: !!d.binary, image: !!d.image, content: d.content ?? '' };
     });
 
-// A changed image at a commit: the URL of each side that exists.
 function revImages(rev: OpenRev, before: boolean, after: boolean): FileData {
   const now =
     rev.view === 'work' ? api(`/api/image?path=${encodeURIComponent(rev.path)}`) : revBlobUrl(rev.hash, rev.path);
@@ -58,15 +57,12 @@ export function useRevFile(rev: OpenRev | null) {
   return file && file.rev === rev ? file.data : null;
 }
 
-// The commit `dir` steps to from `hash` in a file's history (newest first): 1 is older, -1 newer; null at either end
-// or when the hash is not in it.
 export function stepHash(hashes: string[], hash: string, dir: 1 | -1): string | null {
   const at = hashes.indexOf(hash);
   if (at < 0) return null;
   return hashes[at + dir] ?? null;
 }
 
-// HEAD against the working file, the first step back from a file with uncommitted changes.
 export const headRev = (path: string): OpenRev => ({
   hash: 'HEAD',
   path,
@@ -77,9 +73,6 @@ export const headRev = (path: string): OpenRev => ({
 });
 export const isHeadRev = (rev: OpenRev) => rev.hash === 'HEAD' && rev.view === 'work';
 
-// Where Previous (1) or Next (-1) goes in a file's history (newest first) from the working file ('file'), from HEAD
-// against it ('head') or from a commit: back from the file is 'head' when it has uncommitted changes, else the newest
-// commit; forward from the newest commit or from 'head' is the file.
 export function stepFrom(hashes: string[], at: string, dir: 1 | -1, changed = false): string | null {
   if (dir === 1) {
     if (at === 'file' && changed) return 'head';
@@ -103,10 +96,8 @@ export function stepFile(files: CommitFile[], rev: OpenRev, dir: 1 | -1): { path
   return row ? { path: row.path, ...(row.from && { from: row.from }) } : { path: name };
 }
 
-// A staged file: HEAD against the index, read-only, titled `<name> (Index)`.
 export const indexRev = (path: string): OpenRev => ({ hash: 'INDEX', path, base: 'HEAD', label: 'Index' });
 
-// Loads the shown index diff again, after a change in it was unstaged.
 export function reloadIndexRev() {
   const rev = getState().ui.openRev;
   if (rev?.hash === 'INDEX') setUi({ openRev: { ...rev } });

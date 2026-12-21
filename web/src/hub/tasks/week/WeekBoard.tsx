@@ -23,7 +23,6 @@ type Props = {
   onRest: (key: 'later' | 'nodate') => void;
 };
 
-// Today and the next 6 days side by side: each column shows the day's meetings, then its open tasks (overdue first in Today).
 export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }: Props) {
   const byKey = new Map<string, ItemRow | Meeting>([...tasks, ...meetings].map((r) => [rowKey(r as ItemRow), r]));
   const board = weekBoard(

@@ -39,7 +39,6 @@ export const deleteRemoteTag = (name: string, run: Run): ConfirmRequest => ({
   run: () => run('delete-remote-tag', { name }),
 });
 
-// A worktree for an existing branch, or for a new branch at `at`, next to the repo in `<repo>.worktrees/`.
 export const createWorktree = (run: Run, at: { branch: string } | { commit: string }): ConfirmRequest =>
   'branch' in at
     ? {
@@ -59,12 +58,9 @@ export const createWorktree = (run: Run, at: { branch: string } | { commit: stri
         run: (name) => run('worktree-add', { name, at: at.commit }),
       };
 
-// HEAD with one parent, not yet on its upstream (ahead of it, or no upstream).
 export const undoable = (c: GraphCommit, page: GraphPage | null) =>
   !!page && c.parents.length === 1 && c.refs.some((r) => r.kind === 'head') && (!page.upstream || page.ahead > 0);
 
-// Unpushed commits on HEAD's first-parent line up to and including `c`, when the branch has an upstream: Push to Here
-// sends them. 0 when it does not apply.
 export const pushCount = (c: GraphCommit, page: GraphPage | null) => {
   if (!page?.upstream) return 0;
   const local = new Set(page.local ?? []);
@@ -96,8 +92,6 @@ const undoCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('undo-commit', { hash: commit.hash }),
 });
 
-// Unpushed commits on HEAD: one can be reworded, squashed or moved earlier when its parent is unpushed too, and moved
-// later past its unpushed child on HEAD (`later`, the child's hash).
 export const rewritable = (c: GraphCommit, page: GraphPage | null) => {
   const local = page?.local ?? [];
   const reword = c.parents.length <= 1 && local.includes(c.hash);
@@ -109,8 +103,6 @@ export const rewritable = (c: GraphCommit, page: GraphPage | null) => {
   };
 };
 
-// A run of unpushed commits on HEAD (newest first), each the parent of the one above it: the hashes Squash Selected folds
-// into the oldest.
 export const squashable = (chosen: GraphCommit[], onHead: Set<string>, page: GraphPage | null) =>
   onHead.has(chosen[0]?.hash) &&
   chosen.every(
@@ -150,7 +142,6 @@ const dropCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('rewrite', { op: 'drop', hash: commit.hash }),
 });
 
-// The input holds the subject; the rest of the message is kept.
 const rewordCommit = (commit: GraphCommit, run: Run, ask: (req: ConfirmRequest) => void) =>
   fetchDetails(commit.hash).then(
     ({ message }) => {
@@ -192,7 +183,6 @@ const squashSelected = (hashes: string[], run: Run): ConfirmRequest => ({
   run: () => run('rewrite', { op: 'squash', hashes }),
 });
 
-// Soft keeps the commits' changes staged, Mixed unstaged; there is no hard reset.
 export const resetHere = (commit: { hash: string; subject: string }, run: Run): ConfirmRequest => ({
   title: `Reset current branch to ${commit.hash.slice(0, 7)}?`,
   detail: `${commit.subject}. The branch moves to this commit. Soft keeps the changes since then staged, Mixed keeps them unstaged.`,
@@ -202,7 +192,6 @@ export const resetHere = (commit: { hash: string; subject: string }, run: Run): 
   run: () => run('reset', { mode: 'soft', hash: commit.hash }),
 });
 
-// Check out `path` as it was in `hash` (from its parent when that commit deleted it), staged under Changes.
 export const restoreFile = (hash: string, path: string, run: Run): ConfirmRequest => ({
   title: `Restore ${path} from ${hash.slice(0, 7)}?`,
   detail: 'The working copy of this file is replaced and the result is staged. Its uncommitted changes are lost.',
@@ -219,7 +208,6 @@ const browseFiles = (hash: string) =>
     () => toast('Could not list the files'),
   );
 
-// Picking a file opens it read-only as it was at the commit, blame at that revision included.
 export function BrowsePick() {
   const shown = browsePick.use();
   if (!shown) return null;
@@ -238,8 +226,6 @@ export function BrowsePick() {
   );
 }
 
-// A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
-// The items for two or more selected commits.
 function SelectedItems({
   pick,
   revert,

@@ -31,7 +31,6 @@ export function AddToChat({ name }: { name: string }) {
   );
 }
 
-// claude.ai connectors are authorized on claude.ai, for the account this chat runs on; the chat picks them up on reconnect.
 export function ClaudeAiLogin({ name, live, account }: { name: string; live: boolean; account?: string }) {
   const [opened, setOpened] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: name is the trigger: another server resets the login

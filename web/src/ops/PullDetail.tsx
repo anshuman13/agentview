@@ -163,7 +163,6 @@ function ActionBar({
   );
 }
 
-// The detail fetch plus the busy and error state every action on the pull request shares.
 function usePullDetail(pr: PullRequest) {
   const cwd = useStore((s) => s.session.cwd);
   const [d, setD] = useState<PullRequestDetail | null>(null);

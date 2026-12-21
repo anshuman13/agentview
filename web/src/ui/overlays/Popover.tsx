@@ -12,12 +12,8 @@ export type PopoverTrigger = {
   style?: CSSProperties;
 };
 
-// A CSS anchor name from a React id (":r1:" is not a valid dashed ident).
 export const anchorName = (id: string) => `--pop-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
-// A non-modal box beside its trigger on the `popover` attribute: the top layer, light dismiss (Esc and a press
-// outside) and focus back on the trigger come from the platform; CSS anchor positioning places it, useAnchor when the
-// browser lacks it. `trigger` renders the button with the props it needs; `inline` shows it open in the page (docs).
 export function Popover({
   trigger,
   label,

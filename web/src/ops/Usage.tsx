@@ -73,8 +73,6 @@ function TokensPage({ a, onBack }: { a: UsageAccount; onBack: () => void }) {
 
 const ACCOUNT_KEY = 'agentview.usage.account';
 
-// One account at a time: a segmented control picks it (remembered, the first by default); with one account there is
-// no control and its name heads the page.
 export function Usage() {
   const [load] = useLoad(() => fetchUsage(30), 'usage');
   const [pick, setPick] = useState(() => stored(ACCOUNT_KEY, ''));

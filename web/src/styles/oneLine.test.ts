@@ -16,7 +16,6 @@ const files = (dir: string, ext: RegExp): string[] =>
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const CUT = /(?:^|[;\s])(?:text-overflow\s*:\s*(?:ellipsis|clip)|(?:-webkit-)?line-clamp\s*:\s*(?!unset|none)[^;\s])/;
 
-// One site per CSS rule whose own body cuts text, keyed by file and selector.
 function cssCuts(path: string): string[] {
   const css = strip(readFileSync(path, 'utf8'));
   const out: string[] = [];
@@ -53,7 +52,6 @@ const found = [
 ];
 const listed = ONE_LINE.map((e) => key(e.file, e.selector));
 
-// Multiset difference: a selector cut twice in one file needs two entries.
 const minus = (a: string[], b: string[]) => {
   const left = [...b];
   return a.filter((k) => {

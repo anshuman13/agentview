@@ -13,7 +13,6 @@ const docTitle = (path: string) =>
     .replace(MARKDOWN, '')
     .replace(/[-_]+/g, ' ');
 
-// A Markdown file the agent wrote, shown like an artifact: a tap opens it rendered beside the chat.
 export function DocCard({ it, cwd }: { it: Extract<Item, { kind: 'file' }>; cwd: string }) {
   const rel = relPath(it.path, cwd);
   const meta = it.pending
@@ -33,7 +32,6 @@ export function DocCard({ it, cwd }: { it: Extract<Item, { kind: 'file' }>; cwd:
   );
 }
 
-// A file the chat opened in the editor with open_file; the card opens it again. A Markdown file is titled as its doc card.
 export function OpenFileCard({ use, cwd }: { use: ToolUse; cwd: string }) {
   const input = (use.input ?? {}) as { path?: unknown; line?: unknown };
   const path = typeof input.path === 'string' ? input.path : '';

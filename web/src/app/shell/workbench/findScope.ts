@@ -3,7 +3,6 @@ import type { List } from '../../../hub/view';
 export type FindFocus = 'modal' | 'terminal' | 'editor' | 'codex' | 'sidebar' | 'chat' | 'none';
 export type FindScope = 'chat' | 'tasks' | 'wiki' | 'search' | null;
 
-// Sheets, dialogs and the command palette are role="dialog" or "alertdialog"; the file pane is every `.editor` but Codex's.
 export function focusOf(el: Element | null): FindFocus {
   if (!el || el === document.body) return 'none';
   if (el.closest('[role="dialog"], [role="alertdialog"]')) return 'modal';
@@ -15,11 +14,9 @@ export function focusOf(el: Element | null): FindFocus {
   return 'none';
 }
 
-// The pane ⌘F acts on: the focused element's, or with focus on the body (a click on empty space) the pane of the last pointer press while it is still on the page.
 export const findFocus = (active: Element | null, pressed: Element | null) =>
   focusOf(active && active !== document.body ? active : pressed?.isConnected ? pressed : null);
 
-// Where ⌘F searches. `list` is the Codex list, null while a page is open over it.
 export function findScope({
   focus,
   chatShown,

@@ -26,7 +26,6 @@ function load(force = false) {
 
 if (typeof window !== 'undefined') window.addEventListener('agentview:mcp-groups', () => load(true));
 
-// The services hidden on the MCP page, loaded once per Mac.
 export function useMcpHidden() {
   const base = useApiBase();
   const hidden = groups.use();
@@ -35,7 +34,6 @@ export function useMcpHidden() {
   return hidden;
 }
 
-// The chat's MCP servers minus the ones hidden on the MCP page.
 export const useShownMcp = () =>
   shownMcp(
     useStore((s) => s.session.mcp),

@@ -62,7 +62,6 @@ function metaItem(f: Field, card: Card, info: CardInfo | undefined, pr: ReactNod
   return null;
 }
 
-// The meta row in the plan's fixed order (priority, spec progress, tokens, pull request, tags); null when empty.
 function CardMeta({ card, info, fields, pr }: { card: Card; info?: CardInfo; fields: Field[]; pr?: ReactNode }) {
   const items = META_ORDER.filter((f) => fields.includes(f)).flatMap((f) => {
     const node = metaItem(f, card, info, pr);
@@ -79,7 +78,6 @@ export type CardMenuActions = {
   remove: () => void;
 };
 
-// The card menu. Move to and Priority switch the menu to their choices in place, as there are no submenus.
 export function CardMenu({
   card,
   trigger,
@@ -142,7 +140,6 @@ export function CardMenu({
 
 const created = (t: number) => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' });
 
-// Context line (the repo), state icon and title, the meta row, and the optional Created footer.
 export function CardFace({
   card,
   info,
@@ -169,7 +166,6 @@ export function CardFace({
   );
 }
 
-// A card on the ui Tile: the face, a More button over the top right on hover or focus, and its menu.
 export function BoardItem({
   card,
   info,
@@ -203,7 +199,6 @@ export function BoardItem({
 }) {
   const more = useRef<HTMLButtonElement>(null);
   const tile = useRef<HTMLDivElement>(null);
-  // Focus goes back to the card, not the More button the menu returns it to (the button is out of the tab order).
   const closeMenu = () => {
     setMenu(false);
     requestAnimationFrame(() => tile.current?.focus());
@@ -243,7 +238,6 @@ export function BoardItem({
   );
 }
 
-// A column's or lane's token sums: used over estimated, or used alone; null when neither is known.
 export const tokensMeta = (cards: Card[], info: Record<string, CardInfo>) => {
   const used = cards.reduce((n, c) => n + tokenTotal(info[c.id]?.tokens), 0);
   const est = cards.reduce((n, c) => n + (c.est ?? 0), 0);

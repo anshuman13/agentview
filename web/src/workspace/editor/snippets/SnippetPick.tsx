@@ -5,7 +5,6 @@ import { QuickPick } from '../../../ui';
 import { formatTarget } from '../save/format';
 import { applySnippet, fileSnippets, snippetPick } from './snippets';
 
-// Snippets: Insert Snippet: the file's snippets by name; picking one replaces the selection with it.
 export function SnippetPick({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
   const view = snippetPick.use();
   const [list, setList] = useState<ProjectSnippet[] | null>(null);

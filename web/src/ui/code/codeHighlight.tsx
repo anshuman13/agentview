@@ -123,7 +123,6 @@ export function kindOf(cls: string): Kind | null {
 // Longer text stays plain everywhere but the editor; Android uses the same limit.
 export const HIGHLIGHT_MAX = 100_000;
 
-// The code split into lines of classed spans; an empty cls is plain text.
 export function highlightLines(code: string, parser: Parser): Span[][] {
   if (code.length > HIGHLIGHT_MAX) return code.split('\n').map((text) => (text ? [{ text, cls: '' }] : []));
   const lines: Span[][] = [[]];
@@ -139,13 +138,11 @@ export function highlightLines(code: string, parser: Parser): Span[][] {
 
 const DIFF_CLS = { add: 'tok-inserted', del: 'tok-deleted', meta: 'tok-meta', plain: '' };
 
-// A unified diff's lines: added, removed and header lines in their colours.
 export function diffLines(text: string): Span[][] {
   const kinds = diffKinds(text);
   return text.split('\n').map((t, n) => (t ? [{ text: t, cls: DIFF_CLS[kinds[n]] }] : []));
 }
 
-// Highlighted lines of text in the language of path, or null until the parser loads or when there is none.
 export function useCodeLines(path: string | undefined, text: string): Span[][] | null {
   const [out, setOut] = useState<{ text: string; lines: Span[][] } | null>(null);
   useEffect(() => {
@@ -204,21 +201,17 @@ function Lines({ lines }: { lines: Span[][] }) {
   );
 }
 
-// Text in a language's colours once its parser loads, plain until then.
 export function Code({ lang, text }: { lang: string; text: string }) {
   const lines = useCodeLines(lang, text);
   return lines ? <Lines lines={lines} /> : <>{text}</>;
 }
 
-// Tool output that starts like JSON gets the JSON colours and a unified diff the diff colours; very long output stays plain.
 export function Output({ text }: { text: string }) {
   if (text.length > HIGHLIGHT_MAX) return <>{text}</>;
   if (isUnifiedDiff(text)) return <Lines lines={diffLines(text)} />;
   return /^\s*[[{]/.test(text) ? <Code lang="json" text={text} /> : <>{text}</>;
 }
 
-// Colours every code[data-lang] under root: shell at once in the Bash step colours, diffs at once, other languages once
-// their parser loads. Returns a cancel for the parsers still loading.
 export function highlightCodeIn(root: HTMLElement): () => void {
   let live = true;
   for (const code of root.querySelectorAll<HTMLElement>('code[data-lang]')) {

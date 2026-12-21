@@ -30,7 +30,6 @@ export const fetchedText = (at?: number) => {
   return a === 'now' ? 'Fetched just now' : `Fetched ${a} ago`;
 };
 
-// Local branches first, then remote ones; picking a remote branch checks out a tracking branch.
 export function branchItems(refs: GitRefs) {
   return [
     ...refs.branches.map((b) => ({ value: b.name, label: b.name, detail: b.upstream ?? 'Local branch' })),
@@ -87,8 +86,6 @@ function BranchSwitch({
   );
 }
 
-// A sync button and its count: Pull with the commits behind, Push with those ahead. Clicking the count shows those
-// commits in Compare; it is disabled without an upstream.
 function SyncButton({
   icon,
   label,
@@ -135,8 +132,6 @@ export const diverged = (error: string) => /fast-forward|diverg/i.test(error);
 // A push git refused because the upstream has commits the branch lacks, as after a rebase of a pushed branch.
 export const pushRejected = (error: string) => /rejected|non-fast-forward|fetch first/i.test(error);
 
-// A cherry-pick, revert, merge or rebase stopped on conflicts: Continue once the conflicted files are staged, Abort
-// after a Confirm (it drops the resolution work); a rebase can also Skip the commit it stopped on.
 function OperationBanner({
   op,
   onto,
@@ -216,7 +211,6 @@ function OperationBanner({
   );
 }
 
-// The clipboard's patch, applied with git apply --3way after a Confirm listing its files.
 const applyPatch = async (run: (action: string, body: object) => Promise<boolean>): Promise<ConfirmRequest | null> => {
   const patch = await navigator.clipboard.readText().catch(() => '');
   const files = patchFiles(patch);

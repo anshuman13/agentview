@@ -15,7 +15,6 @@ const blocks = (selector: RegExp) =>
 const vars = (block: string) =>
   Object.fromEntries([...block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 
-// Shared :root blocks, then the theme block, then the :root blocks after it that alias theme values.
 function theme(name: 'dark' | 'light') {
   const roots = blocks(/^:root \{/gm);
   const v: Record<string, string> = {

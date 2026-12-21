@@ -100,7 +100,6 @@ export function agentSummary(it: Extract<Item, { kind: 'agent' }>): string {
   return cleanLine(result?.text ?? '').slice(0, 200) || 'No report';
 }
 
-// The live list names the running agents with their true start, also when their Agent call is not loaded.
 export function buildAgents(events: ChatEvent[], build = createTranscriptBuilder(), live: LiveAgent[] = []): Agent[] {
   const info = new Map<string, AgentEvent>();
   const lastAt = new Map<string, number>();
@@ -146,7 +145,6 @@ export function agentsOf(events: ChatEvent[], live?: LiveAgent[]) {
 export const turnMeter = (turn: TurnMeter | null | undefined, now: number) =>
   turn ? [elapsed(now - turn.startedAt), ...(turn.tokens > 0 ? [tokens(turn.tokens)] : [])].join(' · ') : '';
 
-// Back from an open agent to the list, or undefined while the list shows (the selected agent is gone too).
 export const agentBack = (agents: Agent[], selected: string | null, clear: () => void) =>
   selected !== null && agents.some((a) => a.id === selected) ? clear : undefined;
 

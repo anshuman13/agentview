@@ -7,7 +7,6 @@ const LINE_RE = new RegExp(CHECK_RE.source, 'm');
 export const checkItems = (text: string | null) =>
   [...(text ?? '').matchAll(CHECK_RE)].map((m) => ({ done: /x/i.test(m[1]), label: m[2].trim() }));
 
-// Flips the box of the nth checklist line.
 export const toggleCheck = (text: string, n: number) => {
   let i = 0;
   return text.replace(CHECK_RE, (line, box: string) =>
@@ -15,7 +14,6 @@ export const toggleCheck = (text: string, n: number) => {
   );
 };
 
-// Appends a new unticked line after the last checklist line, or at the end of the notes when there is none.
 export const addCheck = (text: string, label: string) => {
   const line = label.trim();
   if (!line) return text;
@@ -26,7 +24,6 @@ export const addCheck = (text: string, label: string) => {
   return lines.join('\n');
 };
 
-// Moves checklist line `from` so it ends up as checklist line `to`; every other line stays where it is.
 export const moveCheck = (text: string, from: number, to: number) => {
   const lines = text.split('\n');
   const slots = lines.flatMap((l, i) => (LINE_RE.test(l) ? [i] : []));
@@ -39,7 +36,6 @@ export const moveCheck = (text: string, from: number, to: number) => {
   return lines.join('\n');
 };
 
-// The notes as the read view shows them: the checklist and the repeat rule live in their own controls.
 export const noteView = (text: string) =>
   withRule(text, null)
     .split('\n')

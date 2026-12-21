@@ -28,7 +28,6 @@ function moveBy(card: Card, [dx, dy]: [number, number], k: Keys) {
   focusCard(card.id);
 }
 
-// Up and Down within a column, Left and Right to the nearest card of the next column that has one.
 function focusBy(card: Card, [dx, dy]: [number, number], k: Keys) {
   const list = k.columns[card.column];
   const i = list.indexOf(card);
@@ -43,8 +42,6 @@ function focusBy(card: Card, [dx, dy]: [number, number], k: Keys) {
   }
 }
 
-// Each column is a list with one tab stop: arrows move focus, Alt with an arrow moves the card, Enter opens the
-// sheet, the menu key or Shift+F10 opens the card menu.
 export function boardKey(card: Card, e: KeyboardEvent<HTMLElement>, k: Keys) {
   if (e.target !== e.currentTarget) return;
   const arrow = ARROWS[e.key];

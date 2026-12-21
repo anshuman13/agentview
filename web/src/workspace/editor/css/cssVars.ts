@@ -22,7 +22,6 @@ const repoIndex = () => {
   return repo;
 };
 
-// The repo's index with this buffer's saved entries replaced by its current text.
 async function indexFor(path: string, text: string): Promise<CssVarIndex> {
   const all = await repoIndex();
   const own = parseCssVars(path, text);
@@ -113,7 +112,6 @@ const hover = hoverTooltip(async (view, pos) => {
   };
 });
 
-// A var(--x) without a fallback that no CSS file or script in the repo defines.
 export async function cssVarProblems(path: string, text: string): Promise<Problem[]> {
   if (!isCssFile(path)) return [];
   const index = await indexFor(path, text);
@@ -137,8 +135,6 @@ const run = (fn: (view: EditorView, pos: number) => Promise<void>) => (view: Edi
   return true;
 };
 
-// CSS, SCSS and Less buffers: var(-- completions, F12 and Cmd+click to the definitions, Shift+F12 to the uses, and
-// hover with each definition's value, from the repo index at GET /api/css-vars.
 export function cssVarFeatures(path: string) {
   if (!isCssFile(path)) return [];
   return [

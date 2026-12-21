@@ -11,7 +11,6 @@ import { cmTemplate } from '../snippets/snippetBody';
 export type EmmetSyntax = 'html' | 'jsx' | 'css';
 export type Expansion = { from: number; to: number; abbr: string; template: string; preview: string };
 
-// The file kind Emmet works in, from the path: HTML, JSX/TSX or a stylesheet; null turns it off.
 export function emmetKind(path: string): EmmetSyntax | null {
   if (/\.(html?|xhtml|vue|svelte)$/i.test(path)) return 'html';
   if (/\.[jt]sx$/i.test(path)) return 'jsx';
@@ -54,8 +53,6 @@ const DECIDES: Record<string, (kind: EmmetSyntax, block: boolean) => Place | nul
   Document: (kind) => (kind === 'html' ? { syntax: 'html' } : null),
 };
 
-// Where pos sits for Emmet: markup text, a CSS rule block, JS code in a JSX file, or null in strings, comments,
-// tags and anywhere else.
 export function emmetPlace(state: EditorState, pos: number, kind: EmmetSyntax): Place | null {
   let block = false;
   for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
@@ -101,7 +98,6 @@ export function expandAbbr(abbr: string, syntax: EmmetSyntax, text?: string[]) {
   }
 }
 
-// The abbreviation ending at pos (the caret) and its expansion, or null where Emmet is off or finds nothing.
 export function emmetAt(state: EditorState, pos: number): Expansion | null {
   const kind = state.facet(emmetFile);
   const place = kind && emmetPlace(state, pos, kind);
@@ -122,7 +118,6 @@ export function emmetAt(state: EditorState, pos: number): Expansion | null {
 
 const insert = (view: EditorView, e: Expansion) => snippet(e.template)(view, { label: e.abbr }, e.from, e.to);
 
-// Tab after an abbreviation: expands it with its tab stops; anything else falls through to indenting.
 export function expandEmmet(view: EditorView): boolean {
   const sel = view.state.selection;
   if (sel.ranges.length > 1 || !sel.main.empty) return false;
@@ -132,7 +127,6 @@ export function expandEmmet(view: EditorView): boolean {
   return true;
 }
 
-// The "Emmet Abbreviation" suggestion with the expansion as its preview.
 export function emmetSource(ctx: CompletionContext): CompletionResult | null {
   const e = emmetAt(ctx.state, ctx.pos);
   if (!e) return null;
@@ -157,7 +151,6 @@ export function emmetSource(ctx: CompletionContext): CompletionResult | null {
   };
 }
 
-// The selection's lines with their shared indent removed (the caret's line when empty), and the range they cover.
 export function wrapRange(state: EditorState) {
   const { from, to } = state.selection.main;
   const first = state.doc.lineAt(from);
@@ -170,7 +163,6 @@ export function wrapRange(state: EditorState) {
   return { from: start, to: span.to, text };
 }
 
-// Emmet: Wrap with Abbreviation: the selection becomes the abbreviation's content; false when it does not expand.
 export function wrapWithAbbreviation(view: EditorView, abbr: string): boolean {
   const kind = view.state.facet(emmetFile);
   if (!kind) return false;

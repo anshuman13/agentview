@@ -38,7 +38,6 @@ export const encodingOf = (path: string): Encoding => resolved(path).encoding;
 export const encodingFrom = (path: string) => resolved(path).from;
 export const encodingChanged = (path: string) => encodingPicks.get().has(path);
 
-// The encoding to write with; a Save with Encoding pick becomes the file's encoding.
 export function writeEncoding(path: string) {
   const enc = encodingOf(path);
   if (encodingPicks.get().has(path)) {

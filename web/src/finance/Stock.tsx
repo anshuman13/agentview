@@ -60,7 +60,6 @@ const SCALE_PREF = 'av.finance.scale';
 const readLog = () => readText(SCALE_PREF) === 'log';
 const WEEKLY_RANGES: StockRange[] = ['5Y', '10Y'];
 
-// Price range chips and the Linear / Log toggle (remembered per device); ranges over 2Y draw weekly points.
 export function usePriceScale() {
   const [range, setRange] = useState<StockRange>('1Y');
   const [log, setLogState] = useState(readLog);
@@ -131,7 +130,6 @@ const OPTION_ROWS: [string, (s: OptionSide) => string][] = [
   ['Break-even', (s) => (s.breakEven === null ? '-' : num(s.breakEven))],
 ];
 
-// The ATM call and put near 91 days out, loaded on demand: each refresh is an IB query of up to 2 minutes.
 function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: OptionSnap | null; market: OptionMarket }) {
   const [snap, setSnap] = useState(cached);
   const [state, setState] = useState<{ busy: boolean; done: boolean; error: string | null }>({
@@ -191,7 +189,6 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
   );
 }
 
-// One symbol's page: price chart with my trades, key numbers, earnings, options and Ask Claude.
 export function StockScreen({
   symbol,
   data,
@@ -210,7 +207,6 @@ export function StockScreen({
   const { range, log, controls, points } = usePriceScale();
   const stock = useStock(symbol);
   const [watching, setWatching] = useState(false);
-  // A tracked or opened stock keeps its stored closes when it goes on the watchlist.
   const watch = () => {
     const e = stock.data?.entry;
     if (!e?.conid || watching) return;

@@ -15,10 +15,6 @@ import { changeEol, eolPick, pickEol } from '../../../workspace/editor/save/eol'
 import { encodingPick, reopenWithEncoding, saveWithEncoding } from '../../../workspace/editor/save/encoding';
 import { ENCODINGS, isEncoding } from '../../../../../shared/protocol';
 
-// VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems of the file, or of the whole
-// project while the Problems panel shows it (opens the Problems panel), Ln/Col
-// (opens Go to Line), indent (Change Indentation), encoding, line endings and language.
-// Negative data-drop values make a narrow bar hide them before its own items.
 export function EditorItems() {
   const status = editorStatus.use();
   const problems = tsProblems.use();
@@ -88,7 +84,6 @@ export function EditorItems() {
   );
 }
 
-// The language mode, with a spinner while the file's language server starts or loads its project.
 function LanguageItem({ path, language }: { path: string; language: string }) {
   const loading = languageLoading.use();
   const py = /\.pyi?$/.test(path);
@@ -162,7 +157,6 @@ function IndentPick({
   );
 }
 
-// Change Language Mode: the picked language highlights this file until the page reloads.
 function LanguagePick({ status }: { status: EditorStatus }) {
   const close = () => {
     languagePick.set(false);
@@ -182,7 +176,6 @@ function LanguagePick({ status }: { status: EditorStatus }) {
   );
 }
 
-// Change End of Line Sequence: the file is written with the picked line endings on its next save.
 function EolPick({ status }: { status: EditorStatus }) {
   const close = () => {
     eolPick.set(false);
@@ -205,8 +198,6 @@ function EolPick({ status }: { status: EditorStatus }) {
   );
 }
 
-// Change File Encoding: Reopen with Encoding reads the file again, Save with Encoding writes it on the next save. A
-// read-only view only reopens.
 const ENCODING_ITEMS = (['utf8', 'utf8bom', 'utf16le', 'windows1252', 'iso88591'] as const).map((value) => ({
   value,
   label: ENCODINGS[value],

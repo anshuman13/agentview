@@ -5,7 +5,6 @@ import { join } from 'node:path';
 const src = join(import.meta.dir, '..');
 const uiDir = join(src, 'ui');
 
-// Names the index exports, per ui module it re-exports them from.
 const exported = () => {
   const index = readFileSync(join(uiDir, 'index.ts'), 'utf8');
   const names = new Set<string>();
