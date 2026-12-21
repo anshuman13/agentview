@@ -346,13 +346,13 @@ impl Editor {
 
     // Reads the open files again and shows those another program changed; one with unsaved text only takes a new HEAD.
     pub fn reload_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let clean: Vec<String> = self
+        let open: Vec<String> = self
             .docs
             .iter()
-            .filter(|(_, d)| d.loaded && !d.dirty && !d.binary && !d.picture)
+            .filter(|(_, d)| d.loaded && !d.binary && !d.picture)
             .map(|(p, _)| p.clone())
             .collect();
-        for p in clean {
+        for p in open {
             self.reload(&p, true, window, cx);
         }
     }
@@ -369,7 +369,15 @@ impl Editor {
                     return;
                 };
                 match r {
-                    Ok(f) if changed && (doc.dirty || f.content == doc.disk) => return,
+                    Ok(f) if changed && f.content == doc.disk => {
+                        doc.mtime = f.mtime;
+                        // A commit or checkout moved HEAD under the same text.
+                        if f.original == doc.head {
+                            return;
+                        }
+                        doc.head = f.original;
+                    }
+                    Ok(_) if changed && doc.dirty => return,
                     Ok(f) => {
                         doc.disk = f.content;
                         doc.head = f.original;
@@ -385,6 +393,12 @@ impl Editor {
                     Err(err) => doc.error = Some(err.to_string()),
                 }
                 e.load_blame(&key, cx);
+                // A replaced text stretches the old marks and colours over it, and sends no change event.
+                e.mark(&key, cx);
+                e.color_brackets(&key, cx);
+                if has_language(&key) {
+                    e.check(&key, cx);
+                }
                 e.schedule_keep(cx);
                 cx.notify();
             });

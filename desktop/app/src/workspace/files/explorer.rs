@@ -198,7 +198,7 @@ impl Explorer {
         }
     }
 
-    fn load_git(&mut self, cx: &mut Context<Self>) {
+    pub fn load_git(&mut self, cx: &mut Context<Self>) {
         if self.chat.is_empty() {
             return;
         }
@@ -278,6 +278,8 @@ impl Explorer {
             self.load(p, cx);
         }
         self.load_git(cx);
+        self.loaded = Default::default();
+        self.load_folds(cx);
     }
 
     fn load(&mut self, path: String, cx: &mut Context<Self>) {

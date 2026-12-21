@@ -32,6 +32,9 @@ struct Ask {
     run: AskRun,
 }
 
+// A git write finished, so files on disk and HEAD may differ from what is shown.
+pub struct Wrote;
+
 pub struct Changes {
     api: Api,
     chat: String,
@@ -63,6 +66,7 @@ pub struct Changes {
 
 impl EventEmitter<OpenDiff> for Changes {}
 impl EventEmitter<ShowHistory> for Changes {}
+impl EventEmitter<Wrote> for Changes {}
 impl EventEmitter<OpenFile> for Changes {}
 
 impl Changes {
@@ -167,6 +171,7 @@ impl Changes {
                     Ok(()) => {}
                     Err(e) => c.error = Some(e),
                 }
+                cx.emit(Wrote);
                 c.refresh(cx);
             },
         );

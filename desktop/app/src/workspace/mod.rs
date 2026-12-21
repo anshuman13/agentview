@@ -9,7 +9,7 @@ use gpui_kit::*;
 
 use crate::store::Store;
 use changes::history::{CloseHistory, History};
-use changes::{Changes, OpenDiff, ShowHistory};
+use changes::{Changes, OpenDiff, ShowHistory, Wrote};
 use editor::{Editor, GitChanged};
 use files::{CloseFile, Explorer, Moved, OpenFile, PreviewFile, Search, Switcher, search::FilesChanged};
 use std::path::PathBuf;
@@ -93,6 +93,10 @@ impl Workspace {
                 w.history.update(cx, |h, cx| h.reload(cx));
                 cx.notify();
             }),
+            cx.subscribe_in(&changes, window, |w, _, _: &Wrote, window, cx| {
+                w.editor.update(cx, |e, cx| e.reload_changed(window, cx));
+                w.explorer.update(cx, |e, cx| e.refresh(cx));
+            }),
             cx.subscribe(&explorer, |w, _, ev: &Moved, cx| {
                 w.editor.update(cx, |e, cx| match &ev.to {
                     Some(to) => e.moved(&ev.from, to, cx),
@@ -115,7 +119,8 @@ impl Workspace {
                 w.explorer.update(cx, |x, cx| x.set_open(open, shown, cx));
             }),
             cx.subscribe(&editor, |w, _, _: &GitChanged, cx| {
-                w.changes.update(cx, |c, cx| c.refresh(cx))
+                w.changes.update(cx, |c, cx| c.refresh(cx));
+                w.explorer.update(cx, |e, cx| e.load_git(cx));
             }),
         ];
         Self {
@@ -185,6 +190,9 @@ impl Workspace {
     // Git status and the open files again, after edits made outside the editor.
     fn read_disk(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.changes.update(cx, |c, cx| c.refresh(cx));
+        if self.pane == Pane::Explorer {
+            self.explorer.update(cx, |e, cx| e.refresh(cx));
+        }
         self.editor.update(cx, |e, cx| e.reload_changed(window, cx));
     }
 
@@ -212,6 +220,19 @@ pub struct Opened;
 impl EventEmitter<Opened> for Workspace {}
 
 impl Workspace {
+    // Another sidebar pane brings the editor back in place of the history and reads its own data again.
+    pub fn show_pane(&mut self, pane: Pane, cx: &mut Context<Self>) {
+        if self.pane != pane {
+            self.show_history = false;
+        }
+        self.pane = pane;
+        match pane {
+            Pane::Explorer => self.explorer.update(cx, |e, cx| e.refresh(cx)),
+            Pane::Changes => self.changes.update(cx, |c, cx| c.refresh(cx)),
+        }
+        cx.notify();
+    }
+
     // The pane the sidebar shows beside the editor.
     pub fn pane_view(&self) -> AnyView {
         match self.pane {
