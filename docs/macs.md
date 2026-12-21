@@ -99,7 +99,8 @@ and the outbox is sent on every connect.
 ## Macs
 
 The Mac's name in the status bar (on the phone: More > Mac address, above the address field) lists the other Macs on NetBird
-that run AgentView, with a dot for whether an agent is working there. Click one to switch to it; a banner names the
+that run AgentView, with a dot for whether an agent is working there. The top row is the Mac in use, the one this
+window talks to, marked "in use". Click one to switch to it; a banner names the
 Mac you landed on. The phone app remembers the Mac you used last; it gets the list from that Mac and shows a spinner, or the error with
 Retry, until it comes. The server probes the other Macs at most every 5 s and answers with its last list while a new
 probe runs, so a sleeping Mac does not hold the list for the probe timeout of 6 s.
