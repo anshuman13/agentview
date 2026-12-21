@@ -231,3 +231,13 @@ fn settings_menu_offers_the_models_efforts() {
     assert_eq!(effort_choices(&other).len(), 5);
     assert!(can(&other, "effort"));
 }
+
+#[test]
+fn attached_files_get_the_web_marks() {
+    use super::composer::{attach_mark, mime_for};
+    assert_eq!(mime_for("Shot.PNG"), "image/png");
+    assert_eq!(mime_for("notes.txt"), "application/octet-stream");
+    assert_eq!(mime_for("Makefile"), "application/octet-stream");
+    assert_eq!(attach_mark("image/png", "/p/a.png"), "[Image: /p/a.png] ");
+    assert_eq!(attach_mark("application/octet-stream", "/p/a.txt"), "[File: /p/a.txt] ");
+}

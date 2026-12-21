@@ -93,18 +93,59 @@ impl Composer {
         let Some(image) = image else { return };
         cx.stop_propagation();
         let (mime, ext) = (image.format().mime_type(), image.format().extension());
+        self.upload(
+            vec![(format!("pasted.{ext}"), mime.to_owned(), image.bytes().to_vec())],
+            window,
+            cx,
+        );
+    }
+
+    // The attach button: picks files, uploads each and adds its mark.
+    fn attach(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let pick = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: Some("Attach".into()),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let Ok(Ok(Some(paths))) = pick.await else { return };
+            let files = cx
+                .background_spawn(async move {
+                    paths
+                        .iter()
+                        .filter_map(|p| {
+                            let name = p.file_name()?.to_string_lossy().into_owned();
+                            let bytes = std::fs::read(p).ok()?;
+                            Some((name.clone(), mime_for(&name).to_owned(), bytes))
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .await;
+            let _ = this.update_in(cx, |c, window, cx| c.upload(files, window, cx));
+        })
+        .detach();
+    }
+
+    // Uploads each (name, mime, bytes) through /api/paste and adds its "[Image: path]" or "[File: path]" mark.
+    fn upload(&mut self, files: Vec<(String, String, Vec<u8>)>, window: &mut Window, cx: &mut Context<Self>) {
         let api = Api::new(server());
         let input = self.input.clone();
         cx.spawn_in(window, async move |_, cx| {
-            let name = format!("pasted.{ext}");
-            let res = cx
-                .background_spawn(async move { api.paste(&name, mime, image.bytes()) })
+            let marks = cx
+                .background_spawn(async move {
+                    files
+                        .iter()
+                        .filter_map(|(name, mime, bytes)| {
+                            let path = api.paste(name, mime, bytes).ok().filter(|p| !p.is_empty())?;
+                            Some(attach_mark(mime, &path))
+                        })
+                        .collect::<String>()
+                })
                 .await;
-            let mark = match res {
-                Ok(path) if !path.is_empty() => format!("[Image: {path}] "),
-                _ => return,
-            };
-            let _ = input.update_in(cx, |i, window, cx| i.insert(mark, window, cx));
+            if !marks.is_empty() {
+                let _ = input.update_in(cx, |i, window, cx| i.insert(marks, window, cx));
+            }
         })
         .detach();
     }
@@ -261,7 +302,7 @@ impl Render for Composer {
             .pl(px(2.))
             .child(self.settings_menu(settings, mode, cx))
             .child(div().flex_1())
-            .child(toolbar("attach", "file-add"))
+            .child(toolbar("attach", "file-add").on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))))
             .child(toolbar("voice", "mic"))
             .child(action);
         div()
@@ -302,6 +343,31 @@ impl Render for Composer {
                     .children(context.map(|p| format!("{p}% context"))),
             )
             .text_color(c.fg)
+    }
+}
+
+// Shared `attachMark` with the space the composer adds after it.
+pub fn attach_mark(mime: &str, path: &str) -> String {
+    let kind = if mime.starts_with("image/") { "Image" } else { "File" };
+    format!("[{kind}: {path}] ")
+}
+
+// The upload's mime type from its extension: images by type, anything else as bytes.
+pub fn mime_for(name: &str) -> &'static str {
+    let ext = name
+        .rsplit_once('.')
+        .map(|(_, e)| e.to_ascii_lowercase())
+        .unwrap_or_default();
+    match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "bmp" => "image/bmp",
+        "tif" | "tiff" => "image/tiff",
+        "heic" => "image/heic",
+        _ => "application/octet-stream",
     }
 }
 
