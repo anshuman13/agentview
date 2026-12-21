@@ -442,6 +442,7 @@ impl Explorer {
             return;
         }
         self.confirm_delete = false;
+        self.error = None;
         let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.clone());
         fetch(
             cx,
@@ -652,8 +653,7 @@ impl Render for Explorer {
                     .text_size(tokens::TEXT_SMALL)
                     .text_color(c.fg_muted)
                     .child(self.branch.clone()),
-            )
-            .child(icon("chevron-down", c.fg_muted));
+            );
         let editing = self.edit.as_ref().map(|edit| {
             let label = match edit {
                 Edit::Create { dir: true, parent } => format!("New folder in {}", shown_dir(parent)),
@@ -705,6 +705,7 @@ impl Render for Explorer {
                     div()
                         .id(ElementId::Name(row.path.clone().into()))
                         .flex()
+                        .w_full()
                         .items_center()
                         .h(tokens::H_TREE)
                         .pl(tokens::SPACE_12 + px(8.) * row.depth as f32)
@@ -889,7 +890,8 @@ impl Render for Explorer {
             )
             .children(editing)
             .children(self.confirm_delete.then(|| {
-                let name = self.selected.clone().unwrap_or_default();
+                let path = self.selected.as_deref().unwrap_or_default();
+                let name = path.rsplit('/').next().unwrap_or(path);
                 div()
                     .flex()
                     .flex_none()
@@ -906,7 +908,6 @@ impl Render for Explorer {
                             .flex_1()
                             .min_w_0()
                             .overflow_hidden()
-                            .text_ellipsis()
                             .child(format!("Move {name} to the Trash?")),
                     )
                     .child(
