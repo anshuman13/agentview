@@ -641,6 +641,42 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             }
             (200, format!("sent {n} keys"))
         }
+        Route::Click(c) => {
+            let position = point(px(c.x), px(c.y));
+            let button = if c.right { MouseButton::Right } else { MouseButton::Left };
+            let modifiers = Modifiers::default();
+            window.dispatch_event(
+                PlatformInput::MouseMove(MouseMoveEvent {
+                    position,
+                    pressed_button: None,
+                    modifiers,
+                }),
+                cx,
+            );
+            for n in 1..=c.count {
+                window.dispatch_event(
+                    PlatformInput::MouseDown(MouseDownEvent {
+                        button,
+                        position,
+                        modifiers,
+                        click_count: n,
+                        first_mouse: false,
+                    }),
+                    cx,
+                );
+                window.dispatch_event(
+                    PlatformInput::MouseUp(MouseUpEvent {
+                        button,
+                        position,
+                        modifiers,
+                        click_count: n,
+                    }),
+                    cx,
+                );
+            }
+            window.refresh();
+            (200, format!("clicked {} {}", c.x, c.y))
+        }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
         Route::Shot(path) => match window.render_to_image().and_then(|img| Ok(img.save(&path)?)) {
             Ok(()) => (200, "saved".to_string()),
