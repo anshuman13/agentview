@@ -14,19 +14,11 @@ use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::{match_hits, parse_query};
 use crate::hub::time::clock;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
 
 pub fn header(label: impl Into<String>, c: &Colors) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .h(tokens::H_HEADER)
-        .px(tokens::SPACE_8)
-        .text_size(tokens::TEXT_META)
-        .text_color(c.fg_muted)
-        .child(div().flex_1().child(label.into().to_uppercase()))
+    kit::section(label.into(), c)
 }
 
 pub fn line(
@@ -39,10 +31,11 @@ pub fn line(
         .id(id)
         .flex()
         .items_center()
-        .gap(tokens::SPACE_8)
-        .min_h(tokens::H_NAV)
+        .gap(tokens::SPACE_12)
+        .min_h(px(36.))
         .px(tokens::SPACE_8)
-        .rounded(tokens::R_CONTROL)
+        .py(tokens::SPACE_4)
+        .rounded(tokens::R_DIALOG)
         .child(
             div()
                 .flex_1()
@@ -53,17 +46,7 @@ pub fn line(
                 .text_color(c.fg_strong)
                 .child(label.into()),
         )
-        .children(meta.filter(|m| !m.is_empty()).map(|m| {
-            div()
-                .flex_none()
-                .max_w(px(260.))
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(m)
-        }))
+        .children(meta.filter(|m| !m.is_empty()).map(|m| kit::meta(m, c.fg_muted)))
 }
 
 pub fn muted(s: impl Into<SharedString>, c: &Colors) -> Div {
@@ -76,18 +59,12 @@ pub fn muted(s: impl Into<SharedString>, c: &Colors) -> Div {
 }
 
 pub fn back_bar(label: &str, cx: &mut Context<Meetings>) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .px(tokens::SPACE_4)
-        .pb(tokens::SPACE_8)
-        .child(
-            Button::new("meetings-back")
-                .label(format!("← {label}"))
-                .ghost()
-                .xsmall()
-                .on_click(cx.listener(|p, _, window, cx| p.back(window, cx))),
-        )
+    let c = Theme::of(cx).c;
+    div().flex().child(
+        kit::action("meetings-back", label.to_string(), "arrow-left", &c)
+            .ml(-tokens::SPACE_8)
+            .on_click(cx.listener(|p, _, window, cx| p.back(window, cx))),
+    )
 }
 
 impl Meetings {
@@ -105,27 +82,26 @@ impl Meetings {
         };
         let past = starts(m).is_some_and(|s| super::rules::ends(m).unwrap_or(s) <= now);
         let open = m.clone();
-        div()
-            .id(SharedString::from(format!("meeting-{k}")))
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .min_h(tokens::H_NAV)
-            .px(tokens::SPACE_8)
-            .rounded(tokens::R_CONTROL)
-            .cursor_pointer()
+        let kept = has_recording(m) || !text(m, "notes").trim().is_empty();
+        kit::row(SharedString::from(format!("meeting-{k}")), &c)
             .when(self.cursor.as_deref() == Some(k.as_str()), |d| {
                 d.bg(c.list_focus_selected)
             })
-            .hover(|d| d.bg(c.list_hover))
             .child(
-                div()
-                    .flex_none()
-                    .size(px(6.))
-                    .rounded_full()
-                    .when(has_recording(m) || !text(m, "notes").trim().is_empty(), |d| {
-                        d.bg(c.accent)
-                    }),
+                div().flex().flex_none().w(px(14.)).justify_center().child(
+                    div()
+                        .flex_none()
+                        .w(px(3.))
+                        .h(px(22.))
+                        .rounded_full()
+                        .bg(if is_live_now(m, now) {
+                            c.ok
+                        } else if past {
+                            c.border_strong
+                        } else {
+                            c.accent
+                        }),
+                ),
             )
             .child(
                 div()
@@ -137,26 +113,9 @@ impl Meetings {
                     .text_color(if past { c.fg } else { c.fg_strong })
                     .child(StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent))),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .child(meeting_meta(m, now, no_day)),
-            )
-            .when(is_live_now(m, now), |d| {
-                d.child(
-                    div()
-                        .flex_none()
-                        .px(tokens::SPACE_6)
-                        .rounded(tokens::R_CONTROL)
-                        .border_1()
-                        .border_color(c.accent)
-                        .text_size(tokens::TEXT_META)
-                        .text_color(c.accent)
-                        .child("Live"),
-                )
-            })
+            .when(kept, |d| d.child(kit::icon("edit", px(13.), c.fg_muted)))
+            .child(kit::meta(meeting_meta(m, now, no_day), c.fg_muted))
+            .when(is_live_now(m, now), |d| d.child(kit::pill("Live", c.ok)))
             .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&open, window, cx)))
     }
 
@@ -171,36 +130,28 @@ impl Meetings {
         let open = self.folds.contains(k);
         let fold_key = k.to_string();
         let cursor = format!("fold:{k}");
-        line(
-            SharedString::from(cursor.clone()),
-            format!("{} {}", if open { "▾" } else { "▸" }, fold_label(rows.len())),
-            Some(when),
-            &c,
-        )
-        .cursor_pointer()
-        .when(self.cursor.as_deref() == Some(cursor.as_str()), |d| {
-            d.bg(c.list_focus_selected)
-        })
-        .hover(|d| d.bg(c.list_hover))
-        .on_click(cx.listener(move |p, _, _, cx| p.toggle_fold(fold_key.clone(), cx)))
+        kit::row(SharedString::from(cursor.clone()), &c)
+            .child(kit::icon(
+                if open { "chevron-down" } else { "chevron-right" },
+                px(14.),
+                c.fg_muted,
+            ))
+            .child(div().flex_1().text_color(c.fg).child(fold_label(rows.len())))
+            .child(kit::meta(when, c.fg_muted))
+            .when(self.cursor.as_deref() == Some(cursor.as_str()), |d| {
+                d.bg(c.list_focus_selected)
+            })
+            .on_click(cx.listener(move |p, _, _, cx| p.toggle_fold(fold_key.clone(), cx)))
     }
 
     fn chips_el(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let chips = MEETING_CHIPS.iter().map(|chip| {
             let on = self.chips.contains(chip);
-            let b = Button::new(SharedString::from(format!("chip-{chip}")))
-                .label(*chip)
-                .xsmall()
-                .on_click(cx.listener(move |p, _, _, cx| p.toggle_chip(chip, cx)));
-            if on { b.primary() } else { b.ghost() }
+            kit::chip(SharedString::from(format!("chip-{chip}")), *chip, on, &c)
+                .on_click(cx.listener(move |p, _, _, cx| p.toggle_chip(chip, cx)))
         });
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .pb(tokens::SPACE_8)
-            .children(chips)
+        div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
     }
 
     pub fn list_el(&self, cx: &mut Context<Self>) -> Div {
@@ -224,17 +175,27 @@ impl Meetings {
                         })),
                 );
             }
-            els.push(head.into_any_element());
-            if today && plain && rows.is_empty() {
-                els.push(muted("No meetings today", &c).into_any_element());
-            }
-            for r in rows {
-                let el = match r {
-                    ListRow::One(m) => self.meeting_row(m, !plain || today, cx),
-                    ListRow::Fold(k, rs) => self.fold_row(k, rs, today, cx),
-                };
-                els.push(el.into_any_element());
-            }
+            let items: Vec<AnyElement> = rows
+                .iter()
+                .map(|r| match r {
+                    ListRow::One(m) => self.meeting_row(m, !plain || today, cx).into_any_element(),
+                    ListRow::Fold(k, rs) => self.fold_row(k, rs, today, cx).into_any_element(),
+                })
+                .collect();
+            let body = if items.is_empty() {
+                (today && plain).then(|| kit::empty("No meetings today", &c))
+            } else {
+                Some(kit::list(items, px(40.), &c))
+            };
+            els.push(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::SPACE_8)
+                    .child(head)
+                    .children(body)
+                    .into_any_element(),
+            );
         }
         if !plain && sections.is_empty() {
             let hint = if self.query(cx).is_empty() {
@@ -242,38 +203,26 @@ impl Meetings {
             } else {
                 "Search covers titles, people, notes, summaries and decisions"
             };
-            els.push(muted(format!("No meetings match. {hint}"), &c).into_any_element());
+            els.push(kit::empty(format!("No meetings match. {hint}"), &c).into_any_element());
         }
         div()
             .flex()
             .flex_col()
-            .size_full()
+            .gap(px(28.))
             .child(
                 div()
                     .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(div().text_color(c.fg_strong).child("Meetings"))
-                    .child(div().flex_1().child(Input::new(&self.search).small())),
+                    .flex_col()
+                    .gap(tokens::SPACE_12)
+                    .child(kit::title_bar("Meetings", None, &c))
+                    .child(
+                        kit::field(&c)
+                            .child(kit::icon("search", px(14.), c.fg_muted))
+                            .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
+                    )
+                    .child(self.chips_el(cx)),
             )
-            .child(self.chips_el(cx))
-            .child(
-                div()
-                    .id("meeting-list")
-                    .key_context(super::CONTEXT)
-                    .track_focus(&self.focus)
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .on_action(cx.listener(Self::next_row))
-                    .on_action(cx.listener(Self::prev_row))
-                    .on_action(cx.listener(Self::open_row))
-                    .on_action(cx.listener(Self::search_key))
-                    .on_action(cx.listener(Self::back_key))
-                    .children(els),
-            )
+            .children(els)
     }
 }
 
@@ -294,41 +243,35 @@ impl Render for Meetings {
             View::Person(name) => self.person_el(&name, cx),
         };
         let paged = !matches!(self.view, View::List);
+        let column = kit::column()
+            .gap(tokens::SPACE_12)
+            .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
+            .children(self.note.clone().map(|n| {
+                muted(n, &c).id("meetings-note").on_click(cx.listener(|p, _, _, cx| {
+                    p.note = None;
+                    cx.notify();
+                }))
+            }))
+            .child(body);
+        let scroll = div()
+            .id(if paged { "meeting-page" } else { "meeting-list" })
+            .track_focus(&self.focus)
+            .size_full()
+            .overflow_y_scroll()
+            .on_action(cx.listener(Self::back_key))
+            .when(paged, |d| d.key_context(super::PAGE_CONTEXT))
+            .when(!paged, |d| {
+                d.key_context(super::CONTEXT)
+                    .on_action(cx.listener(Self::next_row))
+                    .on_action(cx.listener(Self::prev_row))
+                    .on_action(cx.listener(Self::open_row))
+                    .on_action(cx.listener(Self::search_key))
+            })
+            .child(column);
         div()
             .id("meetings")
-            .flex()
             .size_full()
-            .justify_center()
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(820.))
-                    .h_full()
-                    .pt(tokens::SPACE_16)
-                    .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
-                    .children(self.note.clone().map(|n| {
-                        muted(n, &c).id("meetings-note").on_click(cx.listener(|p, _, _, cx| {
-                            p.note = None;
-                            cx.notify();
-                        }))
-                    }))
-                    .child(if paged {
-                        div()
-                            .id("meeting-page")
-                            .key_context(super::PAGE_CONTEXT)
-                            .track_focus(&self.focus)
-                            .on_action(cx.listener(Self::back_key))
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .child(body)
-                            .into_any_element()
-                    } else {
-                        div().flex_1().min_h_0().child(body).into_any_element()
-                    }),
-            )
+            .child(scroll)
     }
 }
