@@ -75,6 +75,8 @@ pub struct Wiki {
     filter: String,
     picked: HashSet<String>,
     reasons: bool,
+    // The open page was opened from Review, so back goes there.
+    from_review: bool,
     note: Option<String>,
     undo: Vec<Change>,
     _subs: Vec<Subscription>,
@@ -137,6 +139,7 @@ impl Wiki {
             filter: "all".into(),
             picked: HashSet::new(),
             reasons: false,
+            from_review: false,
             note: None,
             undo: Vec::new(),
             _subs: subs,
@@ -177,6 +180,7 @@ impl Wiki {
         self.contesting = None;
         self.older_open = false;
         self.reasons = false;
+        self.from_review = false;
         self.picked.clear();
         self.focus.focus(window, cx);
         cx.notify();
@@ -195,7 +199,8 @@ impl Wiki {
             self.focus.focus(window, cx);
             cx.notify();
         } else if self.view != View::Index {
-            self.go(View::Index, window, cx);
+            let to = if self.from_review { View::Review } else { View::Index };
+            self.go(to, window, cx);
         } else if self.sheet.is_some() || self.adding {
             self.sheet = None;
             self.adding = false;

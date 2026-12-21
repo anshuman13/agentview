@@ -205,8 +205,9 @@ impl Wiki {
 
     pub fn page_el(&self, id: &str, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
+        let label = if self.from_review { "Review" } else { "Library" };
         let back = div().flex().child(
-            kit::action("wiki-back", "Library", "arrow-left", &c)
+            kit::action("wiki-back", label, "arrow-left", &c)
                 .ml(-tokens::SPACE_8)
                 .on_click(cx.listener(|w, _, window, cx| w.back(window, cx))),
         );

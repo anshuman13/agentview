@@ -83,6 +83,7 @@ impl Wiki {
                     move |w, _, window, cx| {
                         cx.stop_propagation();
                         w.open(open.as_deref(), window, cx);
+                        w.from_review = true;
                     },
                 )))
                 .child(
