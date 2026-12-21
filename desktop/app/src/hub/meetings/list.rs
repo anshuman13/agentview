@@ -36,16 +36,7 @@ pub fn line(
         .px(tokens::SPACE_8)
         .py(tokens::SPACE_4)
         .rounded(tokens::R_DIALOG)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .text_color(c.fg_strong)
-                .child(label.into()),
-        )
+        .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(label.into()))
         .children(meta.filter(|m| !m.is_empty()).map(|m| kit::meta(m, c.fg_muted)))
 }
 
