@@ -459,6 +459,10 @@ impl Wiki {
     pub fn index_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let q = self.query(cx);
+        // Restoring the last archived page takes the Archived button away, so its sheet goes too.
+        let sheet = self
+            .sheet
+            .filter(|s| *s != Sheet::Archived || !rules::archived_pages(self.rows("pages", cx)).is_empty());
         let mut els: Vec<AnyElement> = Vec::new();
         if self.adding {
             els.push(
@@ -478,7 +482,7 @@ impl Wiki {
             .flex_col()
             .gap(px(24.))
             .child(self.head_el(cx))
-            .children(self.sheet.map(|s| self.sheet_el(s, cx)))
+            .children(sheet.map(|s| self.sheet_el(s, cx)))
             .children(els)
     }
 }
