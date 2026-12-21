@@ -48,7 +48,7 @@ import type { ChatEvent } from '../../../../shared/protocol';
 import { useStickyScroll } from './useStickyScroll';
 import { useRowWindow, useSeenMark } from './useRowWindow';
 import { UnsentRows, UserRow } from './rows/UserRow';
-import { Tasks, foldSpins } from './build/TaskLines';
+import { Tasks } from './build/TaskLines';
 import { AgentRow, Explored, FileCard, Step } from './rows/StepRows';
 import { freshReplies, knownIds } from './streamFade';
 import './transcriptWidth';
@@ -79,20 +79,23 @@ export const Transcript = memo(function Transcript() {
   );
 });
 
-// The working dots under a running turn (none when its task list already shows them), with how long it has run and the output tokens streamed so far.
-function Working({ dots }: { dots: boolean }) {
+// The verbs the working line takes, one per turn, like Claude's "Stewing...".
+const VERBS = ['Stewing', 'Pondering', 'Brewing', 'Mulling', 'Tinkering', 'Simmering', 'Churning', 'Noodling'];
+
+// "··· Stewing... 15s" under a running turn: pulsing dots, a verb, how long it has run and the output tokens so far.
+function Working() {
   const turn = useStore((s) => s.session.turn);
   const now = useTick(1000, Boolean(turn));
   const meta = turnMeter(turn, now);
-  if (!dots && !meta) return null;
+  const verb = VERBS[Math.floor((turn?.startedAt ?? 0) / 1000) % VERBS.length];
   return (
     <div className="tr-working" role="status" aria-label="Working">
-      {dots && (
-        <span className="tr-dots">
-          <i />
-          <i />
-        </span>
-      )}
+      <span className="tr-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="tr-doing">{verb}...</span>
       {meta && <span className="tr-meter">{meta}</span>}
     </div>
   );
@@ -254,7 +257,6 @@ function TranscriptView({
   const folded = useMemo(() => new Set([...runs].flatMap(([, r]) => r.slice(1).map((s) => s.id))), [runs]);
   const replies = stuck ? 0 : newReplies(items, scroll.leftAt);
   const jumpLabel = `Jump to latest${replies > 0 ? ` · ${replies} new ${replies === 1 ? 'reply' : 'replies'}` : ''}`;
-  const tail = list[list.length - 1];
   const failText = failed && !running ? failedLine(events, label) : null;
   const known = useRef<Set<string> | null>(null);
   const fresh = freshReplies(known.current, items);
@@ -335,7 +337,7 @@ function TranscriptView({
               row
             );
           })}
-          {running && <Working dots={!(tail?.kind === 'fold' && foldSpins(tail, cwd))} />}
+          {running && <Working />}
           {failText && <EndLine key={events.length} text={failText} label="Retry" onPress={retry} />}
           {stalled && !failed && <EndLine text="No activity for 10 min" label="Resume" onPress={resume} />}
           <UnsentRows />

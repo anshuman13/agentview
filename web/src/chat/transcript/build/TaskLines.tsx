@@ -3,7 +3,7 @@ import { useStore } from '../../../app/store';
 import { Button, cssVars, Menu, MenuItem } from '../../../ui';
 import { TurnSteps } from '../timeline/Timeline';
 import { proposalState, usedClaimState, type Claim, type FoldRow, type Proposal } from '../rows/workFold';
-import { foldOpen, runningStep } from '../rows/steps';
+import { foldOpen } from '../rows/steps';
 import { useChatTranscriptView } from '../transcriptView';
 import { editMarks } from '../../../../../shared/workspace/edits';
 import { useAssistantTable } from '../../../hub/data';
@@ -11,11 +11,6 @@ import { setView } from '../../../hub/view';
 import { MEMORY } from '../../../hub/wiki/shared';
 import { replaceTarget } from '../../../../../shared/wiki/claimActions';
 import { command, plural, pressable } from '../../../ui/util';
-
-// Whether a live fold already shows the working dots, beside the running step.
-export function foldSpins(row: Extract<FoldRow, { kind: 'fold' }>, cwd: string) {
-  return row.work.tools > 0 && runningStep(row.hidden, cwd) !== '';
-}
 
 // The turn row menu: the claims the turn read and proposed and the memories it wrote, each left out at zero.
 // Remembered opens the Memory sheet through the composer, so a read-only chat (no composer) leaves it out.

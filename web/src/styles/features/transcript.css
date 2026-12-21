@@ -617,24 +617,34 @@ a.tr-obj:hover {
 .tr-dots {
   display: inline-flex;
   flex: none;
-  gap: calc(var(--space-2) + 1px);
+  gap: var(--space-2);
   height: 1.35em;
   align-items: center;
 }
 .tr-dots > i {
-  width: calc(var(--space-4) + 1px);
-  height: calc(var(--space-4) + 1px);
+  width: var(--space-4);
+  height: var(--space-4);
   border-radius: var(--r-round);
-  background: var(--accent-fill);
+  background: var(--hue-orange);
   animation: pulse calc(1.2 * var(--motion-tick)) ease-in-out infinite;
 }
-.tr-dots > i + i {
+.tr-dots > i:nth-child(2) {
+  animation-delay: calc(0.2 * var(--motion-tick));
+}
+.tr-dots > i:nth-child(3) {
   animation-delay: calc(0.4 * var(--motion-tick));
 }
+/* "··· Stewing... 15s" under a running turn: the dots sit in the timeline's dot column. */
 .tr-working {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
+  min-height: calc(var(--h-tree) + var(--space-8));
+}
+.tr-working > .tr-dots {
+  width: calc(var(--space-8) - 1px);
+  margin-right: var(--space-6);
+  overflow: visible;
 }
 .tr-meter {
   color: var(--fg-muted);
@@ -1049,4 +1059,7 @@ a.tr-obj:hover {
 }
 .tr-tl-progress {
   color: var(--fg-muted);
+}
+.tr-working > .tr-meter {
+  font-size: inherit;
 }
