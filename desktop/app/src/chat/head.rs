@@ -275,8 +275,7 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
                 .line_height(px(24.))
                 .text_color(c.fg_strong)
                 .child(title),
-        )
-        .child(icon_button("chat-more", "kebab-horizontal", c.fg, c));
+        );
     div()
         .flex()
         .flex_col()
