@@ -6,11 +6,13 @@ import { AgentsPane, Loading } from '../../app/lazy';
 import { askChat } from '../../chat/chatActions';
 import { IconButton, PageHeader, Tooltip } from '../../ui';
 import { RenameInput } from '../RenameInput';
-import { renameChat } from '../pickers/folders';
+import { renameChat, usePins } from '../pickers/folders';
+import { newChat } from '../../app/newChat';
+import { command } from '../../ui/util';
 import { ChatDetailsMenu } from './ChatDetailsMenu';
 import { RailHead } from './RailHead';
 
-/** The title row: chats button, title with rename, folder and PR, new chat and the details menu. Key it by chat so a rename ends on switch. */
+/** The title row: title with rename and PR, then pin, chat history, new chat and the details menu. Key it by chat so a rename ends on switch. */
 export function BriefHead({
   title,
   cwd,
@@ -32,6 +34,8 @@ export function BriefHead({
   const startRename = savedId ? () => setRenaming(true) : undefined;
   const pr = usePullRequests(cwd ?? '').find((p) => p.number === live?.pr);
   const tip = [title, cwd, pr && prText(pr.number, pr)].filter(Boolean).join('\n');
+  const { pins, setPin } = usePins();
+  const pinned = Boolean(savedId && pins.includes(savedId));
   return (
     <PageHeader className="tl-bar" lead={back && <IconButton icon="arrow-left" label={back.label} onClick={back.go} />}>
       <Tooltip text={tip}>
@@ -58,6 +62,17 @@ export function BriefHead({
         </span>
       </Tooltip>
       <span className="spacer" />
+      {savedId && (
+        <IconButton
+          icon="bookmark"
+          label={pinned ? 'Unpin chat' : 'Pin chat'}
+          aria-pressed={pinned}
+          className={pinned ? 'on' : undefined}
+          onClick={() => void setPin(savedId, !pinned)}
+        />
+      )}
+      <IconButton icon="history" label="Chat history" onClick={() => command('view:sessions')} />
+      <IconButton icon="add" label="New chat" onClick={() => newChat(cwd ? { cwd } : {})} />
       <ChatDetailsMenu
         running={running}
         hasChanges={hasChanges}
