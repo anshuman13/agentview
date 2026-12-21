@@ -2,7 +2,8 @@
 set -e
 cd "$(dirname "$0")/.."
 
-APP=dist/AgentView.app
+# The .noindex folder keeps the launcher out of Spotlight, so only the desktop app in /Applications shows there.
+APP=dist/bar.noindex/AgentView.app
 BIN=$APP/Contents/MacOS/AgentView
 LABEL=no.pradhan.agentview.bar
 AGENT="$HOME/Library/LaunchAgents/$LABEL.plist"
@@ -21,7 +22,6 @@ INFO='<?xml version="1.0" encoding="UTF-8"?>
   <key>LSUIElement</key><true/>
 </dict>
 </plist>'
-# A rebuild makes macOS forget Full Disk Access, so it happens only when the app's code or Info.plist changes.
 STAMP=$({ cat app/menubar/AgentViewBar.swift app/menubar/Health.swift app/menubar/Open.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
 BUILT=
 if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
@@ -32,7 +32,7 @@ if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
   codesign --force --sign - --identifier $LABEL "$APP"
   echo "$STAMP" > dist/.bar-stamp
   BUILT=1
-  echo "AgentView was rebuilt: remove it from Full Disk Access in System Settings and add it again."
+  rm -rf dist/AgentView.app
 fi
 
 # A Mac without the hub backs up its own state and transcripts every hour into ~/.agentview/backups.

@@ -103,9 +103,9 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   function build() {
     if (!building && job.running()) return Promise.resolve(false);
     building ??= (async () => {
-      // The new app is copied beside the installed one first, so a failed copy leaves the old app in place.
+      // The new app is moved beside the installed one first, so a failed move leaves the old app in place.
       const next = `${d.app}.new`;
-      const script = `bun run --cwd app build && rm -rf "${next}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${next}" && rm -rf "${d.app}" && mv "${next}" "${d.app}"`;
+      const script = `bun run --cwd app build && rm -rf "${next}" && mv app/src-tauri/target/release/bundle/macos/AgentView.app "${next}" && rm -rf "${d.app}" && mv "${next}" "${d.app}"`;
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
       // A build that hangs is stopped, or the status bar would say "Building desktop app" for good.
       const end = await runJob(d.spawn, job, ['nice', '-n', '15', 'sh', '-c', script], {

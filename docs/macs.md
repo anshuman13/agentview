@@ -162,7 +162,7 @@ does not create certificates):
 3. Check it in Terminal: `security find-identity -p codesigning` lists `"AgentView Local"`.
 4. Build once in Terminal, not from the status bar: `bun run --cwd app build`. When macOS asks to let codesign use
    the key, enter your login password and choose Always Allow, so later builds started by the server do not wait on it.
-5. Copy `app/src-tauri/target/release/bundle/macos/AgentView.app` to `/Applications` and open it. Codex asks for the
+5. Move `app/src-tauri/target/release/bundle/macos/AgentView.app` to `/Applications` and open it. Codex asks for the
    hub key one last time: choose Always Allow. Later rebuilds read it with no prompt.
 
 `codesign -dv /Applications/AgentView.app` then shows `Authority=AgentView Local` instead of `Signature=adhoc`.
@@ -190,16 +190,16 @@ Steps for Claude:
 2. Unpack `~/Downloads/mini-config.tgz` into `~` without overwriting existing files, then delete it
 3. Run `scripts/start.sh`
 4. Check that `curl -s http://localhost:7777/api/connect` lists a NetBird address
-5. `brew install rustup && rustup default stable`, then `bun run --cwd app build` and copy
+5. `brew install rustup && rustup default stable`, then `bun run --cwd app build` and move
    `app/src-tauri/target/release/bundle/macos/AgentView.app` to `/Applications` (the desktop window app)
-6. Tell me to turn on Open at login in the AgentView menu bar menu, grant Full Disk Access to `dist/AgentView.app`,
+6. Tell me to turn on Open at login in the AgentView menu bar menu,
    click Allow in Chrome's remote debugging prompt, and add the MCP servers (`claude mcp add`, then `/mcp` to sign in)
 
 The mini does not run local databases, so leave out the `*_local` MCP servers.
 
 The start scripts used to sit at the repo root. A Mac set up before they moved to `scripts/` keeps starting: its
 `dist/AgentView.app` runs `./serve.sh`, and the root `serve.sh` execs `scripts/serve.sh`. To move it to the new path,
-run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). When the launchd
+run `scripts/start.sh`, which rebuilds the app. When the launchd
 job still runs a binary from another folder (the repo moved, or a second clone ran `scripts/start.sh`), the script boots
 it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).
 

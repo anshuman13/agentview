@@ -2,7 +2,7 @@
 
 ## Processes
 
-`dist/AgentView.app` (built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`) supervises the API server and restarts
+`dist/bar.noindex/AgentView.app` (built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`) supervises the API server and restarts
 it when it exits:
 
 | Process | Port | Role |
