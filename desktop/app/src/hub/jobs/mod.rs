@@ -138,7 +138,15 @@ impl Jobs {
         cx.notify();
     }
 
+    // A note about the page being left goes with it; one with an Undo stays.
+    fn drop_note(&mut self) {
+        if self.undo.is_none() {
+            self.note = None;
+        }
+    }
+
     pub fn open_job(&mut self, j: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        self.drop_note();
         self.open = Some(key(j));
         self.runs_open.clear();
         self.name
@@ -165,6 +173,7 @@ impl Jobs {
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open.is_some() {
+            self.drop_note();
             self.save_text(cx);
             self.save_time(cx);
             self.save_custom(cx);

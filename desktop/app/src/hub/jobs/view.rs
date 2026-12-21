@@ -421,7 +421,7 @@ impl Render for Jobs {
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
             .size_full()
             .child(kit::page(
-                "jobs-scroll",
+                if self.open.is_some() { "job-page" } else { "jobs-list" },
                 kit::column()
                     .gap(tokens::SPACE_12)
                     .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
