@@ -14,7 +14,8 @@ use crate::hub::time::{at_hour, at_time, day_end, local, today_at, when};
 use crate::hub::{Hub, now_ms};
 use crate::theme::{Theme, kit, tokens};
 
-pub struct CloseSheet;
+// Carries what was done to the task when that takes it out of the list.
+pub struct CloseSheet(pub Option<&'static str>);
 
 pub struct Sheet {
     hub: Entity<Hub>,
@@ -135,16 +136,16 @@ impl Sheet {
 
     pub fn close(&mut self, cx: &mut Context<Self>) {
         self.save(cx);
-        cx.emit(CloseSheet);
+        cx.emit(CloseSheet(None));
     }
 
-    fn set(&mut self, patch: Value, close: bool, cx: &mut Context<Self>) {
+    fn set(&mut self, patch: Value, close: Option<&'static str>, cx: &mut Context<Self>) {
         self.save(cx);
         if let Ok(p) = serde_json::from_value(patch) {
             self.patch(p, cx);
         }
-        if close {
-            cx.emit(CloseSheet);
+        if close.is_some() {
+            cx.emit(CloseSheet(close));
         }
     }
 
@@ -176,7 +177,7 @@ impl Render for Sheet {
                     .label("Done")
                     .primary()
                     .small()
-                    .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "done" }), true, cx)))
+                    .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "done" }), Some("Done"), cx)))
                     .into_any_element(),
             ),
             "suggested" => {
@@ -185,7 +186,7 @@ impl Render for Sheet {
                         .label("Accept")
                         .primary()
                         .small()
-                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "open" }), false, cx)))
+                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "open" }), None, cx)))
                         .into_any_element(),
                 );
                 actions.push(
@@ -193,7 +194,9 @@ impl Render for Sheet {
                         .label("Dismiss")
                         .ghost()
                         .small()
-                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "dismissed" }), true, cx)))
+                        .on_click(
+                            cx.listener(|s, _, _, cx| s.set(json!({ "status": "dismissed" }), Some("Dismissed"), cx)),
+                        )
                         .into_any_element(),
                 );
             }
@@ -205,7 +208,7 @@ impl Render for Sheet {
                         .small()
                         .on_click(cx.listener(move |s, _, _, cx| {
                             let p = reopen_patch(tags.as_deref(), "open");
-                            s.set(json!(p), false, cx);
+                            s.set(json!(p), None, cx);
                         }))
                         .into_any_element(),
                 );
@@ -309,7 +312,7 @@ impl Render for Sheet {
                         .label("Delete")
                         .danger()
                         .small()
-                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "deleted": 1 }), true, cx))),
+                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "deleted": 1 }), Some("Deleted"), cx))),
                 ),
             )
     }

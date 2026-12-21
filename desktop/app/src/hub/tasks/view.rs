@@ -485,23 +485,25 @@ impl Render for Tasks {
         });
         let notes: Vec<Stateful<Div>> = status
             .filter(|s| !s.is_empty())
+            .map(|s| (s, false))
             .into_iter()
-            .chain(self.note.clone())
-            .map(|n| {
+            .chain(self.note.clone().map(|n| (n, true)))
+            .map(|(n, closes)| {
                 div()
-                    .id("tasks-note")
+                    .id(if closes { "tasks-note" } else { "tasks-status" })
                     .px(tokens::SPACE_12)
                     .py(tokens::SPACE_8)
                     .rounded(tokens::R_DIALOG)
                     .bg(c.card)
                     .text_size(tokens::TEXT_SMALL)
                     .text_color(c.fg_muted)
-                    .cursor_pointer()
                     .child(n)
-                    .on_click(cx.listener(|t, _, _, cx| {
-                        t.note = None;
-                        cx.notify();
-                    }))
+                    .when(closes, |d| {
+                        d.cursor_pointer().on_click(cx.listener(|t, _, _, cx| {
+                            t.note = None;
+                            cx.notify();
+                        }))
+                    })
             })
             .collect();
         let column = kit::column()

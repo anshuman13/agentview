@@ -323,6 +323,7 @@ impl Tasks {
     pub fn open(&mut self, row: &Row, window: &mut Window, cx: &mut Context<Self>) {
         let k = key(row);
         self.cursor = Some(k.clone());
+        self.note = None;
         if let Some(p) = self.picked.as_mut() {
             if pickable(row) && !p.remove(&k) {
                 p.insert(k);
@@ -335,8 +336,12 @@ impl Tasks {
             old.update(cx, |s, cx| s.save(cx));
         }
         let sheet = cx.new(|cx| Sheet::new(self.hub.clone(), row, window, cx));
-        self.sheet_sub = Some(cx.subscribe_in(&sheet, window, |t, _, _: &CloseSheet, window, cx| {
+        self.sheet_sub = Some(cx.subscribe_in(&sheet, window, |t, _, close: &CloseSheet, window, cx| {
             t.sheet = None;
+            if let Some(done) = close.0 {
+                t.take_cursor(cx);
+                t.say(done, cx);
+            }
             t.focus.focus(window, cx);
             cx.notify();
         }));
@@ -374,14 +379,20 @@ impl Tasks {
         cx.notify();
     }
 
+    // The row under the cursor while the list shows it: a key never acts on a task that is out of the list.
+    fn cursor_row(&self, cx: &App) -> Option<Row> {
+        let k = self.cursor.as_ref()?;
+        self.keys(cx).contains(k).then(|| self.find(k, cx)).flatten()
+    }
+
     // The row under the cursor, and the cursor moves to its neighbour when the row leaves the list.
     fn take_cursor(&mut self, cx: &mut Context<Self>) -> Option<Row> {
-        let k = self.cursor.clone()?;
-        let keys = self.keys(cx);
-        if let Some(i) = keys.iter().position(|x| *x == k) {
-            self.cursor = keys.get(i + 1).or(i.checked_sub(1).and_then(|j| keys.get(j))).cloned();
-        }
-        self.find(&k, cx)
+        let row = self.cursor_row(cx)?;
+        let (k, keys) = (key(&row), self.keys(cx));
+        let i = keys.iter().position(|x| *x == k)?;
+        self.cursor = keys.get(i + 1).or(i.checked_sub(1).and_then(|j| keys.get(j))).cloned();
+        self.reveal.ask();
+        Some(row)
     }
 
     fn next_row(&mut self, _: &NextRow, _: &mut Window, cx: &mut Context<Self>) {
@@ -393,7 +404,11 @@ impl Tasks {
     }
 
     fn open_row(&mut self, _: &OpenRow, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(r) = self.cursor.clone().and_then(|k| self.find(&k, cx)) {
+        // Enter in the add field adds the task and nothing else.
+        if self.adding && self.add.read(cx).focus_handle(cx).is_focused(window) {
+            return;
+        }
+        if let Some(r) = self.cursor_row(cx) {
             self.open(&r, window, cx);
         }
     }
@@ -410,7 +425,7 @@ impl Tasks {
     }
 
     fn snooze_key(&mut self, _: &Snooze, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(r) = self.cursor.clone().and_then(|k| self.find(&k, cx)) else {
+        let Some(r) = self.cursor_row(cx) else {
             return;
         };
         if !pickable(&r) {
