@@ -65,6 +65,7 @@ fn load_code_font(cx: &mut App) {
 
 pub fn init(cx: &mut App) {
     load_code_font(cx);
+    syntax::tune_grammars();
     cx.bind_keys([
         KeyBinding::new("cmd-s", Save, Some(CONTEXT)),
         KeyBinding::new("cmd-w", CloseTab, Some(CONTEXT)),
