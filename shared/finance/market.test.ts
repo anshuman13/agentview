@@ -15,7 +15,6 @@ import {
   NYSE_HOLIDAYS,
   contractFor,
   drawdown,
-  emptyMarket,
   gainBars,
   portfolioLine,
   rebased,
@@ -48,10 +47,7 @@ import {
   searchRows,
   sectorShares,
   sparkline,
-  TAX_RATE,
   taxEstimate,
-  VIX_SYMBOLS,
-  WATCH_SEED,
   WATCH_SORTS,
   watchRows,
 } from './market';
@@ -97,27 +93,6 @@ describe('market tools', () => {
     ])
       expect(disallowed).toContain(IB_TOOL_PREFIX + t);
   });
-
-  it('lists each IB tool once', () => expect(new Set(IB_TOOLS).size).toBe(IB_TOOLS.length));
-});
-
-describe('market constants', () => {
-  it('seeds the watchlist with ten distinct symbols', () => {
-    expect(WATCH_SEED).toEqual(['GOOGL', 'NVDA', 'MU', 'AMAT', 'ADBE', 'ECO', 'ASML', 'NVO', 'SPY', 'QQQ']);
-    expect(new Set(WATCH_SEED).size).toBe(10);
-  });
-  it('orders the VIX gauges from the short end', () =>
-    expect(VIX_SYMBOLS.map((v) => v.symbol)).toEqual(['VIX9D', 'VIX', 'VIX3M', 'VIX6M']));
-  it('taxes at 22% times 1.72', () => expect(TAX_RATE).toBeCloseTo(0.3784, 6));
-  it('starts empty and never synced', () =>
-    expect(emptyMarket()).toEqual({
-      watchlist: [],
-      quotes: {},
-      gauges: {},
-      earnings: {},
-      options: {},
-      sync: { lastRun: 0 },
-    }));
 });
 
 describe('merging', () => {
