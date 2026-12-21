@@ -34,7 +34,7 @@ impl Theme {
         true
     }
 
-    // The components' theme in step with ours.
+    // The components' theme in step with ours: its light or dark set, with the app blue for primary, links and focus.
     pub fn sync_components(window: &mut Window, cx: &mut App) {
         let mode = if Theme::of(cx).dark {
             WindowAppearance::Dark
@@ -42,6 +42,22 @@ impl Theme {
             WindowAppearance::Light
         };
         gpui_kit::component::Theme::change(mode, Some(window), cx);
+        let c = Theme::of(cx).c;
+        gpui_kit::component::Theme::update(cx, |t| {
+            t.primary = c.accent_fill;
+            t.primary_hover = c.accent_fill.opacity(0.9);
+            t.primary_active = c.accent_fill.opacity(0.8);
+            t.primary_foreground = c.on_accent;
+            t.button_primary = c.accent_fill;
+            t.button_primary_hover = c.accent_fill.opacity(0.9);
+            t.button_primary_active = c.accent_fill.opacity(0.8);
+            t.button_primary_foreground = c.on_accent;
+            t.link = c.accent;
+            t.link_hover = c.accent;
+            t.link_active = c.accent;
+            t.ring = c.focus;
+            t.switch_thumb = gpui_kit::white();
+        });
         let dark = Theme::of(cx).dark;
         gpui_kit::component::Theme::global_mut(cx).highlight_theme = crate::workspace::editor::highlight_theme(dark);
     }
