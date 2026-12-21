@@ -678,7 +678,13 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             (200, format!("clicked {} {}", c.x, c.y))
         }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
-        Route::Shot(path) => match window.render_to_image().and_then(|img| Ok(img.save(&path)?)) {
+        Route::Shot(path) => match {
+            // A hidden or occluded window stops drawing, so the last frame can be stale.
+            window.draw(cx).clear(cx);
+            window.render_to_image()
+        }
+        .and_then(|img| Ok(img.save(&path)?))
+        {
             Ok(()) => (200, "saved".to_string()),
             Err(e) => (500, e.to_string()),
         },

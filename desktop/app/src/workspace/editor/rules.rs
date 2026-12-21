@@ -115,6 +115,10 @@ pub struct Tabs {
     pub active: Option<usize>,
     // The shown file as a diff against HEAD instead of the editor.
     pub diff: Option<DiffMode>,
+    // The preview tab, shown in italics: the next preview open replaces it, an open, double click or edit keeps it.
+    pub preview: Option<String>,
+    // Markdown files this group shows as source instead of rendered.
+    pub source: Vec<String>,
 }
 
 impl Tabs {
@@ -135,12 +139,49 @@ impl Tabs {
         self.active = Some(i);
     }
 
+    // Opens the file as the preview tab, in place of the old preview, which it returns.
+    pub fn open_preview(&mut self, path: &str) -> Option<String> {
+        if let Some(i) = self.files.iter().position(|f| f == path) {
+            self.active = Some(i);
+            return None;
+        }
+        let old = self.preview.replace(path.to_owned());
+        match old.as_ref().and_then(|o| self.files.iter().position(|f| f == o)) {
+            Some(i) => {
+                self.files[i] = path.to_owned();
+                self.active = Some(i);
+            }
+            None => self.open(path),
+        }
+        old
+    }
+
+    pub fn pin(&mut self, path: &str) {
+        if self.preview.as_deref() == Some(path) {
+            self.preview = None;
+        }
+    }
+
+    pub fn shows_source(&self, path: &str) -> bool {
+        !is_doc(path) || self.source.iter().any(|f| f == path)
+    }
+
+    pub fn toggle_source(&mut self, path: &str) {
+        match self.source.iter().position(|f| f == path) {
+            Some(i) => {
+                self.source.remove(i);
+            }
+            None => self.source.push(path.to_owned()),
+        }
+    }
+
     // Closing the shown file shows its right neighbour, else its left one.
     pub fn close(&mut self, path: &str) {
         let Some(i) = self.files.iter().position(|f| f == path) else {
             return;
         };
         self.files.remove(i);
+        self.pin(path);
         self.active = match self.active {
             _ if self.files.is_empty() => None,
             Some(a) if a == i => Some(i.min(self.files.len() - 1)),
@@ -148,4 +189,10 @@ impl Tabs {
             a => a,
         };
     }
+}
+
+// A Markdown file, which opens rendered.
+pub fn is_doc(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    [".md", ".markdown", ".mdx"].iter().any(|e| lower.ends_with(e))
 }
