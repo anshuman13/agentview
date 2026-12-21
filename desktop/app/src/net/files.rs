@@ -4,6 +4,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::api::reply_text;
 use super::{Api, NetResult};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -91,17 +92,27 @@ impl Api {
     }
 
     pub(super) fn get_text(&self, url: &str) -> NetResult<String> {
-        let mut r = self.agent.get(url).call()?;
-        Ok(r.body_mut().with_config().limit(64 << 20).read_to_string()?)
+        reply_text(
+            self.agent
+                .get(url)
+                .config()
+                .http_status_as_error(false)
+                .build()
+                .call()?,
+        )
     }
 
     fn post_fs(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
         let url = self.url(route, &[("chat", chat)]);
-        self.agent
+        let r = self
+            .agent
             .post(&url)
+            .config()
+            .http_status_as_error(false)
+            .build()
             .header("content-type", "application/json")
             .send(body.to_string())?;
-        Ok(())
+        reply_text(r).map(|_| ())
     }
 
     // Every file of the chat's folder (git's tracked and untracked ones), sorted.
@@ -129,14 +140,18 @@ impl Api {
             "/api/file",
             &[("chat", chat), ("path", path), ("mtime", &mtime), ("force", force)],
         );
-        match self.agent.put(&url).send(text) {
-            Ok(mut r) => {
-                let body: Value = serde_json::from_str(&r.body_mut().read_to_string()?)?;
-                Ok(Saved::Done(body["mtime"].as_f64()))
-            }
-            Err(ureq::Error::StatusCode(409)) => Ok(Saved::Conflict),
-            Err(e) => Err(e.into()),
+        let r = self
+            .agent
+            .put(&url)
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .send(text)?;
+        if r.status().as_u16() == 409 {
+            return Ok(Saved::Conflict);
         }
+        let body: Value = serde_json::from_str(&reply_text(r)?)?;
+        Ok(Saved::Done(body["mtime"].as_f64()))
     }
 
     pub fn search(&self, chat: &str, s: &SearchQuery) -> NetResult<SearchReply> {

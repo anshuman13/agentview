@@ -142,22 +142,29 @@ impl Api {
                 .build()
                 .call(),
         };
-        let mut r = sent.map_err(|e| e.to_string())?;
-        let status = r.status().as_u16();
-        let text = r
-            .body_mut()
-            .with_config()
-            .limit(64 << 20)
-            .read_to_string()
+        let text = sent
+            .map_err(|e| e.into())
+            .and_then(reply_text)
             .map_err(|e| e.to_string())?;
-        let v: Value = serde_json::from_str(&text).unwrap_or_default();
-        if status >= 400 {
-            return Err(v["error"]
-                .as_str()
-                .map_or_else(|| format!("Server returned HTTP {status}"), str::to_owned));
-        }
-        Ok(v)
+        Ok(serde_json::from_str(&text).unwrap_or_default())
     }
+}
+
+// The body of a reply, or the server's error text for a status of 400 or more.
+pub(super) fn reply_text(mut r: ureq::http::Response<ureq::Body>) -> NetResult<String> {
+    let status = r.status().as_u16();
+    let text = r.body_mut().with_config().limit(64 << 20).read_to_string()?;
+    if status >= 400 {
+        return Err(error_text(status, &text).into());
+    }
+    Ok(text)
+}
+
+fn error_text(status: u16, body: &str) -> String {
+    serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|v| v["error"].as_str().map(str::to_owned))
+        .unwrap_or_else(|| format!("Server returned HTTP {status}"))
 }
 
 pub fn enc(s: &str) -> String {
@@ -184,6 +191,15 @@ mod tests {
         );
         assert_eq!(local_from(Some(String::new())), SERVER);
         assert_eq!(local_from(None), SERVER);
+    }
+
+    #[test]
+    fn a_refusal_reads_as_the_servers_text() {
+        assert_eq!(
+            error_text(500, r#"{"error":"a.ts already exists"}"#),
+            "a.ts already exists"
+        );
+        assert_eq!(error_text(502, "<html>"), "Server returned HTTP 502");
     }
 
     #[test]
