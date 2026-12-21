@@ -13,8 +13,7 @@ export function useAutoHeight(
   useLayoutEffect(() => {
     const el = ta.current;
     if (!el) return;
-    el.style.height = '0';
-    const h = Math.max(el.scrollHeight, mirror.current?.offsetHeight ?? 0);
+    const h = mirror.current?.offsetHeight ?? el.scrollHeight;
     el.style.height = `${Math.min(h, MAX_HEIGHT)}px`;
     const style = getComputedStyle(el);
     setMulti(

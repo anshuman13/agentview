@@ -38,6 +38,9 @@ function repliesKey(events: ChatEvent[]) {
   return lastReplies.key;
 }
 
+// A trailing newline needs a character after it to take up a line in the mirror.
+const mirrorText = (t: string) => (t.endsWith('\n') ? `${t}\u200b` : t);
+
 export const Composer = memo(function Composer() {
   const chat = useStore((s) => s.session.id);
   const sessionId = useStore((s) => s.session.sessionId);
@@ -172,7 +175,7 @@ export const Composer = memo(function Composer() {
         />
         <div className="cp-text">
           <div ref={mirror} className="cp-mirror" aria-hidden>
-            <span className="cp-typed">{text}</span>
+            <span className="cp-typed">{mirrorText(text)}</span>
             <span className="cp-ghost">{ghost}</span>
             {ghost && <Kbd className="cp-key">Tab</Kbd>}
           </div>
