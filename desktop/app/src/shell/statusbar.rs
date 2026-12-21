@@ -1,5 +1,5 @@
 // The 22px bar across the window bottom, as web's `StatusBar`: the chat's folder and turn state on the left; the
-// desktop update, running chats, usage strip, prompt cache, notify bell and Mac switcher on the right.
+// desktop update, running chats, usage strip, prompt cache and Mac switcher on the right.
 use std::time::Duration;
 
 use gpui_kit::prelude::*;
@@ -331,7 +331,6 @@ impl Render for StatusBar {
             .children(runs)
             .children(usage)
             .children(cache)
-            .child(Self::item("notify", &c).child(Self::icon("bell-slash", c.fg_muted)))
             .child(
                 Self::press(Self::item("macs", &c), &c)
                     .child(Self::icon("vm", c.fg_muted))
