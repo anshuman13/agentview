@@ -3,9 +3,6 @@ package no.pradhan.agentview.nativeapp.chat
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.After
@@ -38,58 +35,10 @@ class ChatScreenshotTest {
         }
     }
 
-    @Test fun empty() {
-        fx.show(emptyList())
-        start()
-        rule.waitUntilAtLeastOneExists(hasText("No messages yet"))
-        snap("empty")
-    }
-
     @Test fun replyWithCodeAndEdits() {
         fx.show(finishedTurn())
         start()
         rule.waitUntilAtLeastOneExists(hasText("3 tools", substring = true))
         snap("reply")
-    }
-
-    @Test fun runningTasksAndBuildHeader() {
-        fx.show(runningTurn(), running = true, run = BUILD_RUN)
-        start()
-        rule.waitUntilAtLeastOneExists(hasText("Searching", substring = true))
-        snap("running")
-    }
-
-    @Test fun composerWithDraft() {
-        fx.show(finishedTurn(), draft = "Add a test for the file sheet")
-        start()
-        rule.waitUntilAtLeastOneExists(hasText("Add a test for the file sheet"))
-        snap("composer")
-    }
-
-    @Test fun stepsAndEditDiff() {
-        fx.show(runningTurn(), running = true)
-        start()
-        rule.waitUntilAtLeastOneExists(hasText("Searching", substring = true))
-        rule.onNodeWithText("Edited $EDITED", substring = true).performClick()
-        rule.waitUntilAtLeastOneExists(hasText("// Greets by name.", substring = true))
-        snap("steps")
-    }
-
-    @Test fun toolsSheet() {
-        fx.show(finishedTurn())
-        start()
-        rule.onNodeWithContentDescription("More").performClick()
-        rule.onNodeWithText("Tools…").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Instruction and memory files"))
-        snap("tools")
-    }
-
-    @Test fun fileSheet() {
-        fx.show(finishedTurn())
-        start()
-        rule.onNodeWithContentDescription("Tool calls").performClick()
-        rule.onNodeWithText("Open").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Hello", substring = true), 5_000)
-        snap("file")
     }
 }

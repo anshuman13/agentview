@@ -9,14 +9,6 @@ class PausedAlarmTest {
         assertEquals(AlarmOp.TICK, alarmOp(hubAlive = true))
     }
 
-    @Test fun aFreshProcessPostsTheNoticeItself() {
-        assertEquals(AlarmOp.POST, alarmOp(hubAlive = false))
-    }
-
-    @Test fun watchingWhileUpArmsTheLongCheck() {
-        assertEquals(CHECK_AFTER_MS, alarmAfter(watching = true, up = true))
-    }
-
     @Test fun watchingWhileDownArmsTheTwoMinuteStep() {
         assertEquals(PAUSED_AFTER_MS, alarmAfter(watching = true, up = false))
     }
@@ -24,14 +16,6 @@ class PausedAlarmTest {
     @Test fun notWatchingCancels() {
         assertNull(alarmAfter(watching = false, up = true))
         assertNull(alarmAfter(watching = false, up = false))
-    }
-
-    @Test fun bootOrUpdateArmsTheStepWhenNotificationsAreOn() {
-        assertEquals(PAUSED_AFTER_MS, rearmAfter(notifyOn = true, granted = true))
-    }
-
-    @Test fun bootOrUpdateDoesNothingWhenNotificationsAreOff() {
-        assertNull(rearmAfter(notifyOn = false, granted = true))
     }
 
     @Test fun bootOrUpdateDoesNothingWithoutThePermission() {

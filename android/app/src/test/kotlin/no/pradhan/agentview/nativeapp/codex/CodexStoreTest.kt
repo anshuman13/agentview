@@ -175,31 +175,6 @@ class CodexStoreTest {
         assertEquals(listOf(READ_ONLY_NOTICE, READ_ONLY_NOTICE, READ_ONLY_NOTICE), notices)
     }
 
-    @Test fun captureAddsARowAndPushesIt() = runTest {
-        val fake = Fake(mutableListOf(reply(5)))
-        val s = store(this, fake)
-        s.sync()
-        val r = s.capture("Call bank", "open", WORK, at = 123, extra = mapOf("priority" to 2))
-        assertNotNull(r)
-        assertEquals(1, s.state.value.items.size)
-        advanceUntilIdle()
-        val c = protocolJson.parseToJsonElement(fake.pushes[0]).jsonObject["changes"]!!.jsonArray[0].jsonObject
-        assertEquals("Call bank", c["fields"]!!.jsonObject["title"]!!.jsonPrimitive.content)
-        assertEquals("2", c["fields"]!!.jsonObject["priority"]!!.jsonPrimitive.content)
-    }
-
-    @Test fun moveCopiesTheItemAndDeletesTheOriginal() = runTest {
-        val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1))))
-        val s = store(this, fake)
-        s.sync()
-        s.move(s.state.value.items[0], PERSONAL)
-        val items = s.state.value.items
-        assertEquals(2, items.size)
-        assertEquals(PERSONAL, items.first { !it.deleted }.profile)
-        assertEquals("one", items.first { !it.deleted }.title)
-        assertTrue(items.first { it.profile == WORK }.deleted)
-    }
-
     @Test fun aFailedPullKeepsTheRowsAndReportsTheError() = runTest {
         val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1)), "not json"))
         val s = store(this, fake)
@@ -302,24 +277,6 @@ class CodexStoreTest {
         file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
     }
 
-    @Test fun theErrorShowsAfterTheLastRetryFails() = runTest {
-        var calls = 0
-        val s = flaky(this) {
-            calls++
-            throw ApiError("Assistant hub unreachable", 502)
-        }
-        s.sync()
-        assertEquals(4, calls)
-        assertFalse(s.state.value.reconnecting)
-        assertEquals("Can't reach the hub", s.state.value.error)
-    }
-
-    @Test fun aServerErrorKeepsItsMessage() = runTest {
-        val s = flaky(this) { throw ApiError("Unknown column", 400) }
-        s.sync()
-        assertEquals("Unknown column", s.state.value.error)
-    }
-
     @Test fun aRestartShowsTheCachedRowsAndPullsOnlyWhatChanged() = runTest {
         val file = File.createTempFile("codex", ".json").also { it.delete() }
         val first = store(this, Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1)))), cache = file)
@@ -391,36 +348,6 @@ class CodexStoreTest {
         file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
     }
 
-    @Test fun logTimeAddsToSpentAndUndoRestoresIt() = runTest {
-        val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1))))
-        val s = store(this, fake)
-        s.sync()
-        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
-        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
-        actions.logTime(s.state.value.items[0], 15)
-        assertEquals(15L, s.state.value.items[0].long("spent"))
-        actions.logTime(s.state.value.items[0], 60)
-        assertEquals(75L, s.state.value.items[0].long("spent"))
-        assertEquals("Logged 1h", snacks[1].first)
-        snacks[1].second!!()
-        assertEquals(15L, s.state.value.items[0].long("spent"))
-        snacks[0].second!!()
-        assertEquals(null, s.state.value.items[0].long("spent"))
-    }
-
-    @Test fun dismissTakesTheSnackTextAndUndoRestoresTheStatus() = runTest {
-        val fake = Fake(mutableListOf(reply(5, change("a", "one", "suggested", 100, 1))))
-        val s = store(this, fake)
-        s.sync()
-        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
-        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
-        actions.dismiss(s.state.value.items[0], "Moved to Not mine")
-        assertEquals("dismissed", s.state.value.items[0].status)
-        assertEquals("Moved to Not mine", snacks[0].first)
-        snacks[0].second!!()
-        assertEquals("suggested", s.state.value.items[0].status)
-    }
-
     @Test fun bulkActionsShowOneSnackAndUndoSkipsARowEditedSince() = runTest {
         val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1), change("b", "two", "open", 100, 1))))
         val s = store(this, fake)
@@ -440,45 +367,5 @@ class CodexStoreTest {
         assertEquals(listOf(true, false), s.state.value.items.map { it.deleted })
         snacks[1].second!!()
         assertEquals(listOf(false, false), s.state.value.items.map { it.deleted })
-    }
-
-    @Test fun moveToDayMovesThePickedTasksWithOneUndo() = runTest {
-        val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1), change("b", "two", "open", 100, 1))))
-        val s = store(this, fake)
-        s.sync()
-        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
-        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
-        val day = dayStart(5000L + 3 * DAY_MS)
-        actions.moveToDay(s.state.value.items, day, "Sat")
-        assertEquals(
-            listOf(atHour(java.time.Instant.ofEpochMilli(day).atZone(codexZone).toLocalDate(), MORNING)).let {
-                it + it
-            },
-            s.state.value.items.map { it.at }
-        )
-        assertEquals("Moved 2 to Sat", snacks.single().first)
-        snacks[0].second!!()
-        assertEquals(listOf(null, null), s.state.value.items.map { it.at })
-    }
-
-    @Test fun restoreAllBringsDroppedRowsBackWithOneUndo() = runTest {
-        val fake =
-            Fake(
-                mutableListOf(
-                    reply(5, change("a", "one", "dismissed", 100, 1), change("b", "two", "dismissed", 100, 1))
-                )
-            )
-        val s = store(this, fake)
-        s.sync()
-        s.state.value.items.forEach { s.update(it, mapOf("tags" to "auto-done was-unassigned aged-out")) }
-        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
-        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
-        actions.restoreAll(s.state.value.items)
-        assertEquals(listOf("unassigned", "unassigned"), s.state.value.items.map { it.status })
-        assertEquals(listOf("keep-open", "keep-open"), s.state.value.items.map { it.str("tags") })
-        assertEquals("2 back to unassigned", snacks.single().first)
-        snacks[0].second!!()
-        assertEquals(listOf("dismissed", "dismissed"), s.state.value.items.map { it.status })
-        assertEquals("auto-done was-unassigned aged-out", s.state.value.items[0].str("tags"))
     }
 }

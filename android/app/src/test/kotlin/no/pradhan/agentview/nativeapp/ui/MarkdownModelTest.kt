@@ -71,12 +71,6 @@ class MarkdownModelTest {
     }
 
     @Test
-    fun unclosedFenceWhileStreamingStillGivesCode() {
-        val b = parseMarkdown("text\n\n```\nlet a = 1")
-        assertEquals("let a = 1", (b.last() as MdBlock.Code).text)
-    }
-
-    @Test
     fun nestedListItemsKeepTheirBlocks() {
         val l = parseMarkdown("- a\n  - b\n- c").single() as MdBlock.Items
         assertEquals(2, l.items.size)

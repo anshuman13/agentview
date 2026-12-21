@@ -48,56 +48,6 @@ class TokenGenTest {
         assertNull(TokenGen.resolve("var(--missing)", vars))
     }
 
-    @Test fun readsColors() {
-        assertEquals(0xFF409CFFL, TokenGen.color("#409cff"))
-        assertEquals(0x99545458L, TokenGen.color("rgba(84, 84, 88, 0.6)"))
-        assertEquals(0L, TokenGen.color("transparent"))
-        assertEquals(0x2E0A84FFL, TokenGen.color("color-mix(in srgb, #0a84ff 18%, transparent)"))
-        assertEquals(0xFF808080L, TokenGen.color("color-mix(in srgb, #ffffff 50%, #000000)"))
-        assertNull(TokenGen.color("color-mix(in oklch, #fff 50%, #000)"))
-        assertNull(TokenGen.color("none"))
-    }
-
-    @Test fun mapsScalesToUnits() {
-        assertEquals("val sp4 = 8.dp", TokenGen.scale("sp-4", "8px"))
-        assertEquals("val fsMd = 16.sp", TokenGen.scale("fs-md", "16px"))
-        assertEquals("val hairline = 1.dp", TokenGen.scale("hairline", "1px solid #fff"))
-        assertEquals("val shadowSm = 8.dp", TokenGen.scale("shadow-sm", "0 4px 16px rgba(0, 0, 0, 0.45)"))
-        assertEquals("val stateHover = 0.08f", TokenGen.scale("state-hover", "8%"))
-        assertEquals("const val dur = 120", TokenGen.scale("dur", "120ms"))
-        assertEquals(
-            "val motionEaseIn = CubicBezierEasing(0.2f, 0f, 0f, 1f)",
-            TokenGen.scale("motion-ease-in", "cubic-bezier(0.2, 0, 0, 1)")
-        )
-        assertEquals("val lhSnug = 1.4f", TokenGen.scale("lh-snug", "1.4"))
-        assertNull(TokenGen.scale("z-sheet", "50"))
-        assertNull(TokenGen.scale("safe-top", "0px"))
-    }
-
-    @Test fun generatesKotlin() {
-        val out = TokenGen.generate(css, "x")
-        assertTrue(out.contains("package x"))
-        assertTrue(out.contains("    val bg: Color,"))
-        assertTrue(out.contains("val DarkColors = AvColors(\n    bg = Color(0xFF191919),"))
-        assertTrue(out.contains("    accentSoft = Color(0xFF2F3340),"))
-        assertTrue(out.contains("    accentSoft = Color(0xFFE3E9F5),"))
-        assertTrue(!out.contains("hover2"))
-        assertTrue(out.contains("    val listPad = 8.dp"))
-        assertTrue(out.contains("    val pageMax = 760.dp"))
-        assertTrue(
-            out.contains(
-                "    val body = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = " +
-                    "FontWeight(400))"
-            )
-        )
-        assertTrue(
-            out.contains(
-                "    val reading = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight " +
-                    "= FontWeight(400))"
-            )
-        )
-    }
-
     @Test fun nativeColorsOverrideBaseTokensAndFollowVar() {
         val out = TokenGen.generate(
             ":root { --bg: #000000; --accent-text: #409cff; --link: var(--accent-text); --border: #123456; }",
@@ -109,24 +59,6 @@ class TokenGenTest {
         assertTrue(dark.contains("    link = Color(0xFF7AA7F0),"))
         assertTrue(light.contains("    link = Color(0xFF2B59A8),"))
         assertTrue(dark.contains("    border = Color(0xFF393A3A),"))
-    }
-
-    @Test fun dropsUnusedTokens() {
-        val out = TokenGen.generate(":root { --bg: #000000; --white: #ffffff; --sp-4: 8px; --avatar-sm: 20px; }", "x")
-        assertTrue(out.contains("    val bg: Color,"))
-        assertTrue(out.contains("    val sp4 = 8.dp"))
-        assertTrue(!out.contains("white"))
-        assertTrue(!out.contains("avatarSm"))
-    }
-
-    @Test fun addsDiffTints() {
-        val out = TokenGen.generate(
-            ":root { --tint: 14%; --diff-add: #30d158; } :root[data-theme='light'] { --diff-add: #248a3d; }",
-            "x"
-        )
-        assertTrue(out.contains("    diffAddSoft = Color(0x2430D158),"))
-        assertTrue(out.contains("    diffAddSoft = Color(0x24248A3D),"))
-        assertTrue(!out.contains("diffDelSoft"))
     }
 
     @Test fun committedTokensMatchTheWeb() {

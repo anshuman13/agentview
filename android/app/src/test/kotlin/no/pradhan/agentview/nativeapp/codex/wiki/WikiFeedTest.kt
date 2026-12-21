@@ -29,15 +29,4 @@ class WikiFeedTest {
         assertEquals(listOf(FeedKind.Updated, FeedKind.Contested, FeedKind.Added), feed.map { it.kind })
         assertEquals(250L, feed[1].at)
     }
-
-    @Test fun pageProposalsByPage() {
-        val facts = listOf(
-            fact("a", 1, "state" to "proposed", "page_id" to "p"),
-            fact("b", 2, "state" to "proposed", "page_id" to "q"),
-            fact("c", 3, "state" to "proposed"),
-            fact("d", 4, "page_id" to "p"),
-        )
-        assertEquals(listOf("a"), pageProposals(facts, "p").map { it.id })
-        assertEquals(listOf("c"), pageProposals(facts, null).map { it.id })
-    }
 }

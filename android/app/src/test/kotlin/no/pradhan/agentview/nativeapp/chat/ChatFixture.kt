@@ -26,7 +26,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.SessionInfo
@@ -74,24 +73,22 @@ class ChatFixture {
         hub._connected.value = true
     }
 
-    fun show(events: List<ChatEvent>, running: Boolean = false, run: ChatRun? = null, draft: String = "") {
-        if (draft.isNotEmpty()) hub.drafts.set(CHAT, draft)
+    fun show(events: List<ChatEvent>) {
         val store = hub.store
         store.handle(
             ServerMessage.Live(
                 listOf(
-                    LiveChat(CHAT, CHAT_TITLE, CWD, running = running, sessionId = CHAT, provider = "claude")
+                    LiveChat(CHAT, CHAT_TITLE, CWD, running = false, sessionId = CHAT, provider = "claude")
                 )
             )
         )
-        if (run != null) store.handle(ServerMessage.Runs(listOf(run)))
         store.show(CHAT)
         store.handle(
             ServerMessage.Init(
                 CHAT,
                 events,
                 0,
-                SessionInfo(CHAT, CHAT, cwd = CWD, running = running, provider = "claude")
+                SessionInfo(CHAT, CHAT, cwd = CWD, running = false, provider = "claude")
             )
         )
     }
@@ -155,14 +152,6 @@ class Events {
         tokens = TurnTokens("gpt-6-luna", output = Math.round(cost * 2e6)),
         at = at()
     )
-    fun status(done: String, next: List<String>, text: String) =
-        use(
-            "mcp__agentview__set_status",
-            "done" to done,
-            "next" to JsonArray(next.map(::JsonPrimitive)),
-            "text" to text
-        )
-
     private fun obj(vararg kv: Pair<String, Any>) = JsonObject(
         kv.associate { (k, v) -> k to (v as? JsonArray ?: JsonPrimitive(v.toString())) }
     )
@@ -197,33 +186,6 @@ fun finishedTurn(e: Events = Events()): List<ChatEvent> {
     out += e.done(0.12)
     return out
 }
-
-fun runningTurn(e: Events = Events(), pattern: String = "greet"): List<ChatEvent> {
-    val first = finishedTurn(e)
-    val prompt = e.user("Now add screen tests")
-    val s1 = e.status(
-        "Read the chat screen",
-        listOf("Write the fixture", "Record the images"),
-        "Reading the chat screen"
-    )
-    val read = e.use("Read", "file_path" to "$CWD/$EDITED")
-    val readDone = e.result(read)
-    val edit = e.edit()
-    val editDone = e.result(edit)
-    val s2 = e.status("Write the fixture", listOf("Record the images"), "Writing the fixture")
-    val grep = e.use("Grep", "pattern" to pattern, "path" to "$CWD/src")
-    return first + listOf(prompt, s1, read, readDone, edit, editDone, s2, grep)
-}
-
-val BUILD_RUN = ChatRun(
-    "run1",
-    kind = "build",
-    chatId = CHAT,
-    sessionId = CHAT,
-    state = "running",
-    progress = "1 of 3",
-    task = "Add screen tests (user, 19 Dec): the chat header, the build head and every fold title wrap in full"
-)
 
 // A title long enough to wrap in the chat header.
 const val CHAT_TITLE = "Add screen tests for the chat header, the build head and the folds on a narrow phone"

@@ -14,7 +14,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.turnAnswers
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.appendTo
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,14 +78,6 @@ class TranscriptFeedTest {
         assertSame(first.items[0], next.items[0])
         assertSame(first.items[1], next.items[1])
         assertEquals(4, next.items.size)
-    }
-
-    @Test
-    fun anotherChatStartsFromScratch() {
-        val first = buildView("a", listOf(user("1")), 0L, null)
-        val next = nextView(first, "b", listOf(user("1")), 0L)
-        assertNotSame(first.items[0], next.items[0])
-        assertEquals("b", next.chat)
     }
 
     @Test

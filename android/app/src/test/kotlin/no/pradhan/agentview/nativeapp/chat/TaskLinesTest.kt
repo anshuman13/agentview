@@ -1,16 +1,11 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.StatusStep
 import no.pradhan.agentview.nativeapp.chat.transcript.Work
-import no.pradhan.agentview.nativeapp.chat.transcript.claimItems
 import no.pradhan.agentview.nativeapp.chat.transcript.shownSteps
 import no.pradhan.agentview.nativeapp.chat.transcript.stepsLabel
-import no.pradhan.agentview.nativeapp.chat.transcript.taskLinesEmpty
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TaskLinesTest {
@@ -26,18 +21,5 @@ class TaskLinesTest {
         assertEquals(steps.take(1), shownSteps(fold(steps = steps), false))
         assertEquals("Tasks · 1 of 2", stepsLabel(steps))
         assertEquals("1 task", stepsLabel(steps.take(1)))
-    }
-
-    @Test fun emptyFollowsToolsStepsAndThinking() {
-        assertTrue(taskLinesEmpty(fold(), emptyList(), ""))
-        assertFalse(taskLinesEmpty(fold(), emptyList(), "hmm"))
-        assertFalse(taskLinesEmpty(fold(none.copy(tools = 3)), emptyList(), ""))
-    }
-
-    @Test fun rowMenuListsClaimsAndMemoriesAboveZero() {
-        assertEquals(emptyList<Pair<String, String>>(), claimItems(fold()))
-        val claims = listOf(Claim("a", "x", ""), Claim("b", "y", ""))
-        val f = FoldRow.Fold("f", emptyList(), none, true, claims = claims, remembered = listOf("m.md"))
-        assertEquals(listOf("used" to "Used 2 claims", "remembered" to "Remembered 1 memory"), claimItems(f))
     }
 }

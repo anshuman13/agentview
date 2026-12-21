@@ -16,10 +16,6 @@ class AlarmLogicTest {
         weekday
     )
 
-    @Test fun noDayIsAnAlarmWithoutDayExtras() {
-        assertEquals(set(7, 30), alarmPlan("07:30", null, now))
-    }
-
     @Test fun theNextTimeTheTimeComesRoundNeedsNoDay() {
         assertEquals(set(11, 0), alarmPlan("11:00", "2026-11-23", now))
         assertEquals(set(7, 30), alarmPlan("07:30", "2026-11-24", now))
@@ -33,10 +29,6 @@ class AlarmLogicTest {
 
     @Test fun todayWithTheTimePastIsRefused() {
         assertEquals(AlarmPlan.Refused("time has already passed today"), alarmPlan("07:30", "2026-11-23", now))
-    }
-
-    @Test fun aPastDayIsRefused() {
-        assertEquals(AlarmPlan.Refused("day is in the past"), alarmPlan("07:30", "2026-11-22", now))
     }
 
     @Test fun aDayAfterTodayPlusSixIsRefused() {

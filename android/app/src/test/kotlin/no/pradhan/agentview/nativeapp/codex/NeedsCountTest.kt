@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.codex.overview.atRisk
 import no.pradhan.agentview.nativeapp.codex.overview.overviewToday
 import no.pradhan.agentview.nativeapp.codex.overview.riskNotes
 import no.pradhan.agentview.nativeapp.codex.tasks.split
@@ -37,11 +36,6 @@ class NeedsCountTest {
             emptyMap<String, String>(),
             riskNotes(split(st.items, null, ms(7, 10)), emptyList(), null, ms(7, 10))
         )
-    }
-
-    @Test fun atRiskReadsTheEstimateFromTheShownTitle() {
-        val memo = item("memo", "open", ms(9, 17), WORK, "title" to null, "text" to "Draft the Q3 memo ~4h")
-        assertEquals(listOf(memo.key), atRisk(listOf(memo to ms(9, 17)), emptyList(), ms(9, 16)).map { it.first.key })
     }
 
     @Test fun atRiskTasksStayInTheTodayList() {

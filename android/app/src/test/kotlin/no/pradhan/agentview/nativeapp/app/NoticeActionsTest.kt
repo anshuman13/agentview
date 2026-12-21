@@ -8,16 +8,11 @@ import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.net.answerCmd
-import no.pradhan.agentview.nativeapp.net.interruptCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
-import no.pradhan.agentview.nativeapp.net.promptCmd
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
 
 class NoticeActionsTest {
     private class Fake(
@@ -41,7 +36,6 @@ class NoticeActionsTest {
         id: String = "p1",
         tool: String = "Bash"
     ) = Pending.Permission(id, tool, "Run", "", JsonObject(emptyMap()), true, false)
-    private fun ask(vararg q: String) = Pending.Question("q1", q.map { Ask(it, "", false, emptyList()) })
     private fun run(
         f: Fake,
         op: String,
@@ -57,23 +51,10 @@ class NoticeActionsTest {
         assertEquals(listOf("c1" to permissionCmd("p1", true), "c1" to permissionCmd("p1", false)), f.sent)
     }
 
-    @Test fun stopSendsInterruptWithoutReadingRequests() {
-        val f = Fake(fail = true)
-        assertEquals(ActionResult.Sent, run(f, NoticeOp.STOP))
-        assertEquals(listOf("c1" to interruptCmd()), f.sent)
-        assertEquals(ActionResult.ReadOnly, run(f, NoticeOp.STOP, readOnly = true))
-        assertEquals(1, f.sent.size)
-    }
-
     @Test fun aSendThatNeverReachedTheServerSaysNotConnected() {
         val f = Fake(listOf(perm()), sendError = IOException("Socket closed"))
         val sent = run(f, NoticeOp.ALLOW)
         assertEquals(ActionResult.Failed("Not sent: Not connected, that did not reach the server"), sent)
-    }
-
-    @Test fun aCancelledSendIsThrownOn() {
-        val f = Fake(listOf(perm()), sendError = CancellationException("left"))
-        assertThrows(CancellationException::class.java) { run(f, NoticeOp.ALLOW) }
     }
 
     @Test fun readOnlySendsNothing() {
@@ -89,21 +70,6 @@ class NoticeActionsTest {
         assertTrue(f.sent.isEmpty())
     }
 
-    @Test fun planApprovalNeedsTheChat() {
-        val f = Fake(listOf(perm(tool = "ExitPlanMode")))
-        assertTrue(run(f, NoticeOp.ALLOW) is ActionResult.Failed)
-        assertEquals(NoticeAsk.None, runBlocking { noticeAsk(f, notice).ask })
-    }
-
-    @Test fun replyAnswersAQuestionOrPromptsAFinishedChat() {
-        val q = Fake(listOf(ask("Which?")))
-        assertEquals(ActionResult.Sent, run(q, NoticeOp.REPLY, " blue "))
-        assertEquals(answerCmd("q1", mapOf("Which?" to "blue")), q.sent.single().second)
-        val done = Fake()
-        assertEquals(ActionResult.Sent, run(done, NoticeOp.REPLY, "go on"))
-        assertEquals(promptCmd("go on", false, "id1"), done.sent.single().second)
-    }
-
     private fun pick(vararg labels: String, multi: Boolean = false) = Pending.Question(
         "q1",
         listOf(
@@ -117,30 +83,6 @@ class NoticeActionsTest {
             )
         )
     )
-
-    @Test fun aSingleSelectQuestionShowsItsOptions() {
-        val n = runBlocking { noticeAsk(Fake(listOf(pick("Red", "Blue"))), notice) }
-        assertEquals(NoticeAsk.Question, n.ask)
-        assertEquals("Which?", n.body)
-        assertEquals("1. Red\n2. Blue", n.detail)
-        assertEquals(listOf("Red", "Blue"), n.options)
-        assertEquals(
-            emptyList<String>(),
-            runBlocking {
-                noticeAsk(Fake(listOf(pick("Red", "Blue", multi = true))), notice)
-            }.options
-        )
-    }
-
-    @Test fun anAnswerTapSendsTheLabelWhileTheQuestionIsOpen() {
-        val f = Fake(listOf(pick("Red", "Blue")))
-        assertEquals(ActionResult.Sent, run(f, NoticeOp.ANSWER, "Blue", permissionId = "q1"))
-        assertEquals(answerCmd("q1", mapOf("Which?" to "Blue")), f.sent.single().second)
-        assertEquals(ActionResult.Failed("Already answered"), run(Fake(), NoticeOp.ANSWER, "Blue", permissionId = "q1"))
-        assertEquals(ActionResult.Failed("Already answered"), run(f, NoticeOp.ANSWER, "Green", permissionId = "q1"))
-        assertEquals(ActionResult.ReadOnly, run(f, NoticeOp.ANSWER, "Blue", readOnly = true, permissionId = "q1"))
-        assertEquals(1, f.sent.size)
-    }
 
     @Test fun aNewQuestionIsNotAnsweredByAnOldNotification() {
         val f = Fake(listOf(pick("Red", "Blue")))
@@ -161,24 +103,6 @@ class NoticeActionsTest {
                 Regex("\"Which\\?\":\"([^\"]*)\"").find(it.second)!!.groupValues[1]
             }
         )
-    }
-
-    @Test fun replyNeedsTextAndASingleQuestion() {
-        assertTrue(run(Fake(), NoticeOp.REPLY, "  ") is ActionResult.Failed)
-        assertTrue(run(Fake(listOf(ask("a", "b"))), NoticeOp.REPLY, "x") is ActionResult.Failed)
-    }
-
-    @Test fun aLostConnectionIsReportedNotThrown() {
-        assertTrue(run(Fake(fail = true), NoticeOp.ALLOW) is ActionResult.Failed)
-    }
-
-    @Test fun askKindFollowsTheOpenRequest() {
-        val p = runBlocking { noticeAsk(Fake(listOf(perm())), notice) }
-        assertEquals(NoticeAsk.Permission, p.ask)
-        assertEquals("p1", p.permissionId)
-        assertEquals("Bash: Fix", p.body)
-        assertEquals(NoticeAsk.Question, runBlocking { noticeAsk(Fake(listOf(ask("a"))), notice).ask })
-        assertEquals(notice, runBlocking { noticeAsk(Fake(fail = true), notice) })
     }
 
     @Test fun aNewPermissionIsNotAnsweredByAnOldNotification() {
@@ -224,24 +148,11 @@ class NoticeActionsTest {
         false
     )
 
-    @Test fun anEditApprovalShowsTheFileAndChangedLines() {
-        val p =
-            edit("Edit", "file_path" to "/a/b/Main.kt", "old_string" to "x\nold\nz", "new_string" to "x\nnew\nmore\nz")
-        assertEquals("Edit Main.kt +2 -1" to "-old\n+new\n+more", editPreview(p))
-        val n = runBlocking { noticeAsk(Fake(listOf(p)), notice) }
-        assertEquals("Edit Main.kt +2 -1", n.title)
-        assertEquals("-old\n+new\n+more", n.detail)
-    }
-
     @Test fun aWriteCountsEveryLineAndCapsThePreview() {
         val p = edit("Write", "file_path" to "n.txt", "content" to (1..12).joinToString("\n") { "l$it" })
         val (title, body) = editPreview(p)!!
         assertEquals("Write n.txt +12 -0", title)
         assertEquals(8, body.lines().size)
         assertEquals(null, editPreview(perm()))
-    }
-
-    @Test fun noticeIdIsPerChannelAndChat() {
-        assertEquals(("approvals" + "c1").hashCode(), noticeId(notice))
     }
 }

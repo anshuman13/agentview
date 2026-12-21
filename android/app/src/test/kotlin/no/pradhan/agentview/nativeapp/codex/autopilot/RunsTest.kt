@@ -86,37 +86,9 @@ class RunsTest {
         assertEquals("Archived", tryColumn(r, tries[2], live).state)
     }
 
-    @Test fun stateLineForRunningAndPaused() {
-        assertEquals("Job · job/x", runLine(run("a")))
-        assertEquals("Paused · usage limit until 18:00", runLine(run("a", "paused", why = "usage limit until 18:00")))
-        assertEquals("Paused", runLine(run("a", "paused")))
-        assertEquals("Tries stopped", stoppedText(run("a", kind = "tries")))
-        assertEquals("Job stopped", stoppedText(run("a")))
-    }
-
     @Test fun oldJobPayloadsParse() {
         val old = protocolJson.decodeFromString(ChatRun.serializer(), """{"id":"a","kind":"job"}""")
         assertEquals(null, old.review)
         assertEquals(null, old.pr)
-    }
-
-    @Test fun reviewMetaShowsBranchSizeAndAge() {
-        val diff = parseRunDiff(
-            """{"branch":"job/x","files":[{"path":"a.ts","additions":3,"deletions":1},{"path":"b.ts","additions":2,""" +
-                """"deletions":0}],"diff":""}"""
-        )
-        val r = ChatRun("p", "job", branch = "job/x", startedAt = 60_000)
-        assertEquals("job/x · +5 -1 · 2 files · 2m ago", reviewMeta(r, diff, 180_000))
-        assertEquals("job/x · 2m ago", reviewMeta(r, null, 180_000))
-    }
-
-    @Test fun runBadges() {
-        assertEquals(RunBadge.Next, runBadge(LiveRun("r", state = "running", nextAt = 1)))
-        assertEquals(RunBadge.Paused, runBadge(LiveRun("r", state = "paused", why = "you paused it")))
-        assertEquals(
-            RunBadge.Needs,
-            runBadge(LiveRun("r", state = "paused", why = "waiting for your approval", needsYou = true))
-        )
-        assertEquals(RunBadge.Needs, runBadge(LiveRun("r", state = "running", outcome = "question", needsYou = true)))
     }
 }

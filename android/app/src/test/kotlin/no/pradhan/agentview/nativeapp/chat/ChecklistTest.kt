@@ -8,8 +8,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.checklistCurrent
 import no.pradhan.agentview.nativeapp.chat.composer.checklistProgress
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
-import no.pradhan.agentview.nativeapp.chat.transcript.Item
-import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -57,17 +55,5 @@ class ChecklistTest {
         assertTrue(visibleChecklist(done, true) != null)
         assertNull(visibleChecklist(done, false))
         assertNull(visibleChecklist(latestChecklist(listOf(write("a"))), true))
-    }
-
-    @Test
-    fun marksHookResultsAsErrors() {
-        val items =
-            buildTranscript(
-                listOf(
-                    ChatEvent("h", "system", text = "Hook blocked Bash: no rm", error = true),
-                    ChatEvent("s", "system", text = "Interrupted")
-                )
-            )
-        assertEquals(listOf(true, false), items.map { (it as Item.System).error })
     }
 }

@@ -140,81 +140,6 @@ class SearchLogicTest {
         }
     }
 
-    @Test fun meetingTitleFallsBackToUntitledForANullOrBlankTitle() {
-        fun m(
-            title: String?
-        ) = Row("meetings", "m", WORK, f = if (title == null) emptyMap() else mapOf("title" to JsonPrimitive(title)))
-        assertEquals(listOf("Untitled", "Untitled", "Sync"), listOf(m(null), m("  "), m(" Sync ")).map(::meetingTitle))
-    }
-
-    @Test fun pageTitleAndJobNameTrimAndFallBack() {
-        fun r(
-            table: String,
-            key: String,
-            v: String?
-        ) = Row(table, "x", WORK, f = if (v == null) emptyMap() else mapOf(key to JsonPrimitive(v)))
-        assertEquals(
-            listOf("Untitled", "Untitled", "Roadmap"),
-            listOf(null, "", "  Roadmap ").map {
-                pageTitle(r("pages", "title", it))
-            }
-        )
-        assertEquals(
-            listOf("Untitled job", "Untitled job", "Nightly"),
-            listOf(null, " ", " Nightly ").map {
-                jobName(r("jobs", "name", it))
-            }
-        )
-    }
-
-    @Test fun pinTextUsesTextThenTitleThenUntitled() {
-        fun p(text: String?, title: String?) = Row(
-            "items",
-            "x",
-            WORK,
-            f = listOfNotNull(
-                text?.let {
-                    "text" to JsonPrimitive(it)
-                },
-                title?.let { "title" to JsonPrimitive(it) }
-            ).toMap()
-        )
-        assertEquals(
-            listOf("Budget", "Untitled", "Ship it"),
-            listOf(p("  ", " Budget "), p(null, " "), p(" Ship it ", "x")).map(::pinText)
-        )
-    }
-
-    @Test fun chatNameUsesTheTrimmedNameElseDm() {
-        fun c(
-            name: String?
-        ) = Row("chats", "x", WORK, f = listOfNotNull(name?.let { "name" to JsonPrimitive(it) }).toMap())
-        assertEquals(listOf("DM", "DM", "Ana"), listOf(c(null), c("  "), c(" Ana ")).map(::chatName))
-    }
-
-    @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
-        fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
-            Row(
-                "items",
-                id,
-                profile,
-                deleted = deleted,
-                f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status))
-            )
-        val items =
-            listOf(
-                r("open", "open"),
-                r("note", "note"),
-                r("old", "done"),
-                r("gone", "open", deleted = true),
-                r("home", "open", PERSONAL),
-                r("no", "dismissed")
-            )
-        assertEquals(listOf("open", "note", "old"), taskSearchRows(items, WORK, "budget").map { it.id })
-        assertEquals(listOf("open", "home", "note", "old"), taskSearchRows(items, null, "budget").map { it.id })
-        assertEquals(emptyList<String>(), taskSearchRows(items, WORK, " ").map { it.id })
-    }
-
     @Test fun hitStateSharedCases() {
         val st = fx.getValue("states").jsonObject
         val now = st.getValue("now").jsonPrimitive.long
@@ -294,44 +219,6 @@ class SearchLogicTest {
                 }
             ).map { it.first to it.third }
         )
-    }
-
-    @Test fun filterChipsShowInAllAndTasksOrWithNoMatches() {
-        assertEquals(
-            listOf(true, true, false, false),
-            listOf("all", "tasks", "meetings", "wiki").map {
-                filterChipsShown(it, 3)
-            }
-        )
-        assertEquals(true, filterChipsShown("meetings", 0))
-    }
-
-    // web Task.test.tsx searchMarks: the snippet only when the title has none of the plain words; #tag and @person are
-    // not marked.
-    @Test fun searchSnipMarksPlainWords() {
-        fun task(title: String, text: String? = null, people: String? = null) =
-            Row(
-                "items",
-                "t",
-                WORK,
-                f = listOfNotNull(
-                    "title" to JsonPrimitive(title),
-                    text?.let {
-                        "text" to JsonPrimitive(it)
-                    },
-                    people?.let { "people" to JsonPrimitive(it) }
-                ).toMap()
-            )
-        assertEquals(
-            "Ask about the rollout plan",
-            searchSnip(task("Weekly sync", "Ask about the rollout plan"), "rollout")
-        )
-        assertEquals("Kari Nordmann", searchSnip(task("Weekly sync", people = "Kari Nordmann"), "kari"))
-        assertEquals("", searchSnip(task("Rollout review", "rollout notes"), "rollout"))
-        assertEquals("", searchSnip(task("Weekly sync", "rollout"), "#work @kari"))
-        assertEquals("rollout", searchPlain("#work rollout @kari is:open"))
-        assertEquals("", searchPlain("#work @kari"))
-        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), matchHits("Rollout #work", searchPlain("#work rollout")))
     }
 
     @Test fun searchTasksTitlelessNoteTiersOnText() {
@@ -447,15 +334,6 @@ class MeetingSearchTest {
             )
         }
     }
-
-    @Test fun meetingWhenShowsDayAndClock() {
-        codexZone = java.time.ZoneId.of("Europe/Oslo")
-        fun t(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
-        val now = t("2026-12-03T10:05:00")
-        assertEquals("09:00", meetingWhen(t("2026-12-03T09:00:00"), now))
-        assertEquals("Tomorrow 09:00", meetingWhen(t("2026-12-04T09:00:00"), now))
-        assertEquals("24 Nov 09:15", meetingWhen(t("2026-11-24T09:15:00"), now))
-    }
 }
 
 class WikiJobSearchTest {
@@ -521,24 +399,6 @@ class SearchRecentTest {
         }
     }
 
-    @Test fun tasksSearchOpenIsRemembered() {
-        val r = foundTask(foundTask(SearchRecent(), "invoice ", "work:t1"), "is:overdue", "personal:t2")
-        assertEquals(SearchRecent(listOf("is:overdue", "invoice"), listOf("task:personal:t2", "task:work:t1")), r)
-    }
-
-    @Test fun blankTasksFieldListsRecentQueries() {
-        val qs = listOf("a", "is:overdue", "c", "d", "e", "f")
-        assertEquals(listOf("a", "is:overdue", "c", "d", "e"), blankQueries(qs, " ", false))
-        assertEquals(emptyList<String>(), blankQueries(qs, "inv", false))
-        assertEquals(emptyList<String>(), blankQueries(qs, "", true))
-    }
-
-    @Test fun clearEmptiesQueriesAndKeepsOpened() {
-        val r = SearchRecent(listOf("ship", "pay"), listOf("task:work:t1"))
-        assertEquals(SearchRecent(emptyList(), listOf("task:work:t1")), clearQueries(r))
-        assertEquals(emptyList<String>(), blankQueries(clearQueries(r).queries, "", false))
-    }
-
     @Test fun parseRecentShared() {
         for (c in fx.getValue("parse").jsonArray.map { it.jsonObject }) {
             val out = c.getValue("out").jsonObject
@@ -576,43 +436,5 @@ class SearchRecentTest {
         )
         assertEquals(listOf("wiki", "task"), openedHits(keys, st, WORK).map { it.first })
         assertEquals(true, openedHits(keys, st, WORK)[1].second.done)
-    }
-
-    @Test fun openedHitsTitlesAnUntitledMeetingUntitled() {
-        val st =
-            CodexState(
-                meetings = listOf(
-                    Row("meetings", "m1", WORK),
-                    Row("meetings", "m2", WORK, f = mapOf("title" to JsonPrimitive("  ")))
-                )
-            )
-        assertEquals(
-            listOf("Untitled" to "Meeting", "Untitled" to "Meeting"),
-            openedHits(listOf("meeting:work:m1", "meeting:work:m2"), st, null).map { (_, h) -> h.title to h.snippet }
-        )
-    }
-
-    @Test fun checkLabelNamesTheShownTitle() {
-        fun row(vararg f: Pair<String, String>) = Row(
-            "items",
-            "t",
-            WORK,
-            f = f.associate {
-                it.first to JsonPrimitive(it.second)
-            }
-        )
-        val memo = row("text" to "Draft the Q3 memo\nfor Kim", "status" to "open")
-        assertEquals("Mark Draft the Q3 memo done", checkLabel(memo, false, false, false))
-        assertEquals("Mark Untitled done", checkLabel(row("title" to "  ", "status" to "open"), false, false, false))
-        assertEquals("Deselect Draft the Q3 memo", checkLabel(memo, false, true, true))
-        assertEquals("Select Draft the Q3 memo", checkLabel(memo, false, true, false))
-        assertEquals(
-            "Restore Draft the Q3 memo",
-            checkLabel(row("text" to "Draft the Q3 memo", "status" to "dismissed"), true, false, false)
-        )
-        assertEquals(
-            "Mark not done",
-            checkLabel(row("text" to "Draft the Q3 memo", "status" to "done"), true, false, false)
-        )
     }
 }

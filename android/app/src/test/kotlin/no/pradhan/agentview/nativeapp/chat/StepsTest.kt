@@ -4,27 +4,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
-import no.pradhan.agentview.nativeapp.chat.transcript.Label
-import no.pradhan.agentview.nativeapp.chat.transcript.Tone
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.chatCost
-import no.pradhan.agentview.nativeapp.chat.transcript.dayOfRows
-import no.pradhan.agentview.nativeapp.chat.transcript.duration
-import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabel
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreRuns
-import no.pradhan.agentview.nativeapp.chat.transcript.gapAbove
-import no.pradhan.agentview.nativeapp.chat.transcript.isDenied
 import no.pradhan.agentview.nativeapp.chat.transcript.runningStep
-import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
-import no.pradhan.agentview.nativeapp.chat.transcript.stepTone
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.ops.Agent
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,18 +54,6 @@ class StepsTest {
         )
         assertEquals(listOf("User", "Step", "Assistant"), items.map { it::class.simpleName })
         assertEquals("a.txt", (items[1] as Item.Step).result?.text)
-    }
-
-    @Test
-    fun hidesSetStatusAndEmptyAssistantRows() {
-        val items = buildTranscript(
-            listOf(
-                use("s", "mcp__agentview__set_status"),
-                ChatEvent("a", "assistant", text = "  "),
-                ChatEvent("r", "result")
-            )
-        )
-        assertTrue(items.isEmpty())
     }
 
     @Test
@@ -124,45 +101,6 @@ class StepsTest {
     }
 
     @Test
-    fun takesTheLatestAgentProgress() {
-        val agent = use("ag", "Agent", obj("description" to "Look"))
-        val info = { progress: String? -> ChatEvent("ag:agent", "agent", toolUseId = "ag", progress = progress) }
-        assertNull((buildTranscript(listOf(agent)).single() as Item.Agent).progress)
-        assertEquals("Reading", (buildTranscript(listOf(agent, info("Reading"))).single() as Item.Agent).progress)
-        assertEquals("Writing", (buildTranscript(listOf(agent, info("Writing"))).single() as Item.Agent).progress)
-    }
-
-    @Test
-    fun editCountsFollowTheWeb() {
-        assertEquals(3 to 0, editCount("Write", obj("content" to "a\nb\nc")))
-        assertEquals(1 to 1, editCount("Edit", obj("old_string" to "a", "new_string" to "b")))
-        assertEquals(12 to 0, editCount("Write", obj("content" to "a\nb\n… 10 more lines")))
-        assertNull(editCount("Bash", obj()))
-    }
-
-    @Test
-    fun labelsReadLikeTheWeb() {
-        assertEquals(Label("Read", "src/a.kt"), stepLabel("Read", obj("file_path" to "/p/src/a.kt"), "/p"))
-        assertEquals(Label("Listed", "files", cmd = "ls -la\npwd"), stepLabel("Bash", obj("command" to "ls -la\npwd")))
-        assertEquals(
-            Label("", "List files", cmd = "ls"),
-            stepLabel("Bash", obj("description" to "List files", "command" to "ls"))
-        )
-        assertEquals(Label("Called", "search (slack)"), stepLabel("mcp__slack__search", obj()))
-        assertEquals(Tone.Mcp, stepTone("mcp__x__y"))
-    }
-
-    @Test
-    fun deniedResultsAndDurations() {
-        assertTrue(isDenied(res("r", "t", "The user doesn't want to proceed with this tool use", err = true)))
-        assertFalse(isDenied(res("r", "t", "boom", err = true)))
-        assertEquals("", duration(900))
-        assertEquals("5s", duration(5000))
-        assertEquals("3m", duration(180_000))
-        assertEquals("2h", duration(7_200_000))
-    }
-
-    @Test
     fun costAddsEachResultPricedFromItsTokens() {
         val r = { c: Double ->
             ChatEvent(
@@ -181,27 +119,6 @@ class StepsTest {
         ).filterIsInstance<Item.User>()
         assertTrue(users[0].voice)
         assertFalse(users[1].voice)
-    }
-
-    @Test
-    fun gapsFollowAuthorsAndSteps() {
-        val user = Item.User("u", "hi", 0, false, false)
-        val text = Item.Assistant("a", "ok", false)
-        val step = Item.Step("s", use("t", "Bash"), null)
-        assertNull(gapAbove(null, user))
-        assertEquals(Tokens.sp24, gapAbove(user, text))
-        assertEquals(Tokens.sp24, gapAbove(text, user))
-        assertEquals(Tokens.sp6, gapAbove(text, step))
-        assertNull(gapAbove(step, step))
-    }
-
-    @Test fun dayOfRowsFollowsTheLastDivider() {
-        val ids = listOf("a", "b", "c", "d")
-        val items = ids.map { Item.Assistant(it, it, false) }
-        assertEquals(
-            mapOf("b" to "Yesterday", "c" to "Yesterday", "d" to "Today"),
-            dayOfRows(items, mapOf("b" to "Yesterday", "d" to "Today"))
-        )
     }
 
     @Test

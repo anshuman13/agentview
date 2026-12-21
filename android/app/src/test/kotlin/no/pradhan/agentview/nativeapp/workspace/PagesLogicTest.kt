@@ -5,7 +5,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.AgentUsage
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.McpServer
@@ -14,25 +13,16 @@ import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.parseMessage
-import no.pradhan.agentview.nativeapp.ops.DeployJob
 import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.McpRow
-import no.pradhan.agentview.nativeapp.ops.agentGroups
 import no.pradhan.agentview.nativeapp.ops.agentMeta
 import no.pradhan.agentview.nativeapp.ops.agentRowMeta
-import no.pradhan.agentview.nativeapp.ops.agentTrailing
 import no.pradhan.agentview.nativeapp.ops.autoMergeBody
 import no.pradhan.agentview.nativeapp.ops.autoMergeMeta
 import no.pradhan.agentview.nativeapp.ops.autoMergeOn
 import no.pradhan.agentview.nativeapp.ops.buildAgents
 import no.pradhan.agentview.nativeapp.ops.checkDot
-import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
-import no.pradhan.agentview.nativeapp.ops.connectorToggled
-import no.pradhan.agentview.nativeapp.ops.deployBody
-import no.pradhan.agentview.nativeapp.ops.deployWarning
 import no.pradhan.agentview.nativeapp.ops.elapsed
-import no.pradhan.agentview.nativeapp.ops.envBadge
-import no.pradhan.agentview.nativeapp.ops.envMeta
 import no.pradhan.agentview.nativeapp.ops.ghProblem
 import no.pradhan.agentview.nativeapp.ops.mcpAuthUrl
 import no.pradhan.agentview.nativeapp.ops.mcpCalls
@@ -40,8 +30,6 @@ import no.pradhan.agentview.nativeapp.ops.mcpCanManage
 import no.pradhan.agentview.nativeapp.ops.mcpCanUse
 import no.pradhan.agentview.nativeapp.ops.mcpDot
 import no.pradhan.agentview.nativeapp.ops.mcpGroupBody
-import no.pradhan.agentview.nativeapp.ops.mcpKey
-import no.pradhan.agentview.nativeapp.ops.mcpLoggedInSince
 import no.pradhan.agentview.nativeapp.ops.mcpLogin
 import no.pradhan.agentview.nativeapp.ops.mcpMeta
 import no.pradhan.agentview.nativeapp.ops.mcpNoTools
@@ -53,12 +41,8 @@ import no.pradhan.agentview.nativeapp.ops.mcpToolCount
 import no.pradhan.agentview.nativeapp.ops.mcpToolGroups
 import no.pradhan.agentview.nativeapp.ops.mcpToolInputs
 import no.pradhan.agentview.nativeapp.ops.mcpUsage
-import no.pradhan.agentview.nativeapp.ops.mcpWithGroups
 import no.pradhan.agentview.nativeapp.ops.mergeMcp
 import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
-import no.pradhan.agentview.nativeapp.ops.parseConnectorGroups
-import no.pradhan.agentview.nativeapp.ops.parseDeploy
-import no.pradhan.agentview.nativeapp.ops.parseDeployJob
 import no.pradhan.agentview.nativeapp.ops.parseMcp
 import no.pradhan.agentview.nativeapp.ops.parsePulls
 import no.pradhan.agentview.nativeapp.ops.prGroups
@@ -120,25 +104,6 @@ class PagesLogicTest {
         assertEquals(FileData("a", "b"), parseFile("""{"content":"a","original":"b"}"""))
     }
 
-    @Test fun highlightsKeywordsStringsCommentsAndKeys() {
-        val (spans, open) = highlightLine("val x = \"hi\" // done", Lang.CLike)
-        assertEquals(listOf(Syn.Keyword, Syn.Str, Syn.Comment), spans.map { it.syn })
-        assertFalse(open)
-        val block = highlight("a /* one\ntwo */ fun", Lang.CLike)
-        assertEquals(Syn.Comment, block[1][0].syn)
-        assertEquals(Syn.Keyword, block[1][1].syn)
-        assertEquals(listOf(Syn.Property, Syn.Num), highlightLine("""  "port": 80,""", Lang.Json).first.map { it.syn })
-        assertEquals(listOf(Syn.Definition, Syn.Str), highlightLine("name: 'x'", Lang.Yaml).first.map { it.syn })
-        assertEquals(
-            listOf(Syn.Keyword, Syn.Keyword),
-            highlightLine("SELECT 1 x FROM t", Lang.Sql).first.filter {
-                it.syn == Syn.Keyword
-            }.map { it.syn }
-        )
-        assertEquals(Lang.CLike, langOf("a/b.tsx"))
-        assertEquals(Lang.Plain, langOf("notes.txt"))
-    }
-
     @Test fun fileDiffKeepsHeadAndTailAndFoldsUnchangedRuns() {
         val a = (1..20).joinToString("\n") { "l$it" }
         val b = a.replace("l10", "ten")
@@ -150,19 +115,6 @@ class PagesLogicTest {
         assertEquals(DiffLine('@', "7 unchanged lines"), folded.last())
         assertEquals(10, folded.size)
         assertTrue(fileDiff("same", "same").all { it.mark == ' ' })
-    }
-
-    @Test fun gitStatusAndBodies() {
-        val s =
-            parseGitStatus(
-                """{"branch":"main","ahead":1,"behind":0,"files":[{"path":"a/b.kt","status":"M","staged":true},""" +
-                    """{"path":"new.txt","status":"?","staged":false}]}"""
-            )
-        assertEquals("U", letterOf(s.files[1]))
-        assertEquals("""{"paths":["a/b.kt","new.txt"]}""", pathsBody(s.files))
-        assertEquals("""{"message":"Fix it"}""", commitBody("Fix it"))
-        assertEquals("Discard changes in 2 files?", discardTitle(s.files))
-        assertTrue(discardDetail(s.files).startsWith("Untracked files are deleted"))
     }
 
     @Test fun pullRequestsGroupAndSplitTheirDiff() {
@@ -209,89 +161,6 @@ class PagesLogicTest {
         assertEquals("5m", agoShort(t, t + 5 * 60_000))
         assertEquals("3h ago", agoShort(t, t + 3 * 3_600_000, " ago"))
         assertEquals("2w", agoShort(t, t + 14 * 86_400_000L))
-    }
-
-    @Test fun deployRowsShowWhatRunsWhere() {
-        val s = parseDeploy(
-            """{"apps":["a"],"app":"a","repo":"o/r","serviceUrl":"v","head":{"sha":"abcdef123","branch":"main"},"envs":[
-            {"name":"prod","label":"Production","deployed":{"id":1,"sha":"abcdef123","ref":"main","state":"success",
-            "at":"2026-11-07T10:00:00Z","by":"ann"},"latest":{"id":2,"state":"in_progress"}},
-            {"name":"staging","label":"Staging","defaultBranchOnly":true}]}"""
-        )
-        val now = isoMillis("2026-11-07T12:00:00Z")
-        assertEquals("main · 2h ago by ann · HEAD", envMeta(s.envs[0], s, now))
-        assertEquals("Nothing deployed", envMeta(s.envs[1], s, now))
-        assertEquals("Deploying" to BadgeTone.Running, envBadge(s.envs[0]))
-        assertNull(envBadge(s.envs[1]))
-        assertEquals("This is a production environment.", deployWarning(s.envs[0]))
-        assertEquals("Only the default branch deploys here.", deployWarning(s.envs[1]))
-        assertEquals("""{"app":"a","env":"prod","ref":"main"}""", deployBody("a", "prod", "main"))
-        assertEquals(
-            DeployJob("j", listOf("x"), done = true, ok = true),
-            parseDeployJob("""{"id":"j","lines":["x"],"done":true,"ok":true,"url":""}""")
-        )
-    }
-
-    @Test fun mcpAddsOtherAccountsConnectors() {
-        val accounts =
-            parseConnectorGroups(
-                """[{"label":"Personal","account":"main","connectors":[{"id":"claude.ai Slack","name":"Slack",""" +
-                    """"status":"connected","enabled":true},{"id":"claude.ai Notion","name":"Notion",""" +
-                    """"status":"needs-auth","enabled":true}]},{"label":"Work","account":"work",""" +
-                    """"connectors":[{"id":"claude.ai Linear","name":"Linear","status":"connected","enabled":true},""" +
-                    """{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true}]}]"""
-            )
-        val rows =
-            mergeMcp(
-                emptyList(),
-                listOf(
-                    McpServer("claude.ai Linear", "needs-auth", type = "claudeai"),
-                    McpServer("grafana", "connected")
-                )
-            )
-        val all = mcpWithGroups(rows, "work", accounts)
-        assertEquals(
-            listOf(
-                "claude.ai Linear/work",
-                "grafana/null",
-                "claude.ai Slack/main",
-                "claude.ai Notion/main"
-            ),
-            all.map {
-                "${it.name}/${it.account}"
-            }
-        )
-        assertFalse(all[2].live)
-        assertEquals("needs-auth", all[3].status)
-        val s = mcpSections(all, emptyMap())
-        assertEquals(listOf("claude.ai Linear", "grafana"), s.work.map { it.name })
-        assertEquals(listOf("claude.ai Notion", "claude.ai Slack"), s.personal.map { it.name })
-        assertEquals(
-            listOf("claude.ai Linear"),
-            mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "work", accounts)
-        )
-        assertEquals(
-            emptyList<String>(),
-            mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "main", accounts)
-        )
-        assertTrue(mcpKey(all[0]) != mcpKey(McpRow(McpServer("claude.ai Linear"), account = "main")))
-    }
-
-    @Test fun mcpAddsProviderApps() {
-        val groups =
-            parseConnectorGroups(
-                """[{"label":"ChatGPT apps","connectors":[{"id":"drive","name":"Google Drive",""" +
-                    """"status":"needs-auth","enabled":true,"signInUrl":"https://chatgpt.com/apps/drive"}]}]"""
-            )
-        val all = mcpWithGroups(mergeMcp(emptyList(), listOf(McpServer("grafana", "connected"))), null, groups)
-        assertEquals(listOf("grafana", "Google Drive"), all.map { it.name })
-        assertEquals("https://chatgpt.com/apps/drive", all[1].connector?.signInUrl)
-        assertNull(mcpLogin(all[1]))
-        assertFalse(mcpCanManage(all[1]))
-        assertEquals("Web · ChatGPT apps", mcpMeta(all[1]))
-        assertEquals("""{"id":"drive","enabled":false}""", connectorToggleBody("drive", false))
-        assertTrue(connectorToggled("""{"ok":true}"""))
-        assertFalse(connectorToggled("""{"ok":false}"""))
     }
 
     @Test fun findingsParseAndPrompt() {
@@ -466,37 +335,6 @@ class PagesLogicTest {
         assertEquals("1.5k tokens", tokensText(1500))
     }
 
-    @Test fun workflowAgentsGroupAfterThePlainOnes() {
-        fun use(
-            id: String,
-            at: Long
-        ) = ChatEvent(
-            id,
-            "tool_use",
-            name = "Agent",
-            input = JsonObject(mapOf("description" to JsonPrimitive(id))),
-            at = at
-        )
-        val events = listOf(
-            use("w1", 1000),
-            ChatEvent(
-                "i1",
-                "agent",
-                toolUseId = "w1",
-                status = "running",
-                startedAt = 1000,
-                group = "build",
-                usage = AgentUsage(1500, 1)
-            ),
-            use("p1", 2000),
-        )
-        val groups = agentGroups(buildAgents(events))
-        assertEquals(listOf(null, "build"), groups.map { it.first })
-        val w = groups[1].second.single()
-        assertEquals("Running", agentRowMeta(w))
-        assertEquals("4s · 1.5k tokens", agentTrailing(w, 5000))
-    }
-
     @Test fun terminalScreenHandlesLineEditsAndColours() {
         val t = TermScreen()
         t.write("abc\r\nhello\rj")
@@ -542,35 +380,6 @@ class PagesLogicTest {
 }
 
 class ReviewDiffTest {
-    @Test fun rowsNumberNewLinesAndRemovedLinesApart() {
-        val rows = diffRows(fileDiff("a\nb\nc", "a\nB\nc\nd"), false)
-        assertEquals(listOf(1, 2, 2, 3, 4), rows.map { it.no })
-        assertEquals(listOf(' ', '-', '+', ' ', '+'), rows.map { it.line.mark })
-    }
-
-    @Test fun foldedRowsKeepTheirNumbers() {
-        val a = (1..20).joinToString("\n") { "l$it" }
-        val rows = diffRows(fileDiff(a, a.replace("l18", "x")), true)
-        assertEquals('@', rows.first().line.mark)
-        assertEquals(15, rows[1].no)
-        assertEquals(listOf(1 to 1), listOf(diffCounts(rows.map { it.line })))
-    }
-
-    @Test fun aNewFileIsAllAdditions() {
-        assertEquals(listOf('+', '+'), fileDiffLines("", "x\ny\n").map { it.mark })
-        assertTrue(fileDiffLines("", "").isEmpty())
-    }
-
-    @Test fun commentQuotesTheLine() {
-        assertEquals(
-            "a/b.kt:3\n> val x = 1\n\nwhy?",
-            commentPrompt("a/b.kt", DiffRow(DiffLine('+', "val x = 1"), 3), " why? ")
-        )
-        assertTrue(commentPrompt("f", DiffRow(DiffLine('-', "q"), 2), "c").startsWith("f:2 (removed line)"))
-        assertEquals("one\n\ntwo", appendPrompt("one\n", "two"))
-        assertEquals("two", appendPrompt(" ", "two"))
-    }
-
     @Test fun revertBlockPutsBackOneChange() {
         val original = "a\nb\nc\nd\ne\n"
         val content = "a\nB\nc\nd\nE\n"

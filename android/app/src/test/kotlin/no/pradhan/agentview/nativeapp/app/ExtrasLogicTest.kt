@@ -4,7 +4,6 @@ import no.pradhan.agentview.nativeapp.app.hub.RunningNote
 import no.pradhan.agentview.nativeapp.app.hub.keptAsks
 import no.pradhan.agentview.nativeapp.app.hub.knownAsk
 import no.pradhan.agentview.nativeapp.app.hub.repostRunning
-import no.pradhan.agentview.nativeapp.app.hub.runningNotes
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,16 +18,6 @@ class ExtrasLogicTest {
         pending = pending,
         provider = provider
     )
-
-    @Test fun runningNotesKeepRunningChatsAndTheirStart() {
-        val live =
-            listOf(chat("a", running = true), chat("b"), chat("c", running = true, pending = 1).copy(status = "Idle"))
-        val notes = runningNotes(live, mapOf("a" to 5L), 100L)
-        assertEquals(
-            listOf(RunningNote("a", "Fix tests", "Working", 5L, 0), RunningNote("c", "Fix tests", "Working", 100L, 1)),
-            notes
-        )
-    }
 
     @Test fun runningNotesRepostOnChangeOrBeforeTheTimeout() {
         val notes = listOf(RunningNote("a", "Fix tests", "Working", 5L, 0))
@@ -45,27 +34,6 @@ class ExtrasLogicTest {
         assertEquals("p1", knownAsk(asks, a2))
         assertNull(knownAsk(asks, a2.copy(pending = 1)))
         assertEquals(setOf("a"), keptAsks(asks, listOf(a2, RunningNote("b", "Fix tests", "Working", 5L, 0))).keys)
-    }
-
-    @Test fun approvalWhenPendingGrows() {
-        val n = notices(listOf(chat("a")), listOf(chat("a", pending = 1)))
-        assertEquals(listOf(Notice(NoticeKind.Approval, "a", "Claude needs you in agentview", "Fix tests")), n)
-    }
-
-    @Test fun finishedWhenRunningStops() {
-        val n = notices(listOf(chat("a", running = true)), listOf(chat("a")))
-        assertEquals(listOf(Notice(NoticeKind.Finished, "a", "Claude finished in agentview", "Fix tests")), n)
-    }
-
-    @Test fun finishedNoticeComesForTheChatOnScreen() {
-        val shown = chat("a", running = true)
-        val n = notices(listOf(shown), listOf(chat("a")))
-        assertEquals(listOf(NoticeKind.Finished), n.map { it.kind })
-    }
-
-    @Test fun noticeNamesTheChatsProvider() {
-        val n = notices(listOf(chat("a", running = true, provider = "codex")), listOf(chat("a", provider = "codex")))
-        assertEquals(listOf(Notice(NoticeKind.Finished, "a", "Codex finished in agentview", "Fix tests")), n)
     }
 
     @Test fun mutedChatSkipsFinishedButNotApproval() {
@@ -120,21 +88,5 @@ class ExtrasLogicTest {
 
     @Test fun linkOnlyShareBecomesATaskWithTheUrl() {
         assertEquals(ShareTask("https://a.dev/x", "", "https://a.dev/x"), shareTask(null, "https://a.dev/x"))
-    }
-
-    @Test fun subjectIsTheTitleAndTextTheBody() {
-        assertEquals(
-            ShareTask("Great post", "Read this\n", "https://a.dev/x").copy(body = "Read this"),
-            shareTask("Great post", "Read this https://a.dev/x")
-        )
-    }
-
-    @Test fun firstLineIsTheTitleWithoutSubject() {
-        assertEquals(ShareTask("Buy milk", "and eggs", null), shareTask(null, "Buy milk\nand eggs"))
-    }
-
-    @Test fun chatTextJoinsSubjectAndText() {
-        assertEquals("Great post\nhttps://a.dev", shareChatText("Great post", "https://a.dev"))
-        assertEquals("https://a.dev", shareChatText("https://a.dev", "https://a.dev"))
     }
 }

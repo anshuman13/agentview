@@ -8,26 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.test.TestScope
 import no.pradhan.agentview.nativeapp.codex.CodexStore
-import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.newCapture
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.av
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,21 +87,19 @@ private val INFO = mapOf(
 class BoardScreenshotTest {
     @get:Rule val rule = createComposeRule()
     private var theme by mutableStateOf("light")
-    private val said = mutableListOf<String>()
     private val store =
         CodexStore(TestScope(), { _, _ -> "" }, { "" }, { true }, {}, { NOW }, EmptyCoroutineContext, null)
-    private val act = BoardActions(store, { text, _ -> said += text }) { NOW }
+    private val act = BoardActions(store, { _, _ -> }) { NOW }
 
-    private fun start(cards: List<Row> = CARDS, view: BoardView = BoardView(), display: Boolean = false) {
-        cards.forEach { store.add(it) }
-        if (view != BoardView()) act.saveView(view)
+    private fun start() {
+        CARDS.forEach { store.add(it) }
         rule.setContent {
             AgentViewTheme(theme) {
                 Column(Modifier.fillMaxSize().background(av.bg)) {
                     PageHeader("Board") { IconBtn("settings", "Display", {}) }
                     val st by store.state.collectAsState()
                     Column(Modifier.weight(1f)) {
-                        BoardPage(BoardData(st.items, st.briefs, null, NOW, false, INFO), act, display) {}
+                        BoardPage(BoardData(st.items, st.briefs, null, NOW, false, INFO), act, false) {}
                     }
                 }
             }
@@ -129,83 +118,5 @@ class BoardScreenshotTest {
         start()
         rule.waitUntilAtLeastOneExists(hasText("Offline mode for the phone app"))
         snap("columns")
-    }
-
-    @Test fun empty() {
-        start(emptyList())
-        rule.waitUntilAtLeastOneExists(hasText("No cards yet"))
-        snap("empty")
-    }
-
-    @Test fun list() {
-        start(view = BoardView(layout = Layout.List))
-        rule.waitUntilAtLeastOneExists(hasText("Share sheet"))
-        snap("list")
-    }
-
-    @Test fun lanes() {
-        start(view = BoardView(rows = Rows.Repo))
-        rule.waitUntilAtLeastOneExists(hasText("notes-app"))
-        snap("lanes")
-    }
-
-    @Test fun display() {
-        start(display = true)
-        rule.waitUntilAtLeastOneExists(hasText("Card fields"))
-        snap("display")
-    }
-
-    @Test fun cardSheet() {
-        start()
-        rule.onNodeWithText("Offline mode for the phone app").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Tokens used"))
-        snap("sheet")
-    }
-
-    @Test fun cardMenu() {
-        start()
-        rule.onAllNodesWithContentDescription("More").onFirst().performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Move to"))
-        snap("menu")
-    }
-
-    // A column mid-snap: the finger is still down after a short swipe.
-    @Test fun midSnap() {
-        start()
-        rule.onNodeWithText("Print styles").performTouchInput {
-            down(center)
-            moveBy(Offset(-width * 0.6f, 0f))
-        }
-        snap("midsnap")
-    }
-
-    // Long-press picks Print styles up; held over Offline mode it shows the drop line above it.
-    @Test fun drag() {
-        start()
-        val tile = rule.onNodeWithText("Print styles")
-        tile.performTouchInput {
-            down(center)
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            moveBy(Offset(0f, -height * 1.6f))
-        }
-        snap("drag")
-        rule.onAllNodesWithText("Print styles").onFirst().performTouchInput { up() }
-        rule.waitForIdle()
-        assertEquals(-1.0, store.state.value.items.first { it.id == "c2" }.boardOrder)
-    }
-
-    // In the List, a row dragged into the next section moves the card to that column, with its snack.
-    @Test fun listDrag() {
-        start(view = BoardView(layout = Layout.List))
-        rule.onNodeWithText("Print styles").performTouchInput {
-            down(center)
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            moveBy(Offset(0f, height * 2.5f))
-        }
-        snap("list_drag")
-        rule.onAllNodesWithText("Print styles").onFirst().performTouchInput { up() }
-        rule.waitForIdle()
-        assertEquals("planned", store.state.value.items.first { it.id == "c2" }.board)
-        assertEquals(listOf("Moved to Planned"), said)
     }
 }

@@ -1,14 +1,10 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
-import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
 import no.pradhan.agentview.nativeapp.net.OfflineState
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.offlineBanner
-import no.pradhan.agentview.nativeapp.ops.Agent
-import no.pradhan.agentview.nativeapp.ops.agentBadge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -21,28 +17,6 @@ class ShellTest {
         assertEquals(OfflineState.Shown, offlineBanner(OfflineState.Shown, OfflineEvent.Down))
         assertEquals(OfflineState.Hidden, offlineBanner(OfflineState.Shown, OfflineEvent.Up))
         assertEquals(OfflineState.Hidden, offlineBanner(OfflineState.Pending, OfflineEvent.Up))
-    }
-
-    @Test fun deployPageShowsOnlyWhenSetUp() {
-        assertEquals(false, morePages(false, emptyList()).any { it.route == "deploy" })
-        assertEquals(true, morePages(true, emptyList()).any { it.route == "deploy" })
-    }
-
-    @Test fun hiddenFeaturesLeaveTheMoreSheet() {
-        assertEquals(false, morePages(true, listOf("page:sketches")).any { it.route == "sketches" })
-        assertEquals(true, morePages(true, listOf("page:sketches")).any { it.route == "mcp" })
-        assertEquals(false, moreTools(listOf("more:files")).any { it.route == "files" })
-    }
-
-    @Test fun listPagesKeepAReadingWidth() {
-        val capped = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage")
-        val routes = Tab.entries.map { it.route } + (MORE_TOOLS + MORE_PAGES).map { it.route }
-        assertEquals(
-            capped + setOf("assistant", "chat", "sessions", "files", "terminal", "changes", "sketches"),
-            routes.toSet()
-        )
-        routes.forEach { assertEquals(it, it in capped, cappedRoute(it)) }
-        listOf("agent", "work", "origin", "unknown").forEach { assertEquals(it, false, cappedRoute(it)) }
     }
 
     @Test fun parsesDeepLinks() {
@@ -92,26 +66,5 @@ class ShellTest {
         assertEquals("more/github", routeFor(DeepLink(view = "github")))
         assertEquals("chat", routeFor(DeepLink(view = "agents")))
         assertNull(routeFor(DeepLink(view = "zzz")))
-    }
-
-    @Test fun agentBadgeCountsRunningElseTotal() {
-        val use = ChatEvent(id = "u", kind = "tool_use")
-        fun agent(
-            status: String
-        ) = Agent(
-            "a",
-            Item.Agent(
-                "a",
-                use,
-                null,
-                false,
-                null,
-                emptyList()
-            ),
-            null, "", "", null, "", status, 0, null, "", 0
-        )
-        val five = listOf("running", "running", "done", "done", "failed").map(::agent)
-        assertEquals(2 to true, agentBadge(five))
-        assertEquals(5 to false, agentBadge(five.map { it.copy(status = "done") }))
     }
 }

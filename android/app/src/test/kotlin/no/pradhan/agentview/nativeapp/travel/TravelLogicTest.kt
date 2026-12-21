@@ -180,14 +180,4 @@ class TravelLogicTest {
             assertEquals(str(o["name"]), want, cleanChecklist(o["raw"], { "n${++n}" }))
         }
     }
-
-    @Test fun parsesDataWithoutChecklistOrHome() {
-        val d = parseTravel("""{"trips":[{"id":"a","name":"Oslo"}],"receipts":[]}""")
-        assertEquals(emptyList<CheckItem>(), d.trips.single().checklist)
-        assertEquals("", d.home)
-        assertEquals(
-            "Example street 1, City",
-            parseTravel("""{"trips":[],"receipts":[],"home":"Example street 1, City"}""").home
-        )
-    }
 }

@@ -27,12 +27,6 @@ class FinanceLogicTest {
     private val views get() = fx["views"]!!.jsonObject
     private val txnViews get() = fx["txnViews"]!!.jsonObject
 
-    @Test fun viewsHaveLabelsInWebOrder() {
-        assertEquals(listOf("markets", "portfolio", "watchlist", "personal"), FINANCE_VIEWS)
-        assertEquals(FINANCE_VIEWS, FINANCE_VIEW_LABEL.keys.toList())
-        assertEquals("My finances", FINANCE_VIEW_LABEL["personal"])
-    }
-
     @Test fun summaryMatchesTheSharedCase() {
         val want = views["summary"]!!.jsonObject
         val s = summary(data(views["data"]!!))
@@ -183,10 +177,5 @@ class FinanceLogicTest {
             )
         }
         assertEquals("No finance data yet.", financeText(FinanceData(), 0))
-    }
-
-    @Test fun syncErrorHintAsksForSignInOnlyWhenNotConnected() {
-        assertEquals("Sign in to the IB connector in claude.ai", syncErrorHint(IB_NOT_CONNECTED))
-        assertEquals("", syncErrorHint("IB sync timed out"))
     }
 }

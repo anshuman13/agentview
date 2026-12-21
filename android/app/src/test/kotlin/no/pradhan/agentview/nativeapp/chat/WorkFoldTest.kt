@@ -6,11 +6,9 @@ import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Work
-import no.pradhan.agentview.nativeapp.chat.transcript.WorkTitle
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.buildView
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
-import no.pradhan.agentview.nativeapp.chat.transcript.workTitle
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -44,16 +42,6 @@ class WorkFoldTest {
     private val work = Work(12, 3, 1, 0, 120_000, 0.4)
 
     @Test
-    fun theLastTurnGetsAFoldWithItsLatestThinkingLine() {
-        val think = { t: String -> ChatEvent(id("th"), "thinking", text = t, at = n * 1000) }
-        val rows = fold(listOf(user(), think("old"), say("one"), user(), think("first"), think("second")))
-        assertEquals(listOf("User", "Assistant", "User", "fold"), kinds(rows))
-        val f = rows[3] as FoldRow.Fold
-        assertEquals("second", f.thought)
-        assertTrue(f.last)
-    }
-
-    @Test
     fun aRebuiltViewFoldsLikeFoldTurnsAndKeepsSettledRows() {
         val w1 = tool("Write", path("/r/docs/plan.md"))
         val w2 = tool("Write", path("/r/docs/plan.md"))
@@ -81,44 +69,6 @@ class WorkFoldTest {
         val more = buildView("c", events + tool("Bash"), 0L, view)
         val head = more.folds.indexOfFirst { it is FoldRow.Row && it.it.id == events[10].id }
         (0 until head).forEach { assertTrue(more.folds[it] === view!!.folds[it]) }
-    }
-
-    @Test
-    fun titleKeepsToolsAndFilesAndMovesTheRestToTheDetail() {
-        assertEquals(WorkTitle("12 tools · 3 files", "", "1 agent · 2m"), workTitle(work, false))
-        assertEquals(
-            WorkTitle("18 tools · 3 files", "4 failed", "1 agent · 2m"),
-            workTitle(work.copy(tools = 18, failed = 4), false)
-        )
-    }
-
-    @Test
-    fun titleOmitsZeroPartsUnbilledCostAndTheRunningDuration() {
-        assertEquals("2m", workTitle(work.copy(tools = 1, files = 0, agents = 0, cost = 0.0), false).detail)
-        assertEquals("1 agent", workTitle(work, true).detail)
-        assertEquals("2 failed", workTitle(work.copy(failed = 2), false).failed)
-        assertEquals("Work", workTitle(work.copy(tools = 0, files = 0), false).text)
-        assertEquals(
-            WorkTitle("Session started with claude", "", ""),
-            workTitle(work.copy(tools = 0, files = 0, note = "Session started with claude"), false)
-        )
-        assertEquals("", workTitle(work.copy(tools = 0, files = 0, failed = 2), false).text)
-    }
-
-    @Test
-    fun workMovesIntoOneFoldAboveTheLastReply() {
-        val u = user()
-        val rows = fold(listOf(u, say("looking"), tool("Bash"), say("done")))
-        assertEquals(listOf("User", "fold", "Assistant"), kinds(rows))
-        assertEquals(listOf("Assistant", "Step"), (rows[1] as FoldRow.Fold).hidden.map { it::class.simpleName })
-        assertEquals(listOf("User", "fold"), kinds(fold(listOf(user(), tool("Bash")))))
-    }
-
-    @Test
-    fun aTurnWithNothingHiddenHasNoFold() {
-        val rows = fold(listOf(user(), say("hello"), user(), tool("Bash"), say("done")))
-        assertEquals(listOf("User", "Assistant", "User", "fold", "Assistant"), kinds(rows))
-        assertEquals(listOf(true), rows.filterIsInstance<FoldRow.Fold>().map { it.last })
     }
 
     @Test

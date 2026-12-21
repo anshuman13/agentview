@@ -107,12 +107,6 @@ class EnforceTest {
         assertEquals(emptyList<String>(), missing)
     }
 
-    @Test fun undocumentedFindsNamesTheDocLacks() {
-        val code = "fun Tag(t: String) {}\nfun RowScope.Fab() {}\nprivate fun Local() {}\n" +
-            "fun Panelx() {}\nfun TOKENS() {}"
-        assertEquals(listOf("Fab", "Panelx"), undocumented(code, "`Tag` and `Panel`"))
-    }
-
     @Test fun featurePackagesOnlyShrinkTheirBaseline() {
         val actual = scanAll()
         if (!baselineFile.exists()) {

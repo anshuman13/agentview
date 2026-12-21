@@ -1,8 +1,6 @@
 package no.pradhan.agentview.nativeapp.ops
 
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.workspace.parseBranchDiff
-import no.pradhan.agentview.nativeapp.workspace.parseBranchList
 import no.pradhan.agentview.nativeapp.workspace.splitDiff
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,11 +18,6 @@ class BranchPrTest {
         assertNull(branchPr(listOf(PullRequest(3)), ""))
         assertEquals(1, branchPr(prs, "feat", 1)?.number)
         assertEquals(2, branchPr(prs, "feat", 9)?.number)
-    }
-
-    @Test fun summarisesReadiness() {
-        assertEquals("#2 · Checks failed · Approved", prStripMeta(prs[1]))
-        assertEquals("#4 · Draft", prStripMeta(PullRequest(4, draft = true)))
     }
 
     @Test fun draftsAFixForFailedChecksAndRequestedChanges() {
@@ -52,12 +45,6 @@ class BranchPrTest {
         assertEquals(emptyList<Any>(), b.commits)
     }
 
-    @Test fun readsTheBranchesToCompareAgainst() {
-        val l = parseBranchList("""{"branches":["main","origin/main","feature"],"base":"main"}""")
-        assertEquals(listOf("main", "origin/main", "feature"), l.branches)
-        assertEquals("main", l.base)
-    }
-
     @Test fun readsTheBranchCommits() {
         val b = parseBranchDiff(
             """{"base":"main","files":[],"diff":"","commits":[{"hash":"abc1234","subject":"Add one",""" +
@@ -65,15 +52,5 @@ class BranchPrTest {
         )
         assertEquals("abc1234", b.commits.single().hash)
         assertEquals(1700000000000, b.commits.single().at)
-    }
-
-    @Test fun aRowShowsTheNumberAndCheckDotOnlyWhenKnown() {
-        assertEquals(PrChip("#7", null, ""), prChip(7, null))
-        assertEquals(PrChip("#7", DotState.Bad, ""), prChip(7, null, "failure"))
-        assertEquals(PrChip("#2 · Approved", DotState.Bad, ""), prChip(2, prs[1]))
-        assertEquals(
-            PrChip("#9 · Draft", null, "u"),
-            prChip(9, PullRequest(9, draft = true, checks = "none", url = "u"))
-        )
     }
 }

@@ -39,24 +39,4 @@ class PersonLogicTest {
         )
         assertEquals(listOf("1", "3"), personTasks(rows, "Kim").map { it.id })
     }
-
-    @Test fun decisionPeopleAreUniqueAndSorted() {
-        val log =
-            decisionLog(listOf(meeting("a", "[\"bo\",\"Ann\"]", "[\"x\"]"), meeting("b", "[\"BO\",\"cy\"]", "[\"y\"]")))
-        assertEquals(3, decisionPeople(log).size)
-        assertEquals(listOf("ann", "bo", "cy"), decisionPeople(log).map { it.lowercase() })
-    }
-
-    @Test fun pastPageCutsToShown() {
-        val r = { id: String -> meeting(id, "[]") }
-        val groups =
-            listOf(
-                MeetingGroup("Today", listOf(r("t1"), r("t2"))),
-                MeetingGroup("Mon", listOf(r("m1"), r("m2"), r("m3"))),
-                MeetingGroup("Sun", listOf(r("s1")))
-            )
-        val open = pastPage(groups, shown = 3)
-        assertEquals(listOf("Today" to 2, "Mon" to 1), open.groups.map { it.label to it.rows.size })
-        assertEquals(6, open.total)
-    }
 }

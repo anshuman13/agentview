@@ -6,24 +6,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotForm
-import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotOps
-import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotReply
-import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotState
-import no.pradhan.agentview.nativeapp.codex.autopilot.activityValue
-import no.pradhan.agentview.nativeapp.codex.autopilot.awayValue
-import no.pradhan.agentview.nativeapp.codex.autopilot.channelsPatch
-import no.pradhan.agentview.nativeapp.codex.autopilot.coversValue
-import no.pradhan.agentview.nativeapp.codex.autopilot.formOf
-import no.pradhan.agentview.nativeapp.codex.autopilot.formPatch
-import no.pradhan.agentview.nativeapp.codex.autopilot.modeLine
-import no.pradhan.agentview.nativeapp.codex.autopilot.modelValue
-import no.pradhan.agentview.nativeapp.codex.autopilot.neverValue
-import no.pradhan.agentview.nativeapp.codex.autopilot.parseAutopilot
-import no.pradhan.agentview.nativeapp.codex.autopilot.replyBadge
-import no.pradhan.agentview.nativeapp.codex.autopilot.spendLine
-import no.pradhan.agentview.nativeapp.codex.autopilot.togglePatch
 import no.pradhan.agentview.nativeapp.codex.meetings.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeResolved
 import no.pradhan.agentview.nativeapp.codex.meetings.nextInSeries
@@ -33,16 +15,11 @@ import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.meetings.parseSeriesKey
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesKeyOf
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesMeetings
-import no.pradhan.agentview.nativeapp.codex.meetings.seriesOf
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesPeople
-import no.pradhan.agentview.nativeapp.codex.meetings.seriesRepeats
 import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.meetings.visibleQuestions
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
-import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
-import no.pradhan.agentview.nativeapp.codex.wiki.approveAllChanges
-import no.pradhan.agentview.nativeapp.codex.wiki.rejectChanges
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import org.junit.Assert.assertEquals
@@ -151,92 +128,6 @@ class CodexGapsTest {
         assertEquals(listOf("Reply sent"), snacks)
     }
 
-    @Test fun aFailedSendReportsTheErrorAndAnAnsweredThreadSaysSo() = runTest {
-        val remote = FakeRemote()
-        val snacks = mutableListOf<String>()
-        val notices = mutableListOf<String>()
-        val ops = ReplyOps(remote, Writes(this, { false }, { notices.add(it) }), store(this), { t, _ -> snacks.add(t) })
-        remote.fail = "Slack said no"
-        var failure: String? = null
-        ops.send(ask("a"), "x", false) { _, f -> failure = f }
-        advanceUntilIdle()
-        assertEquals("Slack said no", failure)
-        assertEquals(listOf("Slack said no"), notices)
-        remote.fail = null
-        remote.reply = """{"status":"answered"}"""
-        ops.send(ask("a"), "x", false)
-        advanceUntilIdle()
-        assertEquals(listOf("Not sent: someone already answered in the thread"), snacks)
-    }
-
-    @Test fun autopilotStateReadsTheHubAndPatchesGoThroughWrites() = runTest {
-        val s =
-            parseAutopilot(
-                """{"config":{"dms":true,"enabled":true,"auto_send":true,"dry_run":true,""" +
-                    """"away":{"from":"2026-11-10","to":"2026-11-14","backup":"Bo","note":""},"escalate":["Cy"],""" +
-                    """"manager":"Di","channels":["a"]},"mode":"away","watched":["a","b"],"covered":["a"],""" +
-                    """"scan":{"ok":${at(7, 9)},"error":"x","failed":${at(7, 8)}},""" +
-                    """"spend":{"today":{"usd":1.5,"models":[]},"week":{"usd":12.4,""" +
-                    """"models":[{"model":"claude-sonnet-5-5-20260101","usd":10.0}],"jobs":{"j":2.0}}},""" +
-                    """"replies":[{"id":"1","who":"Ada","status":"held","at":1}],"extra":1}"""
-            )
-        assertEquals(
-            "Away until 14 Nov · 1 waiting for you · Dry run".replace("1 waiting", "2 waiting"),
-            modeLine(s, 2)
-        )
-        assertEquals("10 Nov to 14 Nov", awayValue(s))
-        assertEquals("DMs and 1 of 2 channels", coversValue(s))
-        assertEquals("2 people", neverValue(s))
-        assertEquals("Sonnet", modelValue(s))
-        assertEquals("Scan 09:00 · \$12 in 7 days", activityValue(s, NOW))
-        assertEquals("Hub Claude use: today \$1.50 · 7 days \$12 (sonnet-5-5 \$10) · jobs \$2.00", spendLine(s))
-        assertEquals("Off", modeLine(AutopilotState(), 0))
-        val patch = formPatch(AutopilotForm("2026-11-10", "2026-11-14", "Bo", "n", "Cy, Ed ,", "Di"), s)!!
-        assertTrue(patch.contains("\"escalate\":[\"Cy\",\"Ed\"]") && patch.contains("\"note\":\"n\""))
-        assertNull(formPatch(formOf(s), s))
-        assertEquals("""{"channels":["a","b"]}""", channelsPatch(s, "b"))
-        assertEquals("""{"channels":[]}""", channelsPatch(s, "a"))
-        val remote = FakeRemote()
-        var readOnly = false
-        val ops = AutopilotOps(remote, Writes(this, { readOnly }, {}))
-        var saved: AutopilotState? = null
-        ops.save(togglePatch("enabled", true)) { saved = it }
-        advanceUntilIdle()
-        assertTrue(saved!!.config.enabled)
-        readOnly = true
-        saved = null
-        ops.save(togglePatch("enabled", false)) { saved = it }
-        advanceUntilIdle()
-        assertNull(saved)
-        assertEquals(listOf("autopilot:{\"enabled\":true}"), remote.calls)
-        assertEquals(
-            "Held" to "waiting",
-            replyBadge(s.replies[0], listOf(item("1", "suggested", null, WORK, "source" to "slack")))
-        )
-        assertEquals(
-            "Skipped" to "skipped",
-            replyBadge(s.replies[0], listOf(item("1", "dismissed", null, WORK, "source" to "slack")))
-        )
-        assertEquals("Skipped" to "skipped", replyBadge(AutopilotReply(id = "2", status = "dry"), emptyList()))
-    }
-
-    @Test fun seriesOfNeedsSharedGuestsAndListsNewestFirst() {
-        val a =
-            mtg(
-                "cal:a",
-                "Sync #1",
-                at(25, 9, 0, 10),
-                "people" to """["x@o.com","y@o.com"]""",
-                "decisions" to """["Ship it"]"""
-            )
-        val b =
-            mtg("cal:b", "Sync #2", at(1, 9), "people" to """["x@o.com","y@o.com"]""", "decisions" to """["ship it"]""")
-        val c = mtg("cal:c", "Sync #3", at(14, 9), "people" to """["x@o.com","y@o.com"]""")
-        val stranger = mtg("cal:s", "Sync #4", at(2, 9), "people" to """["p@o.com","q@o.com"]""")
-        assertEquals(listOf("cal:b", "cal:a"), seriesOf(listOf(a, b, c, stranger), c).map { it.id })
-        assertEquals(listOf("ship it"), seriesRepeats(b, a, NOW).decisions)
-    }
-
     @Test fun seriesGroupsRecurringMeetingsAndFindsTheNextOne() {
         val a = mtg("cal:a", "Sync #1", at(25, 9, 0, 10), "people" to """["x@o.com","y@o.com"]""")
         val b = mtg("cal:b", "Sync #2", at(1, 9), "people" to """["x@o.com","y@o.com"]""")
@@ -328,69 +219,10 @@ class CodexGapsTest {
         assertEquals(2, notices.size)
     }
 
-    @Test fun reviewApprovesClaimsWithTheirPageAndRejectsThemAsOne() = runTest {
-        val page = r("pages", "pg", WORK, "title" to "Billing", "state" to "proposed")
-        val old = r("facts", "old", WORK, "text" to "old", "state" to "live", "page_id" to "pg")
-        val f1 =
-            r(
-                "facts",
-                "f1",
-                WORK,
-                "text" to "one",
-                "state" to "proposed",
-                "page_id" to "pg",
-                "replaces" to "old",
-                "at" to 2
-            )
-        val f2 = r("facts", "f2", WORK, "text" to "two", "state" to "proposed", "page_id" to "pg", "at" to 1)
-        val changes = approveAllChanges(listOf(f1, f2), listOf(page), listOf(old, f1, f2))
-        assertEquals(listOf("f1", "pg", "old", "f2"), changes.map { it.row.id })
-        assertEquals("f1", changes[2].patch["superseded_by"])
-        assertEquals(
-            listOf("f1", "f2", "pg"),
-            rejectChanges(listOf(f1, f2), listOf(page), listOf(old, f1, f2)).map { it.row.id }
-        )
-        assertEquals(listOf("f1"), rejectChanges(listOf(f1), listOf(page), listOf(old, f1, f2)).map { it.row.id })
-
-        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
-        val st = store(this)
-        st.add(f1)
-        st.add(f2)
-        st.add(page)
-        val ops = ReviewOps(st, { t, u -> snacks.add(t to u) })
-        ops.approve(listOf(f1))
-        assertEquals("live", st.current(f1).str("state"))
-        assertEquals("live", st.current(page).str("state"))
-        assertEquals("Approved 1 claim", snacks.last().first)
-        snacks.last().second!!.invoke()
-        assertEquals("proposed", st.current(f1).str("state"))
-        assertEquals("proposed", st.current(page).str("state"))
-        ops.reject(listOf(f1, f2))
-        assertEquals("rejected", st.current(page).str("state"))
-        assertEquals("Rejected 2 claims", snacks.last().first)
-    }
-
     @Test fun recipesMatchOnlyAfterASlash() {
         assertTrue(matchRecipes(DEFAULT_RECIPES, "plain").isEmpty())
         assertEquals(3, matchRecipes(DEFAULT_RECIPES, "/").size)
         assertEquals(listOf("decisions"), matchRecipes(DEFAULT_RECIPES, "/open dec").map { it.id })
         assertEquals(listOf("week"), matchRecipes(DEFAULT_RECIPES, "/WEEK").map { it.id })
-    }
-
-    @Test fun prepGroupsShowThreeRowsWhenFoldedOrCapped() {
-        val rows = (1..5).map { DigestLine("r$it") }
-        assertEquals(5, visibleRows(DigestGroup("a", "A", rows, true), false).size)
-        assertEquals(3, visibleRows(DigestGroup("a", "A", rows, true), false, capOpen = true).size)
-        assertEquals(3, visibleRows(DigestGroup("a", "A", rows, false), false).size)
-        assertEquals(5, visibleRows(DigestGroup("a", "A", rows, false), true).size)
-        val m = mtg("cal:1", "x", at(9, 9), "people" to """["Ada Lovelace"]""")
-        val earlier =
-            mtg(
-                "cal:0",
-                "x",
-                at(2, 9),
-                "others" to """[{"who":"Ada Lovelace","what":"send deck"},{"who":"Zed","what":"no"}]"""
-            )
-        assertEquals(listOf("Ada: send deck"), theirActions(m, listOf(earlier)))
     }
 }

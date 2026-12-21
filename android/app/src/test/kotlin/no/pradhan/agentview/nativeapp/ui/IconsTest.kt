@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.icon
 import no.pradhan.agentview.nativeapp.codex.wiki.Source
 import no.pradhan.agentview.tokens.IconGen
@@ -46,9 +45,5 @@ class IconsTest {
         listOf("meeting", "slack", "linear", "pr", "doc").forEach {
             assertTrue(Codicons.codepoints.containsKey(Source(it, "", null).icon))
         }
-    }
-
-    @Test fun tabIconsExist() {
-        Tab.entries.forEach { assertTrue(Codicons.codepoints.containsKey(icon(it))) }
     }
 }

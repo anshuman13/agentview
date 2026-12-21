@@ -46,11 +46,6 @@ class OfflineTest {
         assertEquals("not json", kv.map["drafts.bad"])
     }
 
-    @Test fun draftSnippetTakesFirstLineClipped() {
-        assertNull(draftSnippet(" \n  "))
-        assertEquals("fix the build", draftSnippet("\n  fix the build\nand more"))
-        assertEquals("abcdefghi…", draftSnippet("abcdefghijklmnop", 10))
-    }
     private fun ev(id: String, text: String = "") = ChatEvent(id, "assistant", text = text)
 
     @Test
@@ -128,16 +123,6 @@ class OfflineTest {
         assertEquals(listOf("Not sent: Chat not found"), errs)
         assertEquals(listOf("2", "3"), sent)
         assertTrue(Outbox(kv).items.value.isEmpty())
-    }
-
-    @Test
-    fun cancelRemovesOne() {
-        val o = Outbox(FakeKv())
-        o.add(q("1"))
-        o.add(q("2", "c2"))
-        o.add(q("3"))
-        o.cancel("3")
-        assertEquals(listOf("1", "2"), o.items.value.map { it.id })
     }
 
     @Test

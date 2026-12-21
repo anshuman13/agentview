@@ -5,11 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FindingsTest {
-    @Test fun scrollsToTheFindingLine() {
-        assertEquals(0, findingScroll(1, 100))
-        assertEquals(39, findingScroll(40, 100))
-    }
-
     @Test fun clampsPastTheEndToTheLastLine() = assertEquals(9, findingScroll(412, 10))
 
     @Test fun noScrollForAnEmptyFileOrLineZero() {

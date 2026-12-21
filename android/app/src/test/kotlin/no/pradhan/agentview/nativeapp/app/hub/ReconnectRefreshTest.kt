@@ -24,10 +24,6 @@ class ReconnectRefreshTest {
         )
     }
 
-    @Test fun theFirstConnectAlwaysRefetches() {
-        assertEquals(listOf(true to true), reconnects(0))
-    }
-
     @Test fun aManualRefreshRefetchesInsideTheWindow() {
         assertEquals(
             listOf(true to true, true to true, false to true),

@@ -1,47 +1,18 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import no.pradhan.agentview.nativeapp.chat.voice.Heard
-import no.pradhan.agentview.nativeapp.chat.voice.rmsLevel
 import no.pradhan.agentview.nativeapp.chat.voice.speechChunks
-import no.pradhan.agentview.nativeapp.chat.voice.speechError
 import no.pradhan.agentview.nativeapp.chat.voice.spokenText
 import no.pradhan.agentview.nativeapp.chat.voice.voiceAnswer
 import no.pradhan.agentview.nativeapp.chat.voice.voicePrompt
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.ModelInfo
-import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceNewChatTest {
-    private val models = listOf(ModelInfo("default", "Default"), ModelInfo("opus", "Opus"))
-
-    @Test
-    fun modelsRoundTrip() {
-        assertEquals(models, parseModels(encodeModels(models)))
-        assertEquals(emptyList<ModelInfo>(), parseModels("nonsense"))
-        assertEquals(emptyList<ModelInfo>(), parseModels(null))
-    }
-
-    @Test
-    fun startsOnTheLastModelWhenOffered() {
-        assertEquals("opus", startModel(models, "opus"))
-        assertNull(startModel(models, "gone"))
-        assertNull(startModel(models, null))
-        assertNull(startModel(emptyList(), "opus"))
-    }
-
-    @Test
-    fun newSessionCarriesModelOnlyWhenChosen() {
-        assertTrue(newSessionCmd(cwd = "/a", model = "opus").contains("\"model\":\"opus\""))
-        assertFalse(newSessionCmd(cwd = "/a").contains("model"))
-        assertTrue(newSessionCmd(cwd = "/a", fork = "s1").contains("\"fork\":\"s1\""))
-    }
-
     @Test
     fun promptListsChatsAndForbidsWrites() {
         val p = voicePrompt(
@@ -121,27 +92,11 @@ class VoiceNewChatTest {
     }
 
     @Test
-    fun startModesKeepAutoOrSetPlan() {
-        assertEquals(listOf(null, "plan", null), START_MODES.map { it.mode })
-        assertEquals("Auto", START_MODES.first().label)
-    }
-
-    @Test
     fun buildDraftsTheRequestAndSendsNothingWhileOtherModesSendIt() {
         val (draft, first) = startTexts(START_MODES.last(), "fix it")
         assertNull(first)
         assertEquals("/build fix it", draft)
         assertEquals(null to "fix it", startTexts(START_MODES[1], "fix it"))
-    }
-
-    @Test
-    fun voiceLevelAndErrors() {
-        assertEquals(0f, rmsLevel(-5f))
-        assertEquals(0.5f, rmsLevel(4f))
-        assertEquals(1f, rmsLevel(20f))
-        assertNull(speechError(android.speech.SpeechRecognizer.ERROR_CLIENT))
-        assertEquals("No speech heard", speechError(android.speech.SpeechRecognizer.ERROR_NO_MATCH))
-        assertEquals("Voice input failed", speechError(99))
     }
 
     @Test

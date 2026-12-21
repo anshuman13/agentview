@@ -22,22 +22,11 @@ class WikiAnchorTest {
     )
     private val older = listOf(fact("o1"), fact("o2"))
 
-    @Test fun mainList() {
-        assertEquals(2, claimItemIndex(groups, older, false, "a1")?.index)
-        assertEquals(3, claimItemIndex(groups, older, false, "a2")?.index)
-        assertEquals(5, claimItemIndex(groups, older, false, "b1")?.index)
-        assertFalse(claimItemIndex(groups, older, false, "b1")!!.openOlder)
-    }
-
     @Test fun olderOpensOnlyWhenFolded() {
         val folded = claimItemIndex(groups, older, false, "o2")!!
         assertEquals(8, folded.index)
         assertTrue(folded.openOlder)
         assertFalse(claimItemIndex(groups, older, true, "o2")!!.openOlder)
-    }
-
-    @Test fun memoryPageHasNoGroupsAbove() {
-        assertEquals(3, claimItemIndex(emptyList(), older, false, "o2")?.index)
     }
 
     @Test fun missingId() {

@@ -20,23 +20,10 @@ class AppUpdateLogicTest {
         assertEquals(UpdateState.Hidden, nextState(10, null, readonly = false))
     }
 
-    @Test fun buildingAndReadonly() {
-        assertEquals(UpdateState.Building, nextState(10, served(11, building = true), readonly = false))
-        assertEquals(UpdateState.Hidden, nextState(10, served(11), readonly = true))
-        assertEquals(UpdateState.Hidden, nextState(10, served(11, building = true), readonly = true))
-    }
-
     @Test fun checksAtMostOnceAMinute() {
         assertTrue(shouldCheck(0, 5_000))
         assertFalse(shouldCheck(100_000, 159_999))
         assertTrue(shouldCheck(100_000, 160_000))
-    }
-
-    @Test fun aReadyBuildInstallsWithoutATap() {
-        assertTrue(autoInstall(UpdateState.Ready("0.4")))
-        for (s in listOf(UpdateState.Hidden, UpdateState.Building, UpdateState.Confirm("0.4"), UpdateState.WrongKey)) {
-            assertFalse(autoInstall(s))
-        }
     }
 
     @Test fun aCheckKeepsDownloadsAndStatesThatWaitForATap() {

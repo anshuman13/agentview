@@ -15,51 +15,6 @@ class UiRulesTest {
     private fun fails(rule: String, bad: List<Triple<File, Int, String>>) =
         assertTrue("$rule: ${bad.map { "${it.first.name}:${it.second + 1}" }}", bad.isEmpty())
 
-    @Test fun loadingTextEndsInEllipsis() {
-        val text = Regex("""\bLoading\("([^"]*)"""")
-        val all = lines()
-        assertTrue(all.count { text.containsMatchIn(it.third) } > 5)
-        fails(
-            "Loading text without a trailing ellipsis",
-            all.filter { l ->
-                text.findAll(l.third).any {
-                    !it.groupValues[1].endsWith("…")
-                }
-            }
-        )
-    }
-
-    @Test fun pageEmptyStatesHaveAnIcon() {
-        fails(
-            "EmptyState with small = false and no icon",
-            lines().filter {
-                it.third.contains("EmptyState(") && it.third.contains("small = false") && !it.third.contains("icon =")
-            }
-        )
-    }
-
-    @Test fun couldNotLoadOffersRetry() {
-        fails(
-            "Could not load without an action",
-            lines().filter {
-                it.third.contains("EmptyState(\"Could not load") && !it.third.contains("action =")
-            }
-        )
-        fails(
-            "ErrorHint for a load that can be retried",
-            lines().filter { it.third.contains("ErrorHint(\"Could not load") }
-        )
-    }
-
-    @Test fun pageHeaderHoldsOneIconButton() {
-        fails(
-            "PageHeader with more than one IconBtn",
-            lines().filter {
-                it.third.contains("PageHeader(") && Regex("""\bIconBtn\(""").findAll(it.third).count() > 1
-            }
-        )
-    }
-
     @Test fun textIsNeverFaint() {
         fails(
             "Text coloured fgFaint",

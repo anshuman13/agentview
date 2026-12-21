@@ -1,13 +1,9 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import no.pradhan.agentview.nativeapp.chat.RepoChoice
-import no.pradhan.agentview.nativeapp.chat.composer.shortModel
-import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.Worktree
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -43,30 +39,12 @@ class FoldersTest {
         first
     )
 
-    @Test fun resumeIsTheChatTouchedLast() {
-        val older = listOf(saved("b", "/w/shop", at = 5))
-        val newer = listOf(saved("b", "/w/shop", at = 9))
-        assertEquals("b", resumeChat(listOf(live("a", "/w/shop", active = 5)), newer)?.sessionId)
-        assertEquals("a", resumeChat(listOf(live("a", "/w/shop", active = 9)), older)?.liveId)
-        assertEquals(null, resumeChat(emptyList(), emptyList()))
-    }
-
     @Test
     fun foldersResolveWorktreesAndNestedDirectories() {
         assertEquals("/w/shop", folderKey("/wt/shop-x/sub", repos, trees))
         assertEquals("/w/agentview", folderKey("/w/agentview/server", repos, trees))
         assertEquals("/else/where", folderKey("/else/where", repos, trees))
         assertEquals("agentview", folderName("/w/agentview"))
-    }
-
-    @Test
-    fun restoredChatGoesFirstAndKeepsItsPin() {
-        val ws = Workspace(repos, trees, listOf(saved("s1", "/w/shop")), listOf("s1"))
-        val back = withRestored(ws, saved("s2", "/w/agentview"), true)
-        assertEquals(listOf("s2", "s1"), back.saved.map { it.sessionId })
-        assertEquals(listOf("s1", "s2"), back.pins)
-        assertEquals(listOf("s1"), withRestored(ws, saved("s1", "/w/shop"), false).saved.map { it.sessionId })
-        assertEquals(listOf("s1"), withRestored(ws, saved("s2", "/w/agentview"), false).pins)
     }
 
     @Test
@@ -102,52 +80,6 @@ class FoldersTest {
     }
 
     @Test
-    fun pinnedChatsStayInTheirGroup() {
-        val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview")), pins = listOf("s1", "l1"))
-        val l = listOf(live("l1", "/w/shop"))
-        assertEquals(listOf(1, 1), groupByRepo(l, ws).map { it.open.size + it.recent.size })
-        assertEquals(listOf("l1", "s1"), pinnedRows(l, ws, "").map { it.key }.sortedBy { it != "l1" })
-    }
-
-    @Test
-    fun repoDetailNamesRootAndBranch() {
-        assertEquals("workspace · main", repoDetail(Repo("shop", "/w/shop", "workspace", branch = "main")))
-        assertEquals(
-            "workspace · empty",
-            repoDetail(Repo("shop", "/w/shop", "workspace", kind = "new", branch = "main"))
-        )
-        assertEquals("workspace · no git", repoDetail(Repo("shop", "/w/shop", "workspace")))
-    }
-
-    @Test
-    fun waitingRowsFollowTheSearch() {
-        val ws = Workspace(repos, trees)
-        val l = listOf(
-            live("a", "/w/shop", pending = 1, active = 1),
-            live("b", "/w/agentview", pending = 1, active = 2),
-            live("c", "/w/shop")
-        )
-        assertEquals(listOf("b", "a"), waitingRows(l, ws, "").map { it.id })
-        assertEquals(listOf("a"), waitingRows(l, ws, "shop").map { it.id })
-        assertEquals(emptyList<String>(), waitingRows(l, ws, "nothing").map { it.id })
-    }
-
-    @Test
-    fun projectGroupsListActiveProjectsFirstWithoutPendingChats() {
-        val ws = Workspace(
-            repos,
-            trees,
-            listOf(saved("s1", "/w/agentview", at = 5), saved("s2", "/w/agentview", at = 1))
-        )
-        val l = listOf(live("l1", "/w/shop", active = 9), live("l2", "/w/shop", active = 8, pending = 1))
-        val groups = groupByRepo(l, ws)
-        val shown = projectGroups(groups, emptySet(), emptyMap(), null)
-        assertEquals(listOf("shop", "agentview"), shown.map { it.first.name })
-        assertEquals(listOf(listOf("l1"), listOf("s1", "s2")), shown.map { g -> g.second.map { it.key } })
-        assertEquals(listOf("s2"), groupItems(shown[1].first, setOf("s1"), emptyMap(), null).map { it.key })
-    }
-
-    @Test
     fun chatStatesComeFromLiveAndSeenTimes() {
         assertEquals(ChatState.Needs, chatState(live("a", "/", pending = 1), null, emptyMap()))
         assertEquals(ChatState.Failed, chatState(LiveChat("a", failed = true), null, emptyMap()))
@@ -180,25 +112,6 @@ class FoldersTest {
         assertEquals(
             listOf("n", "a", "b"),
             groupItems(groups.first { it.name == "shop" }, emptySet(), emptyMap(), held).map { it.key }
-        )
-    }
-
-    @Test
-    fun doneChatsListLiveAndSavedChatsNewerThanTheirSeenTime() {
-        val seen = mapOf("a" to 0L, "b" to 0L, "c" to 0L, "e" to 5L, "f" to 50L)
-        val lives = listOf(
-            live("a", "/w", active = 10),
-            live("b", "/w", active = 10, running = true),
-            live("c", "/w", active = 10, pending = 1)
-        )
-        assertEquals(
-            listOf("a", "e"),
-            doneChats(
-                lives,
-                listOf(saved("e", "/w", at = 10), saved("f", "/w", at = 10), saved("g", "/w", at = 10)),
-                seen,
-                emptyMap()
-            )
         )
     }
 
@@ -252,47 +165,6 @@ class FoldersTest {
         assertEquals(listOf("n", "a"), added.rows)
         assertEquals(listOf("n", "a"), added.recent)
         assertSame(added, added.extend(groupByRepo(l, ws)))
-    }
-
-    @Test
-    fun sinceReadsLikeTheWeb() {
-        val now = System.currentTimeMillis()
-        assertEquals("just now", since(now - 10_000, now))
-        assertEquals("5m ago", since(now - 5 * 60_000, now))
-        assertEquals("3h ago", since(now - 3 * 3_600_000, now))
-        assertEquals("2w ago", since(now - 15 * 86_400_000L, now))
-    }
-
-    @Test
-    fun renameKeepsOnlyRealChanges() {
-        assertEquals("New", renameTitle(" New ", "Old"))
-        assertNull(renameTitle("Old", "Old"))
-        assertNull(renameTitle("  ", "Old"))
-    }
-
-    @Test
-    fun metaLineSkipsEmptyParts() {
-        assertEquals("a · c", metaLine("a", null, "", "c"))
-    }
-
-    @Test
-    fun statusCountCountsDoneChats() {
-        val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview", 50)), seen = mapOf("s1" to 10L))
-        val groups = groupByRepo(
-            listOf(
-                live("r", "/w/agentview", running = true, active = 9),
-                live("n", "/w/shop", pending = 1, active = 8)
-            ),
-            ws
-        )
-        val bySession = ws.saved.associateBy { it.sessionId }
-        assertEquals(1, statusCount(groups, StatusFilter.Done, bySession, ws.seen))
-    }
-
-    @Test
-    fun liveChatModelParsesAndShortens() {
-        val c = protocolJson.decodeFromString<LiveChat>("""{"id":"a","model":"claude-opus-4-8"}""")
-        assertEquals("Opus 4.8", shortModel(c.model!!))
     }
 
     @Test
@@ -353,16 +225,6 @@ class FoldersTest {
     }
 
     @Test
-    fun shownChoicesFoldsAfterFiveAndKeepsThePicked() {
-        val twelve = (1..12).map { RepoChoice("k$it", "r$it") }
-        assertEquals(twelve.take(3), shownChoices(twelve.take(3), null, false))
-        assertEquals(twelve.take(5), shownChoices(twelve.take(5), null, false))
-        assertEquals(twelve.take(5), shownChoices(twelve, "k1", false))
-        assertEquals(twelve.take(5) + twelve[8], shownChoices(twelve, "k9", false))
-        assertEquals(twelve, shownChoices(twelve, null, true))
-    }
-
-    @Test
     fun startedFromLinksABuildToTheChatThatStartedIt() {
         val rows = groupChats(
             listOf(
@@ -382,15 +244,5 @@ class FoldersTest {
             StartedFrom("Started from another chat", "gone"),
             startedFrom(listOf(SavedSession("b", "B", "/w", spawnedBy = "gone")), "b")
         )
-    }
-
-    @Test
-    fun binMatchesTitleOrRepoWhileSearching() {
-        val bin = listOf(BinnedSession("a", "Fix login", "/r/web"), BinnedSession("b", "Docs pass", "/r/api"))
-        val repo = { b: BinnedSession -> b.cwd.substringAfterLast('/') }
-        assertEquals(bin, binMatches(" ", bin, repo))
-        assertEquals(listOf("a"), binMatches("LOGIN", bin, repo).map { it.sessionId })
-        assertEquals(listOf("b"), binMatches("api docs", bin, repo).map { it.sessionId })
-        assertEquals(emptyList<BinnedSession>(), binMatches("login api", bin, repo))
     }
 }

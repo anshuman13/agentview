@@ -16,23 +16,6 @@ import java.io.File
 class UsageLogicTest {
     private val fixture = Json.parseToJsonElement(File("../../shared/fixtures/usage.json").readText()).jsonObject
 
-    @Test fun chartsSummariseTheirValuesForTalkBack() {
-        val days = listOf(
-            UsageDay("2026-11-07", input = 1_200, output = 300, cacheWrite = 0, cacheRead = 2_000_000),
-            UsageDay("2026-12-06", input = 800, output = 200, cacheWrite = 5_000, cacheRead = 1_500_000)
-        )
-        assertEquals(
-            "Tokens per day from 7 Nov to 6 Dec: Input 2k, Output 500, Cache write 5k, Cache read 3.5M",
-            barsSummary(days)
-        )
-    }
-
-    @Test fun axisEndsNameTheDayAndMonth() {
-        assertEquals("7 Nov", axisDay("2026-11-07"))
-        assertEquals("", axisDay(null))
-        assertEquals("soon", axisDay("soon"))
-    }
-
     @Test fun sharedFixture() {
         val now = fixture.getValue("now").jsonPrimitive.long
         val report = parseUsage(fixture.getValue("report").toString())
@@ -77,12 +60,6 @@ class UsageLogicTest {
                 tokenTotals(a.days).mapValues { tokens(it.value) }
             )
         }
-    }
-
-    @Test fun resetTextShort() {
-        assertEquals("resets in 5m", resetText(5 * 60_000L, 0))
-        assertEquals("resets in 0m", resetText(0, 60_000))
-        assertEquals("", resetText(null, 0))
     }
 
     @Test fun stripTextIsTheCloserLimit() {

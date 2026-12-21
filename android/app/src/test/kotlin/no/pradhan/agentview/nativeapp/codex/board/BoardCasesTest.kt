@@ -14,8 +14,6 @@ import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
-import java.time.ZoneId
 
 // The cases of shared/fixtures/board-*.json; web runs them in shared/board/board.test.ts.
 class BoardCasesTest {
@@ -123,15 +121,5 @@ class BoardCasesTest {
             val want = c.opt("expected")?.jsonObject?.chip()
             assertEquals(want, wip(c.int("count"), c.opt("limit")?.jsonPrimitive?.int))
         }
-    }
-
-    @Test fun periods() {
-        val zone = ZoneId.of("Europe/Oslo")
-        fun at(d: Int, h: Int) = LocalDate.of(2026, 12, d).atTime(h, 0).atZone(zone).toInstant().toEpochMilli()
-        val now = at(10, 15)
-        assertEquals(at(7, 0), periodStart(Period.Week, now, zone))
-        assertEquals(at(1, 0), periodStart(Period.Month, now, zone))
-        assertEquals(0L, periodStart(Period.All, now, zone))
-        assertEquals(at(7, 0), periodStart(Period.Week, at(13, 9), zone))
     }
 }

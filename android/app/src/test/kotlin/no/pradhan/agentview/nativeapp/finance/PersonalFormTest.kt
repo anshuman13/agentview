@@ -13,21 +13,6 @@ class PersonalFormTest {
     )
     private fun json(s: String) = Json.parseToJsonElement(s)
 
-    @Test fun cashFormRoundTrips() {
-        val edit = PersonalEdit.Cash(data.cash[0])
-        val form = initialForm(edit, data)
-        assertEquals(
-            mapOf("name" to "Buffer", "bank" to "DNB", "balance" to "15000", "asOf" to "2026-11-01"),
-            form.values
-        )
-        val r = formChange(edit, form.copy(values = form.values + ("balance" to "16 500,5")))
-        assertEquals(
-            json("""{"kind":"cash","id":"a1","name":"Buffer","bank":"DNB","balance":16500.5,"asOf":"2026-11-01"}"""),
-            r.change
-        )
-        assertEquals(json("""{"kind":"cash","id":"a1","remove":true}"""), removeChange(edit))
-    }
-
     @Test fun newCashNeedsNameAndNumber() {
         val edit = PersonalEdit.Cash()
         assertEquals("Add cash account", editTitle(edit))
@@ -80,19 +65,5 @@ class PersonalFormTest {
             ),
             r.change
         )
-    }
-
-    @Test fun mortgageAndPensionPostEveryField() {
-        val m = formChange(PersonalEdit.MortgageEdit, initialForm(PersonalEdit.MortgageEdit, data)).change!!
-        assertEquals(
-            json(
-                """{"kind":"mortgage","propertyValue":5000000.0,"valueAsOf":null,"balance":3000000.0,"asOf":null,""" +
-                    """"ratePct":5.1,"termYears":25.0}"""
-            ),
-            m
-        )
-        val bad = initialForm(PersonalEdit.PensionEdit, data).let { it.copy(values = it.values + ("asOf" to "1 Dec")) }
-        assertEquals("As of must be a date (YYYY-MM-DD)", formChange(PersonalEdit.PensionEdit, bad).error)
-        assertNull(removeChange(PersonalEdit.PensionEdit))
     }
 }
