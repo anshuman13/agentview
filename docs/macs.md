@@ -141,7 +141,8 @@ data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge por
 `scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
 Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This
 computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
-`DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <pid> <page>...` counts frames and CPU per idle page.
+`DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <dir> <page>...` counts frames and CPU per idle page; it needs an
+unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
 
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.

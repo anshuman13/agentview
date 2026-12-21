@@ -1,10 +1,10 @@
 #!/bin/bash
 # Starts a release build of the desktop app as a test copy beside the installed one, with its own data folder and bridge
 # port, on a sandbox server and hub (scripts/audit/sandbox.sh) or on the stub (scripts/stub/stub.ts).
-#   scripts/desktop-test.sh [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build]
+#   scripts/desktop-test.sh [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build | --binary PATH]
 #   scripts/desktop-test.sh stop <dir>     stop everything the start began
 # --idle leaves no chat running on the stub. --at uses a sandbox or stub that is already up and leaves it running.
-# Prints the folder and ports. Then: AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop.ts state
+# --binary runs an older build, to compare the two. Prints the folder and ports. Then: AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop.ts state
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 sandbox="$repo/scripts/audit/sandbox.sh"
@@ -19,12 +19,13 @@ if [ "${1:-}" = stop ]; then
   exit 0
 fi
 
-stub=0 idle=0 build=1 at='' size=1440x900 theme=system
+stub=0 idle=0 build=1 binary="$repo/desktop/target/release/agentview" at='' size=1440x900 theme=system
 while [ $# -gt 0 ]; do
   case "$1" in
     --stub) stub=1 ;;
     --idle) idle=1 ;;
     --no-build) build=0 ;;
+    --binary) build=0; binary="${2:?--binary needs a path}"; shift ;;
     --at) at="${2:?--at needs a URL}"; shift ;;
     --size) size="${2:?--size needs WxH}"; shift ;;
     --theme) theme="${2:?--theme needs light or dark}"; shift ;;
@@ -83,7 +84,7 @@ echo "{\"theme\":\"$theme\",\"mac\":\"$server\"}" >"$dir/data/gpui-settings.json
 echo "{\"x\":40,\"y\":60,\"width\":${size%x*},\"height\":${size#*x}}" >"$dir/data/gpui-window.json"
 bridge="$(free_port)"
 # Its own copy of the binary, so a rebuild does not replace the one that runs.
-cp "$repo/desktop/target/release/agentview" "$dir/agentview"
+cp "$binary" "$dir/agentview"
 AGENTVIEW_SERVER="$server" AGENTVIEW_DATA_DIR="$dir/data" AGENTVIEW_BRIDGE_PORT="$bridge" \
   nohup "$dir/agentview" >"$dir/app.log" 2>&1 &
 app=$!
