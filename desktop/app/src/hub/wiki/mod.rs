@@ -2,7 +2,7 @@
 // a page or Memory (propose or remember, pending proposals, claims by heading with their edits, Older), and the
 // Review list (filter chips, pick, approve or reject with a reason). Escape goes back; the last edit can be undone.
 pub mod claims;
-mod index;
+pub(crate) mod index;
 mod page;
 mod review;
 pub mod rules;

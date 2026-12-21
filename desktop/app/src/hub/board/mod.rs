@@ -1,0 +1,398 @@
+// The planning board over the hub copy's card items: columns or a list, lanes by repo, the saved view (layout, rows,
+// order, period, hidden columns, limits, repo filter) in one briefs row, a card sheet, adding cards, arrow keys to
+// move the cursor and Alt with an arrow to move the card, and the cards' tokens and spec boxes from `/api/board`.
+pub mod rules;
+#[cfg(test)]
+mod tests;
+mod view;
+
+use std::time::Duration;
+
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use hubstore::sync::{Row, new_capture, text};
+use serde_json::{Map, Value, json};
+
+use super::rows::deleted;
+use super::{Hub, now_ms};
+use rules::{BoardView, CARD, COLUMNS, Card, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
+
+actions!(
+    board,
+    [Up, Down, Left, Right, MoveUp, MoveDown, MoveLeft, MoveRight, Open, Back]
+);
+
+const CONTEXT: &str = "Board";
+const INFO_EVERY: Duration = Duration::from_secs(60);
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("up", Up, Some(CONTEXT)),
+        KeyBinding::new("down", Down, Some(CONTEXT)),
+        KeyBinding::new("left", Left, Some(CONTEXT)),
+        KeyBinding::new("right", Right, Some(CONTEXT)),
+        KeyBinding::new("alt-up", MoveUp, Some(CONTEXT)),
+        KeyBinding::new("alt-down", MoveDown, Some(CONTEXT)),
+        KeyBinding::new("alt-left", MoveLeft, Some(CONTEXT)),
+        KeyBinding::new("alt-right", MoveRight, Some(CONTEXT)),
+        KeyBinding::new("enter", Open, Some(CONTEXT)),
+        KeyBinding::new("escape", Back, Some(CONTEXT)),
+    ]);
+}
+
+pub struct Board {
+    hub: Entity<Hub>,
+    pub focus: FocusHandle,
+    // The card the keys act on and the one whose sheet is open, by id.
+    cursor: Option<String>,
+    sheet: Option<String>,
+    title: Entity<InputState>,
+    adding: Option<&'static str>,
+    add: Entity<InputState>,
+    info: Value,
+    note: Option<String>,
+    undo: Option<(Row, Map<String, Value>)>,
+    _info: Task<()>,
+    _subs: Vec<Subscription>,
+}
+
+impl Board {
+    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let title = cx.new(|cx| InputState::new(window, cx).placeholder("Card title"));
+        let add = cx.new(|cx| InputState::new(window, cx).placeholder("Card title (Enter to add)"));
+        let subs = vec![
+            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.subscribe(&title, |b, _, ev: &InputEvent, cx| {
+                if matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. }) {
+                    b.save_title(cx);
+                }
+            }),
+            cx.subscribe_in(&add, window, |b, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => b.add_card(window, cx),
+                InputEvent::Blur => {
+                    b.adding = None;
+                    cx.notify();
+                }
+                _ => {}
+            }),
+        ];
+        let info = cx.spawn(async move |this, cx| {
+            loop {
+                if this.update(cx, |b, cx| b.fetch_info(cx)).is_err() {
+                    break;
+                }
+                cx.background_executor().timer(INFO_EVERY).await;
+            }
+        });
+        Self {
+            hub,
+            focus: cx.focus_handle(),
+            cursor: None,
+            sheet: None,
+            title,
+            adding: None,
+            add,
+            info: json!({}),
+            note: None,
+            undo: None,
+            _info: info,
+            _subs: subs,
+        }
+    }
+
+    pub fn cards(&self, cx: &App) -> Vec<Card> {
+        self.hub
+            .read(cx)
+            .rows("items")
+            .iter()
+            .filter(|r| text(r, "status") == CARD && !deleted(r))
+            .map(to_card)
+            .collect()
+    }
+
+    fn view_row(&self, cx: &App) -> Option<Row> {
+        self.hub
+            .read(cx)
+            .rows("briefs")
+            .iter()
+            .find(|b| text(b, "kind") == VIEW_ID && !deleted(b))
+            .cloned()
+    }
+
+    pub fn view(&self, cx: &App) -> BoardView {
+        self.view_row(cx)
+            .map_or_else(BoardView::default, |r| read_view(r.get("text").and_then(Value::as_str)))
+    }
+
+    // The view lives in one briefs row, so every device and the phone share it.
+    fn save_view(&mut self, f: impl FnOnce(&mut BoardView), cx: &mut Context<Self>) {
+        let mut v = self.view(cx);
+        f(&mut v);
+        let row = self.view_row(cx).unwrap_or_else(|| {
+            json!({ "id": VIEW_ID, "profile": "work", "version": 0, "updated_at": 0, "deleted": 0,
+                "field_times": "{}", "dirty": 0, "kind": VIEW_ID, "text": null, "rows": null,
+                "from_at": null, "to_at": null })
+            .as_object()
+            .cloned()
+            .unwrap_or_default()
+        });
+        let patch = json!({ "kind": VIEW_ID, "text": v.to_json().to_string() });
+        let patch = patch.as_object().cloned().unwrap_or_default();
+        self.hub.update(cx, |h, cx| h.edit_row("briefs", row, patch, cx));
+    }
+
+    // Each shown column's cards in order, and how many the period and repo filter leave out.
+    pub fn columns(&self, cx: &App) -> (Vec<(&'static str, Vec<Card>)>, usize) {
+        let v = self.view(cx);
+        let since = rules::period_start(&v.period, now_ms());
+        let mut out = view_cards(&self.cards(cx), &v.order, v.repo.as_deref(), since);
+        let shown = COLUMNS
+            .iter()
+            .filter(|c| !v.hidden.iter().any(|h| h == *c))
+            .map(|c| (*c, out.columns.remove(c).unwrap_or_default()))
+            .collect();
+        (shown, out.hidden)
+    }
+
+    fn fetch_info(&mut self, cx: &mut Context<Self>) {
+        let asks: Vec<Value> = self
+            .cards(cx)
+            .iter()
+            .map(|c| json!({ "id": c.id, "chats": c.chats, "repo": c.repo, "spec": c.spec }))
+            .collect();
+        if asks.is_empty() {
+            return;
+        }
+        let api = self.hub.read(cx).api();
+        cx.spawn(async move |this, cx| {
+            let got = cx
+                .background_spawn(async move { api.board_info(Value::Array(asks)) })
+                .await;
+            match got {
+                Ok(info) => {
+                    let _ = this.update(cx, |b, cx| {
+                        b.info = info;
+                        cx.notify();
+                    });
+                }
+                Err(e) => log::warn!("board info failed: {e}"),
+            }
+        })
+        .detach();
+    }
+
+    fn say(&mut self, text: String, undo: Option<(Row, Map<String, Value>)>, cx: &mut Context<Self>) {
+        self.note = Some(text);
+        self.undo = undo;
+        cx.notify();
+    }
+
+    fn update(&mut self, row: &Row, patch: Value, cx: &mut Context<Self>) {
+        let (row, patch) = (row.clone(), patch.as_object().cloned().unwrap_or_default());
+        self.hub.update(cx, |h, cx| h.update(row, patch, cx));
+    }
+
+    // Moves a card to `index` in column `to`; a move to another column says so with its limit and an Undo.
+    pub fn move_card(&mut self, card: &Card, to: &'static str, index: usize, cx: &mut Context<Self>) {
+        let v = self.view(cx);
+        let cards = self.cards(cx);
+        let others: Vec<Card> = cards
+            .iter()
+            .filter(|c| c.column == to && c.id != card.id && v.repo.as_ref().is_none_or(|r| c.repo.as_ref() == Some(r)))
+            .cloned()
+            .collect();
+        let order = drop_order(&others, index, &v.order, card, to);
+        let moved = to != card.column;
+        if !moved && Some(order) == card.board_order {
+            return;
+        }
+        let before = json!({ "board": card.row.get("board"), "board_order": card.row.get("board_order") });
+        self.update(&card.row, json!({ "board": to, "board_order": order }), cx);
+        if moved {
+            let n = cards.iter().filter(|c| c.column == to).count() + 1;
+            let undo = before.as_object().cloned().unwrap_or_default();
+            self.say(
+                rules::moved_text(to, n, v.limit(to)),
+                Some((card.row.clone(), undo)),
+                cx,
+            );
+        }
+    }
+
+    pub fn set_priority(&mut self, card: &Card, p: i64, cx: &mut Context<Self>) {
+        let v = if p == 0 { Value::Null } else { json!(p) };
+        self.update(&card.row, json!({ "priority": v }), cx);
+    }
+
+    pub fn drop_card(&mut self, card: &Card, cx: &mut Context<Self>) {
+        let undo = json!({ "board": card.row.get("board") }).as_object().cloned();
+        self.update(&card.row, json!({ "board": "dropped" }), cx);
+        self.say(
+            format!("Moved to {}", column_label("dropped")),
+            undo.map(|u| (card.row.clone(), u)),
+            cx,
+        );
+    }
+
+    pub fn remove(&mut self, card: &Card, cx: &mut Context<Self>) {
+        self.update(&card.row, json!({ "deleted": 1 }), cx);
+        self.sheet = None;
+        let undo = json!({ "deleted": 0 }).as_object().cloned();
+        self.say("Card deleted".into(), undo.map(|u| (card.row.clone(), u)), cx);
+    }
+
+    fn undo_last(&mut self, cx: &mut Context<Self>) {
+        if let Some((row, patch)) = self.undo.take() {
+            self.update(&row, Value::Object(patch), cx);
+        }
+        self.note = None;
+        cx.notify();
+    }
+
+    pub fn start_add(&mut self, col: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        self.adding = Some(col);
+        self.add.update(cx, |i, cx| {
+            i.set_value("", window, cx);
+            i.focus(window, cx);
+        });
+        cx.notify();
+    }
+
+    // A new card goes on top of its column, in the repo the filter shows.
+    fn add_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(col) = self.adding else { return };
+        let title = self.add.read(cx).value().trim().to_string();
+        if title.is_empty() {
+            return;
+        }
+        let first = self
+            .cards(cx)
+            .iter()
+            .filter(|c| c.column == col)
+            .map(|c| c.board_order.unwrap_or(0.0) - 1.0)
+            .fold(0.0, f64::min);
+        let repo = self.view(cx).repo;
+        let row = new_capture(
+            uuid::Uuid::new_v4().to_string(),
+            &title,
+            CARD,
+            "work",
+            now_ms(),
+            None,
+            None,
+        );
+        let patch = json!({ "board": col, "board_order": first, "repo": repo });
+        let patch = patch.as_object().cloned().unwrap_or_default();
+        self.hub.update(cx, |h, cx| h.capture_with(row, patch, cx));
+        self.add.update(cx, |i, cx| i.set_value("", window, cx));
+        cx.notify();
+    }
+
+    pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(card) = self.cards(cx).into_iter().find(|c| c.id == id) else {
+            return;
+        };
+        self.cursor = Some(id.to_string());
+        self.sheet = Some(id.to_string());
+        self.title
+            .update(cx, |i, cx| i.set_value(card.title.clone(), window, cx));
+        cx.notify();
+    }
+
+    fn save_title(&mut self, cx: &mut Context<Self>) {
+        let Some(card) = self.sheet_card(cx) else { return };
+        let t = self.title.read(cx).value().trim().to_string();
+        if !t.is_empty() && t != card.title {
+            self.update(&card.row, json!({ "title": t }), cx);
+        }
+    }
+
+    pub fn sheet_card(&self, cx: &App) -> Option<Card> {
+        let id = self.sheet.as_ref()?;
+        self.cards(cx).into_iter().find(|c| &c.id == id)
+    }
+
+    pub fn close_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save_title(cx);
+        self.sheet = None;
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+        if self.sheet.is_some() {
+            self.close_sheet(window, cx);
+        } else if self.adding.is_some() {
+            self.adding = None;
+            self.focus.focus(window, cx);
+            cx.notify();
+        } else if self.cursor.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    // Where the cursor card is: its column's index among the shown ones and its place in that column.
+    fn at_cursor(&self, cols: &[(&'static str, Vec<Card>)]) -> Option<(usize, usize)> {
+        let id = self.cursor.as_ref()?;
+        cols.iter()
+            .enumerate()
+            .find_map(|(i, (_, cs))| cs.iter().position(|c| &c.id == id).map(|j| (i, j)))
+    }
+
+    fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
+        let (cols, _) = self.columns(cx);
+        let Some((i, j)) = self.at_cursor(&cols) else {
+            self.cursor = cols.iter().find_map(|(_, cs)| cs.first()).map(|c| c.id.clone());
+            cx.notify();
+            return;
+        };
+        if dy != 0 {
+            if let Some(c) = cols[i].1.get((j as i32 + dy).max(0) as usize) {
+                self.cursor = Some(c.id.clone());
+            }
+        } else {
+            let mut k = i as i32 + dx;
+            while k >= 0 && (k as usize) < cols.len() {
+                let other = &cols[k as usize].1;
+                if !other.is_empty() {
+                    self.cursor = Some(other[j.min(other.len() - 1)].id.clone());
+                    break;
+                }
+                k += dx;
+            }
+        }
+        cx.notify();
+    }
+
+    // Alt with an arrow: up and down within the column, left and right to the next shown column at the same place.
+    fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
+        let (cols, _) = self.columns(cx);
+        let Some((i, j)) = self.at_cursor(&cols) else { return };
+        let card = cols[i].1[j].clone();
+        if dy != 0 {
+            // The index counts the column without the card, so one down is past the next card.
+            self.move_card(&card, cols[i].0, (j as i32 + dy).max(0) as usize, cx);
+        } else if let Some(k) = i.checked_add_signed(dx as isize)
+            && let Some((to, list)) = cols.get(k)
+        {
+            self.move_card(&card, to, j.min(list.len()), cx);
+        }
+    }
+
+    pub fn bridge_state(&self, cx: &App) -> Value {
+        let v = self.view(cx);
+        let (cols, hidden) = self.columns(cx);
+        json!({
+            "view": v.to_json(),
+            "columns": cols.iter().map(|(c, cs)| json!({
+                "column": c, "cards": cs.iter().map(|x| x.title.clone()).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "hidden": hidden,
+            "cursor": self.cursor,
+            "sheet": self.sheet,
+            "adding": self.adding,
+            "note": self.note,
+        })
+    }
+}

@@ -14,7 +14,9 @@ use serde_json::json;
 
 use crate::chat::Transcript;
 use crate::hub::Hub;
+use crate::hub::board::{self, Board};
 use crate::hub::home::{Go, Home, OpenMeeting};
+use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, Wiki};
@@ -48,6 +50,8 @@ pub struct Shell {
     tasks: Entity<Tasks>,
     meetings: Entity<Meetings>,
     wiki: Entity<Wiki>,
+    board: Entity<Board>,
+    jobs: Entity<Jobs>,
     page: Page,
     web: WebPages,
     quick: QuickEntry,
@@ -64,6 +68,8 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     tasks::init(cx);
     meetings::init(cx);
     wiki::init(cx);
+    board::init(cx);
+    jobs::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
@@ -143,6 +149,8 @@ impl Shell {
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), window, cx));
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), window, cx));
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
+        let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
+        let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -185,6 +193,8 @@ impl Shell {
             tasks,
             meetings,
             wiki,
+            board,
+            jobs,
             page: Page::Chat,
             web: WebPages::default(),
             quick,
@@ -228,6 +238,12 @@ impl Shell {
         }
         if page == Page::Wiki {
             self.wiki.read(cx).focus.clone().focus(window, cx);
+        }
+        if page == Page::Board {
+            self.board.read(cx).focus.clone().focus(window, cx);
+        }
+        if page == Page::Jobs {
+            self.jobs.read(cx).focus.clone().focus(window, cx);
         }
         self.web.show(web, window, cx);
         cx.notify();
@@ -320,7 +336,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -335,6 +351,8 @@ impl Shell {
             "tasks": self.tasks.read(cx).bridge_state(cx),
             "meetings": self.meetings.read(cx).bridge_state(cx),
             "wiki": self.wiki.read(cx).bridge_state(cx),
+            "board": self.board.read(cx).bridge_state(cx),
+            "jobs": self.jobs.read(cx).bridge_state(cx),
         })
     }
 }
@@ -375,6 +393,8 @@ impl Render for Shell {
             Page::Tasks => self.tasks.clone().into_any_element(),
             Page::Meetings => self.meetings.clone().into_any_element(),
             Page::Wiki => self.wiki.clone().into_any_element(),
+            Page::Board => self.board.clone().into_any_element(),
+            Page::Jobs => self.jobs.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();

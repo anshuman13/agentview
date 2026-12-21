@@ -1,6 +1,8 @@
 // The local hub copy as a GPUI entity (the web's `LocalStore`): opens `assistant.db` in the app data folder, keeps the
 // shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
+pub mod board;
 pub mod home;
+pub mod jobs;
 pub mod meetings;
 pub mod plan;
 pub mod rows;
@@ -215,6 +217,18 @@ impl Hub {
 
     pub fn capture(&mut self, row: Row, cx: &mut Context<Self>) {
         self.write("items", move |s, _| s.capture(&row), cx);
+    }
+
+    // A new item and its first edit in one write, so the edit lands after the insert.
+    pub fn capture_with(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
+        self.write(
+            "items",
+            move |s, now| {
+                s.capture(&row)?;
+                s.update(&row, &patch, now)
+            },
+            cx,
+        );
     }
 
     pub fn move_item(&mut self, row: Row, profile: String, goal: Option<String>, cx: &mut Context<Self>) {
