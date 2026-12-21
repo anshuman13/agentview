@@ -152,6 +152,7 @@ function TranscriptView({
     [items],
   );
   const answers = useMemo(() => turnAnswers(items, running), [items, running]);
+  const ats = useMemo(() => new Map(events.map((e) => [e.id, e.at])), [events]);
   const replyCount = useMemo(() => items.filter((it) => it.kind === 'assistant').length, [items]);
   const cards = useMemo(() => docCards(items), [items]);
   const [fold] = useState(createFoldBuilder);
@@ -226,7 +227,7 @@ function TranscriptView({
   const days = useMemo(() => dayDividers(items, Date.now()), [items]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: recomputes on new events, not on each streamed delta
   const newId = useMemo(
-    () => (mark.seen > 0 ? newMarker(items, new Map(events.map((e) => [e.id, e.at])), mark.seen, mark.openedAt) : null),
+    () => (mark.seen > 0 ? newMarker(items, ats, mark.seen, mark.openedAt) : null),
     [mark, events.length],
   );
   const newRow = useMemo(
@@ -273,6 +274,7 @@ function TranscriptView({
         settled={!running}
         card={cards.has(it.id)}
         answer={answers.has(it.id)}
+        at={answers.has(it.id) ? ats.get(it.id) : undefined}
         fork={canFork && !running && answers.has(it.id)}
         rewind={canRewind && !running ? rewinds.get(it.id) : undefined}
         fresh={fresh.has(it.id)}
@@ -370,6 +372,7 @@ function RowImpl({
   settled,
   card,
   answer,
+  at,
   fork,
   rewind,
   readOnly,
@@ -380,6 +383,8 @@ function RowImpl({
   settled?: boolean;
   card?: boolean;
   answer?: boolean;
+  // When the answer was sent, shown at the right of its actions.
+  at?: number;
   fork?: boolean;
   rewind?: Rewind;
   readOnly?: boolean;
@@ -398,6 +403,11 @@ function RowImpl({
               {answer && <CopyButton text={it.text.trim()} label="Copy reply" />}
               {fork && <IconButton icon="repo-forked" label="Fork from here" onClick={() => forkReply(it.id)} />}
               {rewind && <RewindLink rewind={rewind} />}
+              {answer && at != null && (
+                <span className="tr-time">
+                  {new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                </span>
+              )}
             </div>
           )}
         </div>

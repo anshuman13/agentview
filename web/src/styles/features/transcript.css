@@ -200,6 +200,12 @@
 .tr-assistant:not(:has(~ .tr-assistant)) .tr-acts {
   visibility: visible;
 }
+.tr-assistant .tr-acts .tr-time {
+  align-self: center;
+  margin-left: auto;
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
 .tr-assistant .tr-acts .ib:not(:hover) {
   color: var(--fg-muted);
 }

@@ -55,6 +55,7 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
 - "Fork chat" (the palette's Chat: Fork Chat) starts a new chat in the same folder and model
   whose first prompt asks Claude to read the old chat (through `@chat:`) and summarise it in at most 15 lines, so the work
   continues from a short brief instead of the full context
+- On web a turn's final reply shows the time it was sent ("10:18 AM") at the right of its copy and fork icons.
 - Fork from here (the fork icon under a turn's reply, web and phone, Claude chats only) opens a new chat titled
   "<title> (fork)" that is an exact copy of the conversation up to and with that reply (the SDK's forkSession; a streamed
   reply is found by its text). It ends with a muted "Forked from <title>" line that opens the parent; the parent is left
