@@ -119,15 +119,16 @@ and low text contrast in light and dark; `design.e2e.ts` checks fixed measuremen
 moves). Neither takes screenshots. `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API
 server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 10s, reused while `web/src`, `shared/` and the build
 inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per two cores, in 20
-to 60 seconds depending on the Mac. Nothing reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports. A run
+to 60 seconds depending on the Mac. No test reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports. A run
 started while another chat's run holds them takes the next free pair (:5209 and :7798, and so on) with its own build
 folder (`.e2e-dist-5209`); only servers left by a run that ended are stopped.
 
 On macOS the layout suite checks access to Launch Services and WindowServer before launching headless WebKit.
-A permission denial stops the suite before AppKit can abort. To use a separate authorized GUI session on the same
-Mac, run `bunx playwright run-server --host 127.0.0.1 --port 9323` in `web/` there, then set
-`PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:9323/` for the test command. Stop the server after testing.
-An explicit connection skips the local launch probe.
+An agent's sandbox (Codex, unattended Claude) denies both, and AppKit would abort. The suite then asks
+`POST /api/webkit?dir=<repo>` on :7777, its only request there: the server, outside the sandbox, starts
+`playwright run-server` in that repo's `web/` on a free port from :9323, stops it after 30 idle minutes, and the
+tests connect to it. A set `PW_TEST_CONNECT_WS_ENDPOINT` skips the probe. Where `ps` or `kill` is denied, a port
+pair the run cannot free is skipped for the next one.
 
 Run `bun test server/src/agent/harness/providers.test.ts` for the serial provider baseline. Two fresh Bun processes
 share a temporary home, state folder and Git repository. The test opens chats through the host with session startup

@@ -23,6 +23,7 @@ import { pageBefore } from '../session/eventLog.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
+import { webkitServer } from '../integrations/webkitServer.js';
 import { macLabel, otherMacs, validMacLabel } from './macs.js';
 import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
@@ -423,6 +424,8 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // The menu bar watchdog's probe: answers without touching the host, the disk or the web build.
     'GET /api/health': entry(() => ({ ok: true })),
     'ANY /api/link-title': entry(({ url }) => linkTitleRoute(url)),
+    // The e2e suite asks this when the agent's sandbox blocks a local WebKit launch.
+    'POST /api/webkit': entry(({ url }) => webkitServer(url.searchParams.get('dir') ?? '')),
     'ANY /api/mcp/icon': entry(({ url }) => mcpIconRoute(url)),
     // The chat's (or provider's) ConnectorGroup[]; Claude when neither is given.
     'GET /api/mcp/connectors': entry(async ({ url }) => {

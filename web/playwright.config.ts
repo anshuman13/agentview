@@ -9,7 +9,7 @@ const listeners = (port: number) => sh(`lsof -ti tcp:${port} -sTCP:LISTEN || tru
 // A server whose ancestors include a Playwright runner belongs to a run still going (another chat's).
 function live(pid: string): boolean {
   for (let p = pid, i = 0; p && p !== '1' && i < 20; i++) {
-    const [ppid = '', ...cmd] = sh(`ps -o ppid=,command= -p ${p} || true`).split(/\s+/);
+    const [ppid = '', ...cmd] = sh(`ps -o ppid=,command= -p ${p} 2>/dev/null || true`).split(/\s+/);
     if (/playwright/.test(cmd.join(' '))) return true;
     p = ppid;
   }
@@ -17,27 +17,33 @@ function live(pid: string): boolean {
 }
 
 // A run cut short (a tool time limit, Ctrl-C twice) leaves its stub and Vite listening; the next run stops them first.
-function freePort(port: number) {
+// In an agent's sandbox ps or kill may be denied, so the port is reported busy and the run takes the next pair.
+function freePort(port: number): boolean {
   for (const pid of listeners(port)) {
-    const cmd = sh(`ps -o command= -p ${pid} || true`);
-    if (!/e2e\/stub\.ts|\/vite /.test(cmd)) throw new Error(`port ${port} is taken by ${cmd}`);
-    process.kill(Number(pid));
+    const cmd = sh(`ps -o command= -p ${pid} 2>/dev/null || true`);
+    if (!/e2e\/stub\.ts|\/vite /.test(cmd) || live(pid)) return false;
+    try {
+      process.kill(Number(pid));
+    } catch {
+      return false;
+    }
   }
   for (let i = 0; i < 50 && listeners(port).length; i++) execSync('sleep 0.1');
+  return listeners(port).length === 0;
 }
 
 // Runs in parallel (two chats) each take their own pair of ports, so one never stops the other's servers. Workers
 // inherit the ports through the environment.
 if (process.env.TEST_WORKER_INDEX === undefined) {
-  if (!process.env.E2E_PORT && !process.env.STUB_PORT) {
-    const k = Array.from({ length: 10 }, (_, i) => i).find(
-      (i) => ![5199 + i * 10, 7788 + i * 10].some((port) => listeners(port).some(live)),
-    );
-    if (k === undefined) throw new Error('ten e2e runs are already going');
+  if (process.env.E2E_PORT || process.env.STUB_PORT) {
+    for (const port of [Number(process.env.STUB_PORT ?? 7788), Number(process.env.E2E_PORT ?? 5199)])
+      if (!freePort(port)) throw new Error(`port ${port} is taken`);
+  } else {
+    const k = Array.from({ length: 10 }, (_, i) => i).find((i) => freePort(7788 + i * 10) && freePort(5199 + i * 10));
+    if (k === undefined) throw new Error('ten e2e port pairs are taken');
     process.env.E2E_PORT = String(5199 + k * 10);
     process.env.STUB_PORT = String(7788 + k * 10);
   }
-  [Number(process.env.STUB_PORT ?? 7788), Number(process.env.E2E_PORT ?? 5199)].forEach(freePort);
 }
 
 const WEB = Number(process.env.E2E_PORT ?? 5199);

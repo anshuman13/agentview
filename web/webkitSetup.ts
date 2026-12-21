@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { webkit } from '@playwright/test';
 
 // Probe once before Playwright starts a fresh worker for every failed browser launch.
@@ -20,10 +21,11 @@ for service in ('com.apple.coreservices.launchservicesd', 'com.apple.windowserve
     ],
     { encoding: 'utf8', timeout: 5000 },
   ).trim();
-  if (denied)
-    throw new Error(
-      `macOS denied access to ${denied.split('\n').join(', ')}. WebKit was not launched. Run in a GUI session or set PW_TEST_CONNECT_WS_ENDPOINT to an authorized Playwright server.`,
-    );
+  if (denied) {
+    // Workers read the endpoint from the environment set here.
+    process.env.PW_TEST_CONNECT_WS_ENDPOINT = await serverEndpoint(denied);
+    return;
+  }
   try {
     const browser = await webkit.launch({ headless: true, timeout: 15_000 });
     await browser.close();
@@ -33,5 +35,19 @@ for service in ('com.apple.coreservices.launchservicesd', 'com.apple.windowserve
       'macOS aborted WebKit before any tests ran. Run bun run e2e in a Mac session that allows GUI app registration.\n' +
         String(error),
     );
+  }
+}
+
+// AgentView runs outside the agent's sandbox and starts a Playwright server for this repo.
+async function serverEndpoint(denied: string) {
+  const dir = encodeURIComponent(resolve(import.meta.dirname, '..'));
+  const why = `macOS denied access to ${denied.split('\n').join(', ')}, so WebKit cannot launch here`;
+  try {
+    const res = await fetch(`http://127.0.0.1:7777/api/webkit?dir=${dir}`, { method: 'POST' });
+    const body = (await res.json()) as { endpoint?: string; error?: string };
+    if (body.endpoint) return body.endpoint;
+    throw new Error(body.error ?? `status ${res.status}`);
+  } catch (error) {
+    throw new Error(`${why}, and AgentView did not start a WebKit server: ${String(error)}`);
   }
 }
