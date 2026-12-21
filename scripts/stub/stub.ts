@@ -1138,8 +1138,8 @@ async function recorded(req: Request) {
     canned.set(u.searchParams.get('path') ?? '', JSON.parse(body));
     return json({ ok: true });
   }
-  if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+  if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   return answer(req);
 }
 
