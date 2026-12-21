@@ -1,0 +1,283 @@
+// The terminal panel under the editor: the chat's terminals as tabs over `/api/terms`, one pane shown. ⌘J toggles it;
+// run-in-terminal types a command into the last terminal, starting one when the chat has none.
+mod grid;
+mod pane;
+pub mod rules;
+
+use gpui_kit::component::Sizable;
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use serde_json::json;
+
+use crate::net::{Api, NetResult, TermInfo};
+use crate::theme::{Theme, tokens};
+use pane::{Gone, TermPane};
+
+pub const PANEL_H: Pixels = px(280.);
+
+struct Tab {
+    pane: Entity<TermPane>,
+    _gone: Subscription,
+}
+
+pub struct Terminal {
+    api: Api,
+    chat: String,
+    tabs: Vec<Tab>,
+    active: String,
+    pub open: bool,
+    error: Option<String>,
+    _load: Option<Task<()>>,
+}
+
+impl Terminal {
+    pub fn new(api: Api) -> Self {
+        Self {
+            api,
+            chat: String::new(),
+            tabs: Vec::new(),
+            active: String::new(),
+            open: false,
+            error: None,
+            _load: None,
+        }
+    }
+
+    // Another chat's terminals: the panes of this one close their sockets; the server keeps the shells.
+    pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
+        self.chat = chat.to_owned();
+        self.tabs.clear();
+        self.active.clear();
+        if self.open {
+            self.load(false, None, cx);
+        }
+        cx.notify();
+    }
+
+    pub fn toggle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open = !self.open;
+        if self.open {
+            if self.tabs.is_empty() {
+                self.load(true, None, cx);
+            }
+            self.focus_active(window, cx);
+        }
+        cx.notify();
+    }
+
+    // Opens the panel and types `cmd` and Enter into the shown terminal.
+    pub fn run(&mut self, cmd: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.open = true;
+        let line = format!("{cmd}\r");
+        match self.pane(cx) {
+            Some(p) => p.update(cx, |p, cx| p.input(&line, cx)),
+            None => self.load(true, Some(line), cx),
+        }
+        self.focus_active(window, cx);
+        cx.notify();
+    }
+
+    fn pane(&self, cx: &App) -> Option<Entity<TermPane>> {
+        let tab = self.tabs.iter().find(|t| t.pane.read(cx).info.id == self.active);
+        tab.or(self.tabs.last()).map(|t| t.pane.clone())
+    }
+
+    fn focus_active(&self, window: &mut Window, cx: &mut App) {
+        if let Some(p) = self.pane(cx) {
+            p.read(cx).focus.clone().focus(window, cx);
+        }
+    }
+
+    // Lists the chat's terminals and keeps the tabs in step; with `start` an empty list starts one. `then` is typed
+    // into the shown terminal once it is there.
+    fn load(&mut self, start: bool, then: Option<String>, cx: &mut Context<Self>) {
+        if self.chat.is_empty() {
+            return;
+        }
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let fetched = cx.background_spawn(async move {
+            let list = api.terms(&chat)?;
+            if list.is_empty() && start {
+                return Ok(vec![api.create_term(&chat)?]);
+            }
+            NetResult::Ok(list)
+        });
+        self._load = Some(cx.spawn(async move |t, cx| {
+            let list = fetched.await;
+            let _ = t.update(cx, |t, cx| {
+                match list {
+                    Ok(list) => {
+                        t.error = None;
+                        t.sync(list, cx);
+                        if let (Some(line), Some(p)) = (then, t.pane(cx)) {
+                            p.update(cx, |p, cx| p.input(&line, cx));
+                        }
+                    }
+                    Err(e) => t.error = Some(format!("Terminal unavailable: {e}")),
+                }
+                cx.notify();
+            });
+        }));
+    }
+
+    fn sync(&mut self, list: Vec<TermInfo>, cx: &mut Context<Self>) {
+        self.tabs
+            .retain(|t| list.iter().any(|i| i.id == t.pane.read(cx).info.id));
+        for info in list {
+            if !self.tabs.iter().any(|t| t.pane.read(cx).info.id == info.id) {
+                self.tabs.push(self.tab(info, cx));
+            }
+        }
+        if !self.tabs.iter().any(|t| t.pane.read(cx).info.id == self.active) {
+            self.active = self
+                .tabs
+                .last()
+                .map(|t| t.pane.read(cx).info.id.clone())
+                .unwrap_or_default();
+        }
+        if self.tabs.is_empty() {
+            self.open = false;
+        }
+    }
+
+    fn tab(&self, info: TermInfo, cx: &mut Context<Self>) -> Tab {
+        let id = info.id.clone();
+        let pane = cx.new(|cx| TermPane::new(&self.api, info, cx));
+        let gone = cx.subscribe(&pane, move |t, _, _: &Gone, cx| t.gone(&id, cx));
+        Tab { pane, _gone: gone }
+    }
+
+    // A dropped socket: a terminal the server still lists gets a fresh pane, a closed one leaves.
+    fn gone(&mut self, id: &str, cx: &mut Context<Self>) {
+        let Some(i) = self.tabs.iter().position(|t| t.pane.read(cx).info.id == id) else {
+            return;
+        };
+        self.tabs.remove(i);
+        self.load(false, None, cx);
+        cx.notify();
+    }
+
+    fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let created = cx.background_spawn(async move { api.create_term(&chat) });
+        cx.spawn_in(window, async move |t, cx| {
+            let info = created.await;
+            let _ = t.update_in(cx, |t, window, cx| {
+                match info {
+                    Ok(info) => {
+                        t.active = info.id.clone();
+                        let tab = t.tab(info, cx);
+                        t.tabs.push(tab);
+                        t.focus_active(window, cx);
+                    }
+                    Err(e) => t.error = Some(format!("Terminal unavailable: {e}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn close(&mut self, id: String, cx: &mut Context<Self>) {
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let closed = cx.background_spawn(async move { api.close_term(&chat, &id) });
+        cx.spawn(async move |t, cx| {
+            let _ = closed.await;
+            let _ = t.update(cx, |t, cx| t.load(false, None, cx));
+        })
+        .detach();
+    }
+
+    pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
+        let pane = self.pane(cx);
+        json!({
+            "open": self.open,
+            "tabs": self.tabs.iter().map(|t| t.pane.read(cx).info.name.clone()).collect::<Vec<_>>(),
+            "active": self.active,
+            "size": pane.as_ref().map(|p| p.read(cx).size()),
+            "screen": pane.map(|p| p.read(cx).screen(cx)),
+            "error": self.error,
+        })
+    }
+}
+
+impl Render for Terminal {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let active = self.active.clone();
+        let tabs = self.tabs.iter().map(|t| {
+            let info = t.pane.read(cx).info.clone();
+            let on = info.id == active;
+            let pick = info.id.clone();
+            let kill = info.id.clone();
+            div()
+                .id(SharedString::from(format!("term-tab-{}", info.id)))
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .px(tokens::SPACE_8)
+                .h_full()
+                .border_b_1()
+                .border_color(if on { c.accent } else { transparent_black() })
+                .text_color(if on { c.fg } else { c.fg_muted })
+                .hover(|d| d.text_color(c.fg))
+                .on_click(cx.listener(move |t, _, window, cx| {
+                    t.active = pick.clone();
+                    t.focus_active(window, cx);
+                    cx.notify();
+                }))
+                .child(info.name.clone())
+                .child(
+                    Button::new(SharedString::from(format!("term-kill-{}", info.id)))
+                        .label("×")
+                        .ghost()
+                        .xsmall()
+                        .on_click(cx.listener(move |t, _, _, cx| t.close(kill.clone(), cx))),
+                )
+        });
+        let head = div()
+            .id("term-head")
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_4)
+            .h(tokens::H_NAV)
+            .px(tokens::SPACE_8)
+            .flex_none()
+            .bg(c.surf_panel)
+            .border_t_1()
+            .border_color(c.border)
+            .text_size(tokens::TEXT_SMALL)
+            .on_click(cx.listener(|t, _, window, cx| t.toggle(window, cx)))
+            .child(div().text_color(c.fg_muted).child("TERMINAL"))
+            .when(self.open, |d| {
+                d.child(div().flex().h_full().children(tabs))
+                    .child(div().flex_1())
+                    .child(
+                        Button::new("term-new")
+                            .label("New")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|t, _, window, cx| {
+                                cx.stop_propagation();
+                                t.add(window, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("term-clear")
+                            .label("Clear")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(|t, _, _, cx| {
+                                cx.stop_propagation();
+                                if let Some(p) = t.pane(cx) {
+                                    p.update(cx, |p, cx| p.clear(cx));
+                                }
+                            })),
+                    )
+            })
+            .when_some(self.error.clone(), |d, e| d.child(div().text_color(c.err).child(e)));
+        let body = self.open.then(|| div().h(PANEL_H).flex_none().children(self.pane(cx)));
+        div().flex().flex_col().flex_none().child(head).children(body)
+    }
+}

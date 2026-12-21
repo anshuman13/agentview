@@ -24,7 +24,14 @@ use frame::Rect;
 use frames::Frames;
 use quick::QuickEntry;
 
-actions!(shell, [FocusComposer, GoToFile, FindInFiles]);
+actions!(shell, [FocusComposer, GoToFile, FindInFiles, ToggleTerminal]);
+
+// Types a command into the chat's terminal: a `!` message or a code block's Run button.
+#[derive(Debug, Clone, PartialEq, Action)]
+#[action(namespace = shell, no_json)]
+pub struct RunInTerminal {
+    pub cmd: String,
+}
 
 pub struct Shell {
     store: Entity<Store>,
@@ -50,6 +57,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
         KeyBinding::new("cmd-shift-space", FocusComposer, None),
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
+        KeyBinding::new("cmd-j", ToggleTerminal, None),
     ]);
     Theme::follow(cx.window_appearance(), cx);
     let (quick, presses) = QuickEntry::register();
@@ -194,6 +202,31 @@ impl Shell {
         self.workspace.update(cx, |w, cx| w.show_switcher(window, cx));
     }
 
+    // The terminal sits under the editor, so it shows the files page first.
+    fn show_workspace(&mut self, cx: &mut Context<Self>) -> bool {
+        if matches!(self.page, Page::Files | Page::Search | Page::Changes) {
+            return false;
+        }
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
+        true
+    }
+
+    fn toggle_terminal(&mut self, _: &ToggleTerminal, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.show_workspace(cx);
+        let terminal = self.workspace.read(cx).terminal.clone();
+        terminal.update(cx, |t, cx| {
+            if !(shown && t.open) {
+                t.toggle(window, cx);
+            }
+        });
+    }
+
+    fn run_in_terminal(&mut self, a: &RunInTerminal, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_workspace(cx);
+        let terminal = self.workspace.read(cx).terminal.clone();
+        terminal.update(cx, |t, cx| t.run(&a.cmd, window, cx));
+    }
+
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Search, cx));
         let search = self.workspace.read(cx).search.clone();
@@ -251,6 +284,7 @@ impl Shell {
             "searchHits": ws.search.read(cx).hits.len(),
             "changes": ws.changes.read(cx).bridge_state(),
             "history": ws.show_history.then(|| ws.history.read(cx).bridge_state()),
+            "terminal": ws.terminal.read(cx).bridge_state(cx),
         })
     }
 }
@@ -310,6 +344,8 @@ impl Render for Shell {
             .on_action(cx.listener(Self::focus_composer))
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
+            .on_action(cx.listener(Self::toggle_terminal))
+            .on_action(cx.listener(Self::run_in_terminal))
             .child(self.sidebar.clone())
             .child(div().flex_1().min_w_0().child(self.frames.wrap(main)))
             .children(overlay)

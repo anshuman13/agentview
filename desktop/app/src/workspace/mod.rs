@@ -1,8 +1,9 @@
 // The chat folder's workspace: the explorer, search or Source Control pane beside the editor (or the history graph),
-// and the ⌘P switcher over the window.
+// the terminal panel under them, and the ⌘P switcher over the window.
 pub mod changes;
 pub mod editor;
 pub mod files;
+pub mod terminal;
 
 use gpui_kit::*;
 
@@ -13,6 +14,7 @@ use changes::{Changes, OpenDiff, ShowHistory};
 use editor::{Editor, GitChanged};
 use files::{Explorer, OpenFile, Search, Switcher, search::FilesChanged};
 use std::path::PathBuf;
+use terminal::Terminal;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
@@ -31,6 +33,7 @@ pub struct Workspace {
     pub editor: Entity<Editor>,
     pub changes: Entity<Changes>,
     pub history: Entity<History>,
+    pub terminal: Entity<Terminal>,
     // The history graph shows in place of the editor.
     pub show_history: bool,
     focus: FocusHandle,
@@ -45,6 +48,7 @@ impl Workspace {
         let switcher = cx.new(|cx| Switcher::new(api.clone(), window, cx));
         let changes = cx.new(|cx| Changes::new(api.clone(), window, cx));
         let history = cx.new(|cx| History::new(api.clone(), window, cx));
+        let terminal = cx.new(|_| Terminal::new(api.clone()));
         let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
         let subs = vec![
             cx.observe(&store, |w, _, cx| w.follow_chat(cx)),
@@ -91,6 +95,7 @@ impl Workspace {
             editor,
             changes,
             history,
+            terminal,
             show_history: false,
             focus: cx.focus_handle(),
             _subs: subs,
@@ -113,6 +118,7 @@ impl Workspace {
         self.editor.update(cx, |e, cx| e.set_chat(&id, cx));
         self.changes.update(cx, |c, cx| c.set_chat(&id, cx));
         self.history.update(cx, |h, cx| h.set_chat(&id, cx));
+        self.terminal.update(cx, |t, cx| t.set_chat(&id, cx));
     }
 
     fn open(&mut self, ev: &OpenFile, window: &mut Window, cx: &mut Context<Self>) {
@@ -159,6 +165,15 @@ impl Render for Workspace {
                     .border_color(c.border)
                     .child(pane),
             )
-            .child(div().flex_1().min_w_0().h_full().child(main))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(div().flex_1().min_h_0().child(main))
+                    .child(self.terminal.clone()),
+            )
     }
 }

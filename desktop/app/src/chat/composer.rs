@@ -5,8 +5,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::protocol::ClientMessage;
+use crate::shell::RunInTerminal;
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
+use crate::workspace::terminal::rules::shell_command;
 
 // What sending `text` posts: a new turn when idle, a queued message while a turn runs.
 pub fn message(text: &str, running: bool, id: String) -> Option<ClientMessage> {
@@ -65,6 +67,11 @@ impl Composer {
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let text = self.text(cx);
+        if let Some(cmd) = shell_command(&text) {
+            window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
+            self.input.update(cx, |i, cx| i.set_value("", window, cx));
+            return;
+        }
         let Some(msg) = message(&text, self.running(cx), uuid::Uuid::new_v4().to_string()) else {
             return;
         };

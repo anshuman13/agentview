@@ -12,6 +12,7 @@ pub use rows::{Row, plan, rows};
 use std::collections::{HashMap, HashSet};
 
 use gpui_kit::component::Disableable;
+use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerState};
 use gpui_kit::component::text::TextView;
@@ -19,8 +20,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
+use crate::shell::RunInTerminal;
 use crate::store::Store;
 use crate::theme::{Colors, Theme, tokens};
+use crate::workspace::terminal::rules::runs_in_terminal;
 
 // Longest tool input or result text an open tool row shows.
 const DETAIL_MAX: usize = 4000;
@@ -162,118 +165,130 @@ impl Transcript {
         };
         let open = t.open.contains(&row.key);
         let result = row.result.and_then(|i| events.get(i));
-        let body = match event {
-            ChatEvent::User { text, queued, .. } => div()
-                .flex()
-                .flex_col()
-                .gap(tokens::SPACE_4)
-                .p(tokens::SPACE_8)
-                .rounded(tokens::R_MENU)
-                .bg(c.surf_panel)
-                .border_1()
-                .border_color(c.border)
-                .child(div().whitespace_normal().child(text.clone()))
-                .when(*queued, |d| {
-                    d.child(
-                        div()
-                            .text_size(tokens::TEXT_META)
-                            .text_color(c.fg_muted)
-                            .child("Queued"),
-                    )
-                })
-                .into_any_element(),
-            ChatEvent::Assistant { id, text, .. } => {
-                TextView::markdown(ElementId::Name(id.clone().into()), text.clone())
-                    .selectable(true)
-                    .into_any_element()
-            }
-            ChatEvent::ToolUse {
-                name, summary, input, ..
-            } => {
-                let (error, detail) = match result {
-                    Some(ChatEvent::ToolResult { is_error, text, .. }) => (*is_error, Some(text.as_str())),
-                    _ => (false, None),
-                };
-                let tone = if error {
-                    c.err
-                } else if result.is_none() {
-                    c.agent
-                } else {
-                    c.fg_muted
-                };
-                let head = fold_line(this, &row.key, open, name.clone(), summary.clone(), tone, &c);
-                let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
-                div()
+        let body =
+            match event {
+                ChatEvent::User { text, queued, .. } => div()
                     .flex()
                     .flex_col()
-                    .child(head)
-                    .when(open, |d| {
-                        d.children(input.map(|i| code_block(&i, c.fg_muted, &c)))
-                            .children(detail.filter(|t| !t.is_empty()).map(|t| code_block(t, c.fg, &c)))
-                    })
-                    .into_any_element()
-            }
-            ChatEvent::Thinking { text, .. } => {
-                let head = fold_line(this, &row.key, open, "Thinking".into(), String::new(), c.fg_muted, &c);
-                div()
-                    .flex()
-                    .flex_col()
-                    .child(head)
-                    .when(open, |d| {
-                        d.child(div().pl(tokens::SPACE_16).text_color(c.fg_muted).child(text.clone()))
-                    })
-                    .into_any_element()
-            }
-            ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
-            ChatEvent::Status { text, done, .. } => note(
-                done.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| text.clone()),
-                c.fg_muted,
-            ),
-            ChatEvent::Result {
-                is_error, text, model, ..
-            } => {
-                if *is_error {
-                    note(text.clone(), c.err)
-                } else {
-                    note(
-                        format!(
-                            "Done{}",
-                            model.as_deref().map(|m| format!(" · {m}")).unwrap_or_default()
-                        ),
-                        c.fg_muted,
-                    )
-                }
-            }
-            ChatEvent::Blocked {
-                id, reason, allowed, ..
-            } => {
-                let id = id.clone();
-                let entity = this.clone();
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .text_color(c.warn)
-                    .child(div().flex_1().child(format!("Blocked: {reason}")))
-                    .when(!allowed, |d| {
+                    .gap(tokens::SPACE_4)
+                    .p(tokens::SPACE_8)
+                    .rounded(tokens::R_MENU)
+                    .bg(c.surf_panel)
+                    .border_1()
+                    .border_color(c.border)
+                    .child(div().whitespace_normal().child(text.clone()))
+                    .when(*queued, |d| {
                         d.child(
-                            Button::new(ElementId::Name(format!("allow-{id}").into()))
-                                .label("Allow")
-                                .on_click(move |_, _, cx| {
-                                    let id = id.clone();
-                                    entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
-                                }),
+                            div()
+                                .text_size(tokens::TEXT_META)
+                                .text_color(c.fg_muted)
+                                .child("Queued"),
                         )
                     })
-                    .into_any_element()
-            }
-            ChatEvent::Review { id, files, result, .. } => review::card(this, id, files, result.as_deref(), &c),
-            ChatEvent::Agent(a) => note(
-                format!("{}: {} ({})", a.subagent_type, a.description, a.status),
-                c.fg_muted,
-            ),
-            ChatEvent::ToolResult { .. } | ChatEvent::Other => div().into_any_element(),
-        };
+                    .into_any_element(),
+                ChatEvent::Assistant { id, text, .. } => {
+                    TextView::markdown(ElementId::Name(id.clone().into()), text.clone())
+                        .selectable(true)
+                        .code_block_actions(|block, _, _| {
+                            let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
+                            let cmd = block.code().trim().to_owned();
+                            div().when(run, |d| {
+                                d.child(Button::new("run").label("Run").ghost().xsmall().on_click(
+                                    move |_, window, cx| {
+                                        window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
+                                    },
+                                ))
+                            })
+                        })
+                        .into_any_element()
+                }
+                ChatEvent::ToolUse {
+                    name, summary, input, ..
+                } => {
+                    let (error, detail) = match result {
+                        Some(ChatEvent::ToolResult { is_error, text, .. }) => (*is_error, Some(text.as_str())),
+                        _ => (false, None),
+                    };
+                    let tone = if error {
+                        c.err
+                    } else if result.is_none() {
+                        c.agent
+                    } else {
+                        c.fg_muted
+                    };
+                    let head = fold_line(this, &row.key, open, name.clone(), summary.clone(), tone, &c);
+                    let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
+                    div()
+                        .flex()
+                        .flex_col()
+                        .child(head)
+                        .when(open, |d| {
+                            d.children(input.map(|i| code_block(&i, c.fg_muted, &c)))
+                                .children(detail.filter(|t| !t.is_empty()).map(|t| code_block(t, c.fg, &c)))
+                        })
+                        .into_any_element()
+                }
+                ChatEvent::Thinking { text, .. } => {
+                    let head = fold_line(this, &row.key, open, "Thinking".into(), String::new(), c.fg_muted, &c);
+                    div()
+                        .flex()
+                        .flex_col()
+                        .child(head)
+                        .when(open, |d| {
+                            d.child(div().pl(tokens::SPACE_16).text_color(c.fg_muted).child(text.clone()))
+                        })
+                        .into_any_element()
+                }
+                ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
+                ChatEvent::Status { text, done, .. } => note(
+                    done.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| text.clone()),
+                    c.fg_muted,
+                ),
+                ChatEvent::Result {
+                    is_error, text, model, ..
+                } => {
+                    if *is_error {
+                        note(text.clone(), c.err)
+                    } else {
+                        note(
+                            format!(
+                                "Done{}",
+                                model.as_deref().map(|m| format!(" · {m}")).unwrap_or_default()
+                            ),
+                            c.fg_muted,
+                        )
+                    }
+                }
+                ChatEvent::Blocked {
+                    id, reason, allowed, ..
+                } => {
+                    let id = id.clone();
+                    let entity = this.clone();
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(tokens::SPACE_8)
+                        .text_color(c.warn)
+                        .child(div().flex_1().child(format!("Blocked: {reason}")))
+                        .when(!allowed, |d| {
+                            d.child(
+                                Button::new(ElementId::Name(format!("allow-{id}").into()))
+                                    .label("Allow")
+                                    .on_click(move |_, _, cx| {
+                                        let id = id.clone();
+                                        entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
+                                    }),
+                            )
+                        })
+                        .into_any_element()
+                }
+                ChatEvent::Review { id, files, result, .. } => review::card(this, id, files, result.as_deref(), &c),
+                ChatEvent::Agent(a) => note(
+                    format!("{}: {} ({})", a.subagent_type, a.description, a.status),
+                    c.fg_muted,
+                ),
+                ChatEvent::ToolResult { .. } | ChatEvent::Other => div().into_any_element(),
+            };
         div()
             .px(tokens::SPACE_24)
             .py(tokens::SPACE_4)
