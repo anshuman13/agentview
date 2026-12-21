@@ -46,7 +46,7 @@ import java.time.LocalDate
 
 private const val REPLIES_SHOWN = 5
 
-// The settings of replying on my behalf in Slack (web/src/hub/jobs/Autopilot.tsx and AutopilotPage.tsx).
+// The settings of replying on my behalf in Slack.
 private class Autopilot(val ops: AutopilotOps) {
     var state by mutableStateOf<AutopilotState?>(null)
     var error by mutableStateOf("")

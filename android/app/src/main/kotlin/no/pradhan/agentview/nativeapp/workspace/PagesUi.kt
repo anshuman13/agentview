@@ -143,7 +143,7 @@ fun synColor(s: Syn): Color = when (s) {
     Syn.Invalid -> av.synInvalid
 }
 
-// Each kind's colour; comments are italic, as on web (base.css).
+// Each kind's colour; comments are italic.
 @Composable
 fun synStyles(): Map<Syn, SpanStyle> = Syn.entries.associateWith {
     SpanStyle(

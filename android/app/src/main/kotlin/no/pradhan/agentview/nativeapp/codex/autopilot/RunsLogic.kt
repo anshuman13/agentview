@@ -19,14 +19,13 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
-// Tries and jobs (web/src/chat/composerLogic.ts runLine).
+// Tries and jobs.
 
 private val KIND = mapOf("tries" to "Tries", "job" to "Job", "build" to "Build")
 
 fun activeRun(runs: List<ChatRun>, chatId: String?) = runs.lastOrNull { it.chatId == chatId && it.state != "done" }
 
-// What a waiting run asked in its last round: the row's meta line carries it after the age (web
-// sessions/runs/runLogic.ts askLine).
+// What a waiting run asked in its last round: the row's meta line carries it after the age.
 fun askLine(
     run: LiveRun?
 ): String? = run?.line?.takeIf { run.needsYou && (run.outcome == "question" || run.outcome == "blocked") }
@@ -38,7 +37,7 @@ fun runLine(run: ChatRun): String = when {
     else -> "Job · ${run.branch}"
 }
 
-// "Build · 3 of 7 done · until 06:00", or what it waits for (web sessions/runs/runLogic.ts buildLine).
+// "Build · 3 of 7 done · until 06:00", or what it waits for.
 fun buildLine(run: ChatRun): String {
     if (run.why.isNotEmpty()) return "Build · ${run.why}"
     val step = when (run.phase) {
@@ -51,7 +50,7 @@ fun buildLine(run: ChatRun): String {
 }
 
 // The build chat's header line: "Task 4 of 7 · <task> · until 06:00" with the whole task line, or the step it is on;
-// null for other runs (web runLogic.ts buildHead).
+// null for other runs.
 fun buildHead(run: ChatRun): String? {
     if (run.kind != "build") return null
     val parts = run.progress.orEmpty().split(" of ").map { it.toIntOrNull() ?: 0 }
@@ -80,7 +79,7 @@ fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: 
 
 fun nextRoundText(at: Long?) = "Next round" + (at?.let { " ${clock(it)}" } ?: "")
 
-// One column of the tries board (web/src/sessions/runs/TriesBoard.tsx tryColumn): the try's state, last report, diff
+// One column of the tries board: the try's state, last report, diff
 // size and cost.
 data class TryColumn(
     val n: Int,

@@ -276,7 +276,7 @@ class TermScreen(private val max: Int = 3000) {
     }.dropLastWhile { it.text.isEmpty() }
 }
 
-// The keys web/src/workspace/terminal/Terminal.tsx puts above the phone keyboard.
+// The keys above the phone keyboard.
 val TERM_KEYS =
     listOf(
         "Esc" to "\u001b",
@@ -304,7 +304,7 @@ fun parseTerms(body: String): List<TermTab> = protocolJson.decodeFromString(
 
 fun wsOrigin(origin: String) = origin.replaceFirst(Regex("^http"), "ws")
 
-// web/src/workspace/terminal/termReconnect.ts: 4404 means the terminal is gone, anything else retries with a growing
+// 4404 means the terminal is gone, anything else retries with a growing
 // delay.
 fun termGone(code: Int) = code == TERM_GONE_CODE
 private val DELAYS = listOf(TERM_RETRY_1_MS, TERM_RETRY_2_MS, TERM_RETRY_3_MS, TERM_RETRY_4_MS, TERM_RETRY_MAX_MS)

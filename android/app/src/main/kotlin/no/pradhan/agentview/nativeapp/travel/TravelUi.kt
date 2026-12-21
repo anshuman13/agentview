@@ -125,7 +125,7 @@ private fun CaptureItems(attach: Attach, close: () -> Unit) {
     })
 }
 
-// Travel (web/src/travel/Travel.tsx): opens on the current or next trip until Back shows the list of trips.
+// Travel: opens on the current or next trip until Back shows the list of trips.
 @Composable
 fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }

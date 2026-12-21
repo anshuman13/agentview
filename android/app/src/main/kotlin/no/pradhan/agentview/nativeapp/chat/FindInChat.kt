@@ -32,7 +32,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// web shared/chat/findInChat.ts: the ids, oldest first, of the user prompts and top-level replies holding every word of
+// The ids, oldest first, of the user prompts and top-level replies holding every word of
 // the query, ignoring case, the rule the sidebar message search uses; none under two characters. A reply inside a
 // turn's work is found too: the transcript shows the fold that holds it. With no hit and an `at` (a message hit's
 // time), the row that ends the turn holding that time.
@@ -61,12 +61,12 @@ fun findInChat(events: List<ChatEvent>, query: String, at: Long? = null): List<S
 // is the live one.
 class FindRequest(val sessionId: String, val query: String, val at: Long?, val sub: String? = null)
 
-// web chat/transcript/window.ts: whether the hit lies before the loaded events, older than the first one, or with no
+// Whether the hit lies before the loaded events, older than the first one, or with no
 // time, not found in them.
 fun hitBeforeLoaded(events: List<ChatEvent>, query: String, at: Long?): Boolean =
     if (at == null) findInChat(events, query).isEmpty() else events.isEmpty() || events[0].at > at
 
-// web shared/chat/findInChat.ts: the index in hits of the hit whose event time is nearest `at`, the earliest on a tie;
+// The index in hits of the hit whose event time is nearest `at`, the earliest on a tie;
 // the last hit when `at` or every hit's time is missing.
 fun findStart(events: List<ChatEvent>, hits: List<String>, at: Long?): Int {
     val last = maxOf(hits.size - 1, 0)

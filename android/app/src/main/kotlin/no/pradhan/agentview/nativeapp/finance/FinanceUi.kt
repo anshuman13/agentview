@@ -72,7 +72,7 @@ private const val HUNDRED = 100
 private const val QTY_DECIMALS = 4
 private const val SYNC_POLL_MS = 2500L
 
-// Finance (web/src/finance/Finance.tsx): header, then the Markets / Portfolio / Watchlist view chips. Portfolio holds
+// Finance: header, then the Markets / Portfolio / Watchlist view chips. Portfolio holds
 // the IB portfolio in NOK: total, accounts, value, holdings, portfolio, transactions, dividends and fees.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")

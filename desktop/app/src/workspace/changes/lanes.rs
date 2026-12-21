@@ -1,4 +1,4 @@
-// The commit graph's lane layout, as web's `graph/lanes.ts`: a commit takes the first lane waiting for it (or a free
+// The commit graph's lane layout: a commit takes the first lane waiting for it (or a free
 // one), its first parent keeps the lane, other parents join a lane already waiting for them or open one, and a stash
 // sits on a lane right of its parent's. The lanes carry over, so a next page lays out as if it came with the first.
 use std::collections::HashSet;

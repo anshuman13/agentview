@@ -17,7 +17,7 @@ import no.pradhan.agentview.nativeapp.net.TurnMeter
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.plural
 
-// Port of web/src/sessions/agents.ts: the sub-agents of a chat, newest first in the list.
+// The sub-agents of a chat, newest first in the list.
 @Immutable
 data class Agent(
     val id: String,
@@ -100,8 +100,7 @@ fun buildAgents(events: List<ChatEvent>, items: List<Item> = buildTranscript(eve
     return out
 }
 
-// The agents with the live list's true start, also when their Agent call is not loaded; web agents.ts buildAgents
-// says the same.
+// The agents with the live list's true start, also when their Agent call is not loaded.
 fun withLiveAgents(agents: List<Agent>, live: List<LiveAgent>): List<Agent> = if (live.isEmpty()) {
     agents
 } else {
@@ -125,7 +124,7 @@ fun reportText(a: Agent): String {
 
 private val SUMMARY_LEAD = Regex("^[#\\-*>\\s]+")
 
-// The one line a transcript agent box shows under its header; web agents.ts agentSummary says the same.
+// The one line a transcript agent box shows under its header.
 fun agentSummary(it: Item.Agent): String {
     val result = it.result
     if (it.running) return it.progress ?: stepText(it.steps.lastOrNull()).ifEmpty { "Starting\u2026" }
@@ -170,8 +169,7 @@ fun tokensText(n: Long): String = if (n < TOKENS_K) {
     )
 }
 
-// "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some (web agents.ts
-// turnMeter).
+// "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some.
 fun turnMeter(turn: TurnMeter?, now: Long): String =
     if (turn == null) {
         ""

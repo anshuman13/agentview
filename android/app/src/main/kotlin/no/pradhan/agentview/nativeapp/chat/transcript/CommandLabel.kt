@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
-// Mirrors web commandLabel.ts, checked by shared/fixtures/step-label.json.
+// Checked by shared/fixtures/step-label.json.
 private val SETUP = setOf("cd", "export", "set", "source", ".", "true", "sleep")
 
 private val GIT = mapOf(

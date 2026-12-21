@@ -27,7 +27,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.select
 
-// Findings (web/src/ops/Findings.tsx): what /code-review reported, most severe first; a row opens the file on its line.
+// Findings: what /code-review reported, most severe first; a row opens the file on its line.
 @Composable
 fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
     val cwd by hub.store.state.select { it.session?.cwd }

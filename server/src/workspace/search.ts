@@ -21,7 +21,7 @@ export function globSpecs(list: string | undefined, exclude: boolean): string[] 
 }
 
 // Search of the chat's folder with VS Code's options; in a repo it skips ignored files. Each hit carries the match
-// ranges in its shown text, worked out with the same JS RegExp the web app's Replace All uses.
+// ranges in its shown text as a JS RegExp finds them.
 export async function searchFiles(cwd: string, query: string, o: SearchOptions = {}): Promise<SearchReply> {
   const q = o.regex ? query : query.trim();
   if (q.length < 2) return { hits: [], more: false };

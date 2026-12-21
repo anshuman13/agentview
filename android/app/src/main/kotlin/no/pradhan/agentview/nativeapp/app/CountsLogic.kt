@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.chatState
 
-// shared/workspace/counts.ts: every badge number in the app, from the chats and the MCP servers.
+// Every badge number in the app, from the chats and the MCP servers.
 data class CountChat(val id: String, val state: ChatState?, val tone: ChatTone, val runNeeds: Boolean, val agents: Int)
 
 data class McpCounts(val connected: Int = 0, val total: Int = 0, val needsYou: Int = 0)
@@ -37,7 +37,7 @@ private fun shownMcp(mcp: List<McpServer>, hidden: Map<String, String>) = mcp.fi
     hidden[mcpHideKey(it.name)] != "hidden"
 }
 
-// attention mirrors shared/workspace/counts.ts for the shared fixture; the app passes 0, as only web reads the
+// attention is there for the shared fixture; the app passes 0, as it does not read the
 // attention message.
 fun appCounts(
     chats: List<CountChat>,
@@ -64,7 +64,7 @@ fun appCounts(
 
 enum class AgentGroup(val label: String) { Input("Needs input"), Working("Working"), Review("Ready for review") }
 
-// shared/workspace/counts.ts agentGroup: Duet's task groups for live chats.
+// Duet's task groups for live chats.
 fun agentGroup(c: CountChat) = when {
     c.waits -> AgentGroup.Input
     c.tone == ChatTone.Running -> AgentGroup.Working

@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import no.pradhan.agentview.nativeapp.codex.tasks.WEEKDAYS
 import java.time.Instant
 
-// web/src/hub/data/when.ts: the date, time and relative span written inside a task's text.
+// The date, time and relative span written inside a task's text.
 private val DATE_RE =
     Regex(
         "\\b(today|tomorrow|tmrw|next week|end of (?:the )?week|eow|" +

@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The same cases as web/src/ui/charts/charts.test.ts.
 class ChartsTest {
     @Test fun putsEqualPercentageMovesAtEqualHeightsOnLog() {
         val p =

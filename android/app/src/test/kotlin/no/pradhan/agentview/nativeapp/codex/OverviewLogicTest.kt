@@ -143,7 +143,7 @@ class OverviewLogicTest {
         }
     }
 
-    // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text and its badge
+    // A blank Today task is Untitled, an overdue row's meta is its due text and its badge
     // Overdue.
     @Test fun todayTaskTextTitlesAndOverdueMeta() {
         codexZone = ZoneId.of("Europe/Oslo")

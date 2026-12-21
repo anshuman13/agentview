@@ -1,5 +1,5 @@
-// Tasks page rules, ported from `shared/tasks/taskDays.ts`, `taskGroups.ts`, `taskOrigin.ts`, web's
-// `tasks/editor/taskChecklist.ts` and `tasks/data/when.ts`; `tests.rs` runs their `shared/fixtures` lists.
+// Tasks page rules: days, groups, where a task came from, checklists and dates in text; `tests.rs` runs their
+// `shared/fixtures` lists.
 use std::sync::LazyLock;
 
 use regex::Regex;

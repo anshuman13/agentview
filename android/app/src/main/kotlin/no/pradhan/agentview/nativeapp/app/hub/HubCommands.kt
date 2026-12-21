@@ -126,8 +126,8 @@ fun Hub.newChat(
     }
 }
 
-// Fork from here: a new chat holding this one up to and with the reply (web chatActions.ts forkReply), with an optional
-// prompt waiting in its composer (web newChat.ts forkWithDraft).
+// Fork from here: a new chat holding this one up to and with the reply, with an optional
+// prompt waiting in its composer.
 fun Hub.forkReply(replyId: String, draft: String? = null) {
     if (readOnly) {
         notify(READ_ONLY_SENT)

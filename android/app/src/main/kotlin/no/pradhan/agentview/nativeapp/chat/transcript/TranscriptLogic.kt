@@ -23,7 +23,7 @@ internal fun gapAbove(older: FoldRow?, row: FoldRow): Dp? = when {
     else -> Tokens.sp6
 }
 
-// Web chat/transcript/window.ts: a chat that opens on too few replies loads earlier pages by itself, a few times.
+// A chat that opens on too few replies loads earlier pages by itself, a few times.
 internal fun needsEarlier(
     replies: Int,
     earlier: Int,

@@ -47,7 +47,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The turn's tool steps as a timeline (web TaskLines.tsx Tasks). Its tasks are in the chat header's sheet, not
+// The turn's tool steps as a timeline. Its tasks are in the chat header's sheet, not
 // repeated above the steps.
 // A long press opens the turn row menu with the claims the turn read and proposed and the memories it wrote.
 @Composable
@@ -145,8 +145,7 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
     }
 }
 
-// The working dots under a running turn, with how long it has run and the output tokens streamed so far (web
-// Transcript.tsx Working).
+// The working dots under a running turn, with how long it has run and the output tokens streamed so far.
 @Composable
 internal fun Working(hub: Hub) {
     val turn by hub.store.state.select { it.session?.turn }

@@ -18,7 +18,7 @@ import no.pradhan.agentview.nativeapp.codex.weekday
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.net.KeyValue
 
-// web/src/hub/data/engine.ts split, Codex.tsx day groups and the item helpers around them.
+// The open tasks split into sections and day groups, and the item helpers around them.
 class Split(
     val overdue: List<Row>,
     val today: List<Row>,
@@ -30,7 +30,7 @@ class Split(
     val asks get() = review
 }
 
-// shared/tasks/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · <person>" for a Slack task,
+// The meeting's title when the meeting is known, "Slack · <person>" for a Slack task,
 // where the person is people up to the first " · "; otherwise "".
 fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle: (String) -> String?): String {
     if (meeting != null) meetingTitle(meeting)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
@@ -38,13 +38,13 @@ fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle:
     return if (person.isNotEmpty()) "Slack · $person" else ""
 }
 
-// Live meeting titles by profile:id (web meetingTitles in codex/tasks/taskMeta.ts).
+// Live meeting titles by profile:id.
 fun meetingTitles(meetings: List<Row>): (String) -> String? {
     val byKey = liveRows(meetings).associate { it.key to meetingTitle(it) }
     return { byKey[it] }
 }
 
-// web allClearText in tasks/time.tsx: the Tasks empty state names the first meeting that starts after now.
+// The Tasks empty state names the first meeting that starts after now.
 fun allClearText(meetings: List<Row>, now: Long): String {
     val next = meetings.filter { (it.startsAt ?: 0) > now }.minByOrNull { it.startsAt!! } ?: return "All clear"
     return "All clear. Next: ${whenText(next.startsAt!!, now, clockOnly = true)} ${meetingTitle(next)}"
@@ -105,8 +105,8 @@ fun partOf(r: Row): Int {
 
 fun dueToday(s: Split, now: Long) = s.today + s.later.filter { it.at!! < dayEnd(now) }
 
-// shared/tasks/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days,
-// then "later".
+// The day group of a due time: "nodate" without a due, "overdue" before today, "today", the day start for
+// the next 7 days, then "later".
 fun taskDay(at: Long?, now: Long): String = when {
     at == null -> "nodate"
     at < dayStart(now) -> "overdue"
@@ -120,7 +120,7 @@ data class WeekBoard(val columns: List<BoardColumn>, val later: Int, val nodate:
 
 private val byRank = compareBy<PlainRow> { it.rank ?: RANK_LAST }.thenBy { it.at ?: 0L }
 
-// shared/tasks/taskDays.ts weekBoard: today then the next 6 days, overdue open tasks first in Today, each day's open
+// Today then the next 6 days, overdue open tasks first in Today, each day's open
 // tasks in rank order, meetings in start order.
 fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekBoard {
     val days = (0L until DAYS_PER_WEEK.toLong()).map { dayPlus(now, it) }
@@ -193,7 +193,7 @@ fun tasksWeek(kv: KeyValue) = kv.get(TASKS_WEEK) == "on"
 
 fun setTasksWeek(kv: KeyValue, on: Boolean) = kv.put(TASKS_WEEK, if (on) "on" else "off")
 
-// shared/tasks/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
+// The board's columns as counts, overdue left out.
 fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =
     weekBoard(
         tasks.filter {

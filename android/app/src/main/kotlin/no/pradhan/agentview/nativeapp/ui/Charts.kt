@@ -51,7 +51,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Charts (web/src/ui/charts), following docs/design-system.md, section Charts.
+// Charts, following docs/design-system.md, section Charts.
 data class ChartPoint(val day: String, val value: Double)
 data class ChartSeries(val key: String, val label: String = "", val color: Color, val points: List<ChartPoint>)
 data class ChartMarker(val day: String, val kind: String, val label: String = "")

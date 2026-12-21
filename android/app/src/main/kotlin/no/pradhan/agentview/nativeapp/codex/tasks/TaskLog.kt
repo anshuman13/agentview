@@ -15,7 +15,7 @@ import no.pradhan.agentview.nativeapp.codex.weekday
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// web/src/hub/tasks/data/timeLog.ts: a task's focus sessions; shared/fixtures/time-log.json holds the cases.
+// A task's focus sessions; shared/fixtures/time-log.json holds the cases.
 class Session(val id: String, val at: Long, val min: Long, val json: JsonObject)
 
 private fun num(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.takeIf {
@@ -44,7 +44,7 @@ fun removeSession(raw: String?, spent: Long?, id: String): Map<String, Any?> {
     )
 }
 
-// web/src/hub/data/history.ts: when the status, due date and assignee last changed, newest first.
+// When the status, due date and assignee last changed, newest first.
 class HistoryEntry(val field: String, val title: String, val at: Long)
 
 private fun historyTitle(r: Row, field: String) = when (field) {

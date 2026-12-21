@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
-// shared/tasks/taskGroups.ts: which Tasks list group a task sits in and the order of the groups.
+// Which Tasks list group a task sits in and the order of the groups.
 const val SOURCE_MORE = 3
 
 // Channel groups take the empty slot after Today.

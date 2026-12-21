@@ -68,7 +68,7 @@ private const val CODE_FONT_MAX = 16
 private const val CODE_FONT_DEFAULT = 13
 private const val OPEN_ROTATION = 90f
 
-// The shared components, one per web primitive (web/src/ui and web/src/styles/components). Screens build only from
+// The shared components, one per web primitive. Screens build only from
 // these and the tokens.
 
 // Code font size from Settings > Appearance, in web px (11 to 16, default 13, which is 14 sp here).

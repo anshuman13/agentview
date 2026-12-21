@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.net.providerModes
 
 private const val QUOTE_MAX = 80
 
-// web chat/cards/pendingLogic.ts planParagraphs: the plan's blocks split at blank lines, leaving fenced code whole.
+// The plan's blocks split at blank lines, leaving fenced code whole.
 fun planParagraphs(plan: String): List<String> {
     val out = mutableListOf<String>()
     var cur = mutableListOf<String>()

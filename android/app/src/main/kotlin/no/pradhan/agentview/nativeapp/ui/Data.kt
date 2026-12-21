@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text as M3Text
 
-// Tabs, Table, Progress and Spinner: the web ui/Data.tsx twins (docs/design-system.md).
+// Tabs, Table, Progress and Spinner (docs/design-system.md).
 
 data class TabItem(val id: String, val label: String)
 

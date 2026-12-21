@@ -39,11 +39,11 @@ import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
-// A turn's tool steps as a timeline under its tasks (web chat/transcript/timeline/Timeline.tsx): a summary line that
+// A turn's tool steps as a timeline under its tasks: a summary line that
 // folds them, open while the turn runs and closed once it ends unless this phone opened or closed it, and an icon that
 // opens them on the Tool calls screen.
 
-// A tool item's dot; web timelineItems.ts itemState says the same.
+// A tool item's dot.
 fun itemState(it: Item, live: Boolean): StepState = when (it) {
     is Item.File -> stepState(!it.pending, it.error != null, it.denied, false, live)
     is Item.Agent -> if (it.running) {
@@ -262,7 +262,7 @@ private fun TurnStepRows(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolea
     }
 }
 
-// What an inline agent row counts: web timelineItems.ts agentRow says the same.
+// What an inline agent row counts.
 fun agentFacts(a: Agent, now: Long) = AgentFacts(
     a.type,
     a.item.steps.count { it is Item.Step || it is Item.File || it is Item.Agent },

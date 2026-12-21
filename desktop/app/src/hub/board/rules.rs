@@ -1,4 +1,4 @@
-// Port of `shared/board/board.ts` and the card reading in `web/src/hub/board/boardData.ts`: columns, tokens, the
+// Port of `shared/board/board.ts` and the reading of cards from hub rows: columns, tokens, the
 // saved view, card order, drops and the period and repo filters.
 use std::collections::HashMap;
 

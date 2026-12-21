@@ -60,7 +60,7 @@ private const val REMIND_HALF_HOUR = 30
 private const val REMIND_HOUR = 60
 private const val REMIND_DAY = 1440
 
-// The date sheet's choices (web hub/tasks/data/dateSheet.ts), checked by shared/fixtures/date-sheet.json.
+// The date sheet's choices, checked by shared/fixtures/date-sheet.json.
 val REMINDS: List<Pair<Int?, String>> =
     listOf(
         null to "On time",

@@ -1,5 +1,5 @@
-// Ports of `shared/finance/travel.ts` the page uses (states, sorting, totals, the itinerary, the Ask prompt) and of
-// `web/src/travel/travelLogic.ts`'s labels. Cleaning, parsing and merging trips stay on the server.
+// Ports of `shared/finance/travel.ts` the page uses (states, sorting, totals, the itinerary, the Ask prompt), and
+// the page's labels. Cleaning, parsing and merging trips stay on the server.
 use jiff::civil::Date;
 
 use super::data::{PlanItem, Receipt, Trip};
@@ -288,7 +288,7 @@ pub fn scan_text(added: u64, updated: u64) -> String {
     }
 }
 
-// travelLogic.ts: "24 Nov", or "Tue 24 Nov" with the weekday.
+// "24 Nov", or "Tue 24 Nov" with the weekday.
 fn short_day(d: &str, weekday: bool) -> String {
     d.parse::<Date>().map_or(d.to_string(), |d| {
         d.strftime(if weekday { "%a %-d %b" } else { "%-d %b" }).to_string()

@@ -80,7 +80,7 @@ private class GitOps(val hub: Hub, val cwd: String, private val reload: () -> Un
     }
 }
 
-// Source Control (web/src/workspace/changes/Changes.tsx): branch, commit box, staged and unstaged files, a file opens
+// Source Control: branch, commit box, staged and unstaged files, a file opens
 // as its diff.
 @Composable
 fun ChangesScreen(hub: Hub, onBack: () -> Unit) {

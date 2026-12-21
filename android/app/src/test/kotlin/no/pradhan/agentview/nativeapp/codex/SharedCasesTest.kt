@@ -263,8 +263,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-// The cases in shared/fixtures also run in web/src/sharedCases.test.ts, so a case added there is checked against both
-// implementations.
+// The cases in shared/fixtures also run in the desktop app's or shared/'s suites, so a case added there is
+// checked against each implementation.
 class SharedCasesTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 

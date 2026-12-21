@@ -889,7 +889,7 @@ export type DeployStatus = {
 
 export type DeployJob = { id: string; lines: string[]; done: boolean; ok: boolean; url: string };
 
-// Wire types the server sends and the web app reads, one copy each.
+// Wire types the server sends and the clients read, one copy each.
 export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Mac = { name: string; url: string; running: number; self: boolean };
 // GET /api/search: lines matching the query, ranges the [from, to] of the matches in text; more when the cap cut it.

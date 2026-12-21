@@ -36,7 +36,7 @@ import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
-// The pieces of the Codex Overview (web/src/hub Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts).
+// The pieces of the Codex Overview.
 
 // The hub's scan health from a sync reply (web ScanHealth).
 @Serializable class SyncScan(
@@ -51,7 +51,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 // The hub's scans and jobs held at a Claude usage limit from a sync reply (web Paused).
 @Serializable class SyncPaused(val scan: String = "", val until: Long = 0, val reason: String = "")
 
-// web/src/hub/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its
+// A scan that failed at least as recently as it succeeded, or has stalled since its
 // last success.
 val SyncScan.bad get() = !missing && ((error != null && (failed ?: 0) >= (ok ?: 0)) || ((stalled ?: 0) > (ok ?: 0)))
 
@@ -101,7 +101,7 @@ fun todayDone(s: Split, now: Long) = doneCount(
     (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
 )
 
-// Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each
+// Up next and the Today list for the Overview from upNext and todayRows, with each
 // entry's row by key.
 class Today(
     val todo: List<Row>,
@@ -154,7 +154,7 @@ fun riskNotes(s: Split, meetings: List<Row>, profile: String?, now: Long): Map<S
 // leaves them out of tasks.
 const val GOAL = "goal"
 
-// Item, meeting, wiki and job hits of the search (web codex/data/ask/search.ts): every word of the query must appear in
+// Item, meeting, wiki and job hits of the search: every word of the query must appear in
 // the row. route is the Codex route a wiki or job hit opens.
 class Hit(
     val row: Row,
@@ -182,7 +182,7 @@ fun saidOf(route: String): String? = route.substringAfter('#', "").takeIf {
 class TranscriptHit(val profile: String, val id: String, val snippet: String)
 
 // The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every
-// @person (web search.ts).
+// @person.
 fun transcriptHits(
     meetings: List<Row>,
     said: List<TranscriptHit>,

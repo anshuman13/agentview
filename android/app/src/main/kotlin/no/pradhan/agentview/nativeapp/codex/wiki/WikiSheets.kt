@@ -43,7 +43,7 @@ private const val REMEMBER_MAX = 400
 @Composable
 internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")), nameHue(p.id, av))
 
-// Retired pages, newest first, each with Restore (web wiki/WikiIndex.tsx Archived).
+// Retired pages, newest first, each with Restore.
 @Composable
 internal fun ArchivedSheet(
     pages: List<Row>,
@@ -81,7 +81,7 @@ internal fun ArchivedSheet(
 
 private const val NOTES_SHOWN = 20
 
-// Loose notes (web wiki/Notes.tsx): New note, then the notes newest first.
+// Loose notes: New note, then the notes newest first.
 @Composable
 internal fun NotesSheet(
     notes: List<Row>,
@@ -165,7 +165,7 @@ internal fun NoteSheet(r: Row, actions: TaskActions, onDismiss: () -> Unit) {
     }
 }
 
-// Recently updated (web wiki/Feed.tsx): the 5 newest current claims with their page, source or contester and age.
+// Recently updated: the 5 newest current claims with their page, source or contester and age.
 @Composable
 internal fun FeedSheet(facts: List<Row>, pages: List<Row>, now: Long, onDismiss: () -> Unit, onClaim: (Row) -> Unit) {
     val entries = remember(facts) { wikiFeed(facts) }

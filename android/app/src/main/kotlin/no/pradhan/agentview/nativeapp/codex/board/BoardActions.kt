@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.edited
 
-// The card columns of an items row (web hub/board/boardData.ts toCard).
+// The card columns of an items row.
 val Row.board get() = str("board")
 val Row.boardOrder get() = (f["board_order"] as? JsonPrimitive)?.doubleOrNull
 val Row.repo get() = str("repo")?.takeIf { it.isNotEmpty() }

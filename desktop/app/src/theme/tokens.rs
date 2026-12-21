@@ -1,5 +1,5 @@
-// A frozen copy of `web/src/styles/tokens.css` (semantic colours for dark and light, and the scales), as Android
-// keeps one. Add a token here when a view needs it.
+// The design tokens: semantic colours for dark and light, and the scales. Android keeps its own in
+// `android/tokens.css`. Add a token here when a view needs it.
 
 use gpui_kit::{Hsla, Pixels, px, rgb, rgba};
 

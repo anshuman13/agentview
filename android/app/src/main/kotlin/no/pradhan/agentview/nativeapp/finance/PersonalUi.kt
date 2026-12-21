@@ -48,7 +48,7 @@ import java.util.Locale
 
 private const val YEAR_CHARS = 4
 
-// My finances (web/src/finance/Personal.tsx): income, cash, mortgage, budget, pension and net worth.
+// My finances: income, cash, mortgage, budget, pension and net worth.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun amount(n: Double?) = if (n == null) "-" else NumberFormat.getIntegerInstance(NB).format(Math.round(n))

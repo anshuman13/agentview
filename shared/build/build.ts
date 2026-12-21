@@ -57,7 +57,7 @@ export const hhmm = (t: number) => new Date(t).toTimeString().slice(0, 5);
 export const notesPath = (spec: string) => spec.replace(/\.(md|markdown|mdx)$/i, '.notes.md');
 
 export const buildSpecPrompt = (request: string) =>
-  `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like. Merge like changes into one task: the same change on web and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
+  `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like. Merge like changes into one task: the same change on desktop and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
 
 export function burnRate(samples: { at: number; fiveHour?: number }[]) {
   const pts = samples.filter((p): p is { at: number; fiveHour: number } => p.fiveHour !== undefined);

@@ -1,4 +1,4 @@
-// The GitHub page's rules, ported from web/src/ops/githubLogic.ts and pulls.tsx.
+// The GitHub page's rules.
 use super::data::{AutoMerge, CheckState, PullRequest};
 
 pub struct Setup {

@@ -11,7 +11,7 @@ private const val AGO_HOUR_MINUTES = 60
 private const val AGO_DAY_MINUTES = 1440
 private const val AGO_WEEK_MINUTES = 10080
 
-// web/src/ui/util.tsx ago: "now", "5m", "3h", "2d", "1w".
+// "now", "5m", "3h", "2d", "1w".
 fun agoShort(t: Long, now: Long, suffix: String = ""): String {
     if (t <= 0) return ""
     val m = maxOf(0L, (now - t) / AGO_MINUTE_MS)
@@ -35,7 +35,7 @@ private val TIMEOUT = Regex(
     RegexOption.IGNORE_CASE
 )
 
-// A load or write error in plain words (shared/chat/loadError.ts): a dropped link or a Mac that stopped answering;
+// A load or write error in plain words: a dropped link or a Mac that stopped answering;
 // the server's own text is kept.
 fun loadErrorText(raw: String) = when {
     NETWORK.containsMatchIn(raw) -> "Can't reach the Mac"

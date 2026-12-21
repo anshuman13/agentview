@@ -1,4 +1,4 @@
-// The editor's pure rules: language ids as `shared/text/codeLangs.ts`, Go to Line as `parseGoTo`, and the tab strip.
+// The editor's pure rules: language ids, Go to Line and the tab strip.
 use regex::Regex;
 use std::sync::LazyLock;
 

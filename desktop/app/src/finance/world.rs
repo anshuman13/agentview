@@ -1,4 +1,4 @@
-// The Markets view logic of shared/finance/world.ts and web's financeLogic.ts over the server's world view.
+// The Markets view logic of shared/finance/world.ts over the server's world view.
 use super::data::{Changes, MarketData, WorldRow, WorldView};
 use super::market::{fix2, signed};
 

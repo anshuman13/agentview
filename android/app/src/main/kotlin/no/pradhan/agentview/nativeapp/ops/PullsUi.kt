@@ -71,7 +71,7 @@ import no.pradhan.agentview.nativeapp.workspace.patchRows
 import no.pradhan.agentview.nativeapp.workspace.rememberDiffs
 import no.pradhan.agentview.nativeapp.workspace.reviewPrPrompt
 
-// Pull Requests (web/src/ops/GitHub.tsx): the repo's open PRs in three groups, and a PR page with review actions.
+// Pull Requests: the repo's open PRs in three groups, and a PR page with review actions.
 @Composable
 fun PullsScreen(hub: Hub, onBack: () -> Unit, initial: Int? = null) {
     val shownId by hub.store.state.select { it.shownId }

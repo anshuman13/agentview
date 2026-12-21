@@ -12,7 +12,7 @@ import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 @Serializable data class PrAutoMerge(val note: String = "", val error: String = "")
 
-// shared/protocol.ts PullRequest and PullRequestDetail, read by web/src/ops/GitHub.tsx.
+// shared/protocol.ts PullRequest and PullRequestDetail.
 @Serializable
 data class PullRequest(
     val number: Int,
@@ -75,7 +75,7 @@ fun prGroups(prs: List<PullRequest>) = listOf(
     PrGroup("All open", prs),
 )
 
-// web/src/ops/pulls.tsx REVIEW: the label and tone of a review state; unknown states show nothing.
+// The label and tone of a review state; unknown states show nothing.
 fun reviewLabel(state: String): Pair<String, Status>? = when (state) {
     "APPROVED" -> "Approved" to Status.Ok
     "CHANGES_REQUESTED" -> "Changes requested" to Status.Warn

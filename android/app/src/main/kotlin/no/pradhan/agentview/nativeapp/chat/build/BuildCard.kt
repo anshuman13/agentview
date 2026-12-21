@@ -38,7 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// web BuildCard.tsx: a build the agent started with start_build, with its spec, state, task and last round, Open spec
+// A build the agent started with start_build, with its spec, state, task and last round, Open spec
 // for its spec in the file panel and Open for the build chat.
 @Composable
 internal fun BuildCard(hub: Hub, it: Item.Step) {

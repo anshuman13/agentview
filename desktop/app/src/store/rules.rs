@@ -1,4 +1,4 @@
-// Ports of the web rules the store runs; the shared fixtures in `tests.rs` keep them in step with web and Android.
+// The rules the store runs; the shared fixtures in `tests.rs` keep them in step with Android.
 use crate::protocol::ChatEvent;
 use std::collections::{HashMap, HashSet};
 
@@ -93,7 +93,7 @@ pub struct SeenMark {
 }
 
 // The server's seen times with each local mark applied that its POST has not confirmed, or that was made once the
-// load began (the server's answer may predate it). Value 0 is Mark as unread (`shared/chat/seen.ts`).
+// load began (the server's answer may predate it). Value 0 is Mark as unread.
 pub fn merge_seen(server: &HashMap<String, i64>, marks: &[SeenMark], started_at: i64) -> HashMap<String, i64> {
     let mut seen = server.clone();
     for m in marks.iter().filter(|m| !m.sent || m.at >= started_at) {

@@ -16,7 +16,7 @@ import { entry, type Ctx, type Entry } from './routeTypes.js';
 
 const idBody = z.object({ id: z.string() });
 
-// Work trips and receipts (Travel page on web and phone).
+// Work trips and receipts (Travel page on desktop and phone).
 export function travelRoutes(): Record<string, Entry<Ctx>> {
   return {
     'GET /api/travel': entry(() => travelData()),

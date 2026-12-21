@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.ui
 
-// A line of web/src/chat/Pending.tsx lineDiff: ' ' kept, '-' removed, '+' added.
+// ' ' kept, '-' removed, '+' added.
 data class DiffLine(val mark: Char, val text: String)
 
 const val MAX_DIFF_LINES = 200

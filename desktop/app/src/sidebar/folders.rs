@@ -1,4 +1,4 @@
-// The Workspace view's folders, ported from web/src/sessions/pickers/folders.ts: repos with their worktrees and saved
+// The Workspace view's folders: repos with their worktrees and saved
 // chats, split into Work and Personal and grouped by kind.
 pub use super::projects::inside;
 use crate::net::{Repo, SavedSession, Worktree};
@@ -154,7 +154,7 @@ pub fn by_kind<'a>(folders: &'a [Folder], live: &[&str], now: f64) -> Vec<KindGr
         .collect()
 }
 
-// shared/text/nameHue.ts: Java's String.hashCode over UTF-16, floor-mod the hue count.
+// Java's String.hashCode over UTF-16, floor-mod the hue count.
 pub fn hue_index(name: &str, n: i32) -> usize {
     let mut h: i32 = 0;
     for u in name.encode_utf16() {

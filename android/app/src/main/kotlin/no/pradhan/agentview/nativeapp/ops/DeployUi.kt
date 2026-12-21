@@ -99,7 +99,7 @@ private fun PollDeployJob(hub: Hub, job: MutableState<DeployJob?>, reload: () ->
     }
 }
 
-// Deploy (web/src/ops/Deploy.tsx): the deploy app's environments, what runs where, deploy and roll back with a confirm.
+// Deploy: the deploy app's environments, what runs where, deploy and roll back with a confirm.
 @Composable
 fun DeployScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }

@@ -6,13 +6,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Mirrors web chat/transcript/rows/subChatsLogic.test.ts.
 class SubChatsLogicTest {
     private val md = "Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n" +
         "- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no"
 
     @Test fun titleIsTheFirstPromptWithoutMentions() {
-        assertEquals("fix the header", subChatTitle("fix @web/src/a.ts the\n  header  @b"))
+        assertEquals("fix the header", subChatTitle("fix @app/src/a.ts the\n  header  @b"))
         assertEquals("Untitled", subChatTitle(""))
     }
 
@@ -27,7 +26,6 @@ class SubChatsLogicTest {
         assertEquals(Folded(listOf(1, 2), 0), foldRows(listOf(1, 2), false))
     }
 
-    // web chat/transcript/window.test.ts hitBeforeLoaded
     @Test fun hitBeforeLoadedComparesTheFirstEventTime() {
         val events =
             listOf(ChatEvent("u1", "user", "phone install", at = 100), ChatEvent("a1", "assistant", "done", at = 110))

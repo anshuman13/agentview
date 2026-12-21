@@ -11,7 +11,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.similarClaim
 
 data class MemoryMark(val mark: String, val claim: String)
 
-// web chat/cards/memoryLogic.ts memoryMark: what the wiki says of a memory file (never an instruction file or
+// What the wiki says of a memory file (never an instruction file or
 // MEMORY.md). Conflicts when it repeats
 // a Memory claim the user rejected, else In wiki when a current Memory claim restates it, else Stale when it has not
 // changed in RETIRE_AFTER.

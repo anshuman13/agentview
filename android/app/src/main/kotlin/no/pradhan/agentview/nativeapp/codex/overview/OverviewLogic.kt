@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.codex.MORNING
 import no.pradhan.agentview.nativeapp.codex.hourOf
 import no.pradhan.agentview.nativeapp.codex.minuteOf
 
-// Overview rules shared with web shared/workspace/overview.ts, over plain rows; tested from shared/fixtures.
+// Overview rules over plain rows; tested from shared/fixtures.
 data class PlainRow(
     val key: String,
     val at: Long?,

@@ -228,7 +228,7 @@ private fun ConnectorsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) 
     }
 }
 
-// The folders Claude may use besides the chat folder (web AddFolder.tsx): the added ones to remove, then the repos to
+// The folders Claude may use besides the chat folder: the added ones to remove, then the repos to
 // add.
 @Composable
 private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {

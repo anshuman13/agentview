@@ -506,7 +506,7 @@ internal fun ItemRow(
 fun Modifier.leftBar(color: androidx.compose.ui.graphics.Color, width: Dp = Tokens.strokeBold): Modifier =
     drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(width.toPx(), size.height)) }
 
-// Copy (the Markdown source), Fork from here and Rewind files under the turn's last reply (web Rewind.tsx).
+// Copy (the Markdown source), Fork from here and Rewind files under the turn's last reply.
 @Composable
 private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.User?, fork: String?) {
     val copyText = rememberCopyText()
@@ -581,7 +581,7 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
     }
 }
 
-// The files a rewind will put back and the +/- total (web Rewind.tsx RewindFiles).
+// The files a rewind will put back and the +/- total.
 @Composable
 private fun RewindFiles(p: RewindPreview) {
     if (p.error != null) return Text(p.error, style = Type.footnote, color = av.fgMuted)

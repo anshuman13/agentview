@@ -129,7 +129,7 @@ fun Hub.shareToTask(item: SharedItem, profile: String): Boolean {
 
 class RememberedClaim(val replaced: Boolean, val undo: () -> Unit)
 
-// Adds a live Memory claim, superseding the Memory claim it restates (web wiki.ts saveMemoryClaim).
+// Adds a live Memory claim, superseding the Memory claim it restates.
 private fun Hub.saveMemoryClaim(fact: Row?): RememberedClaim? {
     if (fact == null) return null
     val old = restatedClaim(fact.str("text") ?: "", codex.state.value.facts, fact.profile)
@@ -155,7 +155,7 @@ private fun Hub.savedToMemory(claim: RememberedClaim?) {
     )
 }
 
-// web Parsed (codex/data/store.ts): the hub's /parse reply.
+// The hub's /parse reply.
 @Serializable class ParsedTask(val title: String, val details: String? = null, val at: Long? = null)
 
 suspend fun Hub.parseTask(text: String, profile: String): ParsedTask =

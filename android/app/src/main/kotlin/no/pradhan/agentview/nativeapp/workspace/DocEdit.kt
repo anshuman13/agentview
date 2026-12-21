@@ -31,7 +31,7 @@ fun docBlocks(text: String): List<DocBlock> {
     return out
 }
 
-// shared/wiki/docEdit.ts replaceBlock: the edited block put back, keeping the blank lines after it; null when the file
+// The edited block put back, keeping the blank lines after it; null when the file
 // changed under it.
 fun replaceBlock(text: String, block: DocBlock, value: String): String? {
     val end = block.start + block.raw.length
@@ -40,7 +40,7 @@ fun replaceBlock(text: String, block: DocBlock, value: String): String? {
     return text.substring(0, block.start) + value.trimEnd() + tail + text.substring(block.start + block.raw.length)
 }
 
-// shared/wiki/docEdit.ts docAskPrompt: the prompt Ask Claude sends about a passage of a Markdown file.
+// The prompt Ask Claude sends about a passage of a Markdown file.
 fun docAskPrompt(path: String, quote: String, ask: String): String {
     val quoted = quote.trim().split('\n').joinToString("\n") { "> $it" }
     return "In $path, about this part:\n\n$quoted\n\n${ask.trim()}\n\n" +

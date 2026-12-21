@@ -10,7 +10,7 @@ import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.Worktree
 import java.util.Calendar
 
-// web/src/sessions/pickers/folders.ts: the grouping, state and search logic of the sessions list.
+// The grouping, state and search logic of the sessions list.
 
 // web groupChats: one row per chat, the root session with the group's last activity, the count label and every member
 // id when it has sub-chats
@@ -114,7 +114,7 @@ data class Workspace(
 
 const val BIN_MS = 7 * 24 * 60 * 60 * 1000L
 
-// web binLeft in folders.ts: days from 24 hours, else hours, at least one.
+// Days from 24 hours, else hours, at least one.
 fun binLeft(deletedAt: Long, now: Long = System.currentTimeMillis()): String {
     val h = maxOf(1L, Math.round((deletedAt + BIN_MS - now) / HOUR_MILLIS))
     return if (h >= HOURS_PER_DAY) "${Math.round(h / HOURS_PER_DAY.toDouble())}d left" else "${h}h left"
@@ -269,19 +269,19 @@ fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?):
 fun shownChoices(choices: List<RepoChoice>, picked: String?, all: Boolean, max: Int = 5): List<RepoChoice> =
     if (all || choices.size <= max) choices else choices.filterIndexed { i, c -> i < max || c.key == picked }
 
-// web shared/chat/chatSearch.ts: a chat matches when every word of the query is, ignoring case, in its title, repo
+// A chat matches when every word of the query is, ignoring case, in its title, repo
 // name, or the title, first prompt, summary or branch of its saved copy.
 fun chatMatches(words: List<String>, title: String, saved: SavedSession?, repo: String?) =
     matchesWords(words, title, saved?.title, saved?.firstPrompt, saved?.summary, saved?.gitBranch, repo)
 
-// shared/chat/chatSearch.ts binMatches: while the Sessions search has text, the bin chats whose title or repo match;
+// While the Sessions search has text, the bin chats whose title or repo match;
 // all of them otherwise.
 fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -> String?): List<BinnedSession> {
     val words = queryWords(filter)
     return if (words.isEmpty()) bin else bin.filter { chatMatches(words, it.title, null, repo(it)) }
 }
 
-// shared/chat/chatSearch.ts binToggle: the row that folds the bin's search matches.
+// The row that folds the bin's search matches.
 fun binToggle(open: Boolean, n: Int) = if (open) "Hide the bin" else "Show $n in the bin"
 
 // shared/workspace/nest.ts: true when nesting child under parent would loop.

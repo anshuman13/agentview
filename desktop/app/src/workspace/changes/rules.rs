@@ -1,4 +1,4 @@
-// Source Control's text rules, as in web/src/workspace/changes/changesLogic.ts and commit/commitLogic.ts.
+// Source Control's text rules.
 use crate::net::GitFile;
 
 // Rows a section shows before Show More, and the untracked count past which a crowded folder is offered for

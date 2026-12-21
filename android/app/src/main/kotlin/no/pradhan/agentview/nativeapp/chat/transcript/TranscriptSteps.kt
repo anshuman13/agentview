@@ -368,7 +368,7 @@ private fun Pre(
     }
 }
 
-// web AlarmCard.tsx: an alarm the agent set on the phone, with the time, its label and whether the phone took it.
+// An alarm the agent set on the phone, with the time, its label and whether the phone took it.
 @Composable
 internal fun AlarmCard(it: Item.Step, running: Boolean) {
     val card = alarmCard(it.use, it.result, running)
@@ -426,7 +426,7 @@ private fun docTitle(path: String) = path.substringAfterLast(
     '/'
 ).replace(Regex("\\.(md|markdown|mdx)$", RegexOption.IGNORE_CASE), "").replace(Regex("[-_]+"), " ")
 
-// web DocCard.tsx: a Markdown file the agent wrote, opened rendered in a sheet where a block can be edited or asked
+// A Markdown file the agent wrote, opened rendered in a sheet where a block can be edited or asked
 // about.
 @Composable
 internal fun DocCard(hub: Hub, it: Item.File, cwd: String) {

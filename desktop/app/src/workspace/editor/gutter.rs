@@ -92,7 +92,7 @@ pub fn line_hash(blame: &GitBlame, line: usize) -> &str {
         .map_or(UNCOMMITTED, |h| h.hash.as_str())
 }
 
-// As web's `age` in `GraphRow.tsx`; times are milliseconds.
+// How long ago, in short; times are milliseconds.
 pub fn age(at: f64, now: f64) -> String {
     let m = ((now - at) / 60_000.0).floor().max(0.0) as u64;
     if m < 60 {

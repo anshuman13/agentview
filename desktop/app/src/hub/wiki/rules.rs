@@ -1,4 +1,4 @@
-// Web's `wiki/data/wiki.ts` over hub rows: current claims, a page's groups and Older list, stats, review list and
+// The Library's rules over hub rows: current claims, a page's groups and Older list, stats, review list and
 // decisions, drift and stale claims, search, the feed, claim mentions and the Ask text.
 use std::collections::{HashMap, HashSet};
 
@@ -597,7 +597,7 @@ pub fn wiki_claims(facts: &[Row]) -> Vec<&Row> {
         .collect()
 }
 
-// `shared/wiki/wikiJobSearch.ts` rank: all words in the title first, then some, then none; newest first within.
+// All words in the title first, then some, then none; newest first within.
 pub(crate) fn rank<'a>(
     rows: Vec<&'a Row>,
     words: &[String],

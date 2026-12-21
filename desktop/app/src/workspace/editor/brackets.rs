@@ -1,5 +1,5 @@
-// Bracket pair colours as web's bracketColors.ts: (), [] and {} coloured by nesting depth, three colours cycling,
-// brackets inside strings and comments left alone. Web reads the syntax tree; this scans the text with the
+// Bracket pair colours: (), [] and {} coloured by nesting depth, three colours cycling,
+// brackets inside strings and comments left alone. It scans the text with the
 // language's comment and string rules.
 
 pub const DEPTHS: usize = 3;

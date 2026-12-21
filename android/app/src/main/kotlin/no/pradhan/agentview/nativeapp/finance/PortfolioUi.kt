@@ -41,7 +41,7 @@ import java.util.Locale
 
 private const val REBASE_START = 100
 
-// Value chart and portfolio detail (web/src/finance/Portfolio.tsx).
+// Value chart and portfolio detail.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"

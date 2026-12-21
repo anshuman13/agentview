@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.ui.RowState
 
-// shared/chat/sessionRow.ts: a Sessions row is a state icon, a title and one muted fact.
+// A Sessions row is a state icon, a title and one muted fact.
 // shared/fixtures/session-row.json holds the cases.
 
 fun buildState(state: String): RowState = when (state) {

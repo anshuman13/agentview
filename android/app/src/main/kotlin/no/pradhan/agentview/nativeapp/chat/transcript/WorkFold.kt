@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
-// Web chat/transcript/rows/workFold.ts: each turn's work folded into one row above its last reply.
+// Each turn's work folded into one row above its last reply.
 data class Work(
     val tools: Int,
     val files: Int,
@@ -49,12 +49,12 @@ private class Tasks(
     fun list() = done + next.filter { n -> done.none { it.title == n.title } }
 }
 
-// web workFold.ts turnStarts: the prompts that start a turn. A message sent while the agent works (midTurn) joins the
+// The prompts that start a turn. A message sent while the agent works (midTurn) joins the
 // running turn, so its task list, time and cost stay one.
 fun turnStarts(events: List<ChatEvent>): Set<String> =
     events.filter { it.kind == "user" && !it.midTurn }.mapTo(HashSet()) { it.id }
 
-// web workFold.ts stepsByTurn: the finished tasks (a repeated title keeps its first place), then the latest call's next
+// The finished tasks (a repeated title keeps its first place), then the latest call's next
 // list that is not done yet, and the latest status text.
 private fun stepsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<String, Tasks> {
     val out = HashMap<String, Tasks>()
@@ -77,7 +77,7 @@ private fun stepsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<Strin
     return out
 }
 
-// web workFold.ts thoughtsByTurn: each prompt's latest thinking line.
+// Each prompt's latest thinking line.
 private fun thoughtsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<String, String> {
     val out = HashMap<String, String>()
     var key = ""
@@ -115,8 +115,7 @@ data class Claim(val id: String, val text: String, val where: String)
 
 private val CARD_TOOLS = setOf(ALARM_TOOL, BUILD_TOOL, OPEN_TOOL)
 
-// A turn's reply: its last text, unless a step the timeline shows comes after it while the turn works on. Web
-// workFold.ts replyAt says the same.
+// A turn's reply: its last text, unless a step the timeline shows comes after it while the turn works on.
 private fun replyAt(group: List<Item>): Int {
     val at = group.indexOfLast { it is Item.Assistant }
     val later = group.drop(at + 1).any {
@@ -128,7 +127,7 @@ private val wikiRead = Regex("(^|__)wiki_(search|page)$")
 private val claimLine = Regex("^- \\[([^\\]]+)\\] \\([^)]*\\) (.*)$")
 private val claimWhere = Regex("^(.*) \\(on (.+)\\)$")
 
-// web workFold.ts claimsOf: the claims a turn read, the `- [id] (...) text` lines of its wiki_search and wiki_page
+// The claims a turn read, the `- [id] (...) text` lines of its wiki_search and wiki_page
 // results, each id once. `- page [id]` lines do not match.
 fun claimsOf(items: List<Item>): List<Claim> {
     val out = LinkedHashMap<String, Claim>()
@@ -151,7 +150,7 @@ data class Proposal(val id: String, val text: String)
 private val wikiPropose = Regex("(^|__)wiki_propose$")
 private val proposedLine = Regex("^Proposed \\[([^\\]]+)\\]")
 
-// web workFold.ts proposedOf: the claims a turn proposed, its successful wiki_propose steps whose result starts
+// The claims a turn proposed, its successful wiki_propose steps whose result starts
 // "Proposed [id]", with the step's text, each id once.
 fun proposedOf(items: List<Item>): List<Proposal> {
     val out = LinkedHashMap<String, Proposal>()
@@ -164,11 +163,11 @@ fun proposedOf(items: List<Item>): List<Proposal> {
     return out.values.toList()
 }
 
-// web workFold.ts MEMORY_FILE: a file Claude keeps memory in for a folder, <account>/projects/<slug>/memory/<name>.md.
+// A file Claude keeps memory in for a folder, <account>/projects/<slug>/memory/<name>.md.
 val MEMORY_FILE = Regex("/projects/[^/]+/memory/[^/]+\\.md$")
 fun isMemoryIndex(path: String) = path.endsWith("/MEMORY.md")
 
-// web workFold.ts rememberedOf: the memory files a turn wrote, its successful Write, Edit or MultiEdit steps on one,
+// The memory files a turn wrote, its successful Write, Edit or MultiEdit steps on one,
 // each path once, MEMORY.md only when it is the only one.
 fun rememberedOf(items: List<Item>): List<String> {
     val paths = items.filterIsInstance<Item.File>().filter {
@@ -177,7 +176,7 @@ fun rememberedOf(items: List<Item>): List<String> {
     return paths.filterNot(::isMemoryIndex).ifEmpty { paths }
 }
 
-// web workFold.ts proposalState: what the hub mirror says of a proposed claim.
+// What the hub mirror says of a proposed claim.
 fun proposalState(
     fact: Row?
 ) = if (fact == null) {
@@ -192,7 +191,7 @@ fun proposalState(
     }
 }
 
-// web workFold.ts usedClaimState: what became of a claim a turn read. Gone (not in the mirror or deleted), Retired,
+// What became of a claim a turn read. Gone (not in the mirror or deleted), Retired,
 // Rejected, Replaced (a live claim took its place), Contested, else "".
 fun usedClaimState(facts: List<Row>, id: String): String {
     val f = facts.firstOrNull { it.id == id }
@@ -276,7 +275,7 @@ private fun <T> samePrefix(a: List<T>, b: List<T>, n: Int) = a.size >= n && b.si
     a[it] === b[it]
 }
 
-// web workFold.ts createFoldBuilder: foldTurns that refolds only the last turn when the turns before it are the same
+// foldTurns that refolds only the last turn when the turns before it are the same
 // objects as in the previous fold, and keeps their rows.
 fun foldTurns(
     items: List<Item>,
@@ -379,7 +378,7 @@ fun workTitle(work: Work, live: Boolean): WorkTitle {
     return WorkTitle(text.ifEmpty { if (failed.isEmpty()) "Work" else "" }, failed, detail)
 }
 
-// web Transcript.tsx Tasks: a finished turn shows only the tasks it marked done, since the steps it never reached are
+// A finished turn shows only the tasks it marked done, since the steps it never reached are
 // no longer next.
 fun shownSteps(fold: FoldRow.Fold, live: Boolean) = if (live) fold.steps else fold.steps.filter { it.done }
 
@@ -404,7 +403,7 @@ fun usedClaim(facts: List<Row>, c: Claim): UsedClaim {
 }
 fun proposalLine(facts: List<Row>, p: Proposal) = "${p.text} (${proposalState(facts.firstOrNull { it.id == p.id })})"
 
-// web TaskLines.tsx claimItems: the turn row menu's lists, each left out at zero.
+// The turn row menu's lists, each left out at zero.
 fun claimItems(fold: FoldRow.Fold) = listOfNotNull(
     fold.claims.takeIf { it.isNotEmpty() }?.let { "used" to "Used ${plural(it.size, "claim")}" },
     fold.proposed.takeIf { it.isNotEmpty() }?.let { "proposed" to "Proposed ${plural(it.size, "claim")}" },

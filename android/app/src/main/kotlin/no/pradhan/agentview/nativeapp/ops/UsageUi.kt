@@ -52,7 +52,7 @@ private const val USAGE_DAYS = 30
 private const val CHART_WEEK = 5
 private const val ACCOUNT_KEY = "usageAccount"
 
-// Usage (web/src/ops/Usage.tsx): one account at a time, picked in a chip row (remembered, the first by default; no
+// Usage: one account at a time, picked in a chip row (remembered, the first by default; no
 // row with one account), with a Meter per limit, a 7-day line chart and a Tokens per day row to the day bars.
 @Composable
 fun UsageScreen(hub: Hub, onBack: () -> Unit) {

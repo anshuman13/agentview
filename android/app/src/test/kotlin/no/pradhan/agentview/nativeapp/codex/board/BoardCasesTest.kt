@@ -15,7 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
-// The cases of shared/fixtures/board-*.json; web runs them in shared/board/board.test.ts.
+// The cases of shared/fixtures/board-*.json, which shared/board/board.test.ts runs too.
 class BoardCasesTest {
     private fun fixture(file: String): JsonObject {
         val text = File("../../shared/fixtures/$file.json").readText()

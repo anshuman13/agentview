@@ -46,7 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 private const val NAME_WEIGHT = 1.4f
 
-// Finance uploads (web/src/finance/FinanceSheets.tsx): IB activity statement CSVs from the system picker, one by one,
+// Finance uploads: IB activity statement CSVs from the system picker, one by one,
 // each answered in a notice.
 private const val MAX_STATEMENT_BYTES = 20_000_000L
 

@@ -1,4 +1,4 @@
-// CSV and TSV files shown as a table, ported from web/src/workspace/docs/csv.ts.
+// CSV and TSV files shown as a table.
 
 pub fn is_table(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();

@@ -188,8 +188,7 @@ private fun ReviewSelectionBar(
     }
 }
 
-// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once (web
-// ReviewList).
+// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReviewListPage(

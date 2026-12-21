@@ -1,5 +1,4 @@
-// Home's Today list rules, ported from `shared/workspace/overview.ts` and `shared/tasks/morning.ts`; both run their
-// `shared/fixtures` lists in `tests.rs`.
+// Home's Today list rules and the morning brief's; `tests.rs` runs their `shared/fixtures` lists.
 use serde::{Deserialize, Serialize};
 
 use crate::hub::time::{MORNING, hour_minute};

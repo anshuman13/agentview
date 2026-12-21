@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.app
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.RestartWait
 
-// web app/shell/statusbar/restartBanner.ts restartText: the chats a pending restart waits on, or the busy count from an
+// The chats a pending restart waits on, or the busy count from an
 // older server.
 fun restartText(waitingOn: List<RestartWait>?, busy: Int): String {
     if (waitingOn == null) {

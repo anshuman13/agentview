@@ -37,7 +37,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
-// web BuildBar.tsx: pinned under the chat header while a build this chat started is open; a tap opens the build chat,
+// Pinned under the chat header while a build this chat started is open; a tap opens the build chat,
 // Open spec its spec in the file panel, Build all or Resume sends the run on without opening its chat.
 @Composable
 fun BuildBar(

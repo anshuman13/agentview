@@ -38,7 +38,7 @@ const val EXTRA_ANSWER = "answer"
 const val ANSWER_LABEL_MAX = 20
 const val KEY_REPLY = "reply"
 
-// Notifications while the app is in the background (web/src/app/notify.ts) and the ongoing list of chats that wait for
+// Notifications while the app is in the background and the ongoing list of chats that wait for
 // you.
 class Notifier(private val app: Application) {
     private val manager = NotificationManagerCompat.from(app)

@@ -22,7 +22,7 @@ actions!(sketches, [Back, NewSketch]);
 
 const CONTEXT: &str = "Sketches";
 const FOLD: usize = 5;
-// The sizes a sketch is laid out at, as the web app's frame (`SIZE` in Sketches.tsx).
+// The sizes a sketch is laid out at.
 const DESKTOP: (f32, f32) = (1280., 800.);
 const PHONE: (f32, f32) = (390., 844.);
 const STAGE_PAD: Pixels = px(16.);

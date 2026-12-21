@@ -329,7 +329,7 @@ fun noDataText(status: String, reason: String?): String {
 
 private const val HOUR_MS = 3_600_000L
 
-// The page's one "as of" time (web financeLogic.ts newestAsOf): the newest known section time.
+// The page's one "as of" time: the newest known section time.
 fun newestAsOf(times: List<Long?>): Long? = times.filterNotNull().maxOrNull()
 
 // A section names its own time only when it is more than an hour from the page's (web ownAsOf).

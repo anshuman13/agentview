@@ -49,7 +49,7 @@ fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, liv
     return ChatBuilds(if (has) builds else emptyList()) { removed++ }
 }
 
-// web BuildRows.tsx: the builds under an open chat row: a state icon, the provider icon, the title, while running
+// The builds under an open chat row: a state icon, the provider icon, the title, while running
 // "3 of 18", then the short model while its chat is open and the age; after each build the chats typed in after it.
 @Composable
 fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {

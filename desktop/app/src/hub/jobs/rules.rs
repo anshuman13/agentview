@@ -1,4 +1,4 @@
-// Ports of `web/src/hub/jobs/schedule.tsx` and `shared/tasks/jobRuns.ts`: schedules, a job's runs and tasks, its
+// The Jobs page's rules, some as in `shared/tasks/jobRuns.ts`: schedules, a job's runs and tasks, its
 // badge and note, failed jobs and usage-limit holds.
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Map, Value, json};

@@ -379,7 +379,7 @@ private fun TidyButton(
     }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
 }
 
-// The http(s) links in the notes as typed (web Links in TaskDraft.tsx): the page title, else the domain; a tap opens
+// The http(s) links in the notes as typed: the page title, else the domain; a tap opens
 // the browser.
 @Composable
 private fun NoteLinks(hub: Hub, text: String) {
@@ -586,7 +586,7 @@ fun AddSheet(
 
 class Capture(val title: String, val at: Long?, val tags: List<String>, val repeat: String?)
 
-// How the add sheet reads a typed task (web quickAdd.ts parseCapture): a picked date wins, else a "every monday 9"
+// How the add sheet reads a typed task: a picked date wins, else a "every monday 9"
 // rule, else a time in the text; then the estimate moves to the end of the title.
 fun parseCapture(typed: String, pickedAt: Long?, picked: Boolean, now: Long): Capture {
     val t = typed.trim()

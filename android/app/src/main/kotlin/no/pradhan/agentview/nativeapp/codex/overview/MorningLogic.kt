@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// shared/tasks/morning.ts: today's morning brief rows as Duet's "Topic: status" lines.
+// Today's morning brief rows as Duet's "Topic: status" lines.
 data class MorningRow(
     val section: String,
     val title: String,

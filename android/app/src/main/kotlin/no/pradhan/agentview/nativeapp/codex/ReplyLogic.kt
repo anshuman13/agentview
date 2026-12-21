@@ -12,7 +12,7 @@ data class Check(val done: Boolean, val label: String)
 
 private val CHECK_RE = Regex("^\\s*[-*] \\[([ xX])\\](.*)$", RegexOption.MULTILINE)
 
-// web/src/hub/tasks/editor/taskChecklist.ts: the checklist lines of a text.
+// The checklist lines of a text.
 fun checkItems(
     text: String?
 ): List<Check> = CHECK_RE.findAll(

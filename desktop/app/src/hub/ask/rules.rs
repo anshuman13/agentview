@@ -1,5 +1,5 @@
-// The hub Ask bar rules, ported from `web/src/hub/ask/data/ask.ts` (`guessProfile`, `askText`), `isQuestion` and
-// the bar's `recipes` chip.
+// The hub Ask bar rules, the profile a question belongs to, the text it sends, what counts as a question
+// and the canned questions.
 use std::collections::HashSet;
 use std::sync::LazyLock;
 

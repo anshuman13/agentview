@@ -287,8 +287,7 @@ internal fun TagPage(st: CodexState, tag: String, now: Long, actions: TaskAction
     }
 }
 
-// Profile only under Show All, then the task state (Overdue in the error colour), then the snippet (web Search.tsx
-// hitMeta).
+// Profile only under Show All, then the task state (Overdue in the error colour), then the snippet.
 @Composable
 private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
     hitParts(h, all).forEachIndexed { i, p ->

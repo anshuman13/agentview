@@ -54,7 +54,7 @@ private const val SMALL_PRICE = 10
 private const val SMALL_PRICE_DECIMALS = 4
 private const val SYNC_POLL_MS = 5000L
 
-// The detail page of an index, FX pair, rate, commodity, future or crypto (web/src/finance/Instrument.tsx): price chart
+// The detail page of an index, FX pair, rate, commodity, future or crypto: price chart
 // over
 // up to 10 years and key numbers, no earnings or options.
 private val NB = Locale.forLanguageTag("nb-NO")

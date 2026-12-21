@@ -18,7 +18,7 @@ import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.net.unbilledText
 import java.util.UUID
 
-// Jobs of web/src/hub/jobs/schedule.tsx: how a schedule reads, and the state a job shows.
+// How a schedule reads, and the state a job shows.
 
 val DAY_NAMES = listOf("Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays")
 val DAYS = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
@@ -32,7 +32,7 @@ class Schedule(val kind: String, val day: String, val time: String)
 private const val TIME_GROUP = 3
 private const val CLOCK_CHARS = 5
 
-// parseSchedule and scheduleOf of web/src/hub/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A
+// shared/fixtures/job-schedule.json holds the cases. A
 // cron line or a one-off is "custom".
 fun parseSchedule(s: String?): Schedule {
     val t = (s ?: "").trim().lowercase()
@@ -77,7 +77,6 @@ fun describeSchedule(s: String?): String {
 
 class JobPreset(val name: String, val schedule: String, val prompt: String)
 
-// web/src/hub/tasks/data/presets.ts.
 val WEEKLY_DIGEST = JobPreset(
     "Weekly digest",
     "weekly fri 16:00",
@@ -121,7 +120,7 @@ val JOB_PRESETS = mapOf(
     "dependency-check" to DEPENDENCY_CHECK
 )
 
-// newJob of web/src/hub/jobs/schedule.tsx: the preset's name, schedule and prompt, else a blank weekday 08:00 job.
+// The preset's name, schedule and prompt, else a blank weekday 08:00 job.
 fun newJob(profile: String, preset: JobPreset?, now: Long, id: String = UUID.randomUUID().toString()): Row {
     val blank = Row("jobs", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("jobs").associateWith { JsonNull })
     return edited(
@@ -262,7 +261,7 @@ fun runMeta(r: Row): String {
 
 private const val RUN_OUTPUT_MAX = 6000
 
-// runAsk of web/src/hub/ask/data/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a
+// shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a
 // job run sends.
 fun runAsk(name: String, startedAt: Long, output: String): String {
     val cut = if (output.length > RUN_OUTPUT_MAX) {
@@ -283,7 +282,7 @@ fun repoLabel(repo: String?): String? = repo?.trimEnd('/')?.substringAfterLast('
 
 fun toolIds(tools: String) = tools.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
-// toggleConnector of web/src/ops/mcpHelpers.ts; shared/fixtures/toggle-connector.json holds the cases. Adds or removes
+// shared/fixtures/toggle-connector.json holds the cases. Adds or removes
 // one entry of a job's tools.
 fun toggleConnector(tools: String, id: String): String {
     val list = toolIds(tools).distinct()

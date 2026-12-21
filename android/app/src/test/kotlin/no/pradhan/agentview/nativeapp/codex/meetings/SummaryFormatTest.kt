@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
-// The cases in shared/fixtures/summary-template.json also run in web/src/sharedCases.test.ts.
+// The cases in shared/fixtures/summary-template.json.
 class SummaryFormatTest {
     private val fixture = Json.parseToJsonElement(
         File("../../shared/fixtures/summary-template.json").readText()

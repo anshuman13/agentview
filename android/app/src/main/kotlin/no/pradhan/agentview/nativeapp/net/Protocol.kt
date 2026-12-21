@@ -208,7 +208,7 @@ data class Round(
     val tokens: TurnTokens? = null
 )
 
-// One earlier session of a chat, as /api/chat/subchats returns it (web chat/transcript/rows/subChatsLogic.ts SubChat).
+// One earlier session of a chat, as /api/chat/subchats returns it.
 @Serializable
 data class SubChatCommit(val hash: String = "", val subject: String = "")
 
@@ -503,7 +503,7 @@ sealed interface ServerMessage {
 }
 
 // ServerMessage types the phone reads as Other on purpose.
-// shared/parity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
+// shared/protocolParity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
 internal val IGNORED = setOf("attention", "status", "open_file")
 
 fun parseMessage(data: String): ServerMessage {
@@ -591,10 +591,10 @@ fun appendTo(ev: ChatEvent, offset: Int, text: String): ChatEvent? {
     return if (add.isEmpty()) null else ev.copy(text = ev.text + add)
 }
 
-// shared/protocol.ts ClientMessage 'prompt' | 'queue' | 'view' as the JSON the web store posts to /api/cmd.
+// shared/protocol.ts ClientMessage 'prompt' | 'queue' | 'view' as the JSON the app posts to /api/cmd.
 fun viewCmd(id: String) = """{"type":"view","id":${quote(id)}}"""
 
-// web/src/chat/Composer.tsx: a message sent while Claude runs is queued for its next step, otherwise it is a prompt.
+// A message sent while Claude runs is queued for its next step, otherwise it is a prompt.
 fun promptCmd(text: String, running: Boolean, id: String, voice: Boolean = false) =
     buildJsonObject {
         put(

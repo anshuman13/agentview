@@ -108,7 +108,7 @@ suspend fun Hub.mcpProbe(refresh: Boolean): List<McpServer> = parseMcp(
     read("/api/mcp/probe" + if (refresh) "?refresh=1" else "")
 )
 
-// web McpLogin.tsx: both open the login page in a browser on the Mac, where the accounts are signed in.
+// Both open the login page in a browser on the Mac, where the accounts are signed in.
 fun Hub.openConnectors(account: String?, done: (Boolean) -> Unit) =
     writes.run("Could not open claude.ai", { api.post("/api/open", openConnectorsBody(account), pageChat) }, done)
 

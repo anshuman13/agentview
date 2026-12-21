@@ -13,7 +13,7 @@ use super::{Api, NetResult};
 
 // The close code the server sends when the terminal no longer exists.
 const TERM_GONE: u16 = 4404;
-// Reconnect delays, as web's termReconnect.ts.
+// Reconnect delays.
 const DELAYS_MS: [u64; 5] = [1000, 2000, 4000, 8000, 10000];
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

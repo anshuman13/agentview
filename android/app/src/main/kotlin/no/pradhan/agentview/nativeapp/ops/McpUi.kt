@@ -107,7 +107,7 @@ private const val LOGIN_POLLS = 120
 private const val LOGIN_POLL_MS = 5000L
 private const val TOOL_FILTER_MIN = 6
 
-// MCP Servers (web/src/ops/McpStatus.tsx): the probed servers with the chat's live state, grouped by where they come
+// MCP Servers: the probed servers with the chat's live state, grouped by where they come
 // from, with status and source filter chips, and a detail page.
 @Composable
 fun McpScreen(hub: Hub, onBack: () -> Unit) {
@@ -526,7 +526,7 @@ private fun McpLoginRow(hub: Hub, r: McpRow, kind: McpLogin, recheck: () -> Unit
     })
 }
 
-// The detail page composes its sections like web ops/McpDetailSections.tsx: the More menu, the action buttons, the info
+// The detail page's sections: the More menu, the action buttons, the info
 // list and the tools.
 @Composable
 private fun McpDetail(

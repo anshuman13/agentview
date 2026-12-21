@@ -30,7 +30,7 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import java.time.Instant
 import java.util.UUID
 
-// The wiki index and page of web/src/hub/wiki/data.ts and wiki/WikiIndex.tsx.
+// The wiki index and page.
 
 val SECTION_ORDER = listOf("Teams", "Projects", "People", "Practices")
 
@@ -128,7 +128,7 @@ fun mentionables(items: List<Row>, meetings: List<Row>): List<Mentionable> {
 }
 
 // The mentionables of the claim's profile that name the page title as a whole phrase and share a key word of the claim
-// that the title lacks: web data/meetings/mentions.ts mentionsOf, checked by shared/fixtures/claim-mentions.json.
+// that the title lacks, checked by shared/fixtures/claim-mentions.json.
 // A page title shorter than this is too short to look for.
 private const val MIN_PHRASE = 3
 
@@ -185,8 +185,8 @@ fun similarLive(fact: Row, facts: List<Row>): Row? {
     ) { it.str("text") ?: "" }
 }
 
-// The current live Memory claim (no page) of the profile that the remembered text overlaps; web wiki.ts restatedClaim
-// says the same, checked by shared/fixtures/remember.json.
+// The current live Memory claim (no page) of the profile that the remembered text overlaps,
+// checked by shared/fixtures/remember.json.
 fun restatedClaim(text: String, facts: List<Row>, profile: String): Row? {
     val current = currentClaims(facts)
     return similarClaim(
@@ -197,7 +197,7 @@ fun restatedClaim(text: String, facts: List<Row>, profile: String): Row? {
 
 const val MEMORY = "memory"
 
-// The Memory page of web/src/hub/wiki/shared.ts memoryPage: it holds the claims with no page.
+// It holds the claims with no page.
 fun memoryPage(facts: List<Row>): Row = Row(
     "pages",
     MEMORY,
@@ -247,7 +247,7 @@ fun sourcesOf(f: Row): List<Source> = runCatching {
     }
 }.getOrDefault(emptyList())
 
-// A new claim of web/src/hub/wiki/data/wiki.ts newFact; null for blank text, so nothing is saved.
+// A new claim; null for blank text, so nothing is saved.
 fun newFact(
     text: String,
     pageId: String?,
@@ -276,7 +276,7 @@ fun newFact(
     return edited(blank, values, now).let { r -> r.copy(times = r.times.mapValues { now }) }
 }
 
-// A new wiki page of web/src/hub/wiki/data/wiki.ts newPage; null for a blank title, so nothing is saved.
+// A new wiki page; null for a blank title, so nothing is saved.
 fun newPage(
     title: String,
     section: String,
@@ -298,8 +298,7 @@ fun newPage(
 
 private const val MEMORY_CLAIM_MAX = 400
 
-// A live Memory claim saved on the Memory page: trimmed, at most 400 characters, no source; null when blank (web
-// wiki.ts memoryClaim).
+// A live Memory claim saved on the Memory page: trimmed, at most 400 characters, no source; null when blank.
 fun memoryClaim(text: String, profile: String, now: Long): Row? = newFact(
     text.trim().take(MEMORY_CLAIM_MAX),
     null,
@@ -308,7 +307,7 @@ fun memoryClaim(text: String, profile: String, now: Long): Row? = newFact(
     "live"
 )
 
-// The text an edited claim saves: trimmed, null when blank or unchanged (shared/wiki/claimEdit.ts, checked by
+// The text an edited claim saves: trimmed, null when blank or unchanged (checked by
 // shared/fixtures/claim-edit.json).
 fun editedClaimText(old: String?, next: String): String? = next.trim().takeIf { it.isNotEmpty() && it != old }
 
@@ -328,7 +327,7 @@ fun contestOf(f: Row): Contest? = runCatching {
 
 class ClaimActions(val buttons: List<String>, val menu: List<String>)
 
-// At most two controls per claim row (shared/wiki/claimActions.ts).
+// At most two controls per claim row.
 fun claimActions(f: Row, stale: Boolean): ClaimActions {
     val menu = buildList {
         add("edit")
@@ -410,7 +409,7 @@ enum class FeedKind { Added, Updated, Contested }
 class FeedEntry(val fact: Row, val kind: FeedKind, val at: Long)
 
 // Recently updated: the live current claims newest first, each contested, updated (another claim's superseded_by names
-// it) or added (web wiki/Feed.tsx).
+// it) or added.
 fun wikiFeed(facts: List<Row>): List<FeedEntry> {
     val replaced = facts.mapNotNull { it.str("superseded_by")?.ifEmpty { null } }.toSet()
     val current = currentClaims(facts)
@@ -461,7 +460,7 @@ fun pageClaims(facts: List<Row>, pageId: String?, now: Long): List<ClaimGroup> {
 
 fun hasLiveClaims(groups: List<ClaimGroup>) = groups.any { g -> g.claims.any { it.fact.str("state") != "proposed" } }
 
-// The page as Markdown: web/src/hub/wiki/data/wikiMarkdown.ts.
+// The page as Markdown.
 fun wikiMarkdown(title: String?, groups: List<ClaimGroup>): String {
     val out = mutableListOf("# ${title?.trim()?.ifEmpty { null } ?: UNTITLED}")
     for (g in groups) {
@@ -482,8 +481,7 @@ private const val ASK_CLAIMS = 200
 // The date part of an ISO instant, "2026-01-31".
 private const val DATE_CHARS = 10
 
-// The prompt Ask on a wiki page sends: web/src/hub/ask/data/ask.ts wikiAskText, checked by
-// shared/fixtures/wiki-ask.json.
+// The prompt Ask on a wiki page sends, checked by shared/fixtures/wiki-ask.json.
 fun wikiAskText(question: String, pages: List<Row>, facts: List<Row>, pageId: String?, now: Long): String {
     val title = pages.associate { it.id to (it.str("title") ?: "") }
     val current = currentClaims(facts)
@@ -533,7 +531,7 @@ fun olderClaims(facts: List<Row>, pageId: String?, now: Long): List<Row> {
 }
 
 // Current claims on a live page that are old and that no live meeting of the last RETIRE_AFTER about the page's title
-// touches, oldest first (web wiki.ts staleFacts, checked by shared/fixtures/stale-claims.json).
+// touches, oldest first.
 fun staleFacts(facts: List<Row>, pages: List<Row>, meetings: List<Row>, now: Long): List<Row> {
     val current = currentClaims(facts)
     val titles = liveRows(pages).associate { it.key to it.title }
@@ -554,7 +552,7 @@ class Drift(val fact: Row, val decision: Decision)
 private const val DRIFT_DAYS = 90
 
 // Current claims that a later decision of the last 90 days may change, unless a proposed replacement waits in Review;
-// newest decision first, one per claim (web wiki.ts driftFacts, checked by shared/fixtures/drift-claims.json).
+// newest decision first, one per claim.
 fun driftFacts(facts: List<Row>, pages: List<Row>, meetings: List<Row>, now: Long): List<Drift> {
     val decisions = decisionLog(
         meetings

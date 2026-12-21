@@ -219,7 +219,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     return now
 }
 
-// The Codex tab (web/src/hub): Overview and Tasks of the work profile, the personal profile or both, with the Board,
+// The Codex tab: Overview and Tasks of the work profile, the personal profile or both, with the Board,
 // Search and tag pages.
 @Composable
 fun CodexScreen(hub: Hub) {

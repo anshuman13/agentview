@@ -13,7 +13,7 @@ import no.pradhan.agentview.nativeapp.workspace.isUnifiedDiff
 import no.pradhan.agentview.nativeapp.workspace.langOfId
 
 // A code block's text in its language's colours: shell in the Bash step colours, other languages through the file
-// highlighter, plain when the language is unknown or the text is very long. Web: highlightCodeIn in codeHighlight.tsx.
+// highlighter, plain when the language is unknown or the text is very long.
 @Composable
 fun codeColors(text: String, lang: String): AnnotatedString {
     val id = codeLang(lang)
@@ -31,8 +31,7 @@ fun codeColors(text: String, lang: String): AnnotatedString {
     }
 }
 
-// Tool output that starts like JSON gets the JSON colours and a unified diff the diff colours (web Output in
-// codeHighlight.tsx).
+// Tool output that starts like JSON gets the JSON colours and a unified diff the diff colours.
 @Composable
 fun outputColors(text: String): AnnotatedString = when {
     text.length > HIGHLIGHT_MAX -> AnnotatedString(text)

@@ -1,4 +1,4 @@
-// Ports of `web/src/hub/data/localRows.ts`: the SQL the local store writes rows with.
+// The SQL the local store writes rows with.
 use serde_json::Value;
 
 use crate::sync::{Row, fields};

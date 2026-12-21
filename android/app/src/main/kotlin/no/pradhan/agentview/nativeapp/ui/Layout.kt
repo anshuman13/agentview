@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text as M3Text
 
-// Text, Heading and Link: the web ui/Layout.tsx and ui/Text.tsx twins (docs/design-system.md).
+// Text, Heading and Link (docs/design-system.md).
 
 enum class TextRole { Body, Meta, Caption, Label, Reading }
 enum class TextTone { Default, Muted, Danger, Ok }

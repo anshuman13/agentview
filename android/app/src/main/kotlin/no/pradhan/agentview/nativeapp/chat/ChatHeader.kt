@@ -193,7 +193,7 @@ internal fun ChatStatus(
     }
 }
 
-// The build chat's task line under the status (web Brief.tsx tl-build), in full, with Spec to read the spec and Build
+// The build chat's task line under the status, in full, with Spec to read the spec and Build
 // all or Resume while the run is paused.
 @Composable
 internal fun BuildHead(text: String, onSpec: (() -> Unit)?, resume: Pair<String, () -> Unit>?) {

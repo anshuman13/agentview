@@ -13,8 +13,6 @@ import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.ops.mcpSlug
 import no.pradhan.agentview.nativeapp.ops.tokens
 
-// web/src/chat/composerLogic.ts and ChatSettings.tsx, the parts the phone composer uses.
-
 const val MAX_ROWS = 8
 const val MAX_SAVED_PROMPTS = 50
 
@@ -279,7 +277,7 @@ fun joinMarks(body: String, marks: List<String>): String {
     return "$body$gap${marks.joinToString("") { "$it " }}"
 }
 
-// web shared/chat/attachMark.ts: the marker an upload adds to a prompt, by its mime type.
+// The marker an upload adds to a prompt, by its mime type.
 fun attachMark(mime: String, path: String) = "[${if (mime.startsWith("image/")) "Image" else "File"}: $path]"
 
 fun markLabel(mark: String): String {
@@ -290,8 +288,7 @@ fun markLabel(mark: String): String {
 
 fun toolId(server: String, tool: String) = "mcp__${mcpSlug(server)}__$tool"
 
-// Add to chat on the MCP page: a line asking the agent to use the server or one of its tools (web mcpHelpers.ts
-// useText).
+// Add to chat on the MCP page: a line asking the agent to use the server or one of its tools.
 fun useText(server: String, tool: String? = null) = "Use ${if (tool != null) {
     "the ${toolId(
         server,
@@ -319,7 +316,7 @@ fun ghostFor(text: String, history: List<String>): String {
     }?.substring(text.length) ?: ""
 }
 
-// shared/chat/composerText.ts composerPlaceholder for the phone; state is waiting, compacting, running or idle.
+// The empty field's hint; state is waiting, compacting, running or idle.
 fun composerPlaceholder(label: String, state: String, talk: Boolean = true) = when (state) {
     "waiting" -> "Answer above, or message $label to stop and send"
     "compacting" -> "Sends when compacting is done"
@@ -331,7 +328,7 @@ fun composerPlaceholder(label: String, state: String, talk: Boolean = true) = wh
 // empty.
 fun shellCommand(text: String): String? = text.trim().takeIf { it.startsWith("!") }?.drop(1)?.trim()?.ifEmpty { null }
 
-// web composerLogic.ts draftKey: a draft lives under the chat's Claude session id, which outlives the live chat id, and
+// A draft lives under the chat's Claude session id, which outlives the live chat id, and
 // under the live id until the chat has one.
 fun draftKey(chat: String, sessionId: String?) = sessionId?.ifEmpty { null } ?: chat
 internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Boolean) = when {
@@ -341,7 +338,7 @@ internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Bo
     else -> "idle"
 }
 
-// shared/chat/composerConnectors.ts: the live chat's servers for the composer's Connectors sheet, sorted by name.
+// The live chat's servers for the composer's Connectors sheet, sorted by name.
 data class ConnectorRow(val name: String, val label: String, val tone: String, val note: String, val on: Boolean)
 
 private val CONNECTOR_STATE = mapOf(

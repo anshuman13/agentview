@@ -1,4 +1,4 @@
-// Port of `web/src/hub/data/local.ts` and `runSync` from `hub/tasks/data/engine.ts`: the local hub copy, its schema,
+// The local hub copy, its schema,
 // reads, edits and the sync with the hub. Blocking; callers run it off the UI thread.
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;

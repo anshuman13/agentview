@@ -23,7 +23,7 @@ fun mcpNoTools(r: McpRow): Pair<String, String?> = when (r.status) {
     else -> "No tools yet" to "They load once the server connects"
 }
 
-// What the detail page shows for a server (web mcpLogic.ts mcpDetailState), pinned by shared/fixtures/mcp-detail.json.
+// What the detail page shows for a server, pinned by shared/fixtures/mcp-detail.json.
 // toggle is "enable", "disable" or null; read-only mode is applied by the screen.
 data class McpDetailState(
     val login: McpLogin?,

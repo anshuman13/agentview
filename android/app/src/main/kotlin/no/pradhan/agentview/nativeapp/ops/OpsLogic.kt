@@ -22,7 +22,7 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import no.pradhan.agentview.nativeapp.ui.plural
 
-// shared/protocol.ts Deploy types, read by web/src/ops/Deploy.tsx.
+// shared/protocol.ts Deploy types.
 @Serializable data class DeployRecord(
     val id: Long = 0,
     val sha: String = "",
@@ -265,8 +265,7 @@ private fun mcpShows(r: McpRow, show: String, hidden: Boolean) =
         !hidden && (show == "all" || (show == "connected") == (mcpStatusGroup(r) == "Connected"))
     }
 
-// The rows the filter lets through, by name; the same name from several accounts follows the Source order (web
-// mcpList).
+// The rows the filter lets through, by name; the same name from several accounts follows the Source order.
 fun mcpList(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean): List<McpRow> {
     val order = MCP_WHERES
     return rows.filter { mcpShows(it, f.show, isHidden(it)) && (f.where == "all" || mcpWhere(it) == f.where) }
@@ -336,8 +335,7 @@ fun mcpNote(r: McpRow): String? = when {
     else -> null
 }
 
-// A row matches when every word of the query is in its name, account, Type or Source, or its status note (web
-// mcpMatches).
+// A row matches when every word of the query is in its name, account, Type or Source, or its status note.
 fun mcpMatches(r: McpRow, query: String): Boolean {
     val text = listOfNotNull(
         r.name,
@@ -444,7 +442,7 @@ fun mcpLoggedInSince(live: List<McpServer>, account: String?, groups: List<Conne
 
 fun mcpKey(r: McpRow) = r.name + "\n" + (r.account ?: "")
 
-// shared/build/setupPrompt.ts: what the setup button asks the chat's agent for.
+// What the setup button asks the chat's agent for.
 fun setupPrompt(kind: String, repo: String, mcpCommand: String) = when (kind) {
     "deploy" -> "Set up deploys for $repo: add a .deploy/app.yaml that names the app and its environments."
     else -> "Help me add an MCP server: run `$mcpCommand` with the right arguments, then check the list again."

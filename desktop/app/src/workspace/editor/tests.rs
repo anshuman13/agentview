@@ -100,7 +100,7 @@ fn char_col_counts_utf16_units_as_chars() {
 #[test]
 fn definition_paths_round_trip_through_uris() {
     use super::language::{path_uri, uri_path};
-    for p in ["web/src/a b.ts", "server/ñ/x.py", "../lib/lib.d.ts"] {
+    for p in ["app/src/a b.ts", "server/ñ/x.py", "../lib/lib.d.ts"] {
         assert_eq!(uri_path(&path_uri(p).unwrap()).as_deref(), Some(p));
     }
 }

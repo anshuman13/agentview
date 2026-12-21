@@ -1,4 +1,4 @@
-// Staging one change block, as web's `stageBlock`, `indexBlock` and `stagedBlock` in `changes/revertBlock.ts`.
+// Staging and unstaging one change block.
 use super::rules::{Mark, file_diff};
 use crate::workspace::editor::gutter::{ChangeKind, ChangeRange, change_ranges};
 

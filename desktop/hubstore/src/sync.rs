@@ -1,4 +1,4 @@
-// Ports of `web/src/hub/data/sync.ts` and the row rules in `hub/tasks/data/engine.ts`: how a pulled change merges
+// How a pulled change merges
 // into the local row field by field, and how a local row becomes a change to push.
 use std::collections::BTreeMap;
 use std::sync::LazyLock;

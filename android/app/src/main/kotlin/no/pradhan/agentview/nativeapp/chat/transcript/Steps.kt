@@ -12,7 +12,7 @@ import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isMarkdown
 
-// Port of web/src/chat/steps.ts: the transcript items built from the flat event list.
+// The transcript items built from the flat event list.
 @Immutable
 sealed interface Item {
     val id: String
@@ -144,7 +144,7 @@ data class AlarmCardText(val time: String, val label: String, val status: String
 
 private val alarmWeekday = Regex("^Set on the phone for (\\w+);")
 
-// web steps.ts alarmCard: what the alarm card shows for a phone_alarm call.
+// What the alarm card shows for a phone_alarm call.
 fun alarmCard(use: ChatEvent, result: ChatEvent?, running: Boolean): AlarmCardText {
     val time = use.input.s("time")
     val label = use.input.s("label").trim()
@@ -181,7 +181,7 @@ private val PUSH = Regex("(?:^|[;&|(\\n])\\s*git\\s+push\\b([^;&|\\n]*)")
 private val PR_CREATE = Regex("(?:^|[;&|(\\n])\\s*gh\\s+pr\\s+create\\b")
 private val PR_URL = Regex("https://github\\.com/[^\\s/]+/[^\\s/]+/pull/(\\d+)")
 
-// web steps.ts shipStep: a Bash call that pushes a branch or opens a PR, named by what it did ("Pushed main", "Created
+// A Bash call that pushes a branch or opens a PR, named by what it did ("Pushed main", "Created
 // PR #6").
 fun shipStep(command: String, result: ChatEvent? = null): Label? {
     if (result?.isError == true) return null
@@ -197,7 +197,7 @@ fun shipStep(command: String, result: ChatEvent? = null): Label? {
     return Label("Pushed", if (branch.isNotEmpty() && branch != "HEAD") branch else "the branch")
 }
 
-// web steps.ts planStep: a proposed plan by its first line, with Approved or Not approved once answered.
+// A proposed plan by its first line, with Approved or Not approved once answered.
 fun planStep(plan: String, result: ChatEvent?): Label {
     val title = plan.lines().map {
         it.replace(Regex("^\\s*#+\\s*"), "").replace("**", "").trim()
@@ -292,7 +292,7 @@ fun editCount(name: String, input: JsonObject): Pair<Int, Int>? = when (name) {
 // shared/workspace/edits.ts editMarks: the added and removed counts as "+12" and "\u22123", each empty when 0.
 fun editMarks(add: Int, del: Int) = (if (add > 0) "+$add" else "") to (if (del > 0) "\u2212$del" else "")
 
-// Dollars of one turn's result, from its tokens and the price table (web shared/finance/cost.ts resultCost).
+// Dollars of one turn's result, from its tokens and the price table.
 fun resultCost(e: ChatEvent) = if (e.kind == "result") dollars(e.tokens) else 0.0
 
 fun chatCost(events: List<ChatEvent>): Double {
@@ -425,7 +425,7 @@ private fun itemsFrom(
 
 fun isDocFile(path: String) = isMarkdown(path)
 
-// web steps.ts docCards: the item holding each Markdown file's doc card, its latest successful write or edit. Memory
+// The item holding each Markdown file's doc card, its latest successful write or edit. Memory
 // files stay in the work fold for its Remembered chip.
 fun docCardIds(items: List<Item>): Set<String> {
     val latest = LinkedHashMap<String, String>()
@@ -461,7 +461,7 @@ fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone
 
 private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-// web/src/chat/transcript/rows/steps.ts sentAt: Just now, 5m, 2h, then the date.
+// Just now, 5m, 2h, then the date.
 fun sentAt(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String {
     if (at <= 0) return ""
     val m = maxOf(0L, (now - at) / MINUTE_MS)
@@ -483,7 +483,7 @@ fun dayOfRows(items: List<Item>, days: Map<String, String>): Map<String, String>
     return out
 }
 
-// The count line under a rewind's file list (web steps.ts rewindTotal).
+// The count line under a rewind's file list.
 fun rewindTotal(n: Int) = if (n == 0) "No file changes" else "$n ${if (n == 1) "file" else "files"} changed"
 
 val RESTORE_LABEL = mapOf(
@@ -494,12 +494,12 @@ val RESTORE_LABEL = mapOf(
 
 val TRANSCRIPT_VIEWS = listOf("normal" to "Normal", "thinking" to "Thinking", "verbose" to "Verbose")
 
-// Whether a fold starts open under the Default transcript view (web steps.ts foldOpen): Thinking keeps the thought line
+// Whether a fold starts open under the Default transcript view: Thinking keeps the thought line
 // after the turn ends, Verbose also opens each tool step.
 fun foldOpen(view: String, fold: String): Boolean =
     if (fold == "thinking") view == "thinking" || view == "verbose" else view == "verbose"
 
-// The transcript view a chat shows (web steps.ts chatTranscriptView): its own pick from the chat menu, else the
+// The transcript view a chat shows: its own pick from the chat menu, else the
 // Settings default.
 fun chatTranscriptView(picks: Map<String, String>, chat: String, fallback: String): String {
     val known = TRANSCRIPT_VIEWS.map { it.first }
@@ -509,7 +509,7 @@ fun chatTranscriptView(picks: Map<String, String>, chat: String, fallback: Strin
 
 data class RestorePlan(val choices: List<String>, val files: Boolean, val fork: Boolean)
 
-// What the Rewind confirm offers and does (web steps.ts restorePlan): the conversation options fork from the reply
+// What the Rewind confirm offers and does: the conversation options fork from the reply
 // before the prompt, so they need a provider that forks and a reply to fork from.
 fun restorePlan(choice: String, canFork: Boolean, hasBefore: Boolean): RestorePlan {
     val choices = if (canFork && hasBefore) listOf("code", "conversation", "both") else listOf("code")
@@ -517,7 +517,7 @@ fun restorePlan(choice: String, canFork: Boolean, hasBefore: Boolean): RestorePl
     return RestorePlan(choices, picked != "conversation", picked != "code")
 }
 
-// The last reply before a prompt, where a conversation rewind forks from (web steps.ts replyBefore).
+// The last reply before a prompt, where a conversation rewind forks from.
 fun replyBefore(items: List<Item>, promptId: String): String? {
     var reply: String? = null
     for (it in items) {
@@ -527,7 +527,7 @@ fun replyBefore(items: List<Item>, promptId: String): String? {
     return null
 }
 
-// The last reply of each prompt that changed files, with the prompt a rewind goes back to (web steps.ts rewindReplies).
+// The last reply of each prompt that changed files, with the prompt a rewind goes back to.
 fun rewindReplies(items: List<Item>): Map<String, Item.User> {
     val out = HashMap<String, Item.User>()
     var prompt: Item.User? = null
@@ -572,8 +572,7 @@ private val DOING =
         "Created" to "Creating"
     )
 
-// The step a running turn is on, named as it happens ("Running npm test…"), or "" when none waits on a result (web
-// steps.ts runningStep).
+// The step a running turn is on, named as it happens ("Running npm test…"), or "" when none waits on a result.
 // A finished step stays named ("Ran npm test") until the next one starts, so a fast tool does not flash by.
 fun runningStep(items: List<Item>, cwd: String = ""): String {
     for (it in items.asReversed()) {
@@ -617,7 +616,7 @@ fun newMarker(items: List<Item>, ats: Map<String, Long>, seen: Long, openedAt: L
     return items.firstOrNull { it !is Item.User && (ats[it.id] ?: 0L).let { at -> at > seen && at <= openedAt } }?.id
 }
 
-// The New line a chat opens at: only when a finished reply sits at or after it; web steps.ts openAtNew says the same.
+// The New line a chat opens at: only when a finished reply sits at or after it.
 fun openAtNew(items: List<Item>, newId: String?): String? {
     val at = items.indexOfFirst { it.id == newId }
     return if (at >= 0 && items.drop(at).any { it is Item.Assistant && !it.streaming }) newId else null

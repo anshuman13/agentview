@@ -32,8 +32,8 @@ class ComposerLogicTest {
         assertEquals(Trigger(4, "Ses", file = true), commandTrigger("fix @Ses", 8))
         assertNull(commandTrigger("me@x", 4))
         assertEquals(
-            listOf("web/src/Sessions.tsx", "android/Sessions.kt"),
-            rankFiles(listOf("README.md", "android/Sessions.kt", "web/src/Sessions.tsx"), "sessions.t")
+            listOf("desktop/src/Sessions.tsx", "android/Sessions.kt"),
+            rankFiles(listOf("README.md", "android/Sessions.kt", "desktop/src/Sessions.tsx"), "sessions.t")
         )
         assertNull(commandTrigger("/co now", 7))
         assertEquals(Trigger(0, "c"), commandTrigger("/c more text", 2))

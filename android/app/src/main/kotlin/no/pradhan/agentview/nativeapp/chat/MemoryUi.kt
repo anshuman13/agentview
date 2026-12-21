@@ -74,7 +74,7 @@ fun memoryWhere(f: MemoryFile, cwd: String): String {
     return if (f.path.contains("/memory/")) "Memory · $account" else "Global instructions · $account"
 }
 
-// The repo CLAUDE.md with one more bullet; null when the rule is empty. Same as shared/build/steering.ts.
+// The repo CLAUDE.md with one more bullet; null when the rule is empty.
 fun appendRule(text: String, rule: String): String? {
     val line = rule.trim().replace(Regex("\\s+"), " ")
     if (line.isEmpty()) return null
@@ -82,7 +82,7 @@ fun appendRule(text: String, rule: String): String? {
     return "$head- $line\n"
 }
 
-// Rules go to the first instruction file, the repo's, as a path in the folder; web Memory.tsx ruleFile says the same.
+// Rules go to the first instruction file, the repo's, as a path in the folder.
 fun ruleFile(
     cwd: String,
     files: List<String>
@@ -285,8 +285,7 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
             }
         }
         if (list != null && !hub.readOnly) AddRule(hub, file, reload)
-        // The wiki's Memory claims that new chats in this profile start with; web Memory.tsx GivenClaims shows the
-        // same.
+        // The wiki's Memory claims that new chats in this profile start with.
         val given = givenPreferences(facts, segmentOf(cwd), now)
         SectionHeader("From the wiki", given.size.takeIf { it > 0 }?.toString())
         Text(

@@ -69,7 +69,7 @@ suspend fun Hub.runCommits(run: ChatRun) = parseGitLog(api.get("/api/git/log?sin
 private val linkTitles = ConcurrentHashMap<String, Deferred<String?>>()
 private val linkSlots = Semaphore(LINK_FETCHES)
 
-// linkTitle of web/src/hub/ask/data/links.ts: one request per URL per app run, at most 3 at once; a failed request
+// One request per URL per app run, at most 3 at once; a failed request
 // stays null.
 suspend fun Hub.linkTitle(url: String): String? = linkTitles.computeIfAbsent(url) {
     viewModelScope.async {

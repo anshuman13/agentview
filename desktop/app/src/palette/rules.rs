@@ -1,4 +1,4 @@
-// Ports of web's `paletteLogic.ts` command ranking: word-start and subsequence matching, recent commands first.
+// Command ranking: word-start and subsequence matching, recent commands first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Command {
     pub id: String,

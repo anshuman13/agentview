@@ -5,7 +5,7 @@ import no.pradhan.agentview.nativeapp.ops.tokensText
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The chat's inline timeline: which of a turn's steps get a row, their dot, and the subagent lines.
-// shared/chat/timeline.ts says the same; shared/fixtures/timeline-rows.json and agent-rows.json check both.
+// shared/fixtures/timeline-rows.json and agent-rows.json hold the cases.
 
 enum class StepState(val wire: String) {
     Running("running"), Done("done"), Failed("failed"), Blocked("blocked"), Stopped("stopped"),

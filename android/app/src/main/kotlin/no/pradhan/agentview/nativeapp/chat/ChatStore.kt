@@ -19,7 +19,7 @@ const val ROW_WINDOW = 150
 const val CACHED_CHATS = 8
 private const val HOLD_WINDOWS = 4
 
-// The last rows of the most recently viewed chats (web/src/app/store.ts cache).
+// The last rows of the most recently viewed chats.
 class RecentChats(private val size: Int = CACHED_CHATS) {
     data class Entry(val events: List<ChatEvent>, val earlier: Int)
 

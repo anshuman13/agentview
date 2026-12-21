@@ -11,7 +11,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 
-// shared/protocol.ts GitStatus, read by web/src/workspace/changes/Changes.tsx.
+// shared/protocol.ts GitStatus.
 @Serializable
 data class GitFile(val path: String, val status: String = "M", val staged: Boolean = false)
 
@@ -204,10 +204,10 @@ fun parseBranchDiff(body: String): BranchDiff = protocolJson.decodeFromString(Br
 
 fun parseBranchList(body: String): BranchList = protocolJson.decodeFromString(BranchList.serializer(), body)
 
-// web/src/workspace/changes/Changes.tsx BASES_KEY: the picked compare-against branch, kept per folder.
+// The picked compare-against branch, kept per folder.
 fun compareBaseKey(cwd: String) = "compareBase:$cwd"
 
-// shared/chat/viewed.ts: Mark as viewed keeps a row key (s:path or w:path) to the blob it was viewed at.
+// Mark as viewed keeps a row key (s:path or w:path) to the blob it was viewed at.
 fun rowKey(f: GitFile) = (if (f.staged) "s:" else "w:") + f.path
 
 fun viewedAfter(saved: Map<String, String>, hashes: Map<String, String>, toggle: String? = null): Map<String, String> {
@@ -226,9 +226,9 @@ fun encodeViewed(m: Map<String, String>): String = protocolJson.encodeToString(v
 
 fun parseCommitDiff(body: String): BranchDiff = parseBranchDiff(body)
 
-// web/src/workspace/changes/Changes.tsx Committed: on the default branch itself the commits are what origin does not
+// On the default branch itself the commits are what origin does not
 // have yet.
-// The Changes ⋯ menu, as web/src/workspace/changes/diffView.ts: unfolded diffs, and ws=0 to hide whitespace-only
+// The Changes ⋯ menu: unfolded diffs, and ws=0 to hide whitespace-only
 // changes.
 fun toggledOpen(open: List<String>, path: String) = if (path in open) open - path else open + path
 fun diffPath(route: String, params: Map<String, String?>, hideWs: Boolean): String {

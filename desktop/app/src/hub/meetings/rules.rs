@@ -1,4 +1,4 @@
-// Web's `meetings/data/meetings.ts` over hub rows: state, days and folds, series, people, action counts, filters,
+// The Meetings page's rules over hub rows: state, days and folds, series, people, action counts, filters,
 // search ranking and open questions.
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -571,7 +571,7 @@ pub enum Entry<M> {
     Fold(Vec<M>),
 }
 
-// `shared/tasks/meetingFold.ts`: two or more routine meetings fold into one row where the first sat.
+// Two or more routine meetings fold into one row where the first sat.
 pub fn fold_meetings<M: Clone>(rows: &[M], facts: impl Fn(&M) -> FoldFacts) -> Vec<Entry<M>> {
     let routine: Vec<bool> = rows.iter().map(|m| facts(m).routine()).collect();
     if routine.iter().filter(|r| **r).count() < 2 {
@@ -733,7 +733,7 @@ pub fn attends(m: &Row, people: &[String]) -> bool {
     people.iter().all(|x| p.contains(&x.to_lowercase()))
 }
 
-// `shared/tasks/meetingSearch.ts`: every word somewhere, then all words in the title, some, none; today by start,
+// Every word somewhere, then all words in the title, some, none; today by start,
 // upcoming soonest first, past newest first, undated last.
 pub fn rank_meetings<'a>(rows: &'a [Row], words: &[String], people: &[String], now: i64) -> Vec<&'a Row> {
     let ws: Vec<String> = words

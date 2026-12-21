@@ -43,11 +43,11 @@ fn paths_move_with_their_folder() {
 
 #[test]
 fn fuzzy_prefers_the_file_name() {
-    let paths: Vec<String> = ["src/store/chats.rs", "web/src/chat/Chat.tsx", "docs/cheats.md"]
+    let paths: Vec<String> = ["src/store/chats.rs", "app/src/chat/Chat.tsx", "docs/cheats.md"]
         .map(String::from)
         .into();
     let best: Vec<_> = best_matches(&paths, "chat", 3).into_iter().map(|(p, _)| p).collect();
-    assert_eq!(best, ["src/store/chats.rs", "web/src/chat/Chat.tsx", "docs/cheats.md"]);
+    assert_eq!(best, ["src/store/chats.rs", "app/src/chat/Chat.tsx", "docs/cheats.md"]);
     assert_eq!(
         fuzzy_match("src/store/chats.rs", "chat").map(|m| m.hits),
         Some(vec![10, 11, 12, 13])

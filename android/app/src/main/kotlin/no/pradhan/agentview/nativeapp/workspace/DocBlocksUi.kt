@@ -41,7 +41,7 @@ class DocEditState {
     var asking by mutableStateOf<DocBlock?>(null)
 }
 
-// The rendered file, one block per item: a long press offers Ask Claude and Edit (web DocEdit.tsx).
+// The rendered file, one block per item: a long press offers Ask Claude and Edit.
 fun LazyListScope.docBlockItems(
     hub: Hub,
     path: String,

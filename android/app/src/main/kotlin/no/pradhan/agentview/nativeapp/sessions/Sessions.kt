@@ -466,7 +466,7 @@ private fun LazyListScope.projectGroup(
     if (p.open && p.shown.size < p.total) item(key = "g-${g.key}-all") { ShowAll(p.total, onAll) }
 }
 
-// The archived chats (web Bin.tsx), folded on every open of the page; while searching, only the matching ones behind
+// The archived chats, folded on every open of the page; while searching, only the matching ones behind
 // "Show N in the bin".
 private fun LazyListScope.binRows(
     rows: ChatRows,

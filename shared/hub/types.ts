@@ -1,4 +1,4 @@
-// Shapes the hub sends to the web app.
+// Shapes the hub sends to its clients.
 
 export type AutopilotAway = { from: string; to: string; backup: string; note: string };
 

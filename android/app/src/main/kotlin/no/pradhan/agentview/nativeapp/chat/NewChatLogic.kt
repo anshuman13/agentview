@@ -30,12 +30,12 @@ fun lastModelKey(group: String) = if (group == "claude") "lastModel" else "lastM
 fun startModel(models: List<ModelInfo>, last: String?): String? =
     models.firstOrNull { it.value == last }?.value
 
-// The model row the sheet checks (web checkedModel in shared/workspace/providers.ts): the picked or last model when
+// The model row the sheet checks: the picked or last model when
 // shown, else the first shown, which the chat gets when none is sent.
 fun checkedModel(shown: List<ModelInfo>, model: String?): String? =
     if (shown.any { it.value == model }) model else shown.firstOrNull()?.value
 
-// The "Start as" choices of the new chat sheet (web START_MODES and startTexts in shared/workspace/providers.ts): no
+// The "Start as" choices of the new chat sheet: no
 // mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the
 // composer.
 class StartMode(val label: String, val mode: String?, val draft: ((String) -> String)? = null)
@@ -51,8 +51,7 @@ fun startTexts(
     text: String?
 ): Pair<String?, String?> = m.draft?.let { it(text.orEmpty()) to null } ?: (null to text)
 
-// The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet (web
-// recentInRepo).
+// The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet.
 fun recentInRepo(saved: List<SavedSession>, openIds: Collection<String?>, cwd: String?, n: Int = 3) =
     saved.filter { it.cwd == cwd && it.sessionId !in openIds }.sortedByDescending { it.lastModified }.take(n)
 

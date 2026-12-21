@@ -186,7 +186,7 @@ class Api(
 
     suspend fun emptyBin() { call(url("/api/sessions/bin").delete()) }
 
-    // web/src/hub/data/remote.ts: the assistant hub's rows are pulled by version and pushed as per-column changes.
+    // The assistant hub's rows are pulled by version and pushed as per-column changes.
     suspend fun assistantChanges(
         since: Long,
         full: Boolean

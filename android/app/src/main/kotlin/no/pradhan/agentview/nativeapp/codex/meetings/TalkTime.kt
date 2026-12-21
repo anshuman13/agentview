@@ -27,7 +27,7 @@ private fun tally(lines: List<String>, label: (Int) -> Turn?): Map<String, Int> 
     return words
 }
 
-// web/src/hub/data/talkTime.ts: share of talk time by words spoken per speaker, most first.
+// Share of talk time by words spoken per speaker, most first.
 fun talkTime(text: String): List<Speaker> {
     val all = text.split('\n').map(::clean)
     val start = all.indexOfLast { HEADING.matches(it) }

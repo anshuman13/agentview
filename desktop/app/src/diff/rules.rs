@@ -1,6 +1,4 @@
-// Diff rules as web's `shared/text/lineDiff.ts` (`fileDiff`, `revertBlock`), `shared/text/diffLines.ts`
-// (`isUnifiedDiff`, `diffKinds`), `splitDiff` in `ui/code/DiffFiles.tsx` and `statChange` in `ui/stats/rules.ts`, plus
-// the rows of the inline and split diff views.
+// Diff rules: line diffs, reverting a block, telling a unified diff apart, the +/- counts, and the rows of the inline and split diff views.
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mark {

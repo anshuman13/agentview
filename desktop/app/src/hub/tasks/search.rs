@@ -1,4 +1,4 @@
-// The Tasks "/" search, ported from `shared/tasks/taskSearch.ts`: every word must match, then rank by status group,
+// The Tasks "/" search: every word must match, then rank by status group,
 // title hits and due time; `is:`, `due:`, `#tag` and `@person` tokens filter.
 use hubstore::sync::{Row, num, text};
 

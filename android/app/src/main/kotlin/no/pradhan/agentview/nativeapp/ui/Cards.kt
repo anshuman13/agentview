@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 private const val COVER_RATIO_W = 16f
 private const val COVER_RATIO_H = 10f
 
-// Grey list card (web ui/Card.tsx) for Travel trips and Sketches: 16:10 cover on top, title and caption below.
+// Grey list card for Travel trips and Sketches: 16:10 cover on top, title and caption below.
 @Composable
 fun Card(
     title: String,
@@ -116,7 +116,7 @@ fun <T> CardGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composabl
     }
 }
 
-// web ui/ApprovalCard.tsx AskCard: the card a chat asks with (a permission, a plan, a question, an Auto mode block, a
+// The card a chat asks with (a permission, a plan, a question, an Auto mode block, a
 // review of changes). The Panel, one header line (the title, or a muted label with `muted`, then `meta` and `trailing`
 // at its end), then the body.
 @Composable
@@ -145,7 +145,7 @@ fun AskCard(
 
 data class ApprovalFact(val label: String, val value: String)
 
-// web ui/ApprovalCard.tsx: every yes or no in one shape. The header line with the pencil (Edit), the facts (To,
+// Every yes or no in one shape. The header line with the pencil (Edit), the facts (To,
 // Subject, Attachment), the exact text that goes out, then Not now and one Filled button named for the act. onAct
 // gets the text as shown, so an edit made a moment ago is what goes out.
 @Composable
@@ -227,7 +227,7 @@ private fun ApprovalText(editing: Boolean, draft: String, text: String, act: Str
     }
 }
 
-// A board tile (web ui/Tile.tsx): surface fill, large radius, at least 56dp high, a tap to open and a trailing slot
+// A board tile: surface fill, large radius, at least 56dp high, a tap to open and a trailing slot
 // for its More. Lifted while dragged.
 @Composable
 fun Tile(

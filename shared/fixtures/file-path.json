@@ -1,6 +1,6 @@
 [
   { "name": "absolute with line", "text": "/Users/me/app/src/a.ts:42", "expected": { "path": "/Users/me/app/src/a.ts", "line": 42 } },
-  { "name": "relative with folder", "text": "web/src/app/store.ts", "expected": { "path": "web/src/app/store.ts" } },
+  { "name": "relative with folder", "text": "app/src/store.ts", "expected": { "path": "app/src/store.ts" } },
   { "name": "URL", "text": "https://a.b/c.ts", "expected": null },
   { "name": "spaces in code stay code", "text": "cat docs/a.md", "expected": null }
 ]

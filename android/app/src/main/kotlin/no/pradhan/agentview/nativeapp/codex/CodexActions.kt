@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.ui.plural
 
-// web/src/hub/useActions.ts: each action edits through the store and offers one undo.
+// Each action edits through the store and offers one undo.
 private val UNROLL = mapOf("rolls" to null, "rolled_from" to null)
 
 // A reschedule to a future day starts over, so it clears the rollover history.
@@ -15,7 +15,7 @@ fun unrollFor(at: Long?, now: Long): Map<String, Any?> = if (at != null && at >=
 
 private fun Row.col(k: String): Any? = if (k == "deleted") deleted else f[k]
 
-// web codex/meetings/ActionRow.tsx: at this many rolls a task goes back to review, and accepting it clears its rolls.
+// At this many rolls a task goes back to review, and accepting it clears its rolls.
 private const val STALE_ROLLS = 3
 
 private fun acceptPatch(r: Row): Map<String, Any?> =
@@ -84,7 +84,7 @@ private fun noteLine(label: String, prefix: String, text: String?): ClosedByCode
 
 data class ClosedMeta(val text: String, val url: String?)
 
-// web taskMeta.ts closedMeta: "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done
+// "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done
 // check closed, "Maybe done · <reason>" and the link on an open one whose done verdict the evidence rule turned down.
 fun closedMeta(row: Row): ClosedMeta? {
     val closed = row.status == "done" || row.status == "dismissed"

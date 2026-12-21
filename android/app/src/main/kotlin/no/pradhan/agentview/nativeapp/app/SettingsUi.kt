@@ -58,7 +58,7 @@ private val VIEW_META =
         "verbose" to "Thinking and tool steps start open"
     )
 
-// Settings (web/src/app/shell/settings/Settings.tsx): groups (Appearance, Models, Phone, Privacy,
+// Settings: groups (Appearance, Models, Phone, Privacy,
 // About), each its own page.
 @Composable
 fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {

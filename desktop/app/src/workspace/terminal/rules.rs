@@ -1,7 +1,7 @@
 // What a key sends to the pty, which code blocks and composer messages run in the terminal, and the 256 colour
 // palette.
 
-// Web's `runsInTerminal` (chat/transcript/md.ts): code blocks in these languages get a Run button.
+// Code blocks in these languages get a Run button.
 pub fn runs_in_terminal(lang: &str) -> bool {
     matches!(lang.to_lowercase().as_str(), "sh" | "bash" | "zsh" | "shell")
 }

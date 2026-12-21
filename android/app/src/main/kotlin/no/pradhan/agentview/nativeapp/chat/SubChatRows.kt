@@ -45,7 +45,7 @@ data class SubFeed(
     val error: String? = null
 )
 
-// Web useSubChats.ts: the chat's earlier sub-chats, the task lines of their build spec, and the transcripts of the rows
+// The chat's earlier sub-chats, the task lines of their build spec, and the transcripts of the rows
 // the reader expanded.
 // Kept above the lazy row so a row scrolled out of view keeps what it loaded.
 class SubChatsState(private val hub: Hub, private val scope: CoroutineScope) {
@@ -103,7 +103,7 @@ fun rememberSubChats(hub: Hub, sessionId: String?, chat: String): SubChatsState 
     return state
 }
 
-// Web SubChatRows.tsx `find`: a search hit in an earlier sub-chat unfolds and opens its row, loads earlier pages until
+// A search hit in an earlier sub-chat unfolds and opens its row, loads earlier pages until
 // the hit's time, then marks the hit to scroll to.
 // Runs in Transcript, not in the lazy row, which is not composed while scrolled out of view.
 @Composable
@@ -135,7 +135,7 @@ fun SeekSubChat(hub: Hub, state: SubChatsState, find: FindRequest?) {
     }
 }
 
-// Web SubChatRows.tsx: one collapsed card per earlier sub-chat, oldest first, folded to the last FOLD_AT; a tap shows
+// One collapsed card per earlier sub-chat, oldest first, folded to the last FOLD_AT; a tap shows
 // its transcript read-only.
 @Composable
 fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: String) {

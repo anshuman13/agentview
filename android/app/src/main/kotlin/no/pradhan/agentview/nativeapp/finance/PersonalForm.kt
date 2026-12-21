@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
 
 private const val MAX_EXACT_WHOLE = 1e15
 
-// The edit sheets' form logic (web/src/finance/personalForm.ts).
+// The edit sheets' form logic.
 enum class FieldKind { Text, Number, Day, Month }
 data class FormField(val key: String, val label: String, val kind: FieldKind, val required: Boolean = false)
 data class FormLine(val id: String? = null, val name: String = "", val amount: String = "")

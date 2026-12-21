@@ -133,7 +133,7 @@ fun Hub.saveFile(
     api.put("/api/file?path=${enc(path)}", content, pageChat)
 }, done)
 
-// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .agentview/sketches;
+// Change a file in the chat's .agentview/sketches;
 // the notice carries the server's reason.
 private fun Hub.sketchWrite(failure: String, done: (Boolean) -> Unit, call: suspend () -> String) =
     writes.run(failure, {
@@ -168,7 +168,7 @@ fun Hub.saveMemory(path: String, text: String, failure: String, done: (String?) 
         done
     )
 
-// web chatActions.ts forgetMemory: deletes a memory file and its MEMORY.md lines; Undo puts them back, then runs
+// Deletes a memory file and its MEMORY.md lines; Undo puts them back, then runs
 // `restored`. `done` gets true once the file is gone.
 fun Hub.forgetMemory(file: MemoryFile, restored: () -> Unit, done: (Boolean) -> Unit) =
     write(

@@ -182,7 +182,7 @@ internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Uni
     }
 }
 
-// JobTools of web/src/hub/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or
+// Chrome, each MCP server, then any other saved entry; a tap adds or
 // removes it.
 @Composable
 internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boolean, onDismiss: () -> Unit) {
@@ -225,7 +225,7 @@ internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Bo
     }
 }
 
-// JobRepo of web/src/hub/jobs/JobParts.tsx: the main checkouts by name, then None; a tap sets the job's repo.
+// The main checkouts by name, then None; a tap sets the job's repo.
 @Composable
 internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val ws by hub.workspace.collectAsStateWithLifecycle()
@@ -251,7 +251,7 @@ internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
 }
 
-// JobAccount of web/src/hub/jobs/JobParts.tsx: Auto, then each account by its label; a tap sets the job's account.
+// Auto, then each account by its label; a tap sets the job's account.
 @Composable
 internal fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val picked = pickedAccount(j)
@@ -279,7 +279,7 @@ internal fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
 }
 
-// JobProvider of web/src/hub/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's
+// The enabled providers (and the current one); a tap sets the job's
 // provider, Claude saved as null.
 @Composable
 internal fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {

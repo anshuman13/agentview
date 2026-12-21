@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.chat.StoreState
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// web/src/workspace/files/Explorer.tsx: the tree is the listed folders walked from the root, expanded folders inline.
+// The tree is the listed folders walked from the root, expanded folders inline.
 @Serializable
 data class DirEntry(val name: String, val dir: Boolean = false, val hidden: Boolean = false)
 
@@ -23,7 +23,7 @@ data class FileData(
 
 fun parseDir(body: String): List<DirEntry> = protocolJson.decodeFromString(ListSerializer(DirEntry.serializer()), body)
 
-// web/src/workspace/files/FileSearch.tsx: the Files search runs from 2 characters; hits are path:line rows.
+// The Files search runs from 2 characters; hits are path:line rows.
 @Serializable
 data class SearchHit(val path: String, val line: Int, val text: String = "")
 
@@ -44,7 +44,7 @@ fun parentOf(path: String) = path.substringBeforeLast('/', "")
 
 data class PathCopies(val absolute: String, val relative: String?, val name: String)
 
-// web/src/workspace/files/copyPathLogic.ts: a path in full, relative to the chat's folder (null outside it) and as a
+// A path in full, relative to the chat's folder (null outside it) and as a
 // name.
 fun pathCopies(path: String, cwd: String): PathCopies {
     if (path.startsWith("~/") || (cwd.isEmpty() && !path.startsWith("/"))) {
@@ -88,7 +88,7 @@ fun treeRows(
 
 fun fileError(error: String) = if (error == "path outside project") "This file is outside the project folder" else error
 
-// web/src/workspace/files/FileIcon.tsx colours, by name then extension.
+// File icon colours, by name then extension.
 enum class FileHue { Blue, Yellow, Purple, Orange, Green, Red, Pink, Cyan, Gray, Folder }
 
 private class Kind(val hue: FileHue, val label: String? = null)
@@ -222,13 +222,13 @@ fun specPrompt(request: String) =
         "is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and " +
         "mark the one you are on with \" (in progress)\".\n\nRequest: $request"
 
-// shared/text/linesQuote.ts: the composer text for lines picked in a file, `path:start-end` and the lines as a quote.
+// The composer text for lines picked in a file, `path:start-end` and the lines as a quote.
 fun linesQuote(path: String, start: Int, end: Int, text: String): String {
     val where = if (start == end) "$start" else "$start-$end"
     val lines = text.trimEnd('\n').split('\n').map { if (it.isBlank()) ">" else "> ${it.trimEnd()}" }
     return "`$path:$where`\n" + lines.joinToString("\n")
 }
 
-// web/src/workspace/files/copyPathLogic.ts mentionOf: the path as an @ mention for the composer, relative to the chat's
+// The path as an @ mention for the composer, relative to the chat's
 // folder when it can be.
 fun mentionOf(path: String, cwd: String): String = pathCopies(path, cwd).let { "@" + (it.relative ?: it.absolute) }

@@ -1,4 +1,4 @@
-// The MCP page's rules, ported from web/src/ops/mcpHelpers.ts, mcpLogic.ts and mcpRows.ts and run against
+// The MCP page's rules, run against
 // shared/fixtures/mcp-groups.json, mcp-detail.json and toggle-connector.json.
 use std::collections::BTreeMap;
 

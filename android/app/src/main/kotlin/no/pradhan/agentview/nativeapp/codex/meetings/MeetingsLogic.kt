@@ -52,7 +52,7 @@ private const val FRIDAY = 5
 private const val BETWEEN_SHOWN = 5
 private const val BETWEEN_SHOWN_DM = 4
 
-// The Meetings list and page, person page and wiki lookups of web/src/hub (data/meetings.ts, data/wiki.ts).
+// The Meetings list and page, person page and wiki lookups.
 
 fun jsonList(s: String?): List<String> {
     if (s.isNullOrBlank()) return emptyList()
@@ -149,7 +149,7 @@ private val UNTICKED = Regex("""^\s*[-*]\s+\[ \]\s+(.+)$""")
 
 fun normalizeTitle(t: String) = t.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
 
-// Mirrors shared/wiki/noteActions.ts: the unticked "- [ ] text" lines of the notes that no title matches yet, once
+// The unticked "- [ ] text" lines of the notes that no title matches yet, once
 // strip has taken the due date out.
 fun unmadeActions(notes: String, titles: List<String>, strip: (String) -> String): List<String> {
     val seen = titles.map(::normalizeTitle).toMutableSet()
@@ -266,7 +266,7 @@ fun filterMeetings(meetings: List<Row>, items: List<Row>, chips: Set<String>, no
     }
 }
 
-// web searchMeetings in meetings.ts: the shared ranking, then the meetings whose transcript the hub found (said holds
+// The shared ranking, then the meetings whose transcript the hub found (said holds
 // profile:id).
 fun searchMeetings(
     meetings: List<Row>,
@@ -285,8 +285,7 @@ fun searchMeetings(
 // A listed meeting's meta: the transcript text the search found (web MeetingRow said), else its time.
 fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, said: String?): String = said ?: meetingMeta(m, now, noDay)
 
-// The plain query words a Meetings page search bolds, and the query a transcript hit row opens at (web
-// meetingRowSearch).
+// The plain query words a Meetings page search bolds, and the query a transcript hit row opens at.
 fun meetingSearchWords(query: String): String = parseQuery(query).words.joinToString(" ")
 fun meetingRowOpenAt(said: String?, query: String): String? = meetingSearchWords(
     query
@@ -511,7 +510,6 @@ fun peopleOf(m: Row): List<String> {
     return list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 }
 
-// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun hasContent(m: Row, actions: List<Row>) =
     !m.str("summary").isNullOrBlank() || jsonList(m.str("decisions")).isNotEmpty() ||
         actions.any { it.status == "open" }
@@ -529,7 +527,6 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors personMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun personMarkdown(
     name: String,
     commitments: List<Commitment>,
@@ -560,14 +557,14 @@ fun personMarkdown(
 
 class ActionMenu(val notMine: Boolean, val assign: Boolean, val snooze: Boolean)
 
-// Which menu items a meeting action shows for its status (shared/chat/actionMenu.ts). Delete shows for every status.
+// Which menu items a meeting action shows for its status. Delete shows for every status.
 fun actionMenu(status: String): ActionMenu {
     val live = status == "open" || status == "suggested"
     return ActionMenu(live, status == "open", live)
 }
 
 // The More menu keys of a task row wherever it shows, in order; late (due before today) only counts for open and
-// suggested rows (shared/chat/actionMenu.ts).
+// suggested rows.
 fun taskMenu(status: String, late: Boolean): List<String> {
     val live = status == "open" || status == "suggested"
     return buildList {
@@ -584,7 +581,7 @@ fun taskMenu(status: String, late: Boolean): List<String> {
     }
 }
 
-// The name after "Is this yours? ·" on a meeting's group (shared/chat/actionMenu.ts).
+// The name after "Is this yours? ·" on a meeting's group.
 fun meetingGroupTitle(
     title: String?,
     people: String?
@@ -592,7 +589,7 @@ fun meetingGroupTitle(
 
 class ActionGroup(val key: String, val rows: List<Row>)
 
-// Suggested actions grouped by meeting, else by source with said promises apart (shared/chat/actionMenu.ts, checked by
+// Suggested actions grouped by meeting, else by source with said promises apart (checked by
 // shared/fixtures/action-groups.json).
 fun actionGroups(rows: List<Row>): List<ActionGroup> {
     val groups = LinkedHashMap<String, MutableList<Row>>()
@@ -621,7 +618,6 @@ fun followUpText(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors draftFor of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun draftFor(a: Row, m: Row): String {
     val date = m.startsAt?.let(::ymd)
     val out = mutableListOf(shownTitle(a))
@@ -631,13 +627,11 @@ fun draftFor(a: Row, m: Row): String {
     return out.joinToString("\n")
 }
 
-// Mirrors linearIssue of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun linearIssue(a: Row, m: Row): String =
     "https://linear.app/new?title=${enc(
         shownTitle(a)
     )}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
-// Mirrors agendaMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts.
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
     val date = m.startsAt?.let(::ymd)
     val people = peopleOf(m)
@@ -702,7 +696,7 @@ fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     return "$day${clock(m.startsAt!!)}${m.endsAt?.let { " - ${clock(it)}" } ?: ""}"
 }
 
-// web/src/hub/tasks/data/review.ts: what waits on a person, from open tasks that name them and from sent mail with
+// What waits on a person, from open tasks that name them and from sent mail with
 // no reply.
 @Serializable class Unanswered(
     val thread: String = "",
@@ -801,7 +795,7 @@ fun waitingByPerson(items: List<Row>, briefs: List<Row>, profile: String?, now: 
     )
 }
 
-// web/src/hub/tasks/data/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which
+// The person a Slack or Gmail item names ("Ada · DM" or "Ada"), which
 // of these items are asks to me.
 private fun personOf(people: String?) = (people ?: "").substringBefore(" · ").replace(Regex("<[^>]*>"), "").trim()
 private fun isAsk(
@@ -840,7 +834,7 @@ fun betweenRows(inbox: PersonInbox, first: String): List<Between> {
 
 class Segment(val text: String, val hit: Boolean)
 
-// web/src/ui/util.tsx: splits text into plain and matched pieces for the words of a query, ignoring case. Overlapping
+// Splits text into plain and matched pieces for the words of a query, ignoring case. Overlapping
 // or touching matches merge into one piece.
 fun markSegments(text: String, words: List<String>): List<Segment> {
     if (words.isEmpty()) return listOf(Segment(text, false))

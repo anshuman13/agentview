@@ -1,4 +1,4 @@
-// The Usage page's numbers, ported from web/src/ops/usageLogic.ts and run against shared/fixtures/usage.json.
+// The Usage page's numbers, run against shared/fixtures/usage.json.
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 

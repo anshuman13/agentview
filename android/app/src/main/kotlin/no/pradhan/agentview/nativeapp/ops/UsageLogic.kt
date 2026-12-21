@@ -21,7 +21,7 @@ private const val BILLION = 1e9
 private const val MILLION = 1e6
 private const val THOUSAND = 1e3
 
-// shared/protocol.ts UsageReport, read by web/src/ops/usageLogic.ts.
+// shared/protocol.ts UsageReport.
 @Serializable data class UsageWindow(val pct: Double = 0.0, val resetsAt: Long? = null)
 
 @Serializable data class UsageModel(val name: String = "", val pct: Double = 0.0, val resetsAt: Long? = null)

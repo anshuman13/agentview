@@ -1,4 +1,4 @@
-// The planning board's rules, shared by web (web/src/hub/board) and Android (codex/board/BoardLogic.kt).
+// The planning board's rules, also in Android (codex/board/BoardLogic.kt) and the desktop app (hub/board/rules.rs).
 // Cases in shared/fixtures/board-tokens.json, board-moves.json and board-view.json run on both sides.
 
 export const COLUMNS = ['ideas', 'planned', 'building', 'check', 'done', 'dropped'] as const;

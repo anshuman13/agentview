@@ -50,7 +50,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The run's head in a chat's Agents sheet (web sessions/brief/RailHead.tsx): Open board on tries, and Stop.
+// The run's head in a chat's Agents sheet: Open board on tries, and Stop.
 @Composable
 fun RunActions(hub: Hub, run: ChatRun) {
     var board by rememberSaveable(run.id) { mutableStateOf(false) }

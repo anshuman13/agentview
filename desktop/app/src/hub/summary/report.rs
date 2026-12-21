@@ -1,4 +1,4 @@
-// Web's `hub/summary/report.ts`: tasks done in a date range and open tasks due before its end, as groups and Markdown.
+// The summary report: tasks done in a date range and open tasks due before its end, as groups and Markdown.
 use hubstore::sync::{Row, text};
 use jiff::tz::TimeZone;
 

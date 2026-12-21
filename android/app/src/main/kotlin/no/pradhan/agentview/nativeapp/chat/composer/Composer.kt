@@ -247,7 +247,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
 }
 
 // Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop;
-// a finished one drops off. Every row opens to its command and output (web BackgroundShells.tsx).
+// a finished one drops off. Every row opens to its command and output.
 @Composable
 private fun BackgroundShells(hub: Hub) {
     val shells by hub.store.state.select { it.session?.shells.orEmpty() }

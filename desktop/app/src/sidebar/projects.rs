@@ -60,7 +60,7 @@ pub fn inside(path: &str, dir: &str) -> bool {
     path == dir || path.strip_prefix(dir).is_some_and(|r| r.starts_with('/'))
 }
 
-// A group with no open chat and nothing for two days starts folded (shared/chat/sessionRow.ts groupIdle).
+// A group with no open chat and nothing for two days starts folded.
 pub fn idle(busy: bool, last: f64, now: f64) -> bool {
     !busy && now - last > 2.0 * 86_400_000.0
 }

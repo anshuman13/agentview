@@ -68,7 +68,7 @@ import kotlin.coroutines.cancellation.CancellationException
 private const val SEARCH_DEBOUNCE_MS = 250L
 private const val MAX_INDENT_DEPTH = 6
 
-// Files (web/src/workspace/files/Explorer.tsx and CodePane.tsx): the repo tree of the chat's folder and a file view.
+// Files: the repo tree of the chat's folder and a file view.
 @Composable
 fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }
@@ -213,7 +213,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-// web/src/workspace/files/CopyPathItems.tsx: the Copy path, Copy relative path and Copy name items of a menu.
+// The Copy path, Copy relative path and Copy name items of a menu.
 @Composable
 fun CopyPathItems(path: String, cwd: String, close: () -> Unit) {
     val copyText = rememberCopyText()

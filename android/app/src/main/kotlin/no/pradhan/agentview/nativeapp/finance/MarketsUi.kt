@@ -58,7 +58,7 @@ private const val MOVERS_SHOWN = 5
 private const val TRILLION = 1e12
 private const val BILLION = 1e9
 
-// Markets view (web/src/finance/Markets.tsx): the macro grid, Indexes for the picked region with last, day, YTD and a
+// Markets view: the macro grid, Indexes for the picked region with last, day, YTD and a
 // 3-month sparkline, then biggest companies, movers and US sectors folded closed by default.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")

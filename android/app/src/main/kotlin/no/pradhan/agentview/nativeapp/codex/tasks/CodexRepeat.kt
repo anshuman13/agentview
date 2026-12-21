@@ -10,7 +10,7 @@ import no.pradhan.agentview.nativeapp.codex.withRule
 import java.time.Instant
 import java.time.LocalDate
 
-// web/src/hub/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its
+// A "Repeats: every monday 09:00" first line in the notes makes a done task create its
 // next copy.
 private val RULE_RE = Regex(
     "\\bevery\\s+(day|weekday|week|month\\s+on\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)?|" +
@@ -100,7 +100,7 @@ private fun read(m: MatchResult, now: Long): Rule? {
     return Rule("dow", WEEKDAYS.indexOfFirst { it.startsWith(abbr) }, 1, h, mi)
 }
 
-// cadenceLine and cadenceOf mirror web recur.ts, checked by shared/fixtures/cadence.json. Cadences: never, daily,
+// cadenceLine and cadenceOf are checked by shared/fixtures/cadence.json. Cadences: never, daily,
 // weekdays, weekly, monthly, custom. The rule line for a cadence, timed and anchored on the due time (or `now` without
 // one).
 fun cadenceLine(cadence: String, at: Long?, now: Long): String {

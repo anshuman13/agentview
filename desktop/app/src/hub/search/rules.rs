@@ -1,6 +1,4 @@
-// The hub Search page rules, ported from `web/src/hub/ask/data/search.ts`, `shared/text/snippet.ts`,
-// `shared/tasks/taskSearch.ts` (`searchMarks`, `hitSnippet`), `shared/wiki/wikiJobSearch.ts` and
-// `shared/text/searchRecent.ts`.
+// The hub Search page rules: queries, ranking, marks and snippets (as `shared/text/snippet.ts`), and recent searches.
 use std::collections::HashMap;
 
 use hubstore::sync::{Row, text};

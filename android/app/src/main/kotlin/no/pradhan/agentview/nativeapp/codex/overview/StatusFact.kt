@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dayStart
 
-// The Codex status line under the Home title (web shared/workspace/statusLine.ts): new tasks, running chats, then
+// The Codex status line under the Home title: new tasks, running chats, then
 // the sync fact (the error, else the paused reason, else the sync time), skipping zeros and empty facts.
 data class StatusFact(val kind: String, val text: String)
 
@@ -24,7 +24,7 @@ fun statusFacts(newTasks: Int, running: Int, synced: String, paused: String, err
     )
 }
 
-// Scan names in display order (web nav.tsx SCAN_NAME).
+// Scan names in display order.
 private val SCAN_NAME = linkedMapOf(
     "jobs:work" to "Routines",
     "jobs:personal" to "Routines",
@@ -42,7 +42,7 @@ fun scanOrder(scan: String) = SCAN_NAME.keys.indexOf(scan).let { if (it < 0) SCA
 
 private fun scanWhen(t: Long, now: Long) = if (dayStart(t) == dayStart(now)) clock(t) else dayLabel(t)
 
-// web nav.tsx pausedText: the scans held at a usage limit, the reason and until when; "" when none is held now.
+// The scans held at a usage limit, the reason and until when; "" when none is held now.
 fun pausedText(paused: List<SyncPaused>, now: Long): String {
     val on = paused.filter { it.until > now }
     if (on.isEmpty()) return ""
@@ -52,7 +52,7 @@ fun pausedText(paused: List<SyncPaused>, now: Long): String {
     return "${scans.replaceFirstChar { it.uppercase() }} scans paused: $reason until ${clock(on.maxOf { it.until })}"
 }
 
-// web nav.tsx scanText: one scan's health line and whether it is bad.
+// One scan's health line and whether it is bad.
 fun scanText(h: SyncScan, now: Long): Pair<String, Boolean> {
     val name = SCAN_NAME[h.scan] ?: h.scan
     val failed = h.failed ?: 0

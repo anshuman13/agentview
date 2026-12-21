@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 
-// shared/tasks/meetingFold.ts, tied by shared/fixtures/meeting-fold.json.
+// Checked by shared/fixtures/meeting-fold.json.
 class FoldFacts(val series: Boolean, val notes: Boolean, val recorded: Boolean, val actions: Boolean, val live: Boolean)
 
 sealed interface FoldEntry<M> {

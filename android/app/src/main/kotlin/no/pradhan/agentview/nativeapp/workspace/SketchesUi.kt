@@ -84,7 +84,7 @@ internal fun parseSketches(body: String): List<SketchFile> = protocolJson.decode
     body
 )
 
-// Sketches (web/src/workspace/docs/Sketches.tsx): the mockups the agent wrote with /sketch, and a frame that shows one.
+// Sketches: the mockups the agent wrote with /sketch, and a frame that shows one.
 @Composable
 fun SketchesScreen(hub: Hub, onBack: () -> Unit) {
     val chat by hub.store.state.select { it.shownId }

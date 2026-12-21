@@ -40,7 +40,7 @@ type Reminder = { key: string; title: string; body: string; url: string; actions
 
 const clip = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-// Same rule as the web: sentences ending in "?" and bullets under a "Questions" heading.
+// Sentences ending in "?" and bullets under a "Questions" heading.
 function questionsIn(...texts: (string | null)[]) {
   const out: string[] = [];
   for (const text of texts) addQuestions(text, out);

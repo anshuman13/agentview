@@ -30,7 +30,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 private const val NOW = 1_780_000_000_000L
 private const val APP = "/code/notes-app"
 
-// The same cards as the web e2e board (web/e2e/screens.ts): a long title, one card with every field, one with none,
+// A long title, one card with every field, one with none,
 // Building over its limit of 2, and Dropped hidden in the rail.
 private fun card(id: String, board: String, order: Double, title: String, extra: Map<String, Any?> = emptyMap()) =
     newCapture(title, CARD, "work", NOW, extra = mapOf("board" to board, "board_order" to order) + extra, id = id)

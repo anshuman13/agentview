@@ -180,7 +180,7 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
     )
 }
 
-// web StateIcon (shared/chat/sessionRow.ts): the one state icon set for Sessions chats and builds.
+// The one state icon set for Sessions chats and builds.
 enum class RowState(val label: String) {
     Needs("Needs you"),
     Failed("Failed"),

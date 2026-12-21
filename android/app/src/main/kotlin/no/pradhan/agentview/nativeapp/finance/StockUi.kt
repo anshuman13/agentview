@@ -66,7 +66,7 @@ private const val QTY_DECIMALS = 4
 private const val SYNC_POLL_MS = 5000L
 private const val LABEL_WEIGHT = 1.4f
 
-// One symbol's page (web/src/finance/Stock.tsx): price chart with my trades, key numbers, earnings, options and Ask
+// One symbol's page: price chart with my trades, key numbers, earnings, options and Ask
 // Claude.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")

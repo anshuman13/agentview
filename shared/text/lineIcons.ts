@@ -1,4 +1,4 @@
-// Thin outline glyphs in Claude Code's style (20 x 20 box, 1.5 px stroke, round ends) that replace the codicon of the same name on web and Android.
+// Thin outline glyphs in Claude Code's style (20 x 20 box, 1.5 px stroke, round ends) that replace the codicon of the same name in the apps.
 // One entry per line: the Android generator (buildSrc IconGen) reads this file with a regex.
 export const LINE_ICONS: Record<string, { d: string; fill?: boolean }> = {
   add: { d: 'M10 4.5v11M4.5 10h11' },

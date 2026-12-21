@@ -153,7 +153,7 @@ fun splitTrips(trips: List<Trip>, today: String): TripSplit {
     return TripSplit(active, archived)
 }
 
-// The trip Travel opens on (web travelLogic.ts nextTrip): the current trip, else the next dated upcoming one.
+// The trip Travel opens on: the current trip, else the next dated upcoming one.
 fun nextTrip(trips: List<Trip>, today: String): Trip? =
     splitTrips(trips, today).active.firstOrNull { tripState(it, today).isNotEmpty() }
 

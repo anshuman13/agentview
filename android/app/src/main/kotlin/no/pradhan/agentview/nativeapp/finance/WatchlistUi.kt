@@ -43,7 +43,7 @@ import java.util.Locale
 
 private const val PRICE_W_STEPS = 21
 
-// Watchlist (web/src/finance/Watchlist.tsx): Finance's Watchlist view with sort chips, remove and the add-symbol sheet.
+// Watchlist: Finance's Watchlist view with sort chips, remove and the add-symbol sheet.
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private val NUM = NumberFormat.getNumberInstance(Locale.forLanguageTag("nb-NO")).apply {
     minimumFractionDigits = 2

@@ -56,7 +56,7 @@ data class CodexState(
     val lastSync: Long = 0,
 )
 
-// When the shown data last synced (shared/text/syncText.ts): the time today, "yesterday", the weekday within a week,
+// When the shown data last synced: the time today, "yesterday", the weekday within a week,
 // else the date.
 fun syncedAt(last: Long, now: Long): String {
     if (last == 0L) return "Never synced"
@@ -73,7 +73,7 @@ fun syncedAt(last: Long, now: Long): String {
     return "Last synced $at"
 }
 
-// The sync status line Settings shows (web codex/nav.tsx syncLine).
+// The sync status line Settings shows.
 fun syncLine(st: CodexState, now: Long): String {
     val waiting = if (st.pending > 0) " · ${plural(st.pending, "change")} waiting" else ""
     val base = when {
@@ -87,7 +87,7 @@ fun syncLine(st: CodexState, now: Long): String {
 
 private const val PARK_AFTER = 3
 
-// A row is parked after its third reject under one key; editing it gives it a new key (web engine.ts rejectKey).
+// A row is parked after its third reject under one key; editing it gives it a new key.
 private fun rejectKey(r: Row) = "${r.table}|${r.profile}|${r.id}|${r.updatedAt}|${r.times}"
 
 private fun parkedNotice(count: Int) =
@@ -118,7 +118,7 @@ private fun syncErrorText(error: Throwable) =
         error.message ?: "Sync failed"
     }
 
-// The hub's items, meetings and chats (web/src/hub/data/remote.ts RemoteStore without the on-device cache): pulled over
+// The hub's items, meetings and chats: pulled over
 // /api/assistant/changes, edited here with per-column times and pushed over /api/assistant/sync.
 private const val DONE_KEEP_MS = 60 * 86_400_000L
 private val DONE_STATES = setOf("done", "raised")

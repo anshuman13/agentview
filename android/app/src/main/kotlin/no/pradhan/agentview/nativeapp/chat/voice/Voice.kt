@@ -52,8 +52,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
-// Writes spoken text into a field at the caret and keeps replacing its own partial text until it is final (web
-// chat/Voice.tsx useDictation).
+// Writes spoken text into a field at the caret and keeps replacing its own partial text until it is final.
 class Dictation {
     private class Run(val pre: String, val post: String, var wrote: String)
 

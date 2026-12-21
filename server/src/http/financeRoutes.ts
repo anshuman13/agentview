@@ -37,7 +37,7 @@ async function instrument(key: string) {
   return { ...v, loading: loadingHistory(key), stock };
 }
 
-// The Finance page on web and phone, and the finance agent tool. On the laptop every call goes to the mini.
+// The Finance page on desktop and phone, and the finance agent tool. On the laptop every call goes to the mini.
 export function financeRoutes(remote = financeRemote()): Record<string, Entry<Ctx>> {
   const local: Record<string, Entry<Ctx>> = {
     'GET /api/finance': entry(async () => ({ ...(await financeData()), syncing: syncing() })),

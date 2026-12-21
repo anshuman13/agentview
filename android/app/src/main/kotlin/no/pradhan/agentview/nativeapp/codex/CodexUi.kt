@@ -114,7 +114,7 @@ data class TaskMetaParts(val extra: String, val preview: String, val origin: Str
 // Meeting titles by profile:id for the origin in task meta, provided by CodexScreen.
 val LocalMeetingTitles = compositionLocalOf<(String) -> String?> { { null } }
 
-// web taskMetaParts in codex/tasks/taskMeta.ts: Repeats, the checklist count, or High or Medium on an open row; and a
+// Repeats, the checklist count, or High or Medium on an open row; and a
 // note's first line as its preview, when it has no checklist, no people and is not a bare URL.
 // origin: where an open task came from (taskOrigin), when titles is given.
 fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaParts {
@@ -182,7 +182,7 @@ fun taskMeta(
     }
 }
 
-// A swipe acts past SWIPE (web/src/hub/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes
+// A swipe acts past SWIPE; a left swipe past SWIPE_DELETE of the row deletes
 // instead of snoozing.
 private val SWIPE = Tokens.sp20 * 2
 private const val SWIPE_DELETE = 0.55f
