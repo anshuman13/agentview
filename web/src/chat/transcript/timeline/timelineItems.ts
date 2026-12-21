@@ -20,17 +20,30 @@ export function itemState(it: ToolItem, live: boolean): StepState {
   return stepState({ ended: Boolean(r), error: r?.isError, denied: denied(r), stopped: r?.stopped, live });
 }
 
-// A fold's tool items as the shared timeline rules take them, with each item by id for drawing the rows.
+const toInput = (it: ToolItem, live: boolean): TimelineInput => ({
+  id: it.id,
+  name: it.kind === 'file' ? (it.uses[0]?.name ?? 'Edit') : it.use.name,
+  state: itemState(it, live),
+  ...(it.kind === 'agent' && { agent: true }),
+});
+
+type Note = Extract<Item, { kind: 'assistant' }>;
+export type Segment = { kind: 'note'; it: Note } | { kind: 'tools'; input: TimelineInput[] };
+
+// A fold's items in order as the timeline draws them: Claude's text between tool calls as notes, and each run of tool
+// items between them as the shared timeline rules take them, with each tool item by id for drawing the rows.
 export function timelineItems(hidden: Item[], live: boolean) {
-  const tools = hidden.filter(isTool);
-  const byId = new Map(tools.map((it) => [it.id, it]));
-  const input: TimelineInput[] = tools.map((it) => ({
-    id: it.id,
-    name: it.kind === 'file' ? (it.uses[0]?.name ?? 'Edit') : it.use.name,
-    state: itemState(it, live),
-    ...(it.kind === 'agent' && { agent: true }),
-  }));
-  return { input, byId };
+  const byId = new Map<string, ToolItem>();
+  const segments: Segment[] = [];
+  for (const it of hidden) {
+    if (it.kind === 'assistant') segments.push({ kind: 'note', it });
+    if (!isTool(it)) continue;
+    byId.set(it.id, it);
+    const last = segments.at(-1);
+    if (last?.kind === 'tools') last.input.push(toInput(it, live));
+    else segments.push({ kind: 'tools', input: [toInput(it, live)] });
+  }
+  return { segments, byId };
 }
 
 type AgentItem = Extract<Item, { kind: 'agent' }>;

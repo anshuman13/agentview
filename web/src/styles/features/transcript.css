@@ -854,58 +854,31 @@ a.tr-obj:hover {
   justify-content: center;
 }
 
-/* A turn's tool steps as a timeline: a summary line that folds them, then one var(--h-tree) line per step on a 1px
-   rail with a 7px status dot. The running halo is a still ring: no dot blinks or pulses. */
+/* A turn's tool steps and Claude's text between them as a timeline, as in Claude desktop: one --tl-h line per step on a
+   1px rail with a 7px dot, green done, grey text, orange running. The Tool calls icon shows on hover, above the right
+   end. */
 .tr-tl-host {
+  --tl-h: calc(var(--h-tree) + var(--space-8));
+  position: relative;
   display: flex;
   flex-direction: column;
 }
-.tr-tl-top {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  min-height: var(--h-tree);
-  color: var(--fg-muted);
-}
-.tr-tl-sum {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  line-height: var(--h-tree);
-  cursor: default;
-}
-/* Icons and dots sit on the first line when the summary wraps. */
-.tr-tl-sum > :is(.codicon, .tr-dots) {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: var(--h-tree);
-}
-.tr-tl-sum:hover,
-.tr-tools:hover {
-  color: var(--fg);
-}
-.tr-tl-sumtext {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.tr-tl-failed {
-  color: var(--err);
-}
-.tr-tl-top > .tr-tools {
-  flex: none;
+.tr-tl-host > .tr-tools {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--h-tree);
   height: var(--h-tree);
   border-radius: var(--r-control);
+  opacity: 0;
+}
+.tr-tl-host:hover > .tr-tools,
+.tr-tl-host > .tr-tools:focus-visible,
+.tr-tl-host > .tr-tools.on {
+  opacity: 1;
 }
 .tr-tl {
   margin: 0;
@@ -915,7 +888,7 @@ a.tr-obj:hover {
 .tr-tl-row {
   --dot: calc(var(--space-8) - 1px);
   position: relative;
-  padding-left: calc(var(--dot) + var(--space-8));
+  padding-left: calc(var(--dot) + var(--space-12));
 }
 .tr-tl-row::before {
   content: '';
@@ -927,11 +900,11 @@ a.tr-obj:hover {
   background: var(--border);
 }
 .tr-tl > .tr-tl-row:first-child::before {
-  top: calc(var(--h-tree) / 2);
+  top: calc(var(--tl-h) / 2);
 }
 .tr-tl > .tr-tl-row:last-child::before {
   bottom: auto;
-  height: calc(var(--h-tree) / 2);
+  height: calc(var(--tl-h) / 2);
 }
 .tr-tl > .tr-tl-row:only-child::before {
   display: none;
@@ -939,7 +912,7 @@ a.tr-obj:hover {
 .tr-tl-dot {
   position: absolute;
   left: 0;
-  top: calc((var(--h-tree) - var(--dot)) / 2);
+  top: calc((var(--tl-h) - var(--dot)) / 2);
   width: var(--dot);
   height: var(--dot);
   border-radius: var(--r-round);
@@ -955,31 +928,32 @@ a.tr-obj:hover {
   background: var(--warn);
 }
 .tr-tl-dot.running {
-  background: var(--accent-fill);
-  outline: var(--space-2) solid var(--accent-soft);
+  background: var(--hue-orange);
+  outline: var(--space-2) solid color-mix(in srgb, var(--hue-orange) 35%, transparent);
 }
 .tr-tl-line {
   display: flex;
   align-items: flex-start;
   gap: var(--space-8);
   width: 100%;
-  min-height: var(--h-tree);
+  min-height: var(--tl-h);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--fg);
+  color: var(--fg-strong);
   font: inherit;
-  line-height: var(--h-tree);
+  line-height: var(--tl-h);
   text-align: left;
   cursor: default;
-}
-.tr-tl-line:hover .tr-tl-text {
-  color: var(--fg-strong);
 }
 .tr-tl-text {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.tr-tl-tool {
+  margin-right: var(--space-8);
+  color: var(--fg-muted);
 }
 .tr-tl-text .tr-verb {
   color: var(--fg-muted);
@@ -987,11 +961,23 @@ a.tr-obj:hover {
 .tr-tl-text .tr-obj {
   color: inherit;
 }
-.tr-tl-line > :is(.tr-dur, .tr-note, .tr-count, .tr-tl-err) {
+.tr-tl-line > :is(.tr-tl-lines, .tr-note, .tr-count, .tr-tl-err, .tr-tl-chev) {
   flex: none;
   padding-left: 0;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
-.tr-tl-err {
+.tr-tl-line > .tr-tl-chev {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tl-h);
+  margin-left: calc(-1 * var(--space-4));
+}
+.tr-tl-line:hover > :is(.tr-tl-lines, .tr-tl-chev),
+.tr-tl-line:hover .tr-tl-tool {
+  color: var(--fg);
+}
+.tr-tl-line > .tr-tl-err {
   max-width: 50%;
   overflow-wrap: anywhere;
   font-size: var(--text-small);
@@ -1002,7 +988,25 @@ a.tr-obj:hover {
 }
 .tr-tl-row > .tr-detail,
 .tr-tl-row > .tr-diffs {
-  margin: var(--space-2) 0 var(--space-4);
+  margin: 0 0 var(--space-8);
+}
+/* Claude's text between tool calls reads as the reply does, with room above and below. */
+.tr-tl-row.note {
+  padding-block: var(--space-8);
+}
+.tr-tl-row.note > .tr-tl-dot {
+  top: calc(var(--space-8) + (var(--tl-h) - var(--dot)) / 2);
+}
+.tr-tl-note {
+  min-height: var(--tl-h);
+  padding-top: calc((var(--tl-h) - 1lh) / 2);
+  color: var(--fg-strong);
+}
+.tr-tl-note .md > :first-child {
+  margin-top: 0;
+}
+.tr-tl-note .md > :last-child {
+  margin-bottom: 0;
 }
 .tr-tl-bar {
   display: flex;

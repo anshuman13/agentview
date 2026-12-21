@@ -117,9 +117,10 @@ Refresh, New, Filter, Collapse, Sort, Settings
 
 ## Step timeline
 `<TurnSteps id hidden work live>` (`chat/transcript/timeline/Timeline.tsx`, `.tr-tl`, Android `TurnSteps` in
-`chat/transcript/Timeline.kt` on `RailRow` in `ui/Data.kt`): a turn's tool steps. Anatomy: a summary line with a twistie
-and the Tool calls icon at its end, then one `--h-tree` line per step on a 1px `--border` rail with a 7px status dot
-(`--ok`, `--err`, `--warn`, `--fg-faint`, and `--accent-fill` with a still `--accent-soft` ring while running; no
-animation). The label is body text with the verb in `--fg-muted`, the duration muted at the end; a line opens in place
-to its detail. Unlike TimelineRow it has no time column and no icon. Do: one line per step, the command on open. Don't:
-a second line for the command, or a pulsing dot.
+`chat/transcript/Timeline.kt` on `RailRow` in `ui/Data.kt`): a turn's tool steps and, on web, Claude's text between
+them. Anatomy on web: one line per step, `--h-tree` plus 8px tall, on a 1px `--border` rail with a 7px dot (`--ok`,
+`--err`, `--warn`, `--fg-faint` for text and unfinished steps, and `--hue-orange` with a still ring while running; no
+animation), and the Tool calls icon on hover above the right end. A step's line is the tool name in `--fg-muted`, then
+what it did in `--fg-strong`, then "N lines" and a chevron in `--fg-muted`; it opens in place to its detail. The phone
+keeps a summary line with a twistie above the steps. Unlike TimelineRow it has no time column and no icon. Do: one line
+per step, the command on open. Don't: a second line for the command, or a pulsing dot.

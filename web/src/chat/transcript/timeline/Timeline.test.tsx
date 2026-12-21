@@ -47,15 +47,18 @@ describe('timeline step line', () => {
   });
 });
 
-describe('timeline fold', () => {
+describe('timeline', () => {
   const work = { tools: 1, files: 0, agents: 0, failed: 0, ms: 2000, cost: 0, add: 0, del: 0 };
+  const note = { kind: 'assistant', id: 'a1', text: 'Checking the tests.', streaming: false } as never;
   const fold = (id: string, live: boolean) =>
-    renderToStaticMarkup(<TurnSteps id={id} hidden={[step]} work={work} live={live} />);
+    renderToStaticMarkup(<TurnSteps id={id} hidden={[note, step]} work={work} live={live} />);
 
-  it('is open while the turn runs and folded to its summary once it ends', () => {
-    expect(fold('f1', true)).toContain('class="tr-tl"');
-    const ended = fold('f2', false);
-    expect(ended).not.toContain('class="tr-tl"');
-    expect(ended).toContain('1 tool');
+  it('stays open once the turn ends, with the text between tools on the rail', () => {
+    for (const live of [true, false]) {
+      const out = fold(`f${live}`, live);
+      expect(out).toContain('class="tr-tl"');
+      expect(out).toContain('tr-tl-dot note');
+      expect(out.indexOf('Checking the tests.')).toBeLessThan(out.indexOf('Run login tests'));
+    }
   });
 });

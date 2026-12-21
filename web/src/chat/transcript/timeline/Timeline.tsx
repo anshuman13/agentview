@@ -1,19 +1,37 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { useStore } from '../../../app/store';
 import { Icon } from '../../../ui/Icon';
 import { Pressable, Tooltip } from '../../../ui';
 import { editPairs } from '../../../../../shared/workspace/edits';
-import { timelineRows } from '../../../../../shared/chat/timeline';
+import { timelineRows, type TimelineRow } from '../../../../../shared/chat/timeline';
 import { shownWork, toggleWork } from '../../chatActions';
-import { boxSaved, saveBox } from '../rows/boxOpen';
 import { Detail, Diff, EditMarks } from '../rows/StepDetail';
-import { duration, firstLine, relPath, runningStep, stepLabel, type Item } from '../rows/steps';
+import { firstLine, relPath, stepLabel, type Item, type ToolResult, type ToolUse } from '../rows/steps';
+import { plural } from '../../../ui/util';
+import { Markdown } from '../../Chat';
 import { workTitle, type Work } from '../rows/workFold';
 import { AgentRows } from './AgentRows';
-import { Line, label } from './TimelineLine';
-import { itemState, timelineItems, type ToolItem } from './timelineItems';
+import { Line, NoteLine, label } from './TimelineLine';
+import { itemState, timelineItems, type Segment, type ToolItem } from './timelineItems';
 
-// A step or an edited file as one line; the command, input and output only show open.
+// The tool's name as the timeline shows it, an MCP tool by its own name.
+const toolName = (name: string) => (name.startsWith('mcp__') ? name.split('__').slice(2).join('__') : name);
+
+// "55 lines" for a step's output, nothing while it has none.
+const lineCount = (text?: string) => {
+  const t = text?.trimEnd();
+  return t ? plural(t.split('\n').length, 'line') : '';
+};
+
+// What a step's line says after the tool's name: a Bash step's description, an MCP tool's summary, else its object.
+function stepText(use: ToolUse, cwd: string, result?: ToolResult) {
+  const { verb, object, mono, note } = stepLabel(use.name, use.input, cwd, result);
+  if (use.name === 'Bash') return { text: label(verb, object, mono), note };
+  return { text: label('', use.name.startsWith('mcp__') ? use.summary || '' : object || verb, mono), note };
+}
+
+// A step or an edited file as one line: the tool's name, what it did and its output's length; the command, input and
+// output only show open.
 export function StepLine({
   it,
   live,
@@ -27,12 +45,12 @@ export function StepLine({
 }) {
   const state = itemState(it, live);
   if (it.kind === 'file') {
-    const verb = it.uses.some((u) => u.name === 'Write') ? 'Wrote' : 'Edited';
     return (
       <Line
         state={state}
         startOpen={startOpen}
-        text={label(verb, relPath(it.path, cwd))}
+        name={it.uses.some((u) => u.name === 'Write') ? 'Write' : 'Edit'}
+        text={label('', relPath(it.path, cwd))}
         end={it.error ? <span className="tr-tl-err">{it.error}</span> : <EditMarks count={it.count} />}
       >
         <div className="tr-diffs">
@@ -47,21 +65,22 @@ export function StepLine({
     );
   }
   const { use, result } = it;
-  const { verb, object, mono, note } = stepLabel(use.name, use.input, cwd, result);
-  const dur = result ? duration(result.at - use.at) : '';
+  const { text, note } = stepText(use, cwd, result);
   const err = state === 'failed' ? firstLine(result?.text ?? '') : '';
+  const lines = lineCount(result?.text);
   return (
     <Line
       state={state}
       startOpen={startOpen}
-      text={label(verb, object, mono)}
+      name={toolName(use.name)}
+      text={text}
       end={
         err ? (
           <span className="tr-tl-err">{err}</span>
         ) : note ? (
           <span className="tr-note">{note}</span>
         ) : (
-          dur && <span className="tr-dur">{dur}</span>
+          lines && <span className="tr-tl-lines">{lines}</span>
         )
       }
     >
@@ -70,8 +89,8 @@ export function StepLine({
   );
 }
 
-// A turn's tool steps as a timeline under its tasks: one summary line that folds them, open while the turn runs and
-// closed once it ends unless this device opened or closed it, and an icon that opens them in the Tool calls tab.
+// A turn's tool steps and Claude's text between them as a timeline, open in every state, and an icon that opens them in
+// the Tool calls tab.
 export const TurnSteps = memo(function TurnSteps({
   id,
   hidden,
@@ -86,74 +105,52 @@ export const TurnSteps = memo(function TurnSteps({
   extra?: string[];
 }) {
   const cwd = useStore((s) => s.session.cwd) ?? '';
-  const key = `timeline:${id}`;
-  const [saved, setSaved] = useState(() => boxSaved(key));
-  const open = saved ?? live;
   const { rows, byId } = useMemo(() => {
-    const { input, byId } = timelineItems(hidden, live);
-    return { rows: timelineRows(input), byId };
+    const { segments, byId } = timelineItems(hidden, live);
+    const rows = segments.flatMap<Extract<Segment, { kind: 'note' }> | TimelineRow>((s) =>
+      s.kind === 'note' ? [s] : timelineRows(s.input),
+    );
+    return { rows, byId };
   }, [hidden, live]);
   const inTab = shownWork.use((s) => Object.values(s).includes(id));
   if (work.tools === 0) return null;
-  const doing = live ? runningStep(hidden, cwd) : '';
   const title = workTitle(work, live);
-  const toggle = () => {
-    saveBox(key, !open);
-    setSaved(!open);
-  };
+  const summary = [title.failed, title.text, ...extra].filter(Boolean).join(', ');
   return (
     <div className="tr-tl-host">
-      <div className="tr-tl-top">
-        <Pressable className="tr-tl-sum" aria-expanded={open} onClick={toggle}>
-          <Icon name={open ? 'chevron-down' : 'chevron-right'} small />
-          {doing ? (
-            <>
-              <span className="tr-dots" aria-hidden="true">
-                <i />
-                <i />
-              </span>
-              <span className="tr-doing">{doing}</span>
-            </>
-          ) : (
-            <span className="tr-tl-sumtext">
-              {title.failed && <span className="tr-tl-failed">{title.failed}</span>}
-              {title.failed && title.text && ' · '}
-              {title.text}
-            </span>
-          )}
-        </Pressable>
-        <Tooltip
-          text={`${inTab ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}${extra.map((e) => `, ${e}`).join('')}`}
+      <Tooltip text={`${inTab ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}: ${summary}`}>
+        <Pressable
+          className={`tr-tools${inTab ? ' on' : ''}`}
+          aria-label="Tool calls"
+          aria-pressed={inTab}
+          onClick={() => toggleWork(id)}
         >
-          <Pressable
-            className={`tr-tools${inTab ? ' on' : ''}`}
-            aria-label="Tool calls"
-            aria-pressed={inTab}
-            onClick={() => toggleWork(id)}
-          >
-            <Icon name="link-external" small />
-          </Pressable>
-        </Tooltip>
-      </div>
-      {open && rows.length > 0 && (
-        <ol className="tr-tl">
-          {rows.map((r) => {
-            const items = r.ids.flatMap((i) => byId.get(i) ?? []);
-            if (r.kind === 'agents')
-              return <AgentRows key={r.ids[0]} agents={items.filter((it) => it.kind === 'agent')} />;
-            if (r.kind === 'explored')
-              return (
-                <Line key={r.ids[0]} state={r.state} text={r.label}>
-                  <ol className="tr-tl tr-tl-sub">
-                    {items.map((it) => it.kind !== 'agent' && <StepLine key={it.id} it={it} live={live} cwd={cwd} />)}
-                  </ol>
-                </Line>
-              );
-            const it = items[0];
-            return it && it.kind !== 'agent' ? <StepLine key={it.id} it={it} live={live} cwd={cwd} /> : null;
-          })}
-        </ol>
-      )}
+          <Icon name="link-external" small />
+        </Pressable>
+      </Tooltip>
+      <ol className="tr-tl">
+        {rows.map((r) => {
+          if (r.kind === 'note')
+            return (
+              <NoteLine key={r.it.id}>
+                <Markdown text={r.it.text} id={r.it.streaming ? undefined : r.it.id} fade={r.it.streaming} />
+              </NoteLine>
+            );
+          const items = r.ids.flatMap((i) => byId.get(i) ?? []);
+          if (r.kind === 'agents')
+            return <AgentRows key={r.ids[0]} agents={items.filter((it) => it.kind === 'agent')} />;
+          if (r.kind === 'explored')
+            return (
+              <Line key={r.ids[0]} state={r.state} text={r.label}>
+                <ol className="tr-tl tr-tl-sub">
+                  {items.map((it) => it.kind !== 'agent' && <StepLine key={it.id} it={it} live={live} cwd={cwd} />)}
+                </ol>
+              </Line>
+            );
+          const it = items[0];
+          return it && it.kind !== 'agent' ? <StepLine key={it.id} it={it} live={live} cwd={cwd} /> : null;
+        })}
+      </ol>
     </div>
   );
 });

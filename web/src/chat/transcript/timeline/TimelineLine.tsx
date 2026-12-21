@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable } from '../../../ui';
+import { Icon } from '../../../ui/Icon';
 import type { StepState } from '../../../../../shared/chat/timeline';
 
 const STATE_WORD: Record<StepState, string> = {
@@ -14,9 +15,11 @@ export const Dot = ({ state }: { state: StepState }) => (
   <span className={`tr-tl-dot ${state}`} role="img" aria-label={STATE_WORD[state]} />
 );
 
-// One timeline row: its dot on the rail, one line that opens in place, and what it shows open.
+// One timeline row: its dot on the rail, one line that opens in place, and what it shows open. A row with something to
+// open ends in a chevron.
 export function Line({
   state,
+  name,
   text,
   end,
   actions,
@@ -25,6 +28,7 @@ export function Line({
   children,
 }: {
   state: StepState;
+  name?: string;
   text: ReactNode;
   end?: ReactNode;
   actions?: ReactNode;
@@ -42,8 +46,16 @@ export function Line({
           aria-expanded={children ? open : undefined}
           onClick={() => children && setOpen((v) => !v)}
         >
-          <span className="tr-tl-text">{text}</span>
+          <span className="tr-tl-text">
+            {name && <span className="tr-tl-tool">{name}</span>}
+            {text}
+          </span>
           {end}
+          {children && (
+            <span className="tr-tl-chev">
+              <Icon name={open ? 'chevron-down' : 'chevron-right'} small />
+            </span>
+          )}
         </Pressable>
         {actions}
       </div>
@@ -51,6 +63,14 @@ export function Line({
     </li>
   );
 }
+
+// Claude's text between tool calls: a grey dot on the rail and the text.
+export const NoteLine = ({ children }: { children: ReactNode }) => (
+  <li className="tr-tl-row note">
+    <span className="tr-tl-dot note" aria-hidden="true" />
+    <div className="tr-tl-note">{children}</div>
+  </li>
+);
 
 export const label = (verb: string, object: string, mono?: boolean) => (
   <>
