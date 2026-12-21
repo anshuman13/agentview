@@ -206,7 +206,7 @@ async function settingsData(page: Page) {
         featureUse: true,
         providers: [
           { id: 'claude', label: 'Claude', modelSet: 'claude', enabled: true },
-          { id: 'openrouter', label: 'OpenRouter', modelSet: 'claude', enabled: true },
+          { id: 'openrouter', label: 'OpenRouter', modelSet: 'openrouter', enabled: true },
           { id: 'codex', label: 'Codex', modelSet: 'codex', enabled: true },
         ],
       },
@@ -550,6 +550,26 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     const models = page.getByText('OpenRouter', { exact: true }).first();
     await models.scrollIntoViewIfNeeded();
     await expect(page.getByRole('radiogroup', { name: 'New chats' })).toBeVisible();
+  },
+  'settings-models-native': async (page) => {
+    const id = 'sample/chat:free';
+    await page.route('**/api/openrouter/native', (route) =>
+      route.fulfill({
+        json: {
+          hasKey: true,
+          favorites: [id],
+          selection: { id, billing: 'free' },
+          catalog: {
+            stale: false,
+            fetchedAt: Date.now(),
+            models: [{ id, billing: 'free', tools: true, context: 8192 }],
+          },
+        },
+      }),
+    );
+    await screens['settings-models'](page);
+    await page.getByRole('button', { name: 'Configure', exact: true }).click();
+    await expect(page.getByText('sample/chat:free · Free · Tools · Context 8192')).toBeVisible();
   },
   'settings-models-edit': async (page) => {
     await screens['settings-models'](page);

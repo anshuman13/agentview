@@ -36,7 +36,7 @@ test('tooltips sit beside their trigger', async ({ page }) => {
   }
 });
 
-// Settings > Models: OpenRouter, Codex and New chats are plain rows with one background and no dividers, New chats is a
+// Settings > Models: OpenRouter, legacy aliases, Codex and New chats are plain rows with one background and no dividers, New chats is a
 // SegmentedControl, and the info tooltip sits beside its button.
 test('Settings > Models rows share one look and New chats is a SegmentedControl', async ({ page }) => {
   await screens['settings-models'](page);
@@ -47,7 +47,8 @@ test('Settings > Models rows share one look and New chats is a SegmentedControl'
       return [c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, c.boxShadow].join(' ');
     }),
   );
-  expect(look.length).toBe(3);
+  expect(look.length).toBe(4);
+  await expect(group.getByText('Legacy OpenRouter aliases', { exact: true })).toBeVisible();
   expect(new Set(look)).toEqual(new Set(['rgba(0, 0, 0, 0) 0px 0px none']));
   const chats = page.getByRole('radiogroup', { name: 'New chats' });
   await expect(chats.getByRole('radio')).toHaveCount(3);
