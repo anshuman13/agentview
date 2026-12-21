@@ -7,7 +7,7 @@ Three processes run on each Mac, and the hub runs on the Mac mini:
 | Process | Where | Role |
 | --- | --- | --- |
 | Menu bar app (`dist/bar.noindex/AgentView.app`, from `app/menubar/`) | menu bar | Starts the API server, restarts it when it exits or fails its health probe |
-| API server (`server/src/index.ts`) | :7777, ask on :7791 | Web app (the `web/dist` build), event stream, files, git, terminals, GitHub, Deploy |
+| API server (`server/src/index.ts`) | :7777, ask on :7791 | The apps' API: event stream, files, git, terminals, GitHub, Deploy |
 | Agent host (`server/src/host/main.ts`) | `~/.agentview/host-<port>.sock` | Every chat and its agent process (Claude SDK, Codex app-server or native OpenRouter turns) |
 | Assistant hub (`assistant/src/server.ts`) | :7790, Mac mini | Tasks, meetings, wiki, jobs (see Assistant hub) |
 
@@ -26,7 +26,6 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 
 ## Restarts
 
-- The API server builds `web/` each time it starts, so web changes go live on its next restart.
 - Restarting the API server (menu item, `POST /api/restart`, a file change under `bun run dev`) leaves the host and
   running turns alone. Clients reconnect and resume.
 - The host hashes its own import graph at boot. On a restart request, and whenever an API server connects, it
@@ -35,7 +34,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   until it ends. While a restart is pending, builds hold their next task (`Runs.holdSteps`) and the new host starts it.
 - `POST /api/restart` returns `{ restarting, waitingOn: [{ id, title, why }] }`; `GET` returns the same while a
   restart is pending and `DELETE` cancels it. The host rebroadcasts `waitingOn` in the `restarting` message when the
-  list changes, and the web and Android banner reads "Restart waits for N chats: <title> (<why>), ...".
+  list changes, and the desktop and Android banner reads "Restart waits for N chats: <title> (<why>), ...".
 - The wait ends at 30 minutes (`?timeout=<minutes>`, 1-120). At the deadline the restart is cancelled, not forced:
   clients get a notice and a push "Restart cancelled: <chat> still busy after 30 min. Force it with ?force".
   `?force` (alias `?now`) restarts the host at once and ends running turns; `?full` restarts it even when its code is
@@ -59,14 +58,14 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the saved provider and runtime of each chat), the Claude driver (`claude/`, also legacy OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage, and the native OpenRouter driver (`openrouter/`, see Native OpenRouter). The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
 | `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, tries and jobs), approvals, findings, pull request parsing |
 | `host/` | Agent host process, socket protocol and the API server's client for it |
-| `http/` | Access control, request bodies, SSE ring buffer, static serving, Mac discovery |
+| `http/` | Access control, request bodies, SSE ring buffer, the phone's diagram page (`diagram/`), Mac discovery |
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format, lint, CSS vars, JSON schema, snippets) |
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the assistant hub proxy (`/api/assistant/*`) |
 | `chrome/` | AgentView's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 | `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 
-`shared/` holds the wire protocol, the hub table list (`tables.ts`), the shapes the hub returns to web (`hub/types.ts`) and helpers used by server, web and the hub.
+`shared/` holds the wire protocol, the hub table list (`tables.ts`), the shapes the hub returns (`hub/types.ts`) and helpers used by the server and the hub.
 
 ## Assistant hub
 
@@ -75,9 +74,9 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 transcript import and wiki updates call Claude through `assistant/src/core/claude.ts`, which runs on the profile's account
 and refuses at the usage limit. See [assistant.md](assistant.md).
 
-## Client
+## Clients
 
-React with a small store (`web/src/app/store/`). It listens on one Server-Sent Events stream (`/api/events`) and sends
+The desktop app and the Android app speak one protocol. A client listens on one Server-Sent Events stream (`/api/events`) and sends
 commands with `POST /api/cmd`. Each broadcast has an id; after a drop the stream resumes from `Last-Event-ID` through a
 ring buffer, or gets a fresh `init` snapshot when the gap is too old. The ring skips appends for chats nobody has
 open, except for 5 minutes after the last viewer leaves; a skip leaves a marker so a resume into that chat gets an `init`.
@@ -91,44 +90,19 @@ last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Olde
 `GET /api/chat/events?chat=&before=<event id>&limit=` (host op `events_before`, `Session.before`), at most 500 per page.
 `/api/state` holds every event; the `init` the session broadcasts (queue changes, history replace) is a tail too. A tail `init`
 for the chat on screen keeps the older events already paged in while the count before its first id still adds up, else it
-stands alone; older events changed in place by a history replace keep their old copy until paged again (`mergeTail` in `web/src/app/runtime/pageEvents.ts` and `chat/ChatStore.kt`, cases in `shared/fixtures/merge-tail.json`).
+stands alone; older events changed in place by a history replace keep their old copy until paged again (`mergeTail` in Android's `chat/ChatStore.kt` and the desktop app's `store/rules.rs`, cases in `shared/fixtures/merge-tail.json`).
 
 A `session` message is a merge into the SessionInfo the client holds: `commands` and `mcp` are left out while unchanged
-since the last update (`AgentSession.setSession`), and `init` carries them whole. `web/src/app/main.tsx` calls
-`connect()` before the lazy App chunk loads, after `deepLinks.ts` has preset the chat from `?chat=` or `?session=`.
+since the last update (`AgentSession.setSession`), and `init` carries them whole.
 
 Slow reads are cached on the server: `listRepos` for 10 s (cleared by `createFolder`) and the claude.ai connector status,
 which after 5 minutes is served stale while one refresh runs in the background.
 
-`web/src` is grouped by feature: `app` (shell, store, API, palette), `ui` (shared widgets and helpers), `chat`,
-`sessions`, `workspace` (files, code, terminal), `ops` (Deploy, GitHub, MCP), `hub` (`data` for the shared
-store, and `ask`, `gestures`, `jobs`, `meetings`, `overview`, `summary`, `tasks`, `wiki`; a feature keeps its own data in
-`<feature>/data`) and `styles`.
+`scripts/stub/stub.ts` stands in for the API server and the hub, with canned data; the desktop test copy talks to it
+(`scripts/desktop-test.sh --stub`, see [macs.md](macs.md)). It refuses ports 7777 and 7790.
 
-Views, panes, pages and popovers load as their own chunks (`web/src/app/lazy.tsx`), and so does the markdown
-parser, off the chat's startup path. Views that render chat markdown wait for it, so replies never show as plain text
-first. The Codex feed and the sidebar views load when the browser is idle, so opening one never waits on Suspense's 300 ms
-fallback hold. Rolldown (Vite 8) keeps lazy views apart but puts the shared `web/src/ui` kit in the entry chunk;
-first paint measured the same with it there as with it split out under Vite 7.
-
-Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
-browser is two Playwright files in `web/e2e/`, run in WebKit:
-`layout.e2e.ts` loads each design screen (`e2e/screens.ts`) once, resizes it to 1024x700, 1440x900 and 2560x1440 and fails
-on cropped text, list rows off their row token, overlapping siblings, a control outside its pane, sideways page scroll
-and low text contrast in light and dark; `design.e2e.ts` checks fixed measurements (row heights, shared edges, keyboard
-moves). Neither takes screenshots. `bun run e2e` starts the stub server (`scripts/stub/stub.ts`, :7788, standing in for the API
-server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 10s, reused while `web/src`, `shared/` and the build
-inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per two cores, in 20
-to 60 seconds depending on the Mac. No test reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports. A run
-started while another chat's run holds them takes the next free pair (:5209 and :7798, and so on) with its own build
-folder (`.e2e-dist-5209`); only servers left by a run that ended are stopped.
-
-On macOS the layout suite checks access to Launch Services and WindowServer before launching headless WebKit.
-An agent's sandbox (Codex, unattended Claude) denies both, and AppKit would abort. The suite then asks
-`POST /api/webkit?dir=<repo>` on :7777, its only request there: the server, outside the sandbox, starts
-`playwright run-server` in that repo's `web/` on a free port from :9323, stops it after 30 idle minutes, and the
-tests connect to it. A set `PW_TEST_CONNECT_WS_ENDPOINT` skips the probe. Where `ps` or `kill` is denied, a port
-pair the run cannot free is skipped for the next one.
+`/` and every path outside `/api` answer 404 with one line of text, except `/diagram.html` and `/diagram.js`: the page
+the phone app draws Mermaid diagrams in, bundled on the first request (`server/src/http/diagram/`).
 
 Run `bun test server/src/agent/harness/providers.test.ts` for the serial provider baseline. Two fresh Bun processes
 share a temporary home, state folder and Git repository. The test opens chats through the host with session startup
@@ -143,15 +117,13 @@ under test, and the mock must export every name its importers use. Never create 
 that settles `p`: Bun blocks on it.
 
 Bun keeps a `vi.mock`, a stubbed global and module state read at load for every later file in the same run, so the
-`server` and `web` `test` scripts pass `--parallel`, which runs each file on its own. A plain `bun test` passes in
-`shared/` (1103 tests) and `assistant/` (330), and fails 13 of 931 in `server/` and 64 of 2524 (plus 1 error) in
-`web/`: all from frozen `agent/claude/sessions`, `session/build`, `web/src/hub` and `web/src/sessions` tests, whose
-modules read the home folder at load or whose mocks are never put back. A test file that mocks a module copies the
+`server` `test` script passes `--parallel`, which runs each file on its own. A plain `bun test` passes in
+`shared/` and `assistant/`, and fails 13 tests in `server/`: all from frozen `agent/claude/sessions` and
+`session/build` tests, whose modules read the home folder at load or whose mocks are never put back. A test file that mocks a module copies the
 real one first and mocks it back in `afterAll`; one that stubs globals calls `unstubAllGlobals` there.
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
-Its design tokens come from `android/tokens.css`, a frozen copy of the web tokens from 5 Dec 2026: web token changes no
-longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that file. Never edit it to follow the web.
+Its design tokens come from `android/tokens.css`; `generateTokens` regenerates `Tokens.kt` from that file.
 
 ## GPUI desktop app
 
@@ -159,10 +131,10 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 crate `desktop/app` (binary `agentview`) runs on crates.io `gpui` through `gpui-kit`, with `gpui-webview` for web views
 (see `docs/decisions.md`). `desktop/install.sh` builds it into an `AgentView.app` bundle (`desktop/Info.plist`, bundle
 id `no.pradhan.agentview`) and installs it at `/Applications/AgentView.app`; `bun run --cwd desktop
-dev` runs it unbundled. It talks to the same server as web and Android; the server needs no change, since the GPUI app sends no Origin header (as on
+dev` runs it unbundled. It talks to the same server as Android; the server needs no change, since the GPUI app sends no Origin header (as on
 Android).
 
-Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol.ts` messages; an unknown `type` is
+Folders by feature: `protocol/` (serde types for the `shared/protocol.ts` messages; an unknown `type` is
 logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` resume and Android's backoff,
 `POST /api/cmd`, the earlier-events fetch, and one `impl Api` file per route group: `files.rs`, `language.rs`, `git.rs`,
 `terms.rs` with the terminal WebSocket; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
@@ -170,14 +142,14 @@ entity, with Rust ports of the append rule, `mergeTail`, held order and session 
 saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending and review cards, composer), `diff/` (Rust ports of
 `fileDiff`, `revertBlock`, `splitDiff`, `diffKinds`, `statChange` and the stage block rules with their fixtures; the
 inline and split diff views), `workspace/files/`
-(the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with web's fuzzy match,
+(the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with fuzzy match,
 ⇧⌘F search with replace using JS replacement rules), `workspace/editor/` (gpui-component's code editor with
-tree-sitter grammars per language web highlights, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime
+tree-sitter grammars per language, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime
 and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line, hot exit of tabs and unsaved text in
 `gpui-editor.json`, TypeScript and Python language features over `/api/ts` attached as gpui-component providers in
 `language.rs`, change markers and caret-line blame in `gutter.rs` and `marks.rs`, and the diff modes with block Stage,
 Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control page and the history graph with compare,
-lanes ported from `graph/lanes.ts`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
+lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
 `/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
 `/api/assistant/sync` once a minute and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` the hub Search page, `hub/ask/` the Ask bar under hub pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner
@@ -187,7 +159,7 @@ or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `
 `world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over
 `/api/travel*`, `net/travel.rs`; `rules.rs` ports the page's part of `shared/finance/travel.ts` with `travel.json`),
 `ops/` (Deploy, Pull requests, MCP servers and Usage over the chat's ops routes, `net/ops.rs`; `mcp_rules.rs`,
-`usage.rs` and `github.rs` port the web ops logic with `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`
+`usage.rs` and `github.rs` hold the page rules, run against `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`
 and `usage.json`),
 `settings/` (Settings: Appearance, Editor, Models, Macs, Tools and About groups; `prefs.rs` keeps
 `gpui-settings.json`, and picking a Mac restarts the app on it), `design/` (the design system site: guidelines from
@@ -195,11 +167,11 @@ and `usage.json`),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read
 lately), `sketches/` (the chat's HTML sketches; `rules.rs` ports `shared/text/sketches.ts` with the `sketch-*.json`
 fixtures), `palette/` (the ⇧⌘P / F1 command palette over every sidebar page, the workbench actions and the chats;
-`rules.rs` ports web's command ranking) and
-`theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
+`rules.rs` ranks the commands) and
+`theme/` (the design tokens in `tokens.rs`, light and dark from the macOS appearance).
 
-The crate `desktop/hubstore` holds the local hub copy the app's `hub/` uses: the SQLite store and Rust ports of the web's `local.ts`,
-`sync.ts`, `localRows.ts` and `runSync` (schema and column upgrades, guarded row swaps, field-time merge, batched push
+The crate `desktop/hubstore` holds the local hub copy the app's `hub/` uses: the SQLite store and the sync with the
+hub (schema and column upgrades, guarded row swaps, field-time merge, batched push
 with parking after three rejects). Its synced columns come from `shared/fixtures/tables.json`, so a new hub column
 needs no Rust change.
 
@@ -208,50 +180,36 @@ shows a sketch's HTML on the Sketches page, loaded with the sandboxed document `
 paints over GPUI content in its bounds, so it is hidden while another page or the palette shows, and ⌘P over Sketches
 opens the files page first.
 
-Rules web and Android test through `shared/fixtures/*.json` are ported to Rust and run the same files from `desktop/`
-tests. `bun run check:rust` runs fmt, clippy, tests and `cargo deny` (licences, bans, sources from `desktop/deny.toml`:
+Rules Android tests through `shared/fixtures/*.json` run the same files from `desktop/` tests; `shared/protocolParity.test.ts`
+fails for a fixture no suite reads. `bun run check:rust` runs fmt, clippy, tests and `cargo deny` (licences, bans, sources from `desktop/deny.toml`:
 MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it when it changes.
 
 ## Code shape
 
-- Layers call downward only. Web: components call hooks and `*Logic.ts` files, which call the API module
-  (`web/src/app/api.ts`) or the Codex data store (`web/src/hub/data/` and each feature's `data/` folder); components never call `fetch` themselves.
+- Layers call downward only.
   Server: `http/` routes call `session/`, `workspace/` and `integrations/`; only `agent/` talks to the Claude SDK.
   The hub imports Node helpers from `shared/node/`; from `server/src` only the Claude accounts, settings and Chrome
   launch modules (a `noRestrictedImports` override in `biome.json`).
-  Android mirrors web: screens read state holders, which call `net/`.
-- Server calls on web live in a feature API file (`chat/chatApi.ts`, `workspace/fileApi.ts`, `ops/opsApi.ts`,
-  `sessions/sessionApi.ts`, `sessions/pickers/folders.ts`) built on `fetchJson` or `apiUrl`/`api()` from `app/api.ts`. A new call
-  goes in the API file of its feature.
-- Files by role: `Foo.tsx` renders, `useFoo.ts` holds its state and effects, `fooLogic.ts` (Android `FooLogic.kt`) holds
-  pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `hub`), then sub-features,
+  On Android screens read state holders, which call `net/`. In the desktop app views call `net/` off the foreground
+  thread, in the file of the route group.
+- Files by role: Android `FooUi.kt` renders and `FooLogic.kt` holds pure logic with its tests; in the desktop app a
+  feature's `rules.rs` holds its pure logic. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `hub`), then sub-features,
   not kinds of file. A folder over 25 non-test source files splits by sub-feature, not by kind of file;
   `shared/folderSize.test.ts` fails otherwise (its allowlist holds the folders not yet split).
-- A web feature folder imports `ui/`, `styles/`, `app/` and `shared/`, not another feature; `ui/` imports no feature.
-  `web/src/importGuard.test.ts` holds today's crossings in `importGuard.baseline.json`, which only shrinks.
-- Logic that web and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
+- Logic that the desktop app and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
   Where a `shared/fixtures/*.json` case list exists, both test suites run it; add a case there when you change that logic.
-- UI comes from the design system ([design-system.md](design-system.md)): web features import components only from
-  `web/src/ui` (`ui/index.ts`; Biome `noRestrictedImports` fails a deep import), Android features from `nativeapp/ui/`.
-  Keyboard and focus behaviour lives once in `web/src/ui/a11y/` (`useRovingFocus`, `useTypeahead`, `useDismiss`,
-  `useReturnFocus`, `useAnchor`, `useFieldIds`), used by RowList, Menu, Dialog, Popover, Tabs, RadioGroup and QuickPick.
-  `web/src/ui/enforce.test.ts` and Android `ui/EnforceTest.kt` fail on raw controls, inline styles, `title=`, ARIA roles,
-  raw CSS values, material3 imports or fully qualified material3 names and raw dp/sp outside `ui/`; their baselines are empty.
-- Styles: `styles/index.css` holds only what the first screen needs; a feature's CSS is imported by the views that use it. The build keeps only the codicon rules for icon names that appear as string literals in `web/src` (`web/codicons.ts`), so name an icon as a literal, never from a template; a test fails otherwise.
+- UI comes from the design system ([design-system.md](design-system.md)): desktop views build from `desktop/app/src/theme/`, Android features from `nativeapp/ui/`.
+  Android's `ui/EnforceTest.kt` fails on raw controls, material3 imports or fully qualified material3 names and raw dp/sp
+  outside `ui/`; its baseline is empty.
 - Format and lint are Biome's job (`biome.json`: 120 columns, the recommended rules, cognitive complexity at most 15), for
-  TypeScript and CSS. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
+  TypeScript. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
   `scripts/lint.ts` compares the findings per rule and file with `lint-baseline.json` and fails when a count rises, so
   old findings stay until their code is touched and new ones cannot land. It also fails when a count fell until
   `bun scripts/lint.ts --update` lowers the baseline, so freed slack cannot let a new finding in. It also counts an exported type name
-  declared in two of `server/src`, `web/src` and `assistant/src` (`custom/duplicateType`): such a type goes in `shared/`.
+  declared in both `server/src` and `assistant/src` (`custom/duplicateType`): such a type goes in `shared/`.
   `bun run hooks` (run by `bun install` as `prepare`) installs the same format and
   lint check as a git pre-commit hook, a commit-msg hook for the subject rule, and a pre-push hook that runs `bun run check`. The rules for agents are in `AGENTS.md`.
 - Patterns: one way each. Older code that differs is in the lint baseline or not yet moved; new code uses these.
-  - Store (web): shared client state is a `createStore` (`web/src/ui/hooks/createStore.ts`).
-  - Loading (web): a component loads server data with `useLoad` (`web/src/app/useLoad.ts`) or a store, not an ad hoc
-    `useEffect(() => fetchX().then(...))`.
-  - API calls (web): only the feature API files (`*Api.ts`) and `hub/data/` or `hub/<feature>/data/` call `fetchJson`/`postJson`
-    (`web/src/app/api.ts`); `app/api.test.ts` fails otherwise.
   - Validation: a route that takes a body passes a zod schema to `entry()` (`server/src/http/routeTypes.ts`), or
     `objectBody` when its handler checks the fields; `Ctx.body` is `unknown`, so `tsc` rejects an unchecked read, and a
     bad body is a 400. `/api/cmd` checks the type against every `ClientMessage` type.
@@ -270,8 +228,7 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
     write of one store. A lock left by a crash is taken over when its pid is dead, holds this process's pid, or is
     older than 30 s, so a pid reused after a reboot does not block the store. Only the taker holding the O_EXCL
     `<file>.takeover` guard (abandoned after 5 s) judges and removes a stale lock, so two or more takers cannot both win.
-  - Storage (web): `localStorage`/`sessionStorage` only through `readText`/`saveText`/`stored`/`save`/`readFlag`/`saveFlag` in `web/src/ui/util.tsx` (Biome `noRestrictedGlobals`).
-  - Node helpers the server and hub share live in `shared/node/` (not type-checked by web); `plural`, `sleep`,
+  - Node helpers the server and hub share live in `shared/node/`; `plural`, `sleep`,
     `errText` in `shared/util.ts`.
 - No abstraction with one caller, no generic frameworks, no new dependency for something a few lines do.
 - Size is a hint, not a rule: aim for functions under about 50 lines, components under about 80 and files under about
@@ -414,13 +371,13 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
 - Not available: attachments, rewind, MCP management, unattended jobs.
 - Backups: hourly and daily state archives include the journals, private settings, routes, queued prompts and run
   checkpoints. Restore into an empty state folder with the host stopped. Treat the archives as credentials.
-- Tests: `bun test server/src/agent/openrouter/`, plus the provider baseline (see Client), which runs a native chat with no
+- Tests: `bun test server/src/agent/openrouter/`, plus the provider baseline (see Clients), which runs a native chat with no
   vendor CLI on `PATH`.
 
 ## Access
 
 Only this Mac and NetBird peers may connect, and requests from other origins are refused (`shared/node/access.ts`). The
-server (:7777 and the :5173 redirect) and the hub (:7790) listen only on `127.0.0.1`, `::1` and this Mac's NetBird
+server (:7777) and the hub (:7790) listen only on `127.0.0.1`, `::1` and this Mac's NetBird
 addresses (`listenOn`); when NetBird is down at start they listen on loopback and add its addresses within a minute of
 it coming up.
 
@@ -430,11 +387,8 @@ changes the hostname. It also refuses a peer that is not loopback, a `Host` othe
 `localhost:<port>`, and any request with an `Origin` header, then checks the Bearer token in `~/.agentview/ask-token`
 (see Ask in `docs/features/tools.md`).
 
-The web page runs under a content security policy (CSP) from `csp()` in `web/csp.ts`: scripts only from the app itself (no inline script; the theme boot script is `web/public/theme.js`),
-inline styles allowed, and `connect-src` limited to the same origin, `localhost` and `*.netbird.cloud` on any port.
-The build adds it as a meta tag (`cspMeta()` in `web/vite.config.ts`, skipped for the dev server), and
-`web/csp.test.ts` checks its connect and script rules. The e2e fixture fails any test whose page
-reports a CSP violation or a "Refused to" console message.
+The diagram page runs under a content security policy: scripts only from the server itself, inline styles, no
+connections and no frames (`server/src/http/diagram/diagram.ts`).
 
 ## Setup for a new user
 
@@ -451,7 +405,7 @@ replaced by the defaults. Keys, all optional:
 | `accountLabels` | Account 1, Account 2, Account 3 | Names of the `main`, `alt` and `alt2` Claude accounts, for example `{ "main": "Personal", "alt": "Work" }`. |
 | `roots` | `["~/workspace"]` | Folders whose subfolders are the repos listed in Workspace and offered for new projects. `AGENTVIEW_ROOTS` (colon-separated) overrides it. |
 | `personalRoot` | empty | Folder whose chats use the personal profile, wiki and account (`main`); it is also a root. Empty means every folder is work. |
-| `featureUse` | `false` | Opt-in counts of which features are used. On, the web and Android apps post a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
+| `featureUse` | `false` | Opt-in counts of which features are used. On, a client posts a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
 | `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/workspace/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
 | `macLabel` | `''` | The name this Mac shows in place of its hostname. `/api/connect` answers it as `hostname`, read on each request, so this Mac's status bar and other Macs' lists (within their 5 s probe cache) show it without a restart. `POST /api/settings` takes `{ macLabel }`: trimmed, at most 64 characters, no control characters; empty clears it, anything else is 400. |
 | `ask` | `{ "port": 7791, "model": "haiku", "perHour": 60 }` | The loopback ask endpoint (`POST /api/ask`). `port` is read at start (0 turns it off; only the server on :7777 starts it), `model` and `perHour` on each request. A bad value falls back to its default. Not in the app's settings. |

@@ -1,14 +1,12 @@
 # AgentView
 
-AgentView runs coding agents (Claude Code, Codex, models through OpenRouter) and a personal assistant hub, with a web
-app, a desktop window and an Android app. This file is the rule set for every agent working in this repo, whatever the
+AgentView runs coding agents (Claude Code, Codex, models through OpenRouter) and a personal assistant hub, with a
+desktop app and an Android app. This file is the rule set for every agent working in this repo, whatever the
 model. Read the doc for the area before searching the code (Docs, at the end).
 
 ## Map
 - `server/src`: Bun/TS server on :7777. `http/` routes, `host/` the agent host, `session/` chat sessions and build
   runs, `agent/` one folder per provider plus `tools/`.
-- `web/src`: React web app (Vite). `app/` shell and store, `ui/` shared components, `styles/tokens.css` tokens, one
-  folder per feature. `web/src/hub` is the hub UI (tasks, meetings, wiki, jobs), not the Codex provider.
 - `assistant/src`: the hub on :7790, entry `server.ts`.
 - `shared/`: code all three use; `protocol.ts` is the wire protocol. A new column in `tables.ts` also goes in
   `shared/fixtures/tables.json` and `SYNCED_FIELDS` in Android `CodexRows.kt`.
@@ -19,26 +17,24 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 ## Checks
 - `bun run check` from the root: format, lint against `lint-baseline.json`, type checks, all unit tests.
   `bun run format` fixes formatting. Run it once before a push, not after every edit.
-- While working, run the cheapest check that proves the change: a grep, one test file, one e2e file, one screenshot.
-- Run the unit tests with `bun run test` from the root or `server/`, `web/`, `assistant/` (`bun test <file>` for one
-  file). It adds `--parallel`: a plain `bun test` fails 13 tests in `server/` and 64 in `web/`, because frozen
-  `agent/claude/sessions`, `session/build`, `web/src/hub` and `web/src/sessions` tests still leak state into later
-  files. A plain run passes in `shared/` and `assistant/`.
+- While working, run the cheapest check that proves the change: a grep, one test file, one screenshot.
+- Run the unit tests with `bun run test` from the root or `server/`, `assistant/` (`bun test <file>` for one file). It
+  adds `--parallel`: a plain `bun test` fails 13 tests in `server/`, because frozen `agent/claude/sessions` and
+  `session/build` tests still leak state into later files. A plain run passes in `shared/` and `assistant/`.
   Elsewhere tests would use live state in `~/.agentview`, so any test that loads `shared/node/json.ts` refuses to run.
 - A lint finding above the baseline is fixed in the code. The baseline only shrinks: `bun scripts/lint.ts --update`
   after fixing old findings.
-- `bun run e2e` (layout tests in WebKit, under a minute) only when web layout, CSS or components change. `android/check.sh` (detekt and
-  unit tests) only when `android/` changes. `bun run check:rust` only when `desktop/` changes (the pre-push hook runs it then); it needs `cargo-deny` (`brew install cargo-deny`); `desktop/env.sh` uses `sccache` when installed, so a clean build reuses cached crates.
+- `android/check.sh` (detekt and unit tests) only when `android/` changes. `bun run check:rust` only when `desktop/` changes (the pre-push hook runs it then); it needs `cargo-deny` (`brew install cargo-deny`); `desktop/env.sh` uses `sccache` when installed, so a clean build reuses cached crates.
 - Desktop app behaviour is tested in the real app through its test bridge (`bun scripts/desktop.ts`, see
   `docs/macs.md`), not in Chrome.
-- A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the e2e stub or the
+- A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the stub (`scripts/stub/`) or the
   emulator's readonly mode.
 
 ## When to write a test
 Write one when:
 - the user reported a bug: the test fails first, then the fix makes it pass;
 - a rule would break silently: parsers, prompts, queue order, limits, protocol shapes, guards;
-- logic exists on web and Android or the GPUI app: add a case to its `shared/fixtures/*.json` list, every suite runs it.
+- logic exists on Android and the desktop app: add a case to its `shared/fixtures/*.json` list, every suite runs it.
 
 Do not write a test for wiring, copy text, markup, or layout one screenshot shows. A spec's acceptance criterion is
 met by a test from the list above or by a named check (a command, a grep, a screenshot). A flaky or slow test is fixed
@@ -48,14 +44,15 @@ at its cause or deleted.
 - Refactor the code the task touches, in its own commit. Anything wider is its own task.
 - Split a file or function when it does two things; size alone is not a reason. A folder over 25 source files fails
   a test: split it by sub-feature, never by kind of file.
-- A feature's data, hooks, views and CSS belong in its folder. UI is built from `web/src/ui` and the tokens.
+- A feature's data, hooks, views and CSS belong in its folder. UI is built from the shared
+  pieces and tokens: `desktop/app/src/theme` and Android's `nativeapp/ui`.
 - Delete dead code found in touched files. No abstraction with one caller, no new dependency for a few lines.
-- Logic that web, Android and the GPUI app (`desktop/`) carry changes on every side that has it, in the same commit.
+- Logic that Android and the desktop app both carry changes on both sides, in the same commit.
 
 ## Done
 A task is done when all of these hold:
 1. The change does what was asked, shown by the cheapest check that proves it.
-2. `bun run check` passes, and e2e, Android or Rust checks pass where their rule above applies.
+2. `bun run check` passes, and Android or Rust checks pass where their rule above applies.
 3. Docs that describe the changed behaviour are updated in the same commit.
 4. The work is committed, one change per commit.
 5. Outside a build run: `git pull --rebase origin main`, rerun the checks if new commits came in, then push without
