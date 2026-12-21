@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// Checked against the images in src/test/screenshots; CLAUDE.md, Checks, says how to record them again.
+// Checked against the images in src/test/screenshots; AGENTS.md, Checks, says how to record them again.
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
