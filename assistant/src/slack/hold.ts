@@ -19,7 +19,6 @@ type Held = {
 // Up to this many held asks go out one by one after the meeting, each with its own actions; more fold into one push.
 const FEW = 3;
 
-// The calendar meeting running at now, skipping all-day events, time blocks and events with no other attendees.
 export function meetingAt(db: Database, now: number) {
   const rows = db
     .prepare(
@@ -39,7 +38,6 @@ export const heldPushes = (db: Database): Held[] => {
   }
 };
 
-// Sends a push now, or keeps it in meta until the meeting I am in ends; an urgent one goes out during the meeting too.
 export async function pushOrHold(
   db: Database,
   title: string,
@@ -60,8 +58,6 @@ export async function pushOrHold(
   return true;
 }
 
-// The combined push for what was held, once no meeting is running; null while one is or nothing is held.
-// Entries whose item I handled or deleted meanwhile are left out; raw counts all entries examined.
 export function heldDue(db: Database, now = Date.now()) {
   const all = heldPushes(db);
   if (!all.length || meetingAt(db, now)) return null;
@@ -77,7 +73,6 @@ export function heldDue(db: Database, now = Date.now()) {
   };
 }
 
-// A few held asks go out one by one with their own Send and Open, more as one combined push.
 async function pushDue(due: NonNullable<ReturnType<typeof heldDue>>) {
   if (!due.count) return true;
   if (due.count > FEW) return pushNtfy(due.title, '', due.body, '').catch(() => false);
@@ -103,7 +98,6 @@ export async function flushHeld(db: Database, now = Date.now()) {
 
 const MAX_QUEUED = 20;
 
-// Urgent asks wait in meta until a scan inside push hours sends them; one leaves the list only after its push succeeds or I have reviewed it.
 export async function pushQueued<T extends { id: string }>(
   db: Database,
   key: string,

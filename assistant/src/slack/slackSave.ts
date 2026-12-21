@@ -8,7 +8,6 @@ export const NEEDS_ME = 'needs-you';
 export const needsMe = (tier?: string | null) => tier === 'hold' || tier === 'escalate';
 const FAQ_TAG = 'faq';
 const SURE = 0.8;
-// A tier answer the draft rests on a live wiki claim with high confidence: an FAQ answer I can send without reading.
 const sureAnswer = (db: Database, a: { tier?: string | null; confidence?: number | null; claims?: string[] | null }) =>
   a.tier === 'answer' && (a.confidence ?? 0) >= SURE && liveClaims(db, a.claims ?? []).length > 0;
 // Access and limit asks are tagged so the apps can batch them: I grant those in one sitting in an admin console.
@@ -156,7 +155,6 @@ export type ScanResult = {
 // Permalinks come from the model, so only web links are stored or pushed; no comma or semicolon, which split ntfy actions.
 export const webUrl = (u: string | null | undefined) => (u && /^https?:\/\/[^\s,;]+$/i.test(u) ? u : null);
 
-// The thread a permalink belongs to: channel and thread_ts when it is a reply, a DM as a whole, else the message itself.
 export function threadKey(url: string) {
   try {
     const u = new URL(url);
@@ -174,10 +172,8 @@ export function threadKey(url: string) {
 
 // One task per thread, so a waiting DM, a brief bullet and a scan of the same thread update one row.
 export const askId = (url: string) => `slack:${hashId(threadKey(url))}`;
-// Asks saved before ids came from the thread were keyed on the message permalink.
 const legacyAskId = (url: string) => `slack:${hashId(url)}`;
 
-// Up to 3 suggestions as JSON; a lone draft becomes the one suggestion.
 export function solutionsJson(draft?: string | null, list?: Solution[] | null) {
   const out = (list ?? [])
     .map((s) => ({ label: s.label.trim(), draft: s.draft.trim() }))
@@ -186,7 +182,6 @@ export function solutionsJson(draft?: string | null, list?: Solution[] | null) {
   if (!out.length && draft?.trim()) out.push({ label: 'Reply', draft: draft.trim() });
   return out.length ? JSON.stringify(out) : null;
 }
-// The task group of a Slack chat: the channel's name, or Direct messages for a DM.
 export const slackGroup = (chat: string) => (/^dm$/i.test(chat.trim()) ? 'Direct messages' : chat.trim());
 // My own promises keep the id of their source with this prefix, so the apps label them "You said".
 export const saidId = (id: string) => `said:${id}`;
@@ -208,7 +203,6 @@ export function expireSuggested(db: Database, source: 'slack' | 'gmail', now: nu
 }
 
 const MAX_STEPS = 4;
-// The text of a new ask: the quote, then the scan's steps as checklist lines.
 export function buildAskText(quote: string, steps: { text: string; done: boolean }[] = []) {
   const lines = steps
     .map((s) => ({ done: s.done, text: s.text.replace(/\n/g, ' ').trim() }))
@@ -221,7 +215,6 @@ export function buildAskText(quote: string, steps: { text: string; done: boolean
 type Asked = ScanResult['asks'][number] & { id: string };
 type Has = { get(...args: [string, string]): unknown };
 
-// A chat with nothing new keeps its running summary; one without an id is dropped.
 function chatChanges(r: ScanResult, now: number): Change[] {
   return r.chats
     .filter((c) => c.new_messages !== 0 && c.id.trim())
@@ -240,7 +233,6 @@ function chatChanges(r: ScanResult, now: number): Change[] {
     }));
 }
 
-// Asks not saved, answered or replied to yet become open tasks with their reply suggestions; the urgent ones are listed apart.
 function askChanges(
   db: Database,
   r: ScanResult,
@@ -251,7 +243,6 @@ function askChanges(
 ) {
   const urgent: Asked[] = [];
   const newAsks: Asked[] = [];
-  // A DM where I sent the last message has nothing waiting on me.
   const replied = (a: ScanResult['asks'][number]) =>
     a.chat === 'DM' &&
     r.chats.some(
@@ -296,7 +287,6 @@ function askChanges(
   return { urgent, newAsks };
 }
 
-// A DM still waiting on me becomes an open task for the whole DM, unless an ask from it already is one.
 function waitingChanges(r: ScanResult, has: Has, changes: Change[], now: number) {
   for (const c of r.chats) {
     const url = c.kind === 'dm' && c.waiting ? webUrl(c.url) : null;
@@ -322,7 +312,6 @@ function waitingChanges(r: ScanResult, has: Has, changes: Change[], now: number)
   }
 }
 
-// The task group of a Slack link: Direct messages for a DM, else the name of the chat it is in.
 export function urlGroup(db: Database, url: string) {
   const channel = threadKey(url).split('/')[0] ?? '';
   if (channel.startsWith('D')) return slackGroup('DM');
@@ -341,7 +330,6 @@ function linkedBullet(body: string) {
   return { title: (m[1] ?? '').trim(), url, why: (m[3] ?? '').trim().split(/(?<=[.!?])\s/)[0] ?? '' };
 }
 
-// Linked top-level bullets under the brief's Needs you heading.
 export function needsYouBullets(text: string) {
   const out: NonNullable<ReturnType<typeof linkedBullet>>[] = [];
   let inside = false;
@@ -357,7 +345,6 @@ export function needsYouBullets(text: string) {
   return out;
 }
 
-// Needs you bullets of a brief become open tasks of their thread, unless the thread already has one.
 export function briefTaskChanges(db: Database, text: string, now: number): Change[] {
   const has = db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?');
   const changes: Change[] = [];
@@ -411,7 +398,6 @@ function saidChanges(r: ScanResult, seen: ReturnType<typeof seenItems>, has: Has
   return said;
 }
 
-// Closes asks answered in Slack and the asks of a DM I replied in; what I promised in the reply comes back as a You said task.
 function closeAnswered(db: Database, r: ScanResult, changes: Change[], now: number) {
   const row = closableRow(db);
   const close = (c: Change | null) => c && !changes.some((x) => x.id === c.id) && changes.push(c);
@@ -452,7 +438,6 @@ function closeFulfilled(db: Database, r: ScanResult, changes: Change[], now: num
   }
 }
 
-// New details from Slack go at the end of the task's notes, once per message.
 function noteChanges(db: Database, r: ScanResult, changes: Change[], now: number): Change[] {
   const task = db.prepare(
     "SELECT text FROM items WHERE profile = ? AND id = ? AND deleted = 0 AND status IN ('open', 'suggested')",
@@ -521,8 +506,6 @@ export function saveIgnored(
     ]);
 }
 
-// Saves one scan: chat summaries, asks and my promises as items to review, new details on tasks and channel decisions, and
-// closes asks I have replied to. Returns how many chats had new messages and how many messages were read, how many asks and promises are new and which asks are urgent.
 export function saveScan(db: Database, r: ScanResult, now = Date.now()) {
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ?');
   const chats = chatChanges(r, now);
@@ -566,7 +549,6 @@ function saveDecisions(db: Database, list: z.infer<typeof Decided>[], now: numbe
   }
 }
 
-// Skip pressed on a push or in the app: the ask closes with no reply and its draft is dropped.
 export function skipAsk(db: Database, id: string, reason = '', now = Date.now()) {
   const row = db
     .prepare("SELECT draft FROM items WHERE profile = ? AND id = ? AND source = 'slack' AND deleted = 0")

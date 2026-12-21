@@ -123,7 +123,6 @@ export const FEATURES: Feature[] = [
 export const FEATURE_IDS = new Set(FEATURES.map((f) => f.id));
 const HIDEABLE_IDS = new Set(FEATURES.filter((f) => f.hideable).map((f) => f.id));
 
-// The known hideable ids, once each; anything that is not a list gives none.
 export const hideableIds = (ids: unknown): string[] =>
   Array.isArray(ids) ? [...new Set(ids.filter((id): id is string => HIDEABLE_IDS.has(id)))] : [];
 const FEATURE_BY_ID = new Map(FEATURES.map((f) => [f.id, f]));
@@ -149,7 +148,6 @@ const add = (into: ClientCounts, from: ClientCounts | undefined) => {
     if (n > 0) into[k] = (into[k] ?? 0) + n;
 };
 
-// Features with no count in the kept days, and the rest by uses in the last window days (fewest first), then by label.
 export function featureRows(
   days: UseDays,
   today: string,
@@ -185,7 +183,6 @@ export function featureRows(
   };
 }
 
-// "phone 60, desktop 37": devices with uses, most first, ties by name, unknown last; empty with no device counts.
 export const splitText = (split: ClientCounts) =>
   (Object.entries(split) as [string, number][])
     .filter(([, n]) => n > 0)

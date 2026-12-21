@@ -37,7 +37,6 @@ export const keyWords = (t: string) =>
   );
 export const titleWords = (t: string) => t.toLowerCase().split(/\s+/).filter(Boolean);
 
-// A decision may change a claim when the decision or its meeting title names the claim's page and the two share at least two key words.
 export function mayChange(d: { words: Set<string>; hay: string }, claim: Set<string>, title: string[]) {
   if (!title.length || !title.every((w) => d.hay.includes(w))) return false;
   let n = 0;
@@ -52,7 +51,6 @@ export const decisionKey = (text: string, meetingTitle: string | null) => ({
 
 export const SIMILAR = 0.6;
 
-// The share of the shorter text's key words that the other text has too; 0 when either has none.
 export function overlap(a: Set<string>, b: Set<string>) {
   const [short, long] = a.size <= b.size ? [a, b] : [b, a];
   if (!short.size) return 0;
@@ -61,7 +59,6 @@ export function overlap(a: Set<string>, b: Set<string>) {
   return n / short.size;
 }
 
-// The claim that overlaps the text most, when it reaches SIMILAR.
 export function similarClaim<T extends { text: string }>(text: string, claims: T[]): T | undefined {
   const words = keyWords(text);
   let best: T | undefined;
@@ -75,7 +72,6 @@ export function similarClaim<T extends { text: string }>(text: string, claims: T
 
 export const norm = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
 
-// Drops a final "s" that follows four letters other than s.
 const singular = (t: string) => (/[^s]{4}s$/.test(t) ? t.slice(0, -1) : t);
 
 const pageKey = (t: string) =>

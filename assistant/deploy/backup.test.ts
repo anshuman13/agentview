@@ -101,7 +101,6 @@ test('a daily transcripts tarball holds every transcript store', () => {
   }
 });
 
-// Every ~/.agentview file the Sessions code keeps (pins, bin, nesting, sections and the rest), from its source.
 const sessionStateFiles = () => {
   const root = join(import.meta.dir, '../../server/src');
   const names = new Set<string>();
@@ -181,7 +180,6 @@ test('--local on a Mac without the hub writes dated state and transcripts and pr
     mkdirSync(join(home, '.claude', 'projects', '-repo'), { recursive: true });
     writeFileSync(join(home, '.claude', 'projects', '-repo', 'a.jsonl'), '{}');
     mkdirSync(backups);
-    // Four days old, past the 3 days: keepBackups keeps the newest of the ISO week and deletes the other.
     const fourDays = (Date.now() - 4 * 86_400_000) / 1000;
     for (const day of ['01', '02']) {
       writeFileSync(join(backups, `state-2020-01-${day}.tgz`), '');

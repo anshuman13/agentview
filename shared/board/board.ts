@@ -28,7 +28,6 @@ export const CARD = 'card';
 export const columnOf = (board: string | null | undefined): Column =>
   (COLUMNS as readonly string[]).includes(board ?? '') ? (board as Column) : 'ideas';
 
-// "400k", "2M", "1.5m", "900": a whole number of tokens; blank is null; anything else undefined (invalid).
 export function parseTokens(text: string): number | null | undefined {
   const t = text.trim();
   if (!t) return null;
@@ -40,21 +39,18 @@ export function parseTokens(text: string): number | null | undefined {
 
 const short = (n: number) => (n < 10 ? String(Math.round(n * 10) / 10) : String(Math.round(n)));
 
-// 900, 1.5k, 320k, 2M, 1.5M.
 export function formatTokens(n: number): string {
   if (n < 1000) return String(Math.round(n));
   if (n < 999_500) return `${short(n / 1e3)}k`;
   return `${short(n / 1e6)}M`;
 }
 
-// The card's token chip: used over the estimate, warn when over; null when neither is known.
 export function tokenChip(used: number | null, est: number | null): { text: string; over: boolean } | null {
   if (!used && !est) return null;
   const u = formatTokens(used ?? 0);
   return est ? { text: `${u} / ${formatTokens(est)}`, over: (used ?? 0) > est } : { text: u, over: false };
 }
 
-// A column's count against its limit: "2 of 2", over when more cards than the limit.
 export function wip(count: number, limit: number | null | undefined) {
   return limit ? { text: `${count} of ${limit}`, over: count > limit } : null;
 }
@@ -94,7 +90,6 @@ const pick = <T extends string>(v: unknown, all: readonly T[], or: T): T => (all
 const list = <T extends string>(v: unknown, all: readonly T[], or: T[]): T[] =>
   Array.isArray(v) ? all.filter((x) => v.includes(x)) : or;
 
-// The saved view (JSON in the board-view brief row) over the defaults; anything unreadable is the default.
 export function readView(text: string | null | undefined): BoardView {
   let o: Record<string, unknown> = {};
   try {
@@ -134,7 +129,6 @@ export type BoardCard = {
   updated: number;
 };
 
-// A column's cards in the view's order: Manual by board_order, Priority high first, Newest by creation.
 export function sortCards<C extends BoardCard>(cards: C[], order: Order): C[] {
   const manual = (a: C, b: C) => (a.board_order ?? 0) - (b.board_order ?? 0) || a.made - b.made;
   const by =
@@ -146,8 +140,6 @@ export function sortCards<C extends BoardCard>(cards: C[], order: Order): C[] {
   return [...cards].sort(by);
 }
 
-// The board_order a card takes when dropped at index among a column's other cards (in the view's order). Under
-// Priority and Newest only the column changes: a card that stays keeps its order, a new one goes last.
 export function dropOrder<C extends BoardCard>(others: C[], index: number, order: Order, moving: C, to: Column) {
   const manual = sortCards(others, 'manual').map((c) => c.board_order ?? 0);
   const last = manual.length ? manual[manual.length - 1] : 0;
@@ -160,7 +152,6 @@ export function dropOrder<C extends BoardCard>(others: C[], index: number, order
   return (manual[at - 1] + manual[at]) / 2;
 }
 
-// The start of the Done period, in local time: Monday 00:00 of this week, the 1st of this month, or 0 for All.
 export function periodStart(period: Period, now: number): number {
   if (period === 'all') return 0;
   const d = new Date(now);
@@ -184,7 +175,6 @@ export function viewCards<C extends BoardCard>(cards: C[], view: Pick<BoardView,
   return { columns, hidden };
 }
 
-// Lanes for rows by repo: repos by their most recently changed card, cards with no repo last.
 export function lanes<C extends BoardCard>(cards: C[]): (string | null)[] {
   const newest = new Map<string, number>();
   let none = false;
@@ -211,11 +201,9 @@ export type CardSpec = { done: number; total: number } | { missing: true };
 export type CardInfo = { tokens: CardTokens; spec?: CardSpec };
 export type CardAsk = { id: string; chats: string[]; repo?: string | null; spec?: string | null };
 
-// One total, as the Usage page sums the four kinds.
 export const tokenTotal = (t: CardTokens | null | undefined) =>
   t ? t.input + t.output + t.cacheWrite + t.cacheRead : 0;
 
-// The chats field with chat added at the end; null when the card already has it.
 export function linkChat(chats: string | null | undefined, chat: string): string | null {
   const ids = cardChats(chats);
   return ids.includes(chat) ? null : [...ids, chat].join(' ');
@@ -239,9 +227,6 @@ export type LinkableCard = {
   chats?: unknown;
 };
 
-// A build chat started on a card's spec in the card's repo links itself to that card (the board's one automatic step:
-// it attaches the chat and moves nothing). build.chat is the build chat's first session, build.repo the main checkout
-// of its folder and build.spec its spec path from there. Answers the cards to change with their new chats field.
 export function linkBuildToCard<C extends LinkableCard>(
   cards: C[],
   build: { chat: string; spec: string; repo: string },

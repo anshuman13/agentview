@@ -111,7 +111,6 @@ export type ChatEvent =
   | { id: string; kind: 'thinking'; text: string; at: number }
   | AgentEvent;
 
-// The event with an append applied, or null when the event is not one it fits (a gap waits for the full event).
 export function appendTo(ev: ChatEvent, offset: number, text: string): ChatEvent | null {
   if (ev.kind !== 'assistant' || offset > ev.text.length) return null;
   const add = text.slice(ev.text.length - offset);
@@ -601,7 +600,6 @@ export type Continuation = { sessionId: string; title: string; lastActive: numbe
 
 export const COMPACT_AT = 200_000;
 
-// Where the context meter fills and auto-compact runs: 80% of the model's window, or COMPACT_AT when it is not known.
 export const compactAt = (contextWindow?: number | null) =>
   contextWindow ? Math.round(contextWindow * 0.8) : COMPACT_AT;
 

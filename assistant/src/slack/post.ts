@@ -41,7 +41,6 @@ export async function postReply(url: string, text: string) {
   return posted as string;
 }
 
-// When the post run ended without calling posted, reads the thread once more: the message may have gone out anyway.
 async function verifyPost(url: string, text: string) {
   let found: string | null = null;
   const done = tool(

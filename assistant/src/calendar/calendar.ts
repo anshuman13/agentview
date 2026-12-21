@@ -42,8 +42,6 @@ export function eventUrl(id: string, url?: string) {
 const samePeople = (old: unknown, people: string[]) =>
   typeof old === 'string' && (JSON.parse(old) as string[]).length === people.length;
 
-// Upserts the events as meetings and removes calendar meetings in the window that are gone, unless they have notes.
-// A meeting removed here comes back when its event reappears; one you deleted stays deleted.
 export function saveMeetings(
   db: Database,
   profile: Profile,
@@ -151,7 +149,6 @@ async function importCalendar(db: Database, profile: Profile, now = Date.now()) 
 
 const EVERY = 30 * MIN;
 
-// True once per half hour from 07:00 to 19:00 on weekdays.
 export function importDue(last: number, now = Date.now()) {
   return workSlotDue(last, EVERY, now);
 }
@@ -191,7 +188,6 @@ function importOne(db: () => Database, profile: Profile, run: typeof importCalen
   });
 }
 
-// Imports the profiles and returns how many meetings changed and which profiles failed; a profile already importing is joined.
 export async function syncCalendar(
   db: () => Database,
   profiles = Object.keys(ACCOUNT_OF) as Profile[],
@@ -207,7 +203,6 @@ export async function syncCalendar(
   return { changed, errors };
 }
 
-// Imports each profile once per slot, sooner after a failed import.
 export function startCalendar(db: () => Database, every = MIN) {
   const retries = new Map<Profile, ReturnType<typeof backoff>>();
   loop(

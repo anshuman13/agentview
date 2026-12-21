@@ -1,7 +1,6 @@
 export const clock = (t: number) => new Date(t).toTimeString().slice(0, 5);
 export const span = (ms: number) => (ms % 3_600_000 === 0 ? `${ms / 3_600_000}h` : `${Math.round(ms / 60_000)}m`);
 export const inside = (cwd: string, dir: string) => cwd === dir || cwd.startsWith(`${dir}/`);
-// The keys in their held order; keys not held come first in the order given, held keys no longer present are dropped.
 export function heldOrder(held: readonly string[] | null, keys: readonly string[]) {
   const slot = new Map((held ?? []).map((k, i) => [k, i]));
   return [
@@ -37,7 +36,6 @@ export function nextClock(hours: number, minutes: number, now: number) {
 
 const LEADING_MENTIONS = /^\s*(?:@\S+\s*)+/;
 
-// A chat's title from its first prompt: the first line, without the mentions it starts with.
 export function chatTitle(prompt: string, max = 80) {
   const lines = prompt.split('\n');
   if (!/^\s*@\S/.test(prompt)) return lines[0].slice(0, max);
@@ -68,7 +66,6 @@ export const pinText = (p: { text?: string | null; title?: string | null }) =>
 export const chatName = (c: { name?: string | null }) => c.name?.trim() || 'DM';
 export const jobName = (j: { name?: string | null }) => j.name?.trim() || 'Untitled job';
 
-// Ends a switch that handles every member of a union: adding a member without a case fails the type check.
 export function assertNever(x: never): never {
   throw new Error(`Unhandled case: ${JSON.stringify(x)}`);
 }

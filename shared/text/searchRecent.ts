@@ -8,7 +8,6 @@ const remember = (list: string[], v: string) => {
 };
 
 export const rememberQuery = (list: string[], q: string) => remember(list, q);
-// key is "<kind>:<profile>:<id>", kind task, meeting, wiki or job.
 export const rememberOpen = (list: string[], key: string) => remember(list, key);
 
 export function parseRecent(json: string | null | undefined): SearchRecent {

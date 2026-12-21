@@ -147,7 +147,6 @@ export function askContext(db: Database, ask: string, now = Date.now(), from = '
   };
 }
 
-// One line naming the page and text of the first live claim among the given, for the push body; empty with none.
 export function claimCite(db: Database, ids: string[] = []) {
   const live = liveClaims(db, ids);
   if (!live.length) return '';
@@ -161,7 +160,6 @@ export function claimCite(db: Database, ids: string[] = []) {
   return `From ${row.title ?? 'the wiki'}: ${text.length > 140 ? `${text.slice(0, 139).trimEnd()}…` : text}`;
 }
 
-// Ids among the given that are live claims now, for the check before an answer goes out.
 export function liveClaims(db: Database, ids: string[]) {
   if (!ids.length) return [];
   const rows = db
@@ -189,7 +187,6 @@ export const contextTool = (db: Database, now = Date.now()) =>
     },
   );
 
-// The tool's answer, one line per fact; a claim older than 30 days carries its date so the draft can say "as of".
 export function contextText({ claims, decisions, tasks, person }: ReturnType<typeof askContext>, now: number) {
   return [
     ...claims.map(
@@ -207,8 +204,6 @@ export function contextText({ claims, decisions, tasks, person }: ReturnType<typ
   ].join('\n');
 }
 
-// For one task: current claims ranked like ask_context, Slack decisions and shipped PRs of the last 14 days that share two
-// words with its title, and my notes on it.
 export function taskContext(db: Database, id: string, now = Date.now(), profile: string = PROFILE) {
   const task = db
     .prepare('SELECT title, text, meeting_id, field_times FROM items WHERE profile = ? AND id = ? AND deleted = 0')
@@ -300,7 +295,6 @@ const HALF = 30 * 60_000;
 const WORK_START = 8;
 const WORK_END = 17;
 
-// Up to three free half hours over the next two working days, one per gap so they spread, as "Weekday YYYY-MM-DD HH:MM-HH:MM".
 export function slotLines(busy: Span[], now: number, max = 3) {
   const d = new Date(now);
   const weekday = d.getDay() >= 1 && d.getDay() <= 5;

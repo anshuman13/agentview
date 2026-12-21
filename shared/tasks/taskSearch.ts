@@ -47,7 +47,6 @@ const DUE = ['today', 'overdue', 'week'];
 
 export type Query = { words: string[]; tags: string[]; people: string[]; is: string[]; due: string[] };
 
-// Splits a query into plain words, #tags, @people and the is:/due: filters; an unknown is:/due: value stays a plain word.
 export function parseQuery(query: string): Query {
   const q: Query = { words: [], tags: [], people: [], is: [], due: [] };
   for (const w of lower(query).split(/\s+/).filter(Boolean)) {
@@ -71,7 +70,6 @@ function dueBefore(due: string, now: number) {
   return day.getTime();
 }
 
-// The rule of the Tasks Overdue section: open and due before the start of today.
 export const overdue = (row: SearchRow, now: number) => {
   const at = atMs(row.at);
   return row.status === 'open' && at != null && at < dueBefore('overdue', now);
@@ -116,7 +114,6 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string, now =
     .map((s) => s.row);
 }
 
-// Code point indexes of every occurrence of every plain word, #tag and @person word in text, for Hl; is:/due: are skipped.
 export function matchHits(text: string | null | undefined, query: string): number[] {
   const q = parseQuery(query);
   const chars = [...(text ?? '')].map((c) => c.toLowerCase());
@@ -130,7 +127,6 @@ export function matchHits(text: string | null | undefined, query: string): numbe
   return [...hits].sort((a, b) => a - b);
 }
 
-// A meeting, wiki page or job hit's snippet: only when its title has none of the plain words, as a task hit's.
 export const hitSnippet = (title: string, words: string[], ...texts: (string | null | undefined)[]) =>
   matchHits(title, words.join(' ')).length ? '' : snippet(words, ...texts);
 
@@ -155,7 +151,6 @@ export function searchMarks(row: SearchRow, query: string, title = shownTitle(ro
   return { title: hits, snip: text ? { text, hits: matchHits(text, plain) } : null };
 }
 
-// What a search hit is, in the task row's words: due and day come from the client's date formatting.
 export function hitState(
   row: SearchRow,
   now: number,
@@ -181,7 +176,6 @@ export const SEARCH_SCOPES = [
 ] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number]['key'];
 
-// The filter chips row shows under the scope chips only for scopes that hold tasks.
 export const filterChipsShown = (scope: SearchScope) => scope === 'all' || scope === 'tasks';
 
 // Filter chips under the Tasks "/" field and on the Search start, in order; Android mirrors them in SearchLogic.kt.
@@ -199,10 +193,8 @@ export const TASK_CHIPS = [
 const words = (query: string) => query.split(/\s+/).filter(Boolean);
 const chipKey = (token: string) => token.slice(0, token.indexOf(':') + 1);
 
-// A chip is on when its token is a word of the query, in any case.
 export const hasToken = (query: string, token: string) => words(query).some((w) => w.toLowerCase() === token);
 
-// Removes the token when it is on, else adds it last and drops the other chip tokens with its key; other words stay.
 export function toggleToken(query: string, token: string): string {
   const ws = words(query);
   if (hasToken(query, token)) return ws.filter((w) => w.toLowerCase() !== token).join(' ');

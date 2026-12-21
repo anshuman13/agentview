@@ -81,7 +81,6 @@ export function pickTasks(db: Database, profile: Profile, now: number, max = MAX
     .slice(0, max);
 }
 
-// Open becomes done and suggested or unassigned dismissed, with the reason and evidence on the task and the auto-done tag.
 export function closeTask(db: Database, task: CheckTask, reason: string, url: string, now: number) {
   applyChanges(db, [closeChange(task, reason, url, now)]);
 }
@@ -103,8 +102,6 @@ const ghPr: GhRunner = async (url) => {
 };
 const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 
-// Closes, without a model call, the tasks whose source or text holds a PR URL the auto-merge merged, or a GitHub PR
-// URL that gh reports as merged (one call per URL; a failing call leaves the task for the model). Returns the rest.
 export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr, dry?: DryRow[]) {
   const prs = new Map<string, { title: string; url: string }[]>();
   const shipped = (p: Profile) => {
@@ -150,7 +147,6 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
   return rest;
 }
 
-// The first GitHub PR URL in hay that gh reports as merged, asked in order of appearance.
 async function mergedPr(hay: string, stateOf: (url: string) => Promise<PrState | null>) {
   for (const url of new Set(hay.match(PR_URL) ?? [])) {
     const s = await stateOf(url);
@@ -175,7 +171,6 @@ const Check = z.object({
 });
 export type Verdict = z.infer<typeof Check>;
 
-// The sources a profile's account can search, from the MCP servers its runs load.
 export function checkSources(servers: string[], slackMe: string | null | undefined = slackConfig()?.me) {
   return {
     slack: !!slackMe && servers.includes('claude_ai_Slack'),
@@ -277,7 +272,6 @@ function logRejected(id: string, url: string, reason: string | undefined) {
   console.error(`donecheck rejected ${id}: ${url || 'no link'} (${reason?.trim() || 'no reason'})`);
 }
 
-// A dry run lists the tasks no verdict answered; a real pass keeps the rejections and marks the rest checked.
 function finishPass(
   db: Database,
   tasks: CheckTask[],
@@ -303,7 +297,6 @@ function linkShown(url: string, seen: string, shown: Set<string>, shownSlack: Se
   return /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url)));
 }
 
-// A meeting action's own source link is not proof that it was done.
 const ownSource = (t: CheckTask, url: string) => t.source === 'action' && url === trimUrl(t.source_url ?? '');
 
 function listUnsaved(tasks: CheckTask[], verdicts: Verdict[], dry: DryRow[]) {
@@ -312,10 +305,6 @@ function listUnsaved(tasks: CheckTask[], verdicts: Verdict[], dry: DryRow[]) {
     if (!answered.has(t.id)) dry.push({ id: t.id, title: shownTitle(t), verdict: 'unsaved', kept: false });
 }
 
-// Keeps each rejected verdict's link, reason, time and run of rejections, and drops a task's entry once a pass gives
-// it another verdict. A task with an entry carries the maybe-done tag and its "Maybe done" line; both go when the entry
-// does. An entry whose task lost the tag (the user said Not done, or deleted it) is dropped, and a kept-open task gets
-// none. Returns the tasks rejected MAX_REJECTS or more times in a row.
 function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rejected: Set<string>, now: number) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const capped = new Set<string>();
@@ -337,7 +326,6 @@ function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rej
   return capped;
 }
 
-// Drops the entries whose task is gone or no longer carries the maybe-done tag.
 function dropUntagged(
   kept: Record<string, Rejected>,
   ids: Set<string>,
@@ -353,8 +341,6 @@ function dropOld(kept: Record<string, Rejected>, now: number) {
   for (const [id, r] of Object.entries(kept)) if (r.at < now - 30 * DAY) delete kept[id];
 }
 
-// Counts one more rejection of v in kept, or drops its entry when the pass gave it another verdict or the task is kept
-// open. Returns whether it has now been rejected MAX_REJECTS or more times in a row.
 function noteVerdict(
   kept: Record<string, Rejected>,
   v: Verdict,
@@ -403,8 +389,6 @@ const haiku: Runner = Object.assign(
   },
 );
 
-// One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass. Haiku saves in
-// batches; whatever came in is saved when the pass ends, and every sent task gets its checked time even on a failure.
 export async function doneCheck(
   db: Database,
   profile: Profile,
@@ -471,8 +455,6 @@ export function doneCheckTries(value: string | null, now: number, hubStart = HUB
   return v;
 }
 
-// One recorded done check for a profile, counted as one of that day's tries; a call while it runs joins it. The day key
-// holds the start time while the pass runs. A run that failed without saving any verdict notes the failure time for the retry.
 export function checkProfile(db: Database, profile: Profile, now = Date.now(), model = haiku) {
   return runScan(db, `donecheck:${profile}`, async () => {
     const key = `donecheck:${profile}:${ymd(now)}`;
@@ -496,7 +478,6 @@ export async function dryCheck(db: Database, profile: Profile, now = Date.now(),
   return { ...counts, closed: rows.filter((r) => r.kept).length, rows };
 }
 
-// "Check now" for one profile's done check: skipped at the usage limit like the daily run.
 export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused): Scanner => ({
   setUp: () => true,
   paused: (db) => isPaused(db, profile, Date.now()),
@@ -504,8 +485,6 @@ export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused
   dry: (db) => dryCheck(db, profile, Date.now(), model),
 });
 
-// Weekdays from 07:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
-// that failed without saving any verdict, or was cut off by a hub restart, gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
 export async function runDoneChecks(
   db: Database,
   now = Date.now(),

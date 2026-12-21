@@ -54,8 +54,6 @@ export { run, slackConfig, type RunUsage, type Tools } from './run.js';
 const EVERY = 15 * MIN;
 export const HUB_URL = process.env.ASSISTANT_PUBLIC ?? (loadSettings().hubUrl || 'http://localhost:7790');
 
-// Reads happen every quarter hour from 07:00 to 19:00 on weekdays, and every day until 22:00 while I am away; pushes only
-// inside the configured hours, on weekdays unless I am away.
 export function scanDue(last: number, now = Date.now(), away = false) {
   return workSlotDue(last, EVERY, now, away);
 }
@@ -121,7 +119,6 @@ function keepChannelIds(db: Database, c: SlackConfig, r: ScanResult) {
   setMeta(db, 'slack:channels', JSON.stringify(ids));
 }
 
-// The Haiku prompt for one scan: what to read, what to add, and the open and recently closed asks.
 export function scanPrompt(db: Database, c: SlackConfig, since: number, now: number, extra: string[] = []) {
   const chats = db
     .prepare(
@@ -224,9 +221,6 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
   return { chats, messages, asks: added, said, urgent, newAsks, replies, mode: modeOf(auto, now), auto };
 }
 
-// The push for one ask. In assist mode a draft gets a one-tap Send reply, unless the ask needs me (a decision or something
-// urgent): then the title says so and the draft shows as a note. cite names the claim the draft
-// rests on. Skip closes the ask from the push. ntfy allows three actions.
 export function askPush(a: NewAsk, mode: Mode, cite = '') {
   const url = webUrl(a.url);
   const draft = mode === 'assist' && a.draft?.trim();
@@ -332,7 +326,6 @@ export async function summarizeSlack(db: Database, now = Date.now(), c = slackCo
   return { text, added };
 }
 
-// One Slack scan with its urgent pushes, returning its counts.
 async function slackOnce(db: Database) {
   const c = slackConfig();
   if (!c) throw new Error('Slack is not set up');

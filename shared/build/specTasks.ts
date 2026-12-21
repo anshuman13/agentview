@@ -8,7 +8,6 @@ const SPEC_PATH = /(^|\/)\.(agentview|claude|kiro)\/specs\/.+\.(md|markdown|mdx)
 
 export const isSpecPath = (path: string) => SPEC_PATH.test(path);
 
-// The slug of a spec file: its name, or for a Kiro spec folder the folder's.
 export const specSlug = (path: string) =>
   /(?:^|\/)\.kiro\/specs\/([^/]+)\//.exec(path)?.[1] ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
 
@@ -24,7 +23,6 @@ function taskLines(markdown: string) {
   return lines;
 }
 
-// The checkbox lines of a spec in file order, nested ones included, fenced code skipped.
 export function specTasks(markdown: string): SpecTask[] {
   const tasks: SpecTask[] = [];
   for (const { m } of taskLines(markdown)) {

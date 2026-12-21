@@ -5,7 +5,6 @@ export type Span = [number, number];
 const EST_RE = /~\s*(?:(\d+)\s*h(?:\s*(\d+)\s*m?)?|(\d+)\s*m(?:ins?)?)\b/i;
 const MIN_GAP = 15;
 
-// Minutes from "~30m", "~1h" or "~1h30m" in a title, or null.
 export function estimateMin(title: string | null) {
   const m = title?.match(EST_RE);
   if (!m) return null;
@@ -19,7 +18,6 @@ const DUR_RE = new RegExp(
   'giu',
 );
 
-// Moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.
 export function takeEstimate(title: string) {
   const none = { title, minutes: null as number | null };
   const all = [...title.matchAll(DUR_RE)];
@@ -48,8 +46,6 @@ const words = (title: string | null) =>
       .match(/\p{L}{3,}|\d+/gu) ?? [],
   );
 
-// The average actual minutes of done tasks whose titles share at least half their words with title, rounded to 5 minutes;
-// null when fewer than 2 such tasks have actual minutes.
 export function suggestEstimate(
   title: string | null,
   tasks: { title: string | null; text?: string | null; status: string | null; spent?: number | null }[],
@@ -70,7 +66,6 @@ export function suggestEstimate(
 export const minutesText = (n: number) =>
   n >= 60 ? `${Math.floor(n / 60)}h${n % 60 ? String(n % 60).padStart(2, '0') : ''}` : `${n}m`;
 
-// Free spans between busy spans inside [from, to], gaps under 15 minutes dropped.
 function freeGaps(busy: Span[], from: number, to: number): Span[] {
   const out: Span[] = [];
   let at = from;
@@ -84,7 +79,6 @@ function freeGaps(busy: Span[], from: number, to: number): Span[] {
   return out.filter(([a, b]) => b - a >= MIN_GAP * 60_000);
 }
 
-// Free gaps from now to the end of work hours (08:00-17:00 local) around today's meetings.
 export function workGaps(busy: Span[], now: number, startHour = 8, endHour = 17) {
   const d = new Date(now);
   const open = new Date(d.getFullYear(), d.getMonth(), d.getDate(), startHour).getTime();
@@ -92,7 +86,6 @@ export function workGaps(busy: Span[], now: number, startHour = 8, endHour = 17)
   return freeGaps(busy, Math.max(now, open), close);
 }
 
-// Free work minutes on the day of day (08:00-17:00 local) around busy spans, gaps under 15 minutes dropped.
 export const freeMinutes = (busy: Span[], day: number, startHour = 8, endHour = 17) =>
   Math.round(workGaps(busy, day, startHour, endHour).reduce((n, [a, b]) => n + (b - a), 0) / 60_000);
 
@@ -101,7 +94,6 @@ const DEFAULT_MIN = 30;
 export const taskMin = (title: string | null) => estimateMin(title) ?? DEFAULT_MIN;
 const toSlot = (t: number) => Math.ceil(t / SLOT) * SLOT;
 
-// Meetings with a start and an end after it, under 20 hours long; all-day events drop out.
 export function timedMeetings<T extends { starts_at: number | null; ends_at: number | null }>(meetings: T[]) {
   return meetings.filter(
     (m) =>
@@ -114,8 +106,6 @@ const closeOf = (now: number, endHour: number) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), endHour).getTime();
 };
 
-// The end of the meeting running now (or the next one today), extended through meetings starting before it ends, rounded up
-// to 5 minutes; null when none is left or the result is at the end of work hours or later.
 export function afterNextMeeting(busy: Span[], now: number, endHour = 17) {
   const sorted = [...busy].sort((a, b) => a[0] - b[0]);
   const first = sorted.find(([a, b]) => a <= now && now < b) ?? sorted.find(([a]) => a > now);
@@ -126,7 +116,6 @@ export function afterNextMeeting(busy: Span[], now: number, endHour = 17) {
   return at < closeOf(now, endHour) ? at : null;
 }
 
-// The start of the first work gap with 15 minutes left after now + 5 minutes, rounded up to 5 minutes; null when there is none.
 export function nextFreeSlot(busy: Span[], now: number, endHour = 17) {
   for (const [a, b] of workGaps(busy, now, 8, endHour)) {
     const start = toSlot(Math.max(a, now + SLOT));
@@ -135,14 +124,12 @@ export function nextFreeSlot(busy: Span[], now: number, endHour = 17) {
   return null;
 }
 
-// A block in the gap from start, minutes long, cut at the gap end; null when start is outside the gap or under 5 minutes are left.
 export function fitBlock([from, to]: Span, start: number, minutes: number): Span | null {
   if (start < from || start >= to || !(minutes > 0)) return null;
   const end = Math.min(start + minutes * 60_000, to);
   return end - start >= SLOT ? [start, end] : null;
 }
 
-// The default block for a task: the gap start rounded up to 5 minutes, its estimate or 30 minutes, capped at the gap.
 export function defaultBlock(gap: Span, title: string | null): Span | null {
   return fitBlock(gap, toSlot(gap[0]), taskMin(title)) ?? fitBlock(gap, gap[0], taskMin(title));
 }
@@ -150,8 +137,6 @@ export function defaultBlock(gap: Span, title: string | null): Span | null {
 export const focusTitle = (title: string | null) =>
   `Focus: ${(title ?? '').replace(EST_RE, '').replace(/\s+/g, ' ').trim()}`;
 
-// Places tasks into the gaps, tasks linked to a weekly goal first, then in due time order, then list order, each at the first
-// gap start (rounded up to 5 minutes) with room for its whole estimate or 30 minutes; tasks that fit nowhere are left out.
 export function packDay<T extends { title: string | null; due: number | null; goal?: boolean }>(
   tasks: T[],
   gaps: Span[],
@@ -179,8 +164,6 @@ export function packDay<T extends { title: string | null; due: number | null; go
   return out;
 }
 
-// Slots for the tasks with a "~30m" estimate, in due time order, in today's work gaps from now around busy spans.
-// Tasks with a set time of day stay where they are: from their due time for their estimate or 30 minutes they are busy.
 export function planToday<T extends { title: string | null; due: number | null; timed?: boolean }>(
   tasks: T[],
   busy: Span[],
@@ -194,7 +177,6 @@ export function planToday<T extends { title: string | null; due: number | null; 
   );
 }
 
-// Work gaps for each remaining workday from now through Friday, and the days left after today; null on Saturday and Sunday.
 function weekGaps(busy: Span[], now: number, startHour: number, endHour: number) {
   const d = new Date(now);
   const days = 5 - d.getDay();
@@ -207,8 +189,6 @@ function weekGaps(busy: Span[], now: number, startHour: number, endHour: number)
   };
 }
 
-// Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before their
-// due time; overdue tasks count as due at 17:00 today. short is the missing minutes.
 export function atRisk<T extends { title: string | null; due: number }>(
   tasks: T[],
   busy: Span[],

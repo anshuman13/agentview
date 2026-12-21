@@ -6,7 +6,6 @@ export function appendRule(text: string, rule: string): string | null {
   return `${head}- ${line}\n`;
 }
 
-// The text without the last "- rule" bullet, or null when no bullet has that line. Earlier and later edits stay.
 export function removeRule(text: string, rule: string): string | null {
   const lines = text.split('\n');
   const at = lines.lastIndexOf(`- ${rule.replace(/\s+/g, ' ').trim()}`);

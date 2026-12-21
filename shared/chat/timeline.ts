@@ -6,7 +6,6 @@ import { plural } from '../util';
 
 export type StepState = 'running' | 'done' | 'failed' | 'blocked' | 'stopped';
 
-// A step's dot: running until it has a result (stopped when the turn ended without one), amber when denied or blocked, red when it failed.
 export function stepState(s: {
   ended: boolean;
   error?: boolean;
@@ -30,7 +29,6 @@ export type TimelineRow =
   | { kind: 'explored'; ids: string[]; state: StepState; label: string }
   | { kind: 'agents'; ids: string[] };
 
-// A turn's rows: noise dropped, runs of 3 or more good reads and searches as one Explored row, next-door agents as one group.
 export function timelineRows(input: TimelineInput[]): TimelineRow[] {
   const rows = input.filter((r) => !isNoise(r.name));
   const runs = exploreRunsOf(rows.map((r) => ({ name: r.agent ? null : r.name, ok: r.state === 'done' })));
@@ -58,7 +56,6 @@ export function timelineRows(input: TimelineInput[]): TimelineRow[] {
   return out;
 }
 
-// "6s", "1m 30s", "2h 5m".
 export function elapsed(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
   if (s < 60) return `${s}s`;
@@ -66,12 +63,10 @@ export function elapsed(ms: number) {
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
 }
 
-// "280 tokens", "12.3k tokens", "52k tokens".
 export const tokens = (n: number) => (n < 1000 ? `${n} tokens` : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k tokens`);
 
 export type AgentFacts = { type: string; steps: number; tokens: number | null; ms: number };
 
-// "Explore · 8 steps · 52k tokens · 1m 30s": tokens left out until known, a general-purpose agent called Agent.
 export const agentMeta = (a: AgentFacts) =>
   [
     a.type && a.type !== 'general-purpose' ? a.type : 'Agent',
@@ -82,7 +77,6 @@ export const agentMeta = (a: AgentFacts) =>
     .filter(Boolean)
     .join(' · ');
 
-// A group of agents started together: how many rows show, the "+N more agents" row, and one combined line for two or more.
 export function agentGroup(list: AgentFacts[], max = 3) {
   const shown = Math.min(list.length, max);
   const rest = list.length - shown;

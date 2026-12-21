@@ -10,7 +10,6 @@ export function commentPrompt(c: LineComment) {
   return `Comment on \`${c.path}:${c.line}\`${code ? ` (\`${cut(code, 200)}\`)` : ''}: ${c.text.trim()}`;
 }
 
-// The prompt as sent: the text, then one line per comment.
 export const withComments = (text: string, comments: LineComment[]) =>
   [text.trim(), ...comments.map(commentPrompt)].filter(Boolean).join('\n\n');
 

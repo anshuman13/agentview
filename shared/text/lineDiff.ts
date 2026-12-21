@@ -22,7 +22,6 @@ export function lineDiff(a: string, b: string): DiffLine[] {
   return out;
 }
 
-// The file against another text as diff lines; the unchanged head and tail skip the line-by-line comparison.
 export function fileDiff(original: string, content: string): DiffLine[] {
   const a = original.split('\n');
   const b = content.split('\n');
@@ -41,7 +40,6 @@ export function fileDiff(original: string, content: string): DiffLine[] {
   ];
 }
 
-// The file text with change block k (a run of - and + lines between unchanged ones, from 0) put back to the original lines.
 export function revertBlock(original: string, content: string, k: number): string {
   const out: string[] = [];
   let block = -1;

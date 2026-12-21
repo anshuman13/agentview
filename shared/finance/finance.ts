@@ -67,7 +67,6 @@ export const NOT_STATEMENT = 'Not an IB activity statement';
 // What one statement file holds. Txn keys are left empty for mergeImport to fill with txnKey.
 export type StatementImport = { account: Account; holdings: Holding[]; txns: Txn[] };
 
-// Reads "1,234.56", "1.234,56", "1 234,56" and "12,5". A lone comma before exactly three digits is a thousands separator.
 export const parseAmount = (s: string): number => {
   let t = (s ?? '').replace(/[\s ']/g, '');
   const dot = t.lastIndexOf('.');
@@ -125,7 +124,6 @@ const MONTHS = [
   'december',
 ];
 
-// "January 1, 2025 - December 31, 2025" or "2025-12-31" gives the last day as YYYY-MM-DD.
 const periodEnd = (period: string): string => {
   const last = period.split(' - ').pop()?.trim() ?? '';
   if (/^\d{4}-\d{2}-\d{2}/.test(last)) return last.slice(0, 10);
@@ -144,7 +142,6 @@ const TXN_SECTIONS: Record<string, TxnType> = {
   'Deposits & Withdrawals': 'deposit',
 };
 
-// The IB activity statement CSV: each row is section, Header|Data|SubTotal|Total, then the fields named by the section's last Header row.
 export const parseActivityStatement = (text: string, source: string): StatementImport | null => {
   const rows = csvRows(text);
   if (rows[0]?.[0] !== 'Statement' || rows[0]?.[1] !== 'Header') return null;
@@ -291,7 +288,6 @@ export const IB_TOOLS = [
   'whats_new',
 ] as const;
 
-// Full tool names for a query that may call only `names`: the rest of the connector is disallowed.
 export const ibToolLists = (names: readonly string[]) => ({
   allowed: names.map((t) => IB_TOOL_PREFIX + t),
   disallowed: IB_TOOLS.filter((t) => !names.includes(t)).map((t) => IB_TOOL_PREFIX + t),
@@ -324,7 +320,6 @@ const ibDay = (s: string) =>
       ? s.slice(0, 10)
       : '';
 
-// The sync answer (IB_SYNC_PROMPT) as rows for accountId on day (YYYY-MM-DD); null when it holds no JSON object. Malformed rows are dropped.
 export const parseIbSync = (text: string, accountId: string, day: string): IbSyncImport | null => {
   const raw = jsonObject(text);
   if (!raw) return null;
@@ -343,7 +338,6 @@ export const parseIbSync = (text: string, accountId: string, day: string): IbSyn
 
 const IB_SYNC = 'IB sync';
 
-// The first {...} in text as an object; null when there is none or it does not parse.
 const jsonObject = (text: string): Record<string, unknown> | null => {
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return null;
@@ -355,7 +349,6 @@ const jsonObject = (text: string): Record<string, unknown> | null => {
   }
 };
 
-// NOK per unit of each currency in the balances, the base currency at 1.
 const ibRates = (balances: unknown, baseCurrency: string): Record<string, number> => {
   const rates: Record<string, number> = { [baseCurrency]: 1 };
   for (const b of list(balances)) {
@@ -435,7 +428,6 @@ const navSnapshots = (navField: unknown, accountId: string): Snapshot[] => {
   });
 };
 
-// Today's net liquidation replaces the snapshot for day, keeping its twr.
 const withTotal = (snapshots: Snapshot[], total: number | null, accountId: string, day: string): Snapshot[] => {
   if (total === null || !day) return snapshots;
   const twr = snapshots.find((s) => s.day === day)?.twr;
@@ -466,7 +458,6 @@ const fnv = (s: string) => {
   return h.toString(16).padStart(8, '0');
 };
 
-// IB's trade or transaction id when the row has one, else 'h:' and a hash of its content.
 export const txnKey = (t: Txn): string => t.key || `h:${fnv(txnContent(t))}`;
 
 export type FinanceImport = { account: Account; holdings: Holding[]; txns: Txn[]; snapshots?: Snapshot[] };
@@ -558,7 +549,6 @@ type RowBase = {
 const blank = (v: unknown) => v === undefined || v === null || v === '';
 const opt = (v: unknown) => (blank(v) ? 0 : num(v));
 
-// The fields both kinds share, or the name of the first bad one.
 const rowBase = (r: Record<string, unknown>, kind: RowKind, day: string): RowBase | string => {
   const accountId = str(r.account);
   if (!accountId) return 'account';
@@ -623,7 +613,6 @@ const rowHolding = (r: Record<string, unknown>, b: RowBase): Holding | string =>
   };
 };
 
-// Each account's holdings from its latest day, the rows the page and the totals use.
 const currentHoldings = (data: FinanceData): Holding[] => {
   const last = new Map<string, string>();
   for (const h of data.holdings) if ((last.get(h.accountId) ?? '') < h.day) last.set(h.accountId, h.day);
@@ -642,7 +631,6 @@ export const tradeGap = (data: FinanceData, symbol: string): string | null => {
 export type Share = { key: string; label: string; valueNok: number; share: number };
 export type Summary = { totalNok: number; byAccount: Share[]; byCurrency: Share[]; missingNok: number; note: string };
 
-// Total NOK value of the current holdings, split per account and per currency (largest first). Holdings without a NOK value are left out and counted in note.
 export const summary = (data: FinanceData): Summary => {
   const held = currentHoldings(data);
   const valued = held.filter((h) => h.valueNok !== null);
@@ -689,7 +677,6 @@ export type HoldingRow = {
   weight: number | null;
 };
 
-// One row per account and instrument from the current holdings, sorted descending by value, gain or weight; rows without NOK value go last.
 export const holdingRows = (data: FinanceData, sort: HoldingSort = 'value'): HoldingRow[] => {
   const { totalNok } = summary(data);
   const rows = currentHoldings(data).map((h): HoldingRow => {
@@ -716,7 +703,6 @@ export const holdingRows = (data: FinanceData, sort: HoldingSort = 'value'): Hol
 
 export const IB_NOT_CONNECTED = 'IB connector not connected';
 
-// What to do about a failed sync, shown under the account's error.
 export const syncErrorHint = (message: string): string =>
   message === IB_NOT_CONNECTED ? 'Sign in to the IB connector in claude.ai' : '';
 
@@ -754,7 +740,6 @@ export const filterTxns = (txns: Txn[], f: TxnFilter = {}): Txn[] => {
     .sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
 };
 
-// The transaction's NOK per unit of its currency, or null when unknown.
 const nokRate = (t: Txn): number | null =>
   t.currency === 'NOK' ? 1 : t.amountNok !== null && t.amount ? t.amountNok / t.amount : null;
 
@@ -773,8 +758,6 @@ export type DividendsAndFees = {
   note: string;
 };
 
-// Per year (newest first): dividends and interest as received, tax and fees (fee rows plus trade commissions) as positive amounts paid.
-// Dividends per instrument, largest first. Rows without a NOK rate are left out and counted in note.
 export const dividendsAndFees = (data: FinanceData): DividendsAndFees => {
   const years = new Map<string, YearTotals>();
   const inst = new Map<string, InstrumentDividends>();
@@ -823,8 +806,6 @@ const RANGE_DAYS: Record<SeriesRange, number> = { '1M': 30, '1Y': 365, All: 0 };
 const minusDays = (day: string, n: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-// Total NOK value per snapshot day, oldest first: each account's latest snapshot on or before the day, summed.
-// 1M and 1Y keep the last 30 or 365 days up to today, starting with a carried-forward point on the first day when older snapshots exist.
 export const valueSeries = (snapshots: Snapshot[], range: SeriesRange, today: string): SeriesPoint[] => {
   const from = RANGE_DAYS[range] ? minusDays(today, RANGE_DAYS[range]) : '';
   const days = [...new Set(snapshots.map((s) => s.day))].sort();
@@ -841,7 +822,6 @@ export const valueSeries = (snapshots: Snapshot[], range: SeriesRange, today: st
   return points;
 };
 
-// Numbers for prompt text: NOK and percent rounded to whole units, quantities to at most 4 decimals.
 const nok = (n: number) => `${Math.round(n)} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 const qty = (n: number) => String(Math.round(n * 10_000) / 10_000);
@@ -855,7 +835,6 @@ export const holdingLine = (r: HoldingRow): string => {
   return `${head}, ${nok(r.valueNok)} (${pct(r.weight ?? 0)}), ${r.currency}${r.costNok === null ? '' : `, cost ${nok(r.costNok)}`}${gain}`;
 };
 
-// One transaction as a text line: date, account, type, instrument, quantity and price, amount with its NOK value, fee.
 export const txnLine = (t: Txn): string => {
   const what = [t.symbol, t.name].filter(Boolean).join(' ');
   const trade = t.quantity ? ` ${qty(t.quantity)}${t.price ? ` @ ${qty(t.price)}` : ''}` : '';
@@ -864,7 +843,6 @@ export const txnLine = (t: Txn): string => {
   return `- ${t.date} ${t.accountId} ${t.type}${what ? ` ${what}` : ''}${trade}: ${qty(t.amount)} ${t.currency}${amountNok}${fee}`;
 };
 
-// The portfolio as plain text for Claude: total, accounts with last update and errors, currency split, holdings, dividends and fees, transaction range.
 export const financeText = (data: FinanceData, now: number): string => {
   if (!data.accounts.length) return 'No finance data yet.';
   const s = summary(data);

@@ -17,7 +17,6 @@ export const money = (n: number, billing: Billing = 'usd') =>
 export const runCost = (r: { tokens?: TurnTokens; provider?: Provider }) =>
   money(dollars(r.tokens), billing(r.provider));
 
-// Dollars of one turn's result, from its tokens and the price table.
 export const resultCost = (e: ChatEvent) => (e.kind === 'result' ? dollars(e.tokens) : 0);
 
 export function chatCost(events: ChatEvent[]) {

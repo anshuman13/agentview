@@ -31,7 +31,6 @@ export type ParentRow<T extends GroupSession> = {
 export const SUB_GAP_MS = 2 * 60 * 1000;
 const SENT_MS = 5000;
 
-// The first session of the chain the id belongs to; the id itself when it is not a sub-chat.
 export function rootOf(links: SubLinks, id: string): string {
   const seen = new Set<string>();
   let cur = id;
@@ -50,7 +49,6 @@ export function subChatLabel(count: number, allBuild: boolean, builds = 0): stri
   return parts.filter(Boolean).join(' · ');
 }
 
-// Every session of a row: its own chain, then the builds started from it.
 export const rowSessions = (row: { members: string[]; buildMembers: string[] }) => [
   ...row.members,
   ...row.buildMembers,
@@ -58,10 +56,6 @@ export const rowSessions = (row: { members: string[]; buildMembers: string[] }) 
 
 const startOf = (s: GroupSession) => s.startedAt ?? s.lastModified;
 
-// One row per chat: sub-chats fold into their root's row. A sub-chat whose root is not in the list stands on its own.
-// An open chat whose current session is a sub-chat not yet saved joins its root's row as the latest member.
-// A build chat started from a listed chat (spawnedBy) folds into that chat's row, after its members; the row still
-// opens the chat's own latest session. A build started from a build that folds stands on its own.
 export function groupSessions<T extends GroupSession>(saved: T[], open: OpenSession[] = []): ParentRow<T>[] {
   const byId = new Map(saved.map((s) => [s.sessionId, s]));
   const groups = new Map<string, { root: T; subs: T[]; live: { id: string; at: number }[] }>();
@@ -110,12 +104,10 @@ export function groupSessions<T extends GroupSession>(saved: T[], open: OpenSess
 
 export type SubHit = { sessionId: string; parentId?: string };
 
-// Where a message search hit opens: the root chat, with the sub-chat to expand when the hit is in one.
 export function searchHitRow<H extends SubHit>(hit: H): H & { session: string; sub?: string } {
   return hit.parentId ? { ...hit, session: hit.parentId, sub: hit.sessionId } : { ...hit, session: hit.sessionId };
 }
 
-// One row per chat for a list of hits, best (first) hit kept.
 export function searchHitRows<H extends SubHit>(hits: H[]): (H & { session: string; sub?: string })[] {
   const seen = new Set<string>();
   return hits.map(searchHitRow).filter((r) => !seen.has(r.session) && !!seen.add(r.session));
@@ -133,7 +125,6 @@ export type ScanSession = {
 };
 export type ScanRun = { sessionId: string; cwd: string; kind: string; startedAt: number; endedAt: number | null };
 
-// The one unused session that the /clear starting c at `at` follows, or undefined when none or several are left.
 function clearedFrom(
   c: ScanSession,
   at: number,

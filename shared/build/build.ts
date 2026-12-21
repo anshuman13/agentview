@@ -17,7 +17,6 @@ export const MAX_HELPERS = 3;
 
 export type BuildArgs = { auto: boolean; until: string | null; spec: string | null; request: string };
 
-// `/build [auto] [until HH:MM] <request or spec path>`; 'usage' when nothing follows, null for any other text.
 export function parseBuild(text: string): BuildArgs | 'usage' | null {
   const m = /^\/build(?:\s+([\s\S]*))?$/.exec(text.trim());
   if (!m) return null;
@@ -27,7 +26,6 @@ export function parseBuild(text: string): BuildArgs | 'usage' | null {
   return { auto, until, spec, request: spec ? '' : rest };
 }
 
-// The auto and until HH:MM words at the start of the text, in any order, and the text after them.
 function leadingFlags(text: string) {
   let rest = text;
   let auto = false;
@@ -46,7 +44,6 @@ function leadingFlags(text: string) {
   return { auto, until, rest };
 }
 
-// The next time the clock shows hh:mm, today or tomorrow.
 export function untilAt(hhmm: string, now = Date.now()) {
   const [h, m] = hhmm.split(':').map(Number);
   const d = new Date(now);
@@ -62,8 +59,6 @@ export const notesPath = (spec: string) => spec.replace(/\.(md|markdown|mdx)$/i,
 export const buildSpecPrompt = (request: string) =>
   `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like. Merge like changes into one task: the same change on web and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
 
-// The 5-hour burn in points per minute from usage samples, oldest first; samples before the last reset are left out.
-// null when they span under 2 minutes.
 export function burnRate(samples: { at: number; fiveHour?: number }[]) {
   const pts = samples.filter((p): p is { at: number; fiveHour: number } => p.fiveHour !== undefined);
   let from = 0;
@@ -86,8 +81,6 @@ export type BuildUsage = {
   label?: string;
 };
 
-// How many helper agents a build round may start (0 to 3): the most for which the 5-hour pct projected to the reset,
-// with the build chat as one agent, stays at or under HELPER_TARGET_PCT. Without a measured rate it tries 1 at the default.
 export function helperCount(o: { pct: number; mins: number | null; perAgent: number | null; weekPct: number | null }) {
   if (o.mins === null || (o.weekPct !== null && o.weekPct >= BUILD_CAP_PCT)) return 0;
   const rate = o.perAgent ?? DEFAULT_AGENT_RATE;
@@ -97,8 +90,6 @@ export function helperCount(o: { pct: number; mins: number | null; perAgent: num
   return n;
 }
 
-// Helper advice for any chat about to start subagents: the account's measured burn split over the agents running now
-// (the asking chat plus its helpers), sized by helperCount.
 export function helperAdvice(
   o: {
     pct: number;
@@ -181,7 +172,6 @@ export const STALL_RETRY =
   'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
 export const WAITING_RESET = 'Waiting for the 5-hour reset';
 
-// What a build run does after a turn of its task phase.
 export function nextStep(o: {
   pausing: boolean;
   asked: boolean;

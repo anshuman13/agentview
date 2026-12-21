@@ -31,7 +31,6 @@ type Token = { s: string; from: number; to: number };
 const TOKEN = /\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|[{}[\]:,]|[\w.+-]+|./gy;
 const isClosedString = (s: string) => /^"(?:\\.|[^"\\\n])*"$/.test(s);
 
-// The tokens of JSON or JSONC, without whitespace and comments.
 function tokens(text: string): Token[] {
   const out: Token[] = [];
   TOKEN.lastIndex = 0;
@@ -51,7 +50,6 @@ function literal(t: Token): JsonNode {
   return { kind, from: t.from, to: t.to, value: v };
 }
 
-// Parses JSON or JSONC (comments, trailing commas) into nodes with offsets; null when the text does not parse.
 export function parseJsonTree(text: string): JsonNode | null {
   const toks = tokens(text);
   let k = 0;
@@ -110,7 +108,6 @@ function step(stack: Frame[], t: Token, last: { key: string }) {
   }
 }
 
-// Where an offset sits in possibly unfinished JSON: the path of the container, and whether a key or a value goes there.
 export function locate(text: string, offset: number): { path: JsonPath; at: 'key' | 'value'; keys: string[] } {
   const stack: Frame[] = [];
   const last = { key: '' };
@@ -145,7 +142,6 @@ export function deref(root: Schema, s: Schema, depth = 0): Schema {
   return at ? { ...deref(root, at as Schema, depth + 1), ...rest } : rest;
 }
 
-// The plain alternatives a schema stands for: $ref followed, anyOf and oneOf spread, allOf merged.
 export function alternatives(root: Schema, s: Schema, depth = 0): Schema[] {
   const d = deref(root, s);
   if (depth > 20) return [d];
@@ -177,7 +173,6 @@ export function alternatives(root: Schema, s: Schema, depth = 0): Schema[] {
 const patternFor = (s: Schema, key: string) =>
   Object.entries(s.patternProperties ?? {}).find(([re]) => new RegExp(re, 'u').test(key))?.[1];
 
-// The schema of one key of a plain (already expanded) object schema.
 const propSchema = (s: Schema, key: string) =>
   s.properties?.[key] ??
   patternFor(s, key) ??
@@ -191,7 +186,6 @@ function childSchemas(root: Schema, s: Schema, key: string | number): Schema[] {
     .filter((c): c is Schema => !!c);
 }
 
-// The schemas that apply at a path, each with its description.
 export function schemasAt(root: Schema, path: JsonPath): Schema[] {
   let at: Schema[] = [root];
   for (const key of path) at = at.flatMap((s) => childSchemas(root, s, key));
@@ -222,7 +216,6 @@ export function keySuggestions(root: Schema, path: JsonPath, used: string[]): Ke
   return [...seen.values()];
 }
 
-// The enum and const values (and true/false for booleans) allowed at a path.
 export function valueSuggestions(root: Schema, path: JsonPath): unknown[] {
   const out: unknown[] = [];
   for (const s of schemasAt(root, path))
@@ -285,7 +278,6 @@ function checkOne(root: Schema, s: Schema, node: JsonNode): SchemaIssue[] {
   });
 }
 
-// Unknown keys, wrong types and values outside an enum; empty when the text does not parse.
 export function validateJson(root: Schema, text: string): SchemaIssue[] {
   const node = parseJsonTree(text);
   return node ? check(root, root, node) : [];

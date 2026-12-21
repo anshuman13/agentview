@@ -6,7 +6,6 @@ export const IDEAS_SHOWN = 3;
 
 export const canDelegate = (title: string | null | undefined) => AGENT_VERBS.test((title ?? '').trim());
 
-// Dated tasks first, soonest due first, then undated ones; at most IDEAS_SHOWN, skipping the hidden keys.
 export function pickIdeas<T extends { title: string | null; due: number | null; key: string }>(
   tasks: T[],
   hidden: string[],

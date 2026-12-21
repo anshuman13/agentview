@@ -84,7 +84,6 @@ async function withFileLock<R>(file: string, f: () => Promise<R>): Promise<R> {
   }
 }
 
-// `path` may be a function, read on each call, for a file under a dir that can change (tests stub HOME).
 export function jsonFile<T>(path: string | (() => string), fallback: T, opts: { mode?: number } = {}) {
   const at = typeof path === 'string' ? () => path : path;
   let lock: Promise<unknown> = Promise.resolve();
@@ -93,7 +92,6 @@ export function jsonFile<T>(path: string | (() => string), fallback: T, opts: { 
     lock = run.catch(() => undefined);
     return run;
   };
-  // `serial` orders writes in this process; the lock file orders them across processes (API server, agent host).
   const locked = <R>(f: (file: string) => Promise<R>) =>
     serial(() => {
       const file = at();
@@ -120,7 +118,6 @@ export function readJsonSync<T>(file: string, fallback: T): T {
   }
 }
 
-// A route's error reply.
 export const failed = (status: number, error: string) => ({ status, body: { error } });
 
 // A frame that is not a JSON object is ignored, so null or a bare number cannot throw in a handler.

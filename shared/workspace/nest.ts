@@ -9,7 +9,6 @@ export function nestLoops(nests: Nests, child: string, parent: string) {
   return false;
 }
 
-// The chats id can nest under, matching query in the title or folder: not itself, not a chat nested under it.
 export function nestTargets<C extends Chat>(chats: C[], id: string, query = '') {
   const nests: Nests = Object.fromEntries(chats.flatMap((c) => (c.nestedIn ? [[c.sessionId, c.nestedIn]] : [])));
   const q = query.trim().toLowerCase();
@@ -21,7 +20,6 @@ export function nestTargets<C extends Chat>(chats: C[], id: string, query = '') 
   );
 }
 
-// The chats nested under each listed chat, newest first. A chat whose parent is not listed is not nested.
 export function nestedRows<C extends Chat & { lastModified: number }>(chats: C[]) {
   const ids = new Set(chats.map((c) => c.sessionId));
   const under = new Map<string, C[]>();
@@ -31,7 +29,6 @@ export function nestedRows<C extends Chat & { lastModified: number }>(chats: C[]
   return under;
 }
 
-// The chats left as their own rows once the nested ones moved under their parents.
 export const withoutNested = <C extends { sessionId: string }>(chats: C[], under: Map<string, C[]>) => {
   const nested = new Set([...under.values()].flat().map((c) => c.sessionId));
   return chats.filter((c) => !nested.has(c.sessionId));

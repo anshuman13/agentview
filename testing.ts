@@ -5,7 +5,6 @@ const realImmediate = globalThis.setImmediate;
 const globals = new Map<string, PropertyDescriptor | undefined>();
 const envs = new Map<string, string | undefined>();
 
-// Without a time, goes back to the real clock.
 export function setSystemTime(at?: Date | number | string) {
   setBunTime(at === undefined ? undefined : new Date(at));
 }
@@ -35,10 +34,8 @@ export function unstubAllEnvs() {
   envs.clear();
 }
 
-// Fake timers freeze every setTimeout, but not setImmediate.
 const tick = () => new Promise<void>((r) => realImmediate(r));
 
-// Moves fake time forward in small steps, letting promises and I/O settle between steps.
 export async function advanceTimersByTimeAsync(ms: number) {
   await tick();
   for (let left = ms; left > 0; ) {
@@ -49,7 +46,6 @@ export async function advanceTimersByTimeAsync(ms: number) {
   }
 }
 
-// Counts tries: fake timers also freeze performance.now().
 export async function waitFor<T>(check: () => T | Promise<T>, { timeout = 1000, interval = 20 } = {}): Promise<T> {
   for (let left = Math.ceil(timeout / interval); ; left--) {
     try {

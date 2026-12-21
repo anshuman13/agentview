@@ -1,6 +1,5 @@
 import type { Finding } from '../protocol';
 
-// The prompt for a code review on an agent without a /code-review command; the findings come back through report_findings.
 export const reviewPrompt = (target: 'local' | number) =>
   [
     target === 'local'

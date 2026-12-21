@@ -1,7 +1,6 @@
 export type ClaimButton = 'reject' | 'approve' | 'confirm' | 'more';
 export type ClaimMenuItem = 'edit' | 'cite' | 'contest' | 'resolve' | 'retire' | 'restore';
 
-// At most two controls per claim row. Stale wins over proposed, proposed over the menu; a proposed claim has no menu.
 export function claimActions(
   state: string | null | undefined,
   contested: boolean,
@@ -26,8 +25,6 @@ type Link = {
   superseded_by?: string | null;
 };
 
-// The current claim a proposal that replaces id should supersede: id itself, or the claim at the end of its superseded_by chain.
-// A link to a claim that is not live is not followed, as in currentClaim. Null when id is not live, and on a loop.
 export function replaceTarget(facts: Link[], id: string, profile: string): string | null {
   const alive = (at: string) => {
     const f = facts.find((x) => x.id === at && x.profile === profile);

@@ -87,7 +87,6 @@ const loopback = (a: string) => a === '127.0.0.1' || a === '::1';
 // an edit applies without a restart. Missing: every listed peer may connect. Present but not a list of names: only
 // this Mac, so a typo never opens access to the whole network.
 let peersFile = path.join(os.homedir(), '.agentview/peers.json');
-// Tests point the list at a temp file.
 export const setPeersFile = (file: string) => {
   peersFile = file;
 };
@@ -124,7 +123,6 @@ export const allowedPeer = (addr = '') => {
 
 const short = (fqdn?: string) => fqdn?.split('.')[0] || undefined;
 
-// The NetBird name of the device a request comes from, such as "desktop"; loopback is this Mac.
 export const peerName = (addr = '') => {
   const a = canon(addr);
   if (loopback(a) || a === status?.netbirdIp || a === status?.netbirdIpv6) return short(status?.fqdn) ?? 'local';
@@ -180,7 +178,6 @@ export const allowedRequest = (h: RequestHeaders, addr?: string) => {
   return !site || site === 'same-origin' || site === 'none' || h['sec-fetch-mode'] === 'navigate';
 };
 
-// The address a request comes from. Vite proxies from loopback and adds X-Forwarded-For, which only loopback may claim.
 export function requester(addr: string | undefined, forwardedFor: string | null) {
   const sock = canon(addr ?? '');
   const fwd = (forwardedFor ?? '').split(',')[0].trim();
@@ -194,8 +191,6 @@ export const listenHosts = (s: NetbirdStatus | null = status) => [
   ...[s?.netbirdIp, s?.netbirdIpv6].filter((x): x is string => !!x).map(canon),
 ];
 
-// Calls start once per address in listenHosts. A NetBird address that is missing now (NetBird down at start) is added
-// by the minute check once it appears. Throws when 127.0.0.1 cannot be bound. Returns the add step for tests.
 export function listenOn(start: (hostname: string) => unknown, watch = true) {
   const up = new Set<string>();
   const add = () => {

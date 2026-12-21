@@ -35,7 +35,6 @@ const top = <T extends Row>(rows: T[], tag: (r: T) => string = () => '') => [
   ...(rows.length > TOP ? [`- +${rows.length - TOP} more`] : []),
 ];
 
-// Open tasks due this week that will not fit in the free work time before they are due; tasks with a focus block ahead are covered.
 function riskCount(db: Database, profile: Profile, now: number) {
   const week = new Date(now).setHours(24 * 7, 0, 0, 0);
   const busy = db
@@ -55,7 +54,6 @@ function riskCount(db: Database, profile: Profile, now: number) {
   ).length;
 }
 
-// Open items that wait on a person, and sent mail with no reply, that have waited over 3 workdays.
 function latePromises(db: Database, profile: Profile, now: number) {
   const rows = db
     .prepare(
@@ -132,7 +130,6 @@ function closedSince(db: Database, profile: Profile, now: number) {
     .map((r) => ({ ...r, reason: closedByCodex(r.tags, r.text)?.reason ?? '' }));
 }
 
-// The note left at the last wrap-up, today's meetings and free time, tasks due, overdue or without a date, tasks at risk this week, Slack asks to review, Slack promises of mine and meeting actions left from the last workday.
 export function buildBrief(db: Database, profile: Profile, now = Date.now()): Brief {
   const start = dayStart(now);
   const end = new Date(now).setHours(24, 0, 0, 0);
@@ -231,7 +228,6 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   if (maybe.length)
     lines.push('', `Maybe done · ${maybe.length}`, ...top(maybe, (m) => (m.meta ? ` (${m.meta})` : '')));
   const orUntitled = (r: Row) => shownTitle(r);
-  // Duet's lock-screen line counts what waits on my reply: open or suggested Slack and Gmail asks not rolled 3 times.
   const needs = (
     db
       .prepare(
@@ -310,7 +306,6 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   };
 }
 
-// Morning, Slack, ahead and wrap-up briefs past the keep window are no longer shown; their rows stay behind for sync without the text.
 function pruneBriefs(db: Database, now = Date.now()) {
   const old = db
     .prepare(
@@ -330,8 +325,6 @@ function pruneBriefs(db: Database, now = Date.now()) {
   );
 }
 
-// Before 09:00 a profile's brief waits until today's done check has finished, failed or been cut off by a hub restart,
-// so what it closes is in the brief.
 export function waitsForDoneCheck(db: Database, profile: Profile, now: number, hubStart?: number) {
   if (new Date(now).getHours() >= 9) return false;
   const paused = JSON.parse(getMeta(db, `paused:donecheck:${ACCOUNT_OF[profile]}`) ?? '{}') as { until?: number };
@@ -381,7 +374,6 @@ export async function runBriefs(db: Database, now = Date.now(), push = pushNtfy)
   return sent;
 }
 
-// With nothing open due today, the next day with work tasks in the coming week: its tasks, meetings and the Slack asks still open.
 export function aheadDay(db: Database, now = Date.now()) {
   const end = new Date(now).setHours(24, 0, 0, 0);
   const open =
@@ -432,7 +424,6 @@ function aheadPrompt(a: NonNullable<ReturnType<typeof aheadDay>>) {
   ].join('\n');
 }
 
-// The next day's summary, written by Haiku and stored as an ahead brief for that day; written again when its tasks or meetings change, at most hourly.
 export async function runAhead(
   db: Database,
   now = Date.now(),

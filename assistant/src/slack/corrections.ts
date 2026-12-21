@@ -18,7 +18,6 @@ const LAST = 'corrections:last';
 
 export type Pair = { original: string; final: string | null; reason: string | null };
 
-// The rules from the last corrections run, as a line for the draft step; empty when none ran yet.
 export function correctionLines(db: Database): string[] {
   const raw = getMeta(db, META);
   if (!raw) return [];
@@ -33,7 +32,6 @@ export function correctionLines(db: Database): string[] {
   }
 }
 
-// Drafts of the last 14 days that I edited before sending (final is what went out) or skipped (final is null).
 export function gatherPairs(db: Database, now: number): Pair[] {
   const rows = db
     .prepare(
@@ -71,7 +69,6 @@ export function correctionsPrompt(pairs: Pair[], examples: string[] = []) {
   ].join('\n');
 }
 
-// Stores the rules for the draft step and proposes each as a claim on the "How I write" page, once per rule text, unless the proposal gate skips it.
 export function saveRules(db: Database, rules: string[], now = Date.now()) {
   const list = rules
     .map((r) => r.trim())
@@ -107,7 +104,6 @@ export function saveRules(db: Database, rules: string[], now = Date.now()) {
   return applyChanges(db, changes).applied;
 }
 
-// Reads the last two weeks of edited and skipped drafts and turns the differences into rules for the drafter.
 export async function learnCorrections(db: Database, now = Date.now()) {
   const pairs = gatherPairs(db, now);
   if (pairs.length < MIN_PAIRS) return { pairs: 0 };
@@ -139,10 +135,8 @@ export async function learnCorrections(db: Database, now = Date.now()) {
   return { pairs: pairs.length, rules: (rules as string[]).length, proposed: saveRules(db, rules, now) };
 }
 
-// Due at the first scan on a Monday, at most once a week.
 export const correctionsDue = (last: number, now: number) => new Date(now).getDay() === 1 && now - last >= 6 * DAY;
 
-// The weekly run from the scan loop; a failure is logged and the scan goes on.
 export async function weeklyCorrections(db: Database, now = Date.now()) {
   if (!correctionsDue(Number(getMeta(db, LAST) ?? 0), now)) return;
   setMeta(db, LAST, String(now));

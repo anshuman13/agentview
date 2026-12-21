@@ -6,7 +6,6 @@ export const UPCOMING_DAYS = 7;
 
 export type TaskDay = 'nodate' | 'overdue' | 'today' | 'later' | number;
 
-// "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".
 export function taskDay(at: number | null, now: number): TaskDay {
   if (at == null) return 'nodate';
   const start = dayStart(now);
@@ -21,7 +20,6 @@ export type WeekBoard = { columns: BoardColumn[]; rest: { later: number; nodate:
 
 const byRank = (a: PlainRow, b: PlainRow) => (a.rank ?? 1e15) - (b.rank ?? 1e15) || (a.at ?? 0) - (b.at ?? 0);
 
-// Open tasks split into overdue, one list per board day, and counts of later and undated ones.
 function taskBuckets(tasks: PlainRow[], days: number[], now: number) {
   const late: PlainRow[] = [];
   const due: PlainRow[][] = days.map(() => []);
@@ -36,7 +34,6 @@ function taskBuckets(tasks: PlainRow[], days: number[], now: number) {
   return { late, due, rest };
 }
 
-// Today then the next 6 days: overdue open tasks first in Today, then each day's open tasks in rank order, and meetings starting that day in start order.
 export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number): WeekBoard {
   const days = Array.from({ length: 7 }, (_, i) => new Date(now).setHours(24 * i, 0, 0, 0));
   const { late, due, rest } = taskBuckets(tasks, days, now);
@@ -52,7 +49,6 @@ export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number):
 
 export type WeekCell = { day: number; tasks: number; meetings: number };
 
-// Today then the next 6 days: the board's columns as counts, overdue left out.
 export function weekStrip(tasks: PlainRow[], meetings: PlainRow[], now: number): WeekCell[] {
   const open = tasks.filter((t) => taskDay(t.at, now) !== 'overdue');
   return weekBoard(open, meetings, now).columns.map((c) => ({

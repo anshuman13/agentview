@@ -22,7 +22,6 @@ export function editCount(name: string, input: Record<string, unknown>): EditCou
   return null;
 }
 
-// The old and new text of each change an edit tool call makes, or null for other tools.
 export function editPairs(name: string, input: Record<string, unknown>): [string, string][] | null {
   const s = (v: unknown) => (typeof v === 'string' ? v : '');
   if (name === 'Write') return [['', s(input.content)]];

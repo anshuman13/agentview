@@ -78,7 +78,6 @@ export function parseFlowchart(src: string): Flowchart | null {
   return { nodes: [...labels].map(([id, label]) => ({ id, label })), edges };
 }
 
-// The nodes, in order, and edges of one statement such as "A --> B -- text --> C"; none when it does not start with a node.
 function readChain(line: string) {
   const nodes: { id: string; label?: string }[] = [];
   const edges: DiagramEdge[] = [];

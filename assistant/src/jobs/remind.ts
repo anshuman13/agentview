@@ -47,7 +47,6 @@ function questionsIn(...texts: (string | null)[]) {
   return out;
 }
 
-// Adds the questions of one text to out, skipping ones already there; a "Questions" heading applies within its text.
 function addQuestions(text: string | null, out: string[]) {
   let under = false;
   for (const raw of (text ?? '').split('\n')) {
@@ -93,8 +92,6 @@ export function snoozeTask(db: Database, profile: Profile, id: string, now = Dat
   return true;
 }
 
-// A heads-up before each meeting that has something to prep (open actions, last decisions or questions, or a calendar link), a nudge once its transcript is read and
-// has left me actions, and one when a task falls due. A meeting with nothing for me gets no nudge.
 export function dueReminders(db: Database, now = Date.now()): Reminder[] {
   const sent = (key: string) => getMeta(db, `remind:${key}`) != null;
   return [...meetingReminders(db, now, sent), ...actionReminders(db, now, sent), ...taskReminders(db, now, sent)];
@@ -122,7 +119,6 @@ function meetingReminders(db: Database, now: number, sent: Sent): Reminder[] {
   return out;
 }
 
-// The heads-up for one meeting, or null when it has nothing to prep.
 function meetingReminder(db: Database, m: Meeting, key: string, now: number): Reminder | null {
   const mins = Math.round(((m.starts_at ?? 0) - now) / 60_000);
   const open = db
@@ -167,7 +163,6 @@ function meetingReminder(db: Database, m: Meeting, key: string, now: number): Re
   };
 }
 
-// A meeting that ended with open actions gets one "Review actions:" task in Meetings, once; closing it keeps it closed.
 export function reviewTask(db: Database, m: Pick<Meeting, 'id' | 'profile' | 'title'>, now: number) {
   const id = `meeting-review:${m.id}`;
   if (db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?').get(m.profile, id)) return;
@@ -216,7 +211,6 @@ function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
   return out;
 }
 
-// Tasks falling due, one push per task, or one per profile when two or more fall due together.
 function taskReminders(db: Database, now: number, sent: Sent): Reminder[] {
   const tasks = db
     .prepare(

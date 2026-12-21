@@ -1,6 +1,5 @@
 import type { SearchOptions } from '../protocol.js';
 
-// The files search as a JS RegExp (global), or the pattern error when Regex is on and the pattern is invalid.
 export function searchRegex(q: string, o: SearchOptions): RegExp | { error: string } {
   const body = o.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const source = o.wholeWord ? `\\b(?:${body})\\b` : body;
@@ -18,11 +17,9 @@ export function matchRanges(text: string, re: RegExp): [number, number][] {
   return out;
 }
 
-// Replace All's new text for one file; $1 and $& work in the replacement only when Regex is on.
 export const replaceIn = (text: string, re: RegExp, by: string, regex?: boolean) =>
   regex ? text.replace(re, by) : text.replace(re, () => by);
 
-// $1 to $99 in a replacement: two digits when that group exists, else one digit and the second kept as text.
 function groupRef(m: RegExpExecArray, digits: string, all: string) {
   const n = Number(digits);
   if (n >= 1 && n < m.length) return m[n] ?? '';
@@ -31,7 +28,6 @@ function groupRef(m: RegExpExecArray, digits: string, all: string) {
   return all;
 }
 
-// One match's replacement: with regex on, $$, $&, $`, $', $1 to $99 and $<name> expanded like String.replace does.
 function replacementOf(m: RegExpExecArray, text: string, by: string, regex: boolean | undefined) {
   if (!regex) return by;
   const fixed: Record<string, () => string> = {

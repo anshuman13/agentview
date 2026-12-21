@@ -15,8 +15,6 @@ const FLOOR = 3 * DAY;
 
 export const hasTag = (tags: string | null | undefined, tag: string) => (tags ?? '').split(' ').includes(tag);
 
-// Unassigned rows the hub drops: unassigned for 3 days or more, not kept open, and anchored more than 14 days back.
-// The anchor is the meeting's start, or the time the row became unassigned when there is no meeting start.
 export function dropDue(rows: UnassignedRow[], meetings: UnassignedMeeting[], now: number): string[] {
   const byKey = new Map(meetings.map((m) => [m.key, m]));
   return rows

@@ -27,7 +27,6 @@ export async function ntfyToken() {
 // Anyone who subscribes to the same name can read a public ntfy.sh topic, so without a token only the title goes there.
 const isPublic = (url: string) => /^https?:\/\/ntfy\.sh(\/|$)/.test(url);
 
-// A URL path as ntfy sees it; a bad escape is measured as written.
 const decoded = (s: string) => {
   try {
     return decodeURIComponent(s);
@@ -69,8 +68,6 @@ export async function pushNtfy(title: string, subtitle: string, body: string, ur
     .catch(() => false);
 }
 
-// A push title that leads with the result: the first line of the output without Markdown marks, cut to 80
-// characters, or the fallback when the output is empty.
 export function headline(output: string, fallback: string) {
   const line = output
     .split('\n')

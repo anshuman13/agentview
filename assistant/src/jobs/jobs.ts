@@ -62,8 +62,6 @@ export function canRead(name: string) {
   return READ.test(action);
 }
 
-// Runs one job on its account with read-only tools plus the ones the job allows; it may add tasks to Codex,
-// push a notification and returns its reply.
 export async function runJob(db: Database, job: Job, notify = pushNtfy, query = ask) {
   const account = jobAccount(job);
   const added: string[] = [];
@@ -189,7 +187,6 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
   return { result, added, notified, cost };
 }
 
-// A job with a repo starts a worktree chat on the AgentView server of this Mac, which does the work; returns the run's output, or null when its last run is still open.
 async function startCoding(job: Job, repo: string) {
   const res = await fetch(`${process.env.AGENTVIEW_URL ?? 'http://127.0.0.1:7777'}/api/jobs/start`, {
     method: 'POST',
@@ -210,8 +207,6 @@ async function startCoding(job: Job, repo: string) {
   return `Started ${body?.branch ?? 'a chat'} in ${path.basename(repo)}`;
 }
 
-// Fills in the next run of enabled jobs that have none and returns the jobs that are due. A job that is off has a next
-// run only when Run now was pressed.
 export function dueJobs(db: Database, now = Date.now()): Job[] {
   const jobs = db
     .prepare(
@@ -342,7 +337,6 @@ async function runOne(
 
 export const fixTaskId = (jobId: string) => `job-fix:${jobId}`;
 
-// A failed run opens the job's "Fix:" task in Routines (a dismissed one stays closed); the next good run closes it.
 export function fixTaskChange(
   db: Database,
   job: Pick<Job, 'id' | 'profile' | 'name'>,
@@ -381,7 +375,6 @@ type Outcome = {
   nothingNew: boolean;
 };
 
-// Runs the job's prompt, or starts its coding chat when it names a repo, and turns a failure into an error status.
 async function execute(db: Database, job: Job, run: typeof runJob, notify: typeof pushNtfy): Promise<Outcome> {
   const out: Outcome = { status: 'ok', output: '', notified: false, cost: null, skipped: false, nothingNew: false };
   try {
@@ -425,7 +418,6 @@ function nextRunChange(db: Database, job: Job, planned: unknown, done: number): 
   };
 }
 
-// A run cut off by a hub restart is marked failed; its job runs again at the next tick.
 function endInterrupted(db: Database, now = Date.now()) {
   const stuck = db.prepare("SELECT id, profile FROM runs WHERE deleted = 0 AND status = 'running'").all() as {
     id: string;
@@ -443,7 +435,6 @@ function endInterrupted(db: Database, now = Date.now()) {
   );
 }
 
-// Runs of a job deleted a day ago are deleted too; the wait leaves time to undo the delete.
 export function dropOrphanRuns(db: Database, now = Date.now()) {
   const rows = db
     .prepare(
@@ -477,7 +468,6 @@ export function startJobs(db: () => Database, every = MIN) {
   });
 }
 
-// A run's push leads with its result: the output's first line with the job name under it, or "<name> failed".
 const pushLines = (name: string | null | undefined, ok: boolean, output: string): [string, string, string] =>
   ok
     ? [headline(output, name ?? 'Job'), name ?? '', output.slice(0, 500)]

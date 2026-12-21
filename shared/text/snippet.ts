@@ -1,6 +1,5 @@
 const SNIPPET = 48;
 
-// A short stretch of the first text that holds a word, centred on the word.
 export function snippet(words: string[], ...texts: (string | null | undefined)[]) {
   for (const text of texts) {
     if (!text) continue;

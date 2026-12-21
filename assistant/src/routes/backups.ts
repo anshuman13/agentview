@@ -6,7 +6,6 @@ import { ASSISTANT_DIR } from '../config.js';
 
 const DIR = path.join(ASSISTANT_DIR, 'backups');
 
-// The folder appears with the first nightly backup.
 export const backupFiles = (dir = DIR) =>
   (existsSync(dir) ? readdirSync(dir) : [])
     .filter((n) => BACKUP_NAME.test(n))

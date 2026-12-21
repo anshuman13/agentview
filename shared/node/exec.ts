@@ -21,8 +21,6 @@ async function readAll(stream: ReadableStream<Uint8Array>, on?: (text: string) =
 }
 export type ExecError = Error & { code?: number | string; stdout?: string; stderr?: string; killed?: boolean };
 
-// Runs a command to its end. Rejects like Node's execFile: code is the exit code, or 'ENOENT' for a missing command,
-// and killed is set when the timeout or maxBuffer stopped it.
 export async function exec(cmd: string, args: string[], opts: ExecOptions = {}) {
   const proc = Bun.spawn([cmd, ...args], {
     cwd: opts.cwd,
@@ -114,7 +112,6 @@ export async function eachLine(
   if (parts.length) on(parts.join(''));
 }
 
-// Calls on with each piece of text a long-running process prints.
 export async function eachChunk(stream: ReadableStream<Uint8Array>, on: (text: string) => void) {
   const text = new TextDecoder();
   for await (const chunk of stream) on(text.decode(chunk, { stream: true }));

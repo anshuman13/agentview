@@ -81,7 +81,6 @@ const fromPr = (p: ShippedPr): Origin => ({
   source: { kind: 'pr', label: p.title, url: p.url },
 });
 
-// Saves a merged pull request once per URL for wiki updates; ones older than two weeks are dropped.
 export function saveShippedPr(
   db: Database,
   profile: Profile,
@@ -101,7 +100,6 @@ export function saveShippedPr(
   return true;
 }
 
-// Meetings, Slack decisions and merged pull requests of the last two weeks that were not looked at yet, oldest first.
 function pendingOrigins(db: Database, profile: Profile, now = Date.now()): Origin[] {
   const meetings = db
     .prepare(
@@ -134,7 +132,6 @@ function failed(db: Database, profile: Profile, id: string) {
   return n;
 }
 
-// Current claims on live pages from before the decision, with no proposed replacement yet, that it may change, with the decisions that touch each.
 function candidates(db: Database, profile: Profile, o: Origin): Candidate[] {
   const claims = db
     .prepare(
@@ -254,7 +251,6 @@ export async function proposeWikiUpdates(db: Database, now = Date.now(), ask = d
   return saved;
 }
 
-// One profile's turn of proposeWikiUpdates, returning how many updates it saved.
 async function proposeForProfile(db: Database, profile: Profile, now: number, ask: typeof decide) {
   let saved = 0;
   // An origin is marked done after it happened, so a mark older than the window is never looked up again.

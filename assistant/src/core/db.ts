@@ -12,7 +12,6 @@ export const isProfile = (v: unknown): v is Profile => v === 'work' || v === 'pe
 
 export { TABLES };
 
-// The non-blank strings of a JSON array column; anything else reads as empty.
 export function textList(s: string | null): string[] {
   try {
     const v = JSON.parse(s ?? '[]');
@@ -241,7 +240,6 @@ export const setMeta = (db: Database, key: string, value: string) =>
   stmt(db, 'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, value);
 export const deleteMeta = (db: Database, key: string) => stmt(db, 'DELETE FROM meta WHERE key = ?').run(key);
 
-// Drops the meta keys under prefix whose value, a time in ms, is older than before.
 export function pruneMeta(db: Database, prefix: string, before: number) {
   stmt(db, 'DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND CAST(value AS INTEGER) < ?').run(
     prefix,

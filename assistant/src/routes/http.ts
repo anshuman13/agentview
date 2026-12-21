@@ -56,7 +56,6 @@ export function fail(res: Reply, err: unknown) {
   else send(res, 500, { error: 'internal error' });
 }
 
-// The JSON body, or null once the error response is sent.
 export async function body<T>({ req, res }: HubCtx, max: number): Promise<T | null> {
   try {
     return (await readJson(req, max)) as T;

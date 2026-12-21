@@ -67,7 +67,6 @@ export function autopilotConfig(db: Database, file = path.join(DB_DIR, 'autopilo
   return seed ? saveAutopilot(db, seed) : clean({});
 }
 
-// Keeps only the known fields in their proper shape.
 function clean(c: Record<string, unknown>): AutopilotConfig {
   const away = (c.away ?? {}) as Record<string, unknown>;
   const from = str(away.from),
@@ -117,7 +116,6 @@ export type Logged = {
   at: number;
 };
 
-// The settings, the mode now, what the scan watches and its last run, and the last asks seen with what was done, for the Jobs page.
 export function autopilotState(db: Database, now = Date.now()) {
   const config = autopilotConfig(db);
   const slack = slackConfig();
@@ -167,7 +165,6 @@ export function modeOf(c: AutopilotInput, now = Date.now()): Mode {
 export const scanModel = (c: AutopilotInput, now = Date.now()): DraftModel =>
   modeOf(c, now) === 'away' && c.model === 'opus' ? 'opus' : 'sonnet';
 
-// Midnight local at the start of the away window while it is on, else 0.
 export function awayStart(c: AutopilotInput, now = Date.now()) {
   return modeOf(c, now) === 'away' && c.away?.from ? new Date(`${c.away.from}T00:00:00`).getTime() : 0;
 }
@@ -207,7 +204,6 @@ export function escalateLines(c: AutopilotInput) {
   return names.length ? [`Asks from ${names.join(', ')} are tier escalate, whatever they ask.`] : [];
 }
 
-// The watched channels minus temp ones, unless the config names its own list.
 const coveredChannels = (c: AutopilotInput, watched: string[]) =>
   c.channels ?? watched.filter((n) => !/^te?mp[-_]/.test(n));
 
@@ -242,7 +238,6 @@ function recordAsks(db: Database, asks: NewAsk[], mode: Mode, now: number) {
     );
 }
 
-// True when the hub already sent (or dry-ran) a reply in the thread of this ask, under another ask.
 const threadReplied = (db: Database, a: { id: string; url: string }) =>
   !!db
     .prepare("SELECT 1 FROM replies WHERE profile = ? AND id != ? AND thread = ? AND status IN ('sent', 'dry')")
@@ -255,7 +250,6 @@ const sentCount = (db: Database, since: number) =>
       .get(PROFILE, since) as { n: number }
   ).n;
 
-// The last few replies sent to a person, newest first, each cut to its first line, for the history in the Reply queue.
 export const replyHistory = (db: Database, who: string) => {
   if (!who.trim()) return [];
   return (
@@ -273,7 +267,6 @@ export const replyHistory = (db: Database, who: string) => {
 export const underCaps = (db: Database, now: number) =>
   sentCount(db, now - HOUR) < HOUR_CAP && sentCount(db, now - DAY) < DAY_CAP;
 
-// One holding note per person per 3 days.
 export const holdDue = (db: Database, who: string, now: number) =>
   !db
     .prepare(
@@ -283,8 +276,6 @@ export const holdDue = (db: Database, who: string, now: number) =>
 
 type Sent = { status: 'sent' | 'dry' | 'answered' | 'changed'; url: string | null };
 
-// Sends one reply, or logs it in a dry run, and notes it on the task; an answer closes the task, a holding note leaves it.
-// pressed is my own Send: a plain done; an answer Codex sent itself closes like the done check, with "Closed by Codex" and Undo.
 export async function sendReply(
   db: Database,
   c: AutopilotInput,
@@ -331,7 +322,6 @@ export async function sendReply(
   return { status, url };
 }
 
-// Notes a sent or dry-run reply on the ask's task; an answer I did not press closes it like the done check.
 function noteReply(
   db: Database,
   ask: { id: string; url: string },
@@ -380,7 +370,6 @@ type Failed = {
   why: string | null;
 };
 
-// Posts that failed on an earlier scan in this mode, with their ask, while they still have tries left or need the one push.
 export const failedReplies = (db: Database, mode: Mode) =>
   db
     .prepare(
@@ -388,17 +377,14 @@ export const failedReplies = (db: Database, mode: Mode) =>
     )
     .all(PROFILE, mode, MAX_TRIES) as Failed[];
 
-// Pushes me once about a post that failed its last try; tries goes past MAX_TRIES so it is not pushed again.
 async function giveUp(db: Database, f: Failed, title: string, push: typeof pushNtfy) {
   if (await push('Reply failed 3 times', f.chat, `${f.who}: ${title}. ${f.why ?? ''}`.trim(), f.url ?? ''))
     db.prepare('UPDATE replies SET tries = ? WHERE profile = ? AND id = ?').run(MAX_TRIES + 1, PROFILE, f.id);
 }
 
-// Posts a failed reply again, as a holding note when the failed row has no tier.
 const retryPost = (db: Database, c: AutopilotInput, f: Failed & { url: string }, now: number, post: typeof postReply) =>
   sendReply(db, c, { id: f.id, url: f.url, from: f.who, chat: f.chat }, f.tier ?? 'hold', f.text, now, post);
 
-// Retries each failed post, up to MAX_TRIES in all; after the last failure it pushes me once and stops trying.
 async function retryFailed(db: Database, c: AutopilotInput, now: number, post = postReply, push = pushNtfy) {
   const out = { answered: [] as string[], held: [] as string[] };
   for (const f of failedReplies(db, modeOf(c, now))) {
@@ -455,8 +441,6 @@ export async function afterScan(
   return out;
 }
 
-// The tier an ask is answered with in away mode, or null when it gets no reply: replied to already, a follow-up in a
-// thread it answered, escalated, answered by someone else, outside the allowed channels or over the caps.
 function awayCandidate(db: Database, c: AutopilotInput, watched: string[], a: NewAsk, now: number, out: Outcome) {
   const prev = reply(db, a.id);
   if (prev && prev.status !== 'held') return null;
@@ -487,7 +471,6 @@ function awayTier(db: Database, c: AutopilotInput, a: NewAsk): Tier {
   return a.tier ?? 'hold';
 }
 
-// Answers an ask whose sure draft rests on a live claim, or sends the person's one holding note, or skips it as a follow-up.
 async function awayReply(
   db: Database,
   c: AutopilotInput,
@@ -555,7 +538,6 @@ export async function replyNow(
   return r;
 }
 
-// Marks a reply I edited before sending, and keeps the draft as the scan wrote it for the corrections run.
 function noteEdit(db: Database, id: string, scanDraft: string | null, draft: string) {
   db.prepare('UPDATE replies SET edited = 1 WHERE profile = ? AND id = ?').run(PROFILE, id);
   if (scanDraft && scanDraft.trim() !== draft)
@@ -566,8 +548,6 @@ function noteEdit(db: Database, id: string, scanDraft: string | null, draft: str
     );
 }
 
-// Closes the ask after Send: done when it went out, or closed by Codex with the ask's link when someone else answered
-// first. draft is the text sent from the phone, saved on the row when given.
 function closeReplied(db: Database, id: string, r: Sent, link: string, at: number, draft: string | undefined) {
   if (r.status === 'sent')
     applyChanges(db, [

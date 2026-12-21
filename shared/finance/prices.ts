@@ -65,7 +65,6 @@ export function priceOf(model: string): Price | null {
   return best ? PRICES[best] : null;
 }
 
-// Dollars for one turn, or null when the model has no price.
 export function costOf(t: TurnTokens): number | null {
   const pr = priceOf(t.model);
   if (!pr) return null;
@@ -74,7 +73,6 @@ export function costOf(t: TurnTokens): number | null {
   );
 }
 
-// Two turns' tokens added up, priced at the later turn's model.
 export function addTokens(a: TurnTokens | undefined, b: TurnTokens | undefined): TurnTokens | undefined {
   if (!a || !b) return a ?? b;
   return {
@@ -87,5 +85,4 @@ export function addTokens(a: TurnTokens | undefined, b: TurnTokens | undefined):
   };
 }
 
-// Dollars for tokens that may be missing or unpriced, 0 then.
 export const dollars = (t: TurnTokens | undefined) => (t && costOf(t)) || 0;

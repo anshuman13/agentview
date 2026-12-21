@@ -29,9 +29,7 @@ const CODEX_MODES: ModeOption[] = [
   { value: 'readOnly', label: 'Read only', detail: 'Read files, no edits' },
 ];
 
-// A chat with no provider runs on Claude.
 export const providerLabel = (p?: Provider) => LABEL[p ?? 'claude'];
-// Whose plan limits a chat runs on: the provider, and for Claude the account.
 export const limitLabel = (p?: Provider, account?: Account) =>
   p && p !== 'claude' ? LABEL[p] : account ? `Claude ${ACCOUNT_LABEL[account]}` : 'Claude';
 export const billing = (p?: Provider): Billing => BILLING[p ?? 'claude'];
@@ -40,7 +38,6 @@ export const billing = (p?: Provider): Billing => BILLING[p ?? 'claude'];
 const ICON: Record<Provider, string> = { claude: 'sparkle', codex: 'code', openrouter: 'globe' };
 export const providerIcon = (p?: Provider) => ICON[p ?? 'claude'];
 
-// The mark a row shows before its time for a chat that is not on Claude.
 export const providerMark = (p?: Provider) => (p && p !== 'claude' ? LABEL[p] : undefined);
 
 export const providerModes = (p?: Provider): ModeOption[] =>
@@ -73,7 +70,6 @@ export const shortModel = (name: string) =>
 
 const SUPERVISED: ModeOption = { value: 'supervised', label: 'Supervised', detail: 'Auto, and review each turn' };
 
-// The mode list the pick menus show: Supervised (auto with review each turn) follows Auto. Shift+Tab, the palette and new chats use providerModes.
 export function menuModes(p: Provider | undefined, mode: string, review: boolean) {
   const modes = providerModes(p);
   const at = modes.findIndex((m) => m.value === 'auto') + 1;
@@ -98,14 +94,12 @@ export function settingsLabel(
   return `${shortModel(model)}${effort && canEffort ? ` · ${EFFORT_LABEL[effort]}` : ''} · ${menuModes(p, mode, review).label}`;
 }
 
-// What picking a row of the menu sends: a permission mode and a review switch, each null when it already holds.
 export function modeSteps(mode: string, review: boolean, picked: string) {
   if (picked === menuModes(undefined, mode, review).checked) return { mode: null, review: null };
   if (picked === SUPERVISED.value) return { mode: mode === 'auto' ? null : 'auto', review: review ? null : true };
   return { mode: picked === mode ? null : picked, review: review ? false : null };
 }
 
-// The model menu shows the newest version of each family ("Opus 5.5", not "Opus 4.6"), names without a version, and the current model.
 export function newestModels<T extends { value: string; displayName: string }>(
   models: T[],
   current?: string | null,
@@ -131,14 +125,12 @@ export function newestModels<T extends { value: string; displayName: string }>(
   });
 }
 
-// The list row of the chat's model: the chat reports a full id ("claude-opus-5-5") where the list has its alias ("opus", "Opus 5.5").
 export function modelRow(shown: { value: string; displayName: string }[], model?: string | null): string | null {
   if (!model) return null;
   const name = shortModel(model);
   return (shown.find((m) => m.value === model) ?? shown.find((m) => shortModel(m.displayName) === name))?.value ?? null;
 }
 
-// The model row the new chat sheet checks: the picked or last model when shown, else the first shown, which the chat gets when none is sent.
 export function checkedModel(shown: { value: string }[], model?: string | null): string | null {
   return shown.find((m) => m.value === model)?.value ?? shown[0]?.value ?? null;
 }

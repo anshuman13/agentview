@@ -22,7 +22,6 @@ export function reopenPatch(
   };
 }
 
-// The Restore toast names where the row went: back to the meeting's Unassigned list or to review.
 export const restoreToast = (status: string) => (status === 'unassigned' ? 'Back to unassigned' : 'Back to review');
 
 export const isAutoDone = (tags: string | null | undefined) => (tags ?? '').split(' ').includes(AUTO_DONE);
@@ -35,7 +34,6 @@ const noteParts = (line: string) => {
 
 const CLOSED_LINE = 'Closed by the done check: ';
 
-// A task the done check closed reads "Closed by Codex" with the reason and evidence link from the note closeTask wrote.
 export function closedByCodex(
   tags: string | null | undefined,
   text: string | null | undefined,
@@ -70,7 +68,6 @@ export function maybeDone(
   return { label: 'Maybe done', ...noteParts(line) };
 }
 
-// The tags and text with the Maybe done tag and line set to note, or both dropped when note is null.
 export function maybeDonePatch(
   tags: string | null | undefined,
   text: string | null | undefined,

@@ -20,7 +20,6 @@ export function buildState(state: BuildCardState): RowState {
   return 'running';
 }
 
-// The one icon on a chat folding its builds (oldest first): Needs you or Running when any build is, else the newest.
 export function foldedState(states: BuildCardState[]): RowState | null {
   const all = states.map(buildState);
   if (all.includes('needs')) return 'needs';
@@ -32,7 +31,6 @@ export type FactRow =
   | { kind: 'chat'; lastModified: number }
   | { kind: 'build'; state: BuildCardState; done: number; total: number };
 
-// The muted fact: a chat's age, a running build's "3 of 18", nothing for a build that is not running.
 export function rowFact(row: FactRow, age: (t: number) => string): string {
   if (row.kind === 'chat') return age(row.lastModified);
   return buildState(row.state) === 'running' && row.total ? `${row.done} of ${row.total}` : '';
@@ -50,5 +48,4 @@ export function rowAge(t: number, now: number): string {
 
 export const IDLE_GROUP_MS = 2 * 24 * 60 * 60 * 1000;
 
-// A project group starts collapsed when it has no open chat and no chat in the last 2 days.
 export const groupIdle = (open: number, last: number, now: number) => open === 0 && now - last > IDLE_GROUP_MS;

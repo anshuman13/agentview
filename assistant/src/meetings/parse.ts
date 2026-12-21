@@ -24,7 +24,6 @@ const Found = z.object({
 type Found = z.infer<typeof Found>;
 export type Parsed = { title: string; details: string | null; at: number | null };
 
-// The model's due string as a time; a due time already past counts as none, but a bare day counts until it is over.
 export function toParsed(text: string, f: Found | undefined, now = Date.now()): Parsed {
   const due = dueAt(f?.due ?? null);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(f?.due?.trim() ?? '');
@@ -35,7 +34,6 @@ export function toParsed(text: string, f: Found | undefined, now = Date.now()): 
   };
 }
 
-// One Haiku call on the work account while I add a task: a clear title, the leftover detail, and when it is due if I said so.
 export async function parseTask(text: string, now = Date.now()): Promise<Parsed> {
   let found: Found | undefined;
   const save = tool('save_task', 'Save the task.', Found.shape, async (a) => {

@@ -21,7 +21,6 @@ const labels = (sources: string | null | undefined) => {
   }
 };
 
-// Every word in the title or body. Every word in the title first, then some, then none; newest first within a tier.
 function rank<T>(
   rows: T[],
   words: string[],

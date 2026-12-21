@@ -7,8 +7,6 @@ export function inWeekHours(now: number, from: number, to: number, everyDay = fa
   return (everyDay || (d.getDay() >= 1 && d.getDay() <= 5)) && d.getHours() >= from && d.getHours() < to;
 }
 
-// True once per slot of `every` ms from 07:00 to 19:00 on weekdays, when the last try came before the current slot.
-// With everyDay the slots run 07:00 to 22:00 on all seven days.
 export function workSlotDue(last: number, every: number, now: number, everyDay = false) {
   return inWeekHours(now, 7, everyDay ? 22 : 19, everyDay) && last < slotStart(now, every);
 }
@@ -19,7 +17,6 @@ export function slotStart(t: number, every: number) {
   return t - ((d.getMinutes() * MIN) % every) - d.getSeconds() * 1000 - d.getMilliseconds();
 }
 
-// Moves n workdays (Monday to Friday) forward, or back when n is negative, keeping the time of day.
 export function addWorkdays(t: number, n: number) {
   const d = new Date(t);
   for (let left = Math.abs(n); left > 0; ) {
@@ -32,7 +29,6 @@ export function addWorkdays(t: number, n: number) {
 export const hm = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const localDate = (t: number) => `${new Date(t).toLocaleDateString('en-US', { weekday: 'long' })} ${ymd(t)}`;
 
-// A time the model wrote: "YYYY-MM-DD" (09:00 local), "YYYY-MM-DDTHH:MM" in local time, or a full date string.
 export function parseWhen(s: string | null | undefined) {
   const v = s?.trim() ?? '';
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?$/.exec(v);

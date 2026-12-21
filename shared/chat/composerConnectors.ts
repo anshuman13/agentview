@@ -11,7 +11,6 @@ const STATE: Record<string, [ConnectorTone, string]> = {
   disabled: ['off', 'Off'],
 };
 
-// The live chat's servers for the composer's Connectors list (Claude.app's + menu > Connectors), sorted by name.
 export const composerConnectors = (mcp: McpServer[]): ConnectorRow[] =>
   mcp
     .map((s) => {

@@ -22,7 +22,6 @@ import { DAY, MIN } from '../../../shared/time.js';
 const EVERY = 30 * MIN;
 const GMAIL = 'mcp__claude_ai_Gmail__';
 const READ_TOOLS = ['search_threads', 'get_thread'].map((t) => GMAIL + t);
-// Local midnight of the day of t, or of a later day, in epoch seconds: Gmail reads after:/before: dates as midnight Pacific.
 const dayStart = (t: number, days = 0) => Math.floor(new Date(t).setHours(24 * days, 0, 0, 0) / 1000);
 
 // Kept outside the repo in ~/.agentview/assistant/gmail.json: my address, and the hours pushes may go out.
@@ -93,7 +92,6 @@ type MailSave = {
   now: number;
 };
 
-// True when id is already an item, already in this scan's changes, or was seen before with this title and people.
 function known(s: MailSave, id: string, title: string, people: string) {
   return Boolean(s.has.get(PROFILE, id)) || s.changes.some((c) => c.id === id) || s.seen.known(id, title, people);
 }
@@ -133,7 +131,6 @@ function addAsks(s: MailSave, asks: MailScan['asks'], answered: Set<string>) {
   return { added, urgent };
 }
 
-// Adds my promises as suggested items, due when the promise named a time.
 function addSaid(s: MailSave, said: NonNullable<MailScan['said']>) {
   let count = 0;
   for (const p of said) {
@@ -202,7 +199,6 @@ export function unanswered(db: Database): Unanswered[] {
   }
 }
 
-// Keeps my sent questions with no reply after three workdays in one brief row, dropping them on a reply or after 14 days.
 export function saveWaiting(db: Database, found: z.infer<typeof Sent>[], replied: string[], now = Date.now()) {
   const old = unanswered(db);
   const list = new Map(old.map((w) => [w.thread, w]));
@@ -342,7 +338,6 @@ async function pushUrgent(
   });
 }
 
-// One Gmail scan with its urgent pushes, returning its counts.
 async function gmailOnce(db: Database) {
   const c = gmailConfig();
   if (!c) throw new Error('Gmail is not set up');
@@ -358,5 +353,4 @@ export const gmailScan = {
   run: (db: Database) => runScan(db, 'gmail', () => gmailOnce(db)),
 };
 
-// Reads every half hour from 07:00 to 19:00 on weekdays; pushes only inside the configured hours.
 export const startGmail = (db: () => Database) => startScan('gmail', gmailScan, EVERY, db);

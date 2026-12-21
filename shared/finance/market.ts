@@ -123,8 +123,6 @@ export const VIX_SYMBOLS: readonly { symbol: string; label: string; conid: numbe
 // Norwegian tax on share gains: 22% grossed up by 1.72.
 export const TAX_RATE = 0.22 * 1.72;
 
-// Adds entries whose symbol is not on the list; an existing entry keeps its fields, except that a holding
-// makes it non-removable, a missing contract id is filled in and a looked-up exchange and name replace a holding's raw ones.
 export function mergeWatch(list: WatchEntry[], add: WatchEntry[]): WatchEntry[] {
   const out = list.map((e) => ({ ...e }));
   for (const a of add) {
@@ -199,7 +197,6 @@ function snapQuote(symbol: string, s: Obj, now: number): Quote {
   };
 }
 
-// A later call fills the numbers an earlier one lacked, such as a dividend yield asked in its own batch.
 function addQuote(out: Record<string, Quote>, q: Quote) {
   const old = out[q.symbol];
   if (!old) {
@@ -215,7 +212,6 @@ const dayOf = (iso: unknown): string | null =>
 const dashDate = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
-// The regular monthly expiry nearest to 91 days after today (YYYY-MM-DD); the earlier one on a tie.
 export function pickExpiry(expirations: Expiration[], today: string): Expiration | null {
   let best: Expiration | null = null;
   let gap = Infinity;
@@ -230,7 +226,6 @@ export function pickExpiry(expirations: Expiration[], today: string): Expiration
   return best;
 }
 
-// The chain row whose strike is nearest the last price; the first one on a tie.
 export function pickStrike<T extends { strike: string }>(chain: T[], last: number | null): T | null {
   if (last == null) return chain[0] ?? null;
   let best: T | null = null;
@@ -239,7 +234,6 @@ export function pickStrike<T extends { strike: string }>(chain: T[], last: numbe
   return best;
 }
 
-// Call: strike + mid, put: strike - mid; missing without both bid and ask.
 export function breakEven(kind: 'call' | 'put', strike: number, bid: number | null, ask: number | null): number | null {
   if (bid == null || ask == null) return null;
   const mid = (bid + ask) / 2;
@@ -395,7 +389,6 @@ export function zoneTime(at: number, timeZone: string) {
 
 export type QuoteSession = 'open' | 'after hours' | 'closed';
 
-// Where a time falls in a market's day: in the session, after the close on a trading day, or outside any trading day or before the open.
 function sessionState(
   at: number,
   timeZone: string,
@@ -418,7 +411,6 @@ const sessionOpen = (
   earlyCloses = new Set<string>(),
 ): boolean => sessionState(at, timeZone, holidays, open, close, earlyCloses) === 'open';
 
-// US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
 export const usMarketOpen = (at: number): boolean =>
   sessionOpen(at, 'America/New_York', NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES);
 
@@ -427,7 +419,6 @@ const tradingDate = (at: number, timeZone: string, holidays: Set<string>): boole
   return t.weekday !== 'Sat' && t.weekday !== 'Sun' && !holidays.has(t.day);
 };
 
-// Whether New York or Frankfurt has a session on the day `at` falls in.
 export const tradingDay = (at: number): boolean =>
   tradingDate(at, 'America/New_York', NYSE_HOLIDAYS) || tradingDate(at, 'Europe/Berlin', EUREX_HOLIDAYS);
 
@@ -435,10 +426,8 @@ export const usEarlyClose = (at: number): boolean => NYSE_EARLY_CLOSES.has(zoneT
 
 export type OptionMarket = 'eurex' | 'us';
 
-// A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
 export const optionMarket = (entry: { currency: string }): OptionMarket => (entry.currency === 'EUR' ? 'eurex' : 'us');
 
-// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
 export const eurexOpen = (at: number): boolean => sessionOpen(at, 'Europe/Berlin', EUREX_HOLIDAYS, 540, 1050);
 
 // The session a quote's time falls in, by the listing's market, so a price after the close can be marked.
@@ -462,7 +451,6 @@ export function quotesAsOf(
 export const ivClosedNote = (market: OptionMarket) =>
   `IB gives implied volatility only while the ${market === 'eurex' ? 'Eurex' : 'US'} market is open`;
 
-// Explains a snapshot with no IV on either side that was taken outside its market's session.
 export const ivNote = (
   s: { call: { iv: number | null }; put: { iv: number | null }; at: number },
   market: OptionMarket = 'us',
@@ -622,7 +610,6 @@ function optionsOf(acc: Collected, now: number): Record<string, OptionSnap> {
   return options;
 }
 
-// Moves the gauge symbols out of quotes.
 function takeGauges(quotes: Record<string, Quote>): Record<string, Gauge> {
   const gauges: Record<string, Gauge> = {};
   for (const [symbol, q] of Object.entries(quotes)) {
@@ -633,8 +620,6 @@ function takeGauges(quotes: Record<string, Quote>): Record<string, Gauge> {
   return gauges;
 }
 
-// Reads quotes, gauges, daily closes, earnings and options from the connector's tool results; conids maps contract id
-// to symbol. Hv and iv become percent like the day and year changes; an invalid iv is missing.
 export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>, now = Date.now()): ParsedCalls {
   const acc: Collected = {
     quotes: {},
@@ -681,7 +666,6 @@ export function historyPeriod(lastDay: string | null, today: string): string | n
   return HISTORY_PERIODS.find(([days]) => gap <= days)?.[1] ?? 'TWO_YEARS';
 }
 
-// Snapshot key for a contract: index contracts on their own exchange, everything else on SMART.
 export const contractEx = (conid: number, secType: string, exchange: string) =>
   `${conid}@${secType === 'IND' ? exchange : 'SMART'}`;
 
@@ -705,7 +689,6 @@ const EARNINGS_ROWS = 4;
 const DIVIDEND_BATCH = 4;
 const NO_EARNINGS = new Set(['SPY', 'QQQ']);
 
-// Companies that report earnings: stocks, not ETFs (IB types SPY and QQQ as STK).
 export const hasEarnings = (e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>) =>
   e.secType === 'STK' && !NO_EARNINGS.has(e.symbol) && !/\bETF\b/i.test(e.name);
 
@@ -766,7 +749,6 @@ export function marketPrompt(batch: MarketBatch): string {
   return lines.join('\n');
 }
 
-// A quote-only refresh: one snapshot call with the quote fields, no dividends, history or earnings.
 export const quotePrompt = (snapshots: string[]) =>
   [READ_ONLY, call('get_price_snapshot', { contract_id_exs: snapshots, market_data_names: QUOTE_FIELDS }), DONE].join(
     '\n',
@@ -786,7 +768,6 @@ export type SearchRow = {
 };
 export type Contract = { conid: number; exchange: string; secType: string; name: string };
 
-// search_contracts results by upper-cased query.
 export function searchRows(calls: ToolCall[]): Record<string, SearchRow[]> {
   const out: Record<string, SearchRow[]> = {};
   for (const c of calls) {
@@ -797,7 +778,6 @@ export function searchRows(calls: ToolCall[]): Record<string, SearchRow[]> {
   return out;
 }
 
-// The row for an exact symbol: a US stock first, then any stock, then an index, then the first exact match.
 export function pickContract(rows: SearchRow[], symbol: string): Contract | null {
   const exact = rows.filter(
     (r) => r.symbol?.toUpperCase() === symbol.toUpperCase() && num(r.underlying_contract_id) != null,
@@ -813,7 +793,6 @@ export function pickContract(rows: SearchRow[], symbol: string): Contract | null
   return c;
 }
 
-// The row with a known contract id (a holding's listing), else the best row for the symbol.
 export function contractFor(rows: SearchRow[], symbol: string, conid: number | null): Contract | null {
   if (conid == null) return pickContract(rows, symbol);
   const r = rows.find((x) => x.underlying_contract_id === conid);
@@ -822,7 +801,6 @@ export function contractFor(rows: SearchRow[], symbol: string, conid: number | n
   return c;
 }
 
-// One search row as a contract: a stock when it has a STK section, else an index, else its first section's type.
 export function rowContract(r: SearchRow): Contract & { symbol: string } {
   const has = (t: string) => !!r.sections?.some((x) => x.security_type === t);
   const secType = has('STK') ? 'STK' : has('IND') ? 'IND' : (r.sections?.[0]?.security_type ?? 'STK');
@@ -839,8 +817,6 @@ export function rowContract(r: SearchRow): Contract & { symbol: string } {
 export const addDays = (day: string, n: number) =>
   new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 
-// The options snapshot for one stock: the regular expiry nearest 91 days out, the strikes around the last price
-// and a snapshot of the nearest strike's call and put together with the underlying's last price.
 export function optionsPrompt(entry: WatchEntry, last: number | null, today: string): string {
   const conid = entry.conid;
   const under = contractEx(conid ?? 0, entry.secType, entry.exchange);
@@ -875,7 +851,6 @@ const rangeFrom = (range: StockRange, today: string) => addDays(today, -STOCK_RA
 
 export type PriceSeries = { points: Bar[]; changeAbs: number | null; changePct: number | null };
 
-// The closes from the range start to today, oldest first, and the change from the first to the last close (percent to 2 decimals).
 export function priceSeries(bars: Bar[], range: StockRange, today: string): PriceSeries {
   const from = rangeFrom(range, today);
   const points = bars.filter((b) => b.day >= from && b.day <= today).sort((a, b) => a.day.localeCompare(b.day));
@@ -885,7 +860,6 @@ export function priceSeries(bars: Bar[], range: StockRange, today: string): Pric
   return { points, changeAbs: round2(last - first), changePct: first ? round2(((last - first) / first) * 100) : null };
 }
 
-// The stored closes plus the quote as a last point when it is from a trading day after the newest close, by the listing's market.
 export function chartCloses(
   rows: Bar[],
   quote: { last: number | null; at: number } | null,
@@ -898,7 +872,6 @@ export function chartCloses(
 
 export type TradeMarker = { day: string; kind: 'buy' | 'sell'; quantity: number; price: number; accountId: string };
 
-// My buys and sells of the symbol inside the range, oldest first; quantity is always positive.
 export function tradeMarkers(txns: Txn[], symbol: string, range: StockRange, today: string): TradeMarker[] {
   const from = rangeFrom(range, today);
   return txns
@@ -936,9 +909,6 @@ const sumOrNull = (xs: (number | null)[]) =>
 const distance = (last: number | null, ref: number | null) =>
   last == null || !ref ? null : round2(((last - ref) / ref) * 100);
 
-// The stock page's numbers: the quote with the distance from the 52-week high and low in percent,
-// and my position summed over every account holding the symbol (null when not held). Without a quote IV
-// (IB gives none for some listings, such as NVD) it is the mean of the stored options snapshot's call and put IV.
 export function keyNumbers(
   symbol: string,
   q: Quote | null,
@@ -997,7 +967,6 @@ const WATCH_KEY: Record<Exclude<WatchSort, 'symbol'>, keyof WatchRow> = {
   fromHigh: 'fromHighPct',
 };
 
-// The watchlist rows with their quote numbers; symbol sorts A-Z, the number sorts go highest first with missing numbers last.
 export function watchRows(market: Pick<MarketData, 'watchlist' | 'quotes'>, sort: WatchSort): WatchRow[] {
   const rows = market.watchlist.map((e): WatchRow => {
     const q = market.quotes[e.symbol];
@@ -1026,7 +995,6 @@ export function watchRows(market: Pick<MarketData, 'watchlist' | 'quotes'>, sort
 export const SPARK_DAYS = 91;
 export type Sparkline = { closes: number[]; up: boolean | null };
 
-// The last 3 months of closes, oldest first; up compares the last close with the first (null under 2 closes).
 export function sparkline(bars: Bar[], today: string): Sparkline {
   const from = addDays(today, -SPARK_DAYS);
   const closes = bars
@@ -1039,8 +1007,6 @@ export function sparkline(bars: Bar[], today: string): Sparkline {
 export type Line = { key: string; points: Bar[] };
 const SERIES_DAYS: Record<SeriesRange, number> = { '1M': 30, '1Y': 365, All: 0 };
 
-// Each series inside the range, indexed to 100 on a common start day (the latest first day among the series, each one's
-// value on or before it as base) and rounded to 2 decimals. Empty series stay empty and do not move the start.
 export function rebased(series: Line[], range: SeriesRange, today: string): Line[] {
   const from = SERIES_DAYS[range] ? addDays(today, -SERIES_DAYS[range]) : '';
   const sorted = series.map((s) => ({
@@ -1096,7 +1062,6 @@ export type Drawdown = {
   troughDay: string | null;
 };
 
-// The current drop from the series' peak and the largest peak-to-trough drop, as percent at most 0 (2 decimals); null under 2 points.
 export function drawdown(series: SeriesPoint[]): Drawdown {
   if (series.length < 2) return { currentPct: null, maxPct: null, peakDay: null, troughDay: null };
   let peak = series[0];
@@ -1128,7 +1093,6 @@ export function namedHoldings<T extends FinanceData>(data: T, watchlist: WatchEn
 
 export type GainBar = { symbol: string; name: string; gainNok: number };
 
-// NOK gain per instrument summed over accounts, highest first (ties by symbol); holdings without a known gain are left out.
 export function gainBars(data: FinanceData): GainBar[] {
   const bars = new Map<string, GainBar>();
   for (const r of holdingRows(data)) {
@@ -1141,7 +1105,6 @@ export function gainBars(data: FinanceData): GainBar[] {
     .sort((a, b) => b.gainNok - a.gainNok || a.symbol.localeCompare(b.symbol));
 }
 
-// Current holdings' NOK value split by IB's sector weights (Cash included), largest first; one "Unknown" share without them.
 export function sectorShares(data: FinanceData, market: Pick<MarketData, 'sectors'>): Share[] {
   const { totalNok } = summary(data);
   const items = market.sectors?.items ?? [];
@@ -1207,7 +1170,6 @@ export function realisedGain(txns: Txn[]): Realised {
 export const TAX_NOTE = 'Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction';
 export type TaxEstimate = { gainsNok: number; lossesNok: number; netNok: number; taxNok: number; note: string };
 
-// Tax on the net unrealised gain of the holding rows (gains minus losses, at least 0) at TAX_RATE; rows without a gain are ignored.
 export function taxEstimate(rows: Pick<HoldingRow, 'gainNok'>[]): TaxEstimate {
   const known = rows.map((r) => r.gainNok).filter((g): g is number => g !== null);
   const gainsNok = round2(known.filter((g) => g > 0).reduce((s, g) => s + g, 0));
@@ -1226,8 +1188,6 @@ export type VixPoint = {
 };
 export type VixTerm = { points: VixPoint[]; stress: boolean; at: number | null };
 
-// The VIX curve short end first: today's level (the gauge, else the latest close) and the previous close
-// (level minus the day change, else the close before). Stress when VIX9D or VIX is above VIX3M.
 export function vixTerm(gauges: Record<string, Gauge>, history: Record<string, Bar[]>): VixTerm {
   const points = VIX_SYMBOLS.map(({ symbol, label }) => {
     const g = gauges[symbol];
@@ -1338,7 +1298,6 @@ export function stockAsk(
   return lines.join('\n');
 }
 
-// The finance tool's stock action: name and listing, key numbers, my position, the newest earnings insight and the options snapshot (UTC).
 export function stockText(
   entry: WatchEntry,
   k: KeyNumbers,
@@ -1379,7 +1338,6 @@ const quoteLine = (q: Pick<Quote, 'last' | 'dayAbs' | 'dayPct' | 'ytdPct'> | nul
 
 export const INDEX_SYMBOLS = ['SPY', 'QQQ'] as const;
 
-// The finance tool's market action: the VIX curve with the stress note, SPY and QQQ, and the market sync state (UTC).
 export function marketText(
   market: Pick<MarketData, 'gauges' | 'quotes' | 'sync'>,
   history: Record<string, Bar[]>,
@@ -1397,7 +1355,6 @@ export function marketText(
   return lines.join('\n');
 }
 
-// The finance tool's watchlist action: one line per row with its quote numbers.
 export function watchText(rows: WatchRow[]): string {
   if (!rows.length) return 'The watchlist is empty.';
   const line = (r: WatchRow) => {
@@ -1410,7 +1367,6 @@ export function watchText(rows: WatchRow[]): string {
 
 export const MAX_HISTORY_ROWS = 600;
 
-// The finance tool's history action: daily closes oldest first, from and to inclusive, at most the newest 600.
 export function historyText(symbol: string, bars: Bar[], from?: string, to?: string): string {
   const rows = bars
     .filter((b) => (!from || b.day >= from) && (!to || b.day <= to))

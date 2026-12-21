@@ -18,7 +18,6 @@ export function stripComments(text: string, lineComments = false) {
 
 const TOKEN = /[{};]|(?<![\w-])(--[\w-]+)\s*:\s*([^;{}]*)|var\(\s*(--[\w-]+)(?:\s*,)?/g;
 
-// Offset to 1-based line and column spans, with the trimmed text of the start line.
 function spanner(path: string, text: string) {
   const starts = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
@@ -77,8 +76,6 @@ export function parseCssVars(path: string, text: string): CssVarIndex {
 const SCRIPT_DEF =
   /(['"`])(--[\w-]+)\1\s*:|setProperty\(\s*(['"`])(--[\w-]+)\3|(?<=['"`](?:[^'"`\n]*;)?\s*)(--[\w-]+)\s*:/g;
 
-// Custom properties a script sets: `{ '--x': ... }` keys, `style.setProperty('--x', ...)` and `--x: ...` in a style string.
-// They have no value.
 export function parseScriptCssVars(path: string, text: string): CssVarDef[] {
   if (!text.includes('--')) return [];
   const span = spanner(path, text);

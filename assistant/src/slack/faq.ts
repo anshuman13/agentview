@@ -17,7 +17,6 @@ const dateOf = (t: number) =>
 
 export type Faq = { question: string; answer: string; url: string; by: string; heading: string; at: string };
 
-// The Support FAQ page, created as proposed when there is none yet.
 function faqPage(db: Database, now: number) {
   const row = db
     .prepare(
@@ -38,7 +37,6 @@ function faqPage(db: Database, now: number) {
   return id;
 }
 
-// Saves each answered question as a proposed claim on the FAQ page, keyed by its permalink so a rerun adds nothing twice, unless the proposal gate skips it.
 export function saveFaqs(db: Database, channel: string, faqs: Faq[], now = Date.now()) {
   const page = faqPage(db, now);
   const gate = proposalRun(proposalHistory(db, PROFILE), `faq:${channel}`);
@@ -72,7 +70,6 @@ export function saveFaqs(db: Database, channel: string, faqs: Faq[], now = Date.
   return applyChanges(db, changes).applied;
 }
 
-// Reads a support channel's last days and proposes one FAQ claim per question that got a real answer there, for me to approve.
 export async function mineFaq(db: Database, channel: string, days = 90, now = Date.now()) {
   const c = slackConfig();
   if (!c) throw new Error('Slack is not set up');

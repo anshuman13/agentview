@@ -1,5 +1,3 @@
-// The first message of a chat started from a task: its title, then its notes and its link, each after a blank line.
-// A saved task (not a note) ends with its id and how to close it, when the chat's folder is in the task's profile (the chat can only see that profile's rows).
 export const taskChatPrompt = ({
   id,
   status,

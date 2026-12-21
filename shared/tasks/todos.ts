@@ -4,7 +4,6 @@ export type TodoItem = { content: string; activeForm: string; status: 'pending' 
 
 const STATUSES = new Set(['pending', 'in_progress', 'completed']);
 
-// The list from the newest TodoWrite call of the chat itself (not a sub-agent's); null when Claude has not written one.
 export function latestTodos(events: ChatEvent[]): TodoItem[] | null {
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i];
@@ -31,7 +30,6 @@ export const todoCount = (todos: TodoItem[]) => ({
 
 export const todoProgress = ({ done, total }: { done: number; total: number }) => `${done} of ${total}`;
 
-// What Claude is on: the in-progress item, else the first one still to do.
 export function todoCurrent(todos: TodoItem[]): string {
   const t = todos.find((x) => x.status === 'in_progress') ?? todos.find((x) => x.status === 'pending');
   return t ? t.activeForm || t.content : '';

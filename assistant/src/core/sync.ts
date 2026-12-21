@@ -173,7 +173,6 @@ function capTimes(change: Change, now: number): Change {
   return { ...change, updated_at: cap(change.updated_at), ...(times && { field_times: times }) };
 }
 
-// Returns the new row version, or null when every field of the change is older than what is stored.
 function applyChange(db: Database, change: Change): number | null {
   const row = stmt(
     db,

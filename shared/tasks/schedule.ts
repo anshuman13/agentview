@@ -5,7 +5,6 @@ const SCAN_DAYS = 400;
 export const SCHEDULE_HELP =
   '"hourly", "daily HH:MM", "weekdays HH:MM", "weekly <day> HH:MM", "once YYYY-MM-DD HH:MM" or a 5-field cron line such as "*/15 0-8 * * 1-5", in the hub\'s local time';
 
-// One cron field as the set of values it allows: *, n, a-b, lists and /steps.
 function field(f: string, min: number, max: number): Set<number> | null {
   const out = new Set<number>();
   for (const part of f.split(',')) {
@@ -49,7 +48,6 @@ const namedRule = (m: RegExpExecArray) => ({
   minutes: [+m[4]],
 });
 
-// The first run after `after`, or null for a schedule it cannot read or a one-off that has passed.
 export function nextRun(schedule: string | null, after: number): number | null {
   const s = (schedule ?? '').trim().toLowerCase();
   // Whole local hours a real hour apart, so the repeated hour when clocks go back gets its run too.
@@ -69,7 +67,6 @@ export function nextRun(schedule: string | null, after: number): number | null {
   return rule ? firstRun(rule, after) : null;
 }
 
-// The first time after `after` that the rule allows, scanning SCAN_DAYS days ahead; null when none.
 function firstRun(
   { day, hours, minutes }: { day: (d: Date) => boolean; hours: number[]; minutes: number[] },
   after: number,

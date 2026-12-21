@@ -10,7 +10,6 @@ const textOf = (content: unknown): string =>
       ? content.map((c) => (typeof c?.text === 'string' ? c.text : '')).join('')
       : '';
 
-// A Drive read returns the doc as JSON with fileContent, sometimes inside a list of text blocks.
 function docText(raw: string): string {
   try {
     const parsed = JSON.parse(raw);
@@ -22,7 +21,6 @@ function docText(raw: string): string {
   return raw;
 }
 
-// Large tool outputs are saved under the config dir's tool-results folders.
 function savedText(root: string, file: string) {
   const real = fs.realpathSync(path.resolve(file));
   const projects = fs.realpathSync(path.join(root, 'projects'));
@@ -49,7 +47,6 @@ type Block = {
   is_error?: boolean;
 };
 
-// The doc a Drive or Docs read call asks for, when the call is one and names a doc.
 function readCallDoc(b: Block) {
   if (b.type !== 'tool_use' || !b.id || !/(read_file_content|read_doc)$/.test(b.name ?? '')) return null;
   return (
@@ -59,7 +56,6 @@ function readCallDoc(b: Block) {
   );
 }
 
-// The text of a read result, from the file it was saved to when too large; null when that file cannot be read.
 function resultText(root: string, content: unknown) {
   const raw = textOf(content);
   const file = /(\/\S*\/tool-results\/[\w.-]*\w)/.exec(raw)?.[1];
@@ -70,8 +66,6 @@ function resultText(root: string, content: unknown) {
   }
 }
 
-// The docs read during an import, by doc id, taken from the tool calls and their results in the query stream. An output
-// too large to return names the file it was saved to, which is read whole.
 export function docReader(root: string) {
   const calls = new Map<string, string>();
   const texts = new Map<string, string>();
@@ -90,7 +84,6 @@ export function docReader(root: string) {
     if (!Array.isArray(content)) return;
     for (const b of content as Block[]) seeBlock(b);
   };
-  // The doc the notes name; when they name none that was read, the only doc read, if it is alone.
   const textFor = (url: string, alone: boolean) => {
     const id = docIdOf(url);
     const named = id ? texts.get(id) : undefined;

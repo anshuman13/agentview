@@ -22,7 +22,6 @@ export const shownMcp = <T extends { name: string }>(mcp: T[], hidden: Record<st
 export const chatBucket = (c: Pick<CountChat, 'tone' | 'runNeeds'>) =>
   c.tone === 'needs' || c.runNeeds ? 'waiting' : c.tone === 'running' ? 'running' : null;
 
-// Every badge number in the app, from the chats, the MCP servers.
 export function appCounts(i: CountsInput) {
   const buckets = i.chats.map(chatBucket);
   const servers = shownMcp(i.mcp, i.hidden);

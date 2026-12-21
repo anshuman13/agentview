@@ -37,7 +37,6 @@ function peoplePage(db: Database, now: number) {
   return id;
 }
 
-// Proposes one "<person> owns <thing>" claim per owner found, keyed by person and thing so a rerun adds nothing twice, unless the proposal gate skips it.
 export function saveOwners(db: Database, owners: Owner[], now = Date.now()) {
   const page = peoplePage(db, now);
   const gate = proposalRun(proposalHistory(db, PROFILE), 'people');
@@ -73,7 +72,6 @@ export function saveOwners(db: Database, owners: Owner[], now = Date.now()) {
   return applyChanges(db, changes).applied;
 }
 
-// What the hub already knows from the last 30 days, for the model to read instead of Slack: chat summaries, Slack decisions and meeting decisions.
 export function peopleInput(db: Database, now = Date.now()) {
   const since = now - WITHIN;
   const chats = db

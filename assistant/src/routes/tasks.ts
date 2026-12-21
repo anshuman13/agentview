@@ -165,7 +165,6 @@ export const taskRoutes: Routes = {
   'POST /slack/reply': async ({ req, res, url, getDb }) => {
     const id = url.searchParams.get('id') ?? '';
     const edited = url.searchParams.get('edited') === '1';
-    // A push action posts no body, the app posts the draft as it reads on the phone.
     const data = (await readJson(req, 20_000).catch(() => null)) as { text?: string } | null;
     const text = typeof data?.text === 'string' ? data.text : undefined;
     const run = () =>

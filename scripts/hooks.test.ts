@@ -30,7 +30,6 @@ const msg = (subject: string, extra: Record<string, string> = {}, body = '') => 
   return hook('commit-msg', [file], extra);
 };
 
-// Stages exactly one file with the given path and content, on a fresh index.
 const preCommit = (path: string, content: string) => {
   git('read-tree', '--empty');
   mkdirSync(join(repo, path, '..'), { recursive: true });

@@ -10,7 +10,6 @@ export type UpNextPick = { meeting: string | null; task: string | null; lead: 'm
 
 const SLOT_HOUR = 9;
 
-// True when a due time has a time of day; 09:00 sharp is how a date-only due is stored.
 export const hasTime = (at: number | null) =>
   at != null && (new Date(at).getHours() !== SLOT_HOUR || new Date(at).getMinutes() !== 0);
 
@@ -23,9 +22,6 @@ export type TodayEntry =
 export const TODAY_SHOWN = 7;
 export const OVERDUE_FOLD = 3;
 
-// Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's meetings not
-// yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what pick names. Past 7
-// rows the last is "N more in Tasks"; undated tasks are only counted.
 export function todayRows(
   overdue: PlainRow[],
   meetings: PlainRow[],

@@ -11,6 +11,5 @@ export function elementPrompt(el: PickedElement) {
   return `${lines.join('\n')}\nHTML:\n\`\`\`html\n${cut(el.html, 1000)}\n\`\`\``;
 }
 
-// The prompt as sent: the typed text, then one block per picked element.
 export const withElements = (text: string, els: PickedElement[]) =>
   [text.trim(), ...els.map(elementPrompt)].filter(Boolean).join('\n\n');

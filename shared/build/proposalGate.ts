@@ -42,7 +42,6 @@ export type FactRow = {
   reject_reason?: string | null;
 };
 
-// Every rejected claim and every live claim that came from a proposal, newest decision first.
 export function decisionHistory(rows: FactRow[]): Decided[] {
   return rows
     .filter(
@@ -60,7 +59,6 @@ export function decisionHistory(rows: FactRow[]): Decided[] {
     .sort((a, b) => b.at - a.at);
 }
 
-// Why a proposal from this source should not be made, or null when it may be.
 export function gateProposal(text: string, source: string, onPage: boolean, history: Decided[]): SkipReason | null {
   const words = gateWords(text);
   const scored = history
@@ -81,7 +79,6 @@ export function gateProposal(text: string, source: string, onPage: boolean, hist
   return null;
 }
 
-// The prompt lines with the newest 15 approved and 20 rejected claims of the source, a rejection's reason in brackets.
 export function examplesFor(history: Decided[], source: string) {
   const own = history.filter((h) => h.source === source);
   const list = (xs: string[]) => (xs.length ? xs.map((t) => `- ${t}`) : ['(none)']);
@@ -106,7 +103,6 @@ export function examplesFor(history: Decided[], source: string) {
 
 export type ProposalRun = ReturnType<typeof proposalRun>;
 
-// Gates the proposals of one run from one source and logs what it skipped in one line.
 export function proposalRun(history: Decided[], source: string) {
   const skipped = new Map<string, number>();
   return {

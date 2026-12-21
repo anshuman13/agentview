@@ -73,8 +73,6 @@ export const emptyPersonal = (): PersonalData => ({
   snapshots: [],
 });
 
-// Norwegian amounts: "1 234,56", "-1 234,56", "1.234,56", "1234", with normal, non-breaking or thin spaces and a
-// Unicode minus. Null when the text is not one amount.
 export const parseNok = (text: string | null | undefined): number | null => {
   let t = (text ?? '')
     .replace(/[\s   ]+/g, ' ')
@@ -92,10 +90,6 @@ const AMOUNT = /-?\d{1,3}(?:[  ]\d{3})*,\d{2}/g;
 const amounts = (line: string | undefined): number[] => (line?.match(AMOUNT) ?? []).map((a) => parseNok(a) ?? 0);
 const baseName = (file: string) => file.split(/[\\/]/).pop() ?? file;
 
-// SD Worx payslip text, one PDF text item per line. Gross is the period amount on the Bruto line, net the first amount
-// after "hittil i år" on the Netto utbetalt line, tax the second amount under the last Forskuddstrekk label (the first is
-// the tax base), base the period amount under the first Tab. line (Fastlønn). Holiday pay is paid in the month titled
-// "Lønn <month> <year> - Feriepenger", as the first positive amount after the negative Tab. line (Trekk ferie).
 export const parsePayslip = (text: string, file: string): Payslip | null => {
   const lines = text.split('\n').map((l) => l.trim());
   const bruto = lines.find((l) => l.startsWith('Bruto '));
@@ -137,8 +131,6 @@ export const parsePayslip = (text: string, file: string): Payslip | null => {
   };
 };
 
-// "Fastlønn 600 000 Ja" or "Overtidsgodtgjørelse 4 000 12 Ja": the amount is whole kroner in groups of three, any
-// group after it is the count column.
 const annualAmount = (lines: string[], label: RegExp): number | null => {
   for (const line of lines) {
     const m = line.match(label);
@@ -172,7 +164,6 @@ export const parseAnnual = (text: string, file: string): AnnualStatement | null 
 
 export type PayslipMerge = { payslips: Payslip[]; added: number; replaced: number; skipped: number };
 
-// A re-imported month replaces the stored one unless that was edited by hand. Result is sorted by month, oldest first.
 export const mergePayslips = (stored: Payslip[], incoming: Payslip[]): PayslipMerge => {
   const byMonth = new Map(stored.map((p) => [p.month, p]));
   let added = 0,
@@ -192,14 +183,12 @@ export const mergePayslips = (stored: Payslip[], incoming: Payslip[]): PayslipMe
   return { payslips, added, replaced, skipped };
 };
 
-// The last count months that have a payslip, oldest first, for the monthly gross and net chart.
 export const recentPayslips = (payslips: Payslip[], count = 12): Payslip[] =>
   [...payslips].sort((a, b) => a.month.localeCompare(b.month)).slice(-count);
 
 export const WORTH_RANGES = ['1Y', 'All'] as const;
 export type WorthRange = (typeof WORTH_RANGES)[number];
 
-// Net worth snapshots to chart, oldest first: 1Y keeps the last 365 days up to today.
 export const worthSeries = (snapshots: NetWorthSnapshot[], range: WorthRange, today: string): NetWorthSnapshot[] => {
   const from =
     range === '1Y' ? new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10) : '';
@@ -229,8 +218,6 @@ const monthsTotal = (year: number, slips: Payslip[]): IncomeTotal => ({
   fromPayslips: true,
 });
 
-// ytd sums this year's payslips. Each year in years comes from its annual statement when there is one (gross is the sum
-// of its pay lines, tax its tax line, net still the payslips' sum), else from the months. years is newest first.
 export const incomeTotals = (
   data: Pick<PersonalData, 'payslips' | 'annual'>,
   year: number,
@@ -263,8 +250,6 @@ export type MortgageSplit = {
   equity: number | null;
 };
 
-// Monthly annuity payment on the balance over the remaining term, this month's interest (balance x rate / 12) and the
-// principal part, in whole kroner. Loan to value is a percent with one decimal.
 export const mortgageSplit = (m: Mortgage): MortgageSplit => {
   const { balance, ratePct, termYears, propertyValue } = m;
   let payment: number | null = null,
@@ -297,8 +282,6 @@ export type BudgetSummary = {
 
 export const MORTGAGE_LINE_ID = 'mortgage';
 
-// Income is the stored figure, else the average net of the last three payslips without holiday pay. lines are the
-// stored lines plus a computed Mortgage line when the payment is known.
 export const budgetSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | 'mortgage'>): BudgetSummary => {
   const recent = [...data.payslips]
     .sort((a, b) => b.month.localeCompare(a.month))
@@ -325,7 +308,6 @@ export const budgetSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | '
 
 export type CashSummary = { total: number; outgoings: number; monthsCovered: number | null };
 
-// Months covered is total cash over monthly outgoings including the mortgage payment, one decimal; null with none.
 export const cashSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | 'mortgage' | 'cash'>): CashSummary => {
   const total = data.cash.reduce((s, a) => s + a.balance, 0);
   const { outgoings } = budgetSummary(data);
@@ -334,7 +316,6 @@ export const cashSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | 'mo
 
 export type NetWorth = Omit<NetWorthSnapshot, 'day'>;
 
-// Cash plus investments (the portfolio total in NOK) plus home equity plus pension. A missing part counts as 0.
 export const netWorth = (
   data: Pick<PersonalData, 'cash' | 'mortgage' | 'pension'>,
   investments: number | null,
@@ -346,7 +327,6 @@ export const netWorth = (
   return { cash, investments: inv, equity, pension, total: cash + inv + equity + pension };
 };
 
-// At most one snapshot per day: a later one replaces that day's. Sorted oldest first.
 export const addSnapshot = (data: PersonalData, day: string, values: NetWorth): PersonalData => ({
   ...data,
   snapshots: [...data.snapshots.filter((s) => s.day !== day), { day, ...values }].sort((a, b) =>
@@ -506,8 +486,6 @@ const changePayslip = (data: PersonalData, c: Extract<PersonalChange, { kind: 'p
   };
 };
 
-// Validates one change and returns the new data, or an error message for the user. today (YYYY-MM-DD) dates a new or
-// changed cash balance when the change gives no asOf.
 export const applyChange = (
   data: PersonalData,
   change: PersonalChange,
@@ -559,8 +537,6 @@ const totalLine = (t: IncomeTotal) => `gross ${kr(t.gross)}, tax ${kr(t.tax)}, n
 export const PERSONAL_SECTIONS = ['income', 'cash', 'mortgage', 'budget', 'pension', 'worth', 'snapshots'] as const;
 export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
 
-// The snapshot as text for the finance tool, every section unless only names some. investments is the portfolio
-// total in NOK; year picks year to date.
 export const personalText = (
   data: PersonalData,
   investments: number | null,

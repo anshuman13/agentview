@@ -13,7 +13,6 @@ export const SCANNERS: Record<string, Scanner> = {
   'donecheck:personal': doneCheckScan('personal'),
 };
 
-// Runs one scan now, outside its slots; a scan already running is joined, not doubled.
 export function scanRoutes(scanners = SCANNERS): Routes {
   return {
     'POST /scan': async ({ res, url, getDb }) => {
@@ -32,7 +31,6 @@ export function scanRoutes(scanners = SCANNERS): Routes {
   };
 }
 
-// Why a known scan cannot run now, checked in order: not set up, paused at the usage limit, or no dry run to offer.
 async function refusal(name: string, s: Scanner, getDb: () => Database, dry: boolean) {
   if (!s.setUp()) return { status: 409, error: `${name} is not set up` };
   if (await s.paused(getDb())) return { status: 409, error: `${name} scans are paused at the Claude usage limit` };

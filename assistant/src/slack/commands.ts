@@ -42,7 +42,6 @@ function commandPrompt(db: Database, text: string) {
   ].join('\n');
 }
 
-// Turns new commands into one-off jobs that run at the next jobs tick; a permalink is taken once.
 export function queueCommands(db: Database, list: z.infer<typeof Command>[], now = Date.now()) {
   const queued: string[] = [];
   for (const c of list) {
@@ -72,7 +71,6 @@ export function queueCommands(db: Database, list: z.infer<typeof Command>[], now
   return queued;
 }
 
-// After a command's job ran, posts its output in the thread of my message, or pushes when that fails.
 export async function replyToCommand(
   db: Database,
   jobId: string,
@@ -129,7 +127,6 @@ async function pollCommands(db: Database, me: string, now = Date.now(), onUsage?
 
 const POLL = 5 * MIN;
 
-// Every 5 minutes in the scan's hours, skipping the quarter hours the full Slack scan already covers.
 export function startCommands(db: () => Database) {
   let tried = 0;
   loop('commands', MIN, async () => {

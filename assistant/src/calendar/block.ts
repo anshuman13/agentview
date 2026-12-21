@@ -31,7 +31,6 @@ export const onlyEvent = (input: HookInput, id: string | null): HookJSONOutput =
   };
 };
 
-// The event id inside a Google Calendar event link: eid is base64url of the event id and the calendar id.
 export function eventIdOf(url: string | null) {
   const eid = url && URL.canParse(url) ? new URL(url).searchParams.get('eid') : null;
   const id = eid ? Buffer.from(eid, 'base64url').toString().split(' ')[0] : '';
@@ -92,7 +91,6 @@ async function createEvent(b: Block, old: string | null): Promise<Created> {
   return made;
 }
 
-// Creates the calendar event, deleting the task's earlier block event if there is one, then moves the task to the block start and keeps the block as a meeting row the import leaves alone.
 export function addBlock(db: () => Database, b: Block, create = createEvent, now = Date.now) {
   return once(`block:${b.profile}:${b.id}`, async () => {
     const bad = checkBlock(db(), b);

@@ -47,7 +47,6 @@ function note(db: Database, name: string, fields: Partial<ScanHealth>) {
   setMeta(db, key(name), JSON.stringify({ ...prev, scan: name, ...fields }));
 }
 
-// Records the last success with its counts, or the last error, under scan:<name>.
 export async function recordScan(db: Database, name: string, fn: () => Promise<Counts>) {
   try {
     const counts = await fn();
@@ -75,7 +74,6 @@ export function scanHealth(db: Database, missing: string[] = []): ScanHealth[] {
 
 const BACKOFF = [2, 5, 10].map((m) => m * MIN);
 
-// After a failed run the next try comes 2, 5, then 10 minutes later inside work hours; then only the slots until a success.
 export function backoff() {
   let fails = 0;
   let at = 0;
@@ -89,8 +87,6 @@ export function backoff() {
   };
 }
 
-// Runs a set-up scan once per slot of `every` from 07:00 to 19:00 on weekdays (every day until 22:00 while everyDay says so),
-// sooner after a failure, and skips it while paused.
 export function startScan(name: string, s: Scanner, every: number, db: () => Database, tick = MIN) {
   let tried = 0;
   const retry = backoff();
@@ -120,7 +116,6 @@ export function startScan(name: string, s: Scanner, every: number, db: () => Dat
 
 const STALL = 45 * MIN;
 
-// Pushes once when a set-up scan has had no success for 45 minutes of work hours; after its next success it can push again.
 export async function checkStalls(
   db: Database,
   sources: Record<string, () => boolean>,

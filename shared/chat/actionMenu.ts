@@ -5,7 +5,6 @@ export function actionMenu(status: string): { notMine: boolean; assign: boolean;
   return { notMine: live, assign: status === 'open', snooze: live };
 }
 
-// The More menu keys of a task row wherever it shows, in order. late (due before today) only counts for open and suggested rows.
 export function taskMenu(status: string, late: boolean): string[] {
   const live = status === 'open' || status === 'suggested';
   return [
@@ -19,7 +18,6 @@ export function taskMenu(status: string, late: boolean): string[] {
   ];
 }
 
-// The name after "Is this yours? ·" on a meeting's group: the meeting's title when known, else the first row's people, else "Untitled".
 export const meetingGroupTitle = (title?: string | null, people?: string | null) =>
   title?.trim() || people?.trim() || UNTITLED;
 

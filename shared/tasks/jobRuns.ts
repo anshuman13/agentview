@@ -13,7 +13,6 @@ type RunLike = {
   finished_at: number | null;
 };
 
-// A job's runs, newest first.
 export const runsOf = <R extends RunLike>(runs: R[], j: Pick<JobLike, 'id' | 'profile'>) =>
   runs
     .filter((r) => !r.deleted && r.profile === j.profile && r.job_id === j.id)
@@ -32,11 +31,9 @@ export function runMeta(
 
 type JobAccount = { profile: string; account?: string | null };
 
-// The account picked on the job's page, or null for Auto.
 export const pickedAccount = (j: JobAccount) =>
   j.account && Object.hasOwn(ACCOUNT_LABEL, j.account) ? (j.account as Account) : null;
 
-// The account a job runs on: the picked one, else its profile's.
 export const jobAccount = (j: JobAccount): Account =>
   pickedAccount(j) ?? PROFILE_ACCOUNT[j.profile as keyof typeof PROFILE_ACCOUNT];
 
@@ -45,17 +42,14 @@ const PROVIDERS: Provider[] = ['claude', 'openrouter', 'codex'];
 export const jobProvider = (j: { provider?: string | null }): Provider =>
   PROVIDERS.includes(j.provider as Provider) ? (j.provider as Provider) : 'claude';
 
-// The pause a job waits under while its account is at its usage limit: `jobs:<profile>`, or `jobs:<profile>:<account>` with a picked account.
 export const jobScan = (j: JobAccount) => {
   const a = pickedAccount(j);
   return a ? `jobs:${j.profile}:${a}` : `jobs:${j.profile}`;
 };
 
-// A job whose next run is due and that has no run going.
 export const queued = (j: JobLike, runs: RunLike[], now: number) =>
   j.next_run_at != null && j.next_run_at <= now && !runsOf(runs, j).some((r) => r.status === 'running');
 
-// The enabled jobs whose newest run ended in error in the last 24 h and that are not queued, each with that run.
 export function failedJobs<J extends JobLike, R extends RunLike>(
   jobs: J[],
   runs: R[],

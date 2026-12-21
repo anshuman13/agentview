@@ -28,7 +28,6 @@ export function sketchDoc(html: string, theme: SketchTheme) {
 
 export const sketchTitle = (name: string) => name.replace(/\.html$/, '');
 
-// The page and the deep link open only a name the list returned.
 export const sketchOpenable = (name: string, listed: string[]) => /^[^/]+$/.test(name) && listed.includes(name);
 
 // The list shows a search box once it holds more than this many sketches.
@@ -44,7 +43,6 @@ export function sketchMatches(name: string, query: string) {
     .every((w) => title.includes(w.replace(/[-_]+/g, ' ')));
 }
 
-// The file name a rename asks for: the typed title plus .html, or null when it is empty, hidden or names a folder.
 export function sketchRename(input: string) {
   const title = sketchTitle(input.trim()).trim();
   return !title || title.startsWith('.') || /[/\\\0]/.test(title) ? null : `${title}.html`;

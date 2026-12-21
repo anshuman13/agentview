@@ -93,7 +93,6 @@ export const REGIONS: readonly Region[] = [
   },
 ];
 
-// A US stock or ETF keeps its symbol (one history file with the watchlist); everything else is SYMBOL.EXCHANGE.
 export const instrumentKey = (symbol: string, exchange: string, secType: string, currency: string): string =>
   secType === 'STK' && currency === 'USD' ? symbol : `${symbol}.${exchange}`;
 
@@ -317,7 +316,6 @@ export type Resolved =
 
 const norm = (s: string) => s.toUpperCase().replace(/ /g, '.');
 
-// The row for an entry: exact symbol and security type, on its exchange, else in its country (US for a US-listed line).
 function matchRow(rows: ContractRow[], e: WorldEntry): (ContractRow & { underlying_contract_id: number }) | undefined {
   const hits = rows.filter(
     (r): r is ContractRow & { underlying_contract_id: number } =>
@@ -376,8 +374,6 @@ const history = (a: WorldAsk, rest: Record<string, unknown>): WorldCall => ({
   input: { contract_id: a.conid, security_type: a.secType, exchange: a.quote, outside_rth: false, ...rest },
 });
 
-// The queries for a set of resolved entries, each a list of calls within the limits: quote snapshots, top-ups of the
-// missing days (entries with a period) or full backfills.
 export function worldBatches(asks: WorldAsk[], kind: BatchKind): WorldCall[][] {
   if (kind === 'quotes') {
     const per = Math.floor(SNAPSHOT_POINTS / WORLD_FIELDS.length / 10) * 10;
@@ -411,8 +407,6 @@ export type RegionState = { synced?: string; tryDay?: string; tries?: number; la
 const RETRIES = 2;
 const RETRY_GAP = 30 * 60_000;
 
-// Whether a region should sync now: `delay` minutes past its close (early close counted) on a day one of its venues
-// trades, not yet synced that day, and fewer than 1 + RETRIES tries that day, the last one at least 30 minutes ago.
 export function regionDue(region: Region, now: number, state: RegionState = {}): boolean {
   const t = zoneTime(now, region.zone);
   if (t.weekday === 'Sat' || t.weekday === 'Sun' || region.venues.every((v) => v.holidays.has(t.day))) return false;
@@ -492,7 +486,6 @@ export const ROLLED_LABEL = 'front month, rolled';
 
 const isoDay = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
 
-// The weekday `n` trading days (Mon-Fri) before `day`.
 function tradingDaysBefore(day: string, n: number): string {
   const t = new Date(`${day}T00:00:00Z`);
   while (n > 0) {
@@ -568,7 +561,6 @@ export function changes(bars: Bar[], quote: ChangeQuote | null, today: string): 
 
 const weekOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
 
-// The last close of each week (Monday to Sunday), oldest first; weekly bars pass through unchanged.
 export function weeklyPoints(bars: Bar[]): Bar[] {
   const rows = [...bars].sort((a, b) => a.day.localeCompare(b.day));
   return rows.filter((b, i) => i === rows.length - 1 || weekOf(rows[i + 1].day) !== weekOf(b.day));
@@ -610,7 +602,6 @@ const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d;
 
 export const fxKey = (base: string, quote: string) => instrumentKey(`${base}.${quote}`, 'IDEALPRO', 'CASH', quote);
 
-// USD per unit of `currency` from the stored FX quotes (XXX.USD, else 1 / USD.XXX).
 function usdRate(quotes: Record<string, WorldQuote>, currency: string): number | null {
   if (currency === 'USD') return 1;
   const direct = quotes[fxKey(currency, 'USD')]?.last;
@@ -656,7 +647,6 @@ function dayPctOf(q: WorldQuote | undefined): number | null {
   return q?.change != null && prior ? round((q.change / prior) * 100, 2) : null;
 }
 
-// Market cap in USD; GBP prices on LSE are in pence. None for a proxied entry or one without shares or an FX rate.
 function marketCap(
   e: WorldEntry,
   raw: number | null,
@@ -716,8 +706,6 @@ function section(
   return { rows, asOf: ats.length ? Math.max(...ats) : null, error };
 }
 
-// The Markets payload: macro strip, indexes by section, the biggest companies with market cap in USD, and the sector ETFs.
-// `closes` holds the stored history per key (a proxied index reads its ETF's key).
 export function worldView(world: WorldState, closes: Record<string, Bar[]>, now: number): WorldView {
   const companies = section(WORLD_COMPANIES, world, closes, now);
   return {
@@ -736,8 +724,6 @@ export function worldView(world: WorldState, closes: Record<string, Bar[]>, now:
   };
 }
 
-// Which detail page a key opens: tracked stocks, ETFs and watchlist symbols the stock page, other tracked keys the
-// instrument page; null when only the server knows (an opened instrument).
 export function detailPage(key: string, watchlist: readonly string[]): 'stock' | 'instrument' | null {
   const e = BY_KEY.get(key);
   if (e) return e.secType === 'STK' ? 'stock' : 'instrument';
@@ -764,8 +750,6 @@ export type InstrumentNumbers = {
   historyFrom: string | null;
 };
 
-// The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from the
-// closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts days in New York.
 export function instrumentNumbers(p: InstrumentInput, now: number): InstrumentNumbers {
   const scale = BY_KEY.get(p.key)?.scale ?? 1;
   // biome-ignore lint/style/noNonNullAssertion: every entry's region, and americas, is one of the constant REGIONS
@@ -811,7 +795,6 @@ export function instrumentNumbers(p: InstrumentInput, now: number): InstrumentNu
   };
 }
 
-// Heat colour step for a day change: 0 within ±0.25%, ±1 below 1%, ±2 below 2%, ±3 from 2%.
 export function heatStep(dayPct: number | null): number {
   if (dayPct == null) return 0;
   const a = Math.abs(dayPct);
@@ -821,7 +804,6 @@ export function heatStep(dayPct: number | null): number {
 
 export type Movers = { gainers: WorldRow[]; losers: WorldRow[] };
 
-// Top gainers and losers by day % among the biggest companies plus watchlist stocks, from each listing's latest session.
 export function movers(view: Pick<WorldView, 'companies'>, n: number, watchlist: WorldRow[] = []): Movers {
   const seen = new Set<string>();
   const rows = [...view.companies.rows, ...watchlist].filter((r) => {
@@ -837,7 +819,6 @@ export function movers(view: Pick<WorldView, 'companies'>, n: number, watchlist:
   return { gainers: by(1), losers: by(-1) };
 }
 
-// Watchlist stocks as Movers rows: STK entries with a day %, without the universe's ETFs.
 export function watchMoverRows(market: { watchlist: WatchEntry[]; quotes: Record<string, Quote> }): WorldRow[] {
   return market.watchlist
     .filter((e) => e.secType === 'STK' && BY_KEY.get(e.symbol)?.kind !== 'etf')
@@ -869,7 +850,6 @@ export function watchMoverRows(market: { watchlist: WatchEntry[]; quotes: Record
 export type SectorRange = 'day' | 'm1' | 'ytd';
 export type SectorBar = { key: string; symbol: string; name: string; value: number | null };
 
-// The sector ETFs as signed bars for one range, biggest gain first, entries without a number last.
 export function sectorRows(view: Pick<WorldView, 'sectors'>, range: SectorRange): SectorBar[] {
   const rows = view.sectors.rows
     .filter((r) => r.status === 'ok')
@@ -885,7 +865,6 @@ function worst(row: number[], side: number): number {
   return Math.max((side * side * Math.max(...row)) / (s * s), (s * s) / (side * side * Math.min(...row)));
 }
 
-// Squarified treemap: tiles with a positive value, biggest first, laid out in rows along the shorter side.
 export function treemap(tiles: Tile[], width: number, height: number): Rect[] {
   const items = tiles.filter((t) => t.value > 0).sort((a, b) => b.value - a.value);
   const total = items.reduce((a, t) => a + t.value, 0);
@@ -935,7 +914,6 @@ const askLine = (r: WorldRow & { last: number }) =>
   (r.changes.day !== null ? `, day ${signed(r.changes.day)}%` : '') +
   (r.changes.ytd !== null ? `, YTD ${signed(r.changes.ytd)}%` : '');
 
-// The Markets Ask Claude prompt: MARKETS_ASK with the priced rows of each section appended, nothing personal.
 export function marketsAsk(view: WorldView | null): string {
   const lines = [...MARKETS_ASK];
   if (!view) return lines.join('\n');
@@ -982,7 +960,6 @@ const sectionLines = (title: string, s: WorldSection, cap = false, extra = '') =
   ...(s.rows.length ? s.rows.map((r) => textLine(r, cap)) : ['- none']),
 ];
 
-// The Markets page as plain text for Claude: macro, index regions, biggest companies by market cap, movers and sectors, unavailable entries named.
 export function worldText(view: WorldView): string {
   const lines = sectionLines('Macro', view.macro);
   for (const r of view.regions) if (r.rows.length) lines.push('', ...sectionLines(`Indexes ${r.name}`, r));

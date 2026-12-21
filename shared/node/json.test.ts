@@ -47,7 +47,6 @@ describe('jsonFile', () => {
   });
 
   it('keeps every key when two loaded copies update one file', async () => {
-    // A second module instance stands in for the other process (API server and agent host).
     const other = (await import('./json.js?other' as string)) as typeof import('./json.js');
     const a = jsonFile<Record<string, number>>(file, {});
     const b = other.jsonFile<Record<string, number>>(file, {});

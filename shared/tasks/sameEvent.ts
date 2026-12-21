@@ -13,7 +13,6 @@ export function sameEvent(a: Ev, b: Ev) {
   return shared > 0 && shared >= 0.6 * Math.min(x.size, y.size);
 }
 
-// The rows without later copies of an earlier one, in their order.
 export function uniqueEvents<T extends Ev>(rows: T[]): T[] {
   const kept: T[] = [];
   for (const r of rows) if (!kept.some((k) => sameEvent(k, r))) kept.push(r);

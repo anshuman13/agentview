@@ -53,7 +53,6 @@ function key(k: string) {
 function cmd(id: string) {
   return `window.dispatchEvent(new CustomEvent('agentview:command', { detail: { id: '${id}' } }))`;
 }
-// A container counts as shown once it has a child that is not the Suspense fallback.
 const content = (sel: string) => `${sel} > :not(.ui-loading)`;
 const PANES: { name: string; url?: string; chunk: string; open: string; shown: string }[] = [
   {
@@ -100,7 +99,6 @@ const PANES: { name: string; url?: string; chunk: string; open: string; shown: s
   { name: 'Settings', chunk: '/Settings-', open: cmd('page:settings'), shown: content('.page-settings .pane-body') },
 ];
 
-// Runs in the page: fires the trigger, then waits frame by frame (5 s at most) for the pane to show.
 function openAndTime({ open, shown, chunk }: { open: string; shown: string; chunk: string }) {
   return new Promise<{ show: number; chunk: number }>((done) => {
     const t0 = performance.now();

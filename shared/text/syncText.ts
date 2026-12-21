@@ -1,7 +1,6 @@
 import { dayStart } from '../time.js';
 import { clock } from '../util';
 
-// When the shown Codex data last synced: the time today, "yesterday", the weekday within a week, else the date.
 export function syncedAt(last: number, now: number) {
   if (!last) return 'Never synced';
   const d = new Date(last);

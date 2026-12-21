@@ -19,13 +19,11 @@ const tidy = (s: string) => {
 const fits = (xs: string[]) =>
   xs.length >= 2 && xs.length <= 4 && xs.every((x) => x && x.length <= MAX) && new Set(xs).size === xs.length;
 
-// A list item's name: its bold lead, else the text before a colon or dash, else the whole item.
 function itemLabel(item: string) {
   const bold = /^\*\*(.+?)\*\*/.exec(item);
   return tidy(bold ? bold[1] : item.split(/:\s|\s[-–]\s/)[0]);
 }
 
-// The choices a question offers: the list right above it, or the parts of an "A or B?" question.
 export function questionChoices(text: string): string[] {
   const lines = text.trim().split('\n');
   const ask = lines[lines.length - 1].trim();

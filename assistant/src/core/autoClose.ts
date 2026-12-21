@@ -13,7 +13,6 @@ export type Closable = {
   field_times: string | null;
 };
 
-// A task the user reopened after Codex closed it (tag keep-open) is left alone for 14 days.
 export function keptOpen(r: Pick<Closable, 'tags' | 'field_times'>, now: number) {
   const times = JSON.parse(r.field_times ?? '{}') as Record<string, number>;
   return (r.tags ?? '').split(' ').includes(KEEP_OPEN) && (times.tags ?? 0) > now - KEEP_OPEN_DAYS * DAY;
@@ -56,7 +55,6 @@ export const closableRow = (db: Database) => {
   return (profile: Profile, id: string) => q.get(profile, id) as Closable | null;
 };
 
-// The Slack and Gmail scans close a task they saw answered or done as done; a kept-open one stays open.
 export function autoClose(
   row: Closable | null,
   from: string[],

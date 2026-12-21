@@ -1,5 +1,3 @@
-// Mark as viewed on Changes rows: saved maps a row key (s:path or w:path) to the blob it was viewed at.
-// Drops rows whose blob changed or that left the list, then flips toggle when given; the result's keys are the viewed rows.
 export function viewedAfter(
   saved: Record<string, string>,
   hashes: Record<string, string>,

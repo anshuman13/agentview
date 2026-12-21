@@ -58,7 +58,6 @@ export function recordSpend(db: Database, models: Record<string, ModelUse>, now 
   db.prepare("DELETE FROM meta WHERE key LIKE 'jobspend:%' AND key < ?").run(jobKey(now - SPEND_DAYS * DAY));
 }
 
-// Today and the last 7 days, per model, most expensive first; the week also has USD per job id.
 export function spendSummary(db: Database, now = Date.now()) {
   const sum = (days: number) => {
     const by: Spend = {};
@@ -131,7 +130,6 @@ async function unusedServers(account: Account, options: Options, env: Record<str
   return (await serversOf(account, env)).filter((s) => !used.has(s)).map((s) => `mcp__${s}`);
 }
 
-// The MCP servers a run on the account loads, such as claude_ai_Slack.
 export function connectedServers(account: Account) {
   const dir = configDir(account);
   return serversOf(account, {

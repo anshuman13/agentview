@@ -15,7 +15,6 @@ const MAX_TRAITS = 12;
 
 export type Voice = { note: string; traits: string[]; examples: string[] };
 
-// The style note the draft step adds, from the last voice run; empty when none ran yet.
 export function voiceLines(db: Database): string[] {
   const raw = getMeta(db, META);
   if (!raw) return [];
@@ -50,7 +49,6 @@ export function voicePage(db: Database, now: number) {
   return id;
 }
 
-// Stores the note for the draft step and proposes each trait as a claim on the "How I write" page, once per trait text, unless the proposal gate skips it.
 export function saveVoice(db: Database, v: Voice, now = Date.now()) {
   setMeta(db, META, JSON.stringify({ note: v.note.trim(), traits: v.traits, examples: v.examples.slice(0, 3) }));
   const page = voicePage(db, now);
@@ -84,7 +82,6 @@ export function saveVoice(db: Database, v: Voice, now = Date.now()) {
   return applyChanges(db, changes).applied;
 }
 
-// Reads my own recent Slack messages and distills how I write, for the drafts and for a wiki page to approve.
 export async function learnVoice(db: Database, now = Date.now()) {
   const c = slackConfig();
   if (!c) throw new Error('Slack is not set up');

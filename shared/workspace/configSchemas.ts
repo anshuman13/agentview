@@ -102,7 +102,6 @@ export const tsconfigSchema: Schema = {
   },
 };
 
-// The built-in schema for a path, when the file names none itself.
 export function builtinSchema(path: string): Schema | null {
   if (/(^|\/)package\.json$/.test(path)) return packageJsonSchema;
   if (/(^|\/)tsconfig[^/]*\.json$/.test(path)) return tsconfigSchema;

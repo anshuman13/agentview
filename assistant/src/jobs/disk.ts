@@ -13,7 +13,6 @@ const dirs = (dir: string) =>
 
 const du = (paths: string[]) => (paths.length ? run(['du', '-sk', ...paths]) : Promise.resolve(''));
 
-// `du -sk` lines to the n largest as "12.3 GB  path", skipping those under 0.1 GB.
 export const largest = (lines: string, n: number) =>
   lines
     .split('\n')
@@ -23,7 +22,6 @@ export const largest = (lines: string, n: number) =>
     .slice(0, n)
     .map(([kb, p]) => `${(+kb / 1_048_576).toFixed(1)} GB  ${p}`);
 
-// Free space plus the largest home folders, caches, agent worktree folders and build folders, for the disk check job.
 export async function diskReport(home = os.homedir()) {
   const repos = dirs(home)
     .filter((d) => path.basename(d).startsWith('workspace'))

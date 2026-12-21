@@ -67,14 +67,12 @@ const tried = (profile: Profile, id: string) => `transcript:${profile}:${id}`;
 const triesOf = (db: Database, profile: Profile, id: string) =>
   (getMeta(db, tried(profile, id)) ?? '0,0').split(',').map(Number);
 
-// A deadline said as a day lands on that day's morning in local time; Date.parse reads a bare date as UTC midnight.
 export function dueAt(due: string | null) {
   if (!due) return NaN;
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due.trim());
   return day ? new Date(+day[1], +day[2] - 1, +day[3], 9).getTime() : Date.parse(due);
 }
 
-// A meeting whose previous occurrence ended without a transcript (missing, or dismissed with no summary) gets fewer tries.
 function triesFor(db: Database, profile: Profile, m: Pending) {
   const prev = db
     .prepare(
@@ -106,8 +104,6 @@ export function dueMeetings(db: Database, profile: Profile, now = Date.now()): P
   });
 }
 
-// Counts a try for each meeting with no transcript yet and shows it on the meeting; after the last try it is missing.
-// An import stopped by the usage limit only delays the next try and does not count.
 export function markTried(db: Database, profile: Profile, meetings: Pending[], now = Date.now(), failed = false) {
   db.transaction(() => {
     const changes: Change[] = [];
@@ -127,7 +123,6 @@ export function markTried(db: Database, profile: Profile, meetings: Pending[], n
   })();
 }
 
-// Try counts of meetings that ended before the window are no longer read; the last try came after the meeting ended.
 export function pruneTried(db: Database, now = Date.now()) {
   db.prepare(
     "DELETE FROM meta WHERE key LIKE 'transcript:%' AND CAST(substr(value, instr(value, ',') + 1) AS INTEGER) < ?",
@@ -181,7 +176,6 @@ function addAction(s: NotesSave, n: MeetingNotes, people: string | null, a: Meet
   });
 }
 
-// The meeting fields one read writes; the transcript waits while the meeting has not ended.
 function notesFields(n: MeetingNotes, endsAt: number | null, now: number) {
   return {
     summary: n.summary.trim(),
@@ -215,8 +209,6 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
   return applyChanges(db, changes).applied;
 }
 
-// Suggested meeting actions I left for a week leave Today and wait on their meeting as unassigned. A task of mine that went
-// back to review after rolling over stays.
 export function expireSuggested(db: Database, now = Date.now()) {
   const rows = db
     .prepare(
@@ -235,7 +227,6 @@ export function expireSuggested(db: Database, now = Date.now()) {
   ).applied;
 }
 
-// Meeting actions nobody took for 14 days are dismissed with tags that say so; Restore brings them back as keep-open.
 export function dropStaleUnassigned(db: Database, now = Date.now()) {
   const rows = db
     .prepare(`SELECT items.id, items.profile, items.meeting_id, items.tags, meetings.starts_at, CAST(COALESCE(json_extract(items.field_times, '$.status'), items.updated_at) AS INTEGER) AS since
@@ -327,7 +318,6 @@ export function transcriptText(db: Database, profile: Profile, id: string) {
   return row ? readable(row.text) : null;
 }
 
-// Meetings whose transcript holds every word, newest first, with a stretch around the first hit; only the profile's when given.
 export function searchTranscripts(db: Database, query: string, profile?: Profile, limit = 50) {
   const words = query
     .toLowerCase()
@@ -343,15 +333,12 @@ export function searchTranscripts(db: Database, query: string, profile?: Profile
   return rows.map((r) => ({ profile: r.profile, id: r.id, snippet: snippet(words, plain(r.text)) }));
 }
 
-// Transcript markdown as read: links keep their text, and emphasis, heading and list marks go.
 const plain = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+|^#+\s*|^\s*[-*]\s+/gm, '');
 
 // readable() swaps each escaped character for its index between NUL marks while the other rules run, then puts it back.
 const KEPT_MARK = String.fromCharCode(0);
 const KEPT_INDEX = new RegExp(`${KEPT_MARK}(\\d+)${KEPT_MARK}`, 'g');
 
-// Transcript markdown for reading: links keep their text, list marks become bullets, emphasis, heading marks and
-// backslash escapes go, and runs of blank lines shrink to one.
 export function readable(text: string) {
   const kept: string[] = [];
   return text
@@ -367,7 +354,6 @@ export function readable(text: string) {
 const formatLines = (instructions: string) =>
   instructions.trim() ? [`Write the summary to this brief: ${instructions.trim().slice(0, 1000)}`] : [];
 
-// What each ended meeting asks of the reader, with the actions already recorded for it.
 export function transcriptPrompt(db: Database, profile: Profile, meetings: Pending[], instructions: string) {
   const known = db.prepare(
     'SELECT title, text, status FROM items WHERE profile = ? AND meeting_id = ? AND deleted = 0',
@@ -423,7 +409,6 @@ const readSavedTool = (root: string) =>
     },
   );
 
-// Asks Claude to read the transcript in the Gemini doc attached to each meeting's event and saves what it finds.
 async function readTranscripts(db: Database, profile: Profile, meetings: Pending[], now: number, instructions = '') {
   const found: MeetingNotes[] = [];
   const save = tool(
@@ -480,7 +465,6 @@ export class NotFound extends Error {}
 // The manual sync and the background run of a profile take turns, so a meeting is never read twice at once.
 const lock = (profile: Profile) => `transcripts:${profile}`;
 
-// The manual sync for one meeting, at any time after it started, replacing an earlier summary.
 export async function syncTranscript(db: Database, profile: Profile, id: string, now = Date.now(), instructions = '') {
   const m = db
     .prepare(

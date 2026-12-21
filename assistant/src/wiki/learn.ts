@@ -46,15 +46,11 @@ function known(db: Database, profile: Profile) {
   }[];
 }
 
-// The profile's approved and rejected proposals, for the proposal gate and the prompt examples.
 export const proposalHistory = (db: Database, profile: Profile) => decisionHistory(known(db, profile));
 
-// The claims Haiku is told are already known: the profile's live and proposed claims, page or not.
 export const alreadyKnown = (rows: { text: string; state: string | null }[]) =>
   rows.filter((f) => f.state === null || f.state === 'live' || f.state === 'proposed').map((f) => f.text);
 
-// The id of a decision's wiki page. A title no page has adds a proposed page to pages and changes; with no title or
-// section there is no page, and null.
 function decisionPage(profile: Profile, page: LearnedDecision, pages: Page[], changes: Change[], now: number) {
   const title = page.page.trim().toLowerCase();
   const found = pages.find((p) => p.id === page.page)?.id ?? samePage(page.page, pages)?.id ?? null;
@@ -72,7 +68,6 @@ function decisionPage(profile: Profile, page: LearnedDecision, pages: Page[], ch
   return id;
 }
 
-// A claim learned from the chat as a proposed fact, citing the chat as its source.
 function learnedFact(c: LearnChat, text: string, page_id: string | null, why: string | undefined, now: number): Change {
   return {
     table: 'facts',
@@ -221,7 +216,6 @@ async function decide(
   return { claims, decisions };
 }
 
-// Up to 5 wiki pages the chat may belong on, or null when the chat names no ticket or pull request.
 function decisionPages(db: Database, c: LearnChat, events: ChatEvent[]) {
   const said = events.filter((e) => e.kind === 'user').map((e) => e.text);
   if (!said.some((t) => TICKET_OR_PR.test(t))) return null;
@@ -229,7 +223,6 @@ function decisionPages(db: Database, c: LearnChat, events: ChatEvent[]) {
   return searchWiki(db, query, c.profile).pages.slice(0, 5) as Page[];
 }
 
-// Reads the user and assistant events of a chat after the cursor and proposes what the user taught as memory claims. The cursor moves only after a run that finished.
 export async function learnFromChat(db: Database, c: LearnChat, now = Date.now(), run = decide): Promise<Learned> {
   const key = cursorKey(c.profile, c.chat);
   const cursor = Number(getMeta(db, key) ?? 0);
