@@ -45,6 +45,18 @@ codicons!(
     "history",
     "loading",
     "symbol-color",
+    "globe",
+    "terminal",
+    "verified",
+    "ellipsis",
+    "list-filter",
+    "refresh",
+    "check",
+    "eye",
+    "eye-closed",
+    "arrow-swap",
+    "error",
+    "arrow-left",
 );
 
 pub fn path(name: &str) -> SharedString {
