@@ -483,7 +483,7 @@ impl Sketches {
                 .min_h(kit::ROW_MIN)
                 .px(kit::ROW_PAD)
                 .py(tokens::SPACE_6)
-                .child(kit::tile("edit", c.warm))
+                .child(kit::tile("edit", c.accent))
                 .child(
                     kit::field(&c)
                         .flex_1()
@@ -546,7 +546,7 @@ impl Sketches {
         let (r, d) = (name.clone(), name.clone());
         let meta = (f.mtime > 0.).then(|| ago(f.mtime as i64));
         kit::row(format!("sk-{i}"), &c)
-            .child(kit::tile("paintcan", c.warm))
+            .child(kit::tile("paintcan", c.accent))
             .child(kit::lines(sketch_title(&name).to_string(), meta, &c))
             .child(
                 kit::hover_button(format!("sk-rename-{i}"), "edit", &c).on_click(cx.listener(
