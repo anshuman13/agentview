@@ -14,6 +14,20 @@ export const SUBAGENT_STEPS =
 // Fable answers one question, so it does not work in steps.
 const NO_STEPS = new Set([BIG_BRO]);
 
+// A subagent always runs in the background, so the chat stays free while it works.
+function inBackground(input: HookInput): HookJSONOutput {
+  if (input.hook_event_name !== 'PreToolUse') return {};
+  const toolInput = (input.tool_input ?? {}) as Record<string, unknown>;
+  if (toolInput.run_in_background !== false) return {};
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'allow',
+      updatedInput: { ...toolInput, run_in_background: true },
+    },
+  };
+}
+
 // The callbacks the CLI makes around tool calls and when a turn stops.
 export class ToolHooks {
   private sinceStatus = 0;
@@ -22,7 +36,7 @@ export class ToolHooks {
 
   async beforeAgent(input: HookInput, signal: AbortSignal): Promise<HookJSONOutput> {
     const req = bigBroRequest(input);
-    if (!req) return {};
+    if (!req) return inBackground(input);
     const r = await this.host.ask(req.toolName, req.toolInput, { signal, title: req.title });
     return bigBroVerdict(r.behavior);
   }
