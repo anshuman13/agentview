@@ -68,20 +68,22 @@ impl Board {
                 &c,
             ))
             .child(div().w(tokens::SPACE_4))
-            .child(
-                kit::action(
-                    "board-rows",
-                    if v.rows == "repo" { "Lanes by repo" } else { "No lanes" },
-                    "split-horizontal",
-                    &c,
-                )
-                .on_click(cx.listener(|b, _, _, cx| {
-                    b.save_view(
-                        |v| v.rows = if v.rows == "repo" { "none".into() } else { "repo".into() },
-                        cx,
+            .when(v.layout != "list", |d| {
+                d.child(
+                    kit::action(
+                        "board-rows",
+                        if v.rows == "repo" { "Lanes by repo" } else { "No lanes" },
+                        "split-horizontal",
+                        &c,
                     )
-                })),
-            )
+                    .on_click(cx.listener(|b, _, _, cx| {
+                        b.save_view(
+                            |v| v.rows = if v.rows == "repo" { "none".into() } else { "repo".into() },
+                            cx,
+                        )
+                    })),
+                )
+            })
             .child(
                 kit::action(
                     "board-order",
@@ -134,7 +136,7 @@ impl Board {
                 )
                 .child(
                     kit::primary("board-new", "Add card", "add", &c)
-                        .on_click(cx.listener(|b, _, window, cx| b.start_add("ideas", window, cx))),
+                        .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
                 ),
             )
             .child(bar)
@@ -259,10 +261,20 @@ impl Board {
             .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)))
     }
 
-    fn column_el(&self, col: &'static str, cards: &[Card], lanes: bool, cx: &mut Context<Self>) -> Div {
+    // `lane` is the repo of the lane the column is drawn in, None without lanes.
+    fn column_el(
+        &self,
+        col: &'static str,
+        cards: &[Card],
+        lane: Option<&Option<String>>,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let lanes = lane.is_some();
         let c = Theme::of(cx).c;
         let v = self.view(cx);
         let count = wip(cards.len(), v.limit(col));
+        let repo = lane.cloned().unwrap_or_else(|| v.repo.clone());
+        let adding = self.adding == Some(col) && lane.is_none_or(|l| *l == self.add_repo);
         let head = div()
             .id(SharedString::from(format!("board-head-{col}")))
             .group(kit::ROW_GROUP)
@@ -296,10 +308,11 @@ impl Board {
                 kit::icon_button(SharedString::from(format!("board-add-{col}")), "add", &c)
                     .size(px(24.))
                     .tooltip(|w, cx| Tooltip::new("Add card").build(w, cx))
-                    .on_click(cx.listener(move |b, _, window, cx| b.start_add(col, window, cx))),
+                    .on_click(cx.listener(move |b, _, window, cx| b.start_add(col, repo.clone(), window, cx))),
             );
-        let adding = (self.adding == Some(col)).then(|| {
-            div()
+        let field = adding.then(|| {
+            self.reveal
+                .mark(div())
                 .px(tokens::SPACE_12)
                 .py(tokens::SPACE_6)
                 .rounded(px(10.))
@@ -320,9 +333,9 @@ impl Board {
             .border_1()
             .border_color(c.card_border.opacity(0.6))
             .child(head)
-            .children(adding)
+            .children(field)
             .children(cards.iter().map(|card| self.card_el(card, lanes, cx)))
-            .when(cards.is_empty() && self.adding != Some(col), |d| {
+            .when(cards.is_empty() && !adding, |d| {
                 d.child(
                     div()
                         .flex()
@@ -346,7 +359,7 @@ impl Board {
         if v.layout == "list" {
             let mut els: Vec<AnyElement> = Vec::new();
             for (col, cards) in cols {
-                els.push(self.column_el(col, cards, false, cx).w_full().into_any_element());
+                els.push(self.column_el(col, cards, None, cx).w_full().into_any_element());
             }
             return div()
                 .flex()
@@ -359,10 +372,11 @@ impl Board {
                 .children(els)
                 .into_any_element();
         }
-        if v.rows != "repo" {
+        let all: Vec<Card> = cols.iter().flat_map(|(_, cs)| cs.iter().cloned()).collect();
+        if !v.has_lanes() || all.is_empty() {
             let els: Vec<Div> = cols
                 .iter()
-                .map(|(col, cards)| self.column_el(col, cards, false, cx))
+                .map(|(col, cards)| self.column_el(col, cards, None, cx))
                 .collect();
             return div()
                 .flex()
@@ -372,7 +386,6 @@ impl Board {
                 .children(els)
                 .into_any_element();
         }
-        let all: Vec<Card> = cols.iter().flat_map(|(_, cs)| cs.iter().cloned()).collect();
         let mut els: Vec<AnyElement> = Vec::new();
         for lane in lanes(&all) {
             let name = lane.as_deref().map_or("No repo".to_string(), repo_name);
@@ -393,11 +406,16 @@ impl Board {
                 .iter()
                 .map(|(col, cards)| {
                     let mine: Vec<Card> = cards.iter().filter(|x| x.repo == lane).cloned().collect();
-                    self.column_el(col, &mine, true, cx)
+                    self.column_el(col, &mine, Some(&lane), cx)
                 })
                 .collect();
             els.push(
                 div()
+                    // The columns repeat in every lane, so the lane keeps their ids apart: a shared id loses clicks.
+                    .id(SharedString::from(format!(
+                        "lane-{}",
+                        lane.as_deref().unwrap_or_default()
+                    )))
                     .flex()
                     .items_start()
                     .gap(tokens::SPACE_12)
@@ -518,10 +536,12 @@ impl Board {
                 div()
                     .flex()
                     .gap(tokens::SPACE_4)
-                    .child(
-                        kit::action("sheet-drop", "Drop", "circle-slash", &c)
-                            .on_click(cx.listener(move |b, _, _, cx| b.drop_card(&drop, cx))),
-                    )
+                    .when(card.column != "dropped", |d| {
+                        d.child(
+                            kit::action("sheet-drop", "Drop", "circle-slash", &c)
+                                .on_click(cx.listener(move |b, _, _, cx| b.drop_card(&drop, cx))),
+                        )
+                    })
                     .child(div().flex_1())
                     .child(
                         kit::action("sheet-delete", "Delete", "trash", &c)
@@ -604,7 +624,7 @@ impl Render for Board {
                 )
                 .child(
                     kit::action("board-first", "Add a card", "add", &c)
-                        .on_click(cx.listener(|b, _, window, cx| b.start_add("ideas", window, cx))),
+                        .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
                 )
                 .into_any_element()
         } else {

@@ -128,6 +128,11 @@ impl BoardView {
         self.limits.iter().find(|(c, _)| c == col).map(|l| l.1)
     }
 
+    // Lanes are drawn in the board layout only.
+    pub fn has_lanes(&self) -> bool {
+        self.rows == "repo" && self.layout != "list"
+    }
+
     pub fn to_json(&self) -> Value {
         let limits: serde_json::Map<String, Value> = self.limits.iter().map(|(c, n)| (c.clone(), json!(n))).collect();
         json!({

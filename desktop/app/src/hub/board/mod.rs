@@ -56,6 +56,8 @@ pub struct Board {
     sheet: Option<String>,
     title: Entity<InputState>,
     adding: Option<&'static str>,
+    // The repo a new card gets: the lane it is added in, or the repo filter.
+    add_repo: Option<String>,
     reveal: Reveal,
     add: Entity<InputState>,
     info: Value,
@@ -100,6 +102,7 @@ impl Board {
             sheet: None,
             title,
             adding: None,
+            add_repo: None,
             reveal: Reveal::default(),
             add,
             info: json!({}),
@@ -259,8 +262,13 @@ impl Board {
         cx.notify();
     }
 
-    pub fn start_add(&mut self, col: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn start_add(&mut self, col: &'static str, repo: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         self.adding = Some(col);
+        self.add_repo = repo;
+        self.reveal.ask();
+        if self.view(cx).hidden.iter().any(|h| h == col) {
+            self.save_view(|v| v.hidden.retain(|h| h != col), cx);
+        }
         self.add.update(cx, |i, cx| {
             i.set_value("", window, cx);
             i.focus(window, cx);
@@ -268,7 +276,19 @@ impl Board {
         cx.notify();
     }
 
-    // A new card goes on top of its column, in the repo the filter shows.
+    // Add card in the head: an idea in the filtered repo, or in the first lane.
+    fn add_idea(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let v = self.view(cx);
+        let repo = if v.repo.is_none() && v.has_lanes() {
+            let shown: Vec<Card> = self.columns(cx).0.into_iter().flat_map(|c| c.1).collect();
+            rules::lanes(&shown).into_iter().next().flatten()
+        } else {
+            v.repo
+        };
+        self.start_add("ideas", repo, window, cx);
+    }
+
+    // A new card goes on top of its column.
     fn add_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(col) = self.adding else { return };
         let title = self.add.read(cx).value().trim().to_string();
@@ -281,7 +301,7 @@ impl Board {
             .filter(|c| c.column == col)
             .map(|c| c.board_order.unwrap_or(0.0) - 1.0)
             .fold(0.0, f64::min);
-        let repo = self.view(cx).repo;
+        let repo = self.add_repo.clone();
         let row = new_capture(
             uuid::Uuid::new_v4().to_string(),
             &title,
@@ -302,6 +322,9 @@ impl Board {
         let Some(card) = self.cards(cx).into_iter().find(|c| c.id == id) else {
             return;
         };
+        // The title field is shared, so a typed title is saved before it shows another card's.
+        self.save_title(cx);
+        self.adding = None;
         self.cursor = Some(id.to_string());
         self.sheet = Some(id.to_string());
         self.title
@@ -330,12 +353,12 @@ impl Board {
     }
 
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        if self.sheet.is_some() {
-            self.close_sheet(window, cx);
-        } else if self.adding.is_some() {
+        if self.adding.is_some() {
             self.adding = None;
             self.focus.focus(window, cx);
             cx.notify();
+        } else if self.sheet.is_some() {
+            self.close_sheet(window, cx);
         } else if self.cursor.take().is_some() {
             cx.notify();
         }
