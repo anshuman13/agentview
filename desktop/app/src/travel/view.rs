@@ -1,61 +1,53 @@
 // The Travel page: the header with its actions, a sheet, the trip list or the open trip with its itinerary,
 // checklist, receipts and notes.
+use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
-use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::data::{Receipt, Trip};
 use super::rules;
 use super::{CONTEXT, FOLD, Sheet, Travel, today};
-use crate::finance::view::{error_line, group, note, section};
+use crate::finance::page;
+use crate::finance::view::{error_line, group, note};
 use crate::hub::wiki::index::{plural, small};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
 
-// A clickable row: the label over muted meta, and a trailing text.
+// A list row: the icon, the label with muted meta beside it, and a trailing text.
 fn row(
     id: impl Into<ElementId>,
+    icon: Option<&str>,
     label: String,
     meta: String,
     trailing: Option<(String, Hsla)>,
     c: &Colors,
 ) -> Stateful<Div> {
-    let clip = |d: Div| d.overflow_hidden().text_ellipsis().whitespace_nowrap();
-    div()
-        .id(id)
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .min_h(tokens::ROW_H)
-        .px(tokens::SPACE_8)
-        .rounded(tokens::R_CONTROL)
-        .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_w_0()
-                .child(clip(div()).text_color(c.fg_strong).child(label))
-                .when(!meta.is_empty(), |d| {
-                    d.child(
-                        clip(div())
-                            .text_size(tokens::TEXT_SMALL)
-                            .text_color(c.fg_muted)
-                            .child(meta),
-                    )
-                }),
-        )
-        .children(trailing.map(|(t, color)| {
-            div()
-                .flex_none()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(color)
-                .child(t)
-        }))
+    page::list_row(
+        id,
+        icon,
+        label,
+        (!meta.is_empty()).then(|| meta.into_any_element()),
+        trailing
+            .map(|(t, color)| div().text_color(color).child(t).into_any_element())
+            .into_iter()
+            .collect(),
+        c,
+    )
+    .cursor_pointer()
+}
+
+fn kind_icon(kind: &str) -> &'static str {
+    match kind {
+        "flight" => "send",
+        "train" => "arrow-right",
+        "taxi" => "location",
+        "hotel" => "home",
+        "event" => "calendar",
+        "meal" => "coffee",
+        _ => "circle-filled",
+    }
 }
 
 fn state_color(state: &str, c: &Colors) -> Hsla {
@@ -73,64 +65,95 @@ impl Travel {
             (Some(t), None) => t.name.clone(),
             _ => "Travel".into(),
         };
-        let back = trip
-            .is_some()
-            .then(|| small("tv-back", "←").on_click(cx.listener(|t, _, window, cx| t.back(window, cx))));
-        let actions: Vec<Button> = match trip {
-            None if self.data.is_some() => vec![
-                small(
-                    "tv-find",
-                    if self.finding {
-                        "Reading calendar…"
-                    } else {
-                        "Find in calendar"
-                    },
-                )
-                .disabled(self.finding)
-                .on_click(cx.listener(|t, _, _, cx| t.find(cx))),
-                Button::new("tv-new")
-                    .label("New trip")
-                    .primary()
-                    .xsmall()
-                    .on_click(cx.listener(|t, _, window, cx| t.open_sheet(Sheet::Trip(None), window, cx))),
-            ],
+        let back = page::icon_button("tv-back", "arrow-left", &c)
+            .on_click(cx.listener(|t, _, window, cx| t.back(window, cx)))
+            .into_any_element();
+        let toggle = cx.listener(
+            |t: &mut Travel, _: &ClickEvent, _: &mut Window, cx: &mut Context<Travel>| {
+                t.menu = !t.menu;
+                cx.notify();
+            },
+        );
+        let item = |id: &'static str, icon: &str, label: &str| page::menu_item(id, icon, label.to_string(), &c);
+        let actions: Vec<AnyElement> = match trip {
+            None if self.data.is_some() => {
+                let items =
+                    vec![
+                        item("tv-find", "calendar", "Find in calendar").on_click(cx.listener(|t, _, _, cx| {
+                            t.menu = false;
+                            t.find(cx);
+                        })),
+                    ];
+                vec![
+                    div()
+                        .relative()
+                        .child(
+                            page::button(
+                                "tv-add-from",
+                                if self.finding {
+                                    "Reading calendar…"
+                                } else {
+                                    "Add from"
+                                },
+                                None,
+                                false,
+                                &c,
+                            )
+                            .child(page::icon("chevron-down", px(14.), c.fg))
+                            .on_click(toggle),
+                        )
+                        .when(self.menu, |d| d.child(page::menu(items, &c)))
+                        .into_any_element(),
+                    page::button("tv-new", "New trip", Some("add"), true, &c)
+                        .on_click(cx.listener(|t, _, window, cx| t.open_sheet(Sheet::Trip(None), window, cx)))
+                        .into_any_element(),
+                ]
+            }
             None => vec![],
             Some(t) => {
                 let id = t.id.clone();
-                vec![
-                    small("tv-ask", "Ask Claude").on_click(cx.listener(|t, _, _, cx| t.ask(cx))),
-                    small("tv-home", "Home address")
-                        .on_click(cx.listener(|t, _, window, cx| t.open_sheet(Sheet::Home, window, cx))),
-                    small("tv-edit", "Edit trip").on_click(cx.listener(move |t, _, window, cx| {
+                let close = |t: &mut Travel| t.menu = false;
+                let items = vec![
+                    item("tv-ask", "sparkle", "Ask Claude").on_click(cx.listener(move |t, _, _, cx| {
+                        close(t);
+                        t.ask(cx);
+                    })),
+                    item("tv-home", "home", "Home address").on_click(cx.listener(move |t, _, window, cx| {
+                        close(t);
+                        t.open_sheet(Sheet::Home, window, cx);
+                    })),
+                    item("tv-edit", "edit", "Edit trip").on_click(cx.listener(move |t, _, window, cx| {
+                        close(t);
                         t.open_sheet(Sheet::Trip(Some(id.clone())), window, cx);
                     })),
-                    small("tv-copy", "Copy summary").on_click(cx.listener(|t, _, _, cx| t.copy_summary(cx))),
-                    small("tv-delete", "Delete trip").on_click(cx.listener(|t, _, _, cx| {
+                    item("tv-copy", "copy", "Copy summary").on_click(cx.listener(move |t, _, _, cx| {
+                        close(t);
+                        t.copy_summary(cx);
+                    })),
+                    item("tv-delete", "trash", "Delete trip").on_click(cx.listener(move |t, _, _, cx| {
+                        close(t);
                         t.confirm = true;
                         cx.notify();
                     })),
+                ];
+                vec![
+                    div()
+                        .relative()
+                        .child(page::icon_button("tv-more", "kebab-horizontal", &c).on_click(toggle))
+                        .when(self.menu, |d| d.child(page::menu(items, &c)))
+                        .into_any_element(),
                 ]
             }
         };
-        div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .pb(tokens::SPACE_8)
-            .children(back)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .text_size(tokens::TEXT_TITLE)
-                    .text_color(c.fg_strong)
-                    .child(title),
-            )
-            .children(actions)
+        match trip {
+            // An open trip keeps the Travel header; its own head, with Back and the menu, leads the body.
+            Some(_) => div()
+                .flex()
+                .flex_col()
+                .child(page::header(None, "Travel", vec![], &c))
+                .child(page::header(Some(back), title, actions, &c).mt(tokens::SPACE_4)),
+            None => page::header(None, title, actions, &c),
+        }
     }
 
     fn sheet_el(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
@@ -184,9 +207,6 @@ impl Travel {
                 None => note("Loading…", &c),
             };
         };
-        if d.trips.is_empty() {
-            return note("No trips yet. Add one or find one in your calendar.", &c);
-        }
         let day = today();
         let (active, archived) = rules::split_trips(&d.trips, &day);
         let trip_row = |t: &Trip, cx: &mut Context<Self>| {
@@ -195,6 +215,7 @@ impl Travel {
             let id = t.id.clone();
             row(
                 SharedString::from(format!("tv-trip-{}", t.id)),
+                Some("briefcase"),
                 t.name.clone(),
                 rules::trip_meta(t, &f),
                 (!f.state_text.is_empty()).then(|| (f.state_text.clone(), state_color(f.state, &c))),
@@ -216,26 +237,35 @@ impl Travel {
         } else {
             vec![]
         };
-        let fold = (!archived.is_empty()).then(|| {
-            small("tv-archived", if open { "Hide" } else { "Show" }).on_click(cx.listener(|t, _, _, cx| {
-                t.archived_open = !t.archived_open;
-                cx.notify();
-            }))
-        });
+        let count = (!active.is_empty()).then(|| active.len().to_string());
         div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
             .child(
-                group([section(format!("Trips {}", active.len()), None, &c)])
-                    .when(active.is_empty(), |g| g.child(note("No upcoming trips", &c)))
+                page::section(page::section_head("tv-trips-head", "Trips", count, None, None, &c))
+                    .when(active.is_empty(), |g| {
+                        g.child(page::empty_line("No upcoming trips", &c))
+                    })
                     .children(rows)
                     .children(more),
             )
             .when(!archived.is_empty(), |d| {
                 d.child(
-                    group([section(
-                        format!("Archived {}", archived.len()),
-                        fold.map(IntoElement::into_any_element),
-                        &c,
-                    )])
+                    page::section(
+                        page::section_head(
+                            "tv-archived",
+                            "Archived",
+                            Some(archived.len().to_string()),
+                            None,
+                            Some(open),
+                            &c,
+                        )
+                        .on_click(cx.listener(|t, _, _, cx| {
+                            t.archived_open = !t.archived_open;
+                            cx.notify();
+                        })),
+                    )
                     .children(archived_rows),
                 )
             })
@@ -252,20 +282,24 @@ impl Travel {
             .flatten()
             .map(|i| i.id);
         let days = rules::group_plan(&trip.plan).into_iter().map(|(d, items)| {
-            let lines = items.into_iter().map(|i| {
+            let last = items.len().saturating_sub(1);
+            let lines = items.into_iter().enumerate().map(|(n, i)| {
                 let picked = next.as_deref() == Some(i.id.as_str());
+                let meta = rules::item_meta(&i);
                 div()
                     .flex()
-                    .items_center()
                     .gap(tokens::SPACE_8)
-                    .min_h(tokens::ROW_H)
-                    .px(tokens::SPACE_8)
-                    .rounded(tokens::R_CONTROL)
+                    .min_h(tokens::H_NAV)
+                    .mx(-page::INSET)
+                    .px(page::INSET)
+                    .py(tokens::SPACE_4)
                     .when(picked, |d| d.bg(c.list_selected))
                     .child(
                         div()
-                            .w(px(64.))
+                            .w(px(48.))
                             .flex_none()
+                            .pt(px(1.))
+                            .text_right()
                             .text_size(tokens::TEXT_SMALL)
                             .text_color(c.fg_muted)
                             .child(if i.start.is_empty() {
@@ -276,11 +310,23 @@ impl Travel {
                     )
                     .child(
                         div()
-                            .w(px(52.))
+                            .relative()
+                            .flex()
                             .flex_none()
-                            .text_size(tokens::TEXT_META)
-                            .text_color(c.fg_muted)
-                            .child(i.kind.clone()),
+                            .justify_center()
+                            .w(tokens::SPACE_16)
+                            .child(page::icon(kind_icon(&i.kind), px(16.), c.fg_muted))
+                            .when(n < last, |d| {
+                                d.child(
+                                    div()
+                                        .absolute()
+                                        .top(px(18.))
+                                        .bottom(px(-6.))
+                                        .left(px(7.5))
+                                        .w(px(1.))
+                                        .bg(c.border),
+                                )
+                            }),
                     )
                     .child(
                         div()
@@ -288,25 +334,30 @@ impl Travel {
                             .flex_col()
                             .flex_1()
                             .min_w_0()
-                            .child(div().text_color(c.fg_strong).child(i.title.clone()))
-                            .when(!rules::item_meta(&i).is_empty(), |d| {
-                                d.child(
-                                    div()
-                                        .text_size(tokens::TEXT_SMALL)
-                                        .text_color(c.fg_muted)
-                                        .child(rules::item_meta(&i)),
-                                )
+                            .child(div().text_color(c.fg).child(i.title.clone()))
+                            .when(!meta.is_empty(), |d| {
+                                d.child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(meta))
                             }),
                     )
             });
             div()
-                .child(section(rules::day_label(&d, &day), None, &c))
-                .children(lines)
+                .flex()
+                .flex_col()
+                .gap(tokens::SPACE_4)
+                .child(page::section_head(
+                    SharedString::from(format!("tv-day-{d}")),
+                    &rules::day_label(&d, &day),
+                    None,
+                    None,
+                    None,
+                    &c,
+                ))
+                .child(div().flex().flex_col().children(lines))
         });
-        group([section(format!("Itinerary {}", trip.plan.len()), None, &c)])
-            .when(trip.plan.is_empty(), |g| {
-                g.child(note("No plan yet. Find in calendar fills it in.", &c))
-            })
+        let count = (!trip.plan.is_empty()).then(|| trip.plan.len().to_string());
+        page::section(page::section_head("tv-plan-head", "Itinerary", count, None, None, &c))
+            .gap(tokens::SPACE_12)
+            .when(trip.plan.is_empty(), |g| g.child(page::empty_line("No plan yet", &c)))
             .children(days)
     }
 
@@ -337,17 +388,18 @@ impl Travel {
         ]
         .into_iter()
         .map(|(sub, value)| {
-            row(
-                SharedString::from(format!("tv-sub-{sub}")),
-                sub.into(),
-                String::new(),
-                Some((value, c.fg_muted)),
-                &c,
-            )
-            .on_click(cx.listener(move |t, _, window, cx| t.open_sub(sub, window, cx)))
+            page::nav_row(SharedString::from(format!("tv-sub-{sub}")), sub, false, &c)
+                .mx(-page::INSET)
+                .rounded_none()
+                .child(page::meta(value, &c))
+                .child(page::chevron(&c))
+                .on_click(cx.listener(move |t, _, window, cx| t.open_sub(sub, window, cx)))
         })
         .collect::<Vec<_>>();
         div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
             .when(!dates.is_empty(), |d| {
                 let state = rules::trip_state(&trip.from, &trip.to, &day);
                 d.child(
@@ -355,7 +407,7 @@ impl Travel {
                         .flex()
                         .gap(tokens::SPACE_4)
                         .px(tokens::SPACE_8)
-                        .pb(tokens::SPACE_8)
+                        .text_size(tokens::TEXT_SMALL)
                         .text_color(c.fg_muted)
                         .child(format!("{dates} ·"))
                         .child(
@@ -366,19 +418,20 @@ impl Travel {
                 )
             })
             .child(self.itinerary_el(trip, cx))
-            .child(group(pages))
+            .child(div().flex().flex_col().children(pages))
     }
 
     fn checklist_el(&self, trip: &Trip, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         if trip.checklist.is_empty() {
-            return note("No checklist for this trip", &c);
+            return page::empty_line("No checklist for this trip", &c);
         }
         let rows = trip.checklist.iter().map(|x| {
             let (trip_id, id) = (trip.id.clone(), x.id.clone());
             row(
                 SharedString::from(format!("tv-check-{}", x.id)),
-                format!("{} {}", if x.done { "✓" } else { "○" }, x.text),
+                Some(if x.done { "pass-filled" } else { "circle-large" }),
+                x.text.clone(),
                 String::new(),
                 None,
                 &c,
@@ -407,6 +460,11 @@ impl Travel {
         let rows = sorted[..shown].iter().map(|r| {
             div().child(row(
                 SharedString::from(format!("tv-receipt-{}", r.id)),
+                Some(if r.mime == "application/pdf" {
+                    "file-pdf"
+                } else {
+                    "file-media"
+                }),
                 if r.merchant.is_empty() {
                     r.name.clone()
                 } else {
@@ -497,31 +555,20 @@ impl Render for Travel {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .flex()
+            .flex_col()
             .size_full()
-            .justify_center()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(760.))
-                    .h_full()
-                    .pt(tokens::SPACE_16)
-                    .child(header)
-                    .children(note_el)
-                    .when(reading > 0, |d| {
-                        d.child(note(format!("Reading {}…", plural(reading, "receipt")), &c))
-                    })
-                    .children(sheet)
-                    .child(
-                        div()
-                            .id("travel-scroll")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .pb(tokens::SPACE_24)
-                            .child(body),
-                    ),
-            )
+            .child(header)
+            .child(page::body(
+                "travel-scroll",
+                [
+                    note_el.map(IntoElement::into_any_element),
+                    (reading > 0)
+                        .then(|| note(format!("Reading {}…", plural(reading, "receipt")), &c).into_any_element()),
+                    sheet.map(IntoElement::into_any_element),
+                    Some(body.into_any_element()),
+                ]
+                .into_iter()
+                .flatten(),
+            ))
     }
 }
