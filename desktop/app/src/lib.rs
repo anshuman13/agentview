@@ -1,3 +1,4 @@
+pub mod chat;
 pub mod net;
 pub mod protocol;
 pub mod shell;

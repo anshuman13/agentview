@@ -12,6 +12,7 @@ use gpui_kit::*;
 use gpui_webview::WebView;
 use serde_json::json;
 
+use crate::chat::Transcript;
 use crate::net::{Api, SERVER};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
@@ -25,6 +26,7 @@ actions!(shell, [FocusComposer]);
 pub struct Shell {
     store: Entity<Store>,
     sidebar: Entity<Sidebar>,
+    transcript: Entity<Transcript>,
     page: Page,
     web: Entity<WebView>,
     quick: QuickEntry,
@@ -111,6 +113,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
+        let transcript = cx.new(|cx| Transcript::new(store.clone(), cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -129,6 +132,7 @@ impl Shell {
         Self {
             store,
             sidebar,
+            transcript,
             page: Page::Chat,
             web,
             quick,
@@ -181,6 +185,10 @@ impl Shell {
             "chat": store.chat_id(),
             "events": store.chats.events.len(),
             "lastEventId": store.chats.events.last().and_then(|e| e.id()),
+            "earlier": store.chats.earlier,
+            "atLatest": store.chats.at_latest,
+            "transcriptRows": self.transcript.read(cx).row_count(),
+            "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
             "pages": ["chat", "tasks"],
@@ -213,20 +221,7 @@ impl Render for Shell {
         let c = Theme::of(cx).c;
         let main = match self.page {
             Page::Tasks => self.web.clone().into_any_element(),
-            Page::Chat => {
-                // Until the transcript lands, the main area names the open chat.
-                let chats = &self.store.read(cx).chats;
-                let title = chats
-                    .live
-                    .iter()
-                    .find(|l| l.id == chats.session.id)
-                    .map_or("No chat", |l| l.title.as_str());
-                div()
-                    .p(tokens::SPACE_16)
-                    .text_color(c.fg_muted)
-                    .child(format!("{title}: {} events", chats.events.len()))
-                    .into_any_element()
-            }
+            Page::Chat => self.transcript.clone().into_any_element(),
         };
         div()
             .flex()
