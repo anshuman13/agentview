@@ -401,7 +401,17 @@ impl Sidebar {
             )
     }
 
+    // Up and Down move through the rows the panel shows.
     fn select(&mut self, delta: i32, cx: &mut Context<Self>) {
+        if self.view == View::Codex {
+            let pages: Vec<Page> = CODEX.iter().flat_map(|(_, rows)| rows.iter().map(|r| r.1)).collect();
+            let names: Vec<&str> = pages.iter().map(|p| p.name()).collect();
+            let next = step(&names, Some(self.page.name()), delta);
+            if let Some(page) = pages.iter().find(|p| Some(p.name()) == next) {
+                self.open_page(*page, cx);
+            }
+            return;
+        }
         let store = self.store.read(cx);
         let ids: Vec<&str> = store.chats.rows().map(|c| c.id.as_str()).collect();
         let current = (self.page == Page::Chat).then(|| self.selected(cx)).flatten();
