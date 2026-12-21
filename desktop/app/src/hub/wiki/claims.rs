@@ -1,0 +1,153 @@
+// Ports of `shared/wiki` (claim age, matching, edits, replace targets) and `shared/build/proposalSource.ts`.
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+use hubstore::sync::{Row, num, text};
+use regex::Regex;
+
+use crate::hub::rows::deleted;
+
+pub const DAY: i64 = 86_400_000;
+pub const RETIRE_AFTER: i64 = 90 * DAY;
+const USED_WITHIN: i64 = 30 * DAY;
+const SIMILAR: f64 = 0.6;
+
+const STOP: [&str; 27] = [
+    "about", "after", "also", "from", "have", "into", "just", "more", "next", "only", "over", "should", "some", "than",
+    "that", "their", "them", "then", "there", "they", "this", "until", "week", "when", "will", "with", "would",
+];
+
+static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}\p{N}]{4,}").unwrap());
+
+pub fn state(f: &Row) -> Option<&str> {
+    f.get("state").and_then(|v| v.as_str())
+}
+
+// A non-empty string field, as JS treats a null or empty link.
+pub fn link<'a>(r: &'a Row, k: &str) -> Option<&'a str> {
+    Some(text(r, k)).filter(|s| !s.is_empty())
+}
+
+pub fn is_old(f: &Row, now: i64) -> bool {
+    let (at, used) = (num(f, "at"), num(f, "used_at"));
+    state(f) == Some("retired")
+        || (state(f) != Some("proposed")
+            && at > 0
+            && now - at > RETIRE_AFTER
+            && !(used > 0 && now - used <= USED_WITHIN))
+}
+
+pub fn key_words(t: &str) -> HashSet<String> {
+    let lower = t.to_lowercase();
+    WORD.find_iter(&lower)
+        .map(|m| m.as_str())
+        .filter(|w| !STOP.contains(w))
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn title_words(t: &str) -> Vec<String> {
+    t.to_lowercase().split_whitespace().map(str::to_string).collect()
+}
+
+pub struct DecisionKey {
+    pub words: HashSet<String>,
+    pub hay: String,
+}
+
+pub fn decision_key(text: &str, meeting_title: &str) -> DecisionKey {
+    DecisionKey {
+        words: key_words(text),
+        hay: format!("{meeting_title} {text}").to_lowercase(),
+    }
+}
+
+pub fn may_change(d: &DecisionKey, claim: &HashSet<String>, title: &[String]) -> bool {
+    !title.is_empty()
+        && title.iter().all(|w| d.hay.contains(w.as_str()))
+        && d.words.iter().filter(|w| claim.contains(*w)).take(2).count() >= 2
+}
+
+fn overlap(a: &HashSet<String>, b: &HashSet<String>) -> f64 {
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    if short.is_empty() {
+        return 0.0;
+    }
+    short.iter().filter(|w| long.contains(*w)).count() as f64 / short.len() as f64
+}
+
+// The claim whose key words overlap the text's most, at 60% or more of the shorter list; the first wins a tie.
+pub fn similar_claim<'a, T>(text: &str, claims: &'a [T], text_of: impl Fn(&T) -> &str) -> Option<&'a T> {
+    let words = key_words(text);
+    let mut best = None;
+    let mut top = SIMILAR;
+    for c in claims {
+        let score = overlap(&words, &key_words(text_of(c)));
+        if score >= top && (best.is_none() || score > top) {
+            best = Some(c);
+            top = score;
+        }
+    }
+    best
+}
+
+pub fn edited_claim_text(old: Option<&str>, next: &str) -> Option<String> {
+    let t = next.trim();
+    (!t.is_empty() && Some(t) != old).then(|| t.to_string())
+}
+
+// The live claim at the end of `id`'s superseded chain in `profile`; None for a loop or a claim that is not live.
+pub fn replace_target<'a>(facts: &'a [Row], id: &str, profile: &str) -> Option<&'a str> {
+    let alive = |at: &str| {
+        facts.iter().find(|x| {
+            text(x, "id") == at
+                && text(x, "profile") == profile
+                && !deleted(x)
+                && matches!(state(x), None | Some("live"))
+        })
+    };
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut f = alive(id);
+    while let Some(cur) = f {
+        let cid = text(cur, "id");
+        if !seen.insert(cid) {
+            return None;
+        }
+        match link(cur, "superseded_by").and_then(alive) {
+            Some(next) => f = Some(next),
+            None => return Some(cid),
+        }
+    }
+    None
+}
+
+pub fn proposal_source(f: &Row) -> Option<&'static str> {
+    let id = text(f, "id");
+    if id.starts_with("learn:") {
+        return Some("Chat learning");
+    }
+    if id.starts_with("upd:") {
+        return Some("Decision update");
+    }
+    let by = text(f, "added_by");
+    Some(match by {
+        "" => return None,
+        b if b.starts_with("faq:") => "Slack FAQ",
+        "corrections" => "Draft edits",
+        "voice" => "Your voice",
+        "people" => "People",
+        "you" => "You",
+        b if b.starts_with("slack:") => "Slack",
+        b if b.starts_with("pr:") => "Pull request",
+        _ => "Agent proposal",
+    })
+}
+
+// The chat id of a claim a chat added.
+pub fn chat_of(f: &Row) -> Option<&str> {
+    let by = text(f, "added_by");
+    ["claude:", "openrouter:", "codex:"]
+        .iter()
+        .find_map(|p| by.strip_prefix(p))
+        .filter(|s| !s.is_empty())
+}

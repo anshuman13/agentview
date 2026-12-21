@@ -1,7 +1,7 @@
 // The Meetings page over the hub copy: the list (Today, Next 7 days, Earlier with routine meetings folded, or search
 // results by day with filter chips), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
 // a series and a person. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
-mod list;
+pub(crate) mod list;
 mod page;
 mod people;
 pub mod rules;

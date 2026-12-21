@@ -1,0 +1,856 @@
+// Web's `wiki/data/wiki.ts` over hub rows: current claims, a page's groups and Older list, stats, review list and
+// decisions, drift and stale claims, search, the feed, claim mentions and the Ask text.
+use std::collections::{HashMap, HashSet};
+
+use hubstore::sync::{Row, num, text};
+use serde_json::{Value, json};
+
+use super::claims::{
+    RETIRE_AFTER, decision_key, is_old, key_words, link, may_change, proposal_source, replace_target, similar_claim,
+    state, title_words,
+};
+use crate::hub::meetings::rules::{Decision, decision_log};
+use crate::hub::rows::{deleted, key, live};
+use crate::hub::time::at_time;
+
+pub const UNTITLED: &str = "Untitled";
+pub const REJECT_REASONS: [&str; 4] = ["Too narrow", "Wrong", "Already known", "Not useful"];
+const SECTION_ORDER: [&str; 4] = ["Teams", "Projects", "People", "Practices"];
+
+pub fn page_title(p: &Row) -> String {
+    Some(text(p, "title").trim())
+        .filter(|t| !t.is_empty())
+        .unwrap_or(UNTITLED)
+        .to_string()
+}
+
+fn page_key(profile: &str, page: Option<&str>) -> String {
+    format!("{profile}:{}", page.unwrap_or("null"))
+}
+
+pub fn page_of(f: &Row) -> Option<&str> {
+    link(f, "page_id")
+}
+
+pub struct Source {
+    pub kind: String,
+    pub label: String,
+    pub url: Option<String>,
+}
+
+pub fn sources_of(f: &Row) -> Vec<Source> {
+    let Ok(Value::Array(list)) = serde_json::from_str::<Value>(text(f, "sources")) else {
+        return Vec::new();
+    };
+    list.iter()
+        .filter_map(|s| {
+            Some(Source {
+                kind: s["kind"].as_str().unwrap_or("doc").to_string(),
+                label: s["label"].as_str()?.to_string(),
+                url: s["url"].as_str().map(str::to_string),
+            })
+        })
+        .collect()
+}
+
+pub struct Contest {
+    pub by: String,
+    pub at: i64,
+    pub note: String,
+}
+
+pub fn contest_of(f: &Row) -> Option<Contest> {
+    let v: Value = serde_json::from_str(text(f, "contested")).ok()?;
+    v.is_object().then(|| Contest {
+        by: v["by"].as_str().unwrap_or("").to_string(),
+        at: v["at"].as_i64().unwrap_or(0),
+        note: v["note"].as_str().unwrap_or("").to_string(),
+    })
+}
+
+pub fn fact_time(f: &Row) -> i64 {
+    num(f, "at")
+        .max(contest_of(f).map_or(0, |c| c.at))
+        .max(num(f, "updated_at"))
+}
+
+// Claims nothing live has superseded.
+pub fn current_claim(facts: &[Row]) -> impl Fn(&Row) -> bool + use<> {
+    let alive: HashSet<String> = live(facts).map(key).collect();
+    move |f| link(f, "superseded_by").is_none_or(|s| !alive.contains(&format!("{}:{s}", text(f, "profile"))))
+}
+
+pub fn proposals(facts: &[Row]) -> Vec<&Row> {
+    let mut out: Vec<&Row> = facts
+        .iter()
+        .filter(|f| !deleted(f) && state(f) == Some("proposed"))
+        .collect();
+    out.sort_by_key(|f| -num(f, "at"));
+    out
+}
+
+pub struct Claim {
+    pub fact: Row,
+    pub old: Vec<Row>,
+}
+
+pub struct Group {
+    pub heading: String,
+    pub claims: Vec<Claim>,
+}
+
+// A page's current claims by heading, each with the chain it replaced, then its proposals in place; newest first.
+pub fn page_claims(facts: &[Row], page: Option<&str>, now: i64) -> Vec<Group> {
+    let all: Vec<&Row> = live(facts).collect();
+    let current = current_claim(facts);
+    let by_key: HashMap<String, &Row> = all.iter().map(|f| (key(f), *f)).collect();
+    let mine: Vec<&Row> = all.iter().copied().filter(|f| page_of(f) == page).collect();
+    let mut replaced: HashMap<String, Vec<Row>> = HashMap::new();
+    for f in &mine {
+        if current(f) {
+            continue;
+        }
+        let mut top = *f;
+        let mut seen = HashSet::new();
+        while !current(top) && seen.insert(key(top)) {
+            let next = format!("{}:{}", text(top, "profile"), text(top, "superseded_by"));
+            match by_key.get(&next) {
+                Some(n) => top = n,
+                None => break,
+            }
+        }
+        if current(top) {
+            replaced.entry(key(top)).or_default().push((*f).clone());
+        }
+    }
+    let mut groups: Vec<Group> = Vec::new();
+    let mut add = |fact: &Row, old: Vec<Row>| {
+        let heading = Some(text(fact, "heading")).filter(|h| !h.is_empty()).unwrap_or("Notes");
+        let claim = Claim {
+            fact: fact.clone(),
+            old,
+        };
+        match groups.iter_mut().find(|g| g.heading == heading) {
+            Some(g) => g.claims.push(claim),
+            None => groups.push(Group {
+                heading: heading.to_string(),
+                claims: vec![claim],
+            }),
+        }
+    };
+    for f in mine.iter().filter(|f| current(f) && !is_old(f, now)) {
+        let mut old = replaced.remove(&key(f)).unwrap_or_default();
+        old.sort_by_key(|o| -num(o, "at"));
+        add(f, old);
+    }
+    for f in proposals(facts).into_iter().filter(|f| page_of(f) == page) {
+        add(f, Vec::new());
+    }
+    for g in &mut groups {
+        g.claims.sort_by_key(|c| -num(&c.fact, "at"));
+    }
+    let newest = |g: &Group| g.claims.iter().map(|c| num(&c.fact, "at")).max().unwrap_or(0);
+    groups.sort_by_key(|g| -newest(g));
+    groups
+}
+
+pub fn older_claims(facts: &[Row], page: Option<&str>, now: i64) -> Vec<Row> {
+    let current = current_claim(facts);
+    let mut out: Vec<Row> = facts
+        .iter()
+        .filter(|f| {
+            !deleted(f)
+                && page_of(f) == page
+                && (state(f) == Some("retired") || (matches!(state(f), None | Some("live")) && current(f)))
+                && is_old(f, now)
+        })
+        .cloned()
+        .collect();
+    out.sort_by_key(|f| -num(f, "at"));
+    out
+}
+
+// Live claims in Older only because they are past the retire age: the ones to confirm.
+pub fn stale_claims(facts: &[Row], page: Option<&str>, now: i64) -> HashSet<String> {
+    older_claims(facts, page, now)
+        .iter()
+        .filter(|f| state(f) != Some("retired"))
+        .map(key)
+        .collect()
+}
+
+#[derive(Default, Clone, Copy)]
+pub struct PageStats {
+    pub claims: usize,
+    pub contested: usize,
+}
+
+pub fn stats_by_page(facts: &[Row]) -> HashMap<Option<String>, PageStats> {
+    let current = current_claim(facts);
+    let mut out: HashMap<Option<String>, PageStats> = HashMap::new();
+    for f in live(facts).filter(|f| current(f)) {
+        let s = out.entry(page_of(f).map(str::to_string)).or_default();
+        s.claims += 1;
+        if link(f, "contested").is_some() {
+            s.contested += 1;
+        }
+    }
+    out
+}
+
+pub fn proposed_page_ids(facts: &[Row]) -> HashSet<String> {
+    facts
+        .iter()
+        .filter(|f| !deleted(f) && state(f) == Some("proposed"))
+        .filter_map(|f| page_of(f).map(str::to_string))
+        .collect()
+}
+
+pub fn needs_review(page: &Row, proposed: &HashSet<String>) -> bool {
+    state(page) == Some("proposed") || proposed.contains(text(page, "id"))
+}
+
+pub fn archived_pages(pages: &[Row]) -> Vec<Row> {
+    let mut out: Vec<Row> = pages
+        .iter()
+        .filter(|p| !deleted(p) && state(p) == Some("retired"))
+        .cloned()
+        .collect();
+    out.sort_by_key(|p| -num(p, "updated_at"));
+    out
+}
+
+pub fn overview(pages: &[Row]) -> Option<Row> {
+    live(pages).find(|p| text(p, "section") == "overview").cloned()
+}
+
+// The index's sections: Teams, Projects, People, Practices, then the rest by name; pages by their sort.
+pub fn sections(pages: &[Row]) -> Vec<(String, Vec<Row>)> {
+    let rest: Vec<&Row> = live(pages).filter(|p| text(p, "section") != "overview").collect();
+    let name = |p: &Row| {
+        Some(text(p, "section"))
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Pages")
+            .to_string()
+    };
+    let mut names: Vec<String> = Vec::new();
+    for p in &rest {
+        let n = name(p);
+        if !names.contains(&n) {
+            names.push(n);
+        }
+    }
+    let rank = |n: &str| SECTION_ORDER.iter().position(|s| *s == n).unwrap_or(99);
+    names.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+    names
+        .into_iter()
+        .map(|n| {
+            let mut list: Vec<Row> = rest.iter().filter(|p| name(p) == n).map(|p| (*p).clone()).collect();
+            list.sort_by(|a, b| sort_of(a).total_cmp(&sort_of(b)));
+            (n, list)
+        })
+        .collect()
+}
+
+fn sort_of(p: &Row) -> f64 {
+    p.get("sort").and_then(Value::as_f64).unwrap_or(0.0)
+}
+
+pub fn next_sort(sections: &[(String, Vec<Row>)]) -> f64 {
+    sections
+        .iter()
+        .find(|s| s.0 == "Pages")
+        .map_or(0.0, |s| s.1.iter().map(sort_of).fold(0.0, f64::max))
+        + 1.0
+}
+
+#[derive(Debug, PartialEq)]
+pub struct ReviewFilter {
+    pub key: String,
+    pub label: String,
+    pub count: usize,
+}
+
+pub struct ReviewSection {
+    pub key: String,
+    pub title: String,
+    pub claims: Vec<Row>,
+}
+
+pub struct ReviewList {
+    pub filters: Vec<ReviewFilter>,
+    pub filter: String,
+    pub sections: Vec<ReviewSection>,
+}
+
+// The Review claims list: chips (All, one per source label, Memory, New pages; none at 0), the filter in use (All
+// when the asked one has no rows), and the shown claims by page, newest first, Memory last.
+pub fn review_list(pages: &[Row], facts: &[Row], filter: &str) -> ReviewList {
+    let list = proposals(facts);
+    let alive: HashMap<String, &Row> = pages.iter().filter(|p| !deleted(p)).map(|p| (key(p), p)).collect();
+    let page_row = |f: &Row| page_of(f).and_then(|p| alive.get(&format!("{}:{p}", text(f, "profile"))).copied());
+    let source_key = |f: &Row| proposal_source(f).map(|s| format!("source:{s}"));
+    let is_memory = |f: &Row| page_row(f).is_none();
+    let is_new = |f: &Row| page_row(f).is_some_and(|p| state(p) == Some("proposed"));
+    let mut filters = vec![ReviewFilter {
+        key: "all".into(),
+        label: "All".into(),
+        count: list.len(),
+    }];
+    for f in &list {
+        let Some(k) = source_key(f) else { continue };
+        match filters.iter_mut().find(|x| x.key == k) {
+            Some(c) => c.count += 1,
+            None => filters.push(ReviewFilter {
+                key: k,
+                label: proposal_source(f).unwrap_or_default().into(),
+                count: 1,
+            }),
+        }
+    }
+    filters.push(ReviewFilter {
+        key: "memory".into(),
+        label: "Memory".into(),
+        count: list.iter().filter(|f| is_memory(f)).count(),
+    });
+    filters.push(ReviewFilter {
+        key: "new".into(),
+        label: "New pages".into(),
+        count: list.iter().filter(|f| is_new(f)).count(),
+    });
+    filters.retain(|c| c.key == "all" || c.count > 0);
+    let shown = if filters.iter().any(|c| c.key == filter) {
+        filter
+    } else {
+        "all"
+    }
+    .to_string();
+    let matches = |f: &Row| match shown.as_str() {
+        "all" => true,
+        "memory" => is_memory(f),
+        "new" => is_new(f),
+        s => source_key(f).as_deref() == Some(s),
+    };
+    let mut sections: Vec<ReviewSection> = Vec::new();
+    for f in list.into_iter().filter(|f| matches(f)) {
+        let page = page_row(f);
+        let k = page.map_or_else(|| "memory".to_string(), key);
+        match sections.iter_mut().find(|s| s.key == k) {
+            Some(s) => s.claims.push(f.clone()),
+            None => sections.push(ReviewSection {
+                key: k,
+                title: page.map_or_else(
+                    || "Memory".to_string(),
+                    |p| {
+                        let new = if state(p) == Some("proposed") {
+                            " (new page)"
+                        } else {
+                            ""
+                        };
+                        format!("{}{new}", page_title(p))
+                    },
+                ),
+                claims: vec![f.clone()],
+            }),
+        }
+    }
+    sections.sort_by_key(|s| s.key == "memory");
+    ReviewList {
+        filters,
+        filter: shown,
+        sections,
+    }
+}
+
+// The live claim a proposal replaces: the named claim, or the claim that has since superseded it.
+pub fn replaced_claim<'a>(fact: &Row, facts: &'a [Row]) -> Option<&'a Row> {
+    let profile = text(fact, "profile");
+    let id = replace_target(facts, link(fact, "replaces")?, profile)?;
+    facts
+        .iter()
+        .find(|f| text(f, "id") == id && text(f, "profile") == profile)
+}
+
+pub struct Change {
+    pub table: &'static str,
+    pub row: Row,
+    pub patch: Row,
+    pub undo: Row,
+}
+
+fn obj(v: Value) -> Row {
+    v.as_object().cloned().unwrap_or_default()
+}
+
+fn undecided() -> Row {
+    obj(json!({ "state": "proposed", "decided_at": null, "reject_reason": null }))
+}
+
+fn decided(state: &str, at: i64, reason: Option<&str>) -> Row {
+    obj(json!({ "state": state, "decided_at": at, "reject_reason": reason }))
+}
+
+pub fn approve_changes(fact: &Row, pages: &[Row], facts: &[Row], at: i64) -> Vec<Change> {
+    let profile = text(fact, "profile");
+    let page = pages.iter().find(|p| {
+        page_of(fact) == Some(text(p, "id")) && text(p, "profile") == profile && state(p) == Some("proposed")
+    });
+    let mut out = vec![Change {
+        table: "facts",
+        row: fact.clone(),
+        patch: decided("live", at, None),
+        undo: undecided(),
+    }];
+    if let Some(p) = page {
+        out.push(Change {
+            table: "pages",
+            row: p.clone(),
+            patch: obj(json!({ "state": "live" })),
+            undo: obj(json!({ "state": "proposed" })),
+        });
+    }
+    if let Some(old) = replaced_claim(fact, facts) {
+        out.push(Change {
+            table: "facts",
+            row: old.clone(),
+            patch: obj(json!({ "superseded_by": text(fact, "id") })),
+            undo: obj(json!({ "superseded_by": null })),
+        });
+    }
+    out
+}
+
+// Approves in order, each against the facts as the ones before left them, setting a proposed page live once.
+pub fn approve_all_changes(list: &[Row], pages: &[Row], facts: &[Row], at: i64) -> Vec<Change> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    let mut now: Vec<Row> = facts.to_vec();
+    for f in list {
+        let changes = approve_changes(f, pages, &now, at);
+        for r in &mut now {
+            if let Some(c) = changes.iter().find(|c| c.table == "facts" && key(&c.row) == key(r)) {
+                r.extend(c.patch.clone());
+            }
+        }
+        for c in changes {
+            if c.table == "pages" && !seen.insert(key(&c.row)) {
+                continue;
+            }
+            out.push(c);
+        }
+    }
+    out
+}
+
+// Rejects the claims, and each proposed page none of whose proposals is left.
+pub fn reject_changes(list: &[Row], pages: &[Row], facts: &[Row], reason: Option<&str>, at: i64) -> Vec<Change> {
+    let keys: HashSet<String> = list.iter().map(key).collect();
+    let fact_page = |f: &Row| page_key(text(f, "profile"), page_of(f));
+    let left: HashSet<String> = proposals(facts)
+        .into_iter()
+        .filter(|f| !keys.contains(&key(f)))
+        .map(fact_page)
+        .collect();
+    let hit: HashSet<String> = list.iter().map(fact_page).collect();
+    let mut out: Vec<Change> = list
+        .iter()
+        .map(|f| Change {
+            table: "facts",
+            row: f.clone(),
+            patch: decided("rejected", at, reason),
+            undo: undecided(),
+        })
+        .collect();
+    out.extend(
+        pages
+            .iter()
+            .filter(|p| !deleted(p) && state(p) == Some("proposed") && hit.contains(&key(p)) && !left.contains(&key(p)))
+            .map(|p| Change {
+                table: "pages",
+                row: p.clone(),
+                patch: obj(json!({ "state": "rejected" })),
+                undo: obj(json!({ "state": "proposed" })),
+            }),
+    );
+    out
+}
+
+// For each proposal that names no claim to replace, the current live claim in its profile it repeats.
+pub fn similar_live(list: &[&Row], facts: &[Row]) -> HashMap<String, Row> {
+    let current = current_claim(facts);
+    let claims: Vec<&Row> = live(facts).filter(|f| current(f)).collect();
+    let mut out = HashMap::new();
+    for f in list {
+        if link(f, "replaces").is_some() {
+            continue;
+        }
+        let mine: Vec<&Row> = claims
+            .iter()
+            .copied()
+            .filter(|c| text(c, "profile") == text(f, "profile"))
+            .collect();
+        if let Some(m) = similar_claim(text(f, "text"), &mine, |c| text(c, "text")) {
+            out.insert(key(f), (*m).clone());
+        }
+    }
+    out
+}
+
+// Current page claims that a later decision (last `days` days) may have changed: the decision names the page's
+// title and shares two key words with the claim. Claims a pending proposal replaces are left out.
+pub fn drift_facts(facts: &[Row], pages: &[Row], meetings: &[Row], now: i64, days: i64) -> Vec<(Row, Decision)> {
+    let cutoff = now - days * 86_400_000;
+    let decisions: Vec<(Decision, _)> = decision_log(meetings)
+        .into_iter()
+        .filter(|d| d.at > cutoff && d.at <= now)
+        .map(|d| {
+            let k = decision_key(&d.text, text(&d.meeting, "title"));
+            (d, k)
+        })
+        .collect();
+    let page_words: HashMap<String, Vec<String>> =
+        live(pages).map(|p| (key(p), title_words(text(p, "title")))).collect();
+    let current = current_claim(facts);
+    let pending: HashSet<String> = proposals(facts)
+        .into_iter()
+        .filter_map(|f| link(f, "replaces").map(|r| format!("{}:{r}", text(f, "profile"))))
+        .collect();
+    let mut out: Vec<(Row, Decision)> = Vec::new();
+    for f in live(facts) {
+        let Some(page) = page_of(f) else { continue };
+        if !current(f) || pending.contains(&key(f)) {
+            continue;
+        }
+        let Some(title) = page_words
+            .get(&format!("{}:{page}", text(f, "profile")))
+            .filter(|t| !t.is_empty())
+        else {
+            continue;
+        };
+        let words = key_words(text(f, "text"));
+        let hit = decisions.iter().find(|(d, k)| {
+            text(&d.meeting, "profile") == text(f, "profile") && d.at > fact_time(f) && may_change(k, &words, title)
+        });
+        if let Some((d, _)) = hit {
+            out.push((
+                f.clone(),
+                Decision {
+                    meeting: d.meeting.clone(),
+                    text: d.text.clone(),
+                    at: d.at,
+                },
+            ));
+        }
+    }
+    out.sort_by_key(|(_, d)| -d.at);
+    out
+}
+
+fn query_words(q: &str) -> Vec<String> {
+    q.to_lowercase().split_whitespace().map(str::to_string).collect()
+}
+
+fn has_all(words: &[String], parts: &[&str]) -> bool {
+    let hay = parts.join(" ").to_lowercase();
+    !words.is_empty() && words.iter().all(|w| hay.contains(w.as_str()))
+}
+
+// Old page claims no meeting of the last 90 days mentions the page of, oldest first.
+pub fn stale_facts(facts: &[Row], pages: &[Row], meetings: &[Row], now: i64) -> Vec<Row> {
+    let cutoff = now - RETIRE_AFTER;
+    let current = current_claim(facts);
+    let titles: HashMap<String, &str> = live(pages).map(|p| (key(p), text(p, "title"))).collect();
+    let recent: Vec<&Row> = live(meetings)
+        .filter(|m| at_time(m.get("starts_at")).unwrap_or(0) > cutoff)
+        .collect();
+    let mut touched: HashMap<String, bool> = HashMap::new();
+    let mut out: Vec<Row> = Vec::new();
+    for f in live(facts) {
+        let Some(page) = page_of(f) else { continue };
+        let k = format!("{}:{page}", text(f, "profile"));
+        let Some(title) = titles.get(&k) else { continue };
+        if !current(f) || !is_old(f, now) {
+            continue;
+        }
+        let mentioned = *touched.entry(k).or_insert_with(|| {
+            let words = query_words(title);
+            recent
+                .iter()
+                .any(|m| has_all(&words, &[text(m, "title"), text(m, "summary"), text(m, "decisions")]))
+        });
+        if !mentioned {
+            out.push(f.clone());
+        }
+    }
+    out.sort_by_key(|f| num(f, "at"));
+    out
+}
+
+// Live current claims and retired ones: what the wiki search covers.
+pub fn wiki_claims(facts: &[Row]) -> Vec<&Row> {
+    let current = current_claim(facts);
+    facts
+        .iter()
+        .filter(|f| {
+            !deleted(f) && (state(f) == Some("retired") || (matches!(state(f), None | Some("live")) && current(f)))
+        })
+        .collect()
+}
+
+// `shared/wiki/wikiJobSearch.ts` rank: all words in the title first, then some, then none; newest first within.
+fn rank<'a>(rows: Vec<&'a Row>, words: &[String], title: &str, body: impl Fn(&Row) -> String) -> Vec<&'a Row> {
+    let mut scored: Vec<(usize, i64, &Row)> = rows
+        .into_iter()
+        .filter_map(|r| {
+            let t = text(r, title).to_lowercase();
+            let hay = format!("{t} {}", body(r).to_lowercase());
+            if !words.iter().all(|w| hay.contains(w.as_str())) {
+                return None;
+            }
+            let in_title = words.iter().filter(|w| t.contains(w.as_str())).count();
+            let tier = if in_title == words.len() {
+                0
+            } else if in_title > 0 {
+                1
+            } else {
+                2
+            };
+            let at = r
+                .get("at")
+                .and_then(Value::as_i64)
+                .unwrap_or_else(|| num(r, "updated_at"));
+            Some((tier, -at, r))
+        })
+        .collect();
+    scored.sort_by_key(|s| (s.0, s.1));
+    scored.into_iter().map(|s| s.2).collect()
+}
+
+// Pages whose title or summary hold every word, then claims whose text or source labels do.
+pub fn search_wiki<'a>(pages: &'a [Row], facts: &'a [Row], query: &str) -> (Vec<&'a Row>, Vec<&'a Row>) {
+    let words = query_words(query);
+    if words.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let labels = |f: &Row| sources_of(f).into_iter().map(|s| s.label).collect::<Vec<_>>().join(" ");
+    let hit_pages: Vec<&Row> = live(pages)
+        .filter(|p| has_all(&words, &[text(p, "title"), text(p, "summary")]))
+        .collect();
+    let hit_claims: Vec<&Row> = wiki_claims(facts)
+        .into_iter()
+        .filter(|f| has_all(&words, &[text(f, "text"), &labels(f)]))
+        .collect();
+    (
+        rank(hit_pages, &words, "title", |p| text(p, "summary").to_string()),
+        rank(hit_claims, &words, "text", labels),
+    )
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FeedKind {
+    Added,
+    Updated,
+    Contested,
+}
+
+// The current claims newest first, each marked added, updated (it replaced one) or contested.
+pub fn feed(facts: &[Row]) -> Vec<(Row, FeedKind, i64)> {
+    let replaced: HashSet<&str> = facts.iter().filter_map(|f| link(f, "superseded_by")).collect();
+    let current = current_claim(facts);
+    let mut out: Vec<(Row, FeedKind, i64)> = live(facts)
+        .filter(|f| current(f))
+        .map(|f| {
+            let kind = if link(f, "contested").is_some() {
+                FeedKind::Contested
+            } else if replaced.contains(text(f, "id")) {
+                FeedKind::Updated
+            } else {
+                FeedKind::Added
+            };
+            (f.clone(), kind, fact_time(f))
+        })
+        .collect();
+    out.sort_by_key(|e| -e.2);
+    out
+}
+
+pub fn new_page(id: String, title: &str, sort: f64, profile: &str, now: i64) -> Row {
+    obj(json!({
+        "id": id, "profile": profile, "version": 0, "updated_at": now, "deleted": 0, "dirty": 1,
+        "field_times": json!({ "title": now, "section": now, "summary": now, "sort": now }).to_string(),
+        "title": title, "section": "Pages", "summary": null, "sort": sort, "state": null,
+    }))
+}
+
+pub fn new_fact(id: String, text: &str, page: Option<&str>, profile: &str, now: i64) -> Row {
+    obj(json!({
+        "id": id, "profile": profile, "version": 0, "updated_at": now, "deleted": 0, "dirty": 1,
+        "field_times": json!({ "text": now, "page_id": now, "at": now, "state": now, "added_by": now }).to_string(),
+        "text": text, "page_id": page, "at": now, "state": "proposed", "added_by": "you",
+    }))
+}
+
+// A live Memory claim: trimmed, at most 400 characters; None when blank.
+pub fn memory_claim(id: String, text: &str, profile: &str, now: i64) -> Option<Row> {
+    let body: String = text.trim().chars().take(400).collect();
+    if body.is_empty() {
+        return None;
+    }
+    let mut f = new_fact(id, &body, None, profile, now);
+    f.insert("state".into(), json!("live"));
+    Some(f)
+}
+
+// The current live Memory claim of the profile that the remembered text overlaps.
+pub fn restated_claim<'a>(text_: &str, facts: &'a [Row], profile: &str) -> Option<&'a Row> {
+    let current = current_claim(facts);
+    let mine: Vec<&Row> = live(facts)
+        .filter(|f| text(f, "profile") == profile && page_of(f).is_none() && current(f))
+        .collect();
+    similar_claim(text_, &mine, |f| text(f, "text")).copied()
+}
+
+pub fn claim_cite(f: &Row, page: &str, date: impl Fn(i64) -> String) -> String {
+    let srcs: Vec<String> = sources_of(f).into_iter().map(|s| s.label).collect();
+    let at = num(f, "at");
+    let tail = if srcs.is_empty() {
+        String::new()
+    } else if at > 0 {
+        format!(" ({}, {})", srcs.join(", "), date(at))
+    } else {
+        format!(" ({})", srcs.join(", "))
+    };
+    format!("{page}: {}{tail}", text(f, "text"))
+}
+
+// The question plus up to 200 current claims (of one page, or the whole wiki) for an Ask chat.
+pub fn wiki_ask_text(question: &str, pages: &[Row], facts: &[Row], page: Option<&str>, now: i64) -> String {
+    let titles: HashMap<&str, &str> = pages.iter().map(|p| (text(p, "id"), text(p, "title"))).collect();
+    let current = current_claim(facts);
+    let mut claims: Vec<&Row> = live(facts)
+        .filter(|f| current(f) && !is_old(f, now) && (page.is_none() || page_of(f) == page))
+        .collect();
+    claims.sort_by_key(|f| -fact_time(f));
+    let lines: Vec<String> = claims
+        .iter()
+        .take(200)
+        .map(|f| {
+            let title = page_of(f)
+                .and_then(|p| titles.get(p).copied())
+                .filter(|t| !t.is_empty())
+                .unwrap_or("Memory");
+            let at = num(f, "at");
+            let date = if at > 0 {
+                jiff::Timestamp::from_millisecond(at)
+                    .map(|t| format!(" {}:", t.strftime("%Y-%m-%d")))
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let srcs: Vec<String> = sources_of(f).into_iter().map(|s| s.label).collect();
+            let srcs = if srcs.is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", srcs.join(", "))
+            };
+            let contested = if link(f, "contested").is_some() {
+                " (contested)"
+            } else {
+                ""
+            };
+            format!("- [{title}]{date} {}{srcs}{contested}", text(f, "text"))
+        })
+        .collect();
+    let head = match page {
+        Some(p) => format!("Claims on the wiki page \"{}\"", titles.get(p).copied().unwrap_or("")),
+        None => "Claims in my team wiki".to_string(),
+    };
+    [
+        question.to_string(),
+        format!("\n{head}:\n{}", lines.join("\n")),
+        "\nAnswer from these claims first and name the claims you used; use my Slack, Linear and Calendar connectors when they are not enough.".to_string(),
+    ]
+    .join("\n")
+}
+
+pub struct Mention {
+    pub kind: &'static str,
+    pub key: String,
+    pub title: String,
+}
+
+fn is_word(c: Option<char>) -> bool {
+    c.is_some_and(char::is_alphanumeric)
+}
+
+fn has_phrase(hay: &str, phrase: &str) -> bool {
+    let mut from = 0;
+    while let Some(i) = hay[from..].find(phrase).map(|i| i + from) {
+        let end = i + phrase.len();
+        if !is_word(hay[..i].chars().next_back()) && !is_word(hay[end..].chars().next()) {
+            return true;
+        }
+        from = i + hay[i..].chars().next().map_or(1, char::len_utf8);
+    }
+    false
+}
+
+// Open tasks (by due time) and live meetings (newest first) of the claim's profile that name the page's title as a
+// whole phrase and share a key word with the claim beyond the title's.
+pub fn mentions_of(items: &[Row], meetings: &[Row], claim: &Row, title: &str) -> Vec<Mention> {
+    let phrase = title.trim().to_lowercase();
+    let body = text(claim, "text");
+    if phrase.chars().count() < 3 || body.is_empty() {
+        return Vec::new();
+    }
+    let skip = key_words(&phrase);
+    let words: Vec<String> = key_words(body).into_iter().filter(|w| !skip.contains(w)).collect();
+    let profile = text(claim, "profile");
+    let hits = |parts: &[&str]| {
+        let all = parts.join(" ");
+        let found = key_words(&all);
+        words.iter().any(|w| found.contains(w)) && has_phrase(&all.to_lowercase(), &phrase)
+    };
+    let mut tasks: Vec<&Row> = items
+        .iter()
+        .filter(|r| text(r, "status") == "open" && !deleted(r) && text(r, "profile") == profile)
+        .collect();
+    let due = |r: &Row| {
+        (
+            at_time(r.get("at")).unwrap_or(i64::MAX),
+            r.get("rank").and_then(Value::as_f64).unwrap_or(1e15),
+        )
+    };
+    tasks.sort_by(|a, b| {
+        let (x, y) = (due(a), due(b));
+        x.0.cmp(&y.0).then(x.1.total_cmp(&y.1))
+    });
+    let mut out: Vec<Mention> = tasks
+        .into_iter()
+        .filter(|r| hits(&[text(r, "title"), text(r, "text")]))
+        .map(|r| Mention {
+            kind: "task",
+            key: key(r),
+            title: crate::hub::rows::shown_title(r),
+        })
+        .collect();
+    let mut ms: Vec<&Row> = live(meetings).filter(|m| text(m, "profile") == profile).collect();
+    ms.sort_by_key(|m| -at_time(m.get("starts_at")).unwrap_or(0));
+    out.extend(
+        ms.into_iter()
+            .filter(|m| {
+                hits(&[
+                    text(m, "title"),
+                    text(m, "notes"),
+                    text(m, "summary"),
+                    text(m, "decisions"),
+                ])
+            })
+            .map(|m| Mention {
+                kind: "meeting",
+                key: key(m),
+                title: crate::hub::rows::meeting_title(m),
+            }),
+    );
+    out
+}

@@ -6,6 +6,7 @@ pub mod plan;
 pub mod rows;
 pub mod tasks;
 pub mod time;
+pub mod wiki;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
