@@ -18,7 +18,7 @@ func buildRunning(_ path: String, now: Date = Date(), limit: TimeInterval = 30 *
 }
 
 // The watchdog's failure count after one probe. A healthy answer resets it. A failure counts only when `counts` (the
-// run has answered before, or is past its install window), and a build resets it: cargo and vite at nice 15 are what
+// run has answered before, or is past its install window), and a build resets it: cargo at nice 15 is what
 // slow /api/health past the probe's timeout, and a restart then would only cost the server its chats.
 func nextFailures(_ failures: Int, healthy: Bool, counts: Bool, building: Bool) -> Int {
   if healthy || building { return 0 }

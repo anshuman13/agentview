@@ -24,10 +24,10 @@ describe('pullMain', () => {
 });
 
 describe('needsRestart', () => {
-  it('restarts for server, web and shared changes only', () => {
+  it('restarts for server and shared changes only', () => {
     expect(needsRestart(['docs/a.md', 'android/b.kt', 'app/src-tauri/src/lib.rs'])).toBe(false);
     expect(needsRestart(['server/src/x.ts'])).toBe(true);
-    expect(needsRestart(['web/src/x.tsx'])).toBe(true);
+    expect(needsRestart(['shared/x.ts'])).toBe(true);
   });
 });
 
@@ -38,7 +38,7 @@ describe('appStale', () => {
   it('is stale with no stamp, or when the UI changed since the stamped commit', async () => {
     expect(await appStale(git({}), stamp)).toBe(true);
     writeFileSync(stamp, 'abc\n');
-    expect(await appStale(git({ 'diff --name-only': 'web/src/x.tsx\n' }), stamp)).toBe(true);
+    expect(await appStale(git({ 'diff --name-only': 'desktop/app/src/x.rs\n' }), stamp)).toBe(true);
     expect(await appStale(git({ 'diff --name-only': '' }), stamp)).toBe(false);
   });
 });
@@ -74,11 +74,11 @@ describe('appUpdater', () => {
   };
 
   it('notifies once per installed app, across restarts and new commits, and never builds', async () => {
-    const t = setup('web/a.ts\n');
+    const t = setup('desktop/a.rs\n');
     writeFileSync(t.deps.stamp, 'built1');
     await appUpdater(t.deps).notifyReady();
     await appUpdater(t.deps).notifyReady();
-    const later = { ...t.deps, run: git({ 'rev-parse HEAD': 'head2\n', 'diff --name-only': 'web/a.ts\n' }) };
+    const later = { ...t.deps, run: git({ 'rev-parse HEAD': 'head2\n', 'diff --name-only': 'desktop/a.rs\n' }) };
     await appUpdater(later).notifyReady();
     expect(t.notes).toEqual(['Desktop app update ready']);
     writeFileSync(t.deps.stamp, 'built2');
@@ -88,7 +88,7 @@ describe('appUpdater', () => {
   });
 
   it('stops a build that hangs and says so', async () => {
-    const t = setup('web/a.ts\n');
+    const t = setup('desktop/a.rs\n');
     const app = appUpdater({ ...t.deps, limit: 5 });
     expect(await app.build()).toBe(false);
     expect(t.notes).toEqual(['Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.']);

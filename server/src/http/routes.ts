@@ -1,7 +1,8 @@
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { errText } from '../../../shared/util.js';
 import { log } from '../log.js';
 import { z } from 'zod';
-import { gz } from './web.js';
 import { BadRequest, parseObject, readBody, NotFound } from '../../../shared/node/http.js';
 import { chatFileRoutes, chatMcpRoutes, chatPrefixes, chatSessionRoutes, streamRoutes } from './chatRoutes.js';
 import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './openRoutes.js';
@@ -20,6 +21,8 @@ import {
 } from './routeTypes.js';
 
 export type { RouteDeps };
+
+const gz = promisify(gzip);
 
 const isReply = (v: unknown): v is RouteReply =>
   typeof v === 'object' && v !== null && 'status' in v && ('body' in v || 'text' in v);
@@ -84,13 +87,8 @@ export function createRoutes(d: RouteDeps) {
       const run = <C extends Ctx>(e: Entry<C>, c: C) => runEntry(e, c, req, { json, jsonText });
       const free = find(open, openPrefixes, method, url.pathname);
       if (free) return await run(free, ctx);
-      const api = url.pathname.startsWith('/api/');
-      const web = () =>
-        d
-          .serveWeb(req, url)
-          .then((r) => r ?? json({ error: 'web client not built, run bun run dev or bun run build' }, 404));
-      // The web app loads while the agent host starts.
-      if (!api) return await web();
+      if (!url.pathname.startsWith('/api/'))
+        return new Response('AgentView server: open the desktop or phone app.\n', { status: 404 });
       if (goneChat(d, url, method)) return await json({ error: 'That chat is gone, reopen it' }, 404);
       const chat = currentChat(d, url);
       if (!chat) return await json({ error: 'The agent host is starting' }, 503);

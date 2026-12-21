@@ -9,7 +9,7 @@ import { pidLock } from './pidLock.js';
 // test-setup.ts keeps the real HOME, and the tests would rewrite and delete live state: refuse to load instead.
 if (/\.test\.tsx?$/.test(process.argv[1] ?? '') && os.homedir() === os.userInfo().homedir) {
   throw new Error(
-    'Tests are using the real home folder: run bun test from the repo root, server/, web/, shared/ or assistant/',
+    'Tests are using the real home folder: run bun test from the repo root, server/, shared/ or assistant/',
   );
 }
 

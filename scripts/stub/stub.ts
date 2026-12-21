@@ -1,5 +1,5 @@
-// Stands in for the AgentView server and the hub: the web e2e suite (Vite proxies /api here, AV_PORT) and the desktop
-// test copy (scripts/desktop-test.sh --stub) talk to it. STUB_IDLE=1 leaves no chat and no build running.
+// Stands in for the AgentView server and the hub: the desktop test copy
+// (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
@@ -46,7 +46,7 @@ const enc = new TextEncoder();
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
 
 // ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide); ?chat=c4 an empty new chat.
-// ?chat=c6 a reply whose diagrams carry script payloads, for sanitize.e2e.ts.
+// ?chat=c6 a reply whose diagrams carry script payloads.
 const hostile = {
   ...diagram,
   session: { ...diagram.session, id: 'c6' },

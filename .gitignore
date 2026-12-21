@@ -3,10 +3,6 @@ dist
 .playwright-mcp
 .claude/settings.local.json
 .DS_Store
-dist-next
-dist-old
-web/test-results
-web/playwright-report
 .agentview/
 *.keystore
 *.jks

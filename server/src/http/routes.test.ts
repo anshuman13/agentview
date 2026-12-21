@@ -116,12 +116,10 @@ const { createRoutes } = await import('./routes.js');
 const chat = { id: 'c1', cwd: '/tmp/x' } as LiveChat;
 
 async function call(method: string, path: string, body?: string, deps: Partial<RouteDeps> = {}) {
-  const serveWeb = vi.fn(async () => null);
   const { dispatch } = createRoutes({
     chats: () => new Map([['c1', chat]]),
     lastViewed: () => 'c1',
     bySession: () => undefined,
-    serveWeb,
     ...deps,
   } as unknown as RouteDeps);
   const res = await dispatch(
@@ -130,7 +128,7 @@ async function call(method: string, path: string, body?: string, deps: Partial<R
     '127.0.0.1',
   );
   const text = await res.text();
-  return { code: res.status, text, serveWeb, json: text ? JSON.parse(text) : undefined };
+  return { code: res.status, text, json: text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : undefined };
 }
 
 beforeEach(() => {
@@ -139,6 +137,15 @@ beforeEach(() => {
 });
 
 describe('routes', () => {
+  it('answers 404 with one line of text outside /api', async () => {
+    for (const path of ['/', '/index.html', '/design/button']) {
+      const r = await call('GET', path);
+      expect(r.code).toBe(404);
+      expect(r.text).toBe('AgentView server: open the desktop or phone app.\n');
+    }
+    expect((await call('GET', '/api/nope')).json).toEqual({ error: 'Not found' });
+  });
+
   it("removes the worktrees of a deleted chat's subagents at once", async () => {
     mocks.removeChat.mockResolvedValue({ purged: false });
     mocks.helperWorktrees.mockImplementation(async (id: string) =>

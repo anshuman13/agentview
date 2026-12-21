@@ -1,7 +1,0 @@
-[
-  {
-    "name": "with a subject",
-    "what": "the login flow",
-    "expected": "Draw a process diagram of the login flow as one Mermaid flowchart in a ```mermaid block in your reply. Use at most about 15 nodes, with labels of a few words. Reply with the diagram and one line on what it shows."
-  }
-]

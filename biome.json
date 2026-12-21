@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**/*.ts", "**/*.tsx", "**/*.css", "!**/fixtures", "!**/dist", "!android", "!menubar", "!.claude"]
+    "includes": ["**/*.ts", "!**/fixtures", "!**/dist", "!android", "!menubar", "!.claude"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -14,11 +14,6 @@
     "lineWidth": 120
   },
   "javascript": {
-    "formatter": {
-      "quoteStyle": "single"
-    }
-  },
-  "css": {
     "formatter": {
       "quoteStyle": "single"
     }
@@ -36,13 +31,6 @@
           }
         }
       },
-      "a11y": {
-        "useSemanticElements": "off",
-        "noSvgWithoutTitle": "off"
-      },
-      "style": {
-        "noDescendingSpecificity": "off"
-      },
       "suspicious": {
         "noImportCycles": "error",
         "noEmptyBlockStatements": "error"
@@ -54,72 +42,14 @@
   },
   "overrides": [
     {
-      "includes": ["web/src/**"],
-      "linter": { "domains": { "react": "recommended" } }
-    },
-    {
-      "includes": ["web/src/**/*.tsx", "!web/src/ui/**", "!**/*.test.tsx"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noRestrictedElements": {
-              "level": "error",
-              "options": {
-                "elements": {
-                  "button": "Use Button, IconButton or FilterChip from ui/.",
-                  "input": "Use TextField, Checkbox, Switch or RadioGroup from ui/.",
-                  "select": "Use Select from ui/.",
-                  "textarea": "Use TextField from ui/.",
-                  "kbd": "Use Kbd from ui/."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["web/src/**", "!web/src/ui/**", "!**/*.test.ts", "!**/*.test.tsx"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["**/ui/**"],
-                    "importNamePattern": "(ApprovalCard|ApprovalFact|AskCard|AskHead|Avatar|Axis|Badge|BadgeSpec|Banner|BarChart|BarRow|Button|ChartEmpty|ChartLoading|ChartMarker|ChartTooltip|Checkbox|ChoiceSize|Confirm|ConfirmRequest|CopyButton|CurveChart|CurvePoint|Dialog|EmptyState|FieldFrame|FieldSize|Filter|FilterBar|FilterChip|FormRow|GAPS|Gap|Heading|HeadingRole|HeatLegend|HeatTile|IconButton|Inline|Kbd|KeyValueItem|KeyValueList|LABEL_ON|Legend|LineChart|LinePoint|LineSeries|Link|ListRow|Listbox|Loading|LoadingBar|METER_NEAR|Menu|MenuItem|MenuSeparator|Meter|MeterLevel|MoreMenu|OneLine|Orientation|Overlay|PageHeader|PairBars|PairRow|Pane|Placement|Popover|PopoverTrigger|Pressable|Progress|QuickPick|Radio|RadioGroup|RadioOption|ROW_CAP|RowList|SearchBox|SectionHeader|SegmentOption|SegmentedControl|Select|SelectOption|SettingsRow|ShareBar|ShareSlice|ShowAll|ShowMore|ShowToggle|Skeleton|Sparkline|Spinner|SplitButton|Stack|StatChange|StateCount|StateIcon|StatTile|StatTone|Swatch|Switch|TOAST_MS|TOOLTIP_DELAY|TOOLTIP_SKIP|TYPE_RESET|TabItem|TabPanel|Table|TableColumn|Tabs|Text|TextField|TextRole|TextTone|Tile|TileLabel|TimelineRow|Toast|ToastItem|ToastOptions|ToastTone|Toaster|Token|TokenField|Toolbar|ToolbarAction|Tooltip|TooltipRow|Treemap|anchorPosition|chartColor|cssVars|describedBy|dismissKey|focusAfterRemoval|hideToast|initials|isTypeKey|joinFilters|lastInputWasKeyboard|letterItem|meterState|placeMenu|placeTip|pressedOutside|rovingNext|sectionCount|showsTooltip|splitFilters|statChange|supportsAnchor|tabId|tabPanelId|toast|typeAhead|typeBuffer|useAnchor|useDismiss|useFieldIds|useReturnFocus|useRovingFocus|useToast|useTypeahead)",
-                    "message": "Import this from the ui index, not a file inside ui/."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["web/src/**", "!web/src/ui/util.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedGlobals": {
-              "level": "error",
-              "options": {
-                "deniedGlobals": {
-                  "localStorage": "Use readText, saveText, stored, save or readFlag from ui/util.",
-                  "sessionStorage": "Use readText or saveText with session from ui/util."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "includes": ["server/src/**", "assistant/src/**", "!**/*.test.ts", "!server/src/log.ts"],
-      "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
     },
     {
       "includes": [
@@ -130,11 +60,23 @@
         "!server/src/config.ts",
         "!assistant/src/config.ts"
       ],
-      "linter": { "rules": { "style": { "noProcessEnv": "error" } } }
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "error"
+          }
+        }
+      }
     },
     {
-      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/e2e/**"],
-      "linter": { "rules": { "nursery": { "noFloatingPromises": "off" } } }
+      "includes": ["**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noFloatingPromises": "off"
+          }
+        }
+      }
     },
     {
       "includes": ["server/src/{http,host,session,usage,workspace}/**", "server/src/index.ts", "!**/*.test.ts"],

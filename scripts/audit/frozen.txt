@@ -1,12 +1,5 @@
 # Paths no commit may change during the 2026-12 foundation audit. One prefix per line; a trailing slash marks a folder.
 # scripts/audit/frozen.sh fails when a changed file starts with one of these.
-web/src/finance/
-web/src/travel/
-web/src/ops/Usage.tsx
-web/src/app/shell/settings/
-web/src/sessions/
-web/src/hub/
-web/src/ui/
 server/src/agent/claude/sessions/
 server/src/session/build/
 assistant/src/slack/

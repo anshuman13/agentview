@@ -60,7 +60,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${port}`;
   host = fakeHost();
   server = Bun.spawn(['bun', path.join(import.meta.dir, 'index.ts'), cwd], {
-    env: { ...process.env, HOME: home, PORT: String(port), AGENTVIEW_DEV_WEB: '' },
+    env: { ...process.env, HOME: home, PORT: String(port) },
     stdout: 'pipe',
     stderr: 'pipe',
   });

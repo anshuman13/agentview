@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 
 const root = join(import.meta.dir, '..');
 const LIMIT = 25;
-const roots = ['server/src', 'web/src', 'assistant/src', 'shared', 'android/app/src/main/kotlin'];
+const roots = ['server/src', 'assistant/src', 'shared', 'android/app/src/main/kotlin'];
 // Folders over the limit today; each split removes its entry.
 const allowed = new Set<string>([]);
 

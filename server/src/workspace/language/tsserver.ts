@@ -31,13 +31,12 @@ export const MAX_SERVERS = 3;
 const TSSERVER_MEMORY_MB = 3072;
 const REQUEST_MS = 30_000;
 const PROJECT_MS = 60_000;
-const OWN_TSSERVER = path.resolve(import.meta.dir, '../../../../web/node_modules/typescript/lib/tsserver.js');
 export const TS_FILE = /\.(c|m)?(j|t)sx?$/;
 
-// The repo's own tsserver.js, else AgentView's.
+// The repo's own tsserver.js, else AgentView's: TypeScript 5 under the name tsserver, since version 7 has no tsserver.js.
 export function tsserverPath(root: string) {
   const own = path.join(root, 'node_modules/typescript/lib/tsserver.js');
-  return existsSync(own) ? own : OWN_TSSERVER;
+  return existsSync(own) ? own : Bun.resolveSync('tsserver/lib/tsserver.js', import.meta.dir);
 }
 
 // Node on PATH, else Bun: Bun ignores --max-old-space-size, Node caps the heap with it.

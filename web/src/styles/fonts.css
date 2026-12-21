@@ -1,6 +1,0 @@
-/* Straight quotes from Helvetica Neue, first in --font-ui. */
-@font-face {
-  font-family: 'AV Straight Quotes';
-  src: local('Helvetica Neue'), local('HelveticaNeue'), local('Roboto'), local('Arial');
-  unicode-range: U+0022, U+0027;
-}

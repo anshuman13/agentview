@@ -1,6 +1,6 @@
 // Times a sandbox server (made by sandbox.sh) so before and after numbers come from the same command.
 //   bun scripts/audit/measure.ts routes <server url> [runs]   median and worst ms of each read-only GET route
-//   bun scripts/audit/measure.ts memory <server url> <pid> <minutes>   polls the routes the web app polls, logs RSS
+//   bun scripts/audit/measure.ts memory <server url> <pid> <minutes>   polls the routes a client polls, logs RSS
 // Refuses the live ports so it never reads or loads the live server.
 const [mode, base, a3, a4] = process.argv.slice(2);
 if (!base || /:(7777|7790)\b/.test(base)) throw new Error('usage: measure.ts routes|memory <sandbox server url> ...');
@@ -69,7 +69,7 @@ if (mode === 'routes') {
       .trim();
     return Math.round(Number(out) / 1024);
   };
-  // One tick stands for one minute of an open web app: it polls the list, state and seen, and searches once.
+  // One tick stands for one minute of an open client: it polls the list, state and seen, and searches once.
   console.log(`tick\trss_mb`);
   console.log(`0\t${rss()}`);
   for (let tick = 1; tick <= minutes; tick++) {

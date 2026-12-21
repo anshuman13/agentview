@@ -71,7 +71,6 @@ beforeAll(async () => {
   ({ dispatch } = createRoutes({
     chats: () => new Map(),
     lastViewed: () => '',
-    serveWeb: async () => null,
   } as unknown as RouteDeps));
 });
 

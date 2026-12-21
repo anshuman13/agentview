@@ -12,17 +12,15 @@ let buildPid = FileManager.default.homeDirectoryForCurrentUser.appendingPathComp
 final class Child {
   let name: String
   let command: String
-  let env: [String: String]
   var pid: pid_t = 0
   var started = Date()
   var delay = 1.0
   var stopping = false
   var source: DispatchSourceProcess?
 
-  init(_ name: String, _ command: String, env: [String: String] = [:]) {
+  init(_ name: String, _ command: String) {
     self.name = name
     self.command = command
-    self.env = env
   }
 
   func start() {
@@ -43,10 +41,9 @@ final class Child {
     posix_spawn_file_actions_adddup2(&files, fd, 1)
     posix_spawn_file_actions_adddup2(&files, fd, 2)
     posix_spawn_file_actions_addchdir_np(&files, repo)
-    let merged = ProcessInfo.processInfo.environment.merging(env) { $1 }
     let cstr = { (s: String) -> UnsafeMutablePointer<CChar>? in s.withCString { strdup($0) } }
     let argv = ["/bin/zsh", "-ilc", "exec \(command)"].map(cstr) + [nil]
-    let envp = merged.map { cstr("\($0)=\($1)") } + [nil]
+    let envp = ProcessInfo.processInfo.environment.map { cstr("\($0)=\($1)") } + [nil]
     started = Date()
     let rc = posix_spawn(&pid, "/bin/zsh", &files, &attr, argv, envp)
     argv.forEach { free($0) }
@@ -108,7 +105,7 @@ func output(_ tool: String, _ args: [String]) -> String {
   return String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
 }
 
-// Stops earlier AgentView processes on our ports, and nothing else (another repo's vite also likes 5173).
+// Stops earlier AgentView processes on our ports, and nothing else.
 // The server runs as `bun src/index.ts`, so its working directory names the repo, not its command.
 func freePorts(_ ports: [Int]) {
   for port in ports {
@@ -199,7 +196,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let awakeItem = NSMenuItem(title: "Keep Mac awake", action: #selector(toggleAwake), keyEquivalent: "")
   var assertion: IOPMAssertionID = 0
-  let server = Child("server", "./scripts/serve.sh", env: ["AGENTVIEW_DEV_WEB": ""])
+  let server = Child("server", "./scripts/serve.sh")
   let notifier = Notifier()
 
   func applicationDidFinishLaunching(_ n: Notification) {
@@ -222,7 +219,7 @@ final class Bar: NSObject, NSApplicationDelegate {
     menu.addItem(withTitle: "Quit AgentView", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     item.menu = menu
     setAwake(true)
-    freePorts([7777, 5173])
+    freePorts([7777])
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
       self.server.start()
     }

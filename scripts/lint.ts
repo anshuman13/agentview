@@ -12,12 +12,12 @@ const report = JSON.parse(run.stdout.toString()) as {
   diagnostics: { category: string; message: string; location: { path: string; start?: { line: number } } }[];
 };
 
-// A type that crosses a process boundary lives in shared/: an exported type name declared in two of server, web and
-// the hub counts as a finding under the type name.
+// A type that crosses a process boundary lives in shared/: an exported type name declared in both the server
+// and the hub counts as a finding under the type name.
 const declared = new Map<string, Set<string>>();
-for (const part of ['server/src', 'web/src', 'assistant/src']) {
-  for (const f of new Bun.Glob('**/*.{ts,tsx}').scanSync(path.join(root, part))) {
-    if (/\.test\.tsx?$/.test(f)) continue;
+for (const part of ['server/src', 'assistant/src']) {
+  for (const f of new Bun.Glob('**/*.ts').scanSync(path.join(root, part))) {
+    if (/\.test\.ts$/.test(f)) continue;
     const text = readFileSync(path.join(root, part, f), 'utf8');
     for (const m of text.matchAll(/^export (?:type|interface) (\w+)/gm)) {
       const where = declared.get(m[1]) ?? new Set<string>();

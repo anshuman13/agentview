@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { attachTerminal, closeTerminals } from './workspace/terminal.js';
 import { ownProfile } from './chrome/launch.js';
@@ -24,7 +24,6 @@ import type { AttentionItem, ClientMessage, ServerMessage } from '../../shared/p
 import type { HostLine } from './socket.js';
 import { Ring, frame } from './http/stream.js';
 import { alarmPhone, createClients, type Client, type Live } from './http/clients.js';
-import { serveWeb } from './http/web.js';
 import { createRoutes, writers } from './http/routes.js';
 import { Peer, type SocketData } from './peer.js';
 import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../../shared/node/access.js';
@@ -60,7 +59,7 @@ process.on('unhandledRejection', (err) => console.error('unhandled:', err));
 // A signal skips the exit event, which stops the MCP servers in their own process groups; exit so it runs.
 for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.once(sig, () => process.exit(0));
 
-// The chats live in the agent host (host/main.ts); this process serves the web client and relays to it.
+// The chats live in the agent host (host/main.ts); this process serves the apps' API and relays to it.
 const presence = createPresence();
 let presenceSent = 0;
 function touchDesktop(client: Client) {
@@ -71,8 +70,6 @@ function touchDesktop(client: Client) {
   host.notify({ op: 'desktop', at: presence.at() });
 }
 const BOOT = Date.now();
-// scripts/serve.sh leaves this when the web build fails and the previous build is served.
-const BUILD_FAILED = path.join(os.homedir(), '.agentview', 'web-build-failed');
 const STALL_MS = 60_000;
 const MAX_QUEUED = 32 * 1024 * 1024;
 const streams = new Map<string, Client>();
@@ -212,7 +209,6 @@ const { dispatch } = createRoutes({
   handleCommand,
   openEvents,
   attentionSources,
-  serveWeb,
   allowedPeer,
   networkInterfaces: os.networkInterfaces,
   PORT,
@@ -467,30 +463,6 @@ try {
   process.exit(1);
 }
 console.log(`agentview on http://localhost:${PORT} for ${PROJECT}`);
-if (existsSync(BUILD_FAILED))
-  post('The AgentView web build failed', 'Serving the previous build', 'See ~/.agentview/logs/server.log');
-
-// The web app used to be on :5173; send old bookmarks and phone shells here.
-// biome-ignore lint/style/noProcessEnv: a developer switch, cleared by test-setup.ts
-if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
-  try {
-    listenOn((hostname) =>
-      Bun.serve({
-        port: 5173,
-        hostname,
-        fetch: (req) => {
-          const url = new URL(req.url);
-          return new Response(null, {
-            status: 301,
-            headers: { location: `http://${url.hostname}:${PORT}${url.pathname}${url.search}` },
-          });
-        },
-      }),
-    );
-  } catch {
-    /* port 5173 is taken: old bookmarks simply stay broken */
-  }
-}
 // The ask endpoint for apps on this Mac, on its own loopback-only listener; only the main server on 7777 starts it,
 // so a dev server never holds its port.
 const askPort = askSettings().port;

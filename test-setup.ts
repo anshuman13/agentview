@@ -41,7 +41,6 @@ for (const key of [
   'AGENTVIEW_CHAT',
   'AGENTVIEW_HOST_SOCK',
   'AGENTVIEW_MCP',
-  'AGENTVIEW_DEV_WEB',
 ])
   delete process.env[key];
 process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'claude');

@@ -18,7 +18,6 @@ const LIVE = {
   AGENTVIEW_CHAT: 'live-chat',
   AGENTVIEW_HOST_SOCK: '/live.sock',
   AGENTVIEW_MCP: '{}',
-  AGENTVIEW_DEV_WEB: 'http://localhost:5173',
 };
 
 if (process.env.TEST_SETUP_PROBE) {

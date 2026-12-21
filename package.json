@@ -4,29 +4,24 @@
   "private": true,
   "workspaces": [
     "server",
-    "web",
     "assistant"
   ],
   "scripts": {
-    "dev": "concurrently -n server,web -c blue,green \"bun run --cwd server dev\" \"bun run --cwd web dev\"",
-    "serve": "concurrently -n server,web -c blue,green \"bun run --cwd server serve\" \"bun run --cwd web dev\"",
-    "build": "bun run --cwd web build && bun run --cwd server build",
+    "dev": "bun run --cwd server dev",
     "start": "bun run --cwd server start",
     "up": "scripts/start.sh",
-    "test": "bun test --parallel ./server ./shared ./web ./scripts",
-    "e2e": "bun run --cwd web e2e",
+    "test": "bun test --parallel ./server ./shared ./scripts",
     "app": "bun run --cwd desktop dev",
     "native": "./android/build.sh",
     "format": "biome format --write .",
     "lint": "biome format . && bun scripts/lint.ts",
-    "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd shared && bunx --bun tsc --noEmit -p .) && (cd web && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
+    "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd shared && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
     "hooks": "h=\"$(git rev-parse --git-path hooks)\" && cp scripts/pre-commit scripts/commit-msg scripts/pre-push \"$h\" && chmod +x \"$h\"/pre-commit \"$h\"/commit-msg \"$h\"/pre-push",
     "prepare": "bun run hooks",
     "check:rust": "cd desktop && ./env.sh cargo fmt --check && ./env.sh cargo clippy --all-targets -- -D warnings && ./env.sh cargo test && ./env.sh cargo-deny check licenses bans sources"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@vscode/codicons": "^0.0.36",
-    "concurrently": "^9.1.0"
+    "@vscode/codicons": "^0.0.36"
   }
 }

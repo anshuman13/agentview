@@ -17,7 +17,6 @@ export type RouteDeps = {
   handleCommand: (client: Client, msg: ClientMessage, target?: string) => void;
   openEvents: (req: Request, url: URL, chat: string, found?: boolean) => Response;
   attentionSources: (extra?: string[]) => Sources;
-  serveWeb: (req: Request, url: URL) => Promise<Response | null>;
   allowedPeer: (addr?: string) => boolean;
   networkInterfaces: typeof os.networkInterfaces;
   PORT: number;
