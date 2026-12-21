@@ -39,6 +39,8 @@ pub struct Shell {
 pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     init(cx);
     sidebar::init(cx);
+    // Inside the window the key works even while the Tauri app holds the global one.
+    cx.bind_keys([KeyBinding::new("cmd-shift-space", FocusComposer, None)]);
     Theme::follow(cx.window_appearance(), cx);
     let (quick, presses) = QuickEntry::register();
     let displays: Vec<Rect> = cx
@@ -113,7 +115,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
-        let transcript = cx.new(|cx| Transcript::new(store.clone(), cx));
+        let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -153,6 +155,12 @@ impl Shell {
         cx.notify();
     }
 
+    fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
+        let composer = self.transcript.read(cx).composer.clone();
+        composer.update(cx, |c, cx| c.focus(window, cx));
+    }
+
     // Saves the frame half a second after the last move or resize.
     // The origin is the frame's top left and the size the content's, as a new window takes them.
     fn remember(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -188,6 +196,8 @@ impl Shell {
             "earlier": store.chats.earlier,
             "atLatest": store.chats.at_latest,
             "transcriptRows": self.transcript.read(cx).row_count(),
+            "composer": self.transcript.read(cx).composer.read(cx).text(cx),
+            "running": store.chats.session.running == Some(true),
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
@@ -229,6 +239,7 @@ impl Render for Shell {
             .bg(c.surf_bg)
             .text_color(c.fg)
             .text_size(tokens::TEXT_BODY)
+            .on_action(cx.listener(Self::focus_composer))
             .child(self.sidebar.clone())
             .child(div().flex_1().min_w_0().child(main))
     }

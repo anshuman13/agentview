@@ -1,8 +1,10 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
 // events in at the top, with answer buttons for pending questions and permissions.
+mod composer;
 mod pending;
 mod rows;
 
+pub use composer::{Composer, message};
 pub use pending::{Picks, answers, pick, sends_on_click};
 pub use rows::{Row, plan, rows};
 
@@ -25,6 +27,7 @@ const DETAIL_MAX: usize = 4000;
 pub struct Transcript {
     store: Entity<Store>,
     scroller: Entity<MessageScrollerState>,
+    pub composer: Entity<Composer>,
     rows: Vec<Row>,
     chat: String,
     // Tool and thinking rows shown open.
@@ -35,8 +38,9 @@ pub struct Transcript {
 }
 
 impl Transcript {
-    pub fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
+        let composer = cx.new(|cx| Composer::new(store.clone(), window, cx));
         let subs = vec![
             cx.observe(&store, |t, _, cx| t.sync(cx)),
             cx.observe(&scroller, |t, scroller, cx| {
@@ -48,6 +52,7 @@ impl Transcript {
         let mut t = Self {
             store,
             scroller,
+            composer,
             rows: Vec::new(),
             chat: String::new(),
             open: HashSet::new(),
@@ -448,6 +453,7 @@ impl Render for Transcript {
             .size_full()
             .child(div().flex_1().min_h_0().child(list))
             .children(self.pending(cx))
+            .child(self.composer.clone())
     }
 }
 

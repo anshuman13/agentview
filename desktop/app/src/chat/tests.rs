@@ -103,3 +103,24 @@ fn answers_wait_for_every_question() {
     assert_eq!(answers(&qs, &picks), None);
     assert!(sends_on_click(&qs[..1]));
 }
+
+#[test]
+fn composer_queues_while_a_turn_runs() {
+    use super::message;
+    use crate::protocol::ClientMessage;
+    assert_eq!(message("  \n ", false, "a".into()), None);
+    assert_eq!(
+        message(" hi\n", false, "a".into()),
+        Some(ClientMessage::Prompt {
+            text: "hi".into(),
+            id: Some("a".into())
+        })
+    );
+    assert_eq!(
+        message("next", true, "b".into()),
+        Some(ClientMessage::Queue {
+            text: "next".into(),
+            id: Some("b".into())
+        })
+    );
+}
