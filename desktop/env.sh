@@ -6,4 +6,8 @@ if [ -z "$APPLE_SIGNING_IDENTITY" ] && command -v security >/dev/null 2>&1 &&
   security find-identity -p codesigning 2>/dev/null | grep -q '"AgentView Local"'; then
   export APPLE_SIGNING_IDENTITY="AgentView Local"
 fi
+# Caches compiled crates across clean builds when sccache is installed (brew install sccache).
+if [ -z "$RUSTC_WRAPPER" ] && command -v sccache >/dev/null 2>&1; then
+  export RUSTC_WRAPPER=sccache
+fi
 exec "$@"
