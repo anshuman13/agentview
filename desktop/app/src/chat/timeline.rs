@@ -1,0 +1,358 @@
+// The transcript's rows as web's timeline draws them: tool steps with a state dot on a rail, Claude's text between
+// steps as notes, the turn's reply at reading size, user bubbles on the right and the working line under a turn.
+use gpui_kit::component::Sizable;
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::text::TextView;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::{Row, Transcript};
+use crate::protocol::{ChatEvent, ClientMessage};
+use crate::shell::RunInTerminal;
+use crate::theme::{Colors, icons, tokens};
+use crate::workspace::terminal::rules::runs_in_terminal;
+
+// Web's --hue-orange: the running dot and the working line's dots.
+pub const ORANGE: u32 = 0xff9d5c;
+// A timeline line's height (--h-tree + --space-8) and the dot's size.
+const LINE_H: Pixels = px(30.);
+const DOT: f32 = 7.;
+const NOTE_PAD: f32 = 8.;
+// The verbs the working line takes, one per turn.
+const VERBS: [&str; 8] = [
+    "Stewing",
+    "Pondering",
+    "Brewing",
+    "Mulling",
+    "Tinkering",
+    "Simmering",
+    "Churning",
+    "Noodling",
+];
+
+pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
+    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+// A 20px icon button as web's `.ib`.
+pub fn icon_button(id: impl Into<ElementId>, name: &str, color: Hsla, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(20.))
+        .rounded(tokens::R_CONTROL)
+        .cursor_pointer()
+        .hover(|d| d.bg(c.list_hover))
+        .child(icon(name, px(16.), color))
+}
+
+pub fn markdown(id: &str, text: &str) -> TextView {
+    TextView::markdown(ElementId::Name(id.to_owned().into()), text.to_owned())
+        .selectable(true)
+        .code_block_actions(|block, _, _| {
+            let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
+            let cmd = block.code().trim().to_owned();
+            div().when(run, |d| {
+                d.child(
+                    Button::new("run")
+                        .label("Run")
+                        .ghost()
+                        .xsmall()
+                        .on_click(move |_, window, cx| {
+                            window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
+                        }),
+                )
+            })
+        })
+}
+
+// The rail and dot every timeline row draws in its 19px gutter; `top` is the dot's line top within the row.
+fn gutter(row: &Row, dot: Hsla, top: f32, c: &Colors) -> impl Iterator<Item = AnyElement> {
+    let center = top + f32::from(LINE_H) / 2.;
+    let rail = div().absolute().left(px((DOT - 1.) / 2.)).w(px(1.)).bg(c.border);
+    let rail = match (row.first, row.last) {
+        (true, true) => None,
+        (true, false) => Some(rail.top(px(center)).bottom_0()),
+        (false, true) => Some(rail.top_0().h(px(center))),
+        (false, false) => Some(rail.top_0().bottom_0()),
+    };
+    let dot = div()
+        .absolute()
+        .left_0()
+        .top(px(center - DOT / 2.))
+        .size(px(DOT))
+        .rounded_full()
+        .bg(dot);
+    rail.into_iter()
+        .map(IntoElement::into_any_element)
+        .chain([dot.into_any_element()])
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn step(
+    this: &Entity<Transcript>,
+    row: &Row,
+    open: bool,
+    (tool, object): (String, String),
+    result: Option<&ChatEvent>,
+    input: Option<String>,
+    c: &Colors,
+) -> AnyElement {
+    let (error, detail) = match result {
+        Some(ChatEvent::ToolResult { is_error, text, .. }) => (*is_error, Some(text.as_str())),
+        _ => (false, None),
+    };
+    let dot = if error {
+        c.err
+    } else if result.is_none() {
+        rgb(ORANGE).into()
+    } else {
+        c.ok
+    };
+    let end = if error {
+        let first = detail
+            .and_then(|t| t.trim().lines().next())
+            .unwrap_or_default()
+            .to_owned();
+        div()
+            .flex_none()
+            .max_w(relative(0.5))
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.err)
+            .child(first)
+    } else {
+        div()
+            .flex_none()
+            .text_color(c.fg_muted)
+            .child(super::rows::line_count(detail.unwrap_or_default()))
+    };
+    let (entity, key) = (this.clone(), row.key.clone());
+    let line = div()
+        .id(ElementId::Name(format!("fold-{}", row.key).into()))
+        .flex()
+        .items_start()
+        .gap(tokens::SPACE_8)
+        .min_h(LINE_H)
+        .line_height(LINE_H)
+        .rounded(tokens::R_CONTROL)
+        .cursor_pointer()
+        .text_color(if error { c.err } else { c.fg_strong })
+        .child(
+            div()
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .child(div().flex_none().mr(tokens::SPACE_8).text_color(c.fg_muted).child(tool))
+                .child(div().flex_1().min_w_0().whitespace_normal().child(object)),
+        )
+        .child(end)
+        .child(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .h(LINE_H)
+                .ml(-tokens::SPACE_4)
+                .child(icon(
+                    if open { "chevron-down" } else { "chevron-right" },
+                    px(14.),
+                    c.fg_muted,
+                )),
+        )
+        .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle(&key, cx)));
+    div()
+        .relative()
+        .pl(px(DOT + 12.))
+        .children(gutter(row, dot, 0., c))
+        .child(line)
+        .when(open, |d| {
+            d.children(input.map(|i| code_block(&i, c.fg_muted, c)))
+                .children(detail.filter(|t| !t.is_empty()).map(|t| code_block(t, c.fg, c)))
+                .pb(tokens::SPACE_8)
+        })
+        .into_any_element()
+}
+
+pub fn note(row: &Row, id: &str, text: &str, c: &Colors) -> AnyElement {
+    div()
+        .relative()
+        .pl(px(DOT + 12.))
+        .py(px(NOTE_PAD))
+        .children(gutter(row, c.fg_muted, NOTE_PAD, c))
+        .child(
+            div()
+                .min_h(LINE_H)
+                .pt(px(5.))
+                .text_color(c.fg_strong)
+                .line_height(px(20.))
+                .child(markdown(id, text)),
+        )
+        .into_any_element()
+}
+
+pub fn reply(id: &str, text: &str, at: i64, c: &Colors) -> AnyElement {
+    let copy = text.to_owned();
+    div()
+        .flex()
+        .flex_col()
+        .pt(tokens::SPACE_8)
+        .pb(tokens::SPACE_24)
+        .child(
+            div()
+                .text_size(tokens::TEXT_READING)
+                .line_height(px(21.))
+                .child(markdown(id, text)),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .mt(tokens::SPACE_4)
+                .ml(-tokens::SPACE_6)
+                .child(
+                    icon_button(ElementId::Name(format!("copy-{id}").into()), "copy", c.fg_muted, c)
+                        .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
+                )
+                .child(
+                    div()
+                        .text_size(tokens::TEXT_META)
+                        .text_color(c.fg_muted)
+                        .child(clock(at)),
+                ),
+        )
+        .into_any_element()
+}
+
+pub fn user(this: &Entity<Transcript>, id: &str, text: &str, queued: bool, label: &str, c: &Colors) -> AnyElement {
+    let bubble = div()
+        .flex()
+        .flex_col()
+        .max_w(relative(0.8))
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_DIALOG)
+        .bg(c.field)
+        .text_size(tokens::TEXT_READING)
+        .line_height(px(21.))
+        .child(div().whitespace_normal().child(text.to_owned()));
+    let bubble = if queued {
+        let (entity, id) = (this.clone(), id.to_owned());
+        bubble.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_6)
+                .mt(tokens::SPACE_8)
+                .text_size(tokens::TEXT_BODY)
+                .child(icon("history", px(16.), c.fg_muted))
+                .child(
+                    div()
+                        .flex_1()
+                        .text_color(c.fg_muted)
+                        .child(format!("Waiting for {label}'s next step")),
+                )
+                .child(
+                    div()
+                        .id(ElementId::Name(format!("send-now-{id}").into()))
+                        .cursor_pointer()
+                        .text_color(c.fg)
+                        .hover(|d| d.text_color(c.fg_strong))
+                        .child("Send now")
+                        .on_click(move |_, _, cx| {
+                            let id = id.clone();
+                            entity.update(cx, |t, cx| t.send(ClientMessage::SendNow { id }, cx));
+                        }),
+                ),
+        )
+    } else {
+        bubble
+    };
+    div()
+        .flex()
+        .justify_end()
+        .py(tokens::SPACE_12)
+        .child(bubble)
+        .into_any_element()
+}
+
+// "Brewing... 9m 10s · 32k tokens" under a running turn, its dots in the timeline's dot column.
+pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
+    let verb = VERBS[(started.unwrap_or(0) / 1000).rem_euclid(VERBS.len() as i64) as usize];
+    let meter = started.map(|s| meter(now - s, tokens_out)).unwrap_or_default();
+    let dot = || div().size(px(4.)).rounded_full().bg(rgb(ORANGE));
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .min_h(LINE_H)
+        .child(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(2.))
+                .w(px(DOT))
+                .mr(tokens::SPACE_6)
+                .child(dot())
+                .child(dot())
+                .child(dot()),
+        )
+        .child(
+            div()
+                .ml(tokens::SPACE_4)
+                .text_color(c.fg_strong)
+                .child(format!("{verb}...")),
+        )
+        .child(div().text_color(c.fg_muted).child(meter))
+        .into_any_element()
+}
+
+// Web's `turnMeter`: elapsed time, then the streamed output tokens once there are any.
+pub fn meter(ms: i64, tokens_out: u64) -> String {
+    let s = (ms.max(0) + 500) / 1000;
+    let time = if s < 60 {
+        format!("{s}s")
+    } else if s < 3600 {
+        format!("{}m {}s", s / 60, s % 60)
+    } else {
+        format!("{}h {}m", s / 3600, (s % 3600) / 60)
+    };
+    match tokens_out {
+        0 => time,
+        n if n < 1000 => format!("{time} · {n} tokens"),
+        n if n < 10_000 => format!("{time} · {:.1}k tokens", n as f64 / 1000.),
+        n => format!("{time} · {}k tokens", (n as f64 / 1000.).round()),
+    }
+}
+
+fn clock(at: i64) -> String {
+    jiff::Timestamp::from_millisecond(at)
+        .map(|t| {
+            t.to_zoned(jiff::tz::TimeZone::system())
+                .strftime("%-I:%M %p")
+                .to_string()
+        })
+        .unwrap_or_default()
+}
+
+pub fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {
+    let text = match text.char_indices().nth(super::DETAIL_MAX) {
+        Some((i, _)) => format!("{}…", &text[..i]),
+        None => text.to_owned(),
+    };
+    div()
+        .mt(tokens::SPACE_4)
+        .p(tokens::SPACE_8)
+        .rounded(tokens::R_CONTROL)
+        .bg(c.field)
+        .font_family(tokens::FONT_CODE)
+        .text_size(tokens::TEXT_SMALL)
+        .line_height(px(18.))
+        .text_color(color)
+        .child(text)
+        .into_any_element()
+}
