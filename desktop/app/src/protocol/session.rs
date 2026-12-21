@@ -22,6 +22,7 @@ pub struct ServerState {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {
+    #[serde(default)]
     pub id: String,
     pub session_id: Option<String>,
     pub model: Option<String>,
@@ -35,6 +36,31 @@ pub struct SessionInfo {
     pub read_only: Option<bool>,
     #[serde(flatten)]
     pub rest: Map<String, Value>,
+}
+
+impl SessionInfo {
+    // A `session` message over the held info: fields it carries replace, the rest stay.
+    pub fn merge(&mut self, update: SessionInfo) {
+        fn take<T>(held: &mut Option<T>, new: Option<T>) {
+            if new.is_some() {
+                *held = new;
+            }
+        }
+        if !update.id.is_empty() {
+            self.id = update.id;
+        }
+        take(&mut self.session_id, update.session_id);
+        take(&mut self.model, update.model);
+        take(&mut self.effort, update.effort);
+        take(&mut self.cwd, update.cwd);
+        take(&mut self.running, update.running);
+        take(&mut self.compacting, update.compacting);
+        take(&mut self.stopping, update.stopping);
+        take(&mut self.permission_mode, update.permission_mode);
+        take(&mut self.provider, update.provider);
+        take(&mut self.read_only, update.read_only);
+        self.rest.extend(update.rest);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

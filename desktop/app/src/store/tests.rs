@@ -1,0 +1,224 @@
+use super::*;
+use crate::protocol::{ChatEvent, Earlier, ServerMessage, parse_message};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+fn cases<T: DeserializeOwned>(name: &str) -> Vec<T> {
+    let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(&path).expect("fixture")).expect("fixture shape")
+}
+
+fn ev(id: &str) -> ChatEvent {
+    ChatEvent::User {
+        id: id.into(),
+        text: String::new(),
+        at: id[1..].parse().unwrap_or(0),
+        stopping: false,
+        queued: false,
+        voice: false,
+        mid_turn: false,
+    }
+}
+
+fn evs(ids: &[String]) -> Vec<ChatEvent> {
+    ids.iter().map(|id| ev(id)).collect()
+}
+
+fn ids(events: &[ChatEvent]) -> Vec<String> {
+    events.iter().filter_map(|e| e.id().map(str::to_owned)).collect()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MergeCase {
+    name: String,
+    held: Vec<String>,
+    held_earlier: u64,
+    tail: Vec<String>,
+    earlier: u64,
+    expected: Vec<String>,
+    expected_earlier: u64,
+}
+
+#[test]
+fn merge_tail_cases() {
+    for c in cases::<MergeCase>("merge-tail") {
+        let (events, earlier) = merge_tail(&evs(&c.held), c.held_earlier, evs(&c.tail), c.earlier);
+        assert_eq!(ids(&events), c.expected, "{}", c.name);
+        assert_eq!(earlier, c.expected_earlier, "{}", c.name);
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TrimCase {
+    name: String,
+    events: Vec<String>,
+    earlier: u64,
+    max: usize,
+    keep: usize,
+    expected: Vec<String>,
+    expected_earlier: u64,
+}
+
+#[test]
+fn trim_held_cases() {
+    for c in cases::<TrimCase>("trim-held") {
+        let (mut events, mut earlier) = (evs(&c.events), c.earlier);
+        trim_held(&mut events, &mut earlier, c.max, c.keep);
+        assert_eq!(ids(&events), c.expected, "{}", c.name);
+        assert_eq!(earlier, c.expected_earlier, "{}", c.name);
+    }
+}
+
+#[derive(Deserialize)]
+struct HeldCase {
+    name: String,
+    held: Option<Vec<String>>,
+    keys: Vec<String>,
+    expected: Vec<String>,
+}
+
+#[test]
+fn held_order_cases() {
+    for c in cases::<HeldCase>("held-order") {
+        assert_eq!(
+            held_order(&c.held.unwrap_or_default(), &c.keys),
+            c.expected,
+            "{}",
+            c.name
+        );
+    }
+}
+
+#[derive(Deserialize)]
+struct OrderStep {
+    now: Vec<String>,
+    expected: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct OrderCase {
+    name: String,
+    held: Vec<String>,
+    steps: Vec<OrderStep>,
+}
+
+#[test]
+fn session_order_cases() {
+    for c in cases::<OrderCase>("session-order") {
+        let mut held = c.held;
+        for s in c.steps {
+            with_new(&mut held, &s.now);
+            assert_eq!(held_order(&held, &s.now), s.expected, "{}", c.name);
+        }
+    }
+}
+
+fn assistant(text: &str) -> ChatEvent {
+    ChatEvent::Assistant {
+        id: "a1".into(),
+        text: text.into(),
+        streaming: true,
+        at: 0,
+        parent: None,
+    }
+}
+
+fn text(e: &ChatEvent) -> &str {
+    match e {
+        ChatEvent::Assistant { text, .. } => text,
+        _ => panic!("not assistant"),
+    }
+}
+
+#[test]
+fn append_adds_only_the_new_part() {
+    assert_eq!(
+        text(&append_to(&assistant("Hello"), 3, "lo world").unwrap()),
+        "Hello world"
+    );
+    assert_eq!(text(&append_to(&assistant("Hello"), 5, "!").unwrap()), "Hello!");
+    assert!(append_to(&assistant("Hello"), 6, "x").is_none());
+    assert!(append_to(&assistant("Hello"), 2, "llo").is_none());
+    assert!(append_to(&ev("u1"), 0, "x").is_none());
+}
+
+#[test]
+fn append_counts_utf16_units_as_js() {
+    // "a😀" is 3 UTF-16 units; the server's offset 3 means the end of the held text.
+    assert_eq!(text(&append_to(&assistant("a😀"), 3, "é").unwrap()), "a😀é");
+    assert_eq!(text(&append_to(&assistant("a😀"), 1, "😀ok").unwrap()), "a😀ok");
+}
+
+fn msg(json: &str) -> ServerMessage {
+    parse_message(json).expect("parses")
+}
+
+fn init(earlier: u64, ids: &[&str]) -> ServerMessage {
+    let events: Vec<String> = ids
+        .iter()
+        .map(|id| format!(r#"{{"id":"{id}","kind":"user","text":"","at":{}}}"#, &id[1..]))
+        .collect();
+    msg(&format!(
+        r#"{{"type":"init","state":{{"session":{{"id":"c1"}},"events":[{}],"earlier":{earlier}}}}}"#,
+        events.join(",")
+    ))
+}
+
+#[test]
+fn events_wait_for_init_and_replace_by_id() {
+    let mut c = Chats::new();
+    let event = r#"{"type":"event","event":{"id":"e9","kind":"assistant","text":"hi","at":9}}"#;
+    assert!(!c.apply(msg(event)));
+    c.apply(init(0, &["e1", "e2"]));
+    assert!(c.apply(msg(event)));
+    assert!(c.apply(msg(r#"{"type":"append","id":"e9","offset":2,"text":" there"}"#)));
+    assert!(c.apply(msg(
+        r#"{"type":"event","event":{"id":"e9","kind":"assistant","text":"done","at":9}}"#
+    )));
+    assert_eq!(ids(&c.events), ["e1", "e2", "e9"]);
+    assert_eq!(text(&c.events[2]), "done");
+}
+
+#[test]
+fn reconnect_keeps_paged_events_and_page_prepends() {
+    let mut c = Chats::new();
+    c.apply(init(4, &["e5", "e6"]));
+    assert!(c.prepend(
+        "e5",
+        Earlier {
+            events: evs(&["e3".into(), "e4".into()]),
+            earlier: 2
+        }
+    ));
+    assert!(!c.prepend("e9", Earlier::default()));
+    c.apply(init(4, &["e5", "e6", "e7"]));
+    assert_eq!(ids(&c.events), ["e3", "e4", "e5", "e6", "e7"]);
+    assert_eq!(c.earlier, 2);
+    // An event older than the held page waits for that page.
+    assert!(!c.apply(msg(
+        r#"{"type":"event","event":{"id":"e1","kind":"user","text":"","at":1}}"#
+    )));
+}
+
+#[test]
+fn pending_live_and_session_merge() {
+    let mut c = Chats::new();
+    c.apply(init(0, &[]));
+    let q = r#"{"type":"pending","request":{"kind":"question","id":"q1","questions":[]}}"#;
+    c.apply(msg(q));
+    c.apply(msg(q));
+    assert_eq!(c.pending.len(), 1);
+    c.apply(msg(r#"{"type":"resolved","id":"q1"}"#));
+    assert!(c.pending.is_empty());
+    c.apply(msg(r#"{"type":"session","session":{"running":true,"pr":7}}"#));
+    assert_eq!((c.session.id.as_str(), c.session.running), ("c1", Some(true)));
+    assert!(c.session.rest.contains_key("pr"));
+    c.apply(msg(r#"{"type":"live","chats":[{"id":"a"},{"id":"b"}]}"#));
+    c.apply(msg(
+        r#"{"type":"live","chats":[{"id":"n"},{"id":"b","running":true},{"id":"a"}]}"#,
+    ));
+    let rows: Vec<_> = c.rows().map(|r| r.id.as_str()).collect();
+    assert_eq!(rows, ["n", "a", "b"]);
+}

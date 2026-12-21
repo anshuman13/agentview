@@ -1,0 +1,119 @@
+use super::rules::{append_to, held_order, merge_tail, trim_held, with_new};
+use crate::net::ROW_WINDOW;
+use crate::protocol::{ChatEvent, Earlier, LiveChat, PendingRequest, ServerMessage, SessionInfo};
+
+// The window's chat state, fed by the server messages in the order the stream gives them.
+#[derive(Debug, Default)]
+pub struct Chats {
+    pub session: SessionInfo,
+    pub status: String,
+    pub events: Vec<ChatEvent>,
+    // Events before the first held one that are not loaded yet.
+    pub earlier: u64,
+    pub pending: Vec<PendingRequest>,
+    pub live: Vec<LiveChat>,
+    // Live chat ids in the sidebar's order: a chat keeps its row, a new one goes first once.
+    pub order: Vec<String>,
+    // False from a chat switch until its init, while events may still belong to the chat left.
+    pub settled: bool,
+    // The transcript shows the latest event, so the held list may trim its oldest events.
+    pub at_latest: bool,
+}
+
+impl Chats {
+    pub fn new() -> Self {
+        Self {
+            at_latest: true,
+            ..Self::default()
+        }
+    }
+
+    // Applies one message; false when it changed nothing the window shows.
+    pub fn apply(&mut self, msg: ServerMessage) -> bool {
+        match msg {
+            ServerMessage::Init { state, .. } => {
+                let state = *state;
+                let same = self.session.id == state.session.id;
+                (self.events, self.earlier) = match state.earlier {
+                    Some(earlier) if same => {
+                        merge_tail(&std::mem::take(&mut self.events), self.earlier, state.events, earlier)
+                    }
+                    earlier => (state.events, earlier.unwrap_or(0)),
+                };
+                self.session = state.session;
+                self.status = state.status;
+                self.pending = state.pending;
+                self.settled = true;
+            }
+            ServerMessage::Event { event } => return self.event(event),
+            ServerMessage::Append { id, offset, text } => {
+                let Some(i) = self.find(&id) else { return false };
+                let Some(ev) = append_to(&self.events[i], offset, &text) else {
+                    return false;
+                };
+                self.events[i] = ev;
+            }
+            ServerMessage::Status { text } => self.status = text,
+            ServerMessage::Pending { request } => {
+                self.pending.retain(|p| p.id() != request.id());
+                self.pending.push(request);
+            }
+            ServerMessage::Resolved { id } => self.pending.retain(|p| p.id() != id),
+            ServerMessage::Session { session } => self.session.merge(*session),
+            ServerMessage::Live { chats } => {
+                let ids: Vec<String> = chats.iter().map(|c| c.id.clone()).collect();
+                with_new(&mut self.order, &ids);
+                self.order = held_order(&self.order, &ids);
+                self.live = chats;
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    // The live chats in sidebar order.
+    pub fn rows(&self) -> impl Iterator<Item = &LiveChat> {
+        self.order
+            .iter()
+            .filter_map(|id| self.live.iter().find(|c| &c.id == id))
+    }
+
+    // Switching chats: events until the new chat's init are dropped.
+    pub fn open(&mut self) {
+        self.settled = false;
+    }
+
+    // An older page from GET /api/chat/events?before=<first>; dropped when the held list no longer starts there.
+    pub fn prepend(&mut self, first: &str, page: Earlier) -> bool {
+        if self.events.first().and_then(ChatEvent::id) != Some(first) {
+            return false;
+        }
+        self.events.splice(0..0, page.events);
+        self.earlier = page.earlier;
+        true
+    }
+
+    fn find(&self, id: &str) -> Option<usize> {
+        self.events.iter().rposition(|e| e.id() == Some(id))
+    }
+
+    fn event(&mut self, event: ChatEvent) -> bool {
+        let Some(id) = event.id().filter(|_| self.settled) else {
+            return false;
+        };
+        if let Some(i) = self.find(id) {
+            self.events[i] = event;
+            return true;
+        }
+        // An event older than the first held one belongs to a page not loaded yet.
+        if self.earlier > 0 && self.events.first().is_some_and(|first| event.at() < first.at()) {
+            return false;
+        }
+        self.events.push(event);
+        // At the latest event the held list trims back to two windows once past four, as on web.
+        if self.at_latest {
+            trim_held(&mut self.events, &mut self.earlier, 4 * ROW_WINDOW, 2 * ROW_WINDOW);
+        }
+        true
+    }
+}

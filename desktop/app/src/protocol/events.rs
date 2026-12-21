@@ -116,6 +116,23 @@ impl ChatEvent {
             Self::Other => None,
         }
     }
+
+    pub fn at(&self) -> i64 {
+        match self {
+            Self::User { at, .. }
+            | Self::Assistant { at, .. }
+            | Self::ToolUse { at, .. }
+            | Self::ToolResult { at, .. }
+            | Self::Result { at, .. }
+            | Self::System { at, .. }
+            | Self::Status { at, .. }
+            | Self::Review { at, .. }
+            | Self::Blocked { at, .. }
+            | Self::Thinking { at, .. } => *at,
+            Self::Agent(a) => a.at,
+            Self::Other => 0,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

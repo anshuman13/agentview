@@ -38,7 +38,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 Write one when:
 - the user reported a bug: the test fails first, then the fix makes it pass;
 - a rule would break silently: parsers, prompts, queue order, limits, protocol shapes, guards;
-- logic exists on both web and Android: add a case to its `shared/fixtures/*.json` list, both suites run it.
+- logic exists on web and Android or the GPUI app: add a case to its `shared/fixtures/*.json` list, every suite runs it.
 
 Do not write a test for wiring, copy text, markup, or layout one screenshot shows. A spec's acceptance criterion is
 met by a test from the list above or by a named check (a command, a grep, a screenshot). A flaky or slow test is fixed
@@ -50,7 +50,7 @@ at its cause or deleted.
   a test: split it by sub-feature, never by kind of file.
 - A feature's data, hooks, views and CSS belong in its folder. UI is built from `web/src/ui` and the tokens.
 - Delete dead code found in touched files. No abstraction with one caller, no new dependency for a few lines.
-- Logic that web and Android both carry changes on both sides in the same commit.
+- Logic that web, Android and the GPUI app (`desktop/`) carry changes on every side that has it, in the same commit.
 
 ## Done
 A task is done when all of these hold:
