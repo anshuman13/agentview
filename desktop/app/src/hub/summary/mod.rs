@@ -312,15 +312,14 @@ impl Render for Summary {
         let markdown = report.markdown.clone();
         let mut col = kit::column()
             .child(
-                kit::title_bar("Summary", Some(report.title.clone()), &c)
-                    .children(self.note.clone().map(|n| kit::meta(n, c.fg_muted)))
-                    .child(if self.busy {
-                        kit::primary_off("sm-summarize", "Summarizing", "sparkle", &c)
-                    } else {
-                        kit::primary("sm-summarize", "Summarize", "sparkle", &c)
-                            .on_click(cx.listener(|s, _, _, cx| s.summarize(cx)))
-                    }),
+                kit::title_bar("Summary", Some(report.title.clone()), &c).child(if self.busy {
+                    kit::primary_off("sm-summarize", "Summarizing", "sparkle", &c)
+                } else {
+                    kit::primary("sm-summarize", "Summarize", "sparkle", &c)
+                        .on_click(cx.listener(|s, _, _, cx| s.summarize(cx)))
+                }),
             )
+            .children(self.note.clone().map(|n| div().text_color(c.fg_muted).child(n)))
             .child(
                 div()
                     .flex()
