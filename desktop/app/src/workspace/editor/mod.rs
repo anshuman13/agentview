@@ -1,6 +1,7 @@
 // The code editor: one or two groups of tabs over gpui-component's code editor, one buffer per file shared by both
 // groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
 mod drafts;
+mod language;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -10,17 +11,18 @@ pub use rules::*;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gpui_kit::component::input::{EditorState, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt};
 use gpui_kit::*;
 
 use super::files::fetch;
-use crate::net::{Api, Saved};
+use crate::net::{Api, Saved, has_language};
 use crate::shell::FindInFiles;
 use drafts::{ChatEditor, Draft, HotExit};
 
-actions!(editor, [Save, CloseTab, SplitEditor, GoToLine]);
+actions!(editor, [Save, CloseTab, SplitEditor, GoToLine, FormatDocument]);
 
 const CONTEXT: &str = "CodeEditor";
 
@@ -30,6 +32,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-w", CloseTab, Some(CONTEXT)),
         KeyBinding::new("cmd-\\", SplitEditor, Some(CONTEXT)),
         KeyBinding::new("ctrl-g", GoToLine, Some(CONTEXT)),
+        KeyBinding::new("shift-alt-f", FormatDocument, Some(CONTEXT)),
         // The editor's own find takes ⌘F; replace moves to ⌥⌘F as on web, so ⇧⌘F stays search across files.
         KeyBinding::new("cmd-alt-f", Replace, Some("Input")),
         KeyBinding::new("cmd-shift-f", FindInFiles, Some("Input")),
@@ -50,6 +53,8 @@ struct Doc {
     views: [Option<Entity<EditorState>>; 2],
     // The 1-based line and column to put the caret on once the text shows.
     go_to: Option<(usize, usize)>,
+    // The pending diagnostics request, half a second after the last edit.
+    check: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
 
@@ -137,11 +142,15 @@ impl Editor {
 
     // Shows the file in the focused group, at the 1-based line when given.
     pub fn open(&mut self, path: &str, line: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_at(path, line.map(|l| (l, 1)), window, cx);
+    }
+
+    fn open_at(&mut self, path: &str, at: Option<(usize, usize)>, window: &mut Window, cx: &mut Context<Self>) {
         self.groups[self.focused].open(path);
         self.load(path, None, cx);
         self.take_focus = true;
-        if let Some(l) = line {
-            self.docs.get_mut(path).unwrap().go_to = Some((l, 1));
+        if at.is_some() {
+            self.docs.get_mut(path).unwrap().go_to = at;
         }
         self.show_views(window, cx);
         self.schedule_keep(cx);
@@ -276,6 +285,19 @@ impl Editor {
                 .soft_wrap(false)
                 .default_value(text)
         });
+        if has_language(path) {
+            let lang = language::Lang {
+                api: self.api.clone(),
+                chat: self.chat.clone(),
+                path: path.to_owned(),
+            };
+            let editor = cx.entity().downgrade();
+            let open: language::OpenAt = Rc::new(move |p, line, col, window, cx| {
+                let _ = editor.update(cx, |e, cx| e.open_at(p, Some((line, col)), window, cx));
+            });
+            view.update(cx, |s, _| language::attach(s, lang, open));
+            self.check(path, cx);
+        }
         let key = path.to_owned();
         let k2 = key.clone();
         let subs = vec![
@@ -336,6 +358,68 @@ impl Editor {
             cx.notify();
         }
         self.schedule_keep(cx);
+        if has_language(path) {
+            self.check(path, cx);
+        }
+    }
+
+    // Asks the server for the file's diagnostics half a second after the last edit and shows them in its views.
+    fn check(&mut self, path: &str, cx: &mut Context<Self>) {
+        let Some(doc) = self.docs.get_mut(path) else {
+            return;
+        };
+        let (api, chat, p, key) = (self.api.clone(), self.chat.clone(), path.to_owned(), path.to_owned());
+        doc.check = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(500)).await;
+            let Ok(text) = this.update(cx, |e, cx| e.docs.get(&key).map(|d| d.text(cx))) else {
+                return;
+            };
+            let Some(text) = text else {
+                return;
+            };
+            let sent = text.clone();
+            let reply = cx
+                .background_spawn(async move { api.ts(&chat, &p, &sent, "diagnostics", 0) })
+                .await;
+            let Ok(reply) = reply else {
+                return;
+            };
+            let diags = reply.diagnostics.unwrap_or_default();
+            let _ = this.update(cx, |e, cx| {
+                let Some(doc) = e.docs.get(&key) else {
+                    return;
+                };
+                if doc.text(cx) != text {
+                    return;
+                }
+                for v in doc.views.iter().flatten() {
+                    v.update(cx, |s, cx| language::show_diagnostics(s, &diags, cx));
+                }
+            });
+        }));
+    }
+
+    // ⇧⌥F runs the project's formatter through the server and replaces the text in one undoable edit.
+    fn on_format(&mut self, _: &FormatDocument, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(path), Some(view)) = (self.shown().map(str::to_owned), self.focused_view()) else {
+            return;
+        };
+        let text = view.read(cx).text().to_string();
+        let (api, chat, sent) = (self.api.clone(), self.chat.clone(), text.clone());
+        let task = cx.background_spawn(async move { api.format(&chat, &path, &sent) });
+        cx.spawn_in(window, async move |_, cx| {
+            let Ok(formatted) = task.await else {
+                return;
+            };
+            let _ = view.update_in(cx, |s, window, cx| {
+                if *s.text() != text || formatted == text {
+                    return;
+                }
+                let end = s.text().offset_to_offset_utf16(s.text().len());
+                EntityInputHandler::replace_text_in_range(s, Some(0..end), &formatted, window, cx);
+            });
+        })
+        .detach();
     }
 
     pub fn shown(&self) -> Option<&str> {
@@ -537,6 +621,7 @@ impl Editor {
             "dirty": dirty,
             "conflicts": conflicts,
             "goTo": self.go_to_open,
+            "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }
 }

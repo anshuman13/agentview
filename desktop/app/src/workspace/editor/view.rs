@@ -228,6 +228,7 @@ impl Render for Editor {
             .on_action(cx.listener(Self::on_close))
             .on_action(cx.listener(Self::on_split))
             .on_action(cx.listener(Self::on_go_to))
+            .on_action(cx.listener(Self::on_format))
             .children(self.close_prompt(cx))
             .child(div().flex().flex_1().min_h_0().children(groups))
             .children(go_to)

@@ -78,3 +78,56 @@ fn hot_exit_keeps_twenty_chats_and_drops_empty_ones() {
     let back: HotExit = serde_json::from_str(&serde_json::to_string(&hot).unwrap()).unwrap();
     assert_eq!(back, hot);
 }
+
+#[test]
+fn word_start_finds_the_identifier_before_the_caret() {
+    use super::language::word_start;
+    assert_eq!(word_start("const a = foo.ba"), 14);
+    assert_eq!(word_start("x.$el"), 2);
+    assert_eq!(word_start("call("), 5);
+    assert_eq!(word_start("ünï"), 0);
+}
+
+#[test]
+fn char_col_counts_utf16_units_as_chars() {
+    use super::language::char_col;
+    assert_eq!(char_col("abc", 1), 0);
+    assert_eq!(char_col("abc", 3), 2);
+    assert_eq!(char_col("😀x", 3), 1);
+    assert_eq!(char_col("ab", 9), 2);
+}
+
+#[test]
+fn definition_paths_round_trip_through_uris() {
+    use super::language::{path_uri, uri_path};
+    for p in ["web/src/a b.ts", "server/ñ/x.py", "../lib/lib.d.ts"] {
+        assert_eq!(uri_path(&path_uri(p).unwrap()).as_deref(), Some(p));
+    }
+}
+
+#[test]
+fn completion_replaces_the_typed_word_and_skips_snippet_bodies() {
+    use super::language::completion_item;
+    use crate::net::TsCompletion;
+    use lsp_types::{CompletionTextEdit, Position, Range};
+    let range = Range::new(Position::new(0, 4), Position::new(0, 6));
+    let c = |insert: Option<&str>, snippet| TsCompletion {
+        name: "foo".into(),
+        kind: "method".into(),
+        sort: "11".into(),
+        insert: insert.map(str::to_owned),
+        snippet,
+    };
+    let edit = |item: lsp_types::CompletionItem| match item.text_edit {
+        Some(CompletionTextEdit::Edit(e)) => (e.range, e.new_text),
+        _ => panic!("no edit"),
+    };
+    assert_eq!(
+        edit(completion_item(&c(Some("this.foo"), false), range)),
+        (range, "this.foo".into())
+    );
+    assert_eq!(
+        edit(completion_item(&c(Some("foo($1)"), true), range)),
+        (range, "foo".into())
+    );
+}

@@ -193,6 +193,7 @@ dependencies = [
 name = "agentview-desktop"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "async-channel",
  "global-hotkey",
  "gpui-kit",
@@ -200,6 +201,7 @@ dependencies = [
  "gpui_platform",
  "image",
  "log",
+ "lsp-types",
  "regex",
  "serde",
  "serde_json",
