@@ -1,0 +1,399 @@
+// The hub pages' shared pieces: a centred page column, large titles, section labels, grouped cards with hairline
+// separators, pills and round checks. See .agentview/specs/gpui-codex-design.md.
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::icons;
+use super::tokens::{self, Colors};
+
+pub const COLUMN_W: Pixels = px(780.);
+pub const ROW_MIN: Pixels = px(44.);
+pub const ROW_PAD: Pixels = px(14.);
+// Where a separator starts in a row with a leading check or icon: padding, the 18px lead and the gap.
+pub const LEAD_INSET: Pixels = px(44.);
+
+pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
+    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+// The scrolling page and its centred column.
+pub fn page(id: impl Into<ElementId>, column: Div) -> Stateful<Div> {
+    div().id(id).size_full().overflow_y_scroll().child(column)
+}
+
+pub fn column() -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .max_w(COLUMN_W)
+        .mx_auto()
+        .px(px(32.))
+        .pt(px(36.))
+        .pb(px(48.))
+        .gap(px(28.))
+}
+
+// A large title over an optional muted line; actions go on the right with `.child`.
+pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
+    div().flex().items_center().gap(tokens::SPACE_8).child(
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap(tokens::SPACE_2)
+            .child(
+                div()
+                    .text_size(tokens::TEXT_LARGE_TITLE)
+                    .line_height(px(32.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(c.fg_strong)
+                    .child(title.into()),
+            )
+            .children(
+                sub.filter(|s| !s.is_empty())
+                    .map(|s| div().text_size(tokens::TEXT_BODY).text_color(c.fg_muted).child(s)),
+            ),
+    )
+}
+
+// A section: its label row over its body, 8px apart.
+pub fn section(label: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .min_h(px(24.))
+        .px(tokens::SPACE_4)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .font_weight(FontWeight::SEMIBOLD)
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .child(label.into()),
+        )
+}
+
+pub fn group(head: Div, body: impl IntoElement) -> Div {
+    div().flex().flex_col().gap(tokens::SPACE_8).child(head).child(body)
+}
+
+pub fn card(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .rounded(tokens::R_CARD)
+        .border_1()
+        .border_color(c.card_border)
+        .bg(c.card)
+        .overflow_hidden()
+}
+
+// A card of rows with hairline separators starting at `inset`.
+pub fn list(rows: Vec<AnyElement>, inset: Pixels, c: &Colors) -> Div {
+    let mut card = card(c);
+    for (i, r) in rows.into_iter().enumerate() {
+        if i > 0 {
+            card = card.child(div().ml(inset).h(px(1.)).bg(c.separator));
+        }
+        card = card.child(r);
+    }
+    card
+}
+
+pub fn row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .group(ROW_GROUP)
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .min_h(ROW_MIN)
+        .px(ROW_PAD)
+        .py(tokens::SPACE_6)
+        .cursor_pointer()
+        .hover(|d| d.bg(c.card_hover))
+}
+
+// A title over a muted line, filling the row.
+pub fn lines(title: impl IntoElement, meta: Option<String>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .gap(px(1.))
+        .child(
+            div()
+                .text_color(c.fg_strong)
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .child(title),
+        )
+        .children(meta.filter(|m| !m.is_empty()).map(|m| {
+            div()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .child(m)
+        }))
+}
+
+// Trailing muted text in a row.
+pub fn meta(text: impl Into<SharedString>, color: Hsla) -> Div {
+    div()
+        .flex_none()
+        .max_w(px(240.))
+        .overflow_hidden()
+        .text_ellipsis()
+        .whitespace_nowrap()
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(color)
+        .child(text.into())
+}
+
+// A tinted capsule: status, counts, schedules.
+pub fn pill(text: impl Into<SharedString>, tone: Hsla) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(20.))
+        .px(tokens::SPACE_8)
+        .rounded_full()
+        .bg(tone.opacity(0.16))
+        .text_size(tokens::TEXT_META)
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(tone)
+        .child(text.into())
+}
+
+// A filter chip: muted outline, filled when chosen.
+pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(26.))
+        .px(tokens::SPACE_12)
+        .rounded_full()
+        .border_1()
+        .text_size(tokens::TEXT_SMALL)
+        .cursor_pointer()
+        .when(on, |d| {
+            d.bg(c.fg_strong).border_color(c.fg_strong).text_color(c.surf_bg)
+        })
+        .when(!on, |d| {
+            d.border_color(c.card_border)
+                .bg(c.card)
+                .text_color(c.fg)
+                .hover(|d| d.bg(c.card_hover))
+        })
+        .child(text.into())
+}
+
+// The round check of a task row; done fills it warm with a tick.
+pub fn check(done: bool, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(18.))
+        .rounded_full()
+        .border(px(1.5))
+        .when(done, |d| {
+            d.bg(c.warm)
+                .border_color(c.warm)
+                .child(icon("check", px(12.), c.on_accent))
+        })
+        .when(!done, |d| {
+            d.border_color(c.border_strong).hover(|d| d.border_color(c.warm))
+        })
+}
+
+// A small square icon tile leading a row.
+pub fn tile(name: &str, tone: Hsla) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(28.))
+        .rounded(px(7.))
+        .bg(tone.opacity(0.14))
+        .child(icon(name, px(15.), tone))
+}
+
+pub fn empty(text: impl Into<SharedString>, c: &Colors) -> Div {
+    card(c).child(
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .min_h(px(64.))
+            .px(ROW_PAD)
+            .text_color(c.fg_muted)
+            .child(text.into()),
+    )
+}
+
+// The page's one primary action: a warm capsule.
+pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .h(px(28.))
+        .px(tokens::SPACE_12)
+        .rounded_full()
+        .bg(c.warm)
+        .text_color(c.on_accent)
+        .text_size(tokens::TEXT_SMALL)
+        .font_weight(FontWeight::MEDIUM)
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.9))
+        .child(icon(icon_name, px(14.), c.on_accent))
+        .child(label.into())
+}
+
+// A quiet text action with an icon, for page and section headers.
+pub fn action(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .h(px(28.))
+        .px(tokens::SPACE_8)
+        .rounded_full()
+        .cursor_pointer()
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg)
+        .hover(|d| d.bg(c.card_hover))
+        .child(icon(icon_name, px(14.), c.fg_muted))
+        .child(label.into())
+}
+
+// A muted line at the end of a card that shows more rows.
+pub fn more_row(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .h(px(36.))
+        .px(ROW_PAD)
+        .pl(LEAD_INSET)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(|d| d.bg(c.card_hover).text_color(c.fg_strong))
+        .child(label.into())
+        .child(icon("chevron-down", px(12.), c.fg_muted))
+}
+
+// A rounded field around an input, as the search boxes use.
+pub fn field(c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .h(px(36.))
+        .px(tokens::SPACE_12)
+        .rounded(px(10.))
+        .border_1()
+        .border_color(c.card_border)
+        .bg(c.card)
+}
+
+// The group name rows carry, so their hover-only actions show.
+pub const ROW_GROUP: &str = "kit-row";
+
+// A round icon button.
+pub fn icon_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(28.))
+        .rounded_full()
+        .cursor_pointer()
+        .hover(|d| d.bg(c.list_hover))
+        .child(icon(icon_name, px(15.), c.fg_muted))
+}
+
+// An icon button that shows only while its row is hovered.
+pub fn hover_button(id: impl Into<ElementId>, icon_name: &str, c: &Colors) -> Stateful<Div> {
+    icon_button(id, icon_name, c)
+        .opacity(0.)
+        .group_hover(ROW_GROUP, |s| s.opacity(1.))
+}
+
+// An on/off switch drawn in the warm accent; the caller handles the click.
+pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .w(px(34.))
+        .h(px(20.))
+        .p(px(2.))
+        .rounded_full()
+        .cursor_pointer()
+        .bg(if on { c.warm } else { c.border_strong })
+        .when(on, |d| d.justify_end())
+        .child(div().size(px(16.)).rounded_full().bg(gpui_kit::white()).shadow_sm())
+}
+
+// A segmented control: a recessed track holding `seg_item`s.
+pub fn segmented(items: impl IntoIterator<Item = Stateful<Div>>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(2.))
+        .p(px(2.))
+        .rounded(px(9.))
+        .bg(c.card)
+        .border_1()
+        .border_color(c.card_border)
+        .children(items)
+}
+
+pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .h(px(24.))
+        .px(tokens::SPACE_12)
+        .rounded(px(7.))
+        .text_size(tokens::TEXT_SMALL)
+        .cursor_pointer()
+        .when(on, |d| {
+            d.bg(c.card_hover)
+                .border_1()
+                .border_color(c.border_strong)
+                .text_color(c.fg_strong)
+                .font_weight(FontWeight::MEDIUM)
+        })
+        .when(!on, |d| d.text_color(c.fg_muted).hover(|d| d.text_color(c.fg_strong)))
+        .child(label.into())
+}

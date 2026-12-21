@@ -166,9 +166,9 @@ const CODEX: [(&str, &[(&str, Page)]); 3] = [
             ("book", Page::Wiki),
         ],
     ),
-    ("PLANNING", &[("project", Page::Board), ("history", Page::Jobs)]),
+    ("Planning", &[("project", Page::Board), ("history", Page::Jobs)]),
     (
-        "MORE",
+        "More",
         &[
             ("search", Page::HubSearch),
             ("comment-discussion", Page::Summary),
@@ -480,45 +480,6 @@ impl Sidebar {
             .children(pages)
     }
 
-    fn nav_row(
-        &self,
-        id: SharedString,
-        icon: Option<&str>,
-        text: SharedString,
-        on: bool,
-        focused: bool,
-        cx: &Context<Self>,
-    ) -> Stateful<Div> {
-        let c = Theme::of(cx).c;
-        div()
-            .id(id)
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_6)
-            .h(tokens::H_NAV)
-            .px(tokens::SPACE_8)
-            .rounded(tokens::R_CONTROL)
-            .cursor_pointer()
-            .when(on, |d| {
-                d.bg(if focused {
-                    c.list_focus_selected
-                } else {
-                    c.list_selected
-                })
-            })
-            .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-            .children(icon.map(|i| Self::icon(i, px(16.), c.fg_muted)))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .child(text),
-            )
-    }
-
     fn heading(text: &'static str, c: &crate::theme::Colors) -> Div {
         div()
             .flex()
@@ -533,33 +494,64 @@ impl Sidebar {
 
     fn codex_view(&self, focused: bool, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut list = div().flex().flex_col().gap(tokens::SPACE_2).px(tokens::SPACE_8).child(
+        let mut list = div().flex().flex_col().gap(px(2.)).px(tokens::SPACE_8).child(
             div()
                 .h(tokens::H_HEADER)
                 .flex()
                 .items_center()
                 .px(tokens::SPACE_8)
-                .font_weight(FontWeight::SEMIBOLD)
+                .text_size(tokens::TEXT_HEADLINE)
+                .font_weight(FontWeight::BOLD)
+                .text_color(c.fg_strong)
                 .child("Codex"),
         );
         for (head, rows) in CODEX {
             if !head.is_empty() {
-                list = list.child(div().pt(tokens::SPACE_8).child(Self::heading(head, &c)));
+                list = list.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .h(px(26.))
+                        .mt(tokens::SPACE_12)
+                        .px(tokens::SPACE_8)
+                        .text_size(tokens::TEXT_SMALL)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c.fg_muted)
+                        .child(head),
+                );
             }
             for &(icon, page) in rows {
+                let on = self.page == page;
                 list = list.child(
-                    self.nav_row(
-                        format!("page-{}", page.name()).into(),
-                        Some(icon),
-                        title(page).into(),
-                        self.page == page,
-                        focused,
-                        cx,
-                    )
-                    .on_click(cx.listener(move |s, _, window, cx| {
-                        s.focus.focus(window, cx);
-                        s.open_page(page, cx);
-                    })),
+                    div()
+                        .id(SharedString::from(format!("page-{}", page.name())))
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .h(px(30.))
+                        .px(tokens::SPACE_8)
+                        .rounded(px(8.))
+                        .cursor_pointer()
+                        .when(on, |d| {
+                            d.bg(c.fg.opacity(if focused { 0.11 } else { 0.08 }))
+                                .text_color(c.fg_strong)
+                                .font_weight(FontWeight::MEDIUM)
+                        })
+                        .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.fg.opacity(0.05))))
+                        .child(Self::icon(icon, px(15.), if on { c.warm } else { c.fg_muted }))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .whitespace_nowrap()
+                                .child(title(page)),
+                        )
+                        .on_click(cx.listener(move |s, _, window, cx| {
+                            s.focus.focus(window, cx);
+                            s.open_page(page, cx);
+                        })),
                 );
             }
         }

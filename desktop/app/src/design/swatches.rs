@@ -58,6 +58,12 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         ("warn", c.warn),
         ("err", c.err),
         ("scroll-thumb", c.scroll_thumb),
+        ("card", c.card),
+        ("card-border", c.card_border),
+        ("separator", c.separator),
+        ("card-hover", c.card_hover),
+        ("warm", c.warm),
+        ("warm-soft", c.warm_soft),
     ]
 }
 
@@ -69,6 +75,8 @@ pub fn sizes(group: &str) -> Vec<(&'static str, Pixels)> {
             ("text-small", tokens::TEXT_SMALL),
             ("text-body", tokens::TEXT_BODY),
             ("text-reading", tokens::TEXT_READING),
+            ("text-headline", tokens::TEXT_HEADLINE),
+            ("text-large-title", tokens::TEXT_LARGE_TITLE),
             ("text-title", tokens::TEXT_TITLE),
             ("code-fs", tokens::CODE),
         ],
@@ -93,6 +101,8 @@ pub fn sizes(group: &str) -> Vec<(&'static str, Pixels)> {
             ("r-control", tokens::R_CONTROL),
             ("r-menu", tokens::R_MENU),
             ("r-dialog", tokens::R_DIALOG),
+            ("r-card", tokens::R_CARD),
+            ("r-composer", tokens::R_COMPOSER),
         ],
         _ => vec![],
     }

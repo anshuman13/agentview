@@ -20,16 +20,24 @@ use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::tasks::search::match_hits;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
 
+// A section of the meeting page: a card with its label row at the top.
+fn card_sec(head: Div, c: &Colors) -> Div {
+    kit::card(c).p(tokens::SPACE_8).gap(px(2.)).child(head)
+}
+
 fn section(label: impl Into<String>, c: &Colors) -> Div {
-    div().flex().flex_col().pb(tokens::SPACE_12).child(header(label, c))
+    card_sec(header(label, c), c)
 }
 
 fn body_text(s: &str, c: &Colors) -> Div {
     div()
         .px(tokens::SPACE_8)
+        .pb(tokens::SPACE_4)
+        .text_size(tokens::TEXT_READING)
+        .line_height(px(23.))
         .text_color(c.fg)
         .children(s.lines().map(|l| div().min_h(px(18.)).child(l.to_string())))
 }
@@ -50,12 +58,7 @@ impl Meetings {
             div()
                 .id(SharedString::from(format!("action-done-{}", key(r))))
                 .flex_none()
-                .size(px(14.))
-                .rounded_full()
-                .border_1()
-                .border_color(c.border_strong)
-                .when(done, |d| d.bg(c.accent).border_color(c.accent))
-                .hover(|d| d.border_color(c.accent))
+                .child(kit::check(done, &c))
                 .on_click(cx.listener(move |p, _, _, cx| {
                     let to = if text(&row, "status") == "done" { "open" } else { "done" };
                     p.patch_item(&row, json!({ "status": to }), cx);
@@ -96,7 +99,7 @@ impl Meetings {
         let to = m.clone();
         line(SharedString::from(id), label, Some(meta), &c)
             .cursor_pointer()
-            .hover(|d| d.bg(c.list_hover))
+            .hover(|d| d.bg(c.card_hover))
             .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&to, window, cx)))
     }
 
@@ -145,20 +148,17 @@ impl Meetings {
         let asked: Vec<String> = questions.iter().map(|q| q.text.clone()).collect();
         let agenda = agenda_markdown(m, &actions, &asked);
         Some(
-            div()
-                .flex()
-                .flex_col()
-                .pb(tokens::SPACE_12)
-                .child(
-                    header("Prep", &c).child(
-                        Button::new("copy-agenda")
-                            .label("Copy agenda")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(move |p, _, _, cx| p.copy(agenda.clone(), "Agenda", cx))),
-                    ),
-                )
-                .children(rows),
+            card_sec(
+                header("Prep", &c).child(
+                    Button::new("copy-agenda")
+                        .label("Copy agenda")
+                        .ghost()
+                        .xsmall()
+                        .on_click(cx.listener(move |p, _, _, cx| p.copy(agenda.clone(), "Agenda", cx))),
+                ),
+                &c,
+            )
+            .children(rows),
         )
     }
 
@@ -177,10 +177,7 @@ impl Meetings {
                         .iter()
                         .find(|t| t.0 == k)
                         .map_or(k, |t| t.1);
-                    Button::new(SharedString::from(format!("template-{k}")))
-                        .label(label)
-                        .ghost()
-                        .xsmall()
+                    kit::chip(SharedString::from(format!("template-{k}")), label, false, &c)
                         .on_click(cx.listener(move |p, _, window, cx| p.use_template(k, window, cx)))
                 }))
         });
@@ -205,7 +202,7 @@ impl Meetings {
         let c = Theme::of(cx).c;
         let open = self.transcript_open;
         let row = m.clone();
-        let mut sec = div().flex().flex_col().pb(tokens::SPACE_12).child(
+        let mut sec = card_sec(
             header("Transcript", &c).child(
                 Button::new("transcript-toggle")
                     .label(if open { "Hide" } else { "Show" })
@@ -213,6 +210,7 @@ impl Meetings {
                     .xsmall()
                     .on_click(cx.listener(move |p, _, _, cx| p.toggle_transcript(&row, cx))),
             ),
+            &c,
         );
         if !open {
             return sec;
@@ -298,19 +296,16 @@ impl Meetings {
         let series = in_series(&self.meetings(cx)).contains(&key(m));
         let link = Some(text(m, "calendar_url").to_string()).filter(|u| u.starts_with("https://"));
         let md = to_markdown(m, &all);
-        let head = div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .px(tokens::SPACE_8)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_size(tokens::TEXT_TITLE)
-                    .text_color(c.fg_strong)
-                    .child(meeting_title(m)),
-            )
+        let sub = [
+            Some(meta.clone()).filter(|m| !m.is_empty()),
+            (state != State::Done).then(|| countdown(m, now)).flatten(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+        let head = kit::title_bar(meeting_title(m), Some(sub), &c)
+            .when(state == State::Live, |d| d.child(kit::pill("Live", c.ok)))
             .children(link.map(|url| {
                 Button::new("meeting-calendar")
                     .label(if state == State::Live && !event {
@@ -332,19 +327,16 @@ impl Meetings {
         let mut page = div()
             .flex()
             .flex_col()
+            .gap(tokens::SPACE_16)
             .child(back_bar(if event { "Event" } else { "Meetings" }, cx))
-            .child(head)
-            .when(!meta.is_empty(), |d| d.child(muted(meta, &c)))
-            .when(state != State::Done, |d| {
-                d.children(countdown(m, now).map(|t| muted(t, &c)))
-            });
+            .child(div().pb(tokens::SPACE_8).child(head));
         let links = links_of(m);
         if !links.is_empty() {
             let rows = links.into_iter().enumerate().map(|(i, (title, url))| {
                 let to = url.clone();
                 line(("link", i), title, Some(url), &c)
                     .cursor_pointer()
-                    .hover(|d| d.bg(c.list_hover))
+                    .hover(|d| d.bg(c.card_hover))
                     .on_click(move |_, _, cx| cx.open_url(&to))
             });
             page = page.child(section("Links", &c).children(rows));
@@ -352,11 +344,13 @@ impl Meetings {
         if event || !mine.is_empty() || review.is_empty() {
             let mut sec = section("My actions", &c);
             if count.total > 0 {
-                sec = div()
-                    .flex()
-                    .flex_col()
-                    .pb(tokens::SPACE_12)
-                    .child(header("My actions", &c).child(format!("{} of {} done", count.done, count.total)));
+                sec = card_sec(
+                    header("My actions", &c).child(kit::pill(
+                        format!("{} of {} done", count.done, count.total),
+                        if count.done == count.total { c.ok } else { c.fg_muted },
+                    )),
+                    &c,
+                );
             }
             if mine.is_empty() {
                 let (title, hint) = meeting_empty(state, false);
@@ -420,7 +414,7 @@ impl Meetings {
                     let name = p.clone();
                     line(("person", i), display_name(p), None, &c)
                         .cursor_pointer()
-                        .hover(|d| d.bg(c.list_hover))
+                        .hover(|d| d.bg(c.card_hover))
                         .on_click(cx.listener(move |pg, _, window, cx| {
                             pg.go(View::Person(name.clone()), window, cx);
                         }))
@@ -431,11 +425,8 @@ impl Meetings {
         if series {
             let to = m.clone();
             page = page.child(
-                div().flex().px(tokens::SPACE_4).pb(tokens::SPACE_12).child(
-                    Button::new("open-series")
-                        .label("Open series")
-                        .ghost()
-                        .xsmall()
+                div().flex().child(
+                    kit::action("open-series", "Open series", "history", &c)
                         .on_click(cx.listener(move |p, _, window, cx| p.open_series(&to, window, cx))),
                 ),
             );

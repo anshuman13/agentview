@@ -20,7 +20,8 @@ use super::rows::{key, meeting_title, shown_title};
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
 use crate::sidebar::Page;
-use crate::theme::{Theme, tokens};
+use crate::theme::tokens::Colors;
+use crate::theme::{Theme, kit, tokens};
 use rules::{TASK_SECTIONS, TodayEntry, label, morning_lines, plural, task_rows};
 use today::{Today, brief_now, propose, today};
 
@@ -170,66 +171,40 @@ impl Home {
     }
 }
 
-fn row(id: impl Into<ElementId>, c: &crate::theme::tokens::Colors) -> Stateful<Div> {
+fn greeting(now: i64) -> &'static str {
+    match super::time::hour_minute(now).0 {
+        5..=11 => "Good morning",
+        12..=17 => "Good afternoon",
+        _ => "Good evening",
+    }
+}
+
+// The fixed-width time column that leads a meeting row.
+fn time_col(t: String, c: &Colors) -> Div {
+    div()
+        .flex_none()
+        .w(px(44.))
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(t)
+}
+
+fn link_button(id: &'static str, label: String, icon_name: &'static str, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
         .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .min_h(tokens::ROW_H)
-        .px(tokens::SPACE_8)
-        .rounded(tokens::R_CONTROL)
-        .hover(|d| d.bg(c.list_hover))
-        .cursor_pointer()
-}
-
-fn lines(title: String, meta: Option<String>, c: &crate::theme::tokens::Colors) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .flex_1()
-        .min_w_0()
-        .child(
-            div()
-                .text_color(c.fg_strong)
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .child(title),
-        )
-        .children(meta.map(|m| {
-            div()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .child(m)
-        }))
-}
-
-fn badge(text: &'static str, tone: Hsla) -> Div {
-    div()
         .flex_none()
-        .px(tokens::SPACE_6)
-        .rounded(tokens::R_CONTROL)
-        .border_1()
-        .border_color(tone)
-        .text_size(tokens::TEXT_META)
-        .text_color(tone)
-        .child(text)
-}
-
-fn header(label: &'static str, c: &crate::theme::tokens::Colors) -> Div {
-    div()
-        .flex()
         .items_center()
-        .gap(tokens::SPACE_8)
-        .h(tokens::H_HEADER)
+        .gap(tokens::SPACE_4)
+        .h(px(24.))
         .px(tokens::SPACE_8)
-        .text_size(tokens::TEXT_META)
-        .text_color(c.fg_muted)
-        .child(div().flex_1().child(label.to_uppercase()))
+        .rounded_full()
+        .cursor_pointer()
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.warm)
+        .hover(|d| d.bg(c.warm_soft))
+        .child(kit::icon(icon_name, px(13.), c.warm))
+        .child(label)
 }
 
 impl Home {
@@ -237,24 +212,14 @@ impl Home {
         let c = Theme::of(cx).c;
         let el =
             match e {
-                TodayEntry::Brief => {
-                    let briefs = t.briefs.clone();
-                    row(("brief", i), &c)
-                        .child(lines(
-                            "Morning brief".into(),
-                            Some(t.headline.clone()).filter(|h| !h.is_empty()),
-                            &c,
-                        ))
-                        .on_click(cx.listener(move |h, _, _, cx| h.read_briefs(briefs.clone(), cx)))
-                        .into_any_element()
-                }
-                TodayEntry::Fold { keys } => row(("fold", i), &c)
-                    .child(lines(
+                TodayEntry::Fold { keys } => kit::row(("fold", i), &c)
+                    .child(kit::tile("warning", c.err))
+                    .child(kit::lines(
                         format!("{} overdue", keys.len()),
                         Some("Open Tasks to go through them".into()),
                         &c,
                     ))
-                    .child(badge("Overdue", c.err))
+                    .child(kit::pill("Overdue", c.err))
                     .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                     .into_any_element(),
                 TodayEntry::Meeting { key } => {
@@ -269,10 +234,19 @@ impl Home {
                     let soon = link
                         .as_ref()
                         .and_then(|_| (left > 0 && left <= 600_000).then(|| (left + 59_999) / 60_000));
-                    let meta = soon.map_or_else(|| clock(starts), |n| format!("Starts in {n} min"));
-                    row(("meeting", i), &c)
-                        .child(lines(meeting_title(m), Some(meta), &c))
-                        .when(live, |d| d.child(badge("Live", c.ok)))
+                    let meta = soon.map_or_else(
+                        || format!("{} - {}", clock(starts), clock(ends)),
+                        |n| format!("Starts in {n} min"),
+                    );
+                    kit::row(("meeting", i), &c)
+                        .child(time_col(clock(starts), &c))
+                        .child(div().flex_none().w(px(3.)).h(px(30.)).rounded_full().bg(if live {
+                            c.ok
+                        } else {
+                            c.accent
+                        }))
+                        .child(kit::lines(meeting_title(m), Some(meta), &c))
+                        .when(live, |d| d.child(kit::pill("Live", c.ok)))
                         .when_some(link.filter(|_| !live && soon.is_some()), |d, url| {
                             d.child(Button::new(("join", i)).label("Join").primary().xsmall().on_click(
                                 move |_, _, cx| {
@@ -296,27 +270,23 @@ impl Home {
                         .cloned()
                         .or_else(|| at_time(r.get("at")).map(|a| when(a, now)));
                     let done = r.clone();
-                    row(("task", i), &c)
+                    kit::row(("task", i), &c)
                         .child(
                             div()
                                 .id(("done", i))
                                 .flex_none()
-                                .size(px(14.))
-                                .rounded_full()
-                                .border_1()
-                                .border_color(c.border_strong)
-                                .hover(|d| d.border_color(c.accent))
+                                .child(kit::check(false, &c))
                                 .on_click(cx.listener(move |h, _, _, cx| {
                                     cx.stop_propagation();
                                     h.edit(&done, json!({ "status": "done" }), cx);
                                 })),
                         )
-                        .child(lines(shown_title(&r), meta, &c))
-                        .when(late, |d| d.child(badge("Overdue", c.err)))
+                        .child(kit::lines(shown_title(&r), meta, &c))
+                        .when(late, |d| d.child(kit::pill("Overdue", c.err)))
                         .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                         .into_any_element()
                 }
-                TodayEntry::More { .. } | TodayEntry::Undated { .. } => return None,
+                TodayEntry::Brief | TodayEntry::More { .. } | TodayEntry::Undated { .. } => return None,
             };
         Some(el)
     }
@@ -327,22 +297,21 @@ impl Home {
             TodayEntry::Fold { keys } => Some(keys.iter().filter_map(|k| t.tasks.get(k).cloned()).collect()),
             _ => None,
         });
-        let head = header("Today", &c)
+        let head = kit::section("Today", &c)
+            .children(t.done_text.clone())
             .when_some(folded, |d, rows| {
                 d.child(
-                    Button::new("move-overdue")
-                        .label(format!("Move {} overdue to today", rows.len()))
-                        .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(move |h, _, _, cx| h.move_to_today(rows.clone(), cx))),
+                    link_button(
+                        "move-overdue",
+                        format!("Move {} overdue to today", rows.len()),
+                        "arrow-up",
+                        &c,
+                    )
+                    .on_click(cx.listener(move |h, _, _, cx| h.move_to_today(rows.clone(), cx))),
                 )
             })
-            .children(t.done_text.clone())
             .child(
-                Button::new("plan-day")
-                    .label("Plan your day")
-                    .ghost()
-                    .xsmall()
+                link_button("plan-day", "Plan your day".into(), "sparkle", &c)
                     .on_click(cx.listener(|h, _, _, cx| h.start_plan(cx))),
             );
         let rows: Vec<AnyElement> = t
@@ -363,84 +332,113 @@ impl Home {
             .map(|(i, s)| {
                 div()
                     .id(("count", i))
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
                     .cursor_pointer()
-                    .text_color(c.accent)
+                    .text_color(c.fg_muted)
+                    .hover(|d| d.text_color(c.fg_strong))
                     .child(s)
+                    .child(kit::icon("chevron-right", px(12.), c.fg_muted))
                     .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                     .into_any_element()
             })
             .collect();
-        div()
-            .flex()
-            .flex_col()
-            .child(head)
-            .children(rows)
-            .when(!counts.is_empty(), |d| {
-                d.child(
-                    div()
-                        .flex()
-                        .gap(tokens::SPACE_12)
-                        .px(tokens::SPACE_8)
-                        .pt(tokens::SPACE_4)
-                        .text_size(tokens::TEXT_SMALL)
-                        .children(counts),
-                )
-            })
-            .when(t.empty(), |d| {
-                d.child(
-                    div()
-                        .px(tokens::SPACE_8)
-                        .py(tokens::SPACE_12)
-                        .text_color(c.fg_muted)
-                        .child("Nothing for today"),
-                )
-            })
+        let body = if rows.is_empty() {
+            kit::empty("Nothing planned for today", &c)
+        } else {
+            kit::list(rows, kit::LEAD_INSET, &c)
+        };
+        kit::group(head, body).when(!counts.is_empty(), |d| {
+            d.child(
+                div()
+                    .flex()
+                    .gap(tokens::SPACE_16)
+                    .px(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_SMALL)
+                    .children(counts),
+            )
+        })
     }
 
     fn plan_card(&self, t: &Today, cx: &mut Context<Self>) -> Option<Div> {
         let plan = self.plan.as_ref()?;
         let c = Theme::of(cx).c;
         let all: Vec<String> = plan.iter().map(|p| p.0.clone()).collect();
-        let rows = plan.iter().enumerate().map(|(i, (k, span))| {
-            let title = t.tasks.get(k).map(shown_title).unwrap_or_default();
-            let one = vec![k.clone()];
-            row(("slot", i), &c)
-                .child(lines(title, Some(format!("{} - {}", clock(span.0), clock(span.1))), &c))
-                .child(
-                    Button::new(("accept", i))
-                        .label("Accept")
-                        .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(move |h, _, _, cx| h.accept(one.clone(), cx))),
-                )
-        });
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .pt(tokens::SPACE_16)
-                .child(
-                    header("Plan your day", &c).child(
-                        Button::new("plan-close")
-                            .label("Close")
+        let rows: Vec<AnyElement> = plan
+            .iter()
+            .enumerate()
+            .map(|(i, (k, span))| {
+                let title = t.tasks.get(k).map(shown_title).unwrap_or_default();
+                let one = vec![k.clone()];
+                kit::row(("slot", i), &c)
+                    .child(time_col(clock(span.0), &c))
+                    .child(kit::lines(
+                        title,
+                        Some(format!("{} - {}", clock(span.0), clock(span.1))),
+                        &c,
+                    ))
+                    .child(
+                        Button::new(("accept", i))
+                            .label("Accept")
                             .ghost()
                             .xsmall()
-                            .on_click(cx.listener(|h, _, _, cx| {
-                                h.plan = None;
-                                cx.notify();
-                            })),
-                    ),
-                )
-                .children(rows)
-                .child(
-                    div().px(tokens::SPACE_8).pt(tokens::SPACE_4).child(
-                        Button::new("accept-all")
-                            .label("Accept all")
-                            .primary()
-                            .xsmall()
-                            .on_click(cx.listener(move |h, _, _, cx| h.accept(all.clone(), cx))),
-                    ),
-                ),
+                            .on_click(cx.listener(move |h, _, _, cx| h.accept(one.clone(), cx))),
+                    )
+                    .into_any_element()
+            })
+            .collect();
+        let head = kit::section("Plan your day", &c)
+            .child(
+                Button::new("accept-all")
+                    .label("Accept all")
+                    .primary()
+                    .xsmall()
+                    .on_click(cx.listener(move |h, _, _, cx| h.accept(all.clone(), cx))),
+            )
+            .child(
+                Button::new("plan-close")
+                    .label("Close")
+                    .ghost()
+                    .xsmall()
+                    .on_click(cx.listener(|h, _, _, cx| {
+                        h.plan = None;
+                        cx.notify();
+                    })),
+            );
+        Some(kit::group(head, kit::list(rows, px(70.), &c)))
+    }
+
+    // The unread brief as a warm card that opens it.
+    fn brief_card(&self, t: &Today, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+        if t.briefs.is_empty() || !self.reading.is_empty() {
+            return None;
+        }
+        let c = Theme::of(cx).c;
+        let briefs = t.briefs.clone();
+        Some(
+            div()
+                .id("brief")
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_12)
+                .p(px(16.))
+                .rounded(tokens::R_CARD)
+                .bg(c.warm_soft)
+                .cursor_pointer()
+                .hover(|d| d.opacity(0.9))
+                .child(kit::tile("sparkle", c.warm))
+                .child(kit::lines(
+                    div()
+                        .text_size(tokens::TEXT_HEADLINE)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child("Morning brief"),
+                    Some(t.headline.clone()),
+                    &c,
+                ))
+                .child(div().text_size(tokens::TEXT_SMALL).text_color(c.warm).child("Read"))
+                .child(kit::icon("chevron-right", px(14.), c.warm))
+                .on_click(cx.listener(move |h, _, _, cx| h.read_briefs(briefs.clone(), cx))),
         )
     }
 
@@ -470,9 +468,9 @@ impl Home {
                 let at = at_time(b.get("to_at"))
                     .map(|t| format!("At {}: ", clock(t)))
                     .unwrap_or_default();
-                let mut lines: Vec<String> = morning_lines(&rows)
+                let mut lines: Vec<(String, String)> = morning_lines(&rows)
                     .into_iter()
-                    .map(|(l, s)| format!("{l}: {s}"))
+                    .map(|(l, s)| (l.to_string(), s))
                     .collect();
                 for s in TASK_SECTIONS {
                     let list = task_rows(&rows, s);
@@ -487,49 +485,61 @@ impl Home {
                                 }
                             })
                             .collect();
-                        lines.push(format!("{}: {}", label(s), names.join(", ")));
+                        lines.push((label(s).to_string(), names.join(", ")));
                     }
                 }
                 div()
                     .flex()
                     .flex_col()
-                    .gap(tokens::SPACE_4)
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(div().text_color(c.fg_strong).child(if both {
-                        format!("{profile} · {headline}")
-                    } else {
-                        headline
-                    }))
+                    .gap(tokens::SPACE_8)
+                    .child(
+                        div()
+                            .text_size(tokens::TEXT_HEADLINE)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.fg_strong)
+                            .child(if both {
+                                format!("{profile} · {headline}")
+                            } else {
+                                headline
+                            }),
+                    )
                     .when(!text(b, "text").is_empty(), |d| {
                         d.child(div().text_color(c.fg_muted).child(format!("{at}{}", text(b, "text"))))
                     })
-                    .children(lines.into_iter().map(|l| div().child(format!("• {l}"))))
+                    .children(lines.into_iter().map(|(l, s)| {
+                        div()
+                            .flex()
+                            .gap(tokens::SPACE_12)
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .w(px(96.))
+                                    .text_size(tokens::TEXT_SMALL)
+                                    .text_color(c.fg_muted)
+                                    .child(l),
+                            )
+                            .child(div().flex_1().min_w_0().child(s))
+                    }))
             })
             .collect();
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .mt(tokens::SPACE_16)
-                .rounded(tokens::R_DIALOG)
-                .border_1()
-                .border_color(c.border)
-                .bg(c.surf_panel)
-                .child(
-                    header("Morning brief", &c).child(
-                        Button::new("brief-close")
-                            .label("Close")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|h, _, _, cx| {
-                                h.reading.clear();
-                                cx.notify();
-                            })),
-                    ),
-                )
+        let head = kit::section("Morning brief", &c).child(
+            Button::new("brief-close")
+                .label("Close")
+                .ghost()
+                .xsmall()
+                .on_click(cx.listener(|h, _, _, cx| {
+                    h.reading.clear();
+                    cx.notify();
+                })),
+        );
+        Some(kit::group(
+            head,
+            kit::card(&c)
+                .p(px(16.))
+                .gap(px(20.))
+                .border_color(c.warm.opacity(0.35))
                 .children(sections),
-        )
+        ))
     }
 }
 
@@ -540,40 +550,68 @@ impl Render for Home {
         let t = self.now(cx);
         let hub = self.hub.read(cx);
         let status = if !hub.ready || !hub.message.is_empty() {
-            Some(hub.message.clone())
+            Some(hub.message.clone()).filter(|s| !s.is_empty())
         } else {
             None
         };
-        div().id("home").size_full().overflow_y_scroll().child(
+        let tasks = t
+            .entries
+            .iter()
+            .filter(|e| matches!(e, TodayEntry::Task { .. } | TodayEntry::Late { .. }))
+            .count();
+        let meetings = t
+            .entries
+            .iter()
+            .filter(|e| matches!(e, TodayEntry::Meeting { .. }))
+            .count();
+        let sub = match (tasks, meetings) {
+            (0, 0) => "Nothing scheduled yet".to_string(),
+            (n, 0) => format!("{} for today", plural(n, "task")),
+            (0, m) => format!("{} today", plural(m, "meeting")),
+            (n, m) => format!("{} and {} today", plural(n, "task"), plural(m, "meeting")),
+        };
+        let date = super::time::local(now).strftime("%A %-d %B").to_string().to_uppercase();
+        let top = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_4)
+            .child(
+                div()
+                    .text_size(tokens::TEXT_META)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c.warm)
+                    .child(date),
+            )
+            .child(kit::title_bar(greeting(now), Some(sub), &c));
+        let notes = status.into_iter().chain(self.note.clone()).map(|n| {
             div()
+                .id("home-note")
                 .flex()
-                .flex_col()
-                .max_w(px(720.))
-                .mx_auto()
-                .p(tokens::SPACE_16)
-                .children(status.filter(|s| !s.is_empty()).map(|s| {
-                    div()
-                        .px(tokens::SPACE_8)
-                        .pb(tokens::SPACE_8)
-                        .text_color(c.fg_muted)
-                        .child(s)
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .px(tokens::SPACE_12)
+                .py(tokens::SPACE_8)
+                .rounded(tokens::R_DIALOG)
+                .bg(c.card)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .cursor_pointer()
+                .child(kit::icon("info", px(14.), c.fg_muted))
+                .child(n)
+                .on_click(cx.listener(|h, _, _, cx| {
+                    h.note = None;
+                    cx.notify();
                 }))
-                .children(self.note.clone().map(|n| {
-                    div()
-                        .id("home-note")
-                        .px(tokens::SPACE_8)
-                        .pb(tokens::SPACE_8)
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(c.fg_muted)
-                        .child(n)
-                        .on_click(cx.listener(|h, _, _, cx| {
-                            h.note = None;
-                            cx.notify();
-                        }))
-                }))
-                .child(self.today_list(&t, now, cx))
+        });
+        kit::page(
+            "home",
+            kit::column()
+                .child(top)
+                .children(notes)
+                .children(self.brief_card(&t, cx))
+                .children(self.morning_card(now, cx))
                 .children(self.plan_card(&t, cx))
-                .children(self.morning_card(now, cx)),
+                .child(self.today_list(&t, now, cx)),
         )
     }
 }

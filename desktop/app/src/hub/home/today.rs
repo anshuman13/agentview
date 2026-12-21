@@ -24,15 +24,6 @@ pub struct Today {
     pub headline: String,
 }
 
-impl Today {
-    pub fn empty(&self) -> bool {
-        !self
-            .entries
-            .iter()
-            .any(|e| !matches!(e, TodayEntry::More { .. } | TodayEntry::Undated { .. }))
-    }
-}
-
 pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], now: i64) -> Today {
     let (start, end) = (day_start(now), day_end(now));
     let mut open: Vec<(&Row, Option<i64>)> = Vec::new();

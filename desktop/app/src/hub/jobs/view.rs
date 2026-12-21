@@ -1,7 +1,7 @@
 // How Routines draws: the job list with each row's actions, and a job's page.
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, Textarea};
-use gpui_kit::component::{Disableable, Sizable};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -17,18 +17,28 @@ use crate::hub::now_ms;
 use crate::hub::rows::{key, shown_title};
 use crate::hub::wiki::index::small;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 fn pill(label: String, color: Hsla) -> Div {
-    div()
-        .flex_none()
-        .px(tokens::SPACE_6)
-        .rounded(tokens::R_CONTROL)
-        .border_1()
-        .border_color(color)
-        .text_size(tokens::TEXT_META)
-        .text_color(color)
-        .child(label)
+    kit::pill(label, color)
+}
+
+// A card section of the job page: its label row over its body.
+fn card_sec(head: Div, c: &Colors) -> Div {
+    kit::card(c).p(tokens::SPACE_8).gap(tokens::SPACE_4).child(head)
+}
+
+// The enabled switch, kept from opening the row it sits in.
+fn switch(
+    id: impl Into<SharedString>,
+    on: bool,
+    f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    c: &Colors,
+) -> Stateful<Div> {
+    kit::toggle(ElementId::Name(id.into()), on, c).on_click(move |e, w, cx| {
+        cx.stop_propagation();
+        f(e, w, cx);
+    })
 }
 
 fn badge_el(b: &Badge, c: &Colors) -> Div {
@@ -71,63 +81,79 @@ impl Jobs {
         let on = num(j, "enabled") != 0;
         let k = key(j);
         let (open, run, flip, del) = (j.clone(), j.clone(), j.clone(), j.clone());
-        line(SharedString::from(format!("job-{k}")), job_name(j), Some(meta), &c)
-            .cursor_pointer()
-            .hover(|d| d.bg(c.list_hover))
-            .when(!on, |d| d.opacity(0.6))
-            .children(state.map(|s| badge_el(&s, &c)))
+        let dot = match state.as_ref().map(|b| b.status) {
+            Some("running") => c.accent,
+            Some("failed") => c.err,
+            Some("waiting") => c.warn,
+            _ if on => c.ok,
+            _ => c.border_strong,
+        };
+        kit::row(SharedString::from(format!("job-{k}")), &c)
             .child(
-                small(SharedString::from(format!("job-run-{k}")), "Run now")
-                    .disabled(!can_run)
+                div()
+                    .flex()
+                    .flex_none()
+                    .w(px(18.))
+                    .justify_center()
+                    .child(div().size(px(8.)).rounded_full().bg(dot)),
+            )
+            .child(kit::lines(job_name(j), Some(meta), &c).when(!on, |d| d.opacity(0.6)))
+            .children(
+                state
+                    .filter(|s| matches!(s.status, "running" | "failed" | "waiting"))
+                    .map(|s| badge_el(&s, &c)),
+            )
+            .child(
+                kit::icon_button(SharedString::from(format!("job-run-{k}")), "play", &c)
+                    .when(!can_run, |d| d.opacity(0.35).cursor_default())
+                    .tooltip(|w, cx| Tooltip::new("Run now").build(w, cx))
                     .on_click(cx.listener(move |p, _, _, cx| {
                         cx.stop_propagation();
-                        p.run_now(&run, cx);
+                        if can_run {
+                            p.run_now(&run, cx);
+                        }
                     })),
             )
             .child(
-                small(
-                    SharedString::from(format!("job-on-{k}")),
-                    if on { "Disable" } else { "Enable" },
-                )
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    cx.stop_propagation();
-                    p.enable(&flip, !on, cx);
-                })),
-            )
-            .child(
-                small(SharedString::from(format!("job-del-{k}")), "Delete").on_click(cx.listener(
-                    move |p, _, window, cx| {
+                kit::hover_button(SharedString::from(format!("job-del-{k}")), "trash", &c)
+                    .tooltip(|w, cx| Tooltip::new("Delete").build(w, cx))
+                    .on_click(cx.listener(move |p, _, window, cx| {
                         cx.stop_propagation();
                         p.remove(&del, window, cx);
-                    },
-                )),
+                    })),
             )
+            .child(switch(
+                format!("job-on-{k}"),
+                on,
+                cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx)),
+                &c,
+            ))
             .on_click(cx.listener(move |p, _, window, cx| p.open_job(&open, window, cx)))
     }
 
     fn list_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let jobs = self.jobs(cx);
-        let rows: Vec<Stateful<Div>> = jobs.iter().map(|j| self.job_row(j, cx)).collect();
+        let active = jobs.iter().filter(|j| num(j, "enabled") != 0).count();
+        let rows: Vec<AnyElement> = jobs.iter().map(|j| self.job_row(j, cx).into_any_element()).collect();
         div()
             .flex()
             .flex_col()
+            .gap(px(24.))
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(div().flex_1().text_color(c.fg_strong).child("Routines"))
-                    .child(small("job-new", "New job").on_click(cx.listener(|p, _, window, cx| p.add(window, cx)))),
+                kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
+                    kit::primary("job-new", "New job", "add", &c)
+                        .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
+                ),
             )
-            .when(jobs.is_empty(), |d| {
-                d.child(muted(
+            .child(if jobs.is_empty() {
+                kit::empty(
                     "No jobs yet. A job runs a prompt on a schedule, can add tasks, and sends you the result",
                     &c,
-                ))
+                )
+            } else {
+                kit::list(rows, px(44.), &c)
             })
-            .children(rows)
     }
 
     fn when_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
@@ -136,32 +162,21 @@ impl Jobs {
         let hub = self.hub.read(cx);
         let note = row_note(j, hub.rows("runs"), now_ms(), &hub.paused);
         let kinds = KINDS.iter().map(|(k, label)| {
-            let b = Button::new(SharedString::from(format!("job-kind-{k}")))
-                .label(*label)
-                .xsmall();
             let row = j.clone();
-            if s.kind == *k { b.primary() } else { b.ghost() }
+            kit::chip(SharedString::from(format!("job-kind-{k}")), *label, s.kind == *k, &c)
                 .on_click(cx.listener(move |p, _, _, cx| p.set_schedule(&row, k, None, cx)))
         });
         let days = DAYS.iter().map(|d| {
-            let b = Button::new(SharedString::from(format!("job-day-{d}")))
-                .label(*d)
-                .xsmall();
             let row = j.clone();
-            if s.day == *d { b.primary() } else { b.ghost() }
+            kit::chip(SharedString::from(format!("job-day-{d}")), *d, s.day == *d, &c)
                 .on_click(cx.listener(move |p, _, _, cx| p.set_schedule(&row, "weekly", Some(d), cx)))
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_4)
-            .pb(tokens::SPACE_12)
-            .child(header("When", &c))
+        card_sec(header("When", &c), &c)
             .child(
                 div()
                     .flex()
                     .flex_wrap()
-                    .gap(tokens::SPACE_4)
+                    .gap(tokens::SPACE_6)
                     .px(tokens::SPACE_8)
                     .children(kinds),
             )
@@ -170,7 +185,7 @@ impl Jobs {
                     div()
                         .flex()
                         .flex_wrap()
-                        .gap(tokens::SPACE_4)
+                        .gap(tokens::SPACE_6)
                         .px(tokens::SPACE_8)
                         .children(days),
                 )
@@ -197,11 +212,10 @@ impl Jobs {
             .into_iter()
             .cloned()
             .collect();
-        let mut sec = div()
-            .flex()
-            .flex_col()
-            .pb(tokens::SPACE_12)
-            .child(header(format!("Runs ({})", runs.len()), &c));
+        let mut sec = card_sec(
+            header("Runs", &c).child(kit::pill(runs.len().to_string(), c.fg_muted)),
+            &c,
+        );
         if runs.is_empty() {
             return sec.child(muted("No runs yet", &c));
         }
@@ -221,16 +235,23 @@ impl Jobs {
                 .child(run_badge(r, &c))
                 .when(!output.is_empty(), |d| {
                     d.cursor_pointer()
-                        .hover(|d| d.bg(c.list_hover))
-                        .child(div().text_color(c.fg_muted).child(if open { "▾" } else { "▸" }))
+                        .hover(|d| d.bg(c.card_hover))
+                        .child(kit::icon(
+                            if open { "chevron-down" } else { "chevron-right" },
+                            px(14.),
+                            c.fg_muted,
+                        ))
                         .on_click(cx.listener(move |p, _, _, cx| p.toggle_run(toggle.clone(), cx)))
                 }),
             );
             if open && !output.is_empty() {
                 sec = sec.child(
                     div()
-                        .px(tokens::SPACE_16)
-                        .pb(tokens::SPACE_8)
+                        .mx(tokens::SPACE_8)
+                        .mb(tokens::SPACE_8)
+                        .p(tokens::SPACE_12)
+                        .rounded(tokens::R_DIALOG)
+                        .bg(c.surf_bg)
                         .text_color(c.fg)
                         .children(output.lines().map(|l| div().min_h(px(18.)).child(l.to_string()))),
                 );
@@ -274,70 +295,87 @@ impl Jobs {
         div()
             .flex()
             .flex_col()
+            .gap(tokens::SPACE_16)
+            .child(
+                div().flex().child(
+                    kit::action("job-back", "Routines", "arrow-left", &c)
+                        .ml(-tokens::SPACE_8)
+                        .on_click(cx.listener(|p, _, window, cx| p.back(window, cx))),
+                ),
+            )
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(tokens::SPACE_4)
-                    .px(tokens::SPACE_4)
-                    .pb(tokens::SPACE_8)
-                    .child(small("job-back", "← Routines").on_click(cx.listener(|p, _, window, cx| p.back(window, cx))))
-                    .child(div().flex_1())
-                    .children(state.map(|s| badge_el(&s, &c)))
+                    .gap(tokens::SPACE_8)
                     .child(
-                        Button::new("job-page-run")
-                            .label("Run now")
-                            .primary()
-                            .xsmall()
-                            .disabled(!can_run)
-                            .on_click(cx.listener(move |p, _, _, cx| {
-                                p.save_text(cx);
-                                p.run_now(&run, cx);
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_size(tokens::TEXT_LARGE_TITLE)
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(Input::new(&self.name).appearance(false)),
+                            )
+                            .child(div().text_color(c.fg_muted).child(if text(j, "profile") == "work" {
+                                "Work account"
+                            } else {
+                                "Personal account"
                             })),
                     )
+                    .children(
+                        state
+                            .filter(|s| matches!(s.status, "running" | "failed" | "waiting"))
+                            .map(|s| badge_el(&s, &c)),
+                    )
+                    .child(switch(
+                        "job-page-on",
+                        on,
+                        cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx)),
+                        &c,
+                    ))
                     .child(
-                        small("job-page-on", if on { "Disable" } else { "Enable" })
-                            .on_click(cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx))),
+                        kit::icon_button("job-page-del", "trash", &c)
+                            .tooltip(|w, cx| Tooltip::new("Delete").build(w, cx))
+                            .on_click(cx.listener(move |p, _, window, cx| p.remove(&del, window, cx))),
                     )
                     .child(
-                        small("job-page-del", "Delete")
-                            .on_click(cx.listener(move |p, _, window, cx| p.remove(&del, window, cx))),
+                        kit::primary("job-page-run", "Run now", "play", &c)
+                            .when(!can_run, |d| d.opacity(0.4).cursor_default())
+                            .on_click(cx.listener(move |p, _, _, cx| {
+                                if can_run {
+                                    p.save_text(cx);
+                                    p.run_now(&run, cx);
+                                }
+                            })),
                     ),
             )
-            .child(
-                div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(Input::new(&self.name)),
-            )
-            .child(muted(
-                if text(j, "profile") == "work" {
-                    "Work account"
-                } else {
-                    "Personal account"
-                },
-                &c,
-            ))
             .child(self.when_el(j, cx))
-            .child(header("Prompt", &c))
-            .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.prompt)))
-            .child(muted(where_line, &c))
-            .when(repo.is_empty(), |d| {
-                d.child(
-                    line(
-                        "job-quiet",
-                        "Only push when it found something",
-                        Some(if quiet { "On".into() } else { "Off".into() }),
-                        &c,
-                    )
-                    .cursor_pointer()
-                    .hover(|d| d.bg(c.list_hover))
-                    .on_click(cx.listener(move |p, _, _, cx| p.set_quiet(&q, !quiet, cx))),
-                )
-            })
+            .child(
+                card_sec(header("Prompt", &c), &c)
+                    .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.prompt)))
+                    .child(muted(where_line, &c))
+                    .when(repo.is_empty(), |d| {
+                        d.child(
+                            line("job-quiet", "Only push when it found something", None, &c).child(switch(
+                                "job-quiet-switch",
+                                quiet,
+                                cx.listener(move |p, _, _, cx| p.set_quiet(&q, !quiet, cx)),
+                                &c,
+                            )),
+                        )
+                    }),
+            )
             .child(self.runs_el(j, cx))
             .when(!tasks.is_empty(), |d| {
-                d.child(header(format!("Tasks it added ({})", tasks.len()), &c))
+                d.child(
+                    card_sec(
+                        header("Tasks it added", &c).child(kit::pill(tasks.len().to_string(), c.fg_muted)),
+                        &c,
+                    )
                     .children(tasks.into_iter().enumerate().map(|(i, (t, done))| {
                         line(
                             SharedString::from(format!("job-task-{i}")),
@@ -345,7 +383,8 @@ impl Jobs {
                             done.then(|| "Done".to_string()),
                             &c,
                         )
-                    }))
+                    })),
+                )
             })
     }
 }
@@ -380,27 +419,14 @@ impl Render for Jobs {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
-            .flex()
             .size_full()
-            .justify_center()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(820.))
-                    .h_full()
-                    .pt(tokens::SPACE_16)
+            .child(kit::page(
+                "jobs-scroll",
+                kit::column()
+                    .gap(tokens::SPACE_12)
                     .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
                     .children(note)
-                    .child(
-                        div()
-                            .id("jobs-scroll")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .child(body),
-                    ),
-            )
+                    .child(body),
+            ))
     }
 }

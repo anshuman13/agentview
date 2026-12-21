@@ -18,7 +18,7 @@ use crate::hub::now_ms;
 use crate::hub::rows::key;
 use crate::hub::time::when;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 const MENTIONS_SHOWN: usize = 3;
 
@@ -36,7 +36,7 @@ fn struck(t: &str, label: &str, c: &Colors) -> Div {
     div()
         .flex()
         .gap(tokens::SPACE_6)
-        .pl(tokens::SPACE_16)
+        .px(px(14.))
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .child(div().flex_none().child(label.to_string()))
@@ -71,8 +71,8 @@ impl Wiki {
             .flex()
             .flex_wrap()
             .gap(tokens::SPACE_4)
-            .pl(tokens::SPACE_16)
-            .pb(tokens::SPACE_4);
+            .px(px(14.))
+            .py(tokens::SPACE_4);
         let (f1, f2, f3, f4, f5) = (f.clone(), f.clone(), f.clone(), f.clone(), f.clone());
         if state(f) == Some("proposed") {
             row = row
@@ -121,17 +121,17 @@ impl Wiki {
         let editing = self.editing.as_deref() == Some(k.as_str());
         let contesting = self.contesting.as_deref() == Some(k.as_str());
         let pick = k.clone();
-        let mut el = div().flex().flex_col().gap(tokens::SPACE_2).child(
+        let mut el = div().flex().flex_col().pb(tokens::SPACE_4).child(
             div()
                 .id(ElementId::Name(format!("claim-{k}").into()))
                 .flex()
                 .flex_col()
-                .px(tokens::SPACE_8)
-                .py(tokens::SPACE_4)
-                .rounded(tokens::R_CONTROL)
+                .gap(px(3.))
+                .px(px(14.))
+                .py(tokens::SPACE_8)
                 .cursor_pointer()
-                .when(on, |d| d.bg(c.list_selected))
-                .hover(|d| d.bg(c.list_hover))
+                .when(on, |d| d.bg(c.card_hover))
+                .hover(|d| d.bg(c.card_hover))
                 .on_click(cx.listener(move |w, _, _, cx| {
                     w.cursor = if w.cursor.as_deref() == Some(pick.as_str()) {
                         None
@@ -164,7 +164,7 @@ impl Wiki {
                 ),
         );
         if contesting {
-            el = el.child(div().pl(tokens::SPACE_16).child(Input::new(&self.edit).small()));
+            el = el.child(div().px(px(14.)).child(Input::new(&self.edit).small()));
         }
         for old in &claim.old {
             el = el.child(struck(text(old, "text"), "Replaces", &c));
@@ -185,9 +185,14 @@ impl Wiki {
                 }
                 el = el.child(
                     div()
-                        .pl(tokens::SPACE_16)
+                        .flex()
+                        .items_center()
+                        .gap(tokens::SPACE_6)
+                        .px(px(14.))
+                        .pb(tokens::SPACE_4)
                         .text_size(tokens::TEXT_SMALL)
                         .text_color(c.fg_muted)
+                        .child(kit::icon("comment", px(12.), c.fg_muted))
                         .child(shown.join(" · ")),
                 );
             }
@@ -200,7 +205,11 @@ impl Wiki {
 
     pub fn page_el(&self, id: &str, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let back = small("wiki-back", "← Library").on_click(cx.listener(|w, _, window, cx| w.back(window, cx)));
+        let back = div().flex().child(
+            kit::action("wiki-back", "Library", "arrow-left", &c)
+                .ml(-tokens::SPACE_8)
+                .on_click(cx.listener(|w, _, window, cx| w.back(window, cx))),
+        );
         let Some(page) = self.page(id, cx) else {
             return div()
                 .child(div().px(tokens::SPACE_4).child(back))
@@ -231,59 +240,52 @@ impl Wiki {
             mention_title: pid.map(|_| text(&page, "title")),
         };
         let row = page.clone();
-        let mut head = div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .px(tokens::SPACE_4)
-            .pb(tokens::SPACE_8)
-            .child(back)
+        let summary = text(&page, "summary").to_string();
+        let mut head = kit::title_bar(title.clone(), None, &c)
             .child(
-                div()
-                    .flex_1()
-                    .text_size(tokens::TEXT_TITLE)
-                    .text_color(c.fg_strong)
-                    .child(title.clone()),
+                kit::action(
+                    "wiki-propose",
+                    if pid.is_some() { "Propose" } else { "Remember" },
+                    "add",
+                    &c,
+                )
+                .on_click(cx.listener(|w, _, window, cx| w.start_draft(window, cx))),
             )
             .child(
-                small("wiki-propose", if pid.is_some() { "Propose" } else { "Remember" })
-                    .on_click(cx.listener(|w, _, window, cx| w.start_draft(window, cx))),
-            )
-            .child(small("wiki-ask", "Ask").on_click(cx.listener(|w, _, window, cx| w.start_ask(window, cx))));
+                kit::action("wiki-ask", "Ask", "sparkle", &c)
+                    .on_click(cx.listener(|w, _, window, cx| w.start_ask(window, cx))),
+            );
         if pid.is_some() {
             head = head.child(
-                small("wiki-archive", "Archive")
+                kit::action("wiki-archive", "Archive", "archive", &c)
                     .on_click(cx.listener(move |w, _, window, cx| w.archive(&row, window, cx))),
             );
         }
         let mut body: Vec<AnyElement> = Vec::new();
         if self.drafting {
             body.push(
-                div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(Input::new(&self.draft).small())
+                kit::field(&c)
+                    .child(kit::icon("add", px(14.), c.fg_muted))
+                    .child(div().flex_1().child(Input::new(&self.draft).appearance(false)))
                     .into_any_element(),
             );
         }
         if self.asking {
             body.push(
-                div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .child(Input::new(&self.ask).small())
+                kit::field(&c)
+                    .child(kit::icon("sparkle", px(14.), c.warm))
+                    .child(div().flex_1().child(Input::new(&self.ask).appearance(false)))
                     .into_any_element(),
             );
         }
-        let summary = text(&page, "summary");
         if !summary.is_empty() {
             body.push(
                 div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
+                    .px(tokens::SPACE_4)
                     .text_size(tokens::TEXT_READING)
-                    .text_color(c.fg)
-                    .child(summary.to_string())
+                    .line_height(px(23.))
+                    .text_color(c.fg_muted)
+                    .child(summary)
                     .into_any_element(),
             );
         }
@@ -304,10 +306,18 @@ impl Wiki {
             );
         }
         for g in &groups {
-            body.push(header(g.heading.clone(), &c).into_any_element());
-            for claim in &g.claims {
-                body.push(self.claim_el(claim, &ctx, cx).into_any_element());
-            }
+            let claims: Vec<AnyElement> = g
+                .claims
+                .iter()
+                .map(|claim| self.claim_el(claim, &ctx, cx).into_any_element())
+                .collect();
+            body.push(
+                kit::group(
+                    kit::section(g.heading.clone(), &c).child(kit::pill(g.claims.len().to_string(), c.fg_muted)),
+                    kit::list(claims, px(14.), &c),
+                )
+                .into_any_element(),
+            );
         }
         if !older.is_empty() {
             body.push(
@@ -323,13 +333,17 @@ impl Wiki {
                     .into_any_element(),
             );
             if self.older_open {
-                for f in older.iter() {
-                    let claim = Claim {
-                        fact: f.clone(),
-                        old: Vec::new(),
-                    };
-                    body.push(self.claim_el(&claim, &ctx, cx).into_any_element());
-                }
+                let claims: Vec<AnyElement> = older
+                    .iter()
+                    .map(|f| {
+                        let claim = Claim {
+                            fact: f.clone(),
+                            old: Vec::new(),
+                        };
+                        self.claim_el(&claim, &ctx, cx).into_any_element()
+                    })
+                    .collect();
+                body.push(kit::list(claims, px(14.), &c).into_any_element());
             }
         }
         if groups.is_empty() && older.is_empty() {
@@ -338,15 +352,18 @@ impl Wiki {
             } else {
                 "Nothing remembered yet. Use Remember to add one"
             };
-            body.push(muted(empty, &c).into_any_element());
+            body.push(kit::empty(empty, &c).into_any_element());
         }
-        div().flex().flex_col().size_full().child(head).child(
-            div()
-                .id("wiki-page")
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
-                .children(body),
+        div().size_full().child(
+            div().id("wiki-page").size_full().overflow_y_scroll().child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(20.))
+                    .pb(px(48.))
+                    .child(div().flex().flex_col().gap(tokens::SPACE_8).child(back).child(head))
+                    .children(body),
+            ),
         )
     }
 }

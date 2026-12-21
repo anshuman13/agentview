@@ -1,81 +1,86 @@
 // How the hub Search page draws: the field, filter or scope chips, the start lists or the hit groups.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{Hit, SCOPES, filter_chips_shown, hit_meta};
+use super::rules::{Hit, Kind, SCOPES, filter_chips_shown, hit_meta};
 use super::{CONTEXT, HubSearch, Pick, ScopeGroup};
-use crate::hub::meetings::list::{header, muted};
 use crate::hub::tasks::search::{TASK_CHIPS, has_token, toggle_token};
-use crate::hub::wiki::index::small;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
+
+fn scope_icon(key: &str) -> &'static str {
+    match key {
+        "tasks" | "task" => "checklist",
+        "meetings" | "meeting" => "calendar",
+        "transcripts" => "mic",
+        "wiki" => "book",
+        "jobs" | "job" => "history",
+        _ => "search",
+    }
+}
 
 impl HubSearch {
     fn row_el(&self, i: usize, p: Pick, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let (title, hits, meta, past) = match &p {
-            Pick::Query(q) => (q.clone(), Vec::new(), String::new(), false),
-            Pick::Hit(_, h) | Pick::Opened(_, h) => {
+        let (title, hits, meta, past, icon) = match &p {
+            Pick::Query(q) => (q.clone(), Vec::new(), String::new(), false, "history"),
+            Pick::Hit(key, h) => (
+                h.title.clone(),
+                h.title_hits.clone(),
+                hit_meta(h, true),
+                h.done,
+                scope_icon(key),
+            ),
+            Pick::Opened(kind, h) => {
                 let h: &Hit = h;
-                (h.title.clone(), h.title_hits.clone(), hit_meta(h, true), h.done)
+                let key = match kind {
+                    Kind::Task => "task",
+                    Kind::Meeting => "meeting",
+                    Kind::Wiki => "wiki",
+                    Kind::Job => "job",
+                };
+                (
+                    h.title.clone(),
+                    h.title_hits.clone(),
+                    hit_meta(h, true),
+                    h.done,
+                    scope_icon(key),
+                )
             }
         };
         let on = self.cursor == Some(i);
-        div()
-            .id(("hit", i))
-            .flex()
-            .flex_col()
-            .min_h(tokens::H_NAV)
-            .justify_center()
-            .px(tokens::SPACE_8)
-            .py(tokens::SPACE_2)
-            .rounded(tokens::R_CONTROL)
-            .cursor_pointer()
-            .hover(|d| d.bg(c.list_hover))
+        kit::row(("hit", i), &c)
             .when(on, |d| d.bg(c.list_selected))
             .when(past, |d| d.opacity(0.6))
             .child(
                 div()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .text_color(c.fg_strong)
-                    .child(StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent))),
+                    .flex()
+                    .justify_center()
+                    .w(px(18.))
+                    .child(kit::icon(icon, px(15.), c.fg_muted)),
             )
-            .when(!meta.is_empty(), |d| {
-                d.child(
-                    div()
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .whitespace_nowrap()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(c.fg_muted)
-                        .child(meta),
-                )
-            })
+            .child(kit::lines(
+                StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.warm)),
+                Some(meta),
+                &c,
+            ))
             .on_click(cx.listener(move |s, _, window, cx| s.pick(p.clone(), window, cx)))
     }
 
     fn task_chips(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let q = self.query(cx);
         let chips = TASK_CHIPS.iter().enumerate().map(|(i, (token, label))| {
             let next = toggle_token(&q, token);
-            let b = Button::new(("sr-chip", i)).label(*label).xsmall();
-            if has_token(&q, token) { b.primary() } else { b.ghost() }
+            kit::chip(("sr-chip", i), *label, has_token(&q, token), &c)
                 .on_click(cx.listener(move |s, _, window, cx| s.set_query(next.clone(), window, cx)))
         });
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .children(chips)
+        div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
     }
 
     fn scope_chips(&self, groups: &[ScopeGroup], cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let total = |k: &str| -> usize {
             groups
                 .iter()
@@ -87,18 +92,15 @@ impl HubSearch {
             .iter()
             .filter(|(k, _)| *k == "all" || total(k) > 0)
             .map(|&(k, label)| {
-                let b = Button::new(SharedString::from(format!("sr-scope-{k}")))
-                    .label(format!("{label} {}", total(k)))
-                    .xsmall();
-                if self.scope == k { b.primary() } else { b.ghost() }
-                    .on_click(cx.listener(move |s, _, _, cx| s.set_scope(k, cx)))
+                kit::seg_item(
+                    SharedString::from(format!("sr-scope-{k}")),
+                    format!("{label} {}", total(k)),
+                    self.scope == k,
+                    &c,
+                )
+                .on_click(cx.listener(move |s, _, _, cx| s.set_scope(k, cx)))
             });
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .children(chips)
+        div().flex().child(kit::segmented(chips, &c))
     }
 
     fn start_el(&self, picks: Vec<Pick>, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -108,17 +110,22 @@ impl HubSearch {
         let mut rows = picks
             .into_iter()
             .enumerate()
-            .map(|(i, p)| self.row_el(i, p, cx))
+            .map(|(i, p)| self.row_el(i, p, cx).into_any_element())
             .collect::<Vec<_>>();
         let opened = rows.split_off(queries);
         for (label, list, queries) in [("Recent searches", rows, true), ("Recently opened", opened, false)] {
             if list.is_empty() {
                 continue;
             }
-            let clear = small(SharedString::from(format!("sr-clear-{label}")), "Clear")
+            let clear = kit::action(SharedString::from(format!("sr-clear-{label}")), "Clear", "close", &c)
                 .on_click(cx.listener(move |s, _, _, cx| s.clear_recent(queries, cx)));
-            els.push(header(label, &c).child(clear).into_any_element());
-            els.extend(list.into_iter().map(IntoElement::into_any_element));
+            els.push(
+                kit::group(
+                    kit::section(label, &c).child(clear),
+                    kit::list(list, kit::LEAD_INSET, &c),
+                )
+                .into_any_element(),
+            );
         }
         els
     }
@@ -138,10 +145,11 @@ impl HubSearch {
             if g.group.total == 0 {
                 continue;
             }
-            els.push(header(format!("{} {}", g.label, g.group.total), &c).into_any_element());
+            let head = kit::section(g.label, &c).child(kit::meta(g.group.total.to_string(), c.fg_muted));
             let left = g.group.total - g.group.hits.len();
+            let mut rows = Vec::new();
             for h in g.group.hits {
-                els.push(self.row_el(i, Pick::Hit(g.key, h), cx).into_any_element());
+                rows.push(self.row_el(i, Pick::Hit(g.key, h), cx).into_any_element());
                 i += 1;
             }
             if left > 0 {
@@ -151,20 +159,21 @@ impl HubSearch {
                 } else {
                     (format!("Show {} more", left.min(super::rules::SCOPE_PAGE)), true)
                 };
-                let more = small(SharedString::from(format!("sr-more-{key}")), label).on_click(cx.listener(
-                    move |s, _, _, cx| {
+                let more = kit::more_row(SharedString::from(format!("sr-more-{key}")), label, &c).on_click(
+                    cx.listener(move |s, _, _, cx| {
                         if scoped {
                             s.more(cx);
                         } else {
                             s.set_scope(key, cx);
                         }
-                    },
-                ));
-                els.push(div().px(tokens::SPACE_4).child(more).into_any_element());
+                    }),
+                );
+                rows.push(more.into_any_element());
             }
+            els.push(kit::group(head, kit::list(rows, kit::LEAD_INSET, &c)).into_any_element());
         }
         if all == 0 {
-            els.push(muted("No matches", &c).into_any_element());
+            els.push(kit::empty("No matches", &c).into_any_element());
         }
         els
     }
@@ -193,37 +202,30 @@ impl Render for HubSearch {
             }))
             .child(
                 div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .max_w(px(820.))
-                    .h_full()
-                    .pt(tokens::SPACE_16)
-                    .gap(tokens::SPACE_8)
+                    .id("hub-search-list")
+                    .key_context(CONTEXT)
+                    .track_focus(&self.focus)
+                    .size_full()
+                    .overflow_y_scroll()
+                    .on_action(cx.listener(Self::next_key))
+                    .on_action(cx.listener(Self::prev_key))
+                    .on_action(cx.listener(Self::open_key))
+                    .on_action(cx.listener(Self::field_key))
                     .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(tokens::SPACE_8)
-                            .px(tokens::SPACE_8)
-                            .child(div().text_color(c.fg_strong).child("Search"))
-                            .child(div().flex_1().child(Input::new(&self.field).small())),
-                    )
-                    .child(
-                        div()
-                            .id("hub-search-list")
-                            .key_context(CONTEXT)
-                            .track_focus(&self.focus)
-                            .flex()
-                            .flex_col()
-                            .gap(tokens::SPACE_2)
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .on_action(cx.listener(Self::next_key))
-                            .on_action(cx.listener(Self::prev_key))
-                            .on_action(cx.listener(Self::open_key))
-                            .on_action(cx.listener(Self::field_key))
+                        kit::column()
+                            .gap(px(20.))
+                            .child(kit::title_bar(
+                                "Search",
+                                Some("Tasks, meetings, transcripts, Library and routines".into()),
+                                &c,
+                            ))
+                            .child(
+                                kit::field(&c)
+                                    .h(px(44.))
+                                    .rounded(tokens::R_CARD)
+                                    .child(kit::icon("search", px(16.), c.fg_muted))
+                                    .child(div().flex_1().child(Input::new(&self.field).appearance(false))),
+                            )
                             .children(els),
                     ),
             )

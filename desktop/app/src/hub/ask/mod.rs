@@ -5,9 +5,8 @@ pub mod rules;
 #[cfg(test)]
 mod tests;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::new_capture;
@@ -15,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::wiki::AskChat;
 use super::{Hub, now_ms};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use rules::{ask_text, guess_profile, is_question, recipe};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -137,57 +136,103 @@ impl Render for AskBar {
         let typed = !self.typed(cx).is_empty();
         let mode = self.mode(cx);
         let profile = self.profile(cx);
-        let chips: Vec<Button> = if typed {
+        let mut chips: Vec<AnyElement> = Vec::new();
+        if typed {
             let label = if mode == Mode::Ask { "Ask Claude" } else { "Task" };
             let flip = if mode == Mode::Ask { Mode::Task } else { Mode::Ask };
             let other = if profile == "work" { "personal" } else { "work" };
-            vec![
-                Button::new("ask-mode")
-                    .label(label)
-                    .xsmall()
-                    .ghost()
-                    .tooltip("A task or a question for Claude")
+            chips.push(
+                kit::chip("ask-mode", label, false, &c)
+                    .tooltip(|w, cx| Tooltip::new("A task or a question for Claude").build(w, cx))
                     .on_click(cx.listener(move |a, _, _, cx| {
                         a.mode = Some(flip);
                         cx.notify();
-                    })),
-                Button::new("ask-profile")
-                    .label(if profile == "work" { "Work" } else { "Personal" })
-                    .xsmall()
-                    .ghost()
-                    .tooltip("Work or personal")
-                    .on_click(cx.listener(move |a, _, _, cx| {
-                        a.profile = Some(other.into());
-                        cx.notify();
-                    })),
-            ]
+                    }))
+                    .into_any_element(),
+            );
+            chips.push(
+                kit::chip(
+                    "ask-profile",
+                    if profile == "work" { "Work" } else { "Personal" },
+                    false,
+                    &c,
+                )
+                .tooltip(|w, cx| Tooltip::new("Work or personal").build(w, cx))
+                .on_click(cx.listener(move |a, _, _, cx| {
+                    a.profile = Some(other.into());
+                    cx.notify();
+                }))
+                .into_any_element(),
+            );
         } else {
             let r = recipe(self.hub.read(cx).rows("meetings"), now_ms());
             let p = r.profile.unwrap_or(profile);
-            vec![
-                Button::new("ask-recipe")
-                    .label(r.label)
-                    .xsmall()
-                    .ghost()
+            chips.push(
+                kit::chip("ask-recipe", r.label, false, &c)
                     .on_click(cx.listener(move |a, _, window, cx| {
                         a.submit(Some((r.text.clone(), p.clone())), window, cx);
-                    })),
-            ]
-        };
+                    }))
+                    .into_any_element(),
+            );
+        }
+        let send = div()
+            .id("ask-send")
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(28.))
+            .rounded_full()
+            .when(typed, |d| d.bg(c.warm).cursor_pointer())
+            .when(!typed, |d| d.bg(c.border))
+            .child(kit::icon(
+                "arrow-up",
+                px(15.),
+                if typed { c.on_accent } else { c.fg_muted },
+            ))
+            .on_click(cx.listener(|a, _, window, cx| a.submit(None, window, cx)));
         div()
             .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .px(tokens::SPACE_16)
-            .py(tokens::SPACE_8)
-            .border_t_1()
-            .border_color(c.border)
-            .child(div().flex_1().child(Input::new(&self.input).small()))
-            .children(chips)
-            .children(
-                self.note
-                    .clone()
-                    .map(|n| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(n)),
+            .justify_center()
+            .px(px(32.))
+            .pt(tokens::SPACE_8)
+            .pb(px(14.))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .max_w(kit::COLUMN_W - px(64.))
+                    .gap(tokens::SPACE_4)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(tokens::SPACE_8)
+                            .pl(tokens::SPACE_12)
+                            .pr(tokens::SPACE_8)
+                            .py(tokens::SPACE_8)
+                            .rounded(tokens::R_COMPOSER)
+                            .border_1()
+                            .border_color(c.card_border)
+                            .bg(c.card)
+                            .shadow_sm()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_size(tokens::TEXT_READING)
+                                    .child(Input::new(&self.input).appearance(false)),
+                            )
+                            .children(chips)
+                            .child(send),
+                    )
+                    .children(self.note.clone().map(|n| {
+                        div()
+                            .px(tokens::SPACE_12)
+                            .text_size(tokens::TEXT_META)
+                            .text_color(c.fg_muted)
+                            .child(n)
+                    })),
             )
     }
 }

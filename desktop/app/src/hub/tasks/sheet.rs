@@ -12,7 +12,7 @@ use super::rules::{add_check, check_items, next_nine, toggle_check};
 use crate::hub::rows::key;
 use crate::hub::time::{at_hour, at_time, day_end, local, today_at, when};
 use crate::hub::{Hub, now_ms};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 pub struct CloseSheet;
 
@@ -219,11 +219,7 @@ impl Render for Sheet {
             ("No date", None),
         ];
         let due_row = presets.into_iter().enumerate().map(|(i, (label, t))| {
-            Button::new(("sheet-due", i))
-                .label(label)
-                .ghost()
-                .xsmall()
-                .on_click(cx.listener(move |s, _, _, cx| s.due(t, cx)))
+            kit::chip(("sheet-due", i), label, false, &c).on_click(cx.listener(move |s, _, _, cx| s.due(t, cx)))
         });
         let check_rows = checks.into_iter().enumerate().map(|(i, ch)| {
             div()
@@ -231,20 +227,12 @@ impl Render for Sheet {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
-                .min_h(tokens::ROW_H)
-                .px(tokens::SPACE_4)
-                .rounded(tokens::R_CONTROL)
+                .min_h(px(36.))
+                .px(tokens::SPACE_8)
+                .rounded(tokens::R_DIALOG)
                 .cursor_pointer()
-                .hover(|d| d.bg(c.list_hover))
-                .child(
-                    div()
-                        .flex_none()
-                        .size(px(12.))
-                        .rounded(px(3.))
-                        .border_1()
-                        .border_color(c.border_strong)
-                        .when(ch.done, |d| d.bg(c.accent).border_color(c.accent)),
-                )
+                .hover(|d| d.bg(c.card_hover))
+                .child(kit::check(ch.done, &c))
                 .child(
                     div()
                         .when(ch.done, |d| d.line_through().text_color(c.fg_muted))
@@ -257,35 +245,43 @@ impl Render for Sheet {
         });
         let label = |t: &'static str| {
             div()
-                .pt(tokens::SPACE_8)
-                .text_size(tokens::TEXT_META)
+                .pt(tokens::SPACE_12)
+                .text_size(tokens::TEXT_SMALL)
+                .font_weight(FontWeight::SEMIBOLD)
                 .text_color(c.fg_muted)
-                .child(t.to_uppercase())
+                .child(t)
         };
         div()
             .id("task-sheet")
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
-            .w(px(360.))
+            .w(px(380.))
             .flex_none()
             .h_full()
             .overflow_y_scroll()
-            .p(tokens::SPACE_12)
+            .p(px(20.))
             .border_l_1()
-            .border_color(c.border)
-            .bg(c.surf_panel)
+            .border_color(c.card_border)
+            .bg(c.card)
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap(tokens::SPACE_8)
-                    .child(div().flex_1().text_color(c.fg_muted).child(match status.as_str() {
-                        "suggested" => "To review".to_string(),
-                        "done" | "dismissed" => "Done".into(),
-                        "note" => "Note".into(),
-                        _ => at.map_or_else(|| "No date".into(), |a| format!("Due {}", when(a, now))),
-                    }))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(tokens::TEXT_SMALL)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.warm)
+                            .child(match status.as_str() {
+                                "suggested" => "To review".to_string(),
+                                "done" | "dismissed" => "Done".into(),
+                                "note" => "Note".into(),
+                                _ => at.map_or_else(|| "No date".into(), |a| format!("Due {}", when(a, now))),
+                            }),
+                    )
                     .children(actions)
                     .child(
                         Button::new("sheet-close")
@@ -295,7 +291,12 @@ impl Render for Sheet {
                             .on_click(cx.listener(|s, _, _, cx| s.close(cx))),
                     ),
             )
-            .child(Input::new(&self.title))
+            .child(
+                div()
+                    .text_size(tokens::TEXT_HEADLINE)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(Input::new(&self.title).appearance(false)),
+            )
             .child(Textarea::new(&self.notes))
             .child(label("Due"))
             .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(due_row))

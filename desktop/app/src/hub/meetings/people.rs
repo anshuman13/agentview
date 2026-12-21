@@ -29,8 +29,8 @@ fn plural(n: usize, one: &str) -> String {
 
 fn title(s: String, c: &Colors) -> Div {
     div()
-        .px(tokens::SPACE_8)
-        .text_size(tokens::TEXT_TITLE)
+        .text_size(tokens::TEXT_LARGE_TITLE)
+        .font_weight(FontWeight::BOLD)
         .text_color(c.fg_strong)
         .child(s)
 }
@@ -48,7 +48,7 @@ impl Meetings {
         let to = m.clone();
         line(SharedString::from(id), label, meta, &c)
             .cursor_pointer()
-            .hover(|d| d.bg(c.list_hover))
+            .hover(|d| d.bg(c.card_hover))
             .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&to, window, cx)))
     }
 
