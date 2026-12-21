@@ -99,6 +99,10 @@ impl Page {
     }
 
     // Hub pages show the Ask bar under them.
+    pub fn is_workspace(self) -> bool {
+        matches!(self, Page::Files | Page::Search | Page::Changes)
+    }
+
     pub fn is_hub(self) -> bool {
         matches!(
             self,
@@ -168,6 +172,9 @@ pub struct Sidebar {
     pub page: Page,
     pub view: View,
     pub shown: bool,
+    // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
+    pub pane: Option<AnyView>,
+    ws_panel: bool,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
     pub update: Entity<AppUpdate>,
@@ -223,6 +230,8 @@ impl Sidebar {
             page: Page::Chat,
             view: View::Sessions,
             shown: true,
+            pane: None,
+            ws_panel: false,
             opened: None,
             saved: Vec::new(),
             filter,
@@ -270,6 +279,11 @@ impl Sidebar {
         self.page = page;
         if page.is_hub() {
             self.view = View::Codex;
+            self.ws_panel = false;
+        }
+        if page.is_workspace() {
+            self.ws_panel = true;
+            self.shown = true;
         }
         cx.notify();
     }
@@ -279,8 +293,15 @@ impl Sidebar {
         cx.notify();
     }
 
+    // The panel shows the workspace pane instead of a view.
+    fn pane_shown(&self) -> bool {
+        self.ws_panel && self.page.is_workspace() && self.pane.is_some()
+    }
+
     fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
-        if self.shown && self.view == view {
+        let was_pane = self.pane_shown();
+        self.ws_panel = false;
+        if self.shown && self.view == view && !was_pane {
             self.shown = false;
         } else {
             self.view = view;
@@ -338,7 +359,7 @@ impl Sidebar {
         let views = VIEWS.iter().map(|&(icon, name, page)| {
             let on = match (name, page) {
                 ("Codex", _) => self.page.is_hub(),
-                ("Sessions", _) => self.shown && self.view == View::Sessions,
+                ("Sessions", _) => self.shown && self.view == View::Sessions && !self.pane_shown(),
                 (_, Some(p)) => self.page == p,
                 _ => false,
             };
@@ -655,7 +676,19 @@ impl Render for Sidebar {
                         .on_click(move |_, _, cx| update.update(cx, |u, cx| u.build(cx)))
                 })
         });
+        let pane = self.pane.clone().filter(|_| self.pane_shown());
         let panel = self.shown.then(|| {
+            if let Some(pane) = pane {
+                return div()
+                    .flex()
+                    .flex_col()
+                    .w(tokens::SIDEBAR_W)
+                    .h_full()
+                    .bg(c.surf_sidebar)
+                    .border_r_1()
+                    .border_color(c.border)
+                    .child(pane);
+            }
             div()
                 .flex()
                 .flex_col()

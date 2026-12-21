@@ -492,6 +492,27 @@ impl Editor {
         self.groups[self.focused].shown()
     }
 
+    // The files of both groups in tab order, each once, with whether it has unsaved text.
+    pub fn open_files(&self) -> Vec<(String, bool)> {
+        let mut out: Vec<(String, bool)> = vec![];
+        for f in self.groups.iter().flat_map(|g| &g.files) {
+            if !out.iter().any(|(p, _)| p == f) {
+                out.push((f.clone(), self.docs.get(f).is_some_and(|d| d.dirty)));
+            }
+        }
+        out
+    }
+
+    // Closes the file in every group, asking first over unsaved text.
+    pub fn close_everywhere(&mut self, path: &str, cx: &mut Context<Self>) {
+        for g in (0..self.groups.len()).rev() {
+            if self.groups.get(g).is_some_and(|t| t.files.iter().any(|f| f == path)) {
+                self.focused = g;
+                self.close(path, cx);
+            }
+        }
+    }
+
     fn save(&mut self, path: &str, force: bool, close: bool, cx: &mut Context<Self>) {
         let Some(doc) = self.docs.get(path) else {
             return;
