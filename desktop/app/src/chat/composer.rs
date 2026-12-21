@@ -1,10 +1,11 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
-use gpui_kit::component::input::{Escape, InputEvent, Textarea, TextareaState};
+use gpui_kit::component::input::{Escape, InputEvent, Paste, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::head::{context_percent, mode_icon, provider_label, settings_label};
 use super::timeline::icon;
+use crate::net::{Api, server};
 use crate::protocol::ClientMessage;
 use crate::shell::RunInTerminal;
 use crate::store::Store;
@@ -73,6 +74,33 @@ impl Composer {
 
     fn running(&self, cx: &App) -> bool {
         self.store.read(cx).chats.session.running == Some(true)
+    }
+
+    // Cmd+V with an image on the clipboard uploads it and adds its "[Image: path]" mark, as on the web.
+    fn paste_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let image = cx.read_from_clipboard().and_then(|c| {
+            c.into_entries().find_map(|e| match e {
+                ClipboardEntry::Image(i) => Some(i),
+                _ => None,
+            })
+        });
+        let Some(image) = image else { return };
+        cx.stop_propagation();
+        let (mime, ext) = (image.format().mime_type(), image.format().extension());
+        let api = Api::new(server());
+        let input = self.input.clone();
+        cx.spawn_in(window, async move |_, cx| {
+            let name = format!("pasted.{ext}");
+            let res = cx
+                .background_spawn(async move { api.paste(&name, mime, image.bytes()) })
+                .await;
+            let mark = match res {
+                Ok(path) if !path.is_empty() => format!("[Image: {path}] "),
+                _ => return,
+            };
+            let _ = input.update_in(cx, |i, window, cx| i.insert(mark, window, cx));
+        })
+        .detach();
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -184,6 +212,7 @@ impl Render for Composer {
             .pt(tokens::SPACE_8)
             .pb(tokens::SPACE_12)
             .on_action(cx.listener(|c, _: &Escape, _, cx| c.stop(cx)))
+            .capture_action(cx.listener(|c, _: &Paste, window, cx| c.paste_image(window, cx)))
             .child(
                 div()
                     .flex()

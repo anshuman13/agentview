@@ -76,6 +76,20 @@ impl Api {
         Ok((r.body_mut().with_config().limit(64 << 20).read_to_vec()?, mime))
     }
 
+    // POST /api/paste: the server saves the pasted bytes and answers with their path.
+    pub fn paste(&self, name: &str, mime: &str, bytes: &[u8]) -> NetResult<String> {
+        let url = self.url("/api/paste", &[("name", name)]);
+        let body = self
+            .agent
+            .post(&url)
+            .header("content-type", mime)
+            .send(bytes)?
+            .body_mut()
+            .read_to_string()?;
+        let v: Value = serde_json::from_str(&body)?;
+        Ok(v["path"].as_str().unwrap_or_default().to_owned())
+    }
+
     pub(super) fn get_text(&self, url: &str) -> NetResult<String> {
         let mut r = self.agent.get(url).call()?;
         Ok(r.body_mut().with_config().limit(64 << 20).read_to_string()?)
