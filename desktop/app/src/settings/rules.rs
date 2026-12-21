@@ -72,12 +72,12 @@ pub fn suggestions(view: &RouterView, query: &str) -> Vec<String> {
 }
 
 pub fn accept_label(billing: &str) -> String {
-    let lead = match billing {
-        "manual" => "Accept possible charges and ",
-        "paid" => "Accept charges and ",
-        _ => "",
-    };
-    format!("{lead}set default")
+    match billing {
+        "manual" => "Accept possible charges and set default",
+        "paid" => "Accept charges and set default",
+        _ => "Set default",
+    }
+    .to_string()
 }
 
 // The provider new chats use: the saved one while it is enabled, else the first enabled one.

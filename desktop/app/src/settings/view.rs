@@ -291,7 +291,7 @@ impl Settings {
                 .flex_col()
                 .gap(tokens::SPACE_4)
                 .child(note(text, &c))
-                .child(div().px(tokens::SPACE_8).child(set))
+                .child(div().flex().px(tokens::SPACE_8).child(set))
         });
         let stale = view
             .is_some_and(|v| v.catalog.stale)
