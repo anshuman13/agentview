@@ -78,6 +78,8 @@ export function UsageStrip() {
   const [report, setReport] = useState<UsageReport | null>(null);
   const live = useStore((s) => s.live);
   const models = useStore((s) => s.session.models);
+  const active = useStore((s) => (s.session.provider === 'codex' ? 'codex' : s.session.account));
+  const provider = useStore((s) => s.session.provider);
   useEffect(() => {
     let on = true;
     // A failed read keeps the last strip.
@@ -94,7 +96,10 @@ export function UsageStrip() {
     };
   }, []);
   const now = Date.now();
-  const accounts = (report?.accounts ?? []).filter((a) => a.latest?.fiveHour || a.latest?.week);
+  // Only the account the open chat runs on; an OpenRouter chat has no plan limits to show.
+  const accounts = (report?.accounts ?? []).filter(
+    (a) => a.account === active && provider !== 'openrouter' && (a.latest?.fiveHour || a.latest?.week),
+  );
   if (!accounts.length) return null;
   const week = accounts[0].latest?.week?.resetsAt;
   const tip = [
