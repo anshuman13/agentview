@@ -640,7 +640,7 @@ impl Finance {
         let d = self.named(raw);
         if d.accounts.is_empty() {
             return note(
-                "No finance data yet. The daily IB sync fills this page, or upload an activity statement on the web app",
+                "No finance data yet. The daily IB sync fills this page, or upload an activity statement in the phone app",
                 &c,
             );
         }

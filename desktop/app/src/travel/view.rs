@@ -497,7 +497,7 @@ impl Travel {
         let c = Theme::of(cx).c;
         if receipts.is_empty() {
             return kit::empty(
-                "No receipts yet. Add them on the phone or the web app; Claude fills in the amount.",
+                "No receipts yet. Add them in the phone app; Claude fills in the amount.",
                 &c,
             );
         }

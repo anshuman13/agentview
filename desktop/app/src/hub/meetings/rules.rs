@@ -503,7 +503,7 @@ pub fn meeting_empty(state: State, summary: bool) -> (&'static str, &'static str
     match (summary, state) {
         (true, State::Missing) => ("No summary", "There is no transcript to write it from"),
         (true, _) => ("No summary yet", "Written from the transcript after the meeting"),
-        (false, State::Missing) => ("No transcript", "Add actions in the web app"),
+        (false, State::Missing) => ("No transcript", "Add actions in the phone app"),
         (false, State::Done) => ("Nothing for you", "The transcript gave you no actions"),
         (false, _) => (
             "No actions yet",
