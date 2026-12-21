@@ -1,4 +1,4 @@
-import { embedded, presetChat, setUi } from './store';
+import { embedded, framed, presetChat, setUi } from './store';
 import { financeLink } from './deepLinkLogic';
 import { RESUME_PAGE } from './store/view';
 import { readText, saveText } from '../ui/util';
@@ -23,4 +23,4 @@ if (deepLink.page === 'sketches' && deepLink.slug) setUi({ sketch: deepLink.slug
 const finance = financeLink(params);
 if (finance) setUi({ finance });
 if (params.get('beside') && !embedded) setUi({ beside: params.get('beside') });
-if (params.size) history.replaceState(null, '', location.pathname);
+if (params.size && !framed) history.replaceState(null, '', location.pathname);

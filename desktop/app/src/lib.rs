@@ -5,3 +5,4 @@ pub mod shell;
 pub mod sidebar;
 pub mod store;
 pub mod theme;
+pub mod webview;

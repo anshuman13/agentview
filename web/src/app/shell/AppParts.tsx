@@ -1,6 +1,8 @@
-import { Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { Toaster } from '../../ui';
 import { Brief, Loading, Terminal } from '../lazy';
+import { isPage, PageView } from '../pages';
+import { Guard } from './Guard';
 import { Restarting } from './statusbar/StatusItems';
 import { SwitchedNotice } from './statusbar/macName';
 
@@ -14,6 +16,34 @@ export function EmbeddedApp() {
           <Suspense fallback={<Loading />}>
             <Brief />
           </Suspense>
+        </section>
+      </div>
+      <Toaster />
+    </div>
+  );
+}
+
+const HubFrame = lazy(() => import('../../hub/Codex').then((m) => ({ default: m.HubFrame })));
+
+// ?page=<page>&frame: a workbench page or a hub list filling the window, without the shell around it.
+export function FramedApp({ page }: { page: string | null }) {
+  const hub = !page || !isPage(page);
+  return (
+    <div className="workbench embed" data-sidebar="false" data-chat="false" data-codex={hub}>
+      <Restarting />
+      <div className="body">
+        <section className="editor-group pane code">
+          {page && isPage(page) ? (
+            <PageView page={page} shown />
+          ) : (
+            <div className="editor as-editor shown">
+              <Guard retry>
+                <Suspense fallback={<Loading />}>
+                  <HubFrame list={page} />
+                </Suspense>
+              </Guard>
+            </div>
+          )}
         </section>
       </div>
       <Toaster />

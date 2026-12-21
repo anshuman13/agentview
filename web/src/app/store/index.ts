@@ -3,6 +3,7 @@ export {
   chatPath,
   codeDirOf,
   embedded,
+  framed,
   getState,
   notice,
   presetChat,

@@ -9,7 +9,6 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use gpui_kit::*;
-use gpui_webview::WebView;
 use serde_json::json;
 
 use crate::chat::Transcript;
@@ -17,6 +16,7 @@ use crate::net::{Api, SERVER};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
+use crate::webview::{PAGES, WebPages};
 use bridge::{Request, Route};
 use frame::Rect;
 use quick::QuickEntry;
@@ -28,7 +28,7 @@ pub struct Shell {
     sidebar: Entity<Sidebar>,
     transcript: Entity<Transcript>,
     page: Page,
-    web: Entity<WebView>,
+    web: WebPages,
     quick: QuickEntry,
     dir: PathBuf,
     save: Option<Task<()>>,
@@ -59,10 +59,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     };
     let opened = open_window(options, cx, move |window, cx| {
         let store = Store::connect(Api::new(SERVER), "", cx);
-        let builder = wry::WebViewBuilder::new().with_url(SERVER);
-        let web = WebView::build(builder, window, cx).expect("web view");
-        let web = cx.new(|_| web);
-        cx.new(|cx| Shell::new(store, web, quick, dir, window, cx))
+        cx.new(|cx| Shell::new(store, quick, dir, window, cx))
     });
     cx.on_window_closed(|cx, _| cx.quit()).detach();
     cx.spawn(async move |cx| {
@@ -106,21 +103,14 @@ pub fn raise(focus: bool, cx: &mut App) {
 }
 
 impl Shell {
-    fn new(
-        store: Entity<Store>,
-        web: Entity<WebView>,
-        quick: QuickEntry,
-        dir: PathBuf,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
-            cx.observe(&sidebar, |s, _, cx| s.follow_page(cx)),
+            cx.observe_in(&sidebar, window, |s, _, window, cx| s.follow_page(window, cx)),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -130,13 +120,12 @@ impl Shell {
             }),
         ];
         component::Theme::sync_system_appearance(Some(window), cx);
-        web.update(cx, |w, _| w.hide());
         Self {
             store,
             sidebar,
             transcript,
             page: Page::Chat,
-            web,
+            web: WebPages::default(),
             quick,
             dir,
             save: None,
@@ -144,14 +133,17 @@ impl Shell {
         }
     }
 
-    // The web view is a native view over the window: it is hidden while another page shows.
-    fn follow_page(&mut self, cx: &mut Context<Self>) {
+    // A web view is a native view over the window: it is hidden while another page shows.
+    fn follow_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let page = self.sidebar.read(cx).page;
         if std::mem::replace(&mut self.page, page) == page {
             return;
         }
-        self.web
-            .update(cx, |w, _| if page == Page::Tasks { w.show() } else { w.hide() });
+        let web = match page {
+            Page::Web(id) => Some(id),
+            Page::Chat => None,
+        };
+        self.web.show(web, window, cx);
         cx.notify();
     }
 
@@ -201,8 +193,9 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": ["chat", "tasks"],
-            "webViews": ["tasks"],
+            "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "webViews": self.web.opened(),
+            "webError": self.web.error,
             "openFiles": [],
         })
     }
@@ -230,7 +223,14 @@ impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let main = match self.page {
-            Page::Tasks => self.web.clone().into_any_element(),
+            Page::Web(id) => match self.web.view(id) {
+                Some(web) => web.clone().into_any_element(),
+                None => div()
+                    .p(tokens::SPACE_16)
+                    .text_color(c.fg_muted)
+                    .child(format!("Could not open {id}"))
+                    .into_any_element(),
+            },
             Page::Chat => self.transcript.clone().into_any_element(),
         };
         div()

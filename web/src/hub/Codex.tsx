@@ -65,6 +65,15 @@ function SpotBack({ scroller }: { scroller: React.RefObject<HTMLElement | null> 
   return null;
 }
 
+// One hub list on its own, for the desktop app's framed web view.
+export function HubFrame({ list }: { list: string | null }) {
+  useState(() => {
+    const l = LISTS.find((l) => l.id === list);
+    if (l) setView({ list: l.id });
+  });
+  return <Assistant />;
+}
+
 export function Assistant() {
   const { store, snap } = useAssistant();
   const { list, filter, open, tag } = useView();

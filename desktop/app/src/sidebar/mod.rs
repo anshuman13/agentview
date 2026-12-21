@@ -8,6 +8,7 @@ use gpui_kit::*;
 
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
+use crate::webview::PAGES;
 
 actions!(sidebar, [SelectPrev, SelectNext]);
 
@@ -16,14 +17,15 @@ const CONTEXT: &str = "Sidebar";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Chat,
-    Tasks,
+    // A page shown through the web view, by its id in `webview::PAGES`.
+    Web(&'static str),
 }
 
 impl Page {
     pub fn name(self) -> &'static str {
         match self {
             Page::Chat => "chat",
-            Page::Tasks => "tasks",
+            Page::Web(id) => id,
         }
     }
 }
@@ -166,19 +168,23 @@ impl Render for Sidebar {
                 }))
             })
             .collect();
-        let tasks = self
-            .row(
-                "page-tasks".into(),
-                "Tasks".into(),
-                None,
-                self.page == Page::Tasks,
-                focused,
-                cx,
-            )
-            .on_click(cx.listener(|s, _, window, cx| {
-                s.focus.focus(window, cx);
-                s.open_page(Page::Tasks, cx);
-            }));
+        let pages: Vec<_> = PAGES
+            .iter()
+            .map(|&(id, title)| {
+                self.row(
+                    ElementId::Name(format!("page-{id}").into()),
+                    title.into(),
+                    None,
+                    self.page == Page::Web(id),
+                    focused,
+                    cx,
+                )
+                .on_click(cx.listener(move |s, _, window, cx| {
+                    s.focus.focus(window, cx);
+                    s.open_page(Page::Web(id), cx);
+                }))
+            })
+            .collect();
         let linked = store.linked;
         div()
             .id("sidebar")
@@ -195,27 +201,27 @@ impl Render for Sidebar {
             .bg(c.surf_sidebar)
             .border_r_1()
             .border_color(c.border)
-            .child(tasks)
             .child(
                 div()
-                    .flex()
-                    .justify_between()
-                    .px(tokens::SPACE_8)
-                    .pt(tokens::SPACE_12)
-                    .pb(tokens::SPACE_4)
-                    .text_size(tokens::TEXT_META)
-                    .text_color(c.fg_muted)
-                    .child("CHATS")
-                    .when(!linked, |d| d.child("Connecting")),
-            )
-            .child(
-                div()
-                    .id("chat-rows")
+                    .id("sidebar-rows")
                     .flex()
                     .flex_col()
                     .gap(tokens::SPACE_2)
                     .flex_1()
                     .overflow_y_scroll()
+                    .children(pages)
+                    .child(
+                        div()
+                            .flex()
+                            .justify_between()
+                            .px(tokens::SPACE_8)
+                            .pt(tokens::SPACE_12)
+                            .pb(tokens::SPACE_4)
+                            .text_size(tokens::TEXT_META)
+                            .text_color(c.fg_muted)
+                            .child("CHATS")
+                            .when(!linked, |d| d.child("Connecting")),
+                    )
                     .children(rows),
             )
     }

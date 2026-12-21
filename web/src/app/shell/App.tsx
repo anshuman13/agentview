@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
-import { embedded, useStore } from '../store';
+import { embedded, framed, useStore } from '../store';
+import { deepLink } from '../deepLinks';
 import { EmptyState, Toaster } from '../../ui';
 import { ActivityBar } from './ActivityBar';
 import { EditorTabs } from './EditorTabs';
@@ -30,7 +31,7 @@ import { StatusBar } from './statusbar/StatusBar';
 import { TitleBar } from './TitleBar';
 import { tauriInvoke } from '../runtime/tauri';
 import { useOpenedChat } from '../runtime/openedChat';
-import { EmbeddedApp, TerminalPanel } from './AppParts';
+import { EmbeddedApp, FramedApp, TerminalPanel } from './AppParts';
 import { useWorkbench } from './workbench/useWorkbench';
 
 export function App() {
@@ -74,6 +75,7 @@ export function App() {
   });
   const project = cwd ? cwd.split('/').pop() : 'AgentView';
 
+  if (framed) return <FramedApp page={deepLink.page} />;
   if (embedded) return <EmbeddedApp />;
 
   return (
