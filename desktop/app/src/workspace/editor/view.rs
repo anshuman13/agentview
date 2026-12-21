@@ -522,7 +522,7 @@ impl Editor {
 
     fn close_prompt(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let c = Theme::of(cx).c;
-        let path = self.closing.clone()?;
+        let path = self.closing.first()?.clone();
         let (a, b) = (path.clone(), path.clone());
         Some(
             div()
@@ -555,7 +555,7 @@ impl Editor {
                         .ghost()
                         .xsmall()
                         .on_click(cx.listener(|e, _, _, cx| {
-                            e.closing = None;
+                            e.closing.clear();
                             cx.notify();
                         })),
                 ),

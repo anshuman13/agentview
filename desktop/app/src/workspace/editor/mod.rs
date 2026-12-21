@@ -142,8 +142,8 @@ pub struct Editor {
     groups: Vec<Tabs>,
     focused: usize,
     hot: HotExit,
-    // A dirty file whose close asks Save, Don't Save or Cancel.
-    closing: Option<String>,
+    // The dirty files whose close asks Save, Don't Save or Cancel, one after the other.
+    closing: Vec<String>,
     go_to: Entity<InputState>,
     go_to_open: bool,
     // An open hands the keys to the shown file once its view exists.
@@ -175,7 +175,7 @@ impl Editor {
             docs: HashMap::new(),
             groups: vec![Tabs::default()],
             focused: 0,
-            closing: None,
+            closing: vec![],
             go_to,
             go_to_open: false,
             take_focus: false,
@@ -195,7 +195,7 @@ impl Editor {
         }
         self.chat = chat.to_owned();
         self.docs.clear();
-        self.closing = None;
+        self.closing.clear();
         self.focused = 0;
         let saved = self.hot.chats.get(chat).cloned().unwrap_or_default();
         self.groups = saved
@@ -357,6 +357,7 @@ impl Editor {
                         doc.draft = None;
                         doc.dirty = false;
                         doc.conflict = false;
+                        e.closing.retain(|p| *p != key);
                         for v in doc.views.iter().flatten() {
                             v.update(cx, |s, cx| s.set_value(doc.disk.clone(), window, cx));
                         }
@@ -688,7 +689,9 @@ impl Editor {
                         doc.dirty = doc.text(cx) != doc.disk;
                         e.load_blame(&key, cx);
                         e.mark(&key, cx);
-                        if close {
+                        cx.emit(GitChanged);
+                        // An Overwrite answers the close that met the conflict.
+                        if (close || e.closing.contains(&key)) && !e.docs[&key].dirty {
                             e.drop_tab(&key, cx);
                         }
                     }
@@ -722,15 +725,24 @@ impl Editor {
             .enumerate()
             .any(|(i, t)| i != self.focused && t.files.iter().any(|f| f == path));
         if !elsewhere && self.docs.get(path).is_some_and(|d| d.dirty) {
-            self.closing = Some(path.to_owned());
+            if !self.closing.iter().any(|p| p == path) {
+                self.closing.push(path.to_owned());
+            }
             cx.notify();
             return;
         }
         self.drop_tab(path, cx);
     }
 
+    // Closes the file in the focused group, or in the other one when only that shows it.
     fn drop_tab(&mut self, path: &str, cx: &mut Context<Self>) {
-        let g = self.focused;
+        self.closing.retain(|p| p != path);
+        let shows = |t: &Tabs| t.files.iter().any(|f| f == path);
+        let g = match self.groups.iter().position(shows) {
+            Some(_) if shows(&self.groups[self.focused]) => self.focused,
+            Some(g) => g,
+            None => return,
+        };
         self.groups[g].close(path);
         if let Some(doc) = self.docs.get_mut(path) {
             doc.views[g] = None;
@@ -745,9 +757,7 @@ impl Editor {
                 doc.views = [doc.views[1 - g].take(), None];
             }
         }
-        if self.closing.as_deref() == Some(path) {
-            self.closing = None;
-        }
+        self.take_focus = self.shown().is_some();
         self.schedule_keep(cx);
         cx.notify();
     }
@@ -927,6 +937,7 @@ impl Editor {
             "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),
             "diff": self.groups.iter().map(|t| t.diff.map(DiffMode::label)).collect::<Vec<_>>(),
             "gitNote": self.git_note,
+            "closing": self.closing,
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }
