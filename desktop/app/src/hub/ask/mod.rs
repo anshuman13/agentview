@@ -44,8 +44,10 @@ impl AskBar {
                     if a.typed(cx).is_empty() {
                         a.mode = None;
                         a.profile = None;
+                    } else {
+                        // Clearing the box after a send also counts as a change, and the note must outlive it.
+                        a.note = None;
                     }
-                    a.note = None;
                     cx.notify();
                 }
                 _ => {}
