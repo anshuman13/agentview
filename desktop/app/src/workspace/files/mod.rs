@@ -9,7 +9,7 @@ mod tests;
 pub use explorer::Explorer;
 pub use rules::*;
 pub use search::Search;
-pub use switcher::Switcher;
+pub use switcher::{Switcher, char_ranges};
 
 use gpui_kit::*;
 

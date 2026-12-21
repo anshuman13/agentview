@@ -15,6 +15,7 @@ use serde_json::json;
 use crate::chat::Transcript;
 use crate::hub::Hub;
 use crate::hub::home::{Go, Home};
+use crate::hub::tasks::{self, Tasks};
 use crate::net::{Api, SERVER};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
@@ -42,6 +43,7 @@ pub struct Shell {
     workspace: Entity<Workspace>,
     hub: Entity<Hub>,
     home: Entity<Home>,
+    tasks: Entity<Tasks>,
     page: Page,
     web: WebPages,
     quick: QuickEntry,
@@ -55,6 +57,7 @@ pub struct Shell {
 pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     init(cx);
     sidebar::init(cx);
+    tasks::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
@@ -131,6 +134,7 @@ impl Shell {
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let home = cx.new(|cx| Home::new(hub.clone(), dir.clone(), cx));
+        let tasks = cx.new(|cx| Tasks::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -161,6 +165,7 @@ impl Shell {
             workspace,
             hub,
             home,
+            tasks,
             page: Page::Chat,
             web: WebPages::default(),
             quick,
@@ -195,6 +200,9 @@ impl Shell {
                 }
                 cx.notify();
             });
+        }
+        if page == Page::Tasks {
+            self.tasks.read(cx).focus.clone().focus(window, cx);
         }
         self.web.show(web, window, cx);
         cx.notify();
@@ -287,7 +295,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -299,6 +307,7 @@ impl Shell {
             "terminal": ws.terminal.read(cx).bridge_state(cx),
             "hub": self.hub.read(cx).bridge_state(),
             "home": self.home.read(cx).bridge_state(cx),
+            "tasks": self.tasks.read(cx).bridge_state(cx),
         })
     }
 }
@@ -336,6 +345,7 @@ impl Render for Shell {
             },
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
+            Page::Tasks => self.tasks.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();

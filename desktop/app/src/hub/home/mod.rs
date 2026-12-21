@@ -251,7 +251,7 @@ impl Home {
                         &c,
                     ))
                     .child(badge("Overdue", c.err))
-                    .on_click(cx.listener(|h, _, _, cx| h.go(Page::Web("tasks"), cx)))
+                    .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                     .into_any_element(),
                 TodayEntry::Meeting { key } => {
                     let m = t.meetings.get(key)?;
@@ -306,7 +306,7 @@ impl Home {
                         )
                         .child(lines(shown_title(&r), meta, &c))
                         .when(late, |d| d.child(badge("Overdue", c.err)))
-                        .on_click(cx.listener(|h, _, _, cx| h.go(Page::Web("tasks"), cx)))
+                        .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                         .into_any_element()
                 }
                 TodayEntry::More { .. } | TodayEntry::Undated { .. } => return None,
@@ -359,7 +359,7 @@ impl Home {
                     .cursor_pointer()
                     .text_color(c.accent)
                     .child(s)
-                    .on_click(cx.listener(|h, _, _, cx| h.go(Page::Web("tasks"), cx)))
+                    .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                     .into_any_element()
             })
             .collect();

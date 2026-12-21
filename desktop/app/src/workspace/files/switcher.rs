@@ -169,7 +169,7 @@ impl Render for Switcher {
 }
 
 // Byte ranges of the hit chars, bold in the accent colour.
-fn char_ranges(text: &str, hits: &[usize], color: Hsla) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
+pub fn char_ranges(text: &str, hits: &[usize], color: Hsla) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
     let style = HighlightStyle {
         color: Some(color),
         font_weight: Some(FontWeight::BOLD),

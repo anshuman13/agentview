@@ -7,7 +7,6 @@ use crate::net::SERVER;
 
 // Page id and sidebar title: hub lists first, then the workbench pages.
 pub const PAGES: &[(&str, &str)] = &[
-    ("tasks", "Tasks"),
     ("meetings", "Meetings"),
     ("wiki", "Library"),
     ("board", "Board"),

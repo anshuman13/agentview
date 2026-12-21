@@ -3,6 +3,7 @@
 pub mod home;
 pub mod plan;
 pub mod rows;
+pub mod tasks;
 pub mod time;
 
 use std::collections::HashMap;
