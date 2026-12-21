@@ -44,12 +44,19 @@ fn setting(id: &str, label: &str, hint: &str, trailing: AnyElement, c: &Colors) 
     div()
         .id(SharedString::from(format!("st-{id}")))
         .flex()
+        .flex_wrap()
         .items_center()
         .gap(tokens::SPACE_12)
         .min_h(kit::ROW_MIN)
         .px(kit::ROW_PAD)
         .py(tokens::SPACE_6)
-        .child(kit::lines(label.to_string(), Some(hint.to_string()), c))
+        .child(
+            div()
+                .flex()
+                .flex_1()
+                .min_w(px(140.))
+                .child(kit::lines(label.to_string(), Some(hint.to_string()), c)),
+        )
         .child(trailing)
         .into_any_element()
 }
@@ -424,7 +431,7 @@ impl Render for Settings {
             .flex()
             .flex_col()
             .flex_1()
-            .min_w_0()
+            .min_w(px(340.))
             .gap(tokens::SPACE_12)
             .child(
                 div()
@@ -455,7 +462,7 @@ impl Render for Settings {
             .track_focus(&self.focus)
             .size_full()
             .child(kit::page(
-                "settings-scroll",
+                self.group,
                 kit::column()
                     .child(kit::title_bar(
                         "Settings",
@@ -463,7 +470,16 @@ impl Render for Settings {
                         &c,
                     ))
                     .children(note)
-                    .child(div().flex().items_start().gap(px(24.)).child(list).child(pane)),
+                    .child(
+                        // In a narrow window the picked group goes below the list.
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_start()
+                            .gap(px(24.))
+                            .child(list)
+                            .child(pane),
+                    ),
             ))
     }
 }
