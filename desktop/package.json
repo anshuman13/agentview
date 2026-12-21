@@ -1,0 +1,8 @@
+{
+  "name": "@agentview/desktop",
+  "private": true,
+  "scripts": {
+    "dev": "../app/env.sh cargo run",
+    "build": "../app/env.sh cargo build --release"
+  }
+}
