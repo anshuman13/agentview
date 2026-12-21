@@ -23,6 +23,7 @@ use gpui_kit::*;
 
 use crate::net::SavedSession;
 use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
+use crate::shell::frames;
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
 
@@ -126,7 +127,11 @@ impl Transcript {
                 cx.spawn(async move |this, cx| {
                     loop {
                         cx.background_executor().timer(Duration::from_secs(1)).await;
-                        if this.update(cx, |_, cx| cx.notify()).is_err() {
+                        let shown = this.update(cx, |_, cx| {
+                            frames::clock(cx);
+                            cx.notify();
+                        });
+                        if shown.is_err() {
                             break;
                         }
                     }

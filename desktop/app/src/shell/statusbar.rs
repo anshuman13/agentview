@@ -6,6 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
+use super::frames;
 use super::update::AppUpdate;
 use crate::net::{Api, server};
 use crate::ops::data::{UsageLatest, UsageReport};
@@ -140,7 +141,10 @@ impl StatusBar {
                     return;
                 };
                 if live {
-                    let _ = this.update(cx, |_, cx| cx.notify());
+                    let _ = this.update(cx, |_, cx| {
+                        frames::clock(cx);
+                        cx.notify();
+                    });
                 }
             }
         });

@@ -128,10 +128,13 @@ blame, change mark count, diff mode per group and last Stage/Revert note, explor
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
 files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, query, sections, cursor, selection count, open sheet and strip, and Meetings' view (list, meeting with its state, notes and transcript, series or person), query, chips, sections and cursor, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note and whether Undo shows, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, hub Search's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, providers, Mac name, Macs and OpenRouter state, the Design page's open page and page slugs, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
 names capitalised, PageUp, PageDown, Home, End, Delete and F1 to F12 included), `click 120 340 [right] [double]` clicks at a point in
-window points (a 2x shot's pixels halved), `frames` gives the frame
-times (count, p50, p95, max in ms) since its last call, and `shot /abs/path.png` saves GPUI's last rendered frame without
+window points (a 2x shot's pixels halved), `frames` gives every
+window draw since its last call (count, seconds covered, seconds since the last input, the draws the store, a clock, a page or
+something else asked for, and p50, p95 and max in ms of the last 600; a fade counts for the page it is on), and `shot /abs/path.png` saves GPUI's last rendered frame without
 the sketch preview's pixels. `hover 120 340`
-moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up). A shot taken while the window is inactive can show a stale
+moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up). `drag 120 340 120 500` drags between two points, and
+`window minimise`, `window hide` and `window show` do that to the window (`state.window` has `active` and `visible`; `show`
+takes the focus). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
 `scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with

@@ -2,7 +2,7 @@
 // bridge. Views go inside `Shell`.
 pub mod bridge;
 pub mod frame;
-mod frames;
+pub mod frames;
 pub mod instance;
 pub mod link;
 mod quick;
@@ -46,9 +46,9 @@ use crate::store::Store;
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
-use bridge::{Request, Route};
+use bridge::{Request, Route, WindowTo};
 use frame::Rect;
-use frames::Frames;
+use frames::{Cause, Frames};
 use quick::QuickEntry;
 use statusbar::StatusBar;
 
@@ -237,8 +237,17 @@ impl Shell {
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
-        let subs = vec![
-            cx.observe(&store, |_, _, cx| cx.notify()),
+        let frames = Frames::default();
+        cx.set_global(frames.clone());
+        let mut subs = vec![
+            cx.observe(&store, |s, _, cx| {
+                s.frames.ask(Cause::Store);
+                cx.notify();
+            }),
+            cx.intercept_keystrokes({
+                let frames = frames.clone();
+                move |_, _, _| frames.input()
+            }),
             cx.observe_in(&sidebar, window, |s, _, window, cx| s.follow_page(window, cx)),
             cx.subscribe(&workspace, |s, _, _: &Opened, cx| {
                 if !matches!(s.page, Page::Files | Page::Search | Page::Changes) {
@@ -290,6 +299,14 @@ impl Shell {
                 }
             }),
         ];
+        // Each page's own redraws, for the bridge's `frames`.
+        macro_rules! pages {
+            ($($page:ident),*) => { $(subs.push(cx.observe(&$page, |s, _, _| s.frames.ask(Cause::Page)));)* };
+        }
+        pages!(
+            transcript, workspace, home, tasks, meetings, wiki, board, jobs, hub_search, summary, finance, travel,
+            deploy, pulls, mcp, usage, settings, design, sketches
+        );
         Theme::sync_components(window, cx);
         Self {
             store,
@@ -321,7 +338,7 @@ impl Shell {
             quick,
             dir,
             save: None,
-            frames: Frames::default(),
+            frames,
             _subs: subs,
         }
     }
@@ -600,7 +617,7 @@ impl Shell {
         let switcher = ws.switcher.read(cx);
         let b = rect(window.bounds());
         let mut state = json!({
-            "window": { "x": b.x, "y": b.y, "width": b.w, "height": b.h, "active": window.is_window_active() },
+            "window": { "x": b.x, "y": b.y, "width": b.w, "height": b.h, "active": window.is_window_active(), "visible": window.is_visible() },
             "dark": Theme::of(cx).dark,
             "quickEntry": self.quick.failure.as_deref().map_or(json!(true), |e| json!(e)),
             "linked": store.linked,
@@ -665,6 +682,44 @@ fn move_mouse(x: f32, y: f32, window: &mut Window, cx: &mut App) -> Point<Pixels
     position
 }
 
+// Presses at `from`, moves to `to` in steps with a frame after each, so a drag starts and its targets see it, and lets go.
+fn drag(from: Point<Pixels>, to: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    const STEPS: u8 = 8;
+    let (button, modifiers) = (MouseButton::Left, Modifiers::default());
+    move_mouse(from.x.into(), from.y.into(), window, cx);
+    window.dispatch_event(
+        PlatformInput::MouseDown(MouseDownEvent {
+            button,
+            position: from,
+            modifiers,
+            click_count: 1,
+            first_mouse: false,
+        }),
+        cx,
+    );
+    for step in 1..=STEPS {
+        window.dispatch_event(
+            PlatformInput::MouseMove(MouseMoveEvent {
+                position: from + (to - from) * (f32::from(step) / f32::from(STEPS)),
+                pressed_button: Some(button),
+                modifiers,
+            }),
+            cx,
+        );
+        window.draw(cx).clear(cx);
+    }
+    window.dispatch_event(
+        PlatformInput::MouseUp(MouseUpEvent {
+            button,
+            position: to,
+            modifiers,
+            click_count: 1,
+        }),
+        cx,
+    );
+    window.refresh();
+}
+
 // Keys go through the window, outside any update of the shell, so the views they reach can update.
 fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App) -> (u16, String) {
     match route {
@@ -721,6 +776,21 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             );
             window.refresh();
             (200, format!("scrolled {dy} at {x} {y}"))
+        }
+        Route::Drag([x1, y1, x2, y2]) => {
+            drag(point(px(x1), px(y1)), point(px(x2), px(y2)), window, cx);
+            (200, format!("dragged {x1} {y1} to {x2} {y2}"))
+        }
+        Route::Window(to) => {
+            match to {
+                WindowTo::Minimise => window.minimize_window(),
+                WindowTo::Hide => cx.hide(),
+                WindowTo::Show => {
+                    cx.activate(true);
+                    window.activate_window();
+                }
+            }
+            (200, format!("{to:?}").to_lowercase())
         }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
         Route::Shot(path) => match {
@@ -793,7 +863,7 @@ impl Render for Shell {
             .next()
             .unwrap_or_default()
             .to_string();
-        div()
+        let content = div()
             .flex()
             .flex_col()
             .size_full()
@@ -822,13 +892,14 @@ impl Render for Shell {
                             .flex_col()
                             .flex_1()
                             .min_w_0()
-                            .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
+                            .child(div().flex_1().min_h_0().child(main))
                             .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
                     )
                     .children(beside),
             )
             .child(self.statusbar.clone())
-            .children(overlay)
+            .children(overlay);
+        self.frames.wrap(content)
     }
 }
 

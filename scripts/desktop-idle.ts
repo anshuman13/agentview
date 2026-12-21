@@ -67,12 +67,8 @@ for (const page of pages) {
   }
   await call('frames');
   const [t0, c0] = [performance.now(), cpu()];
-  let frames = 0;
-  // The app keeps the last 600 frame times, so they are read every 5 s.
-  for (let i = 0; i < 6; i++) {
-    await Bun.sleep(5000);
-    frames += (JSON.parse(await call('frames')) as { frames: number }).frames;
-  }
+  await Bun.sleep(30_000);
+  const { frames } = JSON.parse(await call('frames')) as { frames: number };
   const pct = ((cpu() - c0) / (performance.now() - t0)) * 100_000;
   const active = before.window.active && (await state()).window.active;
   const shown = locked() ? 'not drawn, screen locked' : frames;

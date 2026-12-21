@@ -4,6 +4,8 @@
 //   bun scripts/desktop.ts click 120 340 [right] [double]   (window points: a 2x shot's pixels halved)
 //   bun scripts/desktop.ts hover 120 340
 //   bun scripts/desktop.ts scroll 120 340 400       (window points at x y; a negative last number scrolls up)
+//   bun scripts/desktop.ts drag 120 340 120 500
+//   bun scripts/desktop.ts window minimise | hide | show
 //   bun scripts/desktop.ts shot /tmp/app.png
 // --gpui, the flag from before the GPUI app was the only one, is still accepted and ignored.
 const argv = process.argv.slice(2).filter((a) => a !== '--gpui');
@@ -16,11 +18,13 @@ const routes: Record<string, () => string> = {
   click: () => args.join(' '),
   hover: () => args.join(' '),
   scroll: () => args.join(' '),
+  drag: () => args.join(' '),
+  window: () => args[0] ?? '',
   shot: () => args[0] ?? '',
 };
 if (!cmd || !routes[cmd]) {
   console.error(
-    'usage: desktop.ts state | frames | keys <key>... | click <x> <y> [right] [double] | hover <x> <y> | scroll <x> <y> <dy> | shot <absolute .png path>',
+    'usage: desktop.ts state | frames | keys <key>... | click <x> <y> [right] [double] | hover <x> <y> | scroll <x> <y> <dy> | drag <x1> <y1> <x2> <y2> | window minimise|hide|show | shot <absolute .png path>',
   );
   process.exit(2);
 }

@@ -1,7 +1,7 @@
 // A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
-// `keys` types with GPUI key events, `click`, `hover` and `scroll` act at a point, `shot` saves the window as a PNG,
-// `frames` gives frame times since the last call. `scripts/desktop.ts` calls it. Requests are answered on the
-// foreground thread by the shell.
+// `keys` types with GPUI key events, `click`, `hover`, `scroll` and `drag` act at a point, `window` minimises, hides or
+// shows it, `shot` saves the window as a PNG, `frames` counts the draws since the last call and what asked for them.
+// `scripts/desktop.ts` calls it. Requests are answered on the foreground thread by the shell.
 
 use gpui_kit::{Keystroke, Modifiers};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -25,8 +25,26 @@ pub enum Route {
     Click(Click),
     Hover(f32, f32),
     Scroll(f32, f32, f32),
+    Drag([f32; 4]),
+    Window(WindowTo),
     Shot(String),
     Frames,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WindowTo {
+    Minimise,
+    Hide,
+    Show,
+}
+
+fn window_to(body: &str) -> Option<WindowTo> {
+    match body.trim() {
+        "minimise" => Some(WindowTo::Minimise),
+        "hide" => Some(WindowTo::Hide),
+        "show" => Some(WindowTo::Show),
+        _ => None,
+    }
 }
 
 // A click at x, y in window points (a 2x shot's pixels halved), "right" for the secondary button, "double" for two.
@@ -140,6 +158,14 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             Some([x, y, dy]) => Route::Scroll(x, y, dy),
             None => return (400, "body: x y dy".to_string()),
         },
+        "/drag" => match numbers(body) {
+            Some(points) => Route::Drag(points),
+            None => return (400, "body: x1 y1 x2 y2".to_string()),
+        },
+        "/window" => match window_to(body) {
+            Some(to) => Route::Window(to),
+            None => return (400, "body: minimise, hide or show".to_string()),
+        },
         "/shot" => {
             let path = body.trim();
             if !path.starts_with('/') {
@@ -150,7 +176,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
         _ => {
             return (
                 404,
-                "use /state, /keys, /click, /hover, /scroll, /shot or /frames".to_string(),
+                "use /state, /keys, /click, /hover, /scroll, /drag, /window, /shot or /frames".to_string(),
             );
         }
     };
@@ -298,5 +324,15 @@ mod tests {
         assert_eq!(numbers::<2>("10 20 30"), None);
         assert_eq!(numbers::<3>("10 20 down"), None);
         assert_eq!(numbers::<2>("10 NaN"), None);
+        assert_eq!(numbers("1 2 3 4"), Some([1., 2., 3., 4.]));
+        assert_eq!(numbers::<4>("1 2 3"), None);
+    }
+
+    #[test]
+    fn window_takes_three_words() {
+        assert_eq!(window_to("minimise\n"), Some(WindowTo::Minimise));
+        assert_eq!(window_to("hide"), Some(WindowTo::Hide));
+        assert_eq!(window_to("show"), Some(WindowTo::Show));
+        assert_eq!(window_to("close"), None);
     }
 }
