@@ -13,8 +13,9 @@ use std::time::Duration;
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::tooltip::Tooltip;
 
-use crate::net::SavedSession;
+use crate::net::{Binned, SavedSession};
 use crate::ops::pulls::Pulls;
 use crate::store::Store;
 use crate::theme::icons;
@@ -185,6 +186,8 @@ pub struct Sidebar {
     pub pane: Option<AnyView>,
     // The GitHub view's list, which the shell also keeps for its bridge state.
     pub pulls: Option<Entity<Pulls>>,
+    bin: Vec<Binned>,
+    bin_open: bool,
     ws_panel: bool,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
@@ -211,14 +214,21 @@ impl Sidebar {
                 let Ok(api) = this.read_with(cx, |s, cx| s.store.read(cx).api()) else {
                     return;
                 };
-                if let Ok(v) = cx.background_spawn(async move { api.saved_sessions() }).await {
-                    let _ = this.update(cx, |s, cx| {
-                        if s.saved != v {
-                            s.saved = v;
-                            cx.notify();
-                        }
-                    });
-                }
+                let (saved, bin) = cx
+                    .background_spawn(async move { (api.saved_sessions(), api.bin()) })
+                    .await;
+                let _ = this.update(cx, |s, cx| {
+                    if let Ok(v) = saved
+                        && s.saved != v
+                    {
+                        s.saved = v;
+                        cx.notify();
+                    }
+                    if s.bin != bin {
+                        s.bin = bin;
+                        cx.notify();
+                    }
+                });
                 cx.background_executor().timer(Duration::from_secs(10)).await;
             }
         });
@@ -239,6 +249,8 @@ impl Sidebar {
             shown: true,
             pane: None,
             pulls: None,
+            bin: Vec::new(),
+            bin_open: false,
             ws_panel: false,
             opened: None,
             saved: Vec::new(),
@@ -281,6 +293,14 @@ impl Sidebar {
                 cx.notify();
             }
         }
+    }
+
+    // A new chat in a folder; the stream switches to it.
+    fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
+        self.page = Page::Chat;
+        self.opened = None;
+        self.store.update(cx, |s, cx| s.new_in(cwd, cx));
+        cx.notify();
     }
 
     pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
@@ -558,9 +578,8 @@ impl Sidebar {
             .items_start()
             .gap(tokens::SPACE_4)
             .py(tokens::SPACE_4)
-            .pl(tokens::SPACE_8)
-            .pr(tokens::SPACE_8)
-            .rounded(tokens::R_CONTROL)
+            .pl(px(10.))
+            .pr(parts::INSET)
             .cursor_pointer()
             .when(on, |d| d.bg(c.list_selected))
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
@@ -635,6 +654,8 @@ impl Sidebar {
             .iter()
             .find(|l| l.id == store.chat_id())
             .and_then(|l| l.session_id.clone());
+        let here = store.chats.session.cwd.clone().unwrap_or_default();
+        let live_cwds: Vec<String> = store.chats.live.iter().map(|l| l.cwd.clone()).collect();
         let q = self.filter.read(cx).value().to_lowercase();
         let chats: Vec<SavedSession> = self
             .saved
@@ -642,20 +663,25 @@ impl Sidebar {
             .filter(|s| q.is_empty() || s.title.to_lowercase().contains(&q))
             .cloned()
             .collect();
-        let mut list = div().flex().flex_col().gap(tokens::SPACE_2).px(tokens::SPACE_8);
+        let mut list = div().flex().flex_col();
         for g in projects::groups(&chats) {
-            let open = !self.folded.iter().any(|f| f == g.cwd);
+            let busy = live_cwds.iter().any(|l| projects::inside(l, g.cwd));
+            let last = g.rows.first().map_or(0.0, |r| r.chat.last_modified);
+            let open = !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd));
             let key = g.cwd.to_owned();
+            let start = key.clone();
+            let group: SharedString = format!("group-{key}").into();
             list = list.child(
                 div()
-                    .id(SharedString::from(format!("group-{key}")))
+                    .id(group.clone())
+                    .group(group.clone())
                     .flex()
                     .items_center()
                     .gap(tokens::SPACE_6)
                     .h(tokens::H_NAV)
-                    .mt(tokens::SPACE_4)
-                    .px(tokens::SPACE_8)
-                    .rounded(tokens::R_CONTROL)
+                    .mt(tokens::SPACE_2)
+                    .pl(parts::INSET)
+                    .pr(parts::INSET)
                     .cursor_pointer()
                     .hover(|d| d.bg(c.list_hover))
                     .child(Self::icon(
@@ -663,7 +689,22 @@ impl Sidebar {
                         px(16.),
                         c.fg_muted,
                     ))
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child(g.name.to_owned()))
+                    .child(
+                        div()
+                            .flex_1()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(g.name.to_owned()),
+                    )
+                    .child(
+                        div().invisible().group_hover(group, |s| s.visible()).child(
+                            parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
+                                .tooltip(|w, cx| Tooltip::new("New chat in this project").build(w, cx))
+                                .on_click(cx.listener(move |s, _, _, cx| {
+                                    cx.stop_propagation();
+                                    s.new_in(&start, cx);
+                                })),
+                        ),
+                    )
                     .on_click(cx.listener(move |s, _, _, cx| {
                         if let Some(i) = s.folded.iter().position(|f| *f == key) {
                             s.folded.remove(i);
@@ -691,18 +732,128 @@ impl Sidebar {
                 }
             }
         }
+        let new_here = here.clone();
+        let head = parts::section("projects", "Projects", None, &c)
+            .child(
+                parts::act("projects-new", "add", &c)
+                    .tooltip(|w, cx| Tooltip::new("New session here").build(w, cx))
+                    .on_click(cx.listener(move |s, _, _, cx| s.new_in(&new_here, cx))),
+            )
+            .child(
+                parts::act("projects-folder", "new-folder", &c)
+                    .tooltip(|w, cx| Tooltip::new("Start a chat in a folder").build(w, cx))
+                    .on_click(cx.listener(|_, _, _, cx| {
+                        let pick = cx.prompt_for_paths(PathPromptOptions {
+                            files: false,
+                            directories: true,
+                            multiple: false,
+                            prompt: Some("Start a chat".into()),
+                        });
+                        cx.spawn(async move |this, cx| {
+                            if let Ok(Ok(Some(paths))) = pick.await
+                                && let Some(p) = paths.first()
+                            {
+                                let cwd = p.to_string_lossy().into_owned();
+                                let _ = this.update(cx, |s, cx| s.new_in(&cwd, cx));
+                            }
+                        })
+                        .detach();
+                    })),
+            );
         div()
             .flex()
             .flex_col()
             .child(
                 div()
-                    .px(tokens::SPACE_16)
-                    .pt(tokens::SPACE_8)
+                    .px(parts::INSET)
+                    .pt(tokens::SPACE_6)
                     .pb(tokens::SPACE_4)
                     .child(Input::new(&self.filter).small()),
             )
-            .child(div().px(tokens::SPACE_8).child(Self::heading("PROJECTS", &c)))
+            .child(head)
             .child(list)
+            .children(self.bin_el(&q, now, &c, cx))
+    }
+
+    // The Bin fold: binned chats with the time left and a Restore button.
+    fn bin_el(&self, q: &str, now: f64, c: &crate::theme::Colors, cx: &Context<Self>) -> Option<Div> {
+        let shown: Vec<&Binned> = self
+            .bin
+            .iter()
+            .filter(|b| q.is_empty() || b.title.to_lowercase().contains(q))
+            .collect();
+        if shown.is_empty() {
+            return None;
+        }
+        let open = self.bin_open;
+        let rows = shown.into_iter().filter(|_| open).map(|b| {
+            let id = b.session_id.clone();
+            let group: SharedString = format!("bin-{id}").into();
+            let repo = b.cwd.rsplit('/').next().unwrap_or("").to_owned();
+            div()
+                .id(group.clone())
+                .group(group.clone())
+                .flex()
+                .items_start()
+                .gap(tokens::SPACE_6)
+                .py(tokens::SPACE_4)
+                .pl(px(30.))
+                .pr(parts::INSET)
+                .hover(|d| d.bg(c.list_hover))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .child(div().text_color(c.fg_muted).child(b.title.clone()))
+                        .child(
+                            div()
+                                .text_size(tokens::TEXT_META)
+                                .text_color(c.fg_muted)
+                                .child(format!("{repo} · {}", projects::bin_left(b.deleted_at, now))),
+                        ),
+                )
+                .child(
+                    div().invisible().group_hover(group, |s| s.visible()).child(
+                        parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
+                            .tooltip(|w, cx| Tooltip::new("Restore").build(w, cx))
+                            .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),
+                    ),
+                )
+        });
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .mt(tokens::SPACE_8)
+                .pt(tokens::SPACE_4)
+                .border_t_1()
+                .border_color(c.border)
+                .child(
+                    parts::section("bin", "Bin", Some(open), c)
+                        .text_color(c.fg_muted)
+                        .on_click(cx.listener(|s, _, _, cx| {
+                            s.bin_open = !s.bin_open;
+                            cx.notify();
+                        })),
+                )
+                .children(rows),
+        )
+    }
+
+    fn restore(&mut self, id: String, cx: &mut Context<Self>) {
+        let api = self.store.read(cx).api();
+        cx.spawn(async move |this, cx| {
+            let done = cx.background_spawn(async move { api.restore(&id).map(|_| id) }).await;
+            if let Ok(id) = done {
+                let _ = this.update(cx, |s, cx| {
+                    s.bin.retain(|b| b.session_id != id);
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
     }
 }
 

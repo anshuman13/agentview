@@ -60,6 +60,11 @@ pub enum ClientMessage {
         provider: &'static str,
         text: String,
     },
+    // A new chat in a folder.
+    #[serde(rename = "new_session")]
+    NewIn {
+        cwd: String,
+    },
     // Asks the chat's agent for its MCP servers; the reply comes as a session update.
     McpStatus,
     McpReconnect {

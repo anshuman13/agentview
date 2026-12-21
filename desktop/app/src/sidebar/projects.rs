@@ -41,6 +41,25 @@ pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
     out
 }
 
+pub fn inside(path: &str, dir: &str) -> bool {
+    path == dir || path.strip_prefix(dir).is_some_and(|r| r.starts_with('/'))
+}
+
+// A group with no open chat and nothing for two days starts folded (shared/chat/sessionRow.ts groupIdle).
+pub fn idle(busy: bool, last: f64, now: f64) -> bool {
+    !busy && now - last > 2.0 * 86_400_000.0
+}
+
+// The time a binned chat has left before the server deletes it after a week: days from a day, else hours.
+pub fn bin_left(deleted_at: f64, now: f64) -> String {
+    let h = ((deleted_at + 7.0 * 86_400_000.0 - now) / 3_600_000.0).round().max(1.0) as i64;
+    if h >= 24 {
+        format!("{}d left", (h as f64 / 24.0).round())
+    } else {
+        format!("{h}h left")
+    }
+}
+
 // "now", "5m", "4h", "6d", "1w" from milliseconds ago.
 pub fn ago(ms: f64) -> String {
     let m = (ms / 60_000.0).floor().max(0.0) as u64;

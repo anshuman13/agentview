@@ -148,6 +148,10 @@ fn client_messages_as_web_sends_them() {
         r#"{"type":"new_session","profile":"work","provider":"claude","text":"q"}"#
     );
     assert_eq!(
+        json(ClientMessage::NewIn { cwd: "/w/x".into() }),
+        r#"{"type":"new_session","cwd":"/w/x"}"#
+    );
+    assert_eq!(
         json(ClientMessage::Review {
             id: "r".into(),
             action: "undo",

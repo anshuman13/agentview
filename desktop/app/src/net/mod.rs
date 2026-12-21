@@ -11,6 +11,7 @@ mod sse;
 mod stream;
 mod terms;
 mod travel;
+mod workspace;
 
 pub use api::{Api, NetResult, ROW_WINDOW, SERVER, enc, server, set_server};
 pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
@@ -22,3 +23,4 @@ pub use sessions::SavedSession;
 pub use sse::{BACKOFF_SECONDS, SseItem, SseParser, backoff_ms};
 pub use stream::{EventStream, StreamEvent};
 pub use terms::{TermEvent, TermInfo, TermSocket, clear_frame, input_frame, resize_frame};
+pub use workspace::{Binned, Repo, Worktree};

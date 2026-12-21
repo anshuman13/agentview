@@ -84,6 +84,12 @@ impl Store {
         self.send(msg, cx);
     }
 
+    // Starts a chat in a folder; the server switches this stream to it.
+    pub fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
+        self.chats.open();
+        self.send(ClientMessage::NewIn { cwd: cwd.to_owned() }, cx);
+    }
+
     // Opens a saved chat as a live one; the stream follows its init.
     pub fn open_saved(&mut self, session: &str, cx: &mut Context<Self>) {
         self.chats.open();
