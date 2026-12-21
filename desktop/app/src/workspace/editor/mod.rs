@@ -7,12 +7,14 @@ mod language;
 mod marks;
 mod rules;
 mod spec;
+mod syntax;
 #[cfg(test)]
 mod tests;
 mod view;
 
 pub use blocks::GitChanged;
 pub use rules::*;
+pub use syntax::highlight_theme;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -48,7 +50,20 @@ actions!(
 
 const CONTEXT: &str = "CodeEditor";
 
+// SF Mono ships with macOS under the hidden family .SF NS Mono, which only resolves once its files are added.
+fn load_code_font(cx: &mut App) {
+    let fonts: Vec<_> = ["SFNSMono.ttf", "SFNSMonoItalic.ttf"]
+        .iter()
+        .filter_map(|f| std::fs::read(format!("/System/Library/Fonts/{f}")).ok())
+        .map(std::borrow::Cow::Owned)
+        .collect();
+    if let Err(e) = cx.text_system().add_fonts(fonts) {
+        eprintln!("code font: {e}");
+    }
+}
+
 pub fn init(cx: &mut App) {
+    load_code_font(cx);
     cx.bind_keys([
         KeyBinding::new("cmd-s", Save, Some(CONTEXT)),
         KeyBinding::new("cmd-w", CloseTab, Some(CONTEXT)),

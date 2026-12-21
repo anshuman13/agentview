@@ -41,5 +41,7 @@ impl Theme {
             WindowAppearance::Light
         };
         gpui_kit::component::Theme::change(mode, Some(window), cx);
+        let dark = Theme::of(cx).dark;
+        gpui_kit::component::Theme::global_mut(cx).highlight_theme = crate::workspace::editor::highlight_theme(dark);
     }
 }

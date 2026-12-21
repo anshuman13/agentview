@@ -98,7 +98,7 @@ pub const TEXT_BODY: Pixels = px(13.);
 pub const TEXT_TITLE: Pixels = px(16.);
 pub const TEXT_READING: Pixels = px(15.);
 pub const CODE: Pixels = px(13.);
-pub const FONT_CODE: &str = "SF Mono";
+pub const FONT_CODE: &str = ".SF NS Mono";
 
 pub const SPACE_2: Pixels = px(2.);
 pub const SPACE_4: Pixels = px(4.);
