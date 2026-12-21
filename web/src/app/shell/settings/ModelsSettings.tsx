@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog, Button, IconButton, SegmentedControl, TextField } from '../../../ui';
+import { Dialog, RadioGroup, Button, IconButton, SegmentedControl, TextField } from '../../../ui';
 import type { Provider } from '../../../../../shared/protocol';
 import {
   MODEL_SLOTS,
@@ -13,14 +13,69 @@ import { GroupHead } from './GroupHead';
 import { Setting } from './settingsSearch';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';
 
-const NAME: Record<ModelSlot, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' };
-const SLOT_OPTIONS = MODEL_SLOTS.map((s) => ({ value: s, label: NAME[s] }));
+const presets = {
+  opus: 'openrouter/free',
+  sonnet: 'prime-intellect/intellect-4:free',
+  haiku: 'deepseek/deepseek-v4.1-flash',
+  fable: 'mistralai/mistral-5-flash',
+};
+const labels: Record<string, string> = {
+  [presets.opus]: 'Free Models Router',
+  [presets.sonnet]: 'INTELLECT-4 · Free',
+  [presets.haiku]: 'DeepSeek V4.1 Flash · Paid',
+  [presets.fable]: 'Mistral 5 Flash · Paid',
+};
+const modelName = (id: string) => labels[id] ?? id;
+
+function validSettings(model: string | undefined, key: string, view: OpenRouterView | null) {
+  return Boolean(model?.trim() && (key.trim() || view?.hasKey));
+}
+
+function savedName(view: OpenRouterView | null) {
+  if (!view) return '';
+  if (!view.hasKey) return 'Not set';
+  const id = view.models[view.default];
+  return id ? modelName(id) : 'Key saved';
+}
+
+function ModelPicker({
+  models,
+  main,
+  select,
+}: {
+  models: OpenRouterModels;
+  main: ModelSlot;
+  select: (models: OpenRouterModels, slot: ModelSlot) => void;
+}) {
+  const ids = new Set([
+    ...Object.values(presets),
+    ...Object.values(models)
+      .map((id) => id.trim())
+      .filter(Boolean),
+  ]);
+  const choose = (id: string) => {
+    const saved = MODEL_SLOTS.find((slot) => models[slot]?.trim() === id);
+    if (saved) return select(models, saved);
+    const slot = MODEL_SLOTS.find((slot) => presets[slot] === id);
+    if (slot) select(presets, slot);
+  };
+  return (
+    <RadioGroup
+      name="openrouter-default"
+      label="Default model"
+      options={Array.from(ids, (value) => ({ value, label: modelName(value) }))}
+      value={models[main]?.trim()}
+      onChange={choose}
+    />
+  );
+}
 
 export function ModelsSettings({ onBack }: { onBack: () => void }) {
   const [view, setView] = useState<OpenRouterView | null>(null);
   const [key, setKey] = useState('');
   const [models, setModels] = useState<OpenRouterModels>({});
   const [main, setMain] = useState<ModelSlot>('sonnet');
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState(false);
@@ -31,8 +86,10 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
   const current = enabled.some((p) => p.id === defaultProvider) ? defaultProvider : enabled[0]?.id;
   const load = (v: OpenRouterView) => {
     setView(v);
-    setModels(v.models);
-    setMain(v.default);
+    const configured = Boolean(v.models[v.default]);
+    setModels(configured ? v.models : presets);
+    setMain(configured ? v.default : 'opus');
+    setEditing(false);
     setKey('');
   };
   useEffect(() => {
@@ -61,7 +118,8 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
       (s) => appSettings.patch({ defaultProvider: s.defaultProvider ?? 'claude' }),
       (err) => notice(err instanceof Error ? err.message : 'Could not save'),
     );
-  const value = !view ? '' : view.hasKey ? `Key saved · ${NAME[view.default]}` : 'Not set';
+  const value = savedName(view);
+  const canSave = validSettings(models[main], key, view);
   const form = (
     <div className="st-form" id="openrouter-form">
       <TextField
@@ -72,21 +130,35 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
         value={key}
         onChange={(e) => setKey(e.target.value)}
       />
-      {MODEL_SLOTS.map((s) => (
-        <TextField
-          key={s}
-          label={`${NAME[s]} slot`}
-          placeholder="An OpenRouter model id"
-          value={models[s] ?? ''}
-          onChange={(e) => setModels({ ...models, [s]: e.target.value })}
-        />
-      ))}
-      <Setting label="Default model">
-        <SegmentedControl label="Default model" options={SLOT_OPTIONS} value={main} onChange={setMain} />
-      </Setting>
+      {models === presets && view?.models[view.default] && (
+        <p className="st-note">Saving will replace your saved model list with these presets.</p>
+      )}
+      <ModelPicker
+        models={models}
+        main={main}
+        select={(next, slot) => {
+          setModels(next);
+          setMain(slot);
+        }}
+      />
+      <div className="st-actions">
+        <Button small onClick={() => setEditing(!editing)}>
+          {editing ? 'Done' : 'Edit model IDs'}
+        </Button>
+      </div>
+      {editing &&
+        MODEL_SLOTS.map((slot, index) => (
+          <TextField
+            key={slot}
+            label={`Model ${index + 1}`}
+            placeholder="OpenRouter model ID"
+            value={models[slot] ?? ''}
+            onChange={(e) => setModels({ ...models, [slot]: e.target.value })}
+          />
+        ))}
       <div className="st-actions">
         <Button onClick={close}>Cancel</Button>
-        <Button variant="primary" loading={busy} onClick={save}>
+        <Button variant="primary" disabled={!canSave} loading={busy} onClick={save}>
           Save
         </Button>
       </div>
@@ -128,8 +200,8 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
         >
           <p className="st-note">OpenRouter runs chats on OpenRouter models. The key stays on this Mac.</p>
           <p className="st-note">
-            Each slot is the OpenRouter model a chat gets when it asks for that Claude model. An empty slot uses the
-            default one.
+            Choose the default for OpenRouter chats. Free Models Router picks a compatible free model for each request.
+            Paid models use your OpenRouter balance.
           </p>
         </Dialog>
       )}
