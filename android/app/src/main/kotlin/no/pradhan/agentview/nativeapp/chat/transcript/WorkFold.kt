@@ -115,6 +115,16 @@ sealed interface FoldRow {
 data class Claim(val id: String, val text: String, val where: String)
 
 private val CARD_TOOLS = setOf(ALARM_TOOL, BUILD_TOOL, OPEN_TOOL)
+
+// A turn's reply: its last text, unless a step the timeline shows comes after it while the turn works on. Web
+// workFold.ts replyAt says the same.
+private fun replyAt(group: List<Item>): Int {
+    val at = group.indexOfLast { it is Item.Assistant }
+    val later = group.drop(at + 1).any {
+        it is Item.File || it is Item.Agent || (it is Item.Step && !isNoise(it.use.name) && it.use.name !in CARD_TOOLS)
+    }
+    return if (later) -1 else at
+}
 private val wikiRead = Regex("(^|__)wiki_(search|page)$")
 private val claimLine = Regex("^- \\[([^\\]]+)\\] \\([^)]*\\) (.*)$")
 private val claimWhere = Regex("^(.*) \\(on (.+)\\)$")
@@ -322,7 +332,7 @@ private fun foldGroups(
     groups.forEachIndexed { g, group ->
         val first = group.first()
         val key = if (first.id in starts) first.id else ""
-        val reply = group.indexOfLast { it is Item.Assistant }
+        val reply = replyAt(group)
         val hidden = mutableListOf<Item>()
         val rows = mutableListOf<FoldRow>()
         group.forEachIndexed { i, item ->

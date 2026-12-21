@@ -2,6 +2,7 @@ import { replaceTarget } from '../../../../../shared/wiki/claimActions';
 import { resultCost } from '../../../../../shared/finance/cost';
 import type { ChatEvent } from '../../../../../shared/protocol';
 import { isSketchPath } from '../../../../../shared/text/sketches';
+import { isNoise } from '../../../../../shared/chat/timeline';
 import { plural } from '../../../ui/util';
 import {
   ALARM_TOOL,
@@ -237,6 +238,22 @@ export function foldTurns(items: Item[], events: ChatEvent[], cards = docCards(i
   return foldGroups(items, events, cards, true);
 }
 
+// A turn's reply: its last text, unless a step the timeline shows comes after it while the turn works on. Android
+// WorkFold.kt replyAt says the same.
+function replyAt(group: Item[]) {
+  const at = group.map((it) => it.kind).lastIndexOf('assistant');
+  const later = group
+    .slice(at + 1)
+    .some(
+      (it) =>
+        it.kind === 'file' ||
+        it.kind === 'agent' ||
+        (it.kind === 'step' && !isNoise(it.use.name) && !CARD_TOOLS.has(it.use.name)),
+    );
+  return later ? -1 : at;
+}
+const CARD_TOOLS = new Set([ALARM_TOOL, BUILD_TOOL, OPEN_TOOL]);
+
 // foldTurns over a run of whole turns; endsChat says whether the run's last turn is the chat's last.
 function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, endsChat: boolean): FoldRow[] {
   const prompts = new Set(events.filter((e) => e.kind === 'user').map((e) => e.id));
@@ -253,7 +270,7 @@ function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, ends
   groups.forEach((group, g) => {
     const first = group[0];
     const key = starts.has(first.id) ? first.id : '';
-    const reply = group.map((it) => it.kind).lastIndexOf('assistant');
+    const reply = replyAt(group);
     const hidden: Item[] = [];
     const rows: FoldRow[] = [];
     group.forEach((it, i) => {
