@@ -1,6 +1,7 @@
 // How Review draws: filter chips, the proposals by page with a pick circle, Approve per claim, the replaced and
 // similar claims, and the bar that approves or rejects the picked ones (with a reason).
 use gpui_kit::component::button::ButtonVariants;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -79,13 +80,15 @@ impl Wiki {
                         .child(div().text_color(c.fg_strong).child(text(f, "text").to_string()))
                         .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(meta)),
                 )
-                .child(kit::icon_button(format!("open-{k}"), "book", &c).on_click(cx.listener(
-                    move |w, _, window, cx| {
-                        cx.stop_propagation();
-                        w.open(open.as_deref(), window, cx);
-                        w.from_review = true;
-                    },
-                )))
+                .child(
+                    kit::icon_button(format!("open-{k}"), "book", &c)
+                        .tooltip(|w, cx| Tooltip::new("Open page").build(w, cx))
+                        .on_click(cx.listener(move |w, _, window, cx| {
+                            cx.stop_propagation();
+                            w.open(open.as_deref(), window, cx);
+                            w.from_review = true;
+                        })),
+                )
                 .child(
                     kit::chip(format!("approve-{k}"), "Approve", false, &c).on_click(cx.listener(
                         move |w, _, _, cx| {
