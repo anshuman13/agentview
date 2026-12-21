@@ -480,18 +480,6 @@ impl Sidebar {
             .children(pages)
     }
 
-    fn heading(text: &'static str, c: &crate::theme::Colors) -> Div {
-        div()
-            .flex()
-            .items_center()
-            .h(px(22.))
-            .px(tokens::SPACE_8)
-            .text_size(tokens::TEXT_META)
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(c.fg)
-            .child(text)
-    }
-
     fn codex_view(&self, focused: bool, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let mut list = div().flex().flex_col().gap(px(2.)).px(tokens::SPACE_8).child(
