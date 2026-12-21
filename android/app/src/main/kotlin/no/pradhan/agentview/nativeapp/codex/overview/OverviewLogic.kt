@@ -15,7 +15,6 @@ data class PlainRow(
 
 data class UpNextPick(val meeting: String?, val task: String?, val lead: String?)
 
-// True when a due time has a time of day; 09:00 sharp is how a date-only due is stored.
 fun hasTime(at: Long?) = at != null && !(hourOf(at) == MORNING && minuteOf(at) == 0)
 
 // One Overview Today entry: kind late, meeting or task with key; fold with keys; more or undated with count.
@@ -29,7 +28,6 @@ data class TodayEntry(
 const val TODAY_SHOWN = 7
 const val OVERDUE_FOLD = 3
 
-// Meetings not yet ended and timed tasks, in time order.
 private fun timedRows(meetings: List<PlainRow>, tasks: List<PlainRow>, skip: String?, now: Long): List<TodayEntry> {
     val shown = meetings.filter { it.at != null && it.key != skip && (it.endsAt ?: it.at) > now }
         .map { Triple("meeting", it.key, it.at!!) }
@@ -37,9 +35,6 @@ private fun timedRows(meetings: List<PlainRow>, tasks: List<PlainRow>, skip: Str
     return (shown + timed).sortedBy { it.third }.map { TodayEntry(it.first, it.second) }
 }
 
-// Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's
-// meetings not yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what
-// pick names. Past 7 rows the last is "N more in Tasks"; undated tasks are only counted.
 fun todayRows(
     overdue: List<PlainRow>,
     meetings: List<PlainRow>,

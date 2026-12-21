@@ -113,7 +113,6 @@ private fun FoldRow.with(item: Item): FoldRow = when (this) {
     }
 }
 
-// A streamed token only changes the text of one reply: every other item, and all that is derived from the rows, stays.
 private fun patched(prev: ChatView, events: List<ChatEvent>): ChatView? {
     if (events.size != prev.events.size) return null
     var at = -1

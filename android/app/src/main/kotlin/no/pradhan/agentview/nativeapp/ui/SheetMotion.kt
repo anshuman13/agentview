@@ -45,7 +45,6 @@ private class TokenMotion(private val still: Boolean) : MotionScheme {
     override fun <T> slowEffectsSpec() = spec<T>()
 }
 
-// True when the animator duration scale is 0: token motion is then instant.
 @Composable
 internal fun motionOff(): Boolean {
     val resolver = LocalContext.current.contentResolver
@@ -65,14 +64,12 @@ private class DrawerCloseMotion(app: MotionScheme, private val still: Boolean) :
     }
 }
 
-// Runs `sheet` under the token motion; `keep` puts the app's motion back for the sheet's content.
 @Composable
 internal fun SheetMotion(sheet: @Composable (keep: @Composable (@Composable () -> Unit) -> Unit) -> Unit) {
     val still = motionOff()
     WithMotion({ remember(still) { TokenMotion(still) } }, sheet)
 }
 
-// Runs `drawer` so DrawerState.close() is the 250 ms token close; `keep` puts the app's motion back for its content.
 @Composable
 internal fun DrawerMotion(drawer: @Composable (keep: @Composable (@Composable () -> Unit) -> Unit) -> Unit) {
     val still = motionOff()

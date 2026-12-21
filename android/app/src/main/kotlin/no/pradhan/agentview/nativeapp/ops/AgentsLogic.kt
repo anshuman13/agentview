@@ -191,7 +191,6 @@ fun agentMeta(a: Agent, now: Long): String = listOfNotNull(
     if (a.info?.background == true) "background" else null,
 ).joinToString(" · ")
 
-// A workflow's agents group by their phase, the stages of the run, in the order the stages started.
 fun agentGroups(agents: List<Agent>): List<Pair<String?, List<Agent>>> {
     val runs = agents.mapNotNull { it.group }.toSet().size
     fun stage(a: Agent): String? = a.group?.let { g ->
@@ -214,7 +213,6 @@ fun agentRowMeta(a: Agent): String = listOf(
     (if (a.status == "running") a.info?.progress else null) ?: a.lastStep,
 ).filter { it.isNotEmpty() }.joinToString(" · ")
 
-// The Agents button badge: the running count, or the total when none run.
 fun agentBadge(agents: List<Agent>): Pair<Int, Boolean> {
     val running = agents.count { it.status == "running" }
     return if (running > 0) running to true else agents.size to false

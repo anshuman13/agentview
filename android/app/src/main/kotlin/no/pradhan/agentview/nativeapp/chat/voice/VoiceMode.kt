@@ -98,12 +98,10 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
         r.startListening(dictationIntent())
     }
 
-    // Stops listening and asks what was heard so far.
     fun finish() { rec?.stopListening() }
 
     private fun heardSoFar() = _state.value?.takeIf { it.phase == VoicePhase.Listening }?.heard.orEmpty()
 
-    // The recognizer can end with an empty result after partial ones; the last partial text is then the question.
     private fun heard(final: String) {
         _level.value = 0f
         val q = final.ifEmpty { heardSoFar() }
@@ -214,7 +212,6 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
     }
 }
 
-// Starts voice mode when Sessions asks for it and shows the floating panel; the mic permission is asked on first use.
 @Composable
 fun VoiceHost(hub: Hub, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current

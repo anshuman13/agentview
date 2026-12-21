@@ -368,8 +368,6 @@ fun foldedDays(meetings: List<Row>, items: List<Row>, now: Long): FoldedDays {
     return FoldedDays(foldByDay(d.today, facts), foldByDay(d.week, facts), foldByDay(d.earlier, facts), d.earlier.size)
 }
 
-// The default list (codex-streamline section 5): Today, Next 7 days, and the days before today under a collapsed
-// Earlier group.
 private fun LazyListScope.daySections(
     days: FoldedDays,
     row: RowCtx,
@@ -419,7 +417,6 @@ private fun LazyListScope.entries(list: List<FoldEntry<Row>>, noDay: Boolean, c:
     }
 }
 
-// A day's routine meetings as one row that opens in place.
 @Composable
 private fun FoldRow(rows: List<Row>, noDay: Boolean, c: RowCtx) {
     var open by rememberSaveable(rows[0].key) { mutableStateOf(false) }

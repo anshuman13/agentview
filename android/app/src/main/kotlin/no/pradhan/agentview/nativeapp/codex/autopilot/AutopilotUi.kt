@@ -74,7 +74,6 @@ private fun rememberAutopilot(hub: Hub): Autopilot {
     return model
 }
 
-// The row on the Jobs page: the mode in one line; a tap opens the page.
 @Composable
 fun AutopilotRow(hub: Hub, waiting: Int, onOpen: () -> Unit) {
     val ap = rememberAutopilot(hub)
@@ -226,7 +225,6 @@ private fun DayDialog(initial: String, onPick: (String) -> Unit, onDismiss: () -
     )
 }
 
-// Away or Never answers: the fields are one form, saved as a single patch when the sheet closes.
 @Composable
 private fun FormSheet(away: Boolean, s: AutopilotState, save: (String) -> Unit, close: () -> Unit) {
     var form by remember { mutableStateOf(formOf(s)) }

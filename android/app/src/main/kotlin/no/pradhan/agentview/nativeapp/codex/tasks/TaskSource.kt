@@ -30,7 +30,6 @@ fun channelOf(r: Row) = SOURCES[r.source ?: "capture"] ?: SourceLink("circle-sma
 
 fun sourceOf(r: Row) = if (isSaid(r)) SourceLink("reply", "You said") else channelOf(r)
 
-// The link to a task's source: a meeting task links to its transcript.
 fun sourceLink(r: Row) = sourceOf(r).let { if (!r.meetingId.isNullOrEmpty()) SourceLink(it.icon, "Transcript") else it }
 
 const val LINK_LIMIT = 8

@@ -71,7 +71,6 @@ class MeetingLink(val title: String, val url: String) {
     val domain get() = url.substringAfter("://").substringBefore('/').removePrefix("www.")
 }
 
-// The ticket, doc and thread links the calendar import found on the event.
 fun linksOf(m: Row): List<MeetingLink> = runCatching {
     (protocolJson.parseToJsonElement(m.str("links") ?: "[]") as JsonArray).mapNotNull {
         val o = it as? JsonObject ?: return@mapNotNull null
@@ -90,7 +89,6 @@ private fun weekdayShort(t: Long): String = DateTimeFormatter.ofPattern(
 
 class MeetingGroup(val label: String, val rows: List<Row>)
 
-// Meetings that have started, newest day first and in time order within a day.
 fun groupMeetings(meetings: List<Row>, now: Long): List<MeetingGroup> {
     val today = dayStart(now)
     val past = liveRows(meetings).filter { it.startsAt != null && it.startsAt!! <= now }
@@ -115,7 +113,6 @@ fun groupMeetings(meetings: List<Row>, now: Long): List<MeetingGroup> {
 
 enum class MState { Upcoming, Live, Waiting, Done, Missing, Manual }
 
-// Where a meeting is between the calendar and its transcript.
 fun meetingState(m: Row, now: Long): MState {
     if (!m.id.startsWith("cal:")) return MState.Manual
     val start = m.startsAt
@@ -140,7 +137,6 @@ fun meetingEmpty(state: MState, part: String): Pair<String, String> = when {
     else -> "No actions yet" to "Your actions from the transcript land here and in Today"
 }
 
-// A calendar meeting that has started has a transcript to read.
 fun readable(m: Row, now: Long) = m.id.startsWith("cal:") && (m.startsAt ?: Long.MAX_VALUE) <= now
 
 fun readLabel(state: MState): String? = when (state) {
@@ -214,7 +210,6 @@ private fun words(s: String): List<String> {
         ).split(Regex("\\s+")).filter { it.isNotEmpty() }
 }
 
-// A person's name, or "First Last" derived from an email like first.last@host.
 fun displayName(s: String) = if ('@' in s) {
     words(
         s
@@ -223,7 +218,6 @@ fun displayName(s: String) = if ('@' in s) {
     s.trim()
 }
 
-// An action row's meta: when it is due (open or suggested only), the assignee's first name, then `extra`.
 fun actionMeta(r: Row, now: Long, vararg extra: String?) = listOfNotNull(
     r.at?.takeIf { r.status == "open" || r.status == "suggested" }?.let { whenText(it, now) },
     r.str("assignee")?.takeIf { it.isNotEmpty() }?.let { firstName(displayName(it)) },
@@ -237,7 +231,6 @@ fun sharesGuests(people: List<String>, other: List<String>): Boolean {
     return people.count { p -> other.any { sameName(p, it) } } * 2 >= minOf(people.size, other.size)
 }
 
-// Keys (profile:id) of meetings in a recurring series of two or more.
 fun inSeries(meetings: List<Row>): Set<String> {
     val out = HashSet<String>()
     val buckets = liveRows(
@@ -259,7 +252,6 @@ fun inSeries(meetings: List<Row>): Set<String> {
     return out
 }
 
-// Past meetings that pass every chip that is on; no chips keeps them all.
 fun filterMeetings(meetings: List<Row>, items: List<Row>, chips: Set<String>, now: Long): List<Row> {
     if (chips.isEmpty()) return meetings
     val series = if ("Series" in chips) inSeries(meetings) else null
@@ -304,7 +296,6 @@ fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate {
     "${it.profile}:${it.id}" to it.snippet
 }
 
-// The page's meta line: weekday and time span, room, number of people and recorded minutes.
 fun pageMeta(m: Row): String {
     val n = peopleOf(m).size
     val start = m.startsAt
@@ -368,27 +359,22 @@ fun nameOf(meetings: List<Row>, person: String): String =
         person.trim()
     }
 
-// Meetings the person attended, newest first.
 fun meetingsWith(meetings: List<Row>, person: String) =
     liveRows(meetings).filter { m -> peopleOf(m).any { sameName(it, person) } }.sortedByDescending { it.startsAt ?: 0L }
 
-// The person's address: the name itself when it is one, else the first matching address in their meetings.
 fun personEmail(name: String, mine: List<Row>): String? =
     if ('@' in name) name.trim() else mine.flatMap { peopleOf(it) }.firstOrNull { '@' in it && sameName(it, name) }
 
-// Open tasks that mention the person.
 fun personTasks(items: List<Row>, name: String) =
     items.filter {
         !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people)
     }
 
-// Everyone in the decision log, once each, sorted case-blind.
 fun decisionPeople(log: List<Decision>) =
     log.flatMap { peopleOf(it.meeting) }.distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER)
 
 class PastPage(val groups: List<MeetingGroup>, val total: Int)
 
-// Past meetings to list, cut to the first `shown` rows.
 fun pastPage(groups: List<MeetingGroup>, shown: Int): PastPage {
     val out = ArrayList<MeetingGroup>()
     var left = shown
@@ -413,8 +399,6 @@ const val MAX_PEOPLE = 8
 
 class Prior(val meeting: Row, val decisions: List<String>, val open: List<Row>)
 
-// The last two earlier meetings of the profile that share the title or an attendee (meetings of up to 8 people only),
-// newest first.
 fun priorWith(meeting: Row, meetings: List<Row>, items: List<Row>): List<Prior> {
     val people = peopleOf(meeting)
     val title = meeting.title?.trim()?.lowercase()
@@ -464,7 +448,6 @@ fun briefFor(meeting: Row, items: List<Row>, facts: List<Row>): Brief {
     return Brief(tasks, claims)
 }
 
-// Current claims whose text names the person.
 fun claimsMentioning(facts: List<Row>, person: String): List<Row> {
     val name = person.trim().lowercase()
     if (name.isEmpty()) return emptyList()
@@ -707,7 +690,6 @@ fun countdown(m: Row, now: Long): String? {
 
 fun isLive(m: Row, now: Long) = m.startsAt!! <= now && (m.endsAt ?: m.startsAt!!) > now
 
-// Whole minutes left when the meeting starts within the next 10 minutes, else null.
 fun joinMinutes(m: Row, now: Long): Long? {
     val left = m.startsAt!! - now
     return if (left in 1..600_000) (left + MINUTE_MS - 1) / MINUTE_MS else null
@@ -847,8 +829,6 @@ fun personInbox(name: String, items: List<Row>, chats: List<Row>, mail: List<Una
 
 class Between(val title: String, val meta: String, val task: Row? = null, val url: String? = null)
 
-// Up to 5 rows of what is open between me and a person: my promises, their asks, my mail they have not answered, then
-// the DM thread.
 fun betweenRows(inbox: PersonInbox, first: String): List<Between> {
     val dm = inbox.dm
     val rows = (

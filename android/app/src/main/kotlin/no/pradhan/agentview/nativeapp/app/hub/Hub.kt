@@ -178,7 +178,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val notice = MutableStateFlow<String?>(null)
 
-    // The one way to show a snackbar notice; with undo it carries an Undo action.
     fun notify(text: String, undo: (() -> Unit)? = null) {
         if (undo == null) notice.value = text else undoable.tryEmit(Undoable(text, undo))
     }
@@ -293,7 +292,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val transcriptWidth = MutableStateFlow(prefs.getString("transcriptWidth", null) ?: "narrow")
     val codeFont = MutableStateFlow(prefs.getInt("codeFont", DEFAULT_CODE_FONT).also { codeFontSize = it })
 
-    // When this phone last showed each chat, for the New line.
     fun leftAt(chat: String) = prefs.getLong("seen:$chat", 0L)
 
     fun leftChat(chat: String) = prefs.edit().putLong("seen:$chat", System.currentTimeMillis()).apply()
@@ -485,7 +483,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         store.state.value.live.firstOrNull { it.id == chat }?.sessionId
     )
 
-    // A draft saved under the live id before the chat had a session id is still read until the next write moves it.
     fun draft(chat: String) = drafts.get(draftKeyOf(chat)).ifEmpty { drafts.get(chat) }
 
     fun draftOfSession(sessionId: String) = drafts.get(sessionId)
@@ -496,7 +493,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (key != chat && drafts.get(chat).isNotEmpty()) drafts.set(chat, "")
     }
 
-    // The title a chat had when it was last saved to disk, for showing it offline.
     fun savedTitle(chat: String) = titles.get(chat)
 
     fun savedChats() = titles.list()
@@ -546,7 +542,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (_connected.value) post(viewCmd(id), id, viewing = true)
     }
 
-    // Opens a saved session; true once its chat is shown.
     suspend fun openSaved(sessionId: String): Boolean {
         val live = store.state.value.live
         val rows = rowsById(workspace.value.saved)
@@ -564,7 +559,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         return switchTo(openSessionCmd(sessionId)) != null
     }
 
-    // Sends a command that makes the server show another chat and waits for that chat's init.
     internal suspend fun switchTo(body: String): String? {
         if (withTimeoutOrNull(LIVE_WAIT_MS) { liveLoaded.first { it } } == null) return null
         val from = store.wanted
@@ -600,7 +594,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (!readOnly) link.value = DeepLink(chat = chat)
     }
 
-    // Puts a prompt in the composer of the chat on screen and shows the chat, without sending it.
     fun draftPrompt(text: String) {
         val chat = store.wanted
         appendDraft(chat, text)

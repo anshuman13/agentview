@@ -496,7 +496,6 @@ fun App(hub: Hub) {
     }
 }
 
-// The Sessions list beside the open chat on wide windows.
 @Composable
 private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit, onUsage: () -> Unit) {
     Row(Modifier.fillMaxSize()) {

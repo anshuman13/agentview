@@ -250,7 +250,6 @@ private const val TAGS_SHOWN = 12
 private const val SCROLL_PAGES = 30
 private const val RECENT_SAVE_MS = 2000L
 
-// Pages down the list until the item with this key is on screen, then puts it at the top.
 private suspend fun scrollToKey(list: androidx.compose.foundation.lazy.LazyListState, key: String) {
     repeat(SCROLL_PAGES) {
         val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
@@ -380,7 +379,6 @@ internal fun SearchPage(
         ScopeGroup("jobs", "Routines", hits.jobs),
     )
 
-    // Opening a hit remembers the query and the hit (a wiki claim its page); a query with hits also after 2 s idle.
     fun note(kind: String, key: String?) = onRecent(
         SearchRecent(
             rememberQuery(recent.queries, query),

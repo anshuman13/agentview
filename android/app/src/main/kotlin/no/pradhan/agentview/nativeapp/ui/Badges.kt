@@ -127,7 +127,6 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Default, modifier: Modifier 
 
 enum class DotState { Faint, Ok, Bad, Warn, Busy, Running, Unread, Idle, Agent }
 
-// The word TalkBack reads for a dot; Idle and Agent dots say nothing.
 fun dotWord(state: DotState): String? = when (state) {
     DotState.Faint -> "Not started"
     DotState.Ok -> "Done"
@@ -139,7 +138,6 @@ fun dotWord(state: DotState): String? = when (state) {
     DotState.Idle, DotState.Agent -> null
 }
 
-// Running and busy dots pulse unless Remove animations sets the animator scale to 0.
 fun pulses(state: DotState, scale: Float) = (state == DotState.Busy || state == DotState.Running) && scale > 0f
 
 // Status dot (web .dot): running and busy pulse.
@@ -207,7 +205,6 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     }
 }
 
-// The working arc: three quarters of a ring that turns unless Remove animations sets the animator scale to 0.
 @Composable
 private fun StateArc() {
     val color = av.warn
@@ -233,7 +230,6 @@ private fun StateArc() {
     }
 }
 
-// The count of chats working or waiting as a pill with the working arc: on a project row.
 @Composable
 fun StateCount(n: Int, label: String, modifier: Modifier = Modifier) {
     if (n == 0) return

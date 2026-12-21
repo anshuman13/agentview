@@ -35,14 +35,12 @@ data class RunningNote(
     val permissionId: String = "",
 )
 
-// The ongoing notification per running chat; a chat counts from the first list that showed it running.
 fun runningNotes(live: List<LiveChat>, was: Map<String, Long>, now: Long): List<RunningNote> = live.filter {
     it.running
 }.map {
     RunningNote(it.id, it.title.ifBlank { UNTITLED }, runningText(it), was[it.id] ?: now, it.pending)
 }
 
-// Running notes post again when they change, or before the notification timeout clears an unchanged set.
 fun repostRunning(
     notes: List<RunningNote>,
     shown: List<RunningNote>?,
@@ -50,12 +48,10 @@ fun repostRunning(
     now: Long
 ) = notes != shown || now - postedAt >= RUNNING_TIMEOUT_MS / REPOSTS_PER_TIMEOUT
 
-// The known permission id of a waiting chat, while its request count is the one it was fetched for.
 fun knownAsk(asks: Map<String, Pair<Int, String>>, n: RunningNote): String? = asks[n.chatId]?.takeIf {
     it.first == n.pending
 }?.second
 
-// Drops the permission ids of chats no longer waiting.
 fun keptAsks(asks: Map<String, Pair<Int, String>>, notes: List<RunningNote>) = asks.filterKeys { id ->
     notes.any {
         it.chatId == id && it.pending > 0
@@ -72,7 +68,6 @@ private class RunningPosts {
     var asks = emptyMap<String, Pair<Int, String>>()
 }
 
-// One ongoing notification per running chat, with Allow and Deny while it waits on a permission.
 internal fun Hub.watchRunning() {
     val posts = RunningPosts()
     viewModelScope.launch(Dispatchers.Default) {
@@ -110,7 +105,6 @@ private suspend fun Hub.askOf(posts: RunningPosts, n: RunningNote) = knownAsk(po
     posts.asks = posts.asks + (n.chatId to (n.pending to it))
 }
 
-// A permission notification gets Allow and Deny, a question one Reply; the kind is read from the chat first.
 internal fun Hub.notify(n: Notice) {
     if (n.kind != NoticeKind.Approval) {
         val minute = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }

@@ -23,9 +23,6 @@ class PlanTask(val row: Row, val due: Long?, val timed: Boolean = false, val goa
 
 class PlanSlot(val task: PlanTask, val span: Span)
 
-// Places tasks into the gaps, tasks linked to a weekly goal first, then in due time order, then list order, each at the
-// first gap start (rounded up to 5 minutes) with room for its whole estimate or 30 minutes; tasks that fit nowhere are
-// left out.
 fun packDay(tasks: List<PlanTask>, gaps: List<Span>): List<PlanSlot> {
     val free = gaps.map { longArrayOf(it.first, it.second) }
     val order = tasks.withIndex().sortedWith(
@@ -47,8 +44,6 @@ fun packDay(tasks: List<PlanTask>, gaps: List<Span>): List<PlanSlot> {
     return out
 }
 
-// Slots for the tasks with a "~30m" estimate, in due time order, in today's work gaps from now around busy spans.
-// Tasks with a set time of day stay where they are: from their due time for their estimate or 30 minutes they are busy.
 fun planToday(tasks: List<PlanTask>, busy: List<Span>, now: Long): List<PlanSlot> {
     val set = tasks.filter { it.timed && it.due != null }
     val held = set.map { it.due!! to it.due + taskMinutes(it.title) * MINUTE_MS }

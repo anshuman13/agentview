@@ -84,7 +84,6 @@ fun UsageDay.kind(k: String): Long = when (k) { "input" -> input
     "cacheWrite" -> cacheWrite
     else -> cacheRead }
 
-// "2h 30m", "3d 20h" to the reset; empty when the reset time is unknown.
 private fun timeLeft(resetsAt: Long?, now: Long): String {
     if (resetsAt == null) return ""
     val m = maxOf(0L, Math.round((resetsAt - now) / MINUTE_MS_D))
@@ -94,12 +93,9 @@ private fun timeLeft(resetsAt: Long?, now: Long): String {
     return if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${min}m" else "${min}m"
 }
 
-// "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
 fun resetText(resetsAt: Long?, now: Long): String =
     timeLeft(resetsAt, now).let { if (it.isEmpty()) it else "resets in $it" }
 
-// The usage line for one account: the closer of 5-hour and week, its percent and time to reset, "59% 4d 6h"; the
-// long-press menu lists every limit.
 fun stripText(latest: UsageLatest?, now: Long): String {
     val w = listOfNotNull(latest?.fiveHour, latest?.week).maxByOrNull { it.pct } ?: return ""
     return listOf("${Math.round(w.pct)}%", timeLeft(w.resetsAt, now)).filter { it.isNotEmpty() }.joinToString(" ")
@@ -116,7 +112,6 @@ private fun windowRow(label: String, pct: Double, resetsAt: Long?, now: Long) = 
     resetText(resetsAt, now)
 )
 
-// The bars on a card: 5-hour, weekly, per-model weekly, then monthly extra usage.
 fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
     if (latest == null) return emptyList()
     val rows = mutableListOf<LimitRow>()
@@ -153,7 +148,6 @@ fun dayPeaks(series: List<UsagePoint>, now: Long, zone: ZoneId = ZoneId.systemDe
 
 private fun dayTotal(d: UsageDay) = TOKEN_KINDS.sumOf { d.kind(it) }
 
-// Stacked bars: each part's height as a share of the busiest day, in TOKEN_KINDS order.
 fun dayBars(days: List<UsageDay>): List<DayBar> {
     val max = days.maxOfOrNull(::dayTotal)?.coerceAtLeast(0) ?: 0
     return days.map { d ->
@@ -178,14 +172,12 @@ fun tokens(n: Long): String {
     } else if (n >= MILLION) short(n / MILLION, "M") else if (n >= THOUSAND) short(n / THOUSAND, "k") else n.toString()
 }
 
-// An end of the day bars' axis, "7 Nov", from the day's ISO date.
 fun axisDay(day: String?): String = day?.let {
     runCatching {
         LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
     }.getOrDefault(it)
 }.orEmpty()
 
-// What TalkBack reads for the day bars: the period, then each kind's total, as the legend under them shows.
 fun barsSummary(days: List<UsageDay>): String {
     val totals = tokenTotals(days)
     val period = if (days.isEmpty()) "" else " from ${axisDay(days.first().day)} to ${axisDay(days.last().day)}"

@@ -34,7 +34,6 @@ fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): 
 fun leftOutPreferences(facts: List<Row>, profile: String, now: Long) =
     facts.count { givenPreferences(listOf(it), profile, now).isNotEmpty() } - givenPreferences(facts, profile, now).size
 
-// The mark's long form under the file's title.
 fun markLine(m: MemoryMark, at: Long, now: Long) = when (m.mark) {
     "Conflicts" -> "Similar to a claim you rejected: ${m.claim}"
     "In wiki" -> "Also in the wiki: ${m.claim}"

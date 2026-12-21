@@ -29,7 +29,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
-// A mermaid block in a reply: a "Diagram" header with the first node labels, Copy and Source. A tap opens the viewer.
 @Composable
 fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
     val copyText = rememberCopyText()

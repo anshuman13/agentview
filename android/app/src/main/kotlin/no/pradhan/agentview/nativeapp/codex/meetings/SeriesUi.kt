@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.Row as LRow
 
 private const val ROWS_SHOWN = 5
 
-// A recurring series: open actions across the occurrences, then the occurrences newest first.
 @Composable
 fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
     val readOnly = hub.readOnly

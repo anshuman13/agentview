@@ -52,7 +52,6 @@ fun allClearText(meetings: List<Row>, now: Long): String {
 
 fun matchesProfile(profile: String?, r: Row) = profile == null || r.profile == profile
 
-// An Overview with no open task shows only its New task pill, no + FAB.
 fun hasOpenTasks(items: List<Row>, profile: String?) = items.any {
     !it.deleted && it.status == "open" && it.source != "calendar" && matchesProfile(profile, it)
 }
@@ -92,14 +91,12 @@ private const val RANK_LAST = 1_000_000_000_000_000L
 private const val AFTERNOON_END = 17
 private const val EVENING_PART = 3
 
-// Rows keep the order they were dragged into; the rest follow by due time.
 fun ranked(rows: List<Row>) = rows.sortedWith(
     compareBy<Row> {
         it.rank ?: RANK_LAST
     }.thenBy { it.at ?: 0L }
 )
 
-// A day's tasks sort by part of the day; tasks without a time come first.
 fun partOf(r: Row): Int {
     val at = r.at ?: return 0
     val h = hourOf(at)
@@ -163,7 +160,6 @@ data class WeekCell(val day: Long, val tasks: Int, val meetings: Int)
 data class BoardDay(val cell: WeekCell, val tasks: List<Row>, val meetings: List<Row>)
 data class BoardRows(val days: List<BoardDay>, val later: Int, val nodate: Int)
 
-// The Tasks board: weekBoard's columns with their rows, overdue tasks at the top of Today.
 fun boardRows(s: Split, meetings: List<Row>, now: Long): BoardRows {
     val tasks = s.overdue + s.today + s.later
     val taskBy = tasks.associateBy { it.key }
@@ -187,14 +183,12 @@ fun boardRows(s: Split, meetings: List<Row>, now: Long): BoardRows {
 
 const val TASKS_LAYOUT = "tasks_layout"
 
-// Tasks shows the list unless the board was picked on this device.
 fun tasksBoard(kv: KeyValue) = kv.get(TASKS_LAYOUT) == "board"
 
 fun setTasksBoard(kv: KeyValue, board: Boolean) = kv.put(TASKS_LAYOUT, if (board) "board" else "list")
 
 const val TASKS_WEEK = "tasks_week"
 
-// The week strip above the list is off until Week is picked in the Tasks More menu on this device.
 fun tasksWeek(kv: KeyValue) = kv.get(TASKS_WEEK) == "on"
 
 fun setTasksWeek(kv: KeyValue, on: Boolean) = kv.put(TASKS_WEEK, if (on) "on" else "off")
@@ -253,7 +247,6 @@ fun tagList(tags: String?) = (tags ?: "").split(Regex("\\s+")).filter { it.isNot
 
 private val TAG_RE = Regex("(^|\\s)#([\\p{L}\\d_-]+)")
 
-// "#home call mum #errands" is the title "call mum" with the tags home and errands.
 fun takeTags(typed: String): Pair<String, List<String>> =
     typed.replace(TAG_RE, "").replace(Regex("\\s+"), " ").trim() to TAG_RE.findAll(typed).map {
         it.groupValues[2].lowercase()

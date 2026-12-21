@@ -76,7 +76,6 @@ fun envMeta(env: DeployEnv, s: DeployStatus, now: Long): String {
         (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · HEAD" else "")
 }
 
-// The badge of an env whose latest deploy is not the one running: Deployed, Failed or Deploying.
 fun envBadge(env: DeployEnv): Pair<String, BadgeTone>? {
     val latest = env.latest ?: return null
     val state = latest.state
@@ -128,7 +127,6 @@ fun parseMcp(body: String): List<McpServer> = protocolJson.decodeFromString(
     body
 )
 
-// The probed servers with the chat's live state laid over them; a live server the probe missed is added.
 fun mergeMcp(probed: List<McpServer>, live: List<McpServer>): List<McpRow> {
     val rows = probed.map { McpRow(it) }.toMutableList()
     for (m in live) {
@@ -196,7 +194,6 @@ fun mcpScope(scope: String?): Pair<String, String> = when (scope) {
 
 data class McpSections(val work: List<McpRow>, val personal: List<McpRow>, val hidden: List<McpRow>)
 
-// Rows by Work and Personal (claude.ai connectors by their account), hidden services apart, each sorted by name.
 fun mcpSections(rows: List<McpRow>, groups: Map<String, String>): McpSections {
     val sorted = rows.sortedBy { it.name.lowercase() }
     val (hidden, shown) = sorted.partition { groups[mcpHideKey(it)] == "hidden" }
@@ -288,7 +285,6 @@ fun mcpFilterCounts(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Bool
         .map { k -> k to rows.count { mcpShows(it, f.show, isHidden(it)) && (k == "all" || mcpWhere(it) == k) } },
 )
 
-// A saved Source that has no rows any more falls back to All.
 fun mcpValidFilter(f: McpFilter, menu: McpMenu) = McpFilter(
     if (MCP_SHOWS.any { it.first == f.show }) f.show else "all",
     if (menu.where.any { it.first == f.where }) f.where else "all",
@@ -313,7 +309,6 @@ fun mcpGroupBody(service: String, group: String) = buildJsonObject {
 
 fun mcpSlug(server: String) = server.replace(Regex("[^A-Za-z0-9_-]"), "_")
 
-// How many MCP calls of each server the chat made, and how many failed.
 fun mcpCalls(events: List<ChatEvent>): Map<String, Pair<Int, Int>> {
     val failed = events.filter { it.kind == "tool_result" && it.isError }.map { it.toolUseId }.toSet()
     return events.filter { it.kind == "tool_use" && it.name.startsWith("mcp__") && !it.name.endsWith("__set_status") }
@@ -365,7 +360,6 @@ fun mcpMeta(r: McpRow, personal: Boolean = false): String = listOfNotNull(
     "Personal".takeIf { personal && r.account == null },
 ).joinToString(" · ")
 
-// Calls and errors in this chat, for the detail page.
 fun mcpUsage(r: McpRow, calls: Pair<Int, Int>?): String? = listOfNotNull(
     r.server.ms?.let { "$it ms" },
     calls?.let { (n, e) -> plural(n, "call") + if (e > 0) " · ${plural(e, "error")}" else "" },
@@ -429,8 +423,6 @@ fun connectorRows(groups: List<ConnectorGroup>): List<McpRow> = groups.flatMap {
     }
 }
 
-// The chat's rows with its claude.ai connectors tagged with its account, then the other accounts' connectors and the
-// provider's apps as rows not loaded here.
 fun mcpWithGroups(rows: List<McpRow>, account: String?, groups: List<ConnectorGroup>): List<McpRow> {
     val mine = rows.map { if (it.server.type == "claudeai" && account != null) it.copy(account = account) else it }
     val other = connectorRows(
@@ -443,7 +435,6 @@ fun mcpWithGroups(rows: List<McpRow>, account: String?, groups: List<ConnectorGr
     return mine + other
 }
 
-// The chat's claude.ai connectors waiting for a login that the account now has.
 fun mcpLoggedInSince(live: List<McpServer>, account: String?, groups: List<ConnectorGroup>): List<String> {
     val loggedIn = groups.filter {
         it.account == account

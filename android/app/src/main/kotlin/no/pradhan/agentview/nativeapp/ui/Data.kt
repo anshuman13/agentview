@@ -41,7 +41,6 @@ import androidx.compose.material3.Text as M3Text
 
 data class TabItem(val id: String, val label: String)
 
-// Line tabs: muted labels over a hairline, the picked one in fg with a 2dp accent underline; scrolls sideways.
 @Composable
 fun Tabs(items: List<TabItem>, selected: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = av
@@ -83,7 +82,6 @@ private fun ColumnAlign.text() = when (this) { ColumnAlign.Start -> TextAlign.St
     ColumnAlign.End -> TextAlign.End
     ColumnAlign.Center -> TextAlign.Center }
 
-// Rows of cells with hairlines only: the header semibold with no fill, none after the last row.
 @Composable
 fun Table(columns: List<TableColumn>, rows: List<List<String>>, modifier: Modifier = Modifier, empty: String? = null) {
     val c = av
@@ -128,10 +126,8 @@ fun ProgressTone.color(c: AvColors) = when (this) { ProgressTone.Accent -> c.acc
     ProgressTone.Ok -> c.ok
     ProgressTone.Neutral -> c.fgMuted }
 
-// The bar's fill from 0 to 1, clamped.
 fun progressFraction(value: Float, max: Float = 1f): Float = if (max <= 0f) 0f else (value / max).coerceIn(0f, 1f)
 
-// A thin pill bar; value null is indeterminate.
 @Composable
 fun Progress(
     value: Float?,
@@ -181,7 +177,6 @@ data class StatChange(val text: String, val tone: StatTone)
 private const val TENTHS_PER_UNIT = 1000.0
 private const val TENTHS = 10
 
-// Signed percent from base to value, one decimal; flat when it rounds to zero, none without a base.
 fun statChange(value: Double, base: Double?): StatChange {
     val b = base?.takeIf { it != 0.0 && it.isFinite() }
     val known = b != null && value.isFinite()
@@ -202,7 +197,6 @@ data class MeterState(val fraction: Float, val level: MeterLevel)
 const val METER_NEAR = 0.9
 private const val PERCENT = 100
 
-// The filled share of the limit, 0 to 1, and the level: near from 90% of the limit, over at or past it.
 fun meterState(value: Double, limit: Double, near: Double = METER_NEAR): MeterState {
     if (!(limit > 0.0) || !value.isFinite()) return MeterState(0f, MeterLevel.Ok)
     val raw = value / limit
@@ -246,8 +240,6 @@ fun StatTile(
     }
 }
 
-// A value against a limit: label and amount, a pill track, one muted meta line. --warn from 90% of the limit (or near),
-// --err at it; mark draws a thin line at that value.
 @Composable
 fun Meter(
     label: String,
@@ -294,7 +286,6 @@ enum class KeyValueTone { Gain, Loss, Muted }
 
 data class KeyValueItem(val label: String, val value: String, val tone: KeyValueTone? = null)
 
-// Facts as label and value rows, one per line, values right-aligned.
 @Composable
 fun KeyValueList(items: List<KeyValueItem>, modifier: Modifier = Modifier) {
     val c = av
@@ -324,7 +315,6 @@ fun KeyValueList(items: List<KeyValueItem>, modifier: Modifier = Modifier) {
     }
 }
 
-// One step of an itinerary or activity: time column, a dot on a rail that joins the rows, title and one meta line.
 @Composable
 fun TimelineRow(
     time: String,
@@ -363,7 +353,6 @@ fun TimelineRow(
     }
 }
 
-// The rail of a TimelineRow: a kind icon or a dot, then the line down to the next row.
 @Composable
 private fun TimelineRail(icon: String?, last: Boolean) {
     val c = av

@@ -18,12 +18,10 @@ private val CODEX_MODES = listOf(
     ModeOption("readOnly", "Read only", "Read files, no edits"),
 )
 
-// A chat with no provider runs on Claude.
 fun providerLabel(p: String?) = when (p) { "openrouter" -> "OpenRouter"
     "codex" -> "Codex"
     else -> "Claude" }
 
-// The codicon for a provider on build rows and the usage line; a chat with no provider runs on Claude.
 fun providerIcon(p: String?) = when (p) { "openrouter" -> "globe"
     "codex" -> "code"
     else -> "sparkle" }
@@ -37,7 +35,6 @@ fun unbilledText(billing: String) = when (billing) { "plan" -> "Plan"
     "none" -> "-"
     else -> null }
 
-// The mark a row shows before its time for a chat that is not on Claude.
 fun providerMark(p: String?) = if (p == null || p == "claude") null else providerLabel(p)
 
 fun providerModes(p: String?) = if (p == "codex") CODEX_MODES else CLAUDE_MODES
@@ -46,8 +43,6 @@ private val SUPERVISED = ModeOption("supervised", "Supervised", "Auto, and revie
 
 class MenuModes(val list: List<ModeOption>, val checked: String, val label: String)
 
-// The mode list the pick menus show: Supervised (auto with review each turn) follows Auto. The palette and new chats
-// use providerModes.
 fun menuModes(p: String?, mode: String, review: Boolean): MenuModes {
     val modes = providerModes(p)
     val at = modes.indexOfFirst { it.value == "auto" } + 1
@@ -60,7 +55,6 @@ fun menuModes(p: String?, mode: String, review: Boolean): MenuModes {
     )
 }
 
-// What picking a row of the menu sends: a permission mode and a review switch, each null when it already holds.
 fun modeSteps(mode: String, review: Boolean, picked: String): Pair<String?, Boolean?> = when {
     picked == menuModes(null, mode, review).checked -> null to null
     picked == SUPERVISED.value -> (if (mode == "auto") null else "auto") to (if (review) null else true)

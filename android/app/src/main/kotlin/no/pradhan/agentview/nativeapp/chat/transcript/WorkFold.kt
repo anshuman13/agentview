@@ -22,7 +22,6 @@ data class Work(
     val del: Int = 0
 )
 
-// What a fold without tool work holds: the one note's first line, else their count.
 private fun noteOf(it: Item) = when (it) {
     is Item.System -> firstLine(it.text)
     is Item.Assistant -> firstLine(it.text)
@@ -268,8 +267,6 @@ private fun workOf(items: List<Item>, span: Span): Work {
     )
 }
 
-// Splits the rows into turns, one per prompt, and moves the work of each into one fold placed above its last reply, or
-// at its end while there is no reply.
 fun foldTurns(
     items: List<Item>,
     events: List<ChatEvent>
@@ -311,7 +308,6 @@ fun foldTurns(
         foldGroups(items.subList(itemCut, items.size), events.subList(cut, events.size), cards, true)
 }
 
-// foldTurns over a run of whole turns; endsChat says whether the run's last turn is the chat's last.
 private fun foldGroups(
     items: List<Item>,
     events: List<ChatEvent>,
@@ -387,13 +383,11 @@ fun workTitle(work: Work, live: Boolean): WorkTitle {
 // no longer next.
 fun shownSteps(fold: FoldRow.Fold, live: Boolean) = if (live) fold.steps else fold.steps.filter { it.done }
 
-// "Tasks · 2 of 5" while some are open, else "5 tasks".
 fun stepsLabel(steps: List<StatusStep>): String {
     val done = steps.count { it.done }
     return if (done < steps.size) "Tasks · $done of ${steps.size}" else plural(steps.size, "task")
 }
 
-// Whether a fold has nothing for the task lines to show.
 fun taskLinesEmpty(fold: FoldRow.Fold, steps: List<StatusStep>, thinking: String) =
     fold.work.tools == 0 && steps.isEmpty() && thinking.isEmpty()
 

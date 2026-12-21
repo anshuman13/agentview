@@ -42,8 +42,6 @@ internal suspend fun Hub.attachUri(uri: String): String? {
     return attach("shared.${mime.substringAfter('/', "jpg").substringBefore('+')}", mime, bytes)
 }
 
-// Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat
-// needed.
 fun Hub.shareToTravel(item: SharedItem) {
     if (readOnly) {
         notify(READ_ONLY_SENT)
@@ -80,7 +78,6 @@ fun Hub.shareToTravel(item: SharedItem) {
     }
 }
 
-// Sends shared text and images to a chat and shows the chat.
 fun Hub.shareToChat(chat: String, item: SharedItem) {
     if (readOnly) {
         notify(READ_ONLY_SENT)
@@ -118,7 +115,6 @@ fun Hub.write(
     }
 ) = write(path, body, failure, {}) { done(it != null) }
 
-// A review action on a job run (/api/runs/<action>); a failure shows "<failure>: <server error>".
 fun Hub.runReview(action: String, run: String, failure: String, body: String = "{}", done: (Boolean) -> Unit = {}) =
     writes.run(failure, {
         try { api.post("/api/runs/$action?run=${enc(run)}", body, pageChat) } catch (
@@ -158,7 +154,6 @@ fun Hub.deleteSketch(
     done: (Boolean) -> Unit
 ) = sketchWrite("Not deleted", done) { api.delete("/api/sketches?name=${enc(name)}", pageChat) }
 
-// Replaces the body of a memory file; `done` gets the body it had, or null when the save did not go through.
 fun Hub.saveMemory(path: String, text: String, failure: String, done: (String?) -> Unit) =
     write(
         "/api/memory/save",
@@ -239,7 +234,6 @@ private const val SUMMARY_PICKS_KEY = "codex.summaryPicks"
 
 fun Hub.summaryPicks() = parseNotesPicks(prefs.getString(SUMMARY_PICKS_KEY, null))
 
-// Reads the transcript again with the template's instructions and remembers the pick for the meeting's series.
 fun Hub.rewriteSummary(m: Row, key: String, done: (Boolean) -> Unit) = transcriptSync(done, "Summary failed") {
     val t = SUMMARY_TEMPLATES.getValue(key)
     api.readTranscript(m.profile, m.id, t.instructions)
@@ -255,7 +249,6 @@ internal fun Hub.write(failure: String, block: suspend () -> Unit) {
     }
 }
 
-// Uploads a picked file and returns the path to mention in the prompt.
 suspend fun Hub.attach(name: String, mime: String, bytes: ByteArray): String? {
     if (readOnly) return null
     return attempt {

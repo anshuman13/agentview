@@ -71,7 +71,6 @@ fun editTitle(edit: PersonalEdit): String = when (edit) {
     PersonalEdit.PensionEdit -> "Edit pension"
 }
 
-// Lines the sheet lists under the fields: budget outgoings or payslip extras.
 fun linesLabel(edit: PersonalEdit): String? = when (edit) {
     PersonalEdit.BudgetEdit -> "Outgoings per month"
     is PersonalEdit.Slip -> "Extras"
@@ -138,7 +137,6 @@ fun readNumber(s: String): Result<Double?> {
 private val DAY_RE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 private val MONTH_RE = Regex("^\\d{4}-\\d{2}$")
 
-// The value as JSON, or the error to show.
 private fun readField(f: FormField, raw: String): Pair<JsonPrimitive?, String?> {
     val s = raw.trim()
     if (s.isEmpty()) return if (f.required) null to "${f.label} is needed" else JsonNull to null

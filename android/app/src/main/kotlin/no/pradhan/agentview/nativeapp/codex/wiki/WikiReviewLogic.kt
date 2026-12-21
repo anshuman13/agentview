@@ -43,7 +43,6 @@ private fun decided(state: String, at: Long, reason: String? = null) = mapOf(
     "reject_reason" to reason
 )
 
-// Approving sets the claim live, its proposed page live, and supersedes the claim it replaces.
 fun approveChanges(
     fact: Row,
     pages: List<Row>,
@@ -85,7 +84,6 @@ fun approveAllChanges(
     }
 }
 
-// Rejecting sets the claims rejected with the reason, and every proposed page whose proposals are all in the list.
 fun rejectChanges(
     list: List<Row>,
     pages: List<Row>,

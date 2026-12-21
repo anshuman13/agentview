@@ -24,7 +24,6 @@ internal fun dueLabel(at: Long?, now: Long): String {
         else -> dayHeading(at, now) + time }
 }
 
-// The Due chip: the due day, plus the reminder when the task has a date.
 fun dueChipLabel(
     row: Row,
     now: Long
@@ -32,14 +31,11 @@ fun dueChipLabel(
 
 fun isLate(row: Row, now: Long) = (row.at ?: Long.MAX_VALUE) < now && row.status == "open"
 
-// The title and notes the sheet saves on close: only what changed; a blank title keeps the old one, emptied notes
-// clear.
 fun editorPatch(row: Row, title: String, text: String): Map<String, Any?> = buildMap {
     if (title.trim().isNotEmpty() && title.trim() != (row.title ?: "")) put("title", title.trim())
     if (text != (row.text ?: "")) put("text", text.trim().ifEmpty { null })
 }
 
-// The Repeat chips: weekly and monthly name the due day when there is one.
 fun repeatChoices(at: Long?): List<Pair<String, String>> {
     val z = at?.let { Instant.ofEpochMilli(it).atZone(codexZone) }
     return listOf(
@@ -78,26 +74,22 @@ fun canMarkNotDone(row: Row) =
 
 fun tidyInput(title: String, text: String) = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
 
-// Tapping a row in select mode adds it to the picked keys or takes it out.
 fun togglePick(
     picked: Set<String>?,
     key: String
 ): Set<String> = (picked ?: emptySet()).let { if (key in it) it - key else it + key }
 
-// The pickable rows whose keys are picked, in list order; none outside select mode.
 fun chosenRows(
     pickable: List<Row>,
     picked: Set<String>?
 ): List<Row> = if (picked == null) emptyList() else pickable.filter { it.key in picked }
 
-// "All clear" shows when the list view has nothing overdue, planned or to review.
 fun tasksAllClear(
     s: Split,
     days: List<Day>,
     review: List<Row>
 ) = s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()
 
-// The meeting a task came from, matched by profile and meeting id; withDeleted also finds a deleted one.
 fun taskMeeting(
     r: Row,
     meetings: List<Row>,

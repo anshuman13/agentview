@@ -11,8 +11,6 @@ import no.pradhan.agentview.nativeapp.app.update.nextState
 import no.pradhan.agentview.nativeapp.app.update.shouldCheck
 import no.pradhan.agentview.nativeapp.net.attempt
 
-// Asks the Mac which phone build it serves: from MainActivity's onStart at most once a minute, and right away on an
-// app_update event. A newer build installs without a tap.
 fun Hub.checkUpdate(force: Boolean = false, now: Long = System.currentTimeMillis()) {
     if (readOnly) {
         update.value = UpdateState.Hidden
@@ -28,7 +26,6 @@ fun Hub.checkUpdate(force: Boolean = false, now: Long = System.currentTimeMillis
     }
 }
 
-// Downloads, checks and installs the Mac's APK. Only a tap opens the "Install unknown apps" setting.
 fun Hub.startUpdate(auto: Boolean = false) {
     if (readOnly || update.value is UpdateState.Downloading) return
     if (!installer.canInstall()) {

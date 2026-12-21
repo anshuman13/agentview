@@ -19,7 +19,6 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// The next 7 days on Tasks, each with its open task and meeting counts; in selection mode a hint replaces the counts.
 @Composable
 internal fun WeekStrip(cells: List<WeekCell>, picking: Int?, onTap: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)) {
@@ -53,7 +52,6 @@ internal fun WeekStrip(cells: List<WeekCell>, picking: Int?, onTap: (Int) -> Uni
     }
 }
 
-// A day's open task and meeting counts, a blank line when it has neither.
 @Composable
 internal fun CellCounts(c: WeekCell) {
     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -119,7 +119,6 @@ private fun greeting(now: Long) = when (
     in 12..16 -> "Good afternoon"
     else -> "Good evening" }
 
-// Overview has none: its Ask bar adds tasks, and a + there covered a row's menu.
 private fun fabShown(page: CodexPage) = page == Tasks || page is Tag
 
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
@@ -373,7 +372,6 @@ private fun CodexHeader(
     )
 }
 
-// The page's own More items, then the Show filter as one item that moves to the next of All, Work, Personal.
 private fun withShow(
     hub: Hub,
     filterKey: String,
@@ -583,7 +581,6 @@ private fun CodexBody(
     }
 }
 
-// The Board page, or a tag page: the pages that are neither a list nor an extra route.
 @Composable
 private fun BoardOrTag(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions) {
     val page = nav.page

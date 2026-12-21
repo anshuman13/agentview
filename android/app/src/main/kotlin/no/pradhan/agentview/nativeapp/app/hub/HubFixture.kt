@@ -14,7 +14,6 @@ import no.pradhan.agentview.nativeapp.net.parseMessage
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.io.File
 
-// A file holds one server message or a JSON array of them.
 fun fixtureMessages(text: String): List<ServerMessage> {
     val root = protocolJson.parseToJsonElement(text)
     val items = if (root is JsonArray) root.toList() else listOf(root)
@@ -29,8 +28,6 @@ fun withFixture(m: ServerMessage, chat: LiveChat?, shown: String?): ServerMessag
     else -> m
 }
 
-// Readonly checks only: shows a chat from files pushed to the app's external files folder, then feeds the stream file
-// every chunkMs.
 internal fun Hub.loadFixture(chat: String, stream: String?, chunkMs: Long) {
     if (!readOnly) return
     val dir = app.getExternalFilesDir(null) ?: return

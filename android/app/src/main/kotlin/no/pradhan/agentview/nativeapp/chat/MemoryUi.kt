@@ -68,7 +68,6 @@ data class MemoryFile(
     val at: Long = 0
 )
 
-// Where a memory file comes from: the repo, or the account folder (.claude, .claude-alt, .codex) it was read from.
 fun memoryWhere(f: MemoryFile, cwd: String): String {
     if (f.path.substringBeforeLast('/') == cwd) return "Repo instructions"
     val account = f.path.split('/').lastOrNull { it.startsWith(".claude") || it == ".codex" } ?: ""
@@ -130,7 +129,6 @@ private fun AddRule(hub: Hub, file: String, onSaved: () -> Unit) {
     )
 }
 
-// The mark as a row's state Badge: Conflicts in the waiting tone, the others quiet.
 @Composable
 private fun MarkBadge(m: MemoryMark) = Badge(m.mark, if (m.mark == "Conflicts") BadgeTone.Waiting else BadgeTone.Quiet)
 

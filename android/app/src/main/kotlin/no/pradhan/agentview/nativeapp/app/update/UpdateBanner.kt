@@ -16,7 +16,6 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// "Update ready" under the offline and restart banners; errors use the error colours.
 @Composable
 fun UpdateBanner(state: UpdateState, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val text = bannerText(state) ?: return

@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 
-// Hides the bottom bar while scrolling away from the newest message.
 @Composable
 internal fun HideNavOnScroll(hub: Hub, listState: LazyListState, atBottom: Boolean) {
     LaunchedEffect(listState) {
@@ -133,8 +132,6 @@ internal fun FollowNewest(
     }
 }
 
-// Loads earlier messages while the chat shows too few replies, up to three pages, and not again at a hidden count that
-// failed to load; returns whether a load is due.
 @Composable
 internal fun rememberEarlierDue(
     hub: Hub,

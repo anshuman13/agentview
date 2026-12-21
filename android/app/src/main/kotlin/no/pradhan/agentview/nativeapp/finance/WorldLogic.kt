@@ -39,8 +39,6 @@ private fun pct(
     ref: Double?
 ) = if (ref == null || ref == 0.0) null else Math.round((last - ref) / ref * PCT_SCALE) / HUNDRED_D
 
-// Day, 1M, YTD, 1Y, 5Y and 10Y change in percent, counted back from the newest price day; null before the first stored
-// day.
 fun changes(bars: List<Bar>, quote: ChangeQuote?, today: String): Changes {
     val rows = bars.filter { it.day <= today }.sortedBy { it.day }
     val top = rows.lastOrNull()
@@ -66,7 +64,6 @@ fun changes(bars: List<Bar>, quote: ChangeQuote?, today: String): Changes {
 
 private fun weekOf(day: String) = LocalDate.parse(day).let { it.minusDays((it.dayOfWeek.value - 1).toLong()) }
 
-// The last close of each week (Monday to Sunday), oldest first.
 fun weeklyPoints(bars: List<Bar>): List<Bar> {
     val rows = bars.sortedBy { it.day }
     return rows.filterIndexed { i, b -> i == rows.size - 1 || weekOf(rows[i + 1].day) != weekOf(b.day) }
@@ -172,8 +169,6 @@ private val REGION_ZONES =
 private fun dayIn(at: Long, zone: String) = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).toLocalDate().toString()
 private fun r6(n: Double) = Math.round(n * MICRO) / MICRO
 
-// Which detail page a key opens: "stock" for tracked stocks, ETFs and watchlist symbols, "instrument" for other tracked
-// keys, null when only the server knows (an opened instrument).
 fun detailPage(key: String, watchlist: List<String>): String? {
     WORLD_META[key]?.let { return if (it.secType == "STK") "stock" else "instrument" }
     return if (key in watchlist) "stock" else null
@@ -210,10 +205,6 @@ data class InstrumentNumbers(
     val historyFrom: String?,
 )
 
-// The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from
-// the
-// closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts
-// days in New York.
 fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
     val meta = WORLD_META[p.key]
     val scale = meta?.scale ?: 1.0
@@ -255,7 +246,6 @@ fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
     )
 }
 
-// Heat colour step for a day change: 0 within ±0.25%, ±1 below 1%, ±2 below 2%, ±3 from 2%.
 fun heatStep(dayPct: Double?): Int {
     if (dayPct == null) return 0
     val a = Math.abs(dayPct)
@@ -265,8 +255,6 @@ fun heatStep(dayPct: Double?): Int {
 
 data class Movers(val gainers: List<WorldRow>, val losers: List<WorldRow>)
 
-// Top gainers and losers by day % among the biggest companies plus watchlist stocks, from each listing's latest
-// session.
 fun movers(view: WorldView, n: Int, watchlist: List<WorldRow> = emptyList()): Movers {
     val rows = (view.companies.rows + watchlist).filter {
         it.kind == "stock" && it.status == "ok" && !it.stale && it.changes.day != null
@@ -277,7 +265,6 @@ fun movers(view: WorldView, n: Int, watchlist: List<WorldRow> = emptyList()): Mo
     return Movers(by(1), by(-1))
 }
 
-// Watchlist stocks as Movers rows: STK entries with a day %, without the universe's ETFs.
 fun watchMoverRows(watchlist: List<WatchEntry>, quotes: Map<String, Quote>): List<WorldRow> =
     watchlist.filter { it.secType == "STK" && WORLD_META[it.symbol]?.kind != "etf" }.map { e ->
         val q = quotes[e.symbol]
@@ -291,7 +278,6 @@ fun watchMoverRows(watchlist: List<WatchEntry>, quotes: Map<String, Quote>): Lis
 @Serializable
 data class SectorBar(val key: String, val symbol: String, val name: String, val value: Double?)
 
-// The sector ETFs as signed bars for one range (day, m1 or ytd), biggest gain first, entries without a number last.
 fun sectorRows(view: WorldView, range: String): List<SectorBar> = view.sectors.rows.filter { it.status == "ok" }.map {
     SectorBar(
         it.key,

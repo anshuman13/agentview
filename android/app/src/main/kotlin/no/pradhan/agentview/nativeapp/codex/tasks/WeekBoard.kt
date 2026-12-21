@@ -35,8 +35,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 private const val COLUMN_STEPS = 7
 private val COLUMN = Tokens.sp20 * COLUMN_STEPS
 
-// Today and the next 6 days side by side: each column shows the day's meetings, then its open tasks (overdue first in
-// Today). A long press on a task starts selection, which shows the list.
 @Composable
 internal fun WeekBoard(
     board: BoardRows,

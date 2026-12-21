@@ -130,7 +130,6 @@ private fun QuotesAsOfLine(market: MarketData) {
     }
 }
 
-// Finance's Watchlist view: sort chips, remove on symbols you added, Add symbol on the section header.
 @Composable
 fun WatchlistView(
     hub: Hub,

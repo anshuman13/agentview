@@ -16,10 +16,8 @@ sealed interface FoldEntry<M> {
     class Fold<M>(val rows: List<M>) : FoldEntry<M>
 }
 
-// A routine meeting is a recurring one with nothing to look at: no notes, no recording, no actions, not running.
 fun isRoutine(f: FoldFacts) = f.series && !f.notes && !f.recorded && !f.actions && !f.live
 
-// One day's meetings in time order; two or more routine ones fold into one entry where the first of them sat.
 fun <M> foldMeetings(rows: List<M>, facts: (M) -> FoldFacts): List<FoldEntry<M>> {
     val routine = rows.filter { isRoutine(facts(it)) }
     if (routine.size < 2) return rows.map { FoldEntry.One(it) }
@@ -62,7 +60,6 @@ fun meetingDays(meetings: List<Row>, now: Long): MeetingDays {
     )
 }
 
-// One list's meetings folded day by day: each day's routine meetings become one entry.
 fun foldByDay(rows: List<Row>, facts: (Row) -> FoldFacts): List<FoldEntry<Row>> {
     val days = ArrayList<MutableList<Row>>()
     for (m in rows) {

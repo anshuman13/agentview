@@ -18,8 +18,6 @@ sealed interface AlarmPlan {
     data class Refused(val error: String) : AlarmPlan
 }
 
-// shared server tool phone_alarm: the day rules in the phone's own zone. A day that is the next time HH:MM comes round
-// needs no day extra.
 fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan {
     val at = runCatching { LocalTime.parse(time) }.getOrNull()
     if (at == null || time.length != "HH:MM".length) return AlarmPlan.Refused("time must be HH:MM (24 h)")
@@ -53,7 +51,6 @@ fun alarmIntent(plan: AlarmPlan.Set, label: String): Intent =
             if (plan.days.isNotEmpty()) putExtra(AlarmClock.EXTRA_DAYS, ArrayList(plan.days))
         }
 
-// The error line for a failed start of the clock app.
 fun alarmFailure(
     e: Exception
 ) = if (e is ActivityNotFoundException) "No clock app on the phone" else e.message ?: "Could not set the alarm"

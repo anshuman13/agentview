@@ -109,7 +109,6 @@ fun pinText(p: Row) = p.text?.trim()?.ifEmpty { null } ?: p.title?.trim()?.ifEmp
 fun chatName(c: Row) = c.str("name")?.trim()?.ifEmpty { null } ?: "DM"
 fun jobName(j: Row) = j.str("name")?.trim()?.ifEmpty { null } ?: "Untitled job"
 
-// The task check circle's spoken label, named by the shown title.
 fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): String {
     val t = shownTitle(row)
     return if (picking) {
@@ -300,7 +299,6 @@ fun searchWikiJobs(
     )
 }
 
-// A search hit's meta parts: the profile only under Show All, then the state, then the snippet.
 fun hitParts(
     h: Hit,
     all: Boolean
@@ -351,7 +349,6 @@ private const val GROUP_CAP = 5
 
 class ScopeGroup(val key: String, val label: String, val hits: List<Hit>)
 
-// The chips with their counts: All always, the rest only with hits.
 fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SEARCH_SCOPES.mapNotNull { (k, label) ->
     val n = if (k == "all") groups.sumOf { it.hits.size } else groups.find { it.key == k }?.hits?.size ?: 0
     Triple(k, label, n).takeIf { k == "all" || n > 0 }
@@ -360,8 +357,6 @@ fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SE
 // web filterChipsShown: the filter chips row sits under the scope chips in All and Tasks, and whenever nothing matches.
 fun filterChipsShown(scope: String, total: Int = 1) = scope == "all" || scope == "tasks" || total == 0
 
-// The groups a scope shows with the rows on screen: every group 5 at a time under All, the scoped group alone up to
-// shown.
 fun scopeHits(groups: List<ScopeGroup>, scope: String, shown: Int = SCOPE_PAGE): List<Pair<ScopeGroup, List<Hit>>> =
     groups.filter {
         it.hits.isNotEmpty() && (scope == "all" || it.key == scope)
@@ -380,7 +375,6 @@ private fun remember(list: List<String>, v: String): List<String> {
 
 fun rememberQuery(list: List<String>, q: String) = remember(list, q)
 
-// key is "<kind>:<profile>:<id>", kind task, meeting, wiki or job.
 fun rememberOpen(list: List<String>, key: String) = remember(list, key)
 
 // web rememberFound: a task opened from the Tasks search counts as a Search page open; key is "<profile>:<id>".
@@ -393,7 +387,6 @@ fun blankQueries(
     picking: Boolean
 ) = if (picking || query.isNotBlank()) emptyList() else queries.take(RECENT_QUERIES)
 
-// Clear on Recent searches: drops the queries, keeps the opened hits.
 fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
 
 fun foundTask(r: SearchRecent, query: String, key: String) = SearchRecent(

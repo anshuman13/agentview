@@ -80,8 +80,6 @@ val Mono: TextStyle get() = TextStyle(
     lineHeight = (codeFontSize + 7).sp
 )
 
-// Page header with an optional back or Lists button: at least 64dp, a title that wraps (the header grows), optional
-// muted text right after it and an optional muted subtitle.
 @Composable
 fun PageHeader(
     title: String,
@@ -145,7 +143,6 @@ fun PageHeader(
 // with the field labels, instead of adding the list inset again.
 val LocalSheetPadded = staticCompositionLocalOf { false }
 
-// The fold chevron (open is null when the header does not fold) and an optional icon before a section header's label.
 @Composable
 private fun HeaderLead(open: Boolean?, icon: String?, color: Color) {
     if (open != null) {
@@ -226,7 +223,6 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     }
 }
 
-// One lazy item's part of a Group card: the top corners on the first, the bottom corners and gap on the last.
 @Composable
 fun Modifier.groupSlice(first: Boolean, last: Boolean): Modifier {
     if (LocalFlatGroups.current) return padding(bottom = if (last) Tokens.sp8 else 0.dp).fillMaxWidth()
@@ -239,7 +235,6 @@ fun Modifier.groupSlice(first: Boolean, last: Boolean): Modifier {
     ).fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(av.groupCard)
 }
 
-// Group for long lists: one lazy item per row, the card corners drawn on the first and last.
 fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = false, row: @Composable (T) -> Unit) {
     itemsIndexed(rows, key = { _, r -> key(r) }) { i, r ->
         Column(Modifier.groupSlice(i == 0, i == rows.lastIndex)) {
@@ -249,7 +244,6 @@ fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = 
     }
 }
 
-// The "Show all N" button under a folded list; the button's own sp6 inset puts its text on the row text edge.
 @Composable
 fun ShowAll(n: Int, onClick: () -> Unit, modifier: Modifier = Modifier.padding(start = Tokens.listPad - Tokens.sp6)) =
     Button("Show all $n", onClick, modifier, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
@@ -261,7 +255,6 @@ fun Hairline(lead: Boolean = false) = HorizontalDivider(
     thickness = Tokens.hairline
 )
 
-// A row of a pick-one list: a check marks the current choice.
 @Composable
 fun ChoiceRow(title: CharSequence, meta: CharSequence? = null, checked: Boolean, onClick: (() -> Unit)?) =
     ListRow(
@@ -275,8 +268,6 @@ fun ChoiceRow(title: CharSequence, meta: CharSequence? = null, checked: Boolean,
         }
     )
 
-// The background behind a swiped row: the swipe colour with an icon and label on the side the swipe starts from.
-// Without an icon it is the bare colour.
 @Composable
 fun SwipeLabel(
     background: Color,
@@ -502,7 +493,6 @@ fun OneLine(
 
 private fun foldLabel(open: Boolean) = if (open) "Fold" else "Show all"
 
-// A OneLine's full text on a raised card above it, closed by a tap outside or Back.
 @Composable
 private fun FullTextPopup(text: AnnotatedString, style: TextStyle, onDismiss: () -> Unit) =
     Popup(onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
@@ -528,11 +518,9 @@ private suspend fun PointerInputScope.onLongPressOnly(onLong: () -> Unit) = awai
     } while (e.changes.any { it.pressed })
 }
 
-// Small status word at the end of a row, in a status colour.
 @Composable
 fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.label, color = color, maxLines = 1)
 
-// Loading state: a spinner above one muted line.
 @Composable
 fun Loading(text: String) {
     Column(
@@ -620,7 +608,6 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     )
 }
 
-// Inset well for code, output and diffs.
 fun Modifier.well(c: AvColors): Modifier {
     val shape = RoundedCornerShape(Tokens.radiusSm)
     return fillMaxWidth().clip(

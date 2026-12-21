@@ -34,7 +34,6 @@ private val PAIR_RE = Regex("\\S\\s*/\\s*\\S")
 private val STANDUP_RE = Regex("stand-?up|\\bdaily\\b")
 private val PLANNING_RE = Regex("planning|\\bplan\\b")
 
-// The template picked before for this series, else a guess from the title and guest count. Series is newest first.
 fun templateFor(m: Row, series: List<Row>, picks: Map<String, String>): String {
     picks[notesPickKey(m)]?.takeIf { it in SUMMARY_TEMPLATES }?.let { return it }
     val title = (m.title ?: "").lowercase()

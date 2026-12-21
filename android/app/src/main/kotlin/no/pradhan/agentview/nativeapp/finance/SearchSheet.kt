@@ -61,7 +61,6 @@ private fun busy(text: String): @Composable RowScope.() -> Unit = {
     Text(text, style = Type.caption, color = av.fgMuted)
 }
 
-// The search box and its IB matches: one search_contracts query on the mini per Search press (up to 2 minutes).
 @Composable
 private fun HitSearch(
     hub: Hub,
@@ -207,7 +206,6 @@ internal fun AddSymbolSheet(hub: Hub, held: List<String>, onClose: () -> Unit, o
     })
 }
 
-// A stock opened from search or the Markets page goes on the watchlist with its stored closes.
 suspend fun addToWatchlist(hub: Hub, e: WatchEntry): String {
     val conid = e.conid ?: return "Could not add ${e.symbol}: no IB contract"
     val hit = SearchHit(e.symbol, conid, e.exchange, e.secType, e.name, e.currency)

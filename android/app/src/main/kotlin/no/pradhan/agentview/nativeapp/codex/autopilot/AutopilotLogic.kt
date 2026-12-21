@@ -146,7 +146,6 @@ fun activityValue(s: AutopilotState, now: Long): String {
     ).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "No scan yet" }
 }
 
-// A held reply whose ask I closed or dismissed is no longer waiting on me.
 fun replyBadge(r: AutopilotReply, items: List<Row>): Pair<String, String> {
     val item = if (r.status == "held") items.firstOrNull { it.id == r.id && it.source == "slack" } else null
     if (item != null && item.status != "suggested" && item.status != "open") {

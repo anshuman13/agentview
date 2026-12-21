@@ -29,7 +29,6 @@ fun <T, R> StateFlow<T>.select(vararg keys: Any?, pick: (T) -> R): State<R> {
     return flow.collectAsStateWithLifecycle(initial)
 }
 
-// Runs `block` while the app is in the foreground, and again after each return to it.
 @Composable
 fun WhileStarted(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
     val owner = LocalLifecycleOwner.current
@@ -38,7 +37,6 @@ fun WhileStarted(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
 
 private const val NOW_TICK_MS = 1000L
 
-// The time, ticking every second while `active`; read it only in the small composables that show elapsed time.
 @Composable
 fun rememberNow(active: Boolean): State<Long> {
     val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -65,7 +63,6 @@ fun <T> rememberSettled(value: T, ms: Long = 200): T {
 // The state of one page request: the last data, the error of the last try, and whether one is running.
 data class Loaded<T>(val data: T? = null, val error: String = "", val busy: Boolean = true)
 
-// Runs `fetch` when a key changes or on refresh, keeping the previous data while it runs.
 @Composable
 fun <T> rememberLoad(vararg keys: Any?, fetch: suspend () -> T): Pair<Loaded<T>, () -> Unit> {
     var tick by remember { mutableIntStateOf(0) }

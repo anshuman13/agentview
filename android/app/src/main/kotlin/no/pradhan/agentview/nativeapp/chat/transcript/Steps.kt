@@ -68,7 +68,6 @@ private val NEWLINE_RUN = Regex("\\s*\\n\\s*")
 
 fun cmdPreview(cmd: String): String = cmdPreviewSpans(cmd).joinToString("") { it.text }
 
-// The collapsed Bash line as shell spans: a `$` prompt, newlines shown as ⏎, clamped to CMD_PREVIEW characters.
 fun cmdPreviewSpans(cmd: String): List<ShellSpan> {
     val flat = shellTokens(cmd.trim()).map { it.copy(text = it.text.replace(NEWLINE_RUN, " \u23CE ")) }
     val out = mutableListOf(ShellSpan(ShellKind.OPERATOR, "$ "))
@@ -270,7 +269,6 @@ private fun lines(v: String): Int {
     return v.split('\n').size - (if (v.endsWith("\n")) 1 else 0) + (if (m != null) m.groupValues[1].toInt() - 1 else 0)
 }
 
-// The old and new text of each edit of an edit tool call, or null for other tools.
 fun editPairs(name: String, input: JsonObject): List<Pair<String, String>>? = when (name) {
     "Write" -> listOf("" to input.s("content"))
     "Edit" -> listOf(input.s("old_string") to input.s("new_string"))
@@ -350,7 +348,6 @@ private fun orphanAgent(id: String, at: Long) =
         input = JsonObject(mapOf("description" to JsonPrimitive(STAND_IN)))
     )
 
-// Whether an Agent call is the stand-in for one on an earlier page.
 fun standIn(use: ChatEvent) = use.input.size == 1 && use.input.s("description") == STAND_IN
 
 // open holds the agent calls being expanded, so a step that names an ancestor as its parent cannot loop.
@@ -440,8 +437,6 @@ fun docCardIds(items: List<Item>): Set<String> {
     return latest.values.toSet()
 }
 
-// Slack-style day dividers: the label to draw above each prompt that starts a new day. A chat that stays within today
-// gets none.
 fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone): Map<String, String> {
     val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val out = HashMap<String, String>()
@@ -478,7 +473,6 @@ fun sentAt(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String {
     return if (d.year == java.time.Instant.ofEpochMilli(now).atZone(zone).year) day else "$day ${d.year}"
 }
 
-// The day label each row falls under, for the date pill shown while scrolling. Rows before the first divider have none.
 fun dayOfRows(items: List<Item>, days: Map<String, String>): Map<String, String> {
     val out = HashMap<String, String>()
     var label: String? = null
@@ -597,8 +591,6 @@ fun runningStep(items: List<Item>, cwd: String = ""): String {
     return ""
 }
 
-// The last reply of each finished turn, when nothing follows it in the turn: the answers that get a Copy action.
-// A prompt, a loop or goal round or a system line ends a turn, and the running turn gets none yet.
 fun turnAnswers(items: List<Item>, running: Boolean = false): Set<String> {
     val out = HashSet<String>()
     var last: Item? = null
@@ -615,14 +607,11 @@ fun turnAnswers(items: List<Item>, running: Boolean = false): Set<String> {
     return out
 }
 
-// Replies that arrived after the reader scrolled up, for the Jump to latest button.
 fun newReplies(items: List<Item>, lastSeenId: String): Int {
     val i = items.indexOfFirst { it.id == lastSeenId }
     return if (i < 0) 0 else items.drop(i + 1).count { it is Item.Assistant && !it.streaming }
 }
 
-// Slack-style New line: the first reply or step that arrived after this phone last showed the chat and before it was
-// opened.
 fun newMarker(items: List<Item>, ats: Map<String, Long>, seen: Long, openedAt: Long): String? {
     if (seen <= 0) return null
     return items.firstOrNull { it !is Item.User && (ats[it.id] ?: 0L).let { at -> at > seen && at <= openedAt } }?.id
@@ -638,7 +627,6 @@ private fun lastReplyEvent(events: List<ChatEvent>) = events.lastOrNull {
     it.kind == "assistant" && it.parent == null && it.text.isNotBlank()
 }
 
-// When the last top-level assistant reply came, or null when there is none or it has no time.
 fun lastReplyAt(events: List<ChatEvent>): Long? = lastReplyEvent(events)?.at?.takeIf { it > 0 }
 
 private val EXPLORE = setOf("Read", "Grep", "Glob", "LS")

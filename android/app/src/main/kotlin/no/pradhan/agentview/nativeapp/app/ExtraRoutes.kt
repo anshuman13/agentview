@@ -66,11 +66,9 @@ fun routeTitle(route: String, st: CodexState): String = when {
     else -> jobTitle(route, st)
 }
 
-// A job page has one heading: the job's name is the header title.
 private fun jobTitle(route: String, st: CodexState) =
     st.jobs.firstOrNull { it.key == keyOf(route) && !it.deleted }?.let(::jobName) ?: "Job"
 
-// The wiki page a claim sits on, as a route ending in #<claim id>; a claim with no page opens Memory.
 fun claimRoute(f: Row): String = (
     f.str("page_id")?.ifEmpty {
         null

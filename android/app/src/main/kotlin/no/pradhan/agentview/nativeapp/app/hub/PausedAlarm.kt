@@ -48,8 +48,6 @@ fun alarmAfter(watching: Boolean, up: Boolean): Long? = when {
     else -> PAUSED_AFTER_MS
 }
 
-// A reboot clears every alarm and nothing reopens the stream afterwards, and an update kills the process: when the
-// notices are on, arm the 2 minute step so the alarm posts the paused notice. Null leaves it unarmed.
 fun rearmAfter(notifyOn: Boolean, granted: Boolean): Long? = if (notifyOn && granted) PAUSED_AFTER_MS else null
 
 enum class AlarmOp { TICK, POST }

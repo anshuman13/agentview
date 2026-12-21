@@ -48,11 +48,9 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.groupSlice
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The folder the workspace pages act on, from the chat on screen.
 @Composable
 fun pageFolder(hub: Hub): String = pageRepo(hub).ifEmpty { "Last viewed chat" }
 
-// The repo name of the chat the page belongs to, empty when there is none.
 @Composable
 fun pageRepo(hub: Hub): String {
     val cwd by hub.store.state.select { st -> shownCwd(st) }
@@ -74,7 +72,6 @@ fun WorkspaceHeader(
     }, actions = actions)
 }
 
-// A page body on the grouped background.
 @Composable
 fun PageBody(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(av.bg)) { content() }
@@ -164,7 +161,6 @@ fun highlighted(line: String, spans: List<SynSpan>): AnnotatedString {
     }
 }
 
-// One line of code or diff: a gutter with the line number or mark, then the text on its diff tint.
 @Composable
 fun CodeLine(
     number: String,
@@ -205,7 +201,6 @@ fun CodeLine(
     }
 }
 
-// One diff line as a CodeLine, its mark in the gutter and its text highlighted for `lang`.
 @Composable
 fun DiffCodeLine(
     l: DiffLine,
@@ -231,7 +226,6 @@ fun DiffCodeLine(
 
 private const val PATCH_LINES = 400
 
-// The changed files as rows; a tap shows that file's patch under its row.
 @Composable
 fun DiffFiles(files: List<PrFile>, diff: String, openFile: String?, onOpenFile: (String?) -> Unit) {
     val diffs = rememberDiffs(diff)

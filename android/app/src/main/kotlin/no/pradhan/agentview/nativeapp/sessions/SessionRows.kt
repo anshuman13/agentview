@@ -135,7 +135,6 @@ class SessionDialogs {
     }
 }
 
-// Nest under: the other chats as a searchable list, folder on the right.
 @Composable
 private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
@@ -155,7 +154,6 @@ private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     }
 }
 
-// Move to section: the other sections with counts, and New section from the typed name.
 @Composable
 private fun SectionSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
@@ -319,7 +317,6 @@ class ChatRows(
 
     private val nested by lazy { nestedRows(ws.saved) }
 
-    // The chats nested under a row, indented below it; a tap opens one.
     @Composable
     private fun NestedRows(parent: String) {
         nested[parent]?.forEach { c ->
@@ -564,7 +561,6 @@ private const val NEST_TARGETS_MAX = 50
 // What only an open chat's row has: its loop run, Resume when stalled, Answer when it asks.
 class LiveExtras(val run: LiveRun?, val onResume: (() -> Unit)? = null, val onAnswer: (() -> Unit)? = null)
 
-// The trailing slot: the builds' one state icon and twistie, else the loop run, else the muted bell.
 private fun rowState(row: ChatRowLook, muted: Boolean): (@Composable RowScope.() -> Unit)? {
     val folded = row.fold.builds.state
     val run = row.run

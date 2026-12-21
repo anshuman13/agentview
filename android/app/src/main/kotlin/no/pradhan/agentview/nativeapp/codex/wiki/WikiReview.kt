@@ -48,7 +48,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import androidx.compose.foundation.layout.Row as LRow
 
-// The claim a proposal replaces or repeats, clamped to two lines; a tap shows all of it.
 @Composable
 private fun OldClaim(claim: Row, label: String, struck: Boolean, key: String) {
     var full by remember(key, label) { mutableStateOf(false) }
@@ -156,8 +155,6 @@ private fun ReviewClaimRow(
     }
 }
 
-// The bar over a claim selection (tasks SelectionBar): the count, Select all, Approve, Reject with its reasons, and an
-// X that clears it.
 @Composable
 private fun ReviewSelectionBar(
     count: Int,

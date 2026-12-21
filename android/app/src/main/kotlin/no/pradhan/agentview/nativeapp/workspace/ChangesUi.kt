@@ -404,8 +404,6 @@ private class DiffMenu(
     val setScope: (String?) -> Unit
 )
 
-// Claude Code's Commits list: "All changes", then each commit with its sha and age; a picked commit shows only its
-// files.
 private fun LazyListScope.committedSection(
     b: BranchDiff,
     branch: String?,

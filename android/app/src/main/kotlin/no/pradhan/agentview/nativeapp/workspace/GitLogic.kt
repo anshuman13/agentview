@@ -41,7 +41,6 @@ fun discardDetail(files: List<GitFile>) = if (files.any { it.status == "?" }) {
     "The files go back to their last staged or committed version. This cannot be undone."
 }
 
-// The diff of a file against HEAD: the common head and tail are kept as is, only the middle is compared line by line.
 fun fileDiff(original: String, content: String): List<DiffLine> {
     val a = original.split('\n')
     val b = content.split('\n')
@@ -58,7 +57,6 @@ fun fileDiff(original: String, content: String): List<DiffLine> {
         a.subList(a.size - tail, a.size).map { DiffLine(' ', it) }
 }
 
-// Unchanged runs longer than twice the context fold to one '@' line saying how many lines it hides.
 fun changesOnly(lines: List<DiffLine>, context: Int = 3): List<DiffLine> {
     val near = BooleanArray(lines.size)
     lines.forEachIndexed { i, l ->
@@ -81,7 +79,6 @@ fun changesOnly(lines: List<DiffLine>, context: Int = 3): List<DiffLine> {
 
 @Serializable data class PrFile(val path: String, val additions: Int = 0, val deletions: Int = 0)
 
-// The file diffs of a PR's unified diff, by path, each starting at its first hunk.
 fun splitDiff(diff: String): Map<String, String> {
     val out = LinkedHashMap<String, String>()
     val head = Regex("^diff --git a/.* b/(.*)$", RegexOption.MULTILINE)
@@ -93,7 +90,6 @@ fun splitDiff(diff: String): Map<String, String> {
     return out
 }
 
-// A unified patch as diff lines: the mark from the first column, hunk headers kept whole.
 fun patchLines(patch: String): List<DiffLine> = patch.trimEnd('\n').split('\n').map { l ->
     val mark = diffMark(l)
     DiffLine(mark, if (mark == '@' || l.isEmpty()) l else l.substring(1))
@@ -137,7 +133,6 @@ fun diffRows(lines: List<DiffLine>, onlyChanges: Boolean, context: Int = 3): Lis
     }
 }
 
-// A file against HEAD as a diff; a file with no committed version is all additions.
 fun fileDiffLines(original: String, content: String): List<DiffLine> =
     if (original.isEmpty()) {
         content.removeSuffix("\n").split('\n').filter {
@@ -149,7 +144,6 @@ fun fileDiffLines(original: String, content: String): List<DiffLine> =
 
 fun diffCounts(lines: List<DiffLine>) = lines.count { it.mark == '+' } to lines.count { it.mark == '-' }
 
-// Change blocks are the runs of - and + lines between unchanged ones, numbered from 0; -1 for an unchanged line.
 fun blockOf(lines: List<DiffLine>, line: DiffLine): Int {
     var block = -1
     var inBlock = false
@@ -165,7 +159,6 @@ fun blockOf(lines: List<DiffLine>, line: DiffLine): Int {
     return -1
 }
 
-// The file text with one change block put back to its committed lines, like Zed's reject on one hunk.
 fun revertBlock(lines: List<DiffLine>, k: Int): String {
     val out = ArrayList<String>()
     var block = -1
@@ -188,7 +181,6 @@ fun revertBlock(lines: List<DiffLine>, k: Int): String {
 fun revertTitle(path: String) = "Revert ${path.substringAfterLast('/')}?"
 const val REVERT_DETAIL = "The file goes back to its last commit, or is deleted when it is new. This cannot be undone."
 
-// The composer text for a comment on a diff line, quoting where it is and what it says.
 fun commentPrompt(path: String, row: DiffRow, comment: String): String {
     val where = if (row.line.mark == '-') "$path:${row.no} (removed line)" else "$path:${row.no}"
     return "$where\n> ${row.line.text}\n\n${comment.trim()}"
@@ -232,7 +224,6 @@ fun decodeViewed(s: String?): Map<String, String> = s?.let {
 } ?: emptyMap()
 fun encodeViewed(m: Map<String, String>): String = protocolJson.encodeToString(viewedSerializer, m)
 
-// One commit's files and patch, from /api/git/show; base and commits stay empty.
 fun parseCommitDiff(body: String): BranchDiff = parseBranchDiff(body)
 
 // web/src/workspace/changes/Changes.tsx Committed: on the default branch itself the commits are what origin does not

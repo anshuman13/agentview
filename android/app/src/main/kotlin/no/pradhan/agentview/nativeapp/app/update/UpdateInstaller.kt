@@ -55,7 +55,6 @@ class UpdateInstaller(private val context: Context, http: OkHttpClient) {
         File(dir, "AgentView.apk").also { part.renameTo(it) }
     }
 
-    // Copies with the percent done, reported each time it changes.
     private fun copy(input: InputStream, out: OutputStream, total: Long, progress: (Int) -> Unit) {
         val buf = ByteArray(BUFFER)
         var done = 0L

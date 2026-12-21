@@ -83,7 +83,6 @@ private fun envMetaLine(env: DeployEnv, s: DeployStatus, now: Long): AnnotatedSt
     }
 }
 
-// Polls a running deploy job until it finishes, then reloads the status.
 @Composable
 private fun PollDeployJob(hub: Hub, job: MutableState<DeployJob?>, reload: () -> Unit) {
     LaunchedEffect(job.value?.id) {

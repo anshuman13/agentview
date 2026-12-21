@@ -106,8 +106,6 @@ data class PersonalData(
 private val NOK_SPACES = Regex("[\\s\\u00a0\\u202f\\u2009]+")
 private val NOK_SHAPE = Regex("^-?\\d{1,3}([ .]\\d{3})*(,\\d+)?$|^-?\\d+(,\\d+)?$")
 
-// Norwegian amounts: "1 234,56", "-1 234,56", "1.234,56", "1234", with normal, non-breaking or thin spaces and a
-// Unicode minus. Null when the text is not one amount.
 fun parseNok(text: String?): Double? {
     var t = (text ?: "").replace(NOK_SPACES, " ").trim().replace(Regex("^[\\u2212\\u2013]"), "-")
     if (t.endsWith("-") && !t.startsWith("-")) t = "-" + t.dropLast(1).trim()
@@ -168,8 +166,6 @@ fun parsePayslip(text: String, file: String): Payslip? {
     )
 }
 
-// "Fastlønn 600 000 Ja" or "Overtidsgodtgjørelse 4 000 12 Ja": the amount is whole kroner in groups of three, any
-// group after it is the count column.
 private fun annualAmount(lines: List<String>, label: Regex): Double? {
     for (line in lines) {
         val m = label.find(line) ?: continue
@@ -200,7 +196,6 @@ fun parseAnnual(text: String, file: String): AnnualStatement? {
 @Serializable
 data class PayslipMerge(val payslips: List<Payslip>, val added: Int, val replaced: Int, val skipped: Int)
 
-// A re-imported month replaces the stored one unless that was edited by hand. Result is sorted by month, oldest first.
 fun mergePayslips(stored: List<Payslip>, incoming: List<Payslip>): PayslipMerge {
     val byMonth = LinkedHashMap<String, Payslip>()
     stored.forEach { byMonth[it.month] = it }
@@ -225,14 +220,12 @@ data class PersonalPage(val data: PersonalData = PersonalData(), val investments
 
 fun parsePersonal(body: String): PersonalPage = protocolJson.decodeFromString(PersonalPage.serializer(), body)
 
-// The last count months, oldest first.
 fun recentPayslips(payslips: List<Payslip>, count: Int = 12): List<Payslip> = payslips.sortedBy { it.month }.takeLast(
     count
 )
 
 val WORTH_RANGES = listOf("1Y", "All")
 
-// Net worth snapshots up to today, oldest first; 1Y keeps the last 365 days.
 fun worthSeries(snapshots: List<NetWorthSnapshot>, range: String, today: String): List<NetWorthSnapshot> {
     val from = if (range == "1Y") LocalDate.parse(today).minusDays(DAYS_1Y).toString() else ""
     return snapshots.filter { it.day >= from && it.day <= today }.sortedBy { it.day }
@@ -263,8 +256,6 @@ private fun monthsTotal(year: Int, slips: List<Payslip>) =
         true
     )
 
-// ytd sums this year's payslips. Each year in years comes from its annual statement when there is one (gross is the sum
-// of its pay lines, tax its tax line, net still the payslips' sum), else from the months. years is newest first.
 fun incomeTotals(data: PersonalData, year: Int): IncomeTotals {
     fun slipsOf(y: Int) = data.payslips.filter { it.month.startsWith("$y-") }
     val slipYears = data.payslips.mapNotNull { it.month.take(YEAR_CHARS).toIntOrNull() }
@@ -293,8 +284,6 @@ data class MortgageSplit(
     val equity: Double?
 )
 
-// Monthly annuity payment on the balance over the remaining term, this month's interest (balance x rate / 12) and the
-// principal part, in whole kroner. Loan to value is a percent with one decimal.
 fun mortgageSplit(m: Mortgage): MortgageSplit {
     val balance = m.balance
     val rate = m.ratePct
@@ -331,8 +320,6 @@ data class BudgetSummary(
 
 const val MORTGAGE_LINE_ID = "mortgage"
 
-// Income is the stored figure, else the average net of the last three payslips without holiday pay. lines are the
-// stored lines plus a computed Mortgage line when the payment is known.
 fun budgetSummary(data: PersonalData): BudgetSummary {
     val recent = data.payslips.sortedByDescending { it.month }
         .filter { !hasHolidayPay(it) && it.net != null }
@@ -354,7 +341,6 @@ fun budgetSummary(data: PersonalData): BudgetSummary {
 @Serializable
 data class CashSummary(val total: Double, val outgoings: Double, val monthsCovered: Double?)
 
-// Months covered is total cash over monthly outgoings including the mortgage payment, one decimal; null with none.
 fun cashSummary(data: PersonalData): CashSummary {
     val total = data.cash.sumOf { it.balance }
     val outgoings = budgetSummary(data).outgoings
@@ -370,7 +356,6 @@ data class NetWorth(
     val total: Double
 )
 
-// Cash plus investments (the portfolio total in NOK) plus home equity plus pension. A missing part counts as 0.
 fun netWorth(data: PersonalData, investments: Double?): NetWorth {
     val cash = data.cash.sumOf { it.balance }
     val equity = mortgageSplit(data.mortgage).equity ?: 0.0
@@ -379,7 +364,6 @@ fun netWorth(data: PersonalData, investments: Double?): NetWorth {
     return NetWorth(cash, inv, equity, pension, cash + inv + equity + pension)
 }
 
-// At most one snapshot per day: a later one replaces that day's. Sorted oldest first.
 fun addSnapshot(data: PersonalData, day: String, v: NetWorth): PersonalData = data.copy(
     snapshots = (
         data.snapshots.filter {

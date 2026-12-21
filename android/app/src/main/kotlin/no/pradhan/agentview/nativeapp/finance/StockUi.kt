@@ -387,7 +387,6 @@ private val OPTION_ROWS: List<Pair<String, (OptionSide) -> String>> = listOf(
     "Break-even" to { s -> s.breakEven?.let(::num) ?: "-" },
 )
 
-// The ATM call and put near 91 days out, loaded on demand: each refresh is an IB query of up to 2 minutes.
 @Composable
 private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: String) {
     var snap by remember { mutableStateOf(cached) }

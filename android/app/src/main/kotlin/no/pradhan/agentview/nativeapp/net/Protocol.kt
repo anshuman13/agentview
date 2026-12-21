@@ -579,7 +579,6 @@ private fun events(state: JsonObject): List<ChatEvent> =
     state["events"]?.let { protocolJson.decodeFromJsonElement(ListSerializer(ChatEvent.serializer()), it) }
         ?: emptyList()
 
-// The body of /api/chat/events: older rows and how many are still left before them.
 fun parseEarlier(body: String): Pair<List<ChatEvent>, Int> {
     val o = protocolJson.parseToJsonElement(body).jsonObject
     return Pair(events(o), o["earlier"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0)
@@ -626,7 +625,6 @@ fun runCmd(run: String, op: String) = cmd("run") {
     put("op", op)
 }
 
-// A null value clears the end time or the cap; a key left out stays as it is. A string is the 5-hour pause's auto.
 fun triesKeepCmd(run: String, n: Int) = cmd("tries_keep") {
     put("run", run)
     put("n", n)

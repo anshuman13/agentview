@@ -90,8 +90,6 @@ private const val THUMB_PX = 160
 private const val FOLD = 5
 private const val POLL_MS = 2500L
 
-// A write to the Mac; false after a failure (shown as a notice, after lead when given, and passed to onError) or in a
-// read-only run.
 internal suspend fun Hub.travelWrite(
     failure: String? = null,
     onError: (String) -> Unit = {},
@@ -111,7 +109,6 @@ internal suspend fun Hub.travelWrite(
 
 private fun today() = LocalDate.now().toString()
 
-// Capture lives in the header's More menu, on the list and on a trip.
 @Composable
 private fun CaptureItems(attach: Attach, close: () -> Unit) {
     MenuItem("Take photo", "device-camera", {
@@ -281,7 +278,6 @@ private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
     }
 }
 
-// A trip: briefcase, name, dates and total, the state word at the end (Now in accent).
 @Composable
 private fun TripRow(t: Trip, c: TripFacts, onClick: () -> Unit) {
     ListRow(
@@ -444,7 +440,6 @@ private fun TripPages(trip: Trip, receipts: List<Receipt>, uploading: Int, onPag
     }
 }
 
-// The dates and state under the trip name; only "Now" takes the accent.
 @Composable
 private fun TripSubtitle(trip: Trip, dates: String) {
     val day = today()
@@ -482,7 +477,6 @@ private fun Itinerary(trip: Trip, onAdd: () -> Unit, onOpen: (PlanItem) -> Unit)
     }
 }
 
-// A tap flips the row at once and back when the save fails.
 @Composable
 private fun Checklist(hub: Hub, trip: Trip) {
     var flipped by remember(trip.checklist) { mutableStateOf(emptyMap<String, Boolean>()) }
@@ -521,7 +515,6 @@ private fun Checklist(hub: Hub, trip: Trip) {
     }
 }
 
-// Receipts newest first, the first few then Show all, and the total under them.
 @Composable
 private fun ReceiptList(hub: Hub, sorted: List<Receipt>, uploading: Int, onOpen: (String) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }

@@ -353,7 +353,6 @@ private fun DayDivider(label: String) {
     }
 }
 
-// Reads the scroll state here so showing and hiding the pill on each drag does not recompose the whole Transcript.
 @Composable
 private fun ScrollDayPill(listState: LazyListState, dayOf: Map<String, String>, modifier: Modifier) {
     val pill by remember(dayOf) {
@@ -370,7 +369,6 @@ private fun ScrollDayPill(listState: LazyListState, dayOf: Map<String, String>, 
     pill?.let { DayPill(it, modifier) }
 }
 
-// Slack's floating date while scrolling a chat that spans several days.
 @Composable
 private fun DayPill(label: String, modifier: Modifier) {
     Text(

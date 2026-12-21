@@ -145,8 +145,6 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
 
 private val BARE_URL = Regex("^https?://\\S+$")
 
-// The meta line of a task: due text (red when late), then the origin (else repeat, checklist or priority),
-// else a note's preview.
 @Composable
 fun taskMeta(
     row: Row,
@@ -210,9 +208,6 @@ fun bolded(text: String, query: String): AnnotatedString {
 // Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row. A long press toggles.
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
-// An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it
-// off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu,
-// or with pick starts selecting.
 @Composable
 fun TaskRowView(
     row: Row,
@@ -296,7 +291,6 @@ fun TaskRowView(
     TaskSwipe(row, now, actions, swipeable, body)
 }
 
-// A right swipe marks the task done, a left swipe snoozes it to the next 09:00, a long left swipe deletes it.
 @Composable
 fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body: @Composable () -> Unit) {
     if (!enabled) {
@@ -391,8 +385,6 @@ fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: 
 // A row's due day is before today (web isLateRow).
 fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == true
 
-// The bar over a task selection: the count, done, tomorrow, snooze and delete on all chosen rows, the row menu when one
-// is chosen, and an X that exits.
 @Composable
 fun SelectionBar(
     count: Int,

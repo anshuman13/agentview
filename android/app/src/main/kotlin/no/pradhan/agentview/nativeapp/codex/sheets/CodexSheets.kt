@@ -282,7 +282,6 @@ private fun EditorButtons(
     }
 }
 
-// Done, Not done, Restore and Make task, as the row's status allows.
 @Composable
 private fun StatusButtons(
     row: Row,
@@ -330,7 +329,6 @@ private fun StatusButtons(
     }
 }
 
-// The task's source: its chat opens in the app, any other http(s) link in the browser.
 @Composable
 private fun SourceButton(row: Row, commit: () -> Unit, onOpenChat: (String) -> Unit) {
     val uri = LocalUriHandler.current
@@ -349,7 +347,6 @@ private fun SourceButton(row: Row, commit: () -> Unit, onOpenChat: (String) -> U
     }
 }
 
-// Tidy: the hub parses title and notes and the reply replaces them; a parsed time is kept only when the task has none.
 @Composable
 private fun TidyButton(
     hub: Hub,
@@ -415,8 +412,6 @@ private fun NoteLinks(hub: Hub, text: String) {
     }
 }
 
-// The "- [ ]" lines of the notes as rows that tick on a tap; both change the sheet's notes, which the sheet saves on
-// close.
 @Composable
 private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
     val checks = remember(text) { checkItems(text) }

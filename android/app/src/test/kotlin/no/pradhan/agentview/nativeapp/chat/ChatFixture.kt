@@ -178,7 +178,6 @@ private val CODE_REPLY = """
     The tests pass.
 """.trimIndent()
 
-// An edit of two lines added and one removed.
 private fun Events.edit() = use(
     "Edit",
     "file_path" to "$CWD/$EDITED",
@@ -186,7 +185,6 @@ private fun Events.edit() = use(
     "new_string" to "// Greets by name.\nfun greet(name: String) = \"Hello, \$name!\""
 )
 
-// One finished turn: a reply with code after a read, an edit and a test run.
 fun finishedTurn(e: Events = Events()): List<ChatEvent> {
     val out = mutableListOf(e.user("Make greet take a name"))
     val read = e.use("Read", "file_path" to "$CWD/$EDITED").also { out += it }
@@ -200,7 +198,6 @@ fun finishedTurn(e: Events = Events()): List<ChatEvent> {
     return out
 }
 
-// A turn still running after the finished one: two tasks done, a read and an edit done, a search without a result yet.
 fun runningTurn(e: Events = Events(), pattern: String = "greet"): List<ChatEvent> {
     val first = finishedTurn(e)
     val prompt = e.user("Now add screen tests")

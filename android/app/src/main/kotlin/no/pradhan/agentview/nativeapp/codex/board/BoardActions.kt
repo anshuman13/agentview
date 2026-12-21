@@ -31,11 +31,9 @@ fun Row.toCard(): BoardCard {
     )
 }
 
-// The cards of the profile the Show filter picks, both under All.
 fun boardCards(items: List<Row>, profile: String?): List<Row> =
     items.filter { it.status == CARD && !it.deleted && (profile == null || it.profile == profile) }
 
-// The board view brief: one row every device reads, kept in the work profile.
 fun viewRow(briefs: List<Row>): Row? = briefs.firstOrNull { it.str("kind") == VIEW_ID && !it.deleted }
 
 // A lane drop names the repo; Keep leaves the card's repo as it is.

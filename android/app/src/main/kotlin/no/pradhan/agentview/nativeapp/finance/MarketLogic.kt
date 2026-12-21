@@ -146,7 +146,6 @@ const val STRESS_NOTE = "Stress: short end above 3M"
 private fun round2(n: Double) = Math.round(n * HUNDRED) / HUNDRED_D
 private fun addDays(day: String, n: Long) = LocalDate.parse(day).plusDays(n).toString()
 
-// Call: strike + mid, put: strike - mid; missing without both bid and ask.
 fun breakEven(kind: String, strike: Double, bid: Double?, ask: Double?): Double? {
     if (bid == null || ask == null) return null
     val mid = (bid + ask) / 2
@@ -197,7 +196,6 @@ val HKEX_HOLIDAYS = setOf(
 // NYSE half days, closing at 13:00 New York time.
 val NYSE_EARLY_CLOSES = setOf("2026-11-27", "2026-12-24", "2027-11-26")
 
-// Where a time falls in a market's day: "open", "after hours" after the close on a trading day, else "closed".
 private fun sessionState(
     at: Long,
     zone: String,
@@ -224,14 +222,11 @@ private fun sessionOpen(
 ): Boolean =
     sessionState(at, zone, holidays, open, close, earlyCloses) == "open"
 
-// US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
 fun usMarketOpen(at: Long): Boolean =
     sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, NYSE_OPEN_MIN, NYSE_CLOSE_MIN, NYSE_EARLY_CLOSES)
 
-// A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
 fun optionMarket(currency: String): String = if (currency == "EUR") "eurex" else "us"
 
-// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
 fun eurexOpen(at: Long): Boolean = sessionOpen(at, "Europe/Berlin", EUREX_HOLIDAYS, EUREX_OPEN_MIN, EUREX_CLOSE_MIN)
 
 // The session a quote's time falls in, by the listing's market, so a price after the close can be marked.
@@ -253,7 +248,6 @@ fun quotesAsOf(market: MarketData): QuotesAsOf? =
 fun ivClosedNote(market: String) =
     "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
 
-// Explains a snapshot with no IV on either side that was taken outside its market's session.
 fun ivNote(s: OptionSnap, market: String = "us"): String? {
     val open = if (market == "eurex") eurexOpen(s.at) else usMarketOpen(s.at)
     return if (s.call.iv == null && s.put.iv == null && !open) ivClosedNote(market) else null
@@ -264,8 +258,6 @@ private fun rangeFrom(range: String, today: String) = addDays(today, -(STOCK_RAN
 @Serializable
 data class PriceSeries(val points: List<Bar>, val changeAbs: Double?, val changePct: Double?)
 
-// The closes from the range start to today, oldest first, and the change from the first to the last close (percent to 2
-// decimals).
 fun priceSeries(bars: List<Bar>, range: String, today: String): PriceSeries {
     val from = rangeFrom(range, today)
     val points = bars.filter { it.day >= from && it.day <= today }.sortedBy { it.day }
@@ -276,8 +268,6 @@ fun priceSeries(bars: List<Bar>, range: String, today: String): PriceSeries {
     return PriceSeries(points, round2(last - first), pct)
 }
 
-// The stored closes plus the quote as a last point when it is from a trading day after the newest close, by the
-// listing's market.
 fun chartCloses(rows: List<Bar>, quote: Quote?, currency: String): List<Bar> {
     val last = quote?.last ?: return rows
     if (quote.at <= 0 || quoteSession(quote.at, currency) == "closed") return rows
@@ -295,7 +285,6 @@ data class TradeMarker(
     val accountId: String
 )
 
-// My buys and sells of the symbol inside the range, oldest first; quantity is always positive.
 fun tradeMarkers(txns: List<Txn>, symbol: String, range: String, today: String): List<TradeMarker> {
     val from = rangeFrom(range, today)
     return txns.filter {
@@ -341,9 +330,6 @@ private fun distance(last: Double?, ref: Double?) = if (last == null || ref == n
     )
 }
 
-// The stock page's numbers: the quote with the distance from the 52-week high and low in percent,
-// and my position summed over every account holding the symbol (null when not held). Without a quote IV
-// (IB gives none for some listings, such as NVD) it is the mean of the stored options snapshot's call and put IV.
 fun keyNumbers(symbol: String, q: Quote?, rows: List<HoldingRow>, options: OptionSnap? = null): KeyNumbers {
     val held = rows.filter { it.symbol == symbol }
     val valueNok = sumOrNull(held.map { it.valueNok })
@@ -399,8 +385,6 @@ private fun watchKey(sort: String, r: WatchRow): Double? = when (sort) {
     else -> r.fromHighPct
 }
 
-// The watchlist rows with their quote numbers; symbol sorts A-Z, the number sorts go highest first with missing numbers
-// last.
 fun watchRows(market: MarketData, sort: String): List<WatchRow> {
     val rows = market.watchlist.map { e ->
         val q = market.quotes[e.symbol]
@@ -424,7 +408,6 @@ const val SPARK_DAYS = 91L
 @Serializable
 data class Sparkline(val closes: List<Double>, val up: Boolean?)
 
-// The last 3 months of closes, oldest first; up compares the last close with the first (null under 2 closes).
 fun sparkline(bars: List<Bar>, today: String): Sparkline {
     val from = addDays(today, -SPARK_DAYS)
     val closes = bars.filter { it.day >= from && it.day <= today }.sortedBy { it.day }.map { it.close }
@@ -446,8 +429,6 @@ private fun seriesFrom(range: String, today: String): String? = (SERIES_DAYS[ran
     }
 }
 
-// Each series inside the range, indexed to 100 on a common start day (the latest first day among the series, each one's
-// value on or before it as base) and rounded to 2 decimals. Empty series stay empty and do not move the start.
 fun rebased(series: List<Line>, range: String, today: String): List<Line> {
     val from = seriesFrom(range, today) ?: ""
     val sorted = series.map { s -> Line(s.key, s.points.filter { it.day <= today }.sortedBy { it.day }) }
@@ -497,8 +478,6 @@ fun portfolioLine(snapshots: List<Snapshot>, values: List<SeriesPoint>, range: S
 @Serializable
 data class Drawdown(val currentPct: Double?, val maxPct: Double?, val peakDay: String?, val troughDay: String?)
 
-// The current drop from the series' peak and the largest peak-to-trough drop, as percent at most 0 (2 decimals); null
-// under 2 points.
 fun drawdown(series: List<SeriesPoint>): Drawdown {
     if (series.size < 2) return Drawdown(null, null, null, null)
     var peak = series.first()
@@ -538,8 +517,6 @@ fun namedHoldings(data: FinanceData, watchlist: List<WatchEntry>): FinanceData {
 @Serializable
 data class GainBar(val symbol: String, val name: String, val gainNok: Double)
 
-// NOK gain per instrument summed over accounts, highest first (ties by symbol); holdings without a known gain are left
-// out.
 fun gainBars(data: FinanceData): List<GainBar> {
     val bars = linkedMapOf<String, GainBar>()
     for (r in holdingRows(data)) {
@@ -554,8 +531,6 @@ fun gainBars(data: FinanceData): List<GainBar> {
     }.sortedWith(compareByDescending<GainBar> { it.gainNok }.thenBy { it.symbol })
 }
 
-// Current holdings' NOK value split by IB's sector weights (Cash included), largest first; one "Unknown" share without
-// them.
 fun sectorShares(data: FinanceData, market: MarketData): List<Share> {
     val total = summary(data).totalNok
     val items = market.sectors?.items ?: emptyList()
@@ -637,8 +612,6 @@ data class TaxEstimate(
     val note: String
 )
 
-// Tax on the net unrealised gain of the holding rows (gains minus losses, at least 0) at TAX_RATE; rows without a gain
-// are ignored.
 fun taxEstimate(gains: List<Double?>): TaxEstimate {
     val known = gains.filterNotNull()
     val gainsNok = round2(known.filter { it > 0 }.fold(0.0) { s, g -> s + g })
@@ -653,8 +626,6 @@ data class VixPoint(val symbol: String, val label: String, val last: Double?, va
 @Serializable
 data class VixTerm(val points: List<VixPoint>, val stress: Boolean, val at: Long?)
 
-// The VIX curve short end first: today's level (the gauge, else the latest close) and the previous close
-// (level minus the day change, else the close before). Stress when VIX9D or VIX is above VIX3M.
 fun vixTerm(gauges: Map<String, Gauge>, history: Map<String, List<Bar>>): VixTerm {
     val points = VIX_SYMBOLS.map { (symbol, label) ->
         val g = gauges[symbol]
@@ -676,7 +647,6 @@ fun vixTerm(gauges: Map<String, Gauge>, history: Map<String, List<Bar>>): VixTer
     return VixTerm(points, stress, VIX_SYMBOLS.mapNotNull { gauges[it.symbol]?.at }.maxOrNull())
 }
 
-// Number.toFixed(2): the exact binary value rounded half away from zero.
 internal fun fix2(n: Double) = BigDecimal(n).setScale(2, RoundingMode.HALF_UP).toPlainString()
 internal fun signed(n: Double) = (if (n >= 0) "+" else "") + fix2(n)
 private fun fix3(n: Double) = BigDecimal(n).setScale(FIX3_SCALE, RoundingMode.HALF_UP).toPlainString()

@@ -93,12 +93,10 @@ fun Hub.fixPull(number: Int, check: PrCheck, done: (PullFix?) -> Unit) =
 
 suspend fun Hub.usage(days: Int = 30): UsageReport = parseUsage(read("/api/usage?days=$days"))
 
-// The chat's provider's connector groups: claude.ai connectors per Claude account, or Codex's ChatGPT apps.
 suspend fun Hub.mcpConnectors(refresh: Boolean): List<ConnectorGroup> = parseConnectorGroups(
     read("/api/mcp/connectors" + if (refresh) "?refresh=1" else "")
 )
 
-// Turns a provider app on or off; `done` gets whether the provider took it.
 fun Hub.setMcpConnector(id: String, enabled: Boolean, done: (Boolean) -> Unit) =
     write(
         "/api/mcp/connectors",
@@ -118,7 +116,6 @@ suspend fun Hub.mcpProbe(refresh: Boolean): List<McpServer> = parseMcp(
 fun Hub.openConnectors(account: String?, done: (Boolean) -> Unit) =
     writes.run("Could not open claude.ai", { api.post("/api/open", openConnectorsBody(account), pageChat) }, done)
 
-// A server not loaded in the chat is added first; `done` gets whether a login page opened.
 fun Hub.loginMcp(name: String, live: Boolean, done: (Boolean) -> Unit) {
     var opened = false
     writes.run("Could not start the login", {

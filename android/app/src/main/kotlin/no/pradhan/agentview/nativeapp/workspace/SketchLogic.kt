@@ -11,7 +11,6 @@ fun sketchName(path: String) = path.substring(path.lastIndexOf('/') + 1)
 
 fun sketchTitle(name: String) = name.removeSuffix(".html")
 
-// The page and the deep link open only a name the list returned.
 fun sketchOpenable(name: String, listed: List<String>) = '/' !in name && name.isNotEmpty() && name in listed
 
 // The list shows a search box once it holds more than this many sketches.
@@ -27,7 +26,6 @@ fun sketchMatches(name: String, query: String): Boolean {
     ).filter { it.isNotEmpty() }.all { title.contains(it.replace(DASHES, " ")) }
 }
 
-// The file name a rename asks for: the typed title plus .html, or null when it is empty, hidden or names a folder.
 fun sketchRename(input: String): String? {
     val title = sketchTitle(input.trim()).trim()
     return if (title.isEmpty() || title.startsWith('.') || title.any {

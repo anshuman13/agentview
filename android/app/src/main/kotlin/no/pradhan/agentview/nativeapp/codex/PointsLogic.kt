@@ -15,7 +15,6 @@ private const val POINT_TITLE_MAX = 120
 private fun isPoint(r: Row) = !r.deleted && r.status == POINT && !r.people.isNullOrBlank()
 fun firstName(name: String) = name.trim().split(Regex("\\s+")).firstOrNull()?.ifEmpty { null } ?: name
 
-// The first meeting with the point's person that starts after the point was raised.
 fun pointMeeting(point: Row, meetings: List<Row>): Row? = firstMeeting(point, liveRows(meetings))
 
 private fun firstMeeting(point: Row, live: List<Row>): Row? {
@@ -35,7 +34,6 @@ fun pointsFor(m: Row, items: List<Row>, meetings: List<Row>): List<Row> {
     return items.filter { isPoint(it) && firstMeeting(it, live)?.key == m.key }.sortedBy { it.madeAt }
 }
 
-// Open points whose meeting has ended.
 fun endedPoints(items: List<Row>, meetings: List<Row>, now: Long): List<Row> {
     val points = items.filter(::isPoint)
     if (points.isEmpty()) return emptyList()
@@ -43,7 +41,6 @@ fun endedPoints(items: List<Row>, meetings: List<Row>, now: Long): List<Row> {
     return points.filter { r -> firstMeeting(r, live)?.let { m -> (m.endsAt ?: m.startsAt!!) <= now } == true }
 }
 
-// Attendees of the given meeting first, then of the latest meetings of the profile that have started.
 fun recentPeople(meetings: List<Row>, profile: String, first: Row?, now: Long, max: Int = 6): List<String> {
     val recent = liveRows(meetings).filter {
         it.profile == profile && it.startsAt != null && it.startsAt!! <= now
@@ -127,7 +124,6 @@ fun visibleRows(g: DigestGroup, all: Boolean, capOpen: Boolean = false) = if ((g
     )
 }
 
-// What the meeting's attendees took on in the given earlier meetings, as "Name: what".
 fun theirActions(m: Row, earlier: List<Row>): List<String> =
     earlier.flatMap { x ->
         othersOf(x).filter { o ->

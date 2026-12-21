@@ -64,7 +64,6 @@ fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = empty
 // The quiet hours Settings offers; any other stored value is Off.
 val QUIET_HOURS = listOf("22:00-07:00", "20:00-08:00")
 
-// The quiet window as start and end minute of the day, or null when quiet hours are off.
 fun quietWindow(pref: String?): Pair<Int, Int>? {
     if (pref !in QUIET_HOURS) return null
     val (start, end) = pref!!.split("-").map {
@@ -73,8 +72,6 @@ fun quietWindow(pref: String?): Pair<Int, Int>? {
     return start to end
 }
 
-// Inside the window a chat finish posts without sound.
-// The window may wrap midnight and its end minute is outside it.
 fun silentNotice(kind: NoticeKind, minuteOfDay: Int, window: Pair<Int, Int>?): Boolean {
     if (kind != NoticeKind.Finished || window == null) return false
     val (start, end) = window
@@ -89,8 +86,6 @@ data class WaitingLine(val chatId: String, val title: String, val repo: String)
 @Serializable
 data class WaitingSnapshot(val total: Int = 0, val lines: List<WaitingLine> = emptyList())
 
-// Chats with a request open, the longest idle first; the ongoing notification and the home screen widget list the first
-// five.
 fun waitingSnapshot(live: List<LiveChat>): WaitingSnapshot {
     val waiting = live.filter { it.pending > 0 }.sortedBy { it.lastActive }
     return WaitingSnapshot(

@@ -69,7 +69,6 @@ class ChatStore(
     // Whether the transcript sits at its latest row with find closed, so new events may drop the oldest held ones.
     @Volatile var atLatest = false
 
-    // The next init for a chat other than the wanted one is the answer to new_session or open_session.
     fun expectSwitch() { switching = true }
     fun cancelSwitch() { switching = false }
 
@@ -156,7 +155,6 @@ class ChatStore(
         }
     }
 
-    // Shows the cached rows of a chat at once, or none; its init replaces them. `fill` adds the rows saved on disk.
     fun show(id: String) {
         wanted = id
         val was = state.getAndUpdate { s ->
@@ -180,7 +178,6 @@ class ChatStore(
         if (was.shownId != id) remember(was)
     }
 
-    // The rows saved on disk for a chat just shown, unless rows arrived while they were read.
     suspend fun fill(id: String) {
         if (cache.get(id) != null) return
         val hit = withContext(Dispatchers.IO) { restore(id) } ?: return
@@ -196,8 +193,6 @@ class ChatStore(
         }
     }
 
-    // Older rows fetched for `chat` from the row `first`; dropped when the view moved on, or an init changed the first
-    // row, while they loaded.
     fun prepend(chat: String, first: String, older: List<ChatEvent>, earlier: Int) {
         state.update { s ->
             if (s.shownId != chat || s.events.firstOrNull()?.id != first) return@update s
@@ -206,7 +201,6 @@ class ChatStore(
         }
     }
 
-    // Shows an optimistic user row until the server echoes the message.
     fun addLocal(chat: String, e: ChatEvent) {
         state.update { s -> if (s.shownId == chat) s.copy(events = s.events + e) else s }
     }
@@ -231,8 +225,6 @@ class ChatStore(
     }
 }
 
-// A chat left open at its latest row keeps only the last `keep` events once it holds more than `max`; the dropped count
-// joins `earlier`.
 fun trimHeld(events: List<ChatEvent>, earlier: Int, max: Int, keep: Int): Pair<List<ChatEvent>, Int> =
     if (events.size <= max || keep >= events.size) {
         events to earlier
@@ -250,9 +242,6 @@ fun merged(held: SessionInfo?, m: ServerMessage.SessionUpdate): SessionInfo =
         )
     }
 
-// A tail init for the chat on screen keeps the older events already held before the init's first id.
-// They are kept only while the count before that id still adds up; a removed or moved event ahead of it breaks the
-// count and the init alone stands.
 fun mergeTail(
     held: List<ChatEvent>,
     heldEarlier: Int,

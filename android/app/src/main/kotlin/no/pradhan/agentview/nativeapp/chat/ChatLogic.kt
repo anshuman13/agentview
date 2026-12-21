@@ -45,7 +45,6 @@ fun agentChipLabel(agents: Int, line: String) = when {
     else -> plural(agents, "agent")
 }
 
-// The time of the last reply beside "Idle": under an hour "5m", today "14:20", else "3 Nov 14:20".
 fun replyTime(at: Long, now: Long): String = when {
     now - at < HOUR_MS -> agoShort(at, now)
     dayStart(at) == dayStart(now) -> clock(at)
@@ -73,7 +72,6 @@ fun failedLine(events: List<ChatEvent>, label: String): String? {
     return if (end.startsWith(prefix)) "$prefix ${firstLine(end.removePrefix(prefix))}".trimEnd() else null
 }
 
-// What a running chat is doing: its status, or Working while it has none.
 fun runningText(live: LiveChat) = live.status.takeIf { it != "Idle" }.orEmpty().ifBlank { "Working" }
 
 private const val HOUR_MS = 3_600_000

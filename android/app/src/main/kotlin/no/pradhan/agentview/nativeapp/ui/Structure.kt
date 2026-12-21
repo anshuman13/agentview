@@ -51,7 +51,6 @@ import kotlinx.coroutines.launch
 typealias ToastState = SnackbarHostState
 typealias ToastResult = SnackbarResult
 
-// The app frame: av.bg behind the content, the toast host and an optional bottom bar.
 @Composable
 fun AppScaffold(
     toast: ToastState,
@@ -64,7 +63,6 @@ fun AppScaffold(
 
 class RailItem(val label: String, val selected: Boolean, val onClick: () -> Unit, val icon: @Composable () -> Unit)
 
-// The tablet side rail: a muted label under each icon, the selected one on av.selected.
 @Composable
 fun NavRail(items: List<RailItem>) = NavigationRail(containerColor = av.surface) {
     val colors = NavigationRailItemDefaults.colors(
@@ -81,18 +79,15 @@ fun NavRail(items: List<RailItem>) = NavigationRail(containerColor = av.surface)
     }
 }
 
-// An icon with a badge or dot at its top end.
 @Composable
 fun BadgedIcon(badge: @Composable () -> Unit, icon: @Composable () -> Unit) = BadgedBox(badge = { badge() }) { icon() }
 
-// Text and icons inside take this colour unless they set their own.
 @Composable
 fun ContentColor(
     color: Color,
     content: @Composable () -> Unit
 ) = CompositionLocalProvider(LocalContentColor provides color, content = content)
 
-// A hairline rule in av.border (or the given colour).
 @Composable
 fun Divider(
     modifier: Modifier = Modifier,
@@ -194,13 +189,11 @@ typealias SideDrawerState = DrawerState
 @Composable
 fun rememberSideDrawer(): SideDrawerState = rememberDrawerState(DrawerValue.Closed)
 
-// Opens the drawer with the token enter motion.
 suspend fun SideDrawerState.openWithMotion() = animateTo(
     DrawerValue.Open,
     tween(Tokens.motionDuration, easing = Tokens.motionEaseIn)
 )
 
-// A side drawer on av.bg up to the sidebar width; it closes with the token motion and swipes only while open.
 @Composable
 fun SideDrawer(
     state: SideDrawerState,

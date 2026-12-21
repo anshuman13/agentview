@@ -104,8 +104,6 @@ private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStrea
     throw FileTooBig()
 }
 
-// The add button with Take photo, Choose photo and Choose file, or with choose off a camera button; each upload goes to
-// the Mac and its [Image: path] or [File: path] marker is handed to onPath.
 @Composable
 fun AttachButton(hub: Hub, onUploading: (Int) -> Unit, choose: Boolean = true, onPath: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -165,7 +163,6 @@ fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Un
 private tailrec fun Context.activity(): Activity? =
     this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
-// send uploads the bytes and returns what onPath gets, by default the chat's [Image: path] or [File: path] marker.
 @Composable
 fun rememberAttach(
     hub: Hub,

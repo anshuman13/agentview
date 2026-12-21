@@ -31,7 +31,6 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// One pick-one group under a section header: a check marks the current choice.
 @Composable
 private fun <T> Choices(label: String, options: List<T>, current: T, name: (T) -> String, pick: (T) -> Unit) {
     SectionHeader(label)
@@ -43,7 +42,6 @@ private fun <T> Choices(label: String, options: List<T>, current: T, name: (T) -
     }
 }
 
-// A group of on and off switches, one per entry.
 @Composable
 private fun <T> Toggles(
     label: String,
@@ -62,8 +60,6 @@ private fun <T> Toggles(
     }
 }
 
-// The Display sheet: every view choice, the repo filter and the hidden columns; each change saves the view at once
-// for every device.
 @Composable
 internal fun DisplaySheet(
     view: BoardView,
@@ -91,7 +87,6 @@ internal fun DisplaySheet(
     }
 }
 
-// New card (the FAB): a title and the column it starts in.
 @Composable
 internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
@@ -144,7 +139,6 @@ private class CardDraft(card: Row) {
     val parsed get() = parseTokens(est)
     val ok get() = title.isNotBlank() && parsed is Parsed.Value
 
-    // The fields that changed, blanks cleared to null.
     fun patch(card: Row) = buildMap<String, Any?> {
         val texts = listOf("title" to title to card.title, "text" to text to card.text, "repo" to repo to card.repo)
         val more = listOf("tags" to tags to card.tags, "spec" to spec to card.spec)
@@ -197,8 +191,6 @@ private fun TokensUsed(info: CardInfo) {
     }
 }
 
-// The card sheet: every field, the column and priority as pick-one groups, the used tokens split by kind. Save
-// writes what changed; a new column is a move to its end, with its snack.
 @Composable
 internal fun CardSheet(
     card: Row,

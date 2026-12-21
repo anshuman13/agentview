@@ -10,7 +10,6 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 
 data class MacOption(val name: String, val url: String, val running: Int, val current: Boolean)
 
-// /api/connect on the Mac in use: that Mac first, then the other Macs on NetBird that run AgentView.
 fun parseMacs(body: String, origin: String): List<MacOption> {
     val o = protocolJson.parseToJsonElement(body).jsonObject
     fun str(j: JsonObject, k: String) = j[k]?.jsonPrimitive?.contentOrNull.orEmpty()

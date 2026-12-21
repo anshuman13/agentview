@@ -4,8 +4,6 @@ data class DocBlock(val start: Int, val raw: String)
 
 private val FENCE = Regex("^\\s{0,3}(```|~~~)")
 
-// The blocks of a Markdown file: runs of non-blank lines, a fenced code block kept whole. Each renders and edits on its
-// own.
 fun docBlocks(text: String): List<DocBlock> {
     val out = mutableListOf<DocBlock>()
     var start = -1

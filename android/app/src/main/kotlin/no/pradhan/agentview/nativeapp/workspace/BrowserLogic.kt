@@ -81,8 +81,6 @@ fun withElements(text: String, els: List<PickedElement>) = (listOf(text.trim()) 
 // The hidden field under the Browser frame holds one space, so a Backspace on it still shows up as a change.
 const val KBD_SEED = " "
 
-// What the phone keyboard changed in the hidden field, as messages for the page: Backspace and Enter as keys, the rest
-// as text.
 fun kbdInput(old: String, new: String): List<Pair<String, String>> {
     val same = old.commonPrefixWith(new).length
     val typed = new.substring(same).split("\n").flatMapIndexed { i, part ->
@@ -157,10 +155,8 @@ fun kbdMessage(t: String, value: String): JsonObject = buildJsonObject {
     }
 }
 
-// The hidden field starts over at the seed once it is empty, took a line break or grew long.
 fun kbdReset(text: String) = text.isEmpty() || '\n' in text || text.length > KBD_RESET_LENGTH
 
-// A point on the shown frame in the page's own coordinates.
 fun pagePoint(
     x: Float,
     y: Float,

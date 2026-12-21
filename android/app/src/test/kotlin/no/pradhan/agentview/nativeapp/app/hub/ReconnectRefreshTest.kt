@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ReconnectRefreshTest {
-    // Runs reconnects at the given times (ms) and lists, per reconnect, whether it refetched and whether it flushed.
     private fun reconnects(vararg at: Long, forceBefore: Set<Int> = emptySet()): List<Pair<Boolean, Boolean>> {
         var now = 0L
         val gate = ReconnectRefresh { now }

@@ -140,12 +140,10 @@ fun runsOf(runs: List<Row>, j: Row) = runs.filter {
     !it.deleted && it.profile == j.profile && it.str("job_id") == j.id
 }.sortedByDescending { it.long("started_at") ?: 0L }
 
-// The tasks a job's add_task wrote (source job, people the job name): open first, then done, newest first.
 fun tasksOf(items: List<Row>, j: Row) = items
     .filter { !it.deleted && it.profile == j.profile && it.source == "job" && it.people == j.str("name") }
     .sortedWith(compareBy<Row> { it.status == "done" }.thenByDescending { it.madeAt })
 
-// Each job's runs, newest first, keyed by profile and job id: one pass for the whole list.
 fun runsByJob(runs: List<Row>): Map<Pair<String, String?>, List<Row>> =
     runs.filter {
         !it.deleted
@@ -153,7 +151,6 @@ fun runsByJob(runs: List<Row>): Map<Pair<String, String?>, List<Row>> =
 
 fun Map<Pair<String, String?>, List<Row>>.of(j: Row) = this[j.profile to j.id].orEmpty()
 
-// `own` is the job's runs, newest first (runsOf or runsByJob).
 fun isQueued(j: Row, own: List<Row>, now: Long): Boolean {
     val next = j.long("next_run_at") ?: return false
     return next <= now && own.none { it.str("status") == "running" }
@@ -202,7 +199,6 @@ fun nextText(t: Long, now: Long): String {
     return "$day ${clock(t)}"
 }
 
-// The fields a name and prompt edit changes: a blank name saves as "Untitled job", a blank prompt stays blank.
 fun jobEdits(j: Row, name: String, prompt: String): Map<String, Any?> = buildMap {
     if (name != (j.str("name") ?: "")) put("name", name.trim().ifEmpty { "Untitled job" })
     if (prompt != (j.str("prompt") ?: "")) put("prompt", prompt)
@@ -218,7 +214,6 @@ fun jobAccount(j: Row) = pickedAccount(j) ?: profileAccount(j.profile)
 fun jobProvider(j: Row) = j.str("provider")?.takeIf { it in listOf("claude", "openrouter", "codex") } ?: "claude"
 fun jobScan(j: Row) = pickedAccount(j)?.let { "jobs:${j.profile}:$it" } ?: "jobs:${j.profile}"
 
-// Until when the hub holds the job's runs for its account's usage limit (the `jobScan` pause), or null.
 fun heldUntil(j: Row, paused: List<SyncPaused>, now: Long) = paused.firstOrNull {
     it.scan == jobScan(j) && it.until > now
 }?.until
@@ -284,7 +279,6 @@ fun jobsOf(jobs: List<Row>, profile: String?) = jobs.filter {
     !it.deleted && matchesProfile(profile, it)
 }.sortedBy { (it.str("name") ?: "").lowercase() }
 
-// The folder name of a job's repo, or null for a job that only reads.
 fun repoLabel(repo: String?): String? = repo?.trimEnd('/')?.substringAfterLast('/')?.ifEmpty { null }
 
 fun toolIds(tools: String) = tools.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -325,17 +319,14 @@ fun jobFields(j: Row): JobFields {
     )
 }
 
-// The Account row: the picked account, else Auto (with the profile's account for plain jobs).
 fun accountLine(j: Row) = pickedAccount(j)?.let {
     ACCOUNT_LABEL[it]
 } ?: if (j.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(j)]}"
 
-// The Allowed tools row: their labels, or None.
 fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf {
     it.isNotBlank()
 }?.let { toolLabels(it, servers).joinToString(", ") } ?: "None"
 
-// The notes under the settings of a coding job: where it runs, and for Codex what it can read.
 fun jobFootnotes(j: Row): List<String> {
     if (j.str("repo") == null) return emptyList()
     val provider = jobProvider(j)

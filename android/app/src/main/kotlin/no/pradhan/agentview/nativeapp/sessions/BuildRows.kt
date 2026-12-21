@@ -102,7 +102,6 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
     }
 }
 
-// Opens a build in its live chat while that is open, else from its saved session.
 private fun openBuild(hub: Hub, b: SpawnedBuild, scope: CoroutineScope, onOpen: () -> Unit) {
     val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
     if (chat != null) {
@@ -113,7 +112,6 @@ private fun openBuild(hub: Hub, b: SpawnedBuild, scope: CoroutineScope, onOpen: 
     }
 }
 
-// A chat typed in after its build, titled from its first message.
 @Composable
 fun ContinuationRow(c: Continuation, onClick: () -> Unit, modifier: Modifier = Modifier) = ListRow(
     c.title,

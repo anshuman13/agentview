@@ -101,7 +101,6 @@ fun Card(
 fun cardColumns(width: Dp, gap: Dp = Tokens.sp6): Int =
     if (width <= 600.dp) 1 else ((width + gap) / (220.dp + gap)).toInt().coerceAtLeast(1)
 
-// Grid of cards for a non-lazy page; rows fill the width with equal columns.
 @Composable
 fun <T> CardGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composable (T) -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth()) {

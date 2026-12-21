@@ -103,7 +103,6 @@ private fun TurnHead(fold: FoldRow.Fold, shown: String, onPick: (String) -> Unit
     }
 }
 
-// The list the turn row menu opened: the claims read or proposed under the task head, or the Memory sheet.
 @Composable
 private fun ClaimLists(hub: Hub, fold: FoldRow.Fold, cwd: String, shown: String, onClose: () -> Unit) {
     when (shown) {
@@ -116,7 +115,6 @@ private fun ClaimLists(hub: Hub, fold: FoldRow.Fold, cwd: String, shown: String,
     }
 }
 
-// The claims the turn read; a tap opens the claim (or what replaced it).
 @Composable
 private fun UsedClaims(hub: Hub, claims: List<Claim>) {
     val facts by hub.codex.state.select { it.facts }
@@ -164,7 +162,6 @@ internal fun Working(hub: Hub) {
     }
 }
 
-// Two accent dots pulsing in turn, the Claude apps' mark for a running step; still when animations are off.
 @Composable
 internal fun WorkDots() {
     val resolver = LocalContext.current.contentResolver

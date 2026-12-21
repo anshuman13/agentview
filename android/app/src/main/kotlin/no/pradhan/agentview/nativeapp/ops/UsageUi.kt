@@ -98,7 +98,6 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-// The picked account: the chip row when there is more than one, else its name as the section header, then its card.
 @Composable
 private fun ShownAccount(accounts: List<UsageAccount>, shown: UsageAccount, now: Long, onPick: (String) -> Unit) {
     if (accounts.size > 1) {
@@ -203,7 +202,6 @@ fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modi
     }
 }
 
-// "Account usage" on the Sessions tab: the usage line, read once per visit; a tap opens Usage.
 @Composable
 fun AccountUsageRow(hub: Hub, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val (load, _) = rememberLoad("usage-line") { hub.usage(1) }

@@ -78,14 +78,12 @@ private fun roundUp(ms: Long) = (ms + MINUTE_MS - 1) / MINUTE_MS * MINUTE_MS
 private fun explicit(t: MatchResult) =
     t.groups[2] != null || t.groups[AMPM_GROUP] != null || AT_RE.containsMatchIn(t.value)
 
-// A time written right after a whole-day span ("in 2 days at 9"), or null when there is none.
 private fun timeAfterDays(text: String, end: Int): MatchResult? {
     val rest = text.substring(end)
     val t = TIME_RE.find(rest) ?: return null
     return t.takeIf { explicit(it) && rest.substring(0, it.range.first).isBlank() }
 }
 
-// "in 1 hour", "half an hour", "2 days from now", "in 3 days 14:00".
 private fun parseRelative(text: String, r: MatchResult, now: Long): When? {
     val n = r.groups[1]?.value ?: r.groupValues[REL_AMOUNT_GROUP]
     val unit = (r.groups[2]?.value ?: r.groupValues[REL_UNIT_GROUP]).lowercase()
@@ -115,7 +113,6 @@ private fun parseRelative(text: String, r: MatchResult, now: Long): When? {
 
 private fun isEow(word: String) = word == "eow" || word.startsWith("end of")
 
-// Days from today for a day word: "today", "tmrw", "next week", "eow", "next fri", "on thursday".
 private fun daysOf(word: String, now: Long): Int {
     val w = word.lowercase().removePrefix("on ")
     val dw = dow(now)
@@ -133,8 +130,6 @@ private fun daysOf(word: String, now: Long): Int {
     }
 }
 
-// The time after the later of the day word and part of day ("fri at 14:30"), or any explicit time when there is
-// neither.
 private fun timeAfter(text: String, d: MatchResult?, p: MatchResult?): Pair<MatchResult, Int>? {
     val anchor = if (d != null && p != null) (if (d.range.first > p.range.first) d else p) else d ?: p
     val offset = anchor?.let { it.range.first + it.value.length } ?: 0
@@ -143,7 +138,6 @@ private fun timeAfter(text: String, d: MatchResult?, p: MatchResult?): Pair<Matc
     return if (explicit(t) || (anchor != null && rest.substring(0, t.range.first).isBlank())) t to offset else null
 }
 
-// The timestamp for a day offset and clock: "eow" means 17:00 and rolls a week on once passed; a bare "today" has none.
 private fun dayTimeAt(now: Long, dayCount: Int?, hourOf: Int?, minute: Int, eow: Boolean): Long? {
     var days = dayCount
     var hour = hourOf
@@ -159,7 +153,6 @@ private fun dayTimeAt(now: Long, dayCount: Int?, hourOf: Int?, minute: Int, eow:
     return at(now, days, hour, minute)
 }
 
-// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
 private fun parseDayTime(text: String, now: Long): When? {
     val d = DATE_RE.find(text)
     val p = PART_RE.find(text)
@@ -179,8 +172,6 @@ private fun parseDayTime(text: String, now: Long): When? {
     return When(stamp, spans.sortedBy { it.first })
 }
 
-// Reads a date and time from the text: a relative span first, else a day word, part of day and time.
-// "today" without a time gives at = null, which keeps the task in Today.
 fun parseWhen(text: String, now: Long): When? {
     val r = REL_RE.find(text)
     return if (r != null) parseRelative(text, r, now) else parseDayTime(text, now)

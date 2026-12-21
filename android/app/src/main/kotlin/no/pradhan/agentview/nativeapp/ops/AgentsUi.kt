@@ -122,7 +122,6 @@ private fun AgentPage(
     }
 }
 
-// An agent's report, prompt and steps, on its page and in the Agents sheet.
 @Composable
 fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (String) -> Unit) {
     val running = a.status == "running"

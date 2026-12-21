@@ -67,7 +67,6 @@ class MainActivity : ComponentActivity() {
                 hub.checkUpdate()
             }
 
-            // With notifications on the stream stays open for as long as the system keeps the process.
             override fun onStop(
                 owner: LifecycleOwner
             ) {

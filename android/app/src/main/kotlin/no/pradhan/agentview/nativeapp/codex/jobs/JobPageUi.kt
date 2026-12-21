@@ -130,7 +130,6 @@ fun JobPageView(
     if (runsOpen) RunsSheet(runs, now, ask) { runsOpen = false }
 }
 
-// The account header with the state badge, Run now and the More menu; the job's name is the page header's title.
 @Composable
 private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, now: Long, onEdit: () -> Unit) {
     val state = jobState(job, runs, now)
@@ -144,7 +143,6 @@ private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, n
     })
 }
 
-// When, Repo, Provider, Account, Quiet, Allowed tools and Runs; the pickers are off in readonly mode.
 @Composable
 private fun JobSettings(
     hub: Hub,
@@ -214,7 +212,6 @@ private fun JobSettings(
     }
 }
 
-// The tasks the job added, the first few with Show all.
 private fun LazyListScope.jobTasksSection(job: Row, tasks: List<Row>, now: Long, onTask: (Row) -> Unit) {
     if (tasks.isEmpty()) return
     item { SectionHeader("Tasks it added", tasks.size.toString()) }

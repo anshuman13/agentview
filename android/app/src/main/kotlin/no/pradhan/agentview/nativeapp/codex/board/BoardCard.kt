@@ -77,7 +77,6 @@ val PRIORITY = listOf("None", "Low", "Medium", "High")
 private val PRIORITY_ICON = listOf("circle-slash", "arrow-down", "dash", "arrow-up")
 private val META_ORDER = listOf(Field.Priority, Field.Spec, Field.Tokens, Field.Pr, Field.Tags)
 
-// A column's or lane's token sums: used over estimated, or used alone; null when neither is known.
 fun tokensMeta(cards: List<ItemRow>, info: Map<String, CardInfo>): String? {
     val used = cards.sumOf { info[it.id]?.used ?: 0L }
     val est = cards.sumOf { it.estTokens ?: 0L }
@@ -104,7 +103,6 @@ private fun SpecMeta(info: CardInfo) {
     }
 }
 
-// One meta item; hasMeta has already said the field has something to show.
 @Composable
 private fun MetaFor(f: Field, card: ItemRow, info: CardInfo?) {
     when (f) {
@@ -126,7 +124,6 @@ private fun hasMeta(f: Field, card: ItemRow, info: CardInfo?) = when (f) {
 
 private fun created(t: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
 
-// The card menu: Open, Move to each other column, Priority, Drop and Delete. In read-only mode only Open.
 @Composable
 internal fun ColumnScope.CardMenu(card: ItemRow, readOnly: Boolean, act: CardOps, dismiss: () -> Unit) {
     val run = { f: () -> Unit ->
@@ -227,8 +224,6 @@ class HeaderData(
     val showTokens: Boolean,
 )
 
-// Column header: 48dp, the state icon, the name, the muted count (or "2 of 2" against the limit) and token sums, and
-// a trailing More with Set limit and Hide column. In the List a tap folds the section.
 @Composable
 internal fun ColumnHeader(
     h: HeaderData,

@@ -16,7 +16,6 @@ internal class TravelApi(private val api: Api) {
     fun fileLink(id: String) = api.link("/api/travel/file?id=${enc(id)}")
     fun exportLink(tripId: String) = api.link("/api/travel/export?trip=${enc(tripId)}")
 
-    /** Saves [trip] (a new one when its id is empty) with the given notes or plan, and returns it as stored. */
     suspend fun saveTrip(trip: Trip, notes: String? = null, plan: List<PlanItem>? = null): Trip =
         protocolJson.decodeFromString(Trip.serializer(), api.post("/api/travel/trip", tripJson(trip, notes, plan)))
 
@@ -27,7 +26,6 @@ internal class TravelApi(private val api: Api) {
     suspend fun updateReceipt(body: String) = api.post("/api/travel/receipt/update", body)
     suspend fun deleteReceipt(id: String) = api.post("/api/travel/receipt/delete", idJson(id))
 
-    /** Uploads a receipt file, to [tripId] or (when empty) the trip its date falls in; the reply is the receipt. */
     suspend fun addReceipt(tripId: String, name: String, mime: String, bytes: ByteArray, slow: Boolean = false) =
         attempt {
             val trip = if (tripId.isEmpty()) "" else "trip=${enc(tripId)}&"

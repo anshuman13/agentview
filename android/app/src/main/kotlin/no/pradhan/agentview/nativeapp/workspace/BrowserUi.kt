@@ -225,8 +225,6 @@ fun BrowserScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-// The frame itself: a tap clicks the page and a drag scrolls it (or a tap picks in pick mode), the markup layer on top,
-// and the hidden field the phone keyboard types into while the page reports a text field.
 @Composable
 private fun BrowserFrame(
     view: ChromeView,

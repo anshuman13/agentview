@@ -137,7 +137,6 @@ fun parsePullFix(body: String): PullFix = protocolJson.decodeFromString(PullFix.
 
 val MERGE_METHODS = listOf("squash" to "Squash", "merge" to "Merge commit", "rebase" to "Rebase")
 
-// The chat's own PR (the one it opened), else the open PR of its branch, for the strip under the chat header.
 fun branchPr(prs: List<PullRequest>, branch: String, number: Int? = null) =
     prs.firstOrNull { it.number == number } ?: prs.firstOrNull { branch.isNotEmpty() && it.branch == branch }
 
@@ -167,7 +166,6 @@ fun prStripMeta(pr: PullRequest) = listOfNotNull(
     reviewLabel(pr.review)?.first
 ).joinToString(" · ")
 
-// A draft asking the chat to fix its PR's failing checks and requested changes; null when nothing needs fixing.
 fun fixPrPrompt(number: Int, d: PullRequestDetail): String? {
     val failed = d.checks.filter { it.state == "failure" }.map { it.name }.distinct()
     val asked = d.reviews.filter { it.state == "CHANGES_REQUESTED" }.map { it.author }.distinct()

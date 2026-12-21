@@ -151,7 +151,6 @@ fun PinList(pins: List<Row>, ops: CodexOps, onOpen: ((Row) -> Unit)? = null) {
     }
 }
 
-// The summary's lines to pick from; a tap pins that line to the meeting.
 @Composable
 fun PinSheet(m: Row, ops: CodexOps, onDismiss: () -> Unit) {
     val lines = remember(m.str("summary")) { summaryLines(m.str("summary")) }
@@ -172,7 +171,6 @@ fun PinSheet(m: Row, ops: CodexOps, onDismiss: () -> Unit) {
     }
 }
 
-// A Prep group: folded or open by the group's default, with Show all N under the first 3 rows.
 @Composable
 fun GroupList(foldKey: String, group: DigestGroup, capOpen: Boolean = false, plain: Boolean = false) {
     var open by rememberSaveable(foldKey) { mutableStateOf(group.open) }

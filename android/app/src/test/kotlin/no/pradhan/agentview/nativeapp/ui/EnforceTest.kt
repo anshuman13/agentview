@@ -76,7 +76,6 @@ class EnforceTest {
         Rule("local-part", feature) { localPart.findAll(it).count() },
     )
 
-    /** Rule counts for one Kotlin source at [path]; line comments are ignored. */
     fun scan(path: String, code: String): Map<String, Int> {
         val lines = code.lines().map { it.substringBefore("//") }
         return rules.filter { it.applies(path) }

@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.Row as LayoutRow
 private const val FEED_SHOWN = 5
 private const val REMEMBER_MAX = 400
 
-// A page's leading icon, the colour fixed by its id and the glyph by its section.
 @Composable
 internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")), nameHue(p.id, av))
 
@@ -151,7 +150,6 @@ internal fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean,
     )
 }
 
-// Saves the edited note: unchanged text saves nothing and empty text deletes it.
 @Composable
 internal fun NoteSheet(r: Row, actions: TaskActions, onDismiss: () -> Unit) {
     val full = listOfNotNull(r.title, r.text).filter { it.isNotEmpty() }.joinToString("\n")
@@ -226,7 +224,6 @@ internal fun TaskActions.confirmClaim(f: Row) = change(f, mapOf("at" to System.c
 
 internal fun TaskActions.retireClaim(f: Row) = change(f, mapOf("state" to "retired"), "Claim retired")
 
-// Saves a proposed claim on the page, or in Memory when the page is null, for Review.
 @Composable
 internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
     var open by remember { mutableStateOf(false) }
@@ -240,7 +237,6 @@ internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
     }
 }
 
-// Saves a live Memory claim at once, superseding a similar one.
 @Composable
 internal fun RememberClaim(onRemember: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }

@@ -50,8 +50,6 @@ fun textColor(role: TextRole, tone: TextTone, c: AvColors): Color = when (tone) 
 
 fun headingColor(role: HeadingRole, c: AvColors): Color = if (role == HeadingRole.Section) c.fgMuted else c.fg
 
-// role and tone pick the style and colour; feature rows with their own Type style pass style and color instead.
-// color = Color.Unspecified takes the surrounding content colour (ContentColor).
 @Composable
 fun Text(
     text: String,
@@ -75,8 +73,6 @@ fun Text(
     textDecoration = textDecoration, onTextLayout = onTextLayout,
 )
 
-// Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the
-// slot's.
 @Composable
 fun SlotText(
     text: String,
@@ -122,7 +118,6 @@ fun Heading(
     color = headingColor(role, av),
 )
 
-// A link in av.link that opens something; an action that changes something is a Button.
 @Composable
 fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, role: TextRole = TextRole.Body) = M3Text(
     text,

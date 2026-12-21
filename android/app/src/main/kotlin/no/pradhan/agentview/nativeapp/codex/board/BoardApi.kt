@@ -8,7 +8,6 @@ import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
-// What POST /api/board is asked for each card: its linked chats, repo and spec.
 internal fun infoAsk(cards: List<ItemRow>): String = JsonObject(
     mapOf(
         "cards" to JsonArray(

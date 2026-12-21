@@ -50,9 +50,6 @@ private class Tally(var latest: Row) {
     var recentValue = 0
 }
 
-// Recurring series (a title seen at least twice) over the last 8 weeks: hours, decisions and my actions (open or done).
-// A series is quiet when its meetings of the last 4 weeks brought no decision and no action of mine; quiet ones come
-// first, most recent hours first.
 fun seriesAudit(meetings: List<Row>, items: List<Row>, now: Long): List<SeriesValue> {
     val mine = items
         .filter { !it.deleted && it.str("meeting_id") != null && (it.status == "open" || it.status == "done") }
@@ -106,7 +103,6 @@ private fun seriesValueMeta(s: SeriesValue) =
         "${s.count} meetings · ${hoursText(s.hours)} · ${s.decisions} decisions · ${s.actions} actions for me"
     }
 
-// The Load view's series value list on the phone; a tap opens the series' latest meeting.
 @Composable
 fun SeriesValuePage(st: CodexState, profile: String?, now: Long, onMeeting: (Row) -> Unit) {
     val rows =

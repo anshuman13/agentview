@@ -322,7 +322,6 @@ internal fun shellText(spans: List<ShellSpan>): androidx.compose.ui.text.Annotat
     }
 }
 
-// Read output with its line numbers muted and the code coloured for the file's language.
 @Composable
 private fun readText(text: String, path: String): androidx.compose.ui.text.AnnotatedString {
     val lang = langOf(path)
@@ -415,7 +414,6 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
     }
 }
 
-// A mockup the agent wrote with /sketch; a tap opens it on the Sketches page.
 @Composable
 internal fun SketchCard(hub: Hub, name: String, meta: String) {
     val open = { hub.link.value = DeepLink(page = "sketches", slug = name) }
@@ -472,7 +470,6 @@ private fun FileSheet(hub: Hub, rel: String, title: String, onDismiss: () -> Uni
     }
 }
 
-// "+12 \u22123" in the diff colours, each part left out when 0.
 @Composable
 internal fun EditMarks(add: Int, del: Int) {
     val (a, d) = editMarks(add, del)

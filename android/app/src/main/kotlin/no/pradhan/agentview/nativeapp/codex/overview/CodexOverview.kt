@@ -171,7 +171,6 @@ class Hits(
     val jobs: List<Hit> = emptyList()
 ) { val total get() = tasks.size + meetings.size + wiki.size + jobs.size }
 
-// A transcript search hit opens its meeting with the transcript unfolded and searched for the query.
 fun saidRoute(key: String, query: String): String = "meeting:$key" + query.replace('\u0001', ' ').trim().let {
     if (it.isEmpty()) "" else "#said=$it"
 }

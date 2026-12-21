@@ -29,7 +29,6 @@ private const val MINUTE_MS_D = 60_000.0
 // The regex group of a minutes-only estimate ("~30m", "45 min") in EST_RE and DUR_RE.
 private const val MINUTES_GROUP = 3
 
-// Minutes from "~30m", "~1h" or "~1h30m" in a title, or null.
 fun estimateMinutes(title: String?): Long? {
     val m = title?.let { EST_RE.find(it) } ?: return null
     val g = m.groupValues
@@ -108,7 +107,6 @@ private const val WORK_START_HOUR = 8
 // DayOfWeek.value of Friday, the last workday.
 private const val FRIDAY = 5
 
-// Meetings with a start and an end after it, under 20 hours long; all-day events drop out.
 fun timedMeetings(meetings: List<Row>, profile: String?) =
     meetings.filter {
         !it.deleted && matchesProfile(profile, it) && it.startsAt != null && it.endsAt != null &&
@@ -151,8 +149,6 @@ fun freeTimes(meetings: List<Row>, profile: String?, now: Long): List<Pair<Strin
     ).mapNotNull { (label, at) -> at?.let { label to it } }
 }
 
-// Work gaps for each remaining workday from now through Friday, and the days left after today; null on Saturday and
-// Sunday.
 private fun weekGaps(busy: List<Span>, now: Long, startHour: Int, endHour: Int): Pair<Int, List<Span>>? {
     val dow = Instant.ofEpochMilli(now).atZone(codexZone).dayOfWeek.value % DAYS_PER_WEEK
     val days = FRIDAY - dow
@@ -160,9 +156,6 @@ private fun weekGaps(busy: List<Span>, now: Long, startHour: Int, endHour: Int):
     return days to (0..days).flatMap { workGaps(busy, maxOf(now, hourAt(now, it, 0)), startHour, endHour) }
 }
 
-// Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before
-// their due time; overdue tasks count as due at 17:00 today. short is the missing minutes. Empty on Saturday and
-// Sunday.
 fun atRisk(
     tasks: List<Pair<Row, Long>>,
     busy: List<Span>,

@@ -64,7 +64,6 @@ private fun occursOn(r: Rule, d: LocalDate) = when (r.kind) {
     else -> r.kind == "dow" && jsDow(d) == r.dow
 }
 
-// The first matching time strictly after `after`; a month day past the month's end falls on its last day.
 private fun nextAfter(r: Rule, after: Long): Long? {
     val base = Instant.ofEpochMilli(after).atZone(codexZone).toLocalDate()
     for (k in 0L until SEARCH_DAYS) {
@@ -123,7 +122,6 @@ fun cadenceLine(cadence: String, at: Long?, now: Long): String {
     )
 }
 
-// Which choice the text's rule is, given the due time; a rule that is none of them is custom.
 fun cadenceOf(text: String?, at: Long?, now: Long): String {
     if (text == null || !isRepeat(text)) return "never"
     val r = RULE_RE.find(text.substringBefore('\n'))?.let { read(it, at ?: now) } ?: return "custom"
@@ -137,7 +135,6 @@ fun cadenceOf(text: String?, at: Long?, now: Long): String {
     return if (r.dom == d.dayOfMonth || clamped) "monthly" else "custom"
 }
 
-// The text with its repeat rule moved to a new due time, or null when it has no simple rule or nothing changes.
 fun moveRule(text: String?, from: Long?, to: Long?, now: Long): String? {
     val c = cadenceOf(text, from, now)
     if (to == null || c == "never" || c == "custom") return null
@@ -147,7 +144,6 @@ fun moveRule(text: String?, from: Long?, to: Long?, now: Long): String? {
 
 class Repeat(val title: String, val text: String, val at: Long)
 
-// "Water plants every monday 9" gives the title, the "Repeats:" line and the first due time.
 fun parseRepeat(typed: String, now: Long): Repeat? {
     val m = RULE_RE.find(typed) ?: return null
     val r = read(m, now) ?: return null
@@ -159,7 +155,6 @@ fun parseRepeat(typed: String, now: Long): Repeat? {
     return if (title.isNotEmpty() && at != null) Repeat(title, ruleLine(r), at) else null
 }
 
-// The first rule time after the later of the due time and now, or null.
 fun skipTarget(row: Row, now: Long): Long? {
     val text = row.text?.takeIf { isRepeat(it) } ?: return null
     val m = RULE_RE.find(text.substringBefore('\n')) ?: return null
@@ -167,7 +162,6 @@ fun skipTarget(row: Row, now: Long): Long? {
     return nextAfter(r, maxOf(row.at ?: now, now))
 }
 
-// The copy to create when a repeating task is done, or null; skips a copy that already exists.
 fun nextRepeat(row: Row, now: Long, rows: List<Row>): Repeat? {
     val at = skipTarget(row, now) ?: return null
     val dup = rows.any {

@@ -111,7 +111,6 @@ fun RunBadgeView(badge: RunBadge, run: LiveRun) = when (badge) {
     }
 }
 
-// Shows the chat of a run, and the report of one round when given; false when it cannot be opened.
 suspend fun Hub.openRun(run: ChatRun, report: String?): Boolean {
     report?.let { showTurn.value = it }
     return openChatOf(run.chatId, run.sessionId)

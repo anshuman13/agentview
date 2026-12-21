@@ -34,12 +34,10 @@ sealed interface ActionResult {
     data class Failed(val text: String) : ActionResult
 }
 
-// Never plan approvals: those need the plan on screen.
 private fun List<Pending>.permission() = filterIsInstance<Pending.Permission>().firstOrNull {
     it.toolName != "ExitPlanMode"
 }
 
-// The one single-select question a notification can answer with a pick.
 private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrNull()?.let { q ->
     q.questions.singleOrNull()?.takeIf {
         !it.multiSelect && it.options.isNotEmpty()
@@ -49,8 +47,6 @@ private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrN
 private const val PREVIEW_LINES = 8
 private const val PREVIEW_WIDTH = 100
 
-// An Edit, Write or MultiEdit request as a notification: the file with "+N -M" for the title, the first changed lines
-// for the expanded text.
 fun editPreview(p: Pending.Permission): Pair<String, String>? {
     val edits = editPairs(p.toolName, p.input) ?: return null
     val changed = edits.flatMap { (a, b) -> lineDiff(a, b).filter { it.mark != ' ' } }

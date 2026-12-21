@@ -194,7 +194,6 @@ fun splitTitle(text: String): Pair<String, String?> {
     return first.substring(0, cut) to (first.substring(cut).trim() + "\n" + rest).trim().ifEmpty { null }
 }
 
-// A new task, note or goal; extra columns are timed with the rest.
 fun newCapture(
     text: String,
     status: String,
@@ -233,7 +232,6 @@ fun rowToChange(row: Row): JsonObject {
     }
 }
 
-// The row as parseRow reads it, whole: every column, its time and the hub version, for the on-device copy.
 fun rowToCache(row: Row): JsonObject = buildJsonObject {
     put("table", row.table)
     put("id", row.id)
@@ -245,7 +243,6 @@ fun rowToCache(row: Row): JsonObject = buildJsonObject {
     put("field_times", JsonObject(row.times.mapValues { JsonPrimitive(it.value) }))
 }
 
-// The item under the other profile keeps its id; every column is timed now so it replaces a row moved away earlier.
 fun moved(row: Row, there: Row?, profile: String, now: Long, goal: String? = null): Row {
     val base = there ?: row.copy(profile = profile, version = 0, times = emptyMap(), deleted = false)
     val values = ITEM_FIELDS.associateWith { row.f[it] } + ("goal" to goal) + ("deleted" to false)

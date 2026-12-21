@@ -25,7 +25,6 @@ internal class FinanceApi(private val api: Api) {
     suspend fun instrument(key: String) = parseInstrument(api.get("/api/finance/instrument?key=${enc(key)}"))
     suspend fun stock(symbol: String) = parseStock(api.get("/api/finance/stock?symbol=${enc(symbol)}"))
 
-    /** The instruments last opened from search, or none when the hub cannot be reached. */
     suspend fun opened(): List<Opened> =
         attempt { parseOpened(api.get("/api/finance/opened")) }.getOrDefault(emptyList())
 
@@ -56,14 +55,12 @@ internal class FinanceApi(private val api: Api) {
         ).options
     }
 
-    /** Opens a search hit on the hub and returns the key of its detail page. */
     suspend fun open(hit: SearchHit): Result<String> = attempt {
         val body = api.post("/api/finance/open", protocolJson.encodeToString(SearchHit.serializer(), hit))
         val key = protocolJson.parseToJsonElement(body).jsonObject["key"]?.jsonPrimitive?.contentOrNull
         key ?: error("No key in the reply")
     }
 
-    /** Puts [hit] on the watchlist; true when it was added, false when it was already there. */
     suspend fun watch(hit: SearchHit): Result<Boolean> = attempt {
         val body = api.post("/api/finance/watchlist", protocolJson.encodeToString(SearchHit.serializer(), hit))
         runCatching {

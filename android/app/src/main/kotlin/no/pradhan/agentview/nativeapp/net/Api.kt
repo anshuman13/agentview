@@ -27,7 +27,6 @@ import java.net.URLEncoder
 
 class ApiError(message: String, val code: Int = 0) : Exception(message)
 
-/** Like runCatching for a suspend call, but a cancelled coroutine stays cancelled instead of reading as a failure. */
 suspend fun <T> attempt(block: suspend () -> T): Result<T> =
     runCatching { block() }.onFailure { if (it is CancellationException) throw it }
 
@@ -173,7 +172,6 @@ class Api(
 
     suspend fun archive(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&archive").delete()) }
 
-    // One build of a row, with its sub-chats, and not the chat that started it.
     suspend fun archiveBuild(
         sessionId: String
     ) { call(url("/api/sessions?id=${enc(sessionId)}&archive&only").delete()) }
@@ -283,7 +281,6 @@ class Api(
         url("/api/mcp/icon?name=${enc(name)}" + if (server?.startsWith("http") == true) "&url=${enc(server)}" else "")
     )
 
-    // Chat-scoped routes run in the chat's folder; without a chat the server uses the last viewed one.
     private fun scoped(path: String, chat: String) = chatScoped(path, chat)
 
     // slow: the route runs an IB query on the mini, which may take a few minutes.
@@ -324,7 +321,6 @@ private const val QUICK_TIMEOUT_S = 20L
 private const val SLOW_TIMEOUT_S = 120L
 private const val LONG_TIMEOUT_S = 300L
 
-/** Reads the builds [session] started into [show], then every 30 s while [again]; a failed read keeps the last. */
 suspend fun pollBuilds(api: Api, session: String, again: Boolean, show: (List<SpawnedBuild>) -> Unit) {
     while (true) {
         attempt { api.spawnedBuilds(session) }.onSuccess(show)

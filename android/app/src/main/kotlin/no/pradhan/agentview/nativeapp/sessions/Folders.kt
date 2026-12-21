@@ -39,7 +39,6 @@ fun buildRows(saved: List<SavedSession>): Map<String, String> = saved.flatMap { 
     }
 }.toMap()
 
-// A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
 fun Map<String, String>.buildOf(c: LiveChat) = c.sessionId?.let { this[it] } ?: c.firstSession?.let { this[it] }
 
 fun SavedSession.ownIds() = members ?: listOf(sessionId)
@@ -60,8 +59,6 @@ fun unlistedBuild(live: List<LiveChat>, saved: List<SavedSession>) = live.any { 
     }
 }
 
-// Needs you or Running when an open build chat of the row is.
-// own: the row's sessions, which place a build chat that just started and has no saved session yet.
 fun buildsState(live: List<LiveChat>, ids: List<String>?, own: List<String> = emptyList()): ChatState? {
     if (ids.isNullOrEmpty() && live.none { it.spawnedBy != null }) return null
     val all = ids.orEmpty() + own
@@ -86,7 +83,6 @@ fun rowsById(
     }
 }.toMap()
 
-// The row id (root session) of any member id; other ids stay as they are.
 fun Map<String, SavedSession>.rowId(id: String?) = id?.let { this[it]?.sessionId ?: it }
 fun Map<String, SavedSession>.rowId(c: LiveChat) = c.sessionId?.let {
     this[it]?.sessionId
@@ -131,8 +127,6 @@ fun withRestored(ws: Workspace, saved: SavedSession, pinned: Boolean) = ws.copy(
 
 fun inside(cwd: String, dir: String) = cwd == dir || cwd.startsWith("$dir/")
 
-// The repo folder a working directory belongs to: the owner of the worktree it is in, else the deepest repo containing
-// it.
 fun folderKey(cwd: String, repos: List<Repo>, trees: List<Worktree>): String {
     val tree = trees.firstOrNull { inside(cwd, it.cwd) }
     if (tree != null) return tree.repo.ifEmpty { tree.cwd }
@@ -152,7 +146,6 @@ fun segmentOf(
 
 fun folderName(key: String) = key.substringAfterLast('/').ifEmpty { key }
 
-// How a chat's place is labelled: its repo, plus the worktree name when the folder is inside a worktree.
 fun chatPlace(ws: Workspace, cwd: String): String {
     val repo = folderName(folderKey(cwd, ws.repos, ws.trees))
     val tree = ws.trees.firstOrNull { inside(cwd, it.cwd) } ?: return repo
@@ -170,7 +163,6 @@ fun chatBranch(saved: String?, repo: String?): String? {
 
 enum class ChatState { Needs, Failed, Running, Done }
 
-// builds is buildsState of the row's open build chats: their Needs you and Running lift the row.
 fun chatState(live: LiveChat?, saved: SavedSession?, seen: Map<String, Long>, builds: ChatState? = null): ChatState? {
     if ((live?.pending ?: 0) > 0 || builds == ChatState.Needs) return ChatState.Needs
     if (live?.failed == true) return ChatState.Failed
@@ -260,7 +252,6 @@ fun matchesWords(words: List<String>, vararg texts: String?): Boolean {
     return words.all { hay.contains(it) }
 }
 
-// The repos the New chat sheet offers, the open chat's repo first, and that repo's key.
 fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?): Pair<String?, List<RepoChoice>> {
     val here = sessionCwd?.ifEmpty {
         null
@@ -275,7 +266,6 @@ fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?):
     }
 }
 
-// The first max choices, plus the picked one when it is further down; all of them once expanded.
 fun shownChoices(choices: List<RepoChoice>, picked: String?, all: Boolean, max: Int = 5): List<RepoChoice> =
     if (all || choices.size <= max) choices else choices.filterIndexed { i, c -> i < max || c.key == picked }
 
@@ -417,7 +407,6 @@ fun groupItems(g: RepoGroup, pins: Set<String>, saved: Map<String, SavedSession>
         } + g.recent.filter { it.sessionId !in pins }.map { ChatItem(null, it, g.name) to it.lastModified }
         ).sortedByDescending { it.second }.map { it.first }.heldBy(held?.recent) { it.heldKey }
 
-// Sessions S2: every project with chats as a group, the most recently active first.
 fun projectGroups(
     groups: List<RepoGroup>,
     pins: Set<String>,
@@ -436,12 +425,10 @@ fun statusCount(
 ) =
     groups.sumOf { g -> g.items().count { status.matches(it.state(saved, seen, live)) } }
 
-// Mute is kept by row id; a muted row silences every member session.
 fun mutedIds(muted: Set<String>, saved: List<SavedSession>) = muted + saved.filter {
     it.sessionId in muted
 }.flatMap { it.members.orEmpty() }
 
-// The pinned row ids: a pin kept under a sub-chat id counts for its root.
 fun rowPins(ws: Workspace, saved: Map<String, SavedSession> = rowsById(ws.saved)) = ws.pins.map {
     saved.rowId(it)!!
 }.distinct()
@@ -510,7 +497,6 @@ fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveC
     }.sortedWith(byUrgency)
 }
 
-// The row ids of the listed chats that are Done.
 fun doneChats(
     live: List<LiveChat>,
     saved: List<SavedSession>,

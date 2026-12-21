@@ -44,7 +44,6 @@ fun subChatLabel(count: Int, allBuild: Boolean, builds: Int = 0): String = listO
     if (builds > 0) plural(builds, "build") else null,
 ).joinToString(" · ")
 
-// Every session of a row: its own chain, then the builds started from it.
 fun rowSessions(row: ParentRow) = row.members + row.buildMembers
 
 private fun startOf(s: SavedSession) = s.startedAt ?: s.lastModified
@@ -57,10 +56,6 @@ private class Group(
     val members: List<String>
 )
 
-// One row per chat: sub-chats fold into their root's row. A sub-chat whose root is not in the list stands on its own.
-// An open chat whose current session is a sub-chat not yet saved joins its root's row as the latest member.
-// A build chat started from a listed chat (spawnedBy) folds into that chat's row, after its members; the row still
-// opens the chat's own latest session. A build started from a build that folds stands on its own.
 fun groupSessions(saved: List<SavedSession>, open: List<OpenSession> = emptyList()): List<ParentRow> {
     val ids = saved.mapTo(mutableSetOf()) { it.sessionId }
     fun isSub(s: SavedSession) = s.parentId != null && s.parentId in ids
@@ -97,10 +92,8 @@ fun groupSessions(saved: List<SavedSession>, open: List<OpenSession> = emptyList
     }.sortedByDescending { it.lastModified }
 }
 
-// Where a message search hit opens: the root chat, with the sub-chat to expand when the hit is in one.
 fun searchHitRow(hit: MessageHit) = hit.parentId?.let {
     HitRow(hit, it, hit.sessionId)
 } ?: HitRow(hit, hit.sessionId, null)
 
-// One row per chat for a list of hits, best (first) hit kept.
 fun searchHitRows(hits: List<MessageHit>): List<HitRow> = hits.map(::searchHitRow).distinctBy { it.session }

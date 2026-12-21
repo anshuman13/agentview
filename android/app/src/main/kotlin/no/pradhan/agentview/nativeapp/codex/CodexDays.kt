@@ -30,7 +30,6 @@ fun dayPlus(t: Long, days: Long): Long = date(t).plusDays(days).atStartOfDay(cod
 fun hourOf(t: Long) = Instant.ofEpochMilli(t).atZone(codexZone).hour
 fun minuteOf(t: Long) = Instant.ofEpochMilli(t).atZone(codexZone).minute
 
-// Whole days from today to the day of t.
 fun daysFrom(t: Long, now: Long): Long = java.time.temporal.ChronoUnit.DAYS.between(date(now), date(t))
 
 fun weekStart(now: Long): Long = date(
@@ -51,25 +50,20 @@ fun weekday(t: Long) = DateTimeFormatter.ofPattern(
     Locale.ENGLISH
 ).format(Instant.ofEpochMilli(t).atZone(codexZone))
 
-// "Tomorrow", else the short weekday and date.
 fun dayHeading(t: Long, now: Long) = if (daysFrom(t, now) == 1L) "Tomorrow" else weekdayDate(t)
 
-// The JavaScript day number: Sunday 0, Monday 1 through Saturday 6.
 private fun jsDow(d: DayOfWeek) = d.value % DAYS_PER_WEEK
 
-// 09:00 tomorrow; for work the weekend is skipped.
 fun nextNine(now: Long, profile: String? = null): Long {
     val d = date(now)
     val skip = if (profile == WORK) listOf(0, 0, 0, 0, 0, 2, 1)[jsDow(d.dayOfWeek)] else 0
     return atHour(d.plusDays(1L + skip), MORNING)
 }
 
-// Today's 09:00 slot, a date-only due today.
 fun nineToday(now: Long) = atHour(date(now), MORNING)
 
 fun snoozeLaterAt(at: Long?, now: Long, profile: String? = null) = nextNine(maxOf(at ?: 0, now), profile)
 
-// Move-to-today target: today at the task's own time of day, or now when that time has passed.
 fun todayAt(at: Long?, now: Long): Long {
     val from = at ?: now
     val t = atHour(date(now), hourOf(from), minuteOf(from))

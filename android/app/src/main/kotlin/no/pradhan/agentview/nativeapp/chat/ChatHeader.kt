@@ -151,7 +151,6 @@ internal fun ChatHeader(
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
 }
 
-// The New chat sheet the Sessions button opens, with this chat's repo first.
 @Composable
 private fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     val chats by hub.store.state.select { it.live }
@@ -160,7 +159,6 @@ private fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
 
-// One line under the title: what the chat is doing, and on the right the agents and run controls it opens.
 @Composable
 internal fun ChatStatus(
     live: LiveChat,

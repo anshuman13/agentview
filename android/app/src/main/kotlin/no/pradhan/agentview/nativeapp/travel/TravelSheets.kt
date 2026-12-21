@@ -62,7 +62,6 @@ internal fun checkJson(trip: String, id: String, done: Boolean) = buildJsonObjec
     put("done", done)
 }.toString()
 
-// Sends the fields a save changes: notes only from the Notes save, the whole plan only from the item sheet.
 internal fun tripJson(t: Trip, notes: String? = null, plan: List<PlanItem>? = null) = buildJsonObject {
     if (t.id.isNotEmpty()) put("id", t.id)
     put("name", t.name)
@@ -72,7 +71,6 @@ internal fun tripJson(t: Trip, notes: String? = null, plan: List<PlanItem>? = nu
     plan?.let { put("plan", protocolJson.encodeToJsonElement(ListSerializer(PlanItem.serializer()), it)) }
 }.toString()
 
-// A date row that opens the date picker; empty shows the placeholder.
 @Composable
 private fun DateRow(label: String, value: String, onPick: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
@@ -151,7 +149,6 @@ fun TripSheet(hub: Hub, trip: Trip?, onDismiss: () -> Unit, onSaved: (String) ->
     }
 }
 
-// The start address Claude plans the way to the airport from; empty clears it.
 @Composable
 fun HomeSheet(hub: Hub, home: String, onDismiss: () -> Unit, onSaved: () -> Unit) {
     var value by remember { mutableStateOf(home) }

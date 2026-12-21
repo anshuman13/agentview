@@ -146,7 +146,6 @@ fun Hub.forkReply(replyId: String, draft: String? = null) {
 
 fun Hub.command(body: String) = post(body, store.wanted)
 
-// A command a page sends on its own, skipped without a notice in a read-only check.
 fun Hub.quietCommand(body: String) { if (!readOnly) post(body, store.wanted) }
 
 fun Hub.closeChat(id: String) = post(closeCmd(id), id)
@@ -155,7 +154,6 @@ fun Hub.resume(chat: String) = post(steerCmd("continue", UUID.randomUUID().toStr
 
 fun Hub.retryTurn(chat: String) = post(retryCmd(), chat)
 
-// A message while Claude runs queues for its next step, or with `steer` stops it and sends now.
 fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolean = false, onLost: () -> Unit) {
     val t = text.trim()
     if (t.isEmpty()) return
@@ -211,7 +209,6 @@ fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 
 fun Hub.sendNow(id: String) = post(sendNowCmd(id), store.wanted)
 
-// Runs the command in the chat's last terminal, or a new one, and opens the Terminal page.
 fun Hub.runInTerminal(cmd: String): Boolean {
     if (!writes.allowed()) return false
     write("Terminal unavailable") { typeInTerminal(cmd) }

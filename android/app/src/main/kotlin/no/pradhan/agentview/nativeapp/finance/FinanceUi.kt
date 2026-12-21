@@ -84,7 +84,6 @@ private fun money(n: Double, currency: String) = "${NumberFormat.getNumberInstan
 ).apply { maximumFractionDigits = 2 }.format(n)} $currency"
 private fun plus(n: Double) = if (n > 0) "+" else ""
 
-// A finance row's facts beyond its two-fact meta line, shown on long press.
 internal fun factsMenu(vararg facts: String?): (@Composable ColumnScope.(() -> Unit) -> Unit)? {
     val shown = facts.filterNotNull().filter { it.isNotEmpty() }
     if (shown.isEmpty()) return null
@@ -105,7 +104,6 @@ private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
 
-// Finance lists sit flat on the page, like Codex Tasks.
 @Composable
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     CompositionLocalProvider(LocalFlatGroups provides true) { FinancePages(hub, onBack) }
@@ -374,7 +372,6 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-// Stands in for the personal sections while the portfolio is hidden on this device.
 @Composable
 private fun PortfolioHidden(onShow: () -> Unit) {
     Group {
@@ -470,7 +467,6 @@ private fun LazyListScope.holdings(
     }
 }
 
-// Value trailing, then the gain (or the weight when sorted by Weight).
 @Composable
 private fun HoldingValue(r: HoldingRow, byWeight: Boolean) {
     Column(horizontalAlignment = Alignment.End) {
@@ -665,7 +661,6 @@ private val PORTFOLIO_PAGES = mapOf(
     "dividends" to "Dividends and fees",
 )
 
-// Under the overview: one row per page, each with one muted fact.
 @Composable
 private fun PortfolioRows(data: FinanceData, mine: Boolean, onPage: (String) -> Unit) {
     Column {

@@ -89,7 +89,6 @@ data class FinanceData(
 
 fun parseFinance(body: String): FinanceData = protocolJson.decodeFromString(FinanceData.serializer(), body)
 
-// Each account's holdings from its latest day.
 private fun currentHoldings(data: FinanceData): List<Holding> {
     val last = mutableMapOf<String, String>()
     data.holdings.forEach { if ((last[it.accountId] ?: "") < it.day) last[it.accountId] = it.day }
@@ -119,8 +118,6 @@ data class Summary(
 
 private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
-// Total NOK value of the current holdings, split per account and per currency (largest first); holdings without a NOK
-// value are counted in note.
 fun summary(data: FinanceData): Summary {
     val held = currentHoldings(data)
     val valued = held.filter { it.valueNok != null }
@@ -166,8 +163,6 @@ data class HoldingRow(
     val weight: Double?,
 )
 
-// One row per account and instrument, sorted descending by value (also for weight) or gain; rows without the figure go
-// last.
 fun holdingRows(data: FinanceData, sort: String = "value"): List<HoldingRow> {
     val total = summary(data).totalNok
     val rows = currentHoldings(data).map { h ->
@@ -250,8 +245,6 @@ data class DividendsAndFees(
     val note: String
 )
 
-// Per year (newest first): dividends and interest received, tax and fees (fee rows plus trade commissions) paid.
-// Dividends per instrument, largest first.
 fun dividendsAndFees(data: FinanceData): DividendsAndFees {
     val years = linkedMapOf<String, YearTotals>()
     val inst = linkedMapOf<String, InstrumentDividends>()
@@ -293,8 +286,6 @@ private val RANGE_DAYS = mapOf("1M" to DAYS_1M, "1Y" to DAYS_1Y, "All" to 0L)
 
 data class SeriesPoint(val day: String, val valueNok: Double)
 
-// Total NOK value per snapshot day, oldest first, each account carried forward; 1M and 1Y start with a carried point on
-// the cutoff day.
 fun valueSeries(snapshots: List<Snapshot>, range: String, today: String): List<SeriesPoint> {
     val n = RANGE_DAYS[range] ?: 0L
     val from = if (n > 0) LocalDate.parse(today).minusDays(n).toString() else ""
@@ -314,7 +305,6 @@ fun valueSeries(snapshots: List<Snapshot>, range: String, today: String): List<S
     return points
 }
 
-// Numbers as JS prints them: whole numbers without a decimal point.
 private fun jsNum(
     n: Double
 ): String = if (n == Math.floor(n) && Math.abs(n) < MAX_EXACT_WHOLE) n.toLong().toString() else n.toString()
@@ -418,7 +408,6 @@ fun lineTone(change: Double): String = when {
     else -> "accent"
 }
 
-// The gain or loss tone of a signed number for KeyValueList and StatTile; zero and missing stay plain.
 fun kvTone(n: Double?): KeyValueTone? = when {
     n == null || n == 0.0 -> null
     n > 0 -> KeyValueTone.Gain

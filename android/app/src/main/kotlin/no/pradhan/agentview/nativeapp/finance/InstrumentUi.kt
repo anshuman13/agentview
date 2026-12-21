@@ -100,7 +100,6 @@ private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
 
-// Tracked and opened stocks and ETFs and watchlist symbols get the stock page, the rest the instrument page.
 @Composable
 fun DetailScreen(
     hub: Hub,

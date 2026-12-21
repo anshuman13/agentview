@@ -50,8 +50,6 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     }
 }
 
-// Scripts on for Mermaid, link taps ignored like SketchFrame; the source goes in once the page has loaded and again on
-// a theme change.
 @Composable
 private fun DiagramFrame(url: String, src: String, dark: Boolean, modifier: Modifier) {
     AndroidView(

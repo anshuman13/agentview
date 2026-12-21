@@ -18,7 +18,6 @@ fun parseSeriesKey(key: String): Pair<String, String> {
 
 fun seriesKeyOf(m: Row) = seriesKey(m.profile, seriesTitle(m.title))
 
-// Live meetings of the series that have started, newest first.
 fun seriesMeetings(meetings: List<Row>, profile: String, title: String, now: Long): List<Row> {
     val inside = inSeries(meetings)
     return liveRows(meetings).filter {
@@ -47,7 +46,6 @@ private val CADENCES = listOf(
     Triple(MONTHLY_MIN, MONTHLY_MAX, "Monthly")
 )
 
-// The usual gap between consecutive occurrences, or null when it is irregular or there is only one.
 fun cadenceOf(members: List<Row>): String? {
     val times = members.map { it.startsAt!! }.sorted()
     val gaps = times.zipWithNext { a, b -> (b - a).toDouble() / DAY_MS }.sorted()
@@ -61,7 +59,6 @@ fun seriesPeople(members: List<Row>): List<String> = members.flatMap {
     peopleOf(it)
 }.fold(emptyList()) { all, p -> if (all.any { sameName(p, it) }) all else all + p }
 
-// Open actions of every occurrence, oldest meeting first, each with the meeting it came from.
 fun openAcrossSeries(items: List<Row>, members: List<Row>): List<Pair<Row, Row>> {
     val by = members.associate { it.id to ArrayList<Row>() }
     for (r in items) {
@@ -83,8 +80,6 @@ private val STARS = Regex("\\*+")
 private val URL = Regex("\\S+://\\S+")
 private val QUESTIONS_HEAD = Regex("^(open )?questions:?$", RegexOption.IGNORE_CASE)
 
-// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the
-// newest meeting.
 fun openQuestions(meetings: List<Row>, now: Long): List<Question> {
     val found = LinkedHashMap<String, Question>()
     for (m in liveRows(meetings)) {
@@ -116,7 +111,6 @@ fun parseResolved(text: String?): List<String> = runCatching {
 }.getOrDefault(emptyList())
 fun encodeResolved(keys: List<String>): String = protocolJson.encodeToString(keysSer, keys)
 
-// Resolve hides a question for good and forgets keys whose question is gone.
 fun withResolved(resolved: List<String>, q: Question, meetings: List<Row>, now: Long): List<String> {
     val live = openQuestions(meetings, now).map(::questionKey).toSet()
     return (resolved + questionKey(q)).distinct().filter { it in live }
@@ -126,7 +120,6 @@ fun visibleQuestions(questions: List<Question>, resolved: List<String>) = questi
     questionKey(it) !in resolved
 }
 
-// The lines of a summary that can be pinned, list markers and emphasis removed.
 fun summaryLines(summary: String?): List<String> = (summary ?: "").lines().map {
     it.trim().replace(LEAD, "").replace(STARS, "").trim()
 }.filter { it.isNotEmpty() }
@@ -146,7 +139,6 @@ fun seriesOf(meetings: List<Row>, m: Row): List<Row> {
 
 class Repeats(val decisions: List<String>, val questions: List<String>)
 
-// What a meeting repeats from the previous one in its series: decisions made again and questions still being asked.
 fun seriesRepeats(m: Row, prev: Row, now: Long): Repeats {
     val before = jsonList(prev.str("decisions")).map { it.trim().lowercase() }.toSet()
     val asked = openQuestions(listOf(prev), now).map { it.text.lowercase() }
@@ -169,7 +161,6 @@ val NOTES_TEMPLATES = linkedMapOf(
 
 fun notesTemplateText(key: String) = NOTES_TEMPLATES.getValue(key).headings.joinToString("") { "## $it\n\n" }
 
-// The caret goes on the blank line under the first heading.
 fun notesTemplateCaret(key: String) = "## ${NOTES_TEMPLATES.getValue(key).headings[0]}\n".length
 
 // web seriesKey (summaryTemplates.ts): the profile, a colon, the series title or the meeting id.
@@ -177,7 +168,6 @@ fun notesPickKey(m: Row) = "${m.profile}:${seriesTitle(m.title).ifEmpty { m.id }
 
 class NotesChip(val key: String, val selected: Boolean)
 
-// The series' remembered template first and selected, then the rest in default order.
 fun notesTemplateChips(m: Row, picks: Map<String, String>): List<NotesChip> {
     val picked = NOTES_TEMPLATES.keys.firstOrNull { it == picks[notesPickKey(m)] }
     val order = if (picked == null) {
@@ -190,7 +180,6 @@ fun notesTemplateChips(m: Row, picks: Map<String, String>): List<NotesChip> {
     return order.map { NotesChip(it, it == picked) }
 }
 
-// The template after the selected one, wrapping; with none selected it counts from 1:1.
 fun nextNotesTemplate(chips: List<NotesChip>): String {
     val keys = NOTES_TEMPLATES.keys.toList()
     val current = chips.firstOrNull { it.selected }?.key ?: "one_on_one"

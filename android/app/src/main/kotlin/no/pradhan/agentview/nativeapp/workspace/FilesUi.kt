@@ -227,8 +227,6 @@ fun CopyPathItems(path: String, cwd: String, close: () -> Unit) {
     MenuItem("Copy name", "copy", { copy(copies.name, "Name") })
 }
 
-// A file of the chat's folder: syntax highlighted, as a diff against HEAD when it changed, Markdown rendered.
-// With a line (a review finding) it opens as plain file text scrolled to that line.
 @Composable
 fun FileScreen(
     hub: Hub,
@@ -337,7 +335,6 @@ fun FileScreen(
     }
 }
 
-// The checkbox lines of a spec file: progress and a Start per open task, sent to the chat.
 @Composable
 private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
     SectionHeader(
@@ -395,7 +392,6 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
 private const val HIGHLIGHT_LIMIT = 400_000
 private const val FLASH_MS = 1600L
 
-// A long press picks a line and taps then stretch the pick to other lines; the bar puts them into the chat's composer.
 @Composable
 fun CodeView(
     text: String,
@@ -496,7 +492,6 @@ fun DiffLinesView(lines: List<DiffLine>, lang: Lang, wrap: Boolean) {
     }
 }
 
-// A diff with line numbers in the gutter; a long press on a line asks for a comment on it.
 @Composable
 fun NumberedDiffView(rows: List<DiffRow>, lang: Lang, wrap: Boolean, onComment: (DiffRow) -> Unit) {
     val scroll = rememberScrollState()

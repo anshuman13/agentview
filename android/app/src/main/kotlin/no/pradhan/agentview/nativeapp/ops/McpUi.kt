@@ -118,7 +118,6 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     var refresh by remember { mutableStateOf(false) }
     var connectorGroups by remember(chat) { mutableStateOf<List<ConnectorGroup>>(emptyList()) }
 
-    // A connector logged in on claude.ai after the chat started only shows up once the chat reconnects it.
     fun useGroups(g: List<ConnectorGroup>) {
         connectorGroups = g
         val s = hub.store.state.value.session

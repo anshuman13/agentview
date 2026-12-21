@@ -102,7 +102,6 @@ fun linePlot(series: List<ChartSeries>, baseline: Double? = null, log: Boolean =
     return LinePlot(pts.map { it.day }.distinct().sorted(), values.minOrNull() ?: 0.0, values.maxOrNull() ?: 0.0, log)
 }
 
-// Moves label positions apart so neighbours are at least gap apart, keeping each within 0..max and the input order.
 fun spreadLabels(ys: List<Float>, gap: Float, max: Float): List<Float> {
     val order = ys.indices.sortedBy { ys[it] }
     val p = order.map { ys[it] }.toMutableList()
@@ -177,7 +176,6 @@ fun Swatch(color: Color, modifier: Modifier = Modifier) = Box(
     modifier.size(Tokens.sp4).clip(RoundedCornerShape(Tokens.radiusSm)).background(color)
 )
 
-// A row of swatch and name per series, above a plot with more than 3 series.
 @Composable
 fun Legend(series: List<ChartSeries>, modifier: Modifier = Modifier) {
     Row(
@@ -196,7 +194,6 @@ fun Legend(series: List<ChartSeries>, modifier: Modifier = Modifier) {
     }
 }
 
-// An empty or loading chart: one plain line in place of the plot.
 @Composable
 fun ChartEmpty(modifier: Modifier = Modifier, text: String = "Nothing to show") = Text(
     text,
@@ -213,7 +210,6 @@ fun ChartLoading(modifier: Modifier = Modifier, text: String = "Loading") = Text
     color = av.fgMuted
 )
 
-// The one quiet axis: two end labels, start and end dates under a plot (or high and low stacked when vertical).
 @Composable
 fun Axis(start: String, end: String, modifier: Modifier = Modifier, vertical: Boolean = false) {
     if (vertical) {
@@ -231,7 +227,6 @@ fun Axis(start: String, end: String, modifier: Modifier = Modifier, vertical: Bo
 
 data class TooltipRow(val key: String, val value: String, val label: String = "", val color: Color? = null)
 
-// The tap readout: a title (the date) and one row per series with its swatch, name and value.
 @Composable
 fun ChartTooltip(
     title: String,
@@ -258,9 +253,6 @@ fun ChartTooltip(
     }
 }
 
-// A line chart over time: one quiet baseline, min/max labels, start/end dates, direct end labels for up to 3 labelled
-// series (else a legend row), buy/sell triangles on the first series and a readout while a finger is on the plot.
-// area fills under a single series (AreaChart); more series stay plain lines.
 @Composable
 fun LineChart(
     series: List<ChartSeries>,
@@ -384,7 +376,6 @@ fun LineChart(
     }
 }
 
-// One bar from x0, rounded only on the end away from the zero line.
 private fun barPath(x0: Float, w: Float, h: Float, rad: Float, neg: Boolean): Path {
     val r = androidx.compose.ui.geometry.CornerRadius(rad)
     val z = androidx.compose.ui.geometry.CornerRadius.Zero
@@ -401,7 +392,6 @@ private fun barPath(x0: Float, w: Float, h: Float, rad: Float, neg: Boolean): Pa
     }
 }
 
-// One signed bar from the zero line at `zero` (0 to 1 of the width) and the zero line itself.
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBar(
     v: Double,
     zero: Float,
@@ -418,9 +408,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBar(
     drawLine(base, Offset(zx, 0f), Offset(zx, size.height), 1.dp.toPx())
 }
 
-// Signed horizontal bars around one zero line, gains in ok and losses in err, each with its signed value. With
-// onSelect each row is a 48dp target that opens its key. plain drops the sign and gain or loss colour (one accent
-// fill).
 @Composable
 fun BarChart(
     rows: List<BarRow>,
@@ -475,7 +462,6 @@ private fun BarLine(
     }
 }
 
-// One row per category with a bar per series from zero and a legend row; tapping a row reads out its values.
 @Composable
 fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> String, label: String) {
     if (rows.isEmpty()) {
@@ -576,7 +562,6 @@ fun ShareBar(
     }
 }
 
-// A small trend line with no axis, ok or err by the period's direction, muted when unknown.
 @Composable
 fun Sparkline(closes: List<Double>, up: Boolean?, modifier: Modifier = Modifier) {
     val color = when (up) { true -> av.gain
@@ -595,7 +580,6 @@ fun Sparkline(closes: List<Double>, up: Boolean?, modifier: Modifier = Modifier)
     }
 }
 
-// Evenly spaced categories (VIX tenors), one line per value column: the first solid with dots, later ones dashed.
 @Composable
 fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double) -> String, label: String) {
     val all = points.flatMap { it.values }.filterNotNull()
@@ -759,7 +743,6 @@ fun Treemap(tiles: List<HeatTile>, label: String, onOpen: (String) -> Unit) {
 
 private val LEGEND = listOf(1.0 to "-2%", 2.0 to "-1%", 3.5 to "0", 5.0 to "+1%", 6.0 to "+2%")
 
-// The seven heat steps as one bar with the -2% to +2% ticks under it.
 @Composable
 fun HeatLegend() {
     Column(
@@ -799,7 +782,6 @@ private fun worst(row: List<Double>, side: Double): Double {
     return maxOf(side * side * row.max() / (s * s), s * s / (side * side * row.min()))
 }
 
-// Squarified treemap: tiles with a positive value, biggest first, laid out in rows along the shorter side.
 fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
     val items = tiles.filter { it.value > 0 }.sortedByDescending { it.value }
     val total = items.fold(0.0) { a, t -> a + t.value }

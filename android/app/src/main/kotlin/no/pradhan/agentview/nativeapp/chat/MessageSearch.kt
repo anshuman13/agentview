@@ -20,7 +20,6 @@ data class MessageHit(
     val parentId: String? = null
 )
 
-// Searching every chat's prompts and replies starts at 3 characters.
 fun messageQuery(filter: String): String? = filter.trim().takeIf { it.length >= MIN_QUERY_CHARS }
 
 fun messageMeta(h: MessageHit, now: Long): String =
@@ -34,7 +33,6 @@ fun messageMeta(h: MessageHit, now: Long): String =
         it.isNotEmpty()
     }.joinToString(" · ")
 
-// The hit text with each word of the query in bold, ignoring case.
 fun boldMatches(text: String, query: String): AnnotatedString = buildAnnotatedString {
     append(text)
     val low = text.lowercase()

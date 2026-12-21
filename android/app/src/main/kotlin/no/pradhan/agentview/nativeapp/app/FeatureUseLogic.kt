@@ -59,7 +59,6 @@ private val FEATURE_BY_ID = FEATURES.associateBy { it.id }
 
 fun shownFeature(id: String, hidden: Collection<String>) = id !in hidden
 
-// Recording needs the setting on, a writable app and an id the server knows.
 fun shouldTrack(on: Boolean, readOnly: Boolean, id: String) = on && !readOnly && id in FEATURE_BY_ID
 
 private fun dayNumber(day: String) = LocalDate.parse(day).toEpochDay()
@@ -67,7 +66,6 @@ private fun dayNumber(day: String) = LocalDate.parse(day).toEpochDay()
 private fun plus(into: Map<String, Int>, from: Map<String, Int>?) =
     (from ?: emptyMap()).entries.filter { it.value > 0 }.fold(into) { m, (k, n) -> m + (k to (m[k] ?: 0) + n) }
 
-// One day's count added to a row, into the 7 and 30 day sums the day falls in.
 private fun UsedFeature.plus(day: String, age: Long, n: Int, split: Map<String, Int>?) = UsedFeature(
     feature,
     n7 + if (age < 7) n else 0,
@@ -77,7 +75,6 @@ private fun UsedFeature.plus(day: String, age: Long, n: Int, split: Map<String, 
     if (age < 30) plus(split30, split) else split30
 )
 
-// Features with no count in the kept days, and the rest by uses in the last window days (fewest first), then by label.
 fun featureRows(
     days: Map<String, Map<String, Int>>,
     today: String,
@@ -101,7 +98,6 @@ fun featureRows(
     )
 }
 
-// "phone 60, desktop 37": devices with uses, most first, ties by name, unknown last; empty with no device counts.
 fun splitText(split: Map<String, Int>) = split.entries.filter { it.value > 0 }
     .sortedWith(
         compareBy<Map.Entry<String, Int>> { it.key == "unknown" }.thenByDescending { it.value }.thenBy { it.key }

@@ -249,7 +249,6 @@ private fun MailRow(w: Unanswered, now: Long) {
     )
 }
 
-// A header with the count, then the first five rows and a Show all button.
 private fun <T> LazyListScope.foldedSection(
     title: String,
     rows: List<T>,

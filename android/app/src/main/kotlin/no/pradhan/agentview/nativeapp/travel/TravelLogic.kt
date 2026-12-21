@@ -95,7 +95,6 @@ fun formatAmount(n: Double): String = String.format(Locale.ROOT, "%.2f", n).remo
 
 data class Total(val currency: String, val sum: Double)
 
-// The sum per currency, largest first, skipping receipts without an amount.
 fun totals(receipts: List<Receipt>): List<Total> = receipts.filter { it.amount != null }
     .groupBy { it.currency.ifEmpty { "?" } }
     .map { (cur, rs) -> Total(cur, Math.round(rs.sumOf { it.amount!! } * HUNDRED) / HUNDRED_D) }
@@ -107,7 +106,6 @@ fun totalsText(receipts: List<Receipt>) = totals(receipts).joinToString(" + ") {
 
 private fun end(t: Trip) = t.to.ifEmpty { t.from }
 
-// "now" when today is inside the trip, "upcoming" before it, "past" after it, "" without dates.
 fun tripState(t: Trip, today: String) = when {
     t.from.isEmpty() -> ""
     t.from <= today && today <= end(t) -> "now"
@@ -134,7 +132,6 @@ fun tripFacts(t: Trip, receipts: List<Receipt>, today: String) = TripFacts(
     receipts.size,
 )
 
-// Trips with today inside their dates first, then upcoming by start, then past by end, newest first, undated last.
 fun sortTrips(trips: List<Trip>, today: String): List<Trip> {
     fun rank(t: Trip) = listOf("now", "upcoming", "past", "").indexOf(tripState(t, today))
     return trips.sortedWith { a, b ->
@@ -151,7 +148,6 @@ fun sortTrips(trips: List<Trip>, today: String): List<Trip> {
 
 data class TripSplit(val active: List<Trip>, val archived: List<Trip>)
 
-// The sorted trips split into active (now, upcoming, undated) and archived (past, newest end first).
 fun splitTrips(trips: List<Trip>, today: String): TripSplit {
     val (archived, active) = sortTrips(trips, today).partition { tripState(it, today) == "past" }
     return TripSplit(active, archived)
@@ -165,19 +161,15 @@ private val BY_TIME = compareBy<PlanItem>({ it.day }, { it.start })
 
 class PlanDay(val day: String, val items: List<PlanItem>)
 
-// One entry per day with items, in day order.
 fun groupPlan(
     plan: List<PlanItem>
 ): List<PlanDay> = plan.sortedWith(BY_TIME).groupBy { it.day }.map { (day, items) -> PlanDay(day, items) }
 
-// The first timed item still to come at now ("YYYY-MM-DD HH:MM", local): its end, or its start without one, is after
-// now.
 fun nextItem(plan: List<PlanItem>, now: String): PlanItem? = plan.sortedWith(BY_TIME).firstOrNull {
     val day = if (it.end.isNotEmpty() && it.end < it.start) LocalDate.parse(it.day).plusDays(1).toString() else it.day
     it.start.isNotEmpty() && "$day ${it.end.ifEmpty { it.start }}" > now
 }
 
-// The trip a receipt dated date belongs to: the one covering it, else the Now trip, else the nearest by dates.
 fun fileTrip(trips: List<Trip>, date: String, today: String): Trip? {
     val dated = sortTrips(trips, today).filter { it.from.isNotEmpty() }
     if (dated.isEmpty()) return trips.firstOrNull()
@@ -257,7 +249,6 @@ fun scanText(added: Int, updated: Int): String {
     ).filter { it.isNotEmpty() }.joinToString(", ")
 }
 
-// The checklist items with text, ids repaired, text on one line, the first 100.
 fun cleanChecklist(raw: JsonElement?, newId: () -> String): List<CheckItem> {
     if (raw !is JsonArray) return emptyList()
     val seen = mutableSetOf<String>()
@@ -280,7 +271,6 @@ val WORK_WORDS =
         "conference", "meeting", "offsite", "workshop", "training", "summit", "talk", "keynote", "customer", "client"
     )
 
-// "work" when the trip name or an event title holds a whole work word, else "leisure".
 fun tripKind(t: Trip): String {
     val titles = listOf(t.name) + t.plan.filter { it.kind == "event" }.map { it.title }
     return if (titles.any { title ->
@@ -301,8 +291,6 @@ private fun tripRange(t: Trip) = when {
     else -> "${t.from} to ${t.to}"
 }
 
-// The trip as plain lines for Claude: itinerary, checklist, receipts and notes, each left out when empty. Ids are in
-// brackets.
 fun tripText(t: Trip, receipts: List<Receipt>): String {
     val lines = mutableListOf("Trip ${t.id}: ${t.name}, ${tripRange(t)}")
     if (t.plan.isNotEmpty()) {
@@ -331,7 +319,6 @@ fun tripText(t: Trip, receipts: List<Receipt>): String {
     return lines.joinToString("\n")
 }
 
-// The prompt that asks Claude for a pre-trip brief. home is the user's start address, or empty when it is not set.
 fun tripAsk(t: Trip, receipts: List<Receipt>, home: String): String = listOf(
     "Give me a short, practical brief for this trip. Check with your calendar, files and web tools rather than " +
         "guess, and keep it tight.",

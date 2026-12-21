@@ -21,7 +21,6 @@ private const val STALE_ROLLS = 3
 private fun acceptPatch(r: Row): Map<String, Any?> =
     mapOf<String, Any?>("status" to "open") + if ((r.rolls ?: 0) >= STALE_ROLLS) UNROLL else emptyMap()
 
-// The notes with the "Repeats:" first line set, replaced or (rule null) removed.
 fun withRule(text: String, rule: String?): String {
     val rest = if (isRepeat(text)) text.replaceFirst(Regex("^[^\\n]*\\n?"), "") else text
     return if (rule != null) (if (rest.isNotEmpty()) "$rule\n$rest" else rule) else rest
@@ -251,7 +250,6 @@ class TaskActions(
         }
     }
 
-    // A meeting's unassigned rows go to Not mine with one snack; undo puts back each row still dismissed.
     fun notMineAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, mapOf("status" to "dismissed")) }
         if (done.isEmpty()) return
@@ -263,8 +261,6 @@ class TaskActions(
         }
     }
 
-    // Rows the hub dropped go back to Unassigned with one snack; undo puts back status and tags of each row still
-    // unassigned.
     fun restoreAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, reopenPatch(it.str("tags"), "suggested")) }
         if (done.isEmpty()) return
@@ -287,8 +283,6 @@ class TaskActions(
     }
     fun edit(r: Row, patch: Map<String, Any?>) { store.update(r, patch) }
 
-    // Overdue tasks move to today at their own time of day, with one undo for all of them.
-    // A week strip tap in selection mode: every picked task to that day, keeping its time, with one undo.
     fun moveToDay(rows: List<Row>, day: Long, label: String) {
         val moved = rows.mapNotNull { r -> moveToDay(r.at, day)?.let { r to it } }
         val before = moved.map { (r, _) ->

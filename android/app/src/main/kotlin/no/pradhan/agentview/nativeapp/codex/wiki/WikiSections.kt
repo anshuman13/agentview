@@ -51,7 +51,6 @@ private const val SUMMARY_LINES = 3
 
 internal const val CLAIMS_SHOWN = 50
 
-// Search results on the wiki index: Pages, Claims (50 at a time) and Notes, or an empty state with Ask.
 internal fun LazyListScope.wikiSearchSection(
     query: String,
     hits: WikiHits,
@@ -197,7 +196,6 @@ internal fun LazyListScope.needsLookSection(
     }
 }
 
-// The overview page, then each section's pages with a Needs review badge and Open/Archive menu.
 internal fun LazyListScope.pageSections(
     overview: Row?,
     sections: List<WikiSection>,
@@ -261,7 +259,6 @@ internal fun LazyListScope.pageSections(
     }
 }
 
-// The page menu: Ask, Rename, Review, Copy as Markdown and Archive, each only when it applies.
 @Composable
 private fun PageMenu(
     page: Row,
@@ -309,8 +306,6 @@ private fun PageMenu(
     }
 }
 
-// The top of a wiki page: title and menu, claim count, summary (tap for all of it), Propose or Remember, and the
-// pending banner.
 @Composable
 internal fun WikiPageHead(
     page: Row,
@@ -366,7 +361,6 @@ internal fun WikiPageHead(
     }
 }
 
-// Older claims under a toggle header with a note that the agent skips them.
 internal fun LazyListScope.olderSection(
     older: List<Row>,
     staleIds: Set<String>,

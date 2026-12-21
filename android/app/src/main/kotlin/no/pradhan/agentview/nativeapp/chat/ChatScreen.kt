@@ -76,7 +76,6 @@ class ChatPanels {
     var file by mutableStateOf<FilePath?>(null)
     var dialog by mutableStateOf<String?>(null)
 
-    // The open agent while it is still in the chat; the sheet's back arrow shows only then.
     fun shownAgent(list: List<Agent>): Agent? = agent?.let { id -> list.firstOrNull { it.id == id } }
     fun closeAgents() {
         agents = false
@@ -90,7 +89,6 @@ class ChatPanels {
     ) { file = FilePath(path, line, chat, session) }
 }
 
-// The live chat to read an opened file through: the one now holding the link's session, else the id it had.
 fun fileChat(f: FilePath, live: List<LiveChat>, fallback: String): String =
     f.session?.let { s -> live.firstOrNull { it.sessionId == s }?.id } ?: f.chat ?: fallback
 

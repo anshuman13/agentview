@@ -130,7 +130,6 @@ fun askText(
     ).joinToString("\n")
 }
 
-// askText with only the items and meetings of profile p.
 fun askIn(st: CodexState, q: String, p: String, about: Row? = null) =
     askText(q, p, st.items.filter { it.profile == p }, about, st.meetings.filter { it.profile == p })
 

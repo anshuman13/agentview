@@ -60,7 +60,6 @@ fun archivedPages(pages: List<Row>) = pages.filter {
     !it.deleted && it.str("state") == "retired"
 }.sortedByDescending { it.updatedAt }
 
-// A claim is current unless a live claim supersedes it.
 fun currentClaims(facts: List<Row>): (Row) -> Boolean {
     val alive = liveRows(facts).map { it.key }.toSet()
     return { f -> f.str("superseded_by").isNullOrEmpty() || "${f.profile}:${f.str("superseded_by")}" !in alive }
@@ -118,8 +117,6 @@ private fun hasPhrase(hay: String, phrase: String): Boolean {
 
 class Mentionable(val row: Row, val hay: String, val words: Set<String>)
 
-// Open tasks (due time, undated last) then live meetings (newest first), with their lowercased text and its key words,
-// built once for mentionsOf.
 fun mentionables(items: List<Row>, meetings: List<Row>): List<Mentionable> {
     fun of(r: Row, vararg parts: String?) = parts.joinToString(
         " "
@@ -157,8 +154,6 @@ private fun decisionKey(text: String, meetingTitle: String?) = DecisionKey(
     "${meetingTitle ?: ""} $text".lowercase()
 )
 
-// A decision may change a claim when the decision or its meeting title names the claim's page and the two share at
-// least two key words.
 private fun mayChange(d: DecisionKey, claim: Set<String>, title: List<String>) =
     title.isNotEmpty() && title.all { it in d.hay } && d.words.count { it in claim } >= 2
 
@@ -167,7 +162,6 @@ private fun overlap(a: Set<String>, b: Set<String>): Double {
     return if (short.isEmpty()) 0.0 else short.count { it in long }.toDouble() / short.size
 }
 
-// The claim that overlaps the text most, when it reaches SIMILAR.
 fun <T> similarClaim(text: String, claims: List<T>, textOf: (T) -> String): T? {
     val words = keyWords(text)
     var best: T? = null
@@ -182,7 +176,6 @@ fun <T> similarClaim(text: String, claims: List<T>, textOf: (T) -> String): T? {
     return best
 }
 
-// The current live claim of the proposal's profile that it repeats, when it names no claim to replace.
 fun similarLive(fact: Row, facts: List<Row>): Row? {
     if (!fact.str("replaces").isNullOrEmpty()) return null
     val current = currentClaims(facts)
@@ -383,7 +376,6 @@ fun givenPreferences(facts: List<Row>, profile: String, now: Long): List<Row> {
     return given
 }
 
-// The Memory claims on the page's main list that chats do not get, by key.
 fun ungivenPreferences(facts: List<Row>, now: Long): Set<String> {
     val given = facts.map { it.profile }.distinct().flatMap { p ->
         givenPreferences(
@@ -432,8 +424,6 @@ fun wikiFeed(facts: List<Row>): List<FeedEntry> {
     }.sortedByDescending { it.at }
 }
 
-// Current claims newest first under each heading, headings with the newest claim first, each claim with the claims it
-// replaced.
 fun pageClaims(facts: List<Row>, pageId: String?, now: Long): List<ClaimGroup> {
     val all = liveRows(facts)
     val current = currentClaims(facts)
@@ -534,7 +524,6 @@ fun claimItemIndex(groups: List<ClaimGroup>, older: List<Row>, showOlder: Boolea
     return if (i >= 0) ClaimSpot(at + 1 + i, !showOlder) else null
 }
 
-// Retired claims and current ones past RETIRE_AFTER, newest first.
 fun olderClaims(facts: List<Row>, pageId: String?, now: Long): List<Row> {
     val current = currentClaims(facts)
     return facts.filter { f ->

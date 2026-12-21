@@ -151,7 +151,6 @@ private fun TextField(
     )
 }
 
-// A text field whose caret the caller sets, which the plain String field cannot do. Typing moves the caret as usual.
 @Composable
 fun TextField(
     value: TextFieldValue,
@@ -236,7 +235,6 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
     )
 }
 
-// Field label above a group of controls in a sheet.
 @Composable
 fun FieldLabel(text: String) = Text(text, style = Type.label, color = av.fgMuted)
 
@@ -246,7 +244,6 @@ enum class FieldSize(val height: Dp) { Sm(Tokens.controlSm), Md(Tokens.touch), L
 // Choice sizes (web Checkbox, Switch, Radio sm, md): sm draws the control smaller, the row keeps its 48dp target.
 enum class ChoiceSize(val scale: Float) { Sm(CHOICE_SM_SCALE), Md(1f) }
 
-// The field border: err when invalid, borderStrong while focused, none at rest.
 fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
     invalid -> c.err
     focused -> c.borderStrong

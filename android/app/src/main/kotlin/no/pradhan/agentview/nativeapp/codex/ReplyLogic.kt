@@ -6,7 +6,6 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
-// Sending a reply in a thread through the hub, and the checklist lines of a task's notes.
 fun isSaid(r: Row) = r.id.startsWith("said:")
 
 data class Check(val done: Boolean, val label: String)
@@ -20,7 +19,6 @@ fun checkItems(
     text ?: ""
 ).map { Check(it.groupValues[1].lowercase() == "x", it.groupValues[2].trim()) }.toList()
 
-// Flips the box of the nth checklist line.
 fun toggleCheck(text: String, n: Int): String {
     var i = 0
     return CHECK_RE.replace(text) { m ->
@@ -29,7 +27,6 @@ fun toggleCheck(text: String, n: Int): String {
     }
 }
 
-// Appends a new unticked line after the last checklist line, or at the end of the notes when there is none.
 fun addCheck(text: String, label: String): String {
     val line = label.trim()
     if (line.isEmpty()) return text

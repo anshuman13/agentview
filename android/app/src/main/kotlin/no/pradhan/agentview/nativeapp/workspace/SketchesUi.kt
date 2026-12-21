@@ -253,7 +253,6 @@ private fun SketchList(
     }
 }
 
-// Download asks where to save the file (system picker), then writes the sketch's HTML there.
 @Composable
 private fun rememberSketchDownload(hub: Hub): (SketchFile) -> Unit {
     val context = LocalContext.current
@@ -376,7 +375,6 @@ internal fun DeviceChips(desktop: Boolean, onDesktop: (Boolean) -> Unit) {
     Chip("Desktop", { onDesktop(true) }, on = desktop)
 }
 
-// The sketch as a page in the chosen theme and width, or a problem when it is too large to load.
 @Composable
 internal fun SketchPreview(html: String, dark: Boolean, desktop: Boolean, modifier: Modifier = Modifier.fillMaxSize()) {
     if (html.length > MAX_SKETCH) {
@@ -400,7 +398,6 @@ private fun WebSettings.asSketch() = object : SketchSettings {
     override var contentAccess by this@asSketch::allowContentAccess
 }
 
-// No scripts, no network, no files and no link taps: the sketch is a picture of its own page.
 @Composable
 internal fun SketchFrame(
     page: String,

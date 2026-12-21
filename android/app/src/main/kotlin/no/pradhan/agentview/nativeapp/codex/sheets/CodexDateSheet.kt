@@ -83,7 +83,6 @@ fun repeatLabel(c: String) = REPEATS.firstOrNull { it.first == c }?.second ?: "C
 
 private fun localDay(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
 
-// A day and an optional "HH:MM" make a due time: today without a time is no due time, a later day without one is 09:00.
 fun composeDue(day: LocalDate, time: String?, now: Long): Long? {
     if (time != null) return atHour(day, time.substringBefore(':').toInt(), time.substringAfter(':').toInt())
     return if (day == localDay(now)) null else atHour(day, MORNING)
@@ -91,7 +90,6 @@ fun composeDue(day: LocalDate, time: String?, now: Long): Long? {
 
 class QuickDay(val icon: String, val label: String, val day: LocalDate, val time: String? = null)
 
-// Today, Tomorrow, Next Monday, and This evening before 19:00. A quick day without a time keeps the picked time.
 fun quickDays(now: Long): List<QuickDay> {
     val today = localDay(now)
     val js = today.dayOfWeek.value % DAYS_PER_WEEK
@@ -109,7 +107,6 @@ fun quickDays(now: Long): List<QuickDay> {
     )
 }
 
-// The month grid from Monday: blanks before the 1st, then each day.
 fun monthCells(month: YearMonth): List<LocalDate?> = List(month.atDay(1).dayOfWeek.value - 1) {
     null
 } + (1..month.lengthOfMonth()).map { month.atDay(it) }

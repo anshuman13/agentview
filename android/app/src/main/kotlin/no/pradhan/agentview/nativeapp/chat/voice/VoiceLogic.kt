@@ -32,7 +32,6 @@ fun voicePrompt(question: String, chats: List<LiveChat>): String {
     ).joinToString("\n")
 }
 
-// The finished answer to the question, or null while Claude is still writing or working.
 fun voiceAnswer(events: List<ChatEvent>, question: String, before: Int = 0, busy: Boolean = false): String? {
     if (busy) return null
     if (events.count { it.kind == "user" && it.text.startsWith(question) } <= before) return null
@@ -86,7 +85,6 @@ class Heard {
 
     fun partial(spoken: String) { partial = spoken }
 
-    // Closes the current segment; an empty final result keeps the last partial text. Returns the segment's text.
     fun segment(final: String): String {
         val s = final.ifEmpty { partial }
         if (s.isNotEmpty()) done = listOf(done, s).filter { it.isNotEmpty() }.joinToString(" ")

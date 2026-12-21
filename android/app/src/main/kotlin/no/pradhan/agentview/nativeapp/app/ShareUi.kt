@@ -16,7 +16,6 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The picker for text, links and images shared from other apps: a chat to send them to, or a new Codex task.
 @Composable
 fun ShareSheet(hub: Hub, item: SharedItem) {
     val live by hub.store.state.select { it.live }

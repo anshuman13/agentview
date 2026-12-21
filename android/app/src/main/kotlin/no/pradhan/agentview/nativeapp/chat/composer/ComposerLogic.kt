@@ -18,7 +18,6 @@ import no.pradhan.agentview.nativeapp.ops.tokens
 const val MAX_ROWS = 8
 const val MAX_SAVED_PROMPTS = 50
 
-// The prompts kept for every chat, oldest first: a repeat moves to the end and a blank is ignored.
 fun rememberPrompt(text: String, stored: List<String>, max: Int = MAX_SAVED_PROMPTS) =
     if (text.isBlank()) stored else (stored.filter { it != text } + text).takeLast(max)
 const val COMPACT_AT = 200_000
@@ -31,7 +30,6 @@ val EFFORT_LEVELS = listOf("low", "medium", "high", "xhigh", "max")
 val ACCOUNT_LABEL = mutableMapOf("main" to "Account 1", "alt" to "Account 2", "alt2" to "Account 3")
 val ACCOUNT_NOTE = mapOf("alt2" to "Only picked by hand")
 
-// The plan usage of the chat's account, as "Week 45% · 5-hour 12%".
 fun usageText(u: PlanUsage?) = listOfNotNull(
     u?.week?.let { "Week ${it.pct.toInt()}%" },
     u?.fiveHour?.let { "5-hour ${it.pct.toInt()}%" }
@@ -76,7 +74,6 @@ data class Trigger(val start: Int, val query: String, val file: Boolean = false)
 
 private val COMMAND_AT = Regex("(?:^|\\s)([/@])(\\S*)$")
 
-// The `/command` the caret is in, or null.
 fun commandTrigger(text: String, caret: Int): Trigger? {
     val before = text.substring(0, minOf(caret, text.length))
     val m = COMMAND_AT.find(before) ?: return null
@@ -123,8 +120,6 @@ fun rankFiles(files: List<String>, query: String, limit: Int = MAX_ROWS): List<S
         )?.let { f to it }
     }.sortedByDescending { it.second }.take(limit).map { it.first }
 
-// "@chat:" lists other chats by title; picking one inserts @chat:<session id>, which the server expands to its
-// transcript.
 fun chatQuery(t: Trigger?): String? = t?.takeIf { it.file && it.query.startsWith("chat:") }?.query?.removePrefix(
     "chat:"
 )
@@ -282,7 +277,6 @@ fun joinMarks(body: String, marks: List<String>): String {
 // web shared/chat/attachMark.ts: the marker an upload adds to a prompt, by its mime type.
 fun attachMark(mime: String, path: String) = "[${if (mime.startsWith("image/")) "Image" else "File"}: $path]"
 
-// The chip label of a marker: its kind and file name.
 fun markLabel(mark: String): String {
     val kind = mark.substring(1, mark.indexOf(':'))
     val path = mark.substring(mark.indexOf(' ') + 1, mark.length - 1)

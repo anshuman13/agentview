@@ -267,7 +267,6 @@ fun MenuItem(
     )
 }
 
-// A small heading over a group of menu items.
 @Composable
 fun MenuLabel(
     text: String
@@ -285,7 +284,6 @@ fun MenuSeparator() = HorizontalDivider(
     thickness = Tokens.hairline
 )
 
-// The "more" icon button that opens a menu.
 @Composable
 fun MoreButton(
     label: String = "More",
@@ -330,7 +328,6 @@ fun SnackHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
 
 const val SNACK_MS = 5000L
 
-// How long a snack stays: the requested time, longer when the platform recommends it for accessibility.
 fun snackMillis(requested: Long, recommended: Long) = maxOf(requested, recommended, SNACK_MS)
 
 // Shows a snack for snackMillis, dismissing the one showing first (web showSnack).
@@ -439,7 +436,6 @@ fun ConfirmDialog(
 @Composable
 fun Toast(state: SnackbarHostState, modifier: Modifier = Modifier) = SnackHost(state, modifier)
 
-// The toast's look without a host, for docs and screenshots.
 @Composable
 fun ToastCard(text: String, action: String? = null, onAction: () -> Unit = {}, modifier: Modifier = Modifier) {
     Snackbar(

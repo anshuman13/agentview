@@ -84,13 +84,9 @@ fun findStart(events: List<ChatEvent>, hits: List<String>, at: Long?): Int {
     return if (best < 0) last else best
 }
 
-// "n of N" for the current hit; "No matches" for none, and "· loaded only" while earlier events are not loaded.
 fun findLabel(cur: Int, count: Int, earlier: Int) =
     (if (count == 0) "No matches" else "${cur + 1} of $count") + if (earlier > 0) " · loaded only" else ""
 
-// The find bar under the chat header: a field, the hit count and Previous and Next; each step scrolls the transcript to
-// the hit. Load earlier takes their place while a query has no hit and earlier events exist. A request fills the query
-// and picks the hit nearest its time.
 @Composable
 fun FindBar(hub: Hub, events: List<ChatEvent>, earlier: Int, request: FindRequest?, onClose: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }

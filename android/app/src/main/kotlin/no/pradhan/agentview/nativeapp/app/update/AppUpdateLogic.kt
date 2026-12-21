@@ -17,7 +17,6 @@ sealed interface UpdateState {
 
 const val UPDATE_CHECK_MS = 60_000L
 
-// At most one version request a minute, however often the app comes to the foreground.
 fun shouldCheck(lastAt: Long, now: Long): Boolean = lastAt == 0L || now - lastAt >= UPDATE_CHECK_MS
 
 fun nextState(installed: Long, server: ApkVersion?, readonly: Boolean): UpdateState = when {
@@ -38,7 +37,6 @@ fun afterCheck(current: UpdateState, next: UpdateState): UpdateState = when {
 private fun UpdateState.waitsForTap() = this is UpdateState.NeedsPermission || this is UpdateState.WrongKey ||
     this is UpdateState.Failed || this is UpdateState.Confirm
 
-// A newer build seen by a check or an app_update event downloads and installs without a tap.
 fun autoInstall(state: UpdateState): Boolean = state is UpdateState.Ready
 
 // What the downloaded APK says about itself, read with getPackageArchiveInfo before it goes to the installer.
@@ -67,7 +65,6 @@ fun bannerText(state: UpdateState): String? = when (state) {
 
 private fun readyText(versionName: String?) = "Update ready" + (versionName?.let { ": $it" } ?: "")
 
-// The banner's button, or null when there is nothing to tap.
 fun bannerAction(state: UpdateState): String? = when (state) {
     is UpdateState.Ready, is UpdateState.Confirm -> "Install"
     UpdateState.NeedsPermission -> "Install"

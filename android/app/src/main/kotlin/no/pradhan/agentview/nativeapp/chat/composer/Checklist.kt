@@ -13,7 +13,6 @@ data class ChecklistItem(val content: String, val activeForm: String, val status
 
 private val STATUSES = setOf("pending", "in_progress", "completed")
 
-// The list from the newest TodoWrite call of the chat itself (not a sub-agent's); null when Claude has not written one.
 fun latestChecklist(events: List<ChatEvent>): List<ChecklistItem>? {
     for (i in events.indices.reversed()) {
         val e = events[i]
@@ -40,13 +39,11 @@ fun checklistDone(items: List<ChecklistItem>) = items.count { it.status == "comp
 
 fun checklistProgress(items: List<ChecklistItem>) = "${checklistDone(items)} of ${items.size}"
 
-// What Claude is on: the in-progress item, else the first one still to do.
 fun checklistCurrent(items: List<ChecklistItem>): String {
     val t = items.firstOrNull { it.status == "in_progress" } ?: items.firstOrNull { it.status == "pending" }
     return t?.activeForm?.ifEmpty { t.content } ?: ""
 }
 
-// Hidden when the list is empty, or finished and the turn has ended.
 fun visibleChecklist(items: List<ChecklistItem>?, running: Boolean) = items?.takeIf {
     it.isNotEmpty() && (running || checklistDone(it) < it.size)
 }

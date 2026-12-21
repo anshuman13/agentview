@@ -23,7 +23,6 @@ import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 private val KIND = mapOf("tries" to "Tries", "job" to "Job", "build" to "Build")
 
-// The run a chat is on, while it is not done.
 fun activeRun(runs: List<ChatRun>, chatId: String?) = runs.lastOrNull { it.chatId == chatId && it.state != "done" }
 
 // What a waiting run asked in its last round: the row's meta line carries it after the age (web
@@ -165,7 +164,6 @@ fun outcomeDot(outcome: String) = when (outcome) {
 
 enum class RunBadge { Next, Paused, Needs }
 
-// What a Sessions row shows for the run its chat is on: the next time, "Paused" or "Needs you".
 fun runBadge(run: LiveRun): RunBadge? = when {
     run.state == "done" -> null
     run.needsYou -> RunBadge.Needs

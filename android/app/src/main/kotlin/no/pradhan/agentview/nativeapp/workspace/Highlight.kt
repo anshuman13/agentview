@@ -125,7 +125,6 @@ private fun lineComment(lang: Lang) = when (lang) {
     else -> null
 }
 
-// Where a block comment opens and closes, or null for none.
 private fun blockComment(lang: Lang) = when (lang) {
     Lang.CLike, Lang.Css, Lang.Scss, Lang.Sql -> "/*" to "*/"
     Lang.Markup, Lang.Markdown -> "<!--" to "-->"
@@ -172,7 +171,6 @@ private fun lineStartKey(line: String, i: Int, j: Int, sep: Char): Boolean {
 
 private val DASH_WORDS = setOf(Lang.Yaml, Lang.Css, Lang.Scss, Lang.Markup, Lang.Ini)
 
-// The spans of one line, and whether a block comment is still open at its end.
 fun highlightLine(line: String, lang: Lang, inBlock: Boolean = false): Pair<List<SynSpan>, Boolean> {
     val n = line.length
     return when {
@@ -201,7 +199,6 @@ private class LineScan(val line: String, val lang: Lang) {
         return out to false
     }
 
-    // Colours from `from` to the first `close` at or after `search`; false when the comment stays open past the line.
     private fun closeBlock(from: Int, search: Int, close: String): Boolean {
         val end = line.indexOf(close, search)
         if (end < 0) {
@@ -221,7 +218,6 @@ private class LineScan(val line: String, val lang: Lang) {
         return comment != "#" || i == 0 || line[i - 1].isWhitespace()
     }
 
-    // Null to keep going, or whether a block comment is open when the line ends here.
     private fun step(): Boolean? {
         val c = line[i]
         when {
@@ -256,7 +252,6 @@ private class LineScan(val line: String, val lang: Lang) {
         i = end
     }
 
-    // Tag names in markup, and skipping text outside tags; false when c is left for the shared rules.
     private fun markup(c: Char): Boolean {
         when {
             c == '<' -> {
@@ -306,7 +301,6 @@ private class LineScan(val line: String, val lang: Lang) {
         i = j
     }
 
-    // Keys and attributes, coloured by what follows the word at i..j.
     private fun keySyn(j: Int): Syn? {
         val after = line.substring(j)
         val before = line.substring(0, i).trim()

@@ -191,7 +191,6 @@ fun RenameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Uni
     )
 }
 
-// The Agents sheet's head on the list: the run's controls, else stop every running agent.
 @Composable
 private fun AgentsActions(hub: Hub, run: ChatRun?, agents: List<Agent>) {
     val running = agents.filter { it.status == "running" && it.group == null }

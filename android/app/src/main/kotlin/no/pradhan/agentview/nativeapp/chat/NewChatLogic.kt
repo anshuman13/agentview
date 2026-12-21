@@ -23,12 +23,10 @@ fun modelGroup(
     options: List<ProviderOption>
 ) = options.firstOrNull { it.id == provider }?.modelSet ?: provider ?: "claude"
 
-// The claude set keeps the keys from before there were sets.
 fun modelsKey(group: String) = if (group == "claude") "models" else "models:$group"
 
 fun lastModelKey(group: String) = if (group == "claude") "lastModel" else "lastModel:$group"
 
-// The model the sheet starts on: the last one used when the server still offers it, else none and the server chooses.
 fun startModel(models: List<ModelInfo>, last: String?): String? =
     models.firstOrNull { it.value == last }?.value
 
@@ -48,8 +46,6 @@ val START_MODES = listOf(
     StartMode("Build", null) { "/build $it" }
 )
 
-// What the new chat gets: Build puts /build and the request in the composer and sends nothing, the others send it as
-// the first message.
 fun startTexts(
     m: StartMode,
     text: String?
@@ -60,8 +56,6 @@ fun startTexts(
 fun recentInRepo(saved: List<SavedSession>, openIds: Collection<String?>, cwd: String?, n: Int = 3) =
     saved.filter { it.cwd == cwd && it.sessionId !in openIds }.sortedByDescending { it.lastModified }.take(n)
 
-// A start mode the provider does not offer starts in Default, except Plan, which starts in Read only where the provider
-// has it (Codex).
 fun startModeFor(mode: String?, provider: String?): String? {
     val offered = providerModes(provider).map { it.value }
     if (mode == null || mode in offered) return mode

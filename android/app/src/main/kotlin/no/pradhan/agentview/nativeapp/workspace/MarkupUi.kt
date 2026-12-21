@@ -110,7 +110,6 @@ private fun drawOp(c: android.graphics.Canvas, op: MarkOp) {
     }
 }
 
-// The frame with the marks drawn on it, as PNG bytes at the frame's own size.
 fun markedPng(frame: ImageBitmap, marks: List<Mark>): ByteArray {
     val bmp = frame.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
     val c = android.graphics.Canvas(bmp)
@@ -175,7 +174,6 @@ fun BoxScope.MarkupLayer(s: MarkupState, frame: ImageBitmap) {
     }
 }
 
-// Pen, box, text, colour, undo, clear, Add to chat and close, like Claude.app's markup toolbar.
 @Composable
 fun MarkupBar(hub: Hub, s: MarkupState, frame: ImageBitmap?, onClose: () -> Unit) {
     var colours by remember { mutableStateOf(false) }

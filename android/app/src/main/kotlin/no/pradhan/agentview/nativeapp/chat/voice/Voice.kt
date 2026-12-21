@@ -106,7 +106,6 @@ const val STOP_WAIT_MS = 2000L
 // The longest one dictation listens for.
 const val SESSION_MS = 10 * 60_000L
 
-// onRmsChanged gives roughly -2 dB for silence to 10 dB for loud speech; 0 to 1 for the listening ring.
 fun rmsLevel(db: Float): Float = ((db + 2f) / 12f).coerceIn(0f, 1f)
 
 internal fun Bundle?.best() = this?.getStringArrayList(
@@ -345,8 +344,6 @@ fun VoiceButton(
     }
 }
 
-// A soft accent circle that breathes while waiting and grows with the voice level (0 to 1); still when animations are
-// off.
 @Composable
 fun ListeningRing(level: Float, size: Dp = Tokens.controlMd) {
     val resolver = LocalContext.current.contentResolver
@@ -383,7 +380,6 @@ private fun onDeviceAvailable(ctx: Context) =
 private fun isLanguageError(code: Int) =
     code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
 
-// Errors after which the recognizer is destroyed and made again on the next start.
 private fun dropsRecognizer(code: Int) = code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
     code == SpeechRecognizer.ERROR_CLIENT ||
     code == SpeechRecognizer.ERROR_SERVER_DISCONNECTED
@@ -391,5 +387,4 @@ private fun dropsRecognizer(code: Int) = code == SpeechRecognizer.ERROR_RECOGNIZ
 private fun canRecord(ctx: Context) =
     ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-// A press that started dictation and was held longer than HOLD_MS.
 private fun heldDown(started: Boolean, at: Long) = started && SystemClock.uptimeMillis() - at > HOLD_MS

@@ -63,7 +63,6 @@ fun pathCopies(path: String, cwd: String): PathCopies {
     return PathCopies(absolute, rel.takeUnless { it == "." || it.startsWith("/") }, absolute.substringAfterLast('/'))
 }
 
-// The visible rows and the folders that are open but not listed yet.
 fun treeRows(
     dirs: Map<String, List<DirEntry>>,
     expanded: Set<String>,
@@ -151,7 +150,6 @@ fun fileHue(name: String) = fileKind(name).first?.hue ?: FileHue.Gray
 
 private const val EXT_TAG_MAX = 4
 
-// The short whole-word label shown as a file's icon.
 fun fileTag(name: String): String {
     val (kind, base) = fileKind(name)
     kind?.label?.let { return it }

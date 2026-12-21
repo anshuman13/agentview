@@ -165,7 +165,6 @@ class CodexStore(
     // Shows the rows of the last sync at once; the next pull then fetches only what changed since.
     suspend fun restore() = lock.withLock { load() }
 
-    // The cache is a small file with the version and columns, and one file of rows per table next to it.
     private fun tableFile(file: File, table: String) = File("${file.path}.$table")
 
     private fun clearCache() {

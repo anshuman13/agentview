@@ -45,14 +45,12 @@ private const val SHOWN = 5
 
 private fun kindLabel(f: Feature) = f.kind.replaceFirstChar { it.uppercase() }
 
-// "97 times · today"; the kind and the devices ("phone 60, desktop 37") sit in the long-press menu.
 private fun usedMeta(u: UsedFeature, span: Int, today: String) =
     "${plural(if (span == 7) u.n7 else u.n30, "time")} · ${lastUsed(u.last, today)}"
 
 private fun usedFacts(u: UsedFeature, span: Int) =
     listOf(kindLabel(u.feature), splitText(if (span == 7) u.split7 else u.split30)).filter { it.isNotEmpty() }
 
-// The facts as labels over the Hide or Show item.
 private fun withFacts(
     facts: List<String>,
     menu: (@Composable ColumnScope.(() -> Unit) -> Unit)?

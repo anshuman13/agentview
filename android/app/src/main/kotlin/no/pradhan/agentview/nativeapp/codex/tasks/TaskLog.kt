@@ -22,7 +22,6 @@ private fun num(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.takeIf {
     !it.isString
 }?.doubleOrNull?.takeIf { it.isFinite() }
 
-// Anything that is not a list of sessions reads as empty.
 fun parseLog(raw: String?): List<Session> = runCatching {
     val list = protocolJson.parseToJsonElement(raw ?: "[]") as? JsonArray ?: return emptyList()
     list.mapNotNull { e ->
@@ -34,7 +33,6 @@ fun parseLog(raw: String?): List<Session> = runCatching {
     }
 }.getOrDefault(emptyList())
 
-// The patch that drops a session and takes its minutes off spent, not below 0.
 fun removeSession(raw: String?, spent: Long?, id: String): Map<String, Any?> {
     val list = parseLog(raw)
     val gone = list.firstOrNull { it.id == id }
@@ -61,7 +59,6 @@ fun historyOf(r: Row): List<HistoryEntry> = listOf("status", "at", "assignee")
     .mapNotNull { f -> r.times[f]?.takeIf { it > 0 }?.let { HistoryEntry(f, historyTitle(r, f), it) } }
     .sortedByDescending { it.at }
 
-// The clock today, the weekday within a week, else the date.
 fun historyTime(at: Long, now: Long): String {
     val days = -daysFrom(at, now)
     return when {

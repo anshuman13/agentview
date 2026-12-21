@@ -99,7 +99,6 @@ class BoardDrag {
         }
     }
 
-    // The lane under the finger, for its sideways edge scroll.
     fun laneAt(): ScrollState? {
         val area = areas.entries.firstOrNull { (key, r) -> LANE_SEP in key && pos.y in r.top..r.bottom }
         return area?.let { lanes[it.key.substringAfter(LANE_SEP)] }
@@ -123,7 +122,6 @@ class BoardDrag {
     }
 }
 
-// Long-press picks the card up with the long-press haptic; the drag then moves it, and lifting drops it.
 private fun Modifier.dragCard(card: ItemRow, drag: BoardDrag, haptic: HapticFeedback, on: Boolean): Modifier {
     val placed = onGloballyPositioned { drag.tiles[card.key] = it.boundsInRoot() }
     if (!on) return placed
@@ -164,7 +162,6 @@ class BoardScope(
     fun context(card: ItemRow) =
         card.repo?.takeIf { Field.Repo in view.fields && view.rows != Rows.Repo }?.let(::repoName)
 
-    // The index a drop line shows at in this stack, and the stack without the dragged card.
     fun line(key: String, cards: List<ItemRow>): Pair<Int?, List<ItemRow>> =
         drag.over?.takeIf { it.first == key }?.second to cards.filter { it.key != drag.card?.key }
 
@@ -177,7 +174,6 @@ class BoardScope(
     )
 }
 
-// The cards of one column (or one lane's part of it), with the drop line while a drag is over them.
 @Composable
 private fun CardStack(s: BoardScope, key: String, cards: List<ItemRow>, modifier: Modifier = Modifier) {
     val (over, rest) = s.line(key, cards)
@@ -207,7 +203,6 @@ private fun CardStack(s: BoardScope, key: String, cards: List<ItemRow>, modifier
     }
 }
 
-// A snap position per column: the fling ends with a column at the left margin.
 @Composable
 private fun snapTo(scroll: ScrollState, step: Float) = rememberSnapFlingBehavior(
     remember(scroll, step) {
@@ -221,8 +216,6 @@ private fun snapTo(scroll: ScrollState, step: Float) = rememberSnapFlingBehavior
     }
 )
 
-// Columns side by side: each is the screen width minus the margin and a 32dp peek of the next, snapping per column.
-// own: each column scrolls its cards on its own (the plain board); in a lane the page scrolls instead.
 @Composable
 private fun ColumnsRow(
     s: BoardScope,
@@ -254,7 +247,6 @@ private fun BoardColumn(s: BoardScope, c: Column, cards: List<ItemRow>, lane: St
     }
 }
 
-// Rows by repo: each repo a folding section holding its own columns.
 @Composable
 private fun Lanes(s: BoardScope, columns: Map<Column, List<ItemRow>>) {
     val all = columns.values.flatten()
@@ -275,7 +267,6 @@ private fun Lanes(s: BoardScope, columns: Map<Column, List<ItemRow>>) {
     }
 }
 
-// The List layout: a folding section per shown column, a row per card; rows drag between sections.
 @Composable
 private fun BoardList(s: BoardScope, columns: Map<Column, List<ItemRow>>, scroll: ScrollState) {
     var closed by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -333,7 +324,6 @@ private fun edgeStep(p: Float, low: Float, high: Float, edge: Float) = when {
     else -> 0f
 }
 
-// Scrolls the board while a dragged card is held at an edge: sideways in columns, down and up in the list.
 @Composable
 private fun EdgeScroll(drag: BoardDrag, bounds: Rect, sideways: ScrollState?, down: ScrollState?) {
     val edge = with(LocalDensity.current) { EDGE.toPx() }
@@ -352,7 +342,6 @@ private fun EdgeScroll(drag: BoardDrag, bounds: Rect, sideways: ScrollState?, do
     }
 }
 
-// A drop: the column (and the lane's repo under rows by repo) and the place among its cards.
 private fun dropAt(card: ItemRow, key: String, index: Int, view: BoardView, act: BoardActions) {
     val parts = key.split(LANE_SEP)
     val col = Column.entries.firstOrNull { it.key == parts[0] } ?: return
@@ -360,7 +349,6 @@ private fun dropAt(card: ItemRow, key: String, index: Int, view: BoardView, act:
     act.move(card, col, index, view, lane)
 }
 
-// Each card's tokens and spec progress from the server, asked again every minute; a failed ask keeps the last.
 @Composable
 internal fun rememberCardInfo(cards: List<ItemRow>, api: BoardApi): Map<String, CardInfo> {
     var info by remember { mutableStateOf<Map<String, CardInfo>>(emptyMap()) }
@@ -416,7 +404,6 @@ private fun cardOps(view: BoardView, act: BoardActions, sheets: BoardSheets) = o
     override fun remove(card: ItemRow) = act.remove(card)
 }
 
-// The board's body: empty state, the List, lanes or columns, then the line saying how many cards the view hides.
 @Composable
 private fun BoardBody(
     s: BoardScope,
@@ -458,7 +445,6 @@ private fun BoardBody(
     }
 }
 
-// The card that follows the finger while dragging, lifted with a shadow.
 @Composable
 private fun DragGhost(s: BoardScope, origin: Offset) {
     val c = s.drag.card ?: return

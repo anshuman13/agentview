@@ -95,8 +95,6 @@ data class LiveBrief(val headline: String, val rows: List<MorningRow>)
 
 private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
-// The brief as it stands now: ended meetings and done, dismissed or deleted tasks drop out (Closed by Codex stays), and
-// the headline counts what is left.
 fun liveMorning(rows: List<MorningRow>, items: List<LiveItem>, meetings: List<LiveMeeting>, now: Long): LiveBrief {
     fun gone(r: MorningRow): Boolean {
         if (r.section == "meetings" && r.meeting != null) {

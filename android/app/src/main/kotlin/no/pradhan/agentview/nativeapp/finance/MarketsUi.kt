@@ -129,7 +129,6 @@ fun LazyListScope.markets(
     }
 }
 
-// Movers: top 5 gainers and losers by day % among the biggest companies and watchlist stocks.
 private fun LazyListScope.moversSection(
     world: WorldView,
     watchlist: List<WorldRow>,
@@ -186,7 +185,6 @@ private fun MoverRow(r: WorldRow, onOpen: (String) -> Unit) = ListRow(
 
 private val SECTOR_RANGES = listOf("day" to "Day", "m1" to "1M", "ytd" to "YTD")
 
-// US sectors: signed bars from a centre line, scaled to the largest change in the chosen range; a row opens the ETF.
 @Composable
 private fun Sectors(world: WorldView, at: Long?, fold: Fold, onOpen: (String) -> Unit) {
     Column {
@@ -239,7 +237,6 @@ private fun heatTile(r: WorldRow) = HeatTile(
     "${r.name}: ${r.last?.let { "${num(it)} ${r.currency}" } ?: "-"}, ${pctText(r.changes.day)}",
 )
 
-// Biggest companies: a Heatmap / Table switch, the treemap by market cap with its legend, or rows sorted by cap.
 private fun LazyListScope.companies(s: WorldSection, view: String, at: Long?, fold: Fold, act: MarketsActs) {
     val rows = s.rows.sortedByDescending { it.cap ?: -1.0 }
     val onOpen = act.open
@@ -267,8 +264,6 @@ private fun LazyListScope.companies(s: WorldSection, view: String, at: Long?, fo
     }
 }
 
-// The treemap by market cap with its legend; ends 16dp above the next header, as the macro grid and the grouped cards
-// do.
 @Composable
 private fun CompaniesHeat(s: WorldSection, rows: List<WorldRow>, onOpen: (String) -> Unit) {
     val sized = rows.filter { it.status == "ok" && it.cap != null }
@@ -354,7 +349,6 @@ private fun Head(label: String, s: WorldSection, at: Long?, fold: Fold? = null) 
     }
 }
 
-// Rows with no data stay out of a grid or table and are named in one muted line; a tap gives each reason.
 @Composable
 private fun NoDataLine(rows: List<WorldRow>, hint: (String) -> Unit) {
     if (rows.isEmpty()) return
@@ -368,8 +362,6 @@ private fun NoDataLine(rows: List<WorldRow>, hint: (String) -> Unit) {
     )
 }
 
-// Macro: one borderless grid of label, last and day change in even rows; the source tag and the day change in points
-// come up on long press and on the instrument page a tap opens.
 @Composable
 private fun MacroGrid(s: WorldSection, at: Long?, act: MarketsActs) {
     Column(Modifier.padding(bottom = Tokens.sp8)) {
@@ -413,8 +405,6 @@ private fun MacroCell(r: WorldRow, act: MarketsActs, modifier: Modifier = Modifi
     }
 }
 
-// Indexes: one list for the region picked in the chip row (remembered per device); YTD in the meta, 1M and 1Y on the
-// instrument page.
 private fun LazyListScope.indexes(regions: List<WorldSection>, pick: String?, at: Long?, act: MarketsActs) {
     val shownRegions = regions.filter { it.rows.isNotEmpty() }
     val region = shownRegions.find { it.name == pick } ?: shownRegions.firstOrNull() ?: return

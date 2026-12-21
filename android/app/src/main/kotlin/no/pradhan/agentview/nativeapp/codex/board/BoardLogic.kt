@@ -44,7 +44,6 @@ sealed interface Parsed {
     data object Invalid : Parsed
 }
 
-// "400k", "2M", "1.5m", "900"; blank is no value.
 fun parseTokens(text: String): Parsed {
     val t = text.trim()
     val m = TOKENS.matchEntire(t)
@@ -68,7 +67,6 @@ private fun short(n: Double): String {
     return if (r % TENTHS == 0L) (r / TENTHS).toString() else "${r / TENTHS}.${r % TENTHS}"
 }
 
-// 900, 1.5k, 320k, 2M, 1.5M.
 fun formatTokens(n: Long): String = when {
     n < KILO_CUT -> n.toString()
     n < MEGA_CUT -> "${short(n / KILO)}k"
@@ -145,7 +143,6 @@ private fun readLimits(raw: JsonObject?, or: Map<Column, Int>): Map<Column, Int>
     }.toMap()
 }
 
-// The saved view (JSON in the board-view brief row) over the defaults; anything unreadable is the default.
 fun readView(text: String?): BoardView {
     val d = BoardView()
     val o = runCatching { Json.parseToJsonElement(text ?: "{}").jsonObject }.getOrNull() ?: return d
@@ -190,7 +187,6 @@ fun sortCards(cards: List<BoardCard>, order: Order): List<BoardCard> = when (ord
     Order.Newest -> cards.sortedByDescending { it.made }
 }
 
-// The board_order a card takes when dropped at index among a column's other cards (in the view's order).
 fun dropOrder(others: List<BoardCard>, index: Int, order: Order, moving: BoardCard, to: Column): Double {
     val manual = sortCards(others, Order.Manual).map { it.order ?: 0.0 }
     val last = manual.lastOrNull() ?: 0.0

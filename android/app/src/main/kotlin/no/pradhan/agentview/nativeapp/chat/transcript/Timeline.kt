@@ -61,7 +61,6 @@ fun itemState(it: Item, live: Boolean): StepState = when (it) {
     else -> StepState.Done
 }
 
-// A fold's tool items as the shared timeline rules take them.
 fun timelineInput(hidden: List<Item>, live: Boolean): List<TimelineInput> = hidden.mapNotNull {
     when (it) {
         is Item.Step -> TimelineInput(it.id, it.use.name, itemState(it, live))
@@ -89,7 +88,6 @@ private val STATE_WORD = mapOf(
     StepState.Stopped to "Stopped",
 )
 
-// One timeline row: its dot on the rail, one line that opens in place, and what it shows open.
 @Composable
 internal fun RailLine(
     key: String,
@@ -139,7 +137,6 @@ private fun EndText(text: String, color: Color = av.fgMuted) =
         color = color
     )
 
-// A step or an edited file as one line; the command, input and output only show open.
 @Composable
 internal fun TurnStep(it: Item, live: Boolean, cwd: String) {
     when (it) {
@@ -217,7 +214,6 @@ internal fun TurnSteps(
     }
 }
 
-// The summary line: the running step with the work dots while one runs, else the turn's work title.
 @Composable
 private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean) {
     val provider by hub.store.state.select { it.session?.provider }
@@ -274,8 +270,6 @@ fun agentFacts(a: Agent, now: Long) = AgentFacts(
     maxOf(0L, (a.endedAt ?: now) - a.startedAt),
 )
 
-// The agents a turn started together, at the place they started: an indented row each (up to 3, then "+N more
-// agents"), live while they run, the report folded under each, and one combined line for two or more.
 @Composable
 internal fun TurnAgents(hub: Hub, items: List<Item.Agent>, onOpenAgent: (String) -> Unit) {
     val view by hub.transcript.view.collectAsStateWithLifecycle()

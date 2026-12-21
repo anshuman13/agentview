@@ -18,7 +18,6 @@ private const val NOT_FOUND = 404
 
 /** The meeting transcript routes of the hub; the text stays there and is read on demand. */
 internal class MeetingsApi(private val api: Api) {
-    /** The transcript text of a meeting, null when it has none stored (the hub answers 404). */
     suspend fun transcript(profile: String, id: String): Result<String?> = attempt {
         try {
             val body = api.get("/api/assistant/transcript?profile=${enc(profile)}&id=${enc(id)}")
@@ -28,7 +27,6 @@ internal class MeetingsApi(private val api: Api) {
         }
     }
 
-    /** Meetings of the profile, or of both when null, whose stored transcript holds the query, with a snippet. */
     suspend fun searchTranscripts(query: String, profile: String?): List<TranscriptHit> {
         val scope = profile?.let { "&profile=${enc(it)}" } ?: ""
         val body = api.get("/api/assistant/transcripts/search?q=${enc(query)}$scope")

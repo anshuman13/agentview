@@ -351,8 +351,6 @@ private fun BackgroundShells(hub: Hub) {
     }
 }
 
-// "No update for Ns" once the event stream has been quiet for 30 s; its own composable so the 5 s tick recomposes only
-// it.
 @Composable
 private fun StaleNote(hub: Hub) {
     val stale = staleSeconds(hub)

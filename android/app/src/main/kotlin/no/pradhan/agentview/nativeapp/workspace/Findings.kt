@@ -38,7 +38,6 @@ fun findingsFixPrompt(findings: List<Finding>) =
             "Fix each one, and skip any you find is not a real problem."
         ).joinToString("\n")
 
-// The 0-based line index a finding scrolls the file to: its line, or the last one past the end; null for no line.
 fun findingScroll(
     line: Int,
     lineCount: Int

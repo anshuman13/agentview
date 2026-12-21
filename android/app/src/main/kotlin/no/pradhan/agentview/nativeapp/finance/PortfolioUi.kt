@@ -59,7 +59,6 @@ private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
 
-// The first screen: the total with its change over the range, and the one value line it explains.
 @Composable
 fun Overview(data: FinanceData, now: Long, modifier: Modifier = Modifier) {
     var range by rememberSaveable { mutableStateOf("1Y") }
@@ -96,7 +95,6 @@ fun Overview(data: FinanceData, now: Long, modifier: Modifier = Modifier) {
     }
 }
 
-// SPY and QQQ come from their stock pages (2 years of closes); the market route only has 3 months.
 @Composable
 private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String) {
     val (spy) = rememberLoad("stock", "SPY") { hub.finance.stock("SPY") }
@@ -163,7 +161,6 @@ private fun pctText(n: Double?) = if (n == null) "-" else "${one(n)}%"
 
 private class Split(val label: String, val noun: String, val rows: List<ShareSlice>)
 
-// The top of the Holdings page: one share bar (accounts when two or more, else currencies), the others behind a row.
 @Composable
 fun Allocation(data: FinanceData, market: MarketData?, modifier: Modifier = Modifier) {
     val splits = remember(data, market) {
@@ -190,7 +187,6 @@ fun Allocation(data: FinanceData, market: MarketData?, modifier: Modifier = Modi
     }
 }
 
-// Below the holdings: the portfolio against SPY and QQQ, drawdown, gains and gain per holding.
 @Composable
 fun Returns(hub: Hub, data: FinanceData, now: Long, modifier: Modifier = Modifier) {
     var range by rememberSaveable { mutableStateOf("1Y") }

@@ -58,7 +58,6 @@ var Hub.codexProfile: String
     get() = prefs.getString("codexProfile", WORK) ?: WORK
     set(v) { prefs.edit().putString("codexProfile", v).apply() }
 
-// Sends the question to a new Ask chat for the profile, in the profile's own Ask folder. False when nothing was sent.
 fun Hub.askCodex(question: String, profile: String): Boolean {
     if (readOnly) {
         notify("Read-only check, nothing was sent")
@@ -118,7 +117,6 @@ internal suspend fun Hub.sendCodex(question: String, profile: String): Pair<Stri
     return id to 0
 }
 
-// Adds shared text as an open Codex task; true once it is saved.
 fun Hub.shareToTask(item: SharedItem, profile: String): Boolean {
     val t = shareTask(item.subject, item.text)
     val extra = buildMap<String, Any?> {
@@ -146,7 +144,6 @@ private fun Hub.saveMemoryClaim(fact: Row?): RememberedClaim? {
     }
 }
 
-// The Memory page's Remember: a live Memory claim in the profile with no source.
 fun Hub.rememberInMemory(text: String, profile: String) = savedToMemory(
     saveMemoryClaim(memoryClaim(text, profile, System.currentTimeMillis()))
 )
@@ -161,7 +158,6 @@ private fun Hub.savedToMemory(claim: RememberedClaim?) {
 // web Parsed (codex/data/store.ts): the hub's /parse reply.
 @Serializable class ParsedTask(val title: String, val details: String? = null, val at: Long? = null)
 
-// Haiku turns a quick or dictated task into a clear title, notes and the time the text names.
 suspend fun Hub.parseTask(text: String, profile: String): ParsedTask =
     protocolJson.decodeFromString(
         api.parseTask(

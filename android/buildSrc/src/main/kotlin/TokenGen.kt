@@ -136,7 +136,6 @@ object TokenGen {
         return out
     }
 
-    // The custom properties in force for a theme, in cascade order: :root, the theme's own block, then touch overrides.
     fun vars(blocks: List<Block>, theme: String): LinkedHashMap<String, String> {
         val out = LinkedHashMap<String, String>()
         for (b in blocks) {
@@ -156,7 +155,6 @@ object TokenGen {
         return resolve(value.replaceRange(m.range, sub), vars, depth + 1)
     }
 
-    // ARGB of a CSS colour, or null when it is not one this generator reads.
     fun color(v: String): Long? {
         val s = v.trim()
         if (s == "transparent") return 0L
@@ -230,7 +228,6 @@ object TokenGen {
 
     private fun hex(c: Long) = "0x" + String.format(Locale.US, "%08X", c)
 
-    // One Kotlin line per scale token, or null for tokens that are not a size, number or elevation.
     fun scale(name: String, value: String): String? {
         if (skip.any { name.startsWith(it) }) return null
         val id = camel(name)

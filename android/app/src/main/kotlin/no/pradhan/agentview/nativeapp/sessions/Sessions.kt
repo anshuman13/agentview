@@ -168,7 +168,6 @@ private fun ChipRow(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-// Status chips with a count above zero; tapping the chosen one again shows all.
 @Composable
 private fun StatusChips(of: List<RepoGroup>, rows: ChatRows, filters: SessionsFilters) {
     val status = filters.status
@@ -544,7 +543,6 @@ private fun LazyListScope.binRows(
     }
 }
 
-// One row per chat; a hit in a sub-chat opens its parent with that sub-chat expanded at the hit.
 private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, filter: String) {
     val chats = searchHitRows(hits)
     item(key = "msg-head") { SectionHeader("Messages", chats.size.toString(), caps = true) }
@@ -567,7 +565,6 @@ private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, fi
 
 private const val SEARCH_DEBOUNCE_MS = 400L
 
-// The chat touched last, above the groups: title, project and age; a tap opens it.
 @Composable
 private fun ResumeRow(rows: ChatRows) {
     val chat = remember(rows.live, rows.ws.saved) { resumeChat(rows.live, rows.ws.saved) } ?: return

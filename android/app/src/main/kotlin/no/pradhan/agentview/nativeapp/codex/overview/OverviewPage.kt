@@ -303,7 +303,6 @@ private fun MorningLines(st: CodexState, b: Row, rows: List<MorningRow>) {
     }
 }
 
-// One task section of a brief ("Closed:", "Maybe:"), each task in accent while it still exists.
 @Composable
 private fun TaskLines(st: CodexState, b: Row, label: String, list: List<TaskRow>) {
     if (list.isEmpty()) return
@@ -333,8 +332,6 @@ private fun TaskLines(st: CodexState, b: Row, label: String, list: List<TaskRow>
 private const val IDEAS_HIDDEN = "ideas:hidden:list"
 private const val IDEAS_HIDDEN_KEPT = 50
 
-// Muse's Ideas: up to three open tasks an agent could take on, each as "I can help: …"; Start asks Codex about it,
-// Not now hides it.
 private fun LazyListScope.ideasSection(hub: Hub, st: CodexState, d: OverviewData, now: Long) {
     item(key = "ideas") {
         var hidden by remember {
@@ -403,7 +400,6 @@ private fun LazyListScope.todaySection(
     }
 }
 
-// Today's header: Move N overdue to today when overdue folds, and the "N of M done" badge.
 @Composable
 private fun TodayHead(folded: List<Row>?, done: String?, actions: TaskActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -452,7 +448,6 @@ private fun proposePlan(d: OverviewData, now: Long): List<PlanSlot> {
     return planToday(d.today.todo.map { PlanTask(it, it.at, hasTime(it.at)) }, busy, now)
 }
 
-// The proposed plan: Accept sets each task's due time, with one undo; Close drops the rest.
 private fun LazyListScope.planSection(
     plan: List<PlanSlot>,
     onPlan: (List<PlanSlot>?) -> Unit,
@@ -486,7 +481,6 @@ private fun LazyListScope.planSection(
     }
 }
 
-// A Today meeting: its time, or "Starts in N min" with Join when it is about to start; Live while it runs.
 @Composable
 private fun MeetingRow(m: Row, now: Long, onClick: () -> Unit) {
     val live = isLive(m, now)

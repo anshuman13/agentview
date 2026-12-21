@@ -64,7 +64,6 @@ private fun displayName(ctx: Context, uri: Uri) = ctx.contentResolver.query(uri,
     }
 } ?: uri.lastPathSegment ?: "statement.csv"
 
-// Opens the picker; after the last file is sent, onDone reloads the page.
 @Composable
 fun rememberStatementUpload(hub: Hub, onDone: () -> Unit): () -> Unit {
     val ctx = LocalContext.current

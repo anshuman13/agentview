@@ -241,7 +241,6 @@ fun Chip(
     }
 }
 
-// A row of chips that scrolls sideways at the screen margin and fades the side it can still scroll toward.
 @Composable
 fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val scroll = rememberScrollState()

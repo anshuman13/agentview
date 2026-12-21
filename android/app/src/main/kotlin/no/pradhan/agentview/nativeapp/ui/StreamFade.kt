@@ -18,8 +18,6 @@ private const val NANOS_PER_MS = 1_000_000
 data class Tail(val start: Int, val at: Long)
 data class FadeRange(val start: Int, val end: Int, val alpha: Float)
 
-// Each chunk of streamed text fades from the moment it arrived; finished chunks drop out and are not faded again.
-// prevLen is null on the first composition: text already there (reopened chat, replay, scrolled back) counts as shown.
 fun nextTails(tails: List<Tail>, prevLen: Int?, len: Int, now: Long): List<Tail> {
     if (prevLen == null) return emptyList()
     val live = tails.filter { now - it.at < Tokens.motionDuration && it.start < len }

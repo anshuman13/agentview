@@ -266,8 +266,6 @@ fun MeetingPage(
 
 private const val NOTES_KEY = "my-notes"
 
-// Steps down the list until the item with this key is laid out, then scrolls it to the top; false when the list has no
-// such item.
 private suspend fun LazyListState.scrollToKey(key: Any): Boolean {
     while (true) {
         layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let {
@@ -435,7 +433,6 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
     }
 }
 
-// state is null on an event, which shows no empty state under My actions.
 private fun LazyListScope.meetingActions(c: MeetingCtx, all: List<Row>, state: MState?) {
     val mine = all.filter { it.status == "open" || it.status == "done" }.sortedBy { if (it.status == "open") 0 else 1 }
     val review = all.filter { it.status == "suggested" }
