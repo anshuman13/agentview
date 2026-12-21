@@ -1,5 +1,6 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import { openAgent } from '../../../sessions/agents';
+import { newUntitled } from '../../../workspace/editor/tabs/tabStore';
 import { isPage, pageOn, type Page } from '../../pages';
 import type { Editor, View } from './workbenchLogic';
 
@@ -36,8 +37,17 @@ export function useWorkbenchCommands(w: Workbench) {
       else if (kind === 'toggleChat') w.setChatOpen((v) => !v);
       else if (kind === 'theme') w.toggleTheme();
     };
+    // A chat step's output opened in a new untitled editor tab.
+    const onText = (e: Event) => {
+      newUntitled((e as CustomEvent<string>).detail);
+      showTab(w, 'code');
+    };
     window.addEventListener('agentview:command', onCommand);
-    return () => window.removeEventListener('agentview:command', onCommand);
+    window.addEventListener('agentview:open-text', onText);
+    return () => {
+      window.removeEventListener('agentview:command', onCommand);
+      window.removeEventListener('agentview:open-text', onText);
+    };
   }, [w.toggleTheme]);
 }
 

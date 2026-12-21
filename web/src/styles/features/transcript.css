@@ -477,7 +477,7 @@ a.tr-obj:hover {
   gap: 0;
   overflow: hidden;
   background: var(--surf-panel);
-  border-radius: calc(2 * var(--r-control));
+  border-radius: var(--r-dialog);
 }
 .tr-bash pre {
   max-height: none;
@@ -554,7 +554,7 @@ a.tr-obj:hover {
   color: inherit;
   font: inherit;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: var(--space-2);
 }
 :is(.tr-bash-expand, .tr-bash-open):hover {
   color: var(--fg);

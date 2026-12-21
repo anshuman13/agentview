@@ -2,8 +2,6 @@ import { Fragment, useMemo, useState } from 'react';
 import { Code, Output, type Span, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
 import { CopyButton, Pressable } from '../../../ui';
 import { Icon } from '../../../ui/Icon';
-import { command } from '../../../ui/util';
-import { newUntitled } from '../../../workspace/editor/tabs/tabStore';
 import { editMarks, editPairs, type EditCount } from '../../../../../shared/workspace/edits';
 import { shellTokens } from '../../../../../shared/text/shellTokens';
 import { lineDiff } from '../../../../../shared/text/lineDiff';
@@ -127,11 +125,8 @@ function BashDetail({ command, result }: { command: string; result?: ToolResult 
   );
 }
 
-// A step's whole output in a new untitled editor tab.
-function openOutput(text: string) {
-  newUntitled(text);
-  command('tab:code');
-}
+// A step's whole output in a new untitled editor tab; the workbench opens it.
+const openOutput = (text: string) => window.dispatchEvent(new CustomEvent('agentview:open-text', { detail: text }));
 
 const codeOr = (line: Span[] | undefined, text: string) => (line ? <Spans line={line} /> : text);
 
