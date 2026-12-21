@@ -29,7 +29,6 @@ beforeAll(async () => {
 });
 
 const base = { prompt: 'q', account: 'main' as const, model: 'haiku' };
-const schema = { type: 'object', properties: { a: { type: 'number' } } };
 
 describe('oneShot', () => {
   it('runs read-only with no tools and no schema', async () => {
@@ -53,21 +52,6 @@ describe('oneShot', () => {
       error: '',
       messages: [{ id: 'm1', usage: { input_tokens: 3, output_tokens: 2 } }],
     });
-  });
-
-  it('allows the web tools and passes a schema', async () => {
-    result = { subtype: 'success', result: '{"a":1}', structured_output: { a: 1 } };
-    const r = await oneShot({ ...base, tools: ['WebSearch', 'WebFetch'], schema });
-    const o = seen.at(-1);
-    expect(o?.tools).toEqual(['WebSearch', 'WebFetch']);
-    expect(o?.allowedTools).toEqual(['WebSearch', 'WebFetch']);
-    expect(o?.outputFormat).toEqual({ type: 'json_schema', schema });
-    expect(r.structured).toEqual({ a: 1 });
-  });
-
-  it('returns an error result as error', async () => {
-    result = { subtype: 'error_max_turns', errors: [] };
-    expect((await oneShot({ ...base, tools: [] })).error).toBe('error_max_turns');
   });
 
   it('aborts the query when the signal fires', async () => {

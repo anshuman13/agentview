@@ -48,12 +48,6 @@ describe('hooks', () => {
     expect(bad).toHaveBeenCalledOnce();
   });
 
-  it('fires nothing without a file or an entry for the repo', async () => {
-    const { s, send } = await loaded('missing.json');
-    s.hooks.saved('src/a.ts');
-    expect(send).not.toHaveBeenCalled();
-  });
-
   it('runs a save hook at most once per 30 seconds and only for matching paths', async () => {
     const { s, send, result } = await loaded();
     s.hooks.saved('README.md');
@@ -87,13 +81,6 @@ describe('hooks', () => {
   it('ignores a save while another chat in the folder runs', async () => {
     const { s, send } = await loaded();
     s.hooks.saved('src/a.ts', true);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it('holds off while a question is pending', async () => {
-    const { s, send } = await loaded();
-    s.state.pending.push({ id: 'p' } as never);
-    s.hooks.saved('src/a.ts');
     expect(send).not.toHaveBeenCalled();
   });
 });

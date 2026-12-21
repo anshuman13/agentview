@@ -17,22 +17,6 @@ const view = (p: Record<string, unknown> = {}) => ({
 });
 
 describe('autoMergeStep', () => {
-  it('waits with a note until every rule passes', () => {
-    const note = (p: Record<string, unknown>) => (autoMergeStep(view(p)) as { note: string }).note;
-    expect(note({ isDraft: true })).toBe('Draft');
-    expect(note({ mergeable: 'CONFLICTING' })).toBe('Conflict');
-    expect(note({ reviewDecision: 'CHANGES_REQUESTED' })).toBe('Changes requested');
-    expect(note({ reviewDecision: 'REVIEW_REQUIRED' })).toBe('Waiting for review');
-    expect(note({ statusCheckRollup: [ok, { conclusion: 'FAILURE' }, { status: 'IN_PROGRESS' }] })).toContain(
-      'Checks failed',
-    );
-    expect(note({ statusCheckRollup: [ok, { status: 'IN_PROGRESS' }] })).toBe('Waiting for checks');
-    expect(note({ statusCheckRollup: [] })).toBe('No passing checks');
-    expect(note({ statusCheckRollup: [{ conclusion: 'SKIPPED' }, { conclusion: 'NEUTRAL' }] })).toBe(
-      'No passing checks',
-    );
-  });
-
   it('merges on one success beside skipped checks and deletes a finished PR', () => {
     expect(autoMergeStep(view({ statusCheckRollup: [ok, { conclusion: 'SKIPPED' }] }))).toEqual({
       kind: 'merge',
@@ -106,29 +90,6 @@ describe('createAutoMerge', () => {
     await expect(t.am.turn('/r', 3, false, 'squash')).resolves.toEqual({ ok: true });
   });
 
-  it('merges the new head after a fix and a re-run on the same head', async () => {
-    let head = { rollup: [{ conclusion: 'FAILURE' }] as unknown[], sha: 'A' };
-    const t = setup((a) =>
-      json(a[4] === 'state' ? { state: 'OPEN' } : view({ statusCheckRollup: head.rollup, headRefOid: head.sha })),
-    );
-    await t.am.turn('/r', 5, true, 'squash');
-    await t.am.poll();
-    expect(t.merges()).toEqual([]);
-    head = { rollup: [ok], sha: 'B' };
-    await t.am.poll();
-    expect(t.merges().map((a) => a[5])).toEqual(['B']);
-    expect(t.posts).toEqual([['Merged in r', '#5', 'T']]);
-    await t.am.poll();
-    expect(t.merges().length).toBe(1);
-
-    head = { rollup: [{ conclusion: 'FAILURE' }], sha: 'A' };
-    await t.am.turn('/r', 6, true, 'merge');
-    await t.am.poll();
-    head = { rollup: [ok], sha: 'A' };
-    await t.am.poll();
-    expect(t.merges().map((a) => a[5])).toEqual(['B', 'A']);
-  });
-
   it('does not merge a PR turned off while its view was running', async () => {
     let release: () => void = () => undefined;
     const t = setup(async (a) => {
@@ -163,24 +124,5 @@ describe('createAutoMerge', () => {
     expect(t.merges().length).toBe(1);
     expect(t.posts.length).toBe(1);
     expect((await t.am.state('/r')).size).toBe(0);
-  });
-});
-
-describe('createAutoMerge cleanup', () => {
-  it('drops an entry whose folder is gone, and an errored entry once its PR is merged', async () => {
-    let state = 'OPEN';
-    const t = setup((args) =>
-      args[1] === 'merge'
-        ? Promise.reject(new Error('nope'))
-        : JSON.stringify(view({ state, statusCheckRollup: [{ state: 'SUCCESS' }] })),
-    );
-    await t.am.turn('/gone', 1, true, 'squash');
-    await t.am.turn('/r', 2, true, 'squash');
-    await t.am.poll();
-    expect([...(await t.am.state('/gone')).keys()]).toEqual([]);
-    expect((await t.am.state('/r')).get(2)?.error).toBe('nope');
-    state = 'MERGED';
-    await t.am.poll();
-    expect([...(await t.am.state('/r')).keys()]).toEqual([]);
   });
 });

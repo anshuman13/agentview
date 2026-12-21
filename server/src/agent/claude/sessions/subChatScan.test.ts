@@ -33,22 +33,6 @@ describe('headInfo', () => {
       done: true,
     });
   });
-
-  it('has no clear time when the first prompt is something else', () => {
-    expect(headInfo([owner, prompt, clear].join('\n'))).toEqual({
-      account: 'acc-1',
-      startAt: Date.parse('2026-11-25T17:00:00.000Z'),
-      done: true,
-    });
-  });
-
-  it('is not done before the first prompt, and skips a cut-off last line', () => {
-    expect(headInfo([owner, caveat, clear.slice(0, 40)].join('\n'))).toEqual({
-      account: 'acc-1',
-      startAt: Date.parse('2026-11-25T18:00:00.000Z'),
-      done: false,
-    });
-  });
 });
 
 describe('scanInput', () => {

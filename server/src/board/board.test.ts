@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import type { CardTokens } from '../../../shared/board/board.js';
-import { boardInfo, listSpecs, sessionsOf, specFile, type BoardDeps } from './board.js';
+import { boardInfo, sessionsOf, specFile, type BoardDeps } from './board.js';
 
 const t = (n: number): CardTokens => ({ input: n, output: n * 2, cacheWrite: n * 3, cacheRead: n * 4 });
 
@@ -69,10 +69,5 @@ describe('board specs', () => {
     expect(specFile(repo, '../other/.agentview/specs/x.md')).toBeNull();
     expect(specFile(repo, 'src/index.ts')).toBeNull();
     expect(specFile('relative', '.agentview/specs/one.md')).toBeNull();
-  });
-
-  it('lists the specs of a repo, newest first', async () => {
-    expect(await listSpecs(repo)).toEqual(['.agentview/specs/one.md', '.claude/specs/old.md']);
-    expect(await listSpecs(path.join(repo, 'missing'))).toEqual([]);
   });
 });

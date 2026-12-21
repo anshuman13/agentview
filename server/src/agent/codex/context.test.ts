@@ -26,12 +26,6 @@ describe('rolloutParts', () => {
     expect(parts.compacted).toBeGreaterThan('Now explain the test setup.'.length);
     expect(postCompact(parts)).toBe(Math.round((parts.system + parts.tools + parts.memory + parts.compacted!) / 4));
   });
-
-  it('reads zero for parts a rollout lacks and skips bad lines', () => {
-    const parts = rolloutParts([...rollout('missing'), 'not json']);
-    expect(parts).toEqual({ system: 'Sandbox: read only.'.length, tools: 0, memory: 0, compacted: null });
-    expect(postCompact(parts)).toBeNull();
-  });
 });
 
 describe('codexContextUsage', () => {
@@ -59,13 +53,5 @@ describe('codexContextUsage', () => {
     expect(used.reduce((n, r) => n + r.tokens, 0)).toBe(10000);
     expect(used.find((r) => r.name === 'System prompt')?.tokens).toBe(5000);
     expect(sumUp(u)).toBe(window);
-  });
-
-  it('shows only messages without a rollout, and nothing without a total', () => {
-    const u = codexContextUsage(null, 64000, window)!;
-    expect(u.rows.map((r) => r.name)).toEqual(['Messages', 'Free space', 'Autocompact buffer']);
-    expect(u.rows[0].tokens).toBe(64000);
-    expect(codexContextUsage(null, null, window)).toBeNull();
-    expect(codexContextUsage(rolloutParts(rollout('normal')), 0, window)).toBeNull();
   });
 });

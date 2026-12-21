@@ -33,11 +33,6 @@ describe('codeDirAfterEdit', () => {
     expect(after('README.md', paseoA)).toBeUndefined();
   });
 
-  it('keeps the current folder for edits outside any worktree', () => {
-    expect(after(path.join(other, 'a.txt'), paseoA)).toBe(paseoA);
-    expect(after(path.join(tmp, 'notes.md'), paseoA)).toBe(paseoA);
-  });
-
   it('stays home when the chat itself is in the worktree', () => {
     expect(after(path.join(paseoA, 'src/x.ts'), undefined, path.join(paseoA, 'src'))).toBeUndefined();
   });

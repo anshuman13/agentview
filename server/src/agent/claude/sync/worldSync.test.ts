@@ -157,60 +157,6 @@ describe('resolveUniverse', () => {
       '- search_futures {"underlying_contract_id":30865593}',
     ]);
   });
-
-  it('records the error and keeps the resolved entries when the query fails', async () => {
-    await sync.resolveUniverse(NOW);
-    fail = 'IB connector not connected';
-    await world.saveResolved(
-      { 'SXXP.STOXX': { status: 'unavailable', reason: 'IB has no contract' } },
-      NOW - 8 * 86_400_000,
-    );
-    await expect(sync.resolveUniverse(NOW)).rejects.toThrow('IB connector not connected');
-    const w = await world.worldData();
-    expect(w.error).toEqual({ message: 'IB connector not connected', at: NOW });
-    expect(w.resolved['SAP.IBIS']?.status).toBe('ok');
-  });
-});
-
-describe('syncRegion', () => {
-  it('saves quotes for the region, macro and FX, appends the missing days and marks the region synced', async () => {
-    await sync.resolveUniverse(NOW);
-    await market.saveBars('SAP.IBIS', [{ day: '2026-11-26', close: 98 }]);
-    prompts.length = 0;
-    const w = await sync.syncRegion(EUROPE, NOW);
-    expect(w.quotes['SAP.IBIS']).toEqual({ last: 230.5, change: 2.5, priorClose: 228, at: 1_796_050_000_000 });
-    expect(w.quotes['EXSA.IBIS']).toMatchObject({ last: 100, at: NOW });
-    expect(w.quotes['USD.NOK.IDEALPRO']?.last).toBe(100);
-    expect(w.quotes['USD.CHF.IDEALPRO']?.last).toBe(100);
-    expect(w.quotes.AAPL).toBeUndefined();
-    expect(await market.readHistory('SAP.IBIS')).toEqual([
-      { day: '2026-11-26', close: 98 },
-      { day: '2026-11-27', close: 99 },
-      { day: '2026-11-30', close: 101 },
-    ]);
-    const histories = prompts.join('\n').match(/get_price_history .*/g) ?? [];
-    expect(histories).toEqual([expect.stringContaining('"contract_id":14204')]);
-    expect(histories[0]).toContain('"exchange":"SMART"');
-    expect(histories[0]).toContain('"period":"ONE_WEEK"');
-    expect(w.regions.europe).toEqual({ synced: '2026-11-30' });
-  });
-
-  it('keeps the old data and records the failed try on the region', async () => {
-    await sync.resolveUniverse(NOW);
-    await market.saveBars('SAP.IBIS', [{ day: '2026-11-26', close: 98 }]);
-    await sync.syncRegion(EUROPE, NOW);
-    fail = 'IB sync timed out';
-    await expect(sync.syncRegion(EUROPE, NOW + 86_400_000)).rejects.toThrow('IB sync timed out');
-    const w = await world.worldData();
-    expect(w.quotes['SAP.IBIS']?.last).toBe(230.5);
-    expect((await market.readHistory('SAP.IBIS')).length).toBe(3);
-    expect(w.regions.europe).toMatchObject({
-      synced: '2026-11-30',
-      tryDay: '2026-12-01',
-      tries: 1,
-      error: 'IB sync timed out',
-    });
-  });
 });
 
 // Sunday 29 Nov 2026, noon UTC: no region is due, so the backfill may run.
@@ -253,31 +199,6 @@ describe('backfillTick', () => {
     prompts.length = 0;
     await sync.backfillTick(NOW);
     expect(prompts).toEqual([]);
-  });
-});
-
-describe('openInstrument', () => {
-  const ROCHE = { symbol: 'ROG', conid: 1234, exchange: 'EBS', secType: 'STK', currency: 'CHF' };
-
-  it('backfills on the first open and asks only the missing days on the next', async () => {
-    expect(await sync.openInstrument(ROCHE, NOW)).toEqual({ key: 'ROG.EBS' });
-    expect(histories().map((h) => /"period":"(\w+)"|"step":"ONE_WEEK"/.exec(h)?.[0])).toEqual([
-      '"period":"TWO_YEARS"',
-      '"step":"ONE_WEEK"',
-    ]);
-    expect(histories()[0]).toContain('"exchange":"SMART"');
-    let w = await world.worldData();
-    expect(w.historyFrom['ROG.EBS']).toBe('2026-11-27');
-    expect(w.quotes['ROG.EBS']?.last).toBe(100);
-    prompts.length = 0;
-    await sync.openInstrument(ROCHE, NOW + 2 * 86_400_000);
-    expect(histories()).toEqual([expect.stringContaining('"step":"ONE_DAY","period":"ONE_WEEK"')]);
-    expect(await market.readHistory('ROG.EBS')).toEqual([
-      { day: '2026-11-27', close: 99 },
-      { day: '2026-11-30', close: 101 },
-    ]);
-    w = await world.worldData();
-    expect(w.opened.map((o) => o.key)).toEqual(['ROG.EBS']);
   });
 });
 

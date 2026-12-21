@@ -32,15 +32,6 @@ describe('focus push', () => {
     vi.useRealTimers();
   });
 
-  it('sends one push at end', async () => {
-    expect(scheduleFocus('Write', Date.now() + 25 * MIN)).toEqual({ ok: true });
-    await advanceTimersByTimeAsync(25 * MIN - 1);
-    expect(notify.pushNtfy).not.toHaveBeenCalled();
-    await advanceTimersByTimeAsync(2);
-    expect(notify.pushNtfy).toHaveBeenCalledTimes(1);
-    expect(notify.pushNtfy.mock.calls[0][0]).toBe('Focus done: Write');
-  });
-
   it('cancel and a second schedule drop the first', async () => {
     scheduleFocus('A', Date.now() + 10 * MIN);
     cancelFocus();

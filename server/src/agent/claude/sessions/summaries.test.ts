@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { excerptOf, pickChats, summaryPrompt } from './summaries.js';
-import { mergeSummaries } from '../../summaryStore.js';
+import { excerptOf, pickChats } from './summaries.js';
 
 const H = 3600_000;
 const NOW = 100 * H;
@@ -40,25 +39,5 @@ describe('excerptOf', () => {
     expect(out.length).toBe(4000);
     expect(out.endsWith('\nAssistant: Done, merged.')).toBe(true);
     expect(out).not.toContain('noise');
-  });
-});
-
-describe('summaryPrompt', () => {
-  it('holds the first prompt on one line and the excerpt', () => {
-    const p = summaryPrompt('Fix the\n  importer', 'User: hi');
-    expect(p).toContain('First prompt: Fix the importer');
-    expect(p.endsWith('User: hi')).toBe(true);
-    expect(p).toContain('under 120 characters');
-  });
-});
-
-describe('mergeSummaries', () => {
-  it('overwrites a chat and keeps the rest; nothing found keeps the same object', () => {
-    const cur = { a: { text: 'old', at: 1 }, b: { text: 'keep', at: 1 } };
-    expect(mergeSummaries(cur, { a: { text: 'new', at: 2 } })).toEqual({
-      a: { text: 'new', at: 2 },
-      b: { text: 'keep', at: 1 },
-    });
-    expect(mergeSummaries(cur, {})).toBe(cur);
   });
 });

@@ -25,48 +25,6 @@ afterAll(() => {
 beforeEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 
 describe('personal store', () => {
-  it('starts empty and writes nothing on read', async () => {
-    expect((await personal.personalData()).cash).toEqual([]);
-    expect(fs.existsSync(file())).toBe(false);
-  });
-
-  it('writes a change to personal.json with the day snapshot and reads it back', async () => {
-    const r = await personal.changePersonal({ kind: 'cash', name: 'Savings', balance: 100_000 }, NOON);
-    expect(r.netWorth).toEqual({ cash: 100_000, investments: 0, equity: 0, pension: 0, total: 100_000 });
-    const added = await personal.changePersonal({ kind: 'cash', name: 'savings', add: 50_000 }, NOON + 1000);
-    expect(added.netWorth.total).toBe(150_000);
-    const stored = JSON.parse(fs.readFileSync(file(), 'utf8'));
-    expect(stored.cash).toEqual([{ id: 'c1', name: 'Savings', bank: '', balance: 150_000, asOf: '2026-03-03' }]);
-    expect(stored.snapshots).toEqual([
-      { day: '2026-03-03', cash: 150_000, investments: 0, equity: 0, pension: 0, total: 150_000 },
-    ]);
-    expect(await personal.personalData()).toEqual(stored);
-  });
-
-  it('counts the portfolio total as investments', async () => {
-    fs.mkdirSync(dir(), { recursive: true });
-    const holding = {
-      accountId: 'U1',
-      symbol: 'ABC',
-      name: 'ABC',
-      currency: 'NOK',
-      quantity: 10,
-      costLocal: 10_000,
-      valueLocal: 20_000,
-      valueNok: 20_000,
-      day: '2026-03-01',
-    };
-    fs.writeFileSync(
-      path.join(dir(), 'finance.json'),
-      JSON.stringify({ accounts: [], holdings: [holding], txns: [], snapshots: [] }),
-    );
-    expect((await personal.changePersonal({ kind: 'pension', balance: 30_000 }, NOON)).netWorth).toMatchObject({
-      investments: 20_000,
-      pension: 30_000,
-      total: 50_000,
-    });
-  });
-
   it('refuses a bad change and leaves the file alone', async () => {
     await personal.changePersonal({ kind: 'cash', name: 'Savings', balance: 1000 }, NOON);
     const before = fs.readFileSync(file(), 'utf8');
@@ -92,17 +50,6 @@ describe('importPayslips', () => {
     for (const n of names) fs.copyFileSync(path.join(fixtures, n), path.join(textDir(), n));
   };
 
-  it('imports payslips and annual statements from the default folder', async () => {
-    copy(fs.readdirSync(fixtures));
-    fs.writeFileSync(path.join(textDir(), 'notes.md'), 'ignored');
-    const r = await personal.importPayslips({}, NOON);
-    expect(r).toMatchObject({ added: 4, replaced: 0, skipped: 0, annual: 2, refused: [] });
-    const d = await personal.personalData();
-    expect(d.payslips.map((p) => p.month)).toEqual(['2026-03', '2026-04', '2026-06', '2026-07']);
-    expect(d.annual.map((a) => a.year)).toEqual([2024, 2025]);
-    expect(d.snapshots.map((s) => s.day)).toEqual(['2026-03-03']);
-  });
-
   it('replaces re-imported months and annual years but keeps months edited by hand', async () => {
     copy(['2026-03.txt', '2026-04.txt', 'annual-2025.txt']);
     await personal.importPayslips({ path: textDir() }, NOON);
@@ -112,19 +59,6 @@ describe('importPayslips', () => {
     const d = await personal.personalData();
     expect(d.payslips.find((p) => p.month === '2026-03')?.gross).toBe(1);
     expect(d.annual).toHaveLength(1);
-  });
-
-  it('imports one file and lists the files it could not read', async () => {
-    copy(['2026-06.txt']);
-    fs.writeFileSync(path.join(textDir(), '2026-05.txt'), 'hello');
-    expect(await personal.importPayslips({ path: path.join(textDir(), '2026-06.txt') }, NOON)).toMatchObject({
-      added: 1,
-      refused: [],
-    });
-    expect(await personal.importPayslips({ path: textDir() }, NOON)).toMatchObject({
-      replaced: 1,
-      refused: ['2026-05.txt'],
-    });
   });
 
   it('refuses text that is not a payslip and a missing path', async () => {

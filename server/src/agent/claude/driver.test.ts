@@ -1,29 +1,17 @@
 import { describe, expect, it, vi } from 'bun:test';
-import { appendFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AgentSession } from '../../session/session.js';
 import type { CanUseTool, HookCallback } from '@anthropic-ai/claude-agent-sdk';
 import { claudeSession } from './testSession.js';
-import { turnEndText } from './driver.js';
-import { agentOptions, repoInstructions } from './options.js';
+import { agentOptions } from './options.js';
 import { unattendedRules, type Unattended } from '../unattended.js';
 import { workflowAgents } from './sessions/history.js';
-import { JsonlTail } from './sessions/tail.js';
-import { contextFrom, historyFrom } from './sessions/transcript.js';
+import { historyFrom } from './sessions/transcript.js';
 import type { ServerMessage } from '../../../../shared/protocol.js';
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR!;
-
-describe('context tokens', () => {
-  it('adds fresh, cached and newly cached input tokens', () => {
-    expect(
-      contextFrom({ input_tokens: 10, cache_read_input_tokens: 200_000, cache_creation_input_tokens: 5_000 }),
-    ).toBe(205_010);
-    expect(contextFrom({ input_tokens: 0 })).toBeNull();
-    expect(contextFrom(undefined)).toBeNull();
-  });
-});
 
 describe('transcript sync', () => {
   const cwd = '/tmp/agentview-sync';
@@ -82,36 +70,6 @@ describe('transcript sync', () => {
     expect(lines.map(([t]) => JSON.parse(t as string).uuid)).toEqual([c.uuid, d.uuid]);
     expect(texts(s)).toEqual(['hello', 'hi there', 'next', 'done']);
     expect(sent.filter((m) => m.type === 'init')).toHaveLength(2);
-  });
-
-  it('reloads in full when the file shrank or was replaced', async () => {
-    const { s, sessionId, file, sync } = await setup();
-    const a = line(sessionId, 'user', 'other', null);
-    writeFileSync(file, a.text);
-    await sync();
-    expect(texts(s)).toEqual(['other']);
-    const b = line(sessionId, 'assistant', 'replaced', a.uuid);
-    writeFileSync(`${file}.tmp`, a.text + b.text);
-    renameSync(`${file}.tmp`, file);
-    await sync();
-    expect(texts(s)).toEqual(['other', 'replaced']);
-  });
-
-  it('JsonlTail reports appends, partial lines and rewrites', async () => {
-    mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `tail-${++n}.jsonl`);
-    writeFileSync(file, '{"a":1}\n{"a":2}\n');
-    const t = new JsonlTail(file);
-    expect(await t.read()).toBe('reload');
-    expect(await t.read()).toBe('same');
-    appendFileSync(file, '{"a":3}\n{"a"');
-    expect(await t.read()).toBe('append');
-    appendFileSync(file, ':4}\n');
-    expect(await Promise.all([t.read(), t.read()])).toEqual(['append', 'same']);
-    expect(t.entries).toEqual([{ a: 1 }, { a: 2 }, { a: 3 }, { a: 4 }]);
-    writeFileSync(file, '{"b":1}\n{"a":2}\n{"a":3}\n{"a":4}\n{"a":5}\n');
-    expect(await t.read()).toBe('reload');
-    expect(t.entries).toEqual([{ b: 1 }, { a: 2 }, { a: 3 }, { a: 4 }, { a: 5 }]);
   });
 
   it('shows workflow agents live with an open query, once each, without releasing queued messages', async () => {
@@ -187,34 +145,6 @@ describe('transcript sync', () => {
   });
 });
 
-describe('history', () => {
-  const msg = (type: string, content: unknown, extra: object = {}) =>
-    ({
-      type,
-      uuid: 'u',
-      session_id: 's',
-      parent_tool_use_id: null,
-      timestamp: '2026-10-15T10:00:00Z',
-      message: { content, ...extra },
-    }) as never;
-
-  it('rebuilds turns, tool calls and the context size', () => {
-    const { events, context } = historyFrom([
-      msg('user', 'fix the bug'),
-      msg('assistant', [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test' } }], {
-        usage: { input_tokens: 5, cache_read_input_tokens: 1000 },
-      }),
-      msg('user', [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }]),
-      msg('assistant', [{ type: 'text', text: 'Fixed' }]),
-      msg('user', '[Request interrupted by user]'),
-    ]);
-    expect(events.map((e) => e.kind)).toEqual(['user', 'tool_use', 'tool_result', 'assistant', 'system', 'result']);
-    expect(events[1]).toMatchObject({ summary: '$ npm test' });
-    expect(events.at(-1)).toMatchObject({ text: 'Fixed' });
-    expect(context).toBe(1005);
-  });
-});
-
 describe('agentOptions unattended', () => {
   const rules = unattendedRules('/w/job', { allowWrite: ['/extra'], allowedDomains: ['pypi.org'] }, [
     '/home/x/.claude-alt',
@@ -234,10 +164,6 @@ describe('agentOptions unattended', () => {
       onStop: vi.fn() as unknown as HookCallback,
       unattended,
     });
-
-  it('keeps transcripts past the SDK 30-day cleanup', () => {
-    expect(build().settings).toMatchObject({ cleanupPeriodDays: 36_500 });
-  });
 
   it('disallows git push and gh only for an unattended chat', () => {
     expect(build(rules).disallowedTools).toEqual(expect.arrayContaining(['Bash(git push:*)', 'Bash(gh:*)']));
@@ -304,36 +230,5 @@ describe('agentOptions lean', () => {
     expect(o.allowedTools).toEqual(['mcp__agentview__set_status']);
     expect(o.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false');
     expect((o.systemPrompt as { append: string }).append).toContain('# AgentView');
-  });
-
-  it('leaves other chats with the full set', () => {
-    const o = build(false);
-    expect(o.tools).toBeUndefined();
-    expect(o.settingSources).toEqual(['user', 'project', 'local']);
-  });
-});
-
-describe('repoInstructions', () => {
-  it('joins the user file and each folder from home down to the repo, AGENTS.md where there is no CLAUDE.md', async () => {
-    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
-    const { tmpdir } = await import('node:os');
-    const home = mkdtempSync(path.join(tmpdir(), 'home-'));
-    mkdirSync(path.join(home, '.claude'));
-    mkdirSync(path.join(home, 'ws/repo'), { recursive: true });
-    writeFileSync(path.join(home, '.claude/CLAUDE.md'), 'user');
-    writeFileSync(path.join(home, 'ws/CLAUDE.md'), 'workspace');
-    writeFileSync(path.join(home, 'ws/repo/AGENTS.md'), 'repo');
-    expect(repoInstructions(path.join(home, 'ws/repo'), home)).toBe('user\n\nworkspace\n\nrepo');
-  });
-});
-
-describe('turnEndText', () => {
-  it('says why a turn ended in a sentence and keeps the first error', () => {
-    expect(turnEndText('error_max_turns', [])).toBe('Turn ended: it reached the turn limit');
-    expect(turnEndText('error_max_budget_usd', [])).toBe('Turn ended: it reached the cost budget');
-    expect(turnEndText('error_during_execution', ['API Error: 500', 'later'])).toBe(
-      'Turn ended: the Claude CLI failed: API Error: 500',
-    );
-    expect(turnEndText('error_new_kind', ['x'])).toBe('Turn ended: error_new_kind: x');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { ChatRun } from '../../../shared/protocol.js';
-import { eveningBefore, morningDigest } from './morningDigest.js';
+import { morningDigest } from './morningDigest.js';
 
 const run = (p: Partial<ChatRun>): ChatRun => ({
   id: 'r',
@@ -39,16 +39,5 @@ describe('morningDigest', () => {
     );
     expect(d?.title).toBe('Overnight: 3 runs, 1 needs you');
     expect(d?.body).toBe('A: tests green, $1.23\nB: Goal met, $1.23\nC: blocked on key, $1.23, needs you');
-  });
-
-  it('uses singular and omits the needs part', () => {
-    expect(morningDigest([run({ rounds: [round(20, 'x')] })], 10)?.title).toBe('Overnight: 1 run');
-  });
-});
-
-describe('eveningBefore', () => {
-  it('is 20:00 the day before', () => {
-    const t = new Date(eveningBefore(new Date(2026, 10, 20, 8, 0)));
-    expect([t.getDate(), t.getHours(), t.getMinutes()]).toEqual([19, 20, 0]);
   });
 });

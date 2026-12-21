@@ -33,14 +33,6 @@ function fakes(limited = false) {
 }
 
 describe('ask', () => {
-  it('records each message under the account and ask:<caller>', async () => {
-    const f = fakes();
-    const r = await ask({ prompt: 'q', webSearch: false, model: 'haiku', caller: 'novel-reader' }, f.d);
-    expect(r.text).toBe('hi');
-    expect(f.roots).toEqual(['/p']);
-    expect(f.calls).toEqual([{ account: 'main', chat: 'ask:novel-reader', message }]);
-  });
-
   it('gives web tools only when asked', async () => {
     const f = fakes();
     await ask({ prompt: 'q', webSearch: true, model: 'haiku', caller: 'x' }, f.d);

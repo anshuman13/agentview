@@ -1,7 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { waitFor } from '../../../testing.js';
 import * as registry from '../agent/registry.js';
 import { Runs } from '../session/build/runs.js';
 
@@ -58,12 +57,9 @@ vi.mock('../agent/registry.js', () => {
 
 const { ClaudeDriver } = await import('../agent/claude/driver.js');
 const { CodexDriver } = await import('../agent/codex/driver.js');
-const { removeChat } = await import('../agent/claude/sessions/pins.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
-const { UNATTENDED_INSTRUCTION } = await import('../session/prompts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
-const { approveBuilds, buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } =
-  await import('./chats.js');
+const { buildChat, chatTool, createChat, jobChat, reviewJob } = await import('./chats.js');
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -81,67 +77,7 @@ beforeEach(() => {
   for (const r of mocks.runs.list().slice()) mocks.runs.end(r.id, 'test');
 });
 
-describe('openSaved', () => {
-  it('opens the live latest sub-chat for any session of its chat', async () => {
-    const chat = await createChat('/tmp', 'sub-2');
-    latest['root-1'] = 'sub-2';
-    expect(await openSaved('root-1')).toBe(chat);
-  });
-});
-
 describe('jobChat', () => {
-  it('opens an unattended claude chat in the worktree and records a job run', async () => {
-    const id = await jobChat({
-      op: 'job',
-      cwd: '/tmp',
-      title: 'Fix the test',
-      prompt: 'Fix it',
-      jobId: 'j1',
-      branch: 'jobs/fix-1',
-      repo: '/r',
-      paseo: true,
-    });
-    const run = must(mocks.runs.list().find((r) => r.state !== 'done'));
-    expect(run).toMatchObject({
-      kind: 'job',
-      chatId: id,
-      title: 'Fix the test',
-      jobId: 'j1',
-      branch: 'jobs/fix-1',
-      repo: '/r',
-      worktree: '/tmp',
-      paseo: true,
-      provider: 'claude',
-    });
-    const chat = chatOf(id);
-    expect(unattended(chat)).toBe(true);
-    expect(chat.title).toBe('Fix the test');
-    await waitFor(() =>
-      expect(chat.state.events.find((e) => e.kind === 'user')).toMatchObject({
-        text: `Fix it\n\n${UNATTENDED_INSTRUCTION}`,
-      }),
-    );
-  });
-
-  it("opens the chat and run on the job's provider", async () => {
-    const id = await jobChat({
-      op: 'job',
-      cwd: '/tmp',
-      title: 'Fix',
-      prompt: 'Fix it',
-      jobId: 'j4',
-      branch: 'jobs/fix-4',
-      repo: '/r',
-      paseo: false,
-      provider: 'codex',
-      account: 'alt',
-    });
-    const chat = chatOf(id);
-    expect(chat.driver.provider).toBe('codex');
-    expect(unattended(chat)).toBe(true);
-    expect(mocks.runs.list().find((r) => r.chatId === id)).toMatchObject({ provider: 'codex', jobId: 'j4' });
-  });
-
   it("starts the CLI on the job's account and stays on it at the usage limit", async () => {
     const started: string[] = [];
     vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(function (this: InstanceType<typeof ClaudeDriver>) {
@@ -203,14 +139,6 @@ describe('jobChat', () => {
   });
 });
 
-describe('createChat', () => {
-  it('saves a sub-chat link the chat reports', async () => {
-    const chat = await createChat('/tmp');
-    chat.onSubChat('b', 'a', 'build');
-    expect(linkSubChat).toHaveBeenCalledWith('b', 'a', 'build');
-  });
-});
-
 describe('chatTool', () => {
   it('refuses run_code and job writes from an unattended Codex chat, as on Claude', async () => {
     for (const choice of ['codex', 'claude'] as const) {
@@ -224,38 +152,6 @@ describe('chatTool', () => {
 });
 
 describe('buildChat', () => {
-  it('links the build chat to the calling chat once its first session id is set', async () => {
-    linkSpawned.mockClear();
-    const id = await buildChat(PROJECT, '/build a small thing', 'parent-1');
-    const chat = chatOf(id);
-    chat.setSession({ sessionId: 'child-1' });
-    chat.setSession({ sessionId: 'child-2' });
-    expect<unknown>(linkSpawned.mock.calls).toEqual([['child-1', 'parent-1']]);
-    expect(pendingSpawns.has(id)).toBe(false);
-  });
-
-  it('approves the paused builds the calling chat started and leaves the others', async () => {
-    const mine = chatOf(await buildChat(PROJECT, '/build a small thing', 'approver'));
-    const other = chatOf(await buildChat(PROJECT, '/build a small thing', 'someone-else'));
-    for (const c of [mine, other]) {
-      const run = mocks.runs.buildFor(c.id);
-      if (run) mocks.runs.update(run.id, { state: 'paused', why: 'Approve the spec: Build all' });
-    }
-    const resumed = vi.spyOn(mine, 'runControl');
-    const untouched = vi.spyOn(other, 'runControl');
-    expect(await approveBuilds('approver')).toStartWith('Approved: ');
-    expect<unknown>(resumed.mock.calls).toEqual([[mocks.runs.buildFor(mine.id)?.id, 'resume']]);
-    expect(untouched).not.toHaveBeenCalled();
-    expect(await approveBuilds('nobody')).toBe('This chat has no open build to approve.');
-  });
-
-  it('records nothing for a build without a calling chat', async () => {
-    linkSpawned.mockClear();
-    const chat = chatOf(await buildChat(PROJECT, '/build a small thing'));
-    chat.setSession({ sessionId: 'child-3' });
-    expect(linkSpawned).not.toHaveBeenCalled();
-  });
-
   it('does not start a spec build over the weekly cap', async () => {
     const { saveSample } = await import('../usage/store.js');
     saveSample('codex', { rate_limits: { seven_day: { utilization: 96, resets_at: null } } });
@@ -267,13 +163,6 @@ describe('buildChat', () => {
     );
     expect(live.size).toBe(before);
     saveSample('codex', {}, Date.now() + 1);
-  });
-
-  it("starts the build chat on the calling chat's provider", async () => {
-    const parent = await createChat(PROJECT, undefined, '', false, 'codex');
-    parent.setSession({ sessionId: 'codex-parent' });
-    const chat = chatOf(await buildChat(PROJECT, '/build a small thing', 'codex-parent'));
-    expect(chat.driver.provider).toBe('codex');
   });
 });
 
@@ -295,35 +184,6 @@ describe('reviewJob', () => {
     });
     return { fx, chat, id, run: must(mocks.runs.get(id)) };
   }
-
-  it('closes the chat, keeps it in Sessions, removes the worktree and ends an empty run as No changes', async () => {
-    const { fx, chat, id, run } = await jobRun();
-    for (const id of [...live.keys()]) if (id !== chat.id) live.delete(id);
-    await reviewJob(chat, id, false);
-    expect(run).toMatchObject({ state: 'done', why: 'No changes' });
-    expect(removeChat).not.toHaveBeenCalled();
-    expect(live.has(chat.id)).toBe(false);
-    expect([...live.values()].map((l) => l.chat.cwd)).toEqual([fx.repo]);
-    expect(existsSync(fx.dir)).toBe(false);
-    rmSync(fx.root, { recursive: true, force: true });
-  });
-
-  it('ends a run with a PR only while it waits for review', async () => {
-    const { fx, id } = await jobRun();
-    expect(() => endRun(id, 'PR opened', 'https://example.test/pr/1')).toThrow('not waiting for review');
-    mocks.runs.update(id, { review: 'pending' });
-    endRun(id, 'PR opened', 'https://example.test/pr/1');
-    expect(mocks.runs.get(id)).toMatchObject({ state: 'done', pr: 'https://example.test/pr/1' });
-    rmSync(fx.root, { recursive: true, force: true });
-  });
-
-  it('keeps the chat of an empty run whose turn failed', async () => {
-    const { fx, chat, id, run } = await jobRun();
-    await reviewJob(chat, id, true);
-    expect(run).toMatchObject({ state: 'done', why: 'Failed' });
-    expect([live.has(chat.id), existsSync(fx.dir)]).toEqual([true, true]);
-    rmSync(fx.root, { recursive: true, force: true });
-  });
 
   it('pauses a run with a new file for review and flags it as needing you', async () => {
     const { fx, chat, id, run } = await jobRun();

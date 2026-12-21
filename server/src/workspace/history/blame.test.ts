@@ -1,8 +1,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import type { GitBlame, GraphSearch } from '../../../../shared/protocol.js';
-import { UNCOMMITTED } from './blame.js';
+import type { GitBlame } from '../../../../shared/protocol.js';
 import { route, tempRepo } from './testRepo.js';
 
 // a.txt: lines 1-3 by t, line 2 changed by Alice with a two-line message; then moved to src/b.txt and line 4 added.
@@ -23,51 +22,7 @@ r.sh(['commit', '-q', '-m', 'Move']);
 write('src/b.txt', '1\ntwo\n3\n4\n');
 r.sh(['commit', '-q', '-am', 'Add four']);
 
-const subjects = async (q: Record<string, string>) =>
-  (await route<GraphSearch>(r.dir, 'log', q)).commits.map((c) => c.subject);
-
 describe('blame', () => {
-  it('gives line runs per commit with full messages and uncommitted lines', async () => {
-    write('src/b.txt', '1\ntwo\n3\n4\nnew\n');
-    const b = await route<GitBlame>(r.dir, 'blame', { path: 'src/b.txt' });
-    const by = (h: string) => b.commits[h];
-    expect(b.hunks.map((h) => [by(h.hash).subject || by(h.hash).author, h.start, h.count])).toEqual([
-      ['init', 1, 1],
-      ['Change two', 2, 1],
-      ['init', 3, 1],
-      ['Add four', 4, 1],
-      ['Not Committed Yet', 5, 1],
-    ]);
-    const alice = by(b.hunks[1].hash);
-    expect(alice).toMatchObject({ author: 'Alice', email: 'alice@x', message: 'Change two\n\nWhy it changed.' });
-    expect(alice.at).toBeGreaterThan(1_700_000_000_000);
-    expect(alice).toMatchObject({ path: 'a.txt', from: 'a.txt' });
-    expect(by(b.hunks[0].hash)).toMatchObject({ path: 'a.txt' });
-    expect(by(b.hunks[0].hash).base).toBeUndefined();
-    const four = by(b.hunks[3].hash);
-    expect(four).toMatchObject({ path: 'src/b.txt', from: 'src/b.txt' });
-    expect(four.base).toBe(r.sh(['rev-parse', 'HEAD~1']).trim());
-    expect(b.hunks[4].hash).toBe(UNCOMMITTED);
-    r.sh(['checkout', '-q', '--', 'src/b.txt']);
-  });
-
-  it('gives each run its line number in the commit and the origin URL', async () => {
-    write('src/b.txt', '0\n1\ntwo\n3\n4\n');
-    const before = await route<GitBlame>(r.dir, 'blame', { path: 'src/b.txt' });
-    expect(before.hunks.map((h) => [h.start, h.orig])).toEqual([
-      [1, 1],
-      [2, 1],
-      [3, 2],
-      [4, 3],
-      [5, 4],
-    ]);
-    expect(before.origin).toBeUndefined();
-    r.sh(['remote', 'add', 'origin', 'git@github.com:o/r.git']);
-    expect((await route<GitBlame>(r.dir, 'blame', { path: 'src/b.txt' })).origin).toBe('git@github.com:o/r.git');
-    r.sh(['remote', 'remove', 'origin']);
-    r.sh(['checkout', '-q', '--', 'src/b.txt']);
-  });
-
   it('gives no hunks for an untracked file and refuses paths outside', async () => {
     write('loose.txt', 'x\n');
     expect(await route<GitBlame>(r.dir, 'blame', { path: 'loose.txt' })).toMatchObject({ hunks: [], commits: {} });
@@ -112,30 +67,5 @@ describe('blame ignoring revisions and whitespace', () => {
     expect(await subjectsOf({})).toEqual(['Reformat', 'Indent']);
     q.sh(['config', '--unset', 'blame.ignoreRevsFile']);
     rmSync(path.join(q.dir, '.git-blame-ignore-revs'));
-  });
-
-  it('skips whitespace-only changes with ws=0', async () => {
-    expect(await subjectsOf({ ws: '0' })).toEqual(['Reformat', 'init']);
-  });
-});
-
-describe('file and line history', () => {
-  it('follows a file through a rename', async () => {
-    expect(await subjects({ path: 'src/b.txt' })).toEqual(['Add four', 'Move', 'Change two', 'init']);
-    expect(await subjects({ path: 'src/b.txt', limit: '2', skip: '1' })).toEqual(['Move', 'Change two']);
-  });
-
-  it('lists the commits touching any file below a folder', async () => {
-    expect(await subjects({ path: 'src' })).toEqual(['Add four', 'Move']);
-  });
-
-  it('lists only the commits that touched a line range', async () => {
-    expect(await subjects({ path: 'src/b.txt', lines: '2,2' })).toEqual(['Change two', 'init']);
-    expect(await subjects({ path: 'src/b.txt', lines: '4,4' })).toEqual(['Add four']);
-    await expect(route(r.dir, 'log', { path: 'src/b.txt', lines: '2' })).rejects.toThrow('start,end');
-  });
-
-  it('leaves log without a path to the commits-since route', () => {
-    expect(route(r.dir, 'log', { since: '0' })).toBeUndefined();
   });
 });

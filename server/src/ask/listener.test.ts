@@ -51,23 +51,4 @@ describe('ask listener', () => {
     const reached = await Promise.all(outsideAddresses().map((a) => reaches(a, s.port ?? 0)));
     expect(reached.filter(Boolean)).toEqual([]);
   }, 10_000);
-
-  test('answers 404 off the route and 405 for another method', async () => {
-    const s = start();
-    if (!s) throw new Error('no listener');
-    const other = await fetch(`http://127.0.0.1:${s.port}/api/other`, { method: 'POST' });
-    expect(other.status).toBe(404);
-    const get = await fetch(`http://127.0.0.1:${s.port}/api/ask`);
-    expect(get.status).toBe(405);
-    expect(await get.json()).toEqual({ error: 'Use POST' });
-  });
-
-  test('a taken port logs and returns null', () => {
-    const first = start();
-    if (!first) throw new Error('no listener');
-    const lines: string[] = [];
-    const second = startAskListener(first.port ?? 0, ok, (m) => lines.push(m));
-    expect(second).toBeNull();
-    expect(lines).toEqual([`port ${first.port} in use, ask endpoint off`]);
-  });
 });

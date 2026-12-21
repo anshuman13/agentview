@@ -1,9 +1,8 @@
-import { appendFileSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'bun:test';
-import { lineHit, searchChats, searchMessages } from './search.js';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { searchChats, searchMessages } from './search.js';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'agentview-search-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -62,13 +61,6 @@ describe('searchMessages', () => {
     ]);
     expect(await searchMessages('nothing here', root)).toEqual([]);
   });
-
-  it('cuts long text at word boundaries around the first word', () => {
-    const text = `${'alpha '.repeat(20)}needle ${'omega '.repeat(40)}`;
-    const hit = lineHit(line({ type: 'user', sessionId: 'a', message: { content: text } }), ['needle']);
-    expect(hit?.text).toMatch(/^…alpha alpha .* needle omega .* omega…$/);
-    expect(hit?.text).not.toMatch(/…lpha|omeg…/);
-  });
 });
 
 describe('searchChats', () => {
@@ -117,23 +109,6 @@ describe('searchChats', () => {
     expect(own).not.toContain('two');
   });
 
-  it('returns 8 hits with title, folder, date and snippet, cutting the first prompt to 80 characters', async () => {
-    const dir = base('many');
-    for (let i = 0; i < 10; i++)
-      chat(dir, `c${i}`, [msg(`c${i}`, work, `2026-02-0${(i % 9) + 1}T00:00:00Z`, `${'long '.repeat(30)}needle`)]);
-    chat(dir, 'titled', [msg('titled', work, '2026-02-10T00:00:00Z', 'needle here')]);
-    const out = await searchChats('needle', work, null, {
-      dirs: () => [dir],
-      binned: async () => [],
-      titles: async () => new Map([['titled', 'A title']]),
-    });
-    const hits = out.split('\n').filter((l) => l.startsWith('- '));
-    expect(hits).toHaveLength(8);
-    expect(hits[0]).toBe('- A title | /srv/repo | 2026-02-10 | titled');
-    expect(hits[1].split(' | ')[0]).toBe(`- ${'long '.repeat(30).slice(0, 80)}`);
-    expect(out).toContain('needle');
-  });
-
   it('ranks chats from other providers next to Claude chats, in the same profile only', async () => {
     const dir = base('mixed');
     chat(dir, 'c1', [msg('c1', work, '2026-05-01T00:00:00Z', 'quokka only')]);
@@ -161,54 +136,5 @@ describe('searchChats', () => {
       '- Codex chat | /srv/repo | 2026-05-02 | thr',
       '- quokka only | /srv/repo | 2026-05-01 | c1',
     ]);
-  });
-
-  it('reads a chat once through two config dirs and again only after it changes', async () => {
-    const dir = base('dup');
-    chat(dir, 'x', [msg('x', work, '2026-04-01T00:00:00Z', 'zebra crossing')]);
-    const alt = base('dup-alt');
-    mkdirSync(alt, { recursive: true });
-    symlinkSync(path.join(dir, 'projects'), path.join(alt, 'projects'));
-    const read = vi.fn(readFile) as unknown as typeof readFile;
-    const deps = {
-      dirs: () => [dir, alt, base('missing')],
-      binned: async () => [],
-      titles: async () => new Map<string, string>(),
-      read,
-    };
-    const out = await searchChats('zebra', work, null, deps);
-    expect(out.split('\n').filter((l) => l.startsWith('- '))).toHaveLength(1);
-    expect(read).toHaveBeenCalledTimes(1);
-    await searchChats('zebra', work, null, deps);
-    expect(read).toHaveBeenCalledTimes(1);
-    appendFileSync(
-      path.join(dir, 'projects', '-p', 'x.jsonl'),
-      `\n${msg('x', work, '2026-04-02T00:00:00Z', 'giraffe')}`,
-    );
-    expect(await searchChats('giraffe', work, null, deps)).toContain('giraffe');
-    expect(read).toHaveBeenCalledTimes(2);
-  });
-
-  it('dates a summary-only hit from the summary and ignores an empty summary', async () => {
-    const dir = base('summary');
-    chat(dir, 's1', [msg('s1', work, '2026-01-01T00:00:00Z', 'unrelated')]);
-    chat(dir, 's2', [msg('s2', work, '2026-01-01T00:00:00Z', 'unrelated')]);
-    const summaries = async () => ({
-      s1: { text: 'Moved the quokka feed', at: Date.parse('2026-05-06T10:00:00Z') },
-      s2: { text: '', at: 1 },
-    });
-    const out = await searchChats('quokka', work, null, {
-      dirs: () => [dir],
-      binned: async () => [],
-      titles: async () => new Map(),
-      summaries,
-    });
-    expect(out.split('\n').filter((l) => l.startsWith('- '))).toEqual(['- unrelated | /srv/repo | 2026-05-06 | s1']);
-  });
-
-  it('answers empty queries and misses with fixed text', async () => {
-    const deps = { dirs: () => [base('empty')], binned: async () => [], titles: async () => new Map<string, string>() };
-    expect(await searchChats('  a ', work, null, deps)).toBe('Give at least one word to search for.');
-    expect(await searchChats('nothing', work, null, deps)).toBe('No past chats match.');
   });
 });

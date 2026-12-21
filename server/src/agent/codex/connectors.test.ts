@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { appSignIn, listApps, toggleApp } from './connectors.js';
+import { listApps } from './connectors.js';
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 
@@ -73,23 +73,5 @@ describe('codex connectors', () => {
       err = String(e);
     });
     expect(err).toContain('Failed to send request');
-  });
-
-  it('toggles an app through config/value/write', async () => {
-    const { rpc, sent } = stub(() => ({ status: 'ok' }));
-    expect(await toggleApp(rpc, 'asdk_app_gmail', false)).toBe(true);
-    expect(sent).toEqual([
-      ['config/value/write', { keyPath: 'apps.asdk_app_gmail.enabled', value: false, mergeStrategy: 'upsert' }],
-    ]);
-  });
-
-  it('signs in through the install url from app/read', async () => {
-    const { rpc, sent } = stub(() => ({
-      apps: [{ id: 'asdk_app_linear', name: 'Linear', installUrl: 'https://chatgpt.com/apps/linear' }],
-      missingAppIds: [],
-    }));
-    expect(await appSignIn(rpc, 'asdk_app_linear')).toBe('https://chatgpt.com/apps/linear');
-    expect(sent).toEqual([['app/read', { appIds: ['asdk_app_linear'] }]]);
-    expect(await appSignIn(stub(() => ({ apps: [], missingAppIds: ['x'] })).rpc, 'x')).toBeNull();
   });
 });

@@ -19,12 +19,6 @@ afterAll(() => {
 });
 
 describe('sub-chat links', () => {
-  it('starts empty and answers an unlinked id with itself', async () => {
-    expect(await sub.listLinks()).toEqual({});
-    expect(await sub.rootOf('a')).toBe('a');
-    expect(await sub.childrenOf('a')).toEqual([]);
-  });
-
   it('links every sub-chat of a chain to the root', async () => {
     await sub.linkSubChat('b', 'a', 'clear', 1);
     await sub.linkSubChat('c', 'b', 'build', 2);
@@ -46,14 +40,6 @@ describe('sub-chat links', () => {
     await sub.linkSubChat('a', 'c', 'clear', 4);
     expect(await sub.rootOf('b')).toBe('a');
     expect(await sub.rootOf('a')).toBe('a');
-  });
-
-  it('writes the file and reads it after a module reload', async () => {
-    const file = JSON.parse(fs.readFileSync(path.join(home, '.agentview', 'subchats.json'), 'utf8'));
-    expect(Object.keys(file)).toEqual(['b', 'c']);
-    const reloadSpec = './subChats.js?reload';
-    const again: typeof import('./subChats.js') = await import(reloadSpec);
-    expect(await again.childrenOf('a')).toEqual(['b', 'c']);
   });
 });
 

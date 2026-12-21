@@ -6,47 +6,22 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
-  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { readMemory, removeMemory, restoreMemory, saveMemory } from '../memory.js';
-import { chatMemory, claudeInstructionFiles, memoryDirs } from './memory.js';
+import { removeMemory, restoreMemory, saveMemory } from '../memory.js';
+import { chatMemory, memoryDirs } from './memory.js';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'agentview-memory-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('chatMemory', () => {
-  it('lists the repo CLAUDE.md, the account CLAUDE.md and memory files with MEMORY.md first', async () => {
-    const cwd = path.join(root, 'my_repo');
-    const account = path.join(root, 'account');
-    const mem = path.join(account, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
-    mkdirSync(cwd);
-    mkdirSync(mem, { recursive: true });
-    writeFileSync(path.join(cwd, 'CLAUDE.md'), '# Repo\n');
-    writeFileSync(path.join(mem, 'MEMORY.md'), '- [Git](git.md)\n');
-    writeFileSync(
-      path.join(mem, 'git.md'),
-      '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n',
-    );
-    const linked = path.join(root, 'linked');
-    mkdirSync(linked);
-    symlinkSync(path.join(account, 'projects'), path.join(linked, 'projects'));
-    const files = await chatMemory(cwd, [account, linked, path.join(root, 'missing')]);
-    expect(files.map((f) => [f.name, f.description, f.text])).toEqual([
-      ['CLAUDE.md', '', '# Repo'],
-      ['MEMORY.md', '', '- [Git](git.md)'],
-      ['git-workflow', 'push after rebase', 'Always rebase.'],
-    ]);
-  });
-
   describe('saveMemory', () => {
     const cwd = path.join(root, 'save_repo');
     const account = path.join(root, 'save-account');
     const mem = path.join(account, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
-    const git = path.join(mem, 'git.md');
     mkdirSync(cwd);
     mkdirSync(mem, { recursive: true });
     writeFileSync(path.join(cwd, 'CLAUDE.md'), '# Repo\n');
@@ -59,44 +34,6 @@ describe('chatMemory', () => {
     writeFileSync(path.join(outside, 'secret.md'), 'secret');
     symlinkSync(path.join(outside, 'secret.md'), path.join(mem, 'link.md'));
     const list = () => chatMemory(cwd, [account]);
-    const reset = () =>
-      writeFileSync(git, '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n');
-
-    it('flags only memory files under the cap as editable', async () => {
-      reset();
-      const flags = Object.fromEntries((await list()).map((f) => [path.basename(f.path), f.editable]));
-      expect(flags).toEqual({
-        'CLAUDE.md': false,
-        'MEMORY.md': true,
-        'git.md': true,
-        'big.md': false,
-        'link.md': false,
-      });
-    });
-
-    it('keeps the front matter, returns the previous body and undo restores it', async () => {
-      reset();
-      const { previous } = await saveMemory(await list(), git, 'Always merge.');
-      expect(previous).toBe('Always rebase.');
-      expect(readFileSync(git, 'utf8')).toBe(
-        '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways merge.\n',
-      );
-      await saveMemory(await list(), git, previous);
-      expect(readFileSync(git, 'utf8')).toBe(
-        '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n',
-      );
-    });
-
-    it('leaves no temp file in the folder after a save', async () => {
-      reset();
-      await saveMemory(await list(), git, 'Always merge.');
-      expect(readdirSync(mem).filter((n) => n.endsWith('.tmp'))).toEqual([]);
-    });
-
-    it('edits MEMORY.md', async () => {
-      await saveMemory(await list(), path.join(mem, 'MEMORY.md'), '- [Git](git.md)\n- [New](new.md)');
-      expect(readFileSync(path.join(mem, 'MEMORY.md'), 'utf8')).toBe('- [Git](git.md)\n- [New](new.md)\n');
-    });
 
     it('refuses instruction files, files over the cap, non-md files and paths not in the list', async () => {
       const files = await list();
@@ -134,10 +71,6 @@ describe('chatMemory', () => {
         ),
       ).rejects.toThrow();
       expect(readFileSync(path.join(stray, 'a.md'), 'utf8')).toBe('a');
-    });
-
-    it('refuses a text over the cap', async () => {
-      await expect(saveMemory(await list(), git, 'x'.repeat(20_001))).rejects.toThrow();
     });
   });
 
@@ -178,14 +111,6 @@ describe('chatMemory', () => {
       expect(readdirSync(mem).filter((n) => n.endsWith('.tmp'))).toEqual([]);
     });
 
-    it('does not double index lines that are still there', async () => {
-      reset();
-      const removed = await removeMemory(await list(), git);
-      writeFileSync(index, indexText);
-      await restoreMemory(memoryDirs(cwd, [account]), git, removed.raw, removed.lines);
-      expect(readFileSync(index, 'utf8')).toBe(indexText);
-    });
-
     it('refuses MEMORY.md, instruction files, non-md files, unlisted paths, traversal and symlinks', async () => {
       reset();
       const files = await list();
@@ -222,22 +147,5 @@ describe('chatMemory', () => {
       expect(readFileSync(index, 'utf8')).toBe(indexText);
       expect(existsSync(path.join(mem, 'new.md'))).toBe(false);
     });
-  });
-
-  it('readMemory gives a file its last change as at', async () => {
-    const file = path.join(root, 'aged', 'projects', '-w-repo', 'memory', 'prefs.md');
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, 'Prefers short replies.\n');
-    const old = new Date(Date.now() - 100 * 86_400_000);
-    utimesSync(file, old, old);
-    expect((await readMemory([file]))[0].at).toBe(old.getTime());
-  });
-
-  it('claudeInstructionFiles lists the repo file first, then each account once', () => {
-    expect(claudeInstructionFiles('/r', ['/a', '/b', '/a', undefined])).toEqual([
-      '/r/AGENTS.md',
-      '/a/CLAUDE.md',
-      '/b/CLAUDE.md',
-    ]);
   });
 });

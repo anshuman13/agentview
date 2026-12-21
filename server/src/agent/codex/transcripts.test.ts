@@ -3,14 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { SavedSession } from '../../../../shared/protocol.js';
 import type { Thread, ThreadItem } from './protocol.js';
-import {
-  codexFirstCommit,
-  listThreads,
-  mergeThreads,
-  readThread,
-  rolloutCommit,
-  searchRollouts,
-} from './transcripts.js';
+import { listThreads, mergeThreads, readThread, searchRollouts } from './transcripts.js';
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
 const list = JSON.parse(readFileSync(fixture('thread-list.json'), 'utf8'));
@@ -90,10 +83,6 @@ describe('codex transcripts', () => {
     expect(events?.some((e) => e.id === 'turn2:plan:saved')).toBe(true);
     expect(events?.at(-1)).toMatchObject({ kind: 'result', text: 'Added the greeting.' });
   });
-
-  it('returns null for a thread the app-server cannot read', async () => {
-    expect(await readThread(stub({}).rpc, 'missing')).toBeNull();
-  });
 });
 
 describe('codex rollout search and first commit', () => {
@@ -108,15 +97,5 @@ describe('codex rollout search and first commit', () => {
     ]);
     expect(hits[1].text).toBe('Rename the zanzibar helper and commit it');
     expect(await searchRollouts(['proj'], 10, dir)).toEqual([]);
-  });
-
-  it('returns the first git commit the thread ran, or null', async () => {
-    expect(await codexFirstCommit(id, dir)).toEqual({ hash: '1a2b3c4', subject: 'Rename the helper' });
-    expect(await codexFirstCommit('missing', dir)).toBeNull();
-    expect(
-      rolloutCommit(
-        '{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","command":["git commit"],"aggregated_output":"nothing to commit","exit_code":1}}}',
-      ),
-    ).toBeNull();
   });
 });

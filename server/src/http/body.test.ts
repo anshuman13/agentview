@@ -17,8 +17,8 @@ describe('parseObject', () => {
     expect(parseObject('{"a":1}')).toEqual({ a: 1 });
     expect(parseObject('  ')).toEqual({});
   });
-  it.each(['null', '5', '[1]', '"x"', '{bad'])('rejects %s with a 400 error', (raw) => {
-    expect(() => parseObject(raw)).toThrow(BadRequest);
+  it('rejects non-objects and bad JSON with a 400 error', () => {
+    for (const raw of ['null', '5', '[1]', '"x"', '{bad']) expect(() => parseObject(raw), raw).toThrow(BadRequest);
     expect(new BadRequest('x').status).toBe(400);
   });
 });

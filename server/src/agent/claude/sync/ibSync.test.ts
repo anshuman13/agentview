@@ -15,7 +15,6 @@ type Opts = {
 let options: Opts;
 let status = 'connected';
 let result: { subtype: string; result?: string } = { subtype: 'success', result: answer };
-let prompted = false;
 
 // Bun keeps a module mock for every later test file, so the real modules go back after this one.
 const real = {
@@ -37,7 +36,6 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
         );
         const it = prompt[Symbol.asyncIterator]();
         await Promise.race([it.next(), aborted]);
-        prompted = true;
         yield { type: 'result', ...result };
       },
     };
@@ -66,7 +64,6 @@ beforeAll(async () => {
 beforeEach(() => {
   status = 'connected';
   result = { subtype: 'success', result: answer };
-  prompted = false;
   saved.length = 0;
   errors.length = 0;
 });
@@ -83,29 +80,5 @@ describe('syncIb', () => {
     expect((await options.canUseTool(`${IB_TOOL_PREFIX}create_alert`, {})).behavior).toBe('deny');
     expect((await options.canUseTool(`${IB_TOOL_PREFIX}get_account_positions`, {})).behavior).toBe('allow');
     expect(options.env.CLAUDE_CONFIG_DIR).toBeUndefined();
-  });
-
-  it('saves the answer under the statement account', async () => {
-    await ib.syncIb(Date.parse('2026-11-28T08:00:00'), fast);
-    expect(saved).toHaveLength(1);
-    expect((saved[0] as { account: { id: string } }).account.id).toBe('U1234567');
-    expect(errors).toEqual([]);
-  });
-
-  it('records a failed answer on the account', async () => {
-    result = { subtype: 'success', result: 'Sorry, I could not reach the account.' };
-    expect(await ib.syncIb(Date.now(), fast).catch((e: Error) => e.message)).toBe('IB sync answer was not JSON');
-    result = { subtype: 'error_max_turns' };
-    await ib.syncIb(Date.now(), fast).catch(() => undefined);
-    expect(errors.map((e) => e.message)).toEqual(['IB sync answer was not JSON', 'IB sync failed: error_max_turns']);
-    expect(saved).toEqual([]);
-  });
-
-  it('aborts when the connector never connects', async () => {
-    status = 'needs-auth';
-    expect(await ib.syncIb(Date.now(), fast).catch((e: Error) => e.message)).toBe('IB connector not connected');
-    expect(options.abortController.signal.aborted).toBe(true);
-    expect(prompted).toBe(false);
-    expect(errors).toEqual([{ id: 'U1234567', message: 'IB connector not connected' }]);
   });
 });

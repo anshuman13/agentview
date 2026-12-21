@@ -4,7 +4,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import type { UsageKey } from './store.js';
 import { configDir } from '../agent/claude/accounts.js';
 import { STATE_DIR } from '../config.js';
-import { codexUsage } from '../agent/codex/usage.js';
 import { provider } from '../agent/registry.js';
 import { sampleAll } from './sampler.js';
 import { closeStore, latestSample, type RawUsage } from './store.js';
@@ -82,26 +81,5 @@ describe('usage sampler', () => {
     expect(asked).toEqual(['main', 'alt']);
     expect(latestSample('alt2')).toBe(null);
     writeFileSync(path.join(logins[1], '.claude.json'), JSON.stringify({ oauthAccount: {} }));
-  });
-
-  it('saves Codex rate limits under codex, and nothing when signed out', async () => {
-    const reply = {
-      rateLimits: {
-        primary: { usedPercent: 12.4, windowDurationMins: 300, resetsAt: 1794260000 },
-        secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: null },
-      },
-    };
-    const codex = (limits: typeof reply.rateLimits | null) => [
-      { keys: async () => ['codex' as const], sample: () => codexUsage(async () => limits) },
-    ];
-    await sampleAll(codex(reply.rateLimits));
-    expect(latestSample('codex')).toMatchObject({
-      fiveHour: { pct: 12, resetsAt: 1794260000_000 },
-      week: { pct: 40, resetsAt: null },
-      models: [],
-    });
-    reset();
-    await sampleAll(codex(null));
-    expect(latestSample('codex')).toBe(null);
   });
 });

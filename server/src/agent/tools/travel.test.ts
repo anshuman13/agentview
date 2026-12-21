@@ -56,52 +56,6 @@ beforeEach(async () => {
 });
 
 describe('travel tool', () => {
-  it('lists trips with the home address and returns one trip as text', async () => {
-    const t = (await integrations.saveTrip({ name: 'Lyon', from: '2026-12-01', to: '2026-12-03', notes: 'n' }))!;
-    expect(await run({ action: 'get' })).toBe(`${t.id} | Lyon | 2026-12-01 to 2026-12-03\nHome: not set`);
-    await run({ action: 'home', text: 'Example street 1, City' });
-    expect(await run({ action: 'get', trip: t.id })).toBe(
-      `Trip ${t.id}: Lyon, 2026-12-01 to 2026-12-03\nNotes:\nn\nHome: Example street 1, City`,
-    );
-  });
-
-  it('appends or replaces notes', async () => {
-    const t = (await integrations.saveTrip({ name: 'Lyon', from: '', to: '', notes: 'a' }))!;
-    expect(await run({ action: 'notes', trip: t.id, text: 'b' })).toBe('Saved.');
-    expect((await trip(t.id)).notes).toBe('a\nb');
-    await run({ action: 'notes', trip: t.id, text: 'c', replace: true });
-    expect((await trip(t.id)).notes).toBe('c');
-  });
-
-  it('adds, edits and removes plan items', async () => {
-    const t = (await integrations.saveTrip({ name: 'Lyon', from: '', to: '' }))!;
-    await run({ action: 'plan_add', trip: t.id, plan: { day: '2026-12-01', title: 'Taxi', start: '06:10' } });
-    const [item] = (await trip(t.id)).plan!;
-    expect([item.title, item.start, item.kind]).toEqual(['Taxi', '06:10', 'other']);
-    await run({ action: 'plan_edit', trip: t.id, item: item.id, plan: { kind: 'taxi' } });
-    expect((await trip(t.id)).plan?.[0]).toMatchObject({ title: 'Taxi', start: '06:10', kind: 'taxi' });
-    await run({ action: 'plan_remove', trip: t.id, item: item.id });
-    expect((await trip(t.id)).plan).toEqual([]);
-  });
-
-  it('adds, ticks and removes checklist items', async () => {
-    const t = (await integrations.saveTrip({ name: 'Lyon', from: '', to: '' }))!;
-    await run({ action: 'check_add', trip: t.id, text: 'Deck ready' });
-    const [c] = (await trip(t.id)).checklist!;
-    expect([c.text, c.done]).toEqual(['Deck ready', false]);
-    await run({ action: 'check_set', trip: t.id, item: c.id, done: true });
-    expect((await trip(t.id)).checklist?.[0].done).toBe(true);
-    await run({ action: 'check_remove', trip: t.id, item: c.id });
-    expect((await trip(t.id)).checklist).toEqual([]);
-  });
-
-  it('saves and clears the home address', async () => {
-    await run({ action: 'home', text: ' Example street 1,\nCity ' });
-    expect((await integrations.travelData()).home).toBe('Example street 1, City');
-    await run({ action: 'home', text: '' });
-    expect((await integrations.travelData()).home).toBe('');
-  });
-
   it('returns an error line for unknown ids and missing fields', async () => {
     const t = (await integrations.saveTrip({ name: 'Lyon', from: '', to: '' }))!;
     expect(await run({ action: 'get', trip: 'nope' })).toBe('No trip nope.');

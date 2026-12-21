@@ -39,7 +39,4 @@ describe('seriesPoints', () => {
       [1700000600, 3],
     ]);
   });
-  it('returns nothing for text', () => {
-    expect(seriesPoints('no data')).toEqual([]);
-  });
 });

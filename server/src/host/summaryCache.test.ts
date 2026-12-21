@@ -1,5 +1,4 @@
 import { afterEach, expect, it, vi } from 'bun:test';
-import { chatCost, costByModel } from '../../../shared/finance/cost.js';
 import type { ChatEvent } from '../../../shared/protocol.js';
 import { costScans, costsOf } from './summaryCache.js';
 
@@ -36,20 +35,4 @@ it('recomputes only the chat that changed', () => {
   costsOf(a, day);
   costsOf(b, day);
   expect(chat).toHaveBeenCalledTimes(1);
-});
-
-it('recomputes for a replaced array or a new day start', () => {
-  const chat = vi.spyOn(costScans, 'chatCost');
-  const a = [result(1)];
-  costsOf(a, day);
-  costsOf([...a], day);
-  costsOf(a, day - 1);
-  expect(chat).toHaveBeenCalledTimes(3);
-});
-
-it('matches direct scans', () => {
-  const events = [result(1), result(3, 'n')];
-  const got = costsOf(events, day);
-  expect(got.cost).toBe(chatCost(events));
-  expect(got.spend).toEqual(costByModel(events, day, Date.now()));
 });

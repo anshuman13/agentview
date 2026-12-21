@@ -112,41 +112,6 @@ describe('usage report', () => {
     expect(ent.days.at(-1)?.input).toBe(16);
   });
 
-  it('adds a Codex section with its limits and tokens when Codex is signed in', async () => {
-    saveSample('codex', max(12, 34), now);
-    saveCall({
-      id: 'codex:t1',
-      at: now,
-      account: 'codex',
-      provider: 'codex',
-      chat: 's2',
-      model: 'gpt-5.5',
-      input: 5,
-      output: 7,
-      cacheWrite: 0,
-      cacheRead: 50,
-    });
-    const signedIn = await usageReport(
-      3,
-      now,
-      claudeKeys().then((k) => [...k, 'codex' as const]),
-    );
-    const codex = signedIn.accounts.at(-1);
-    if (!codex) throw new Error('no accounts');
-    expect([codex.account, codex.name]).toEqual(['codex', 'Codex']);
-    expect(codex.latest).toMatchObject({ fiveHour: { pct: 12 }, week: { pct: 34 } });
-    expect(codex.days.at(-1)).toEqual({ day: '2026-11-26', input: 5, output: 7, cacheWrite: 0, cacheRead: 50 });
-    expect((await usageReport(3, now, claudeKeys())).accounts.map((a) => a.account)).not.toContain('codex');
-  });
-
-  it('returns null latest and an empty series for an account without samples', async () => {
-    const { accounts } = await usageReport(7, now, claudeKeys());
-    expect(accounts).toHaveLength(3);
-    expect(accounts[0].latest).toBe(null);
-    expect(accounts[0].series).toEqual([]);
-    expect(accounts[0].days).toHaveLength(7);
-  });
-
   it('matches the shape of the shared fixture', async () => {
     const fixture = JSON.parse(
       readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8'),

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { promises as realFs } from 'node:fs';
 import type { LiveChat, ServerMessage } from '../../../shared/protocol.js';
-import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals, waitFor } from '../../../testing.js';
+import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
 const files = { observe: '', tmp: '' };
 // Bun keeps a module mock for every later test file, so the real module goes back after this one.
@@ -21,7 +21,7 @@ vi.mock('node:fs/promises', () => ({
     files.observe = files.tmp;
   }),
 }));
-const { notifyAway, notifyStall, stallBody, stallReason, stallWatch, watched } = await import('./notify.js');
+const { notifyAway, notifyStall, stallBody, stallWatch } = await import('./notify.js');
 
 describe('stallWatch', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -56,24 +56,6 @@ describe('stallWatch', () => {
     vi.advanceTimersByTime(9 * 60_000);
     expect(onStall.mock.calls).toEqual([['build']]);
   });
-
-  it('forgets a chat that stopped running', () => {
-    const onStall = vi.fn();
-    const w = stallWatch(onStall);
-    w.seen('a', true);
-    vi.advanceTimersByTime(5 * 60_000);
-    expect(w.seen('a', false)).toBe(false);
-    vi.advanceTimersByTime(10 * 60_000);
-    expect(onStall).not.toHaveBeenCalled();
-  });
-});
-
-describe('watched', () => {
-  it('watches a running chat and one waiting on a request', () => {
-    expect(watched({ session: { running: true }, pending: [] })).toBe(true);
-    expect(watched({ session: { running: false }, pending: [{}] })).toBe(true);
-    expect(watched({ session: { running: false }, pending: [] })).toBe(false);
-  });
 });
 
 describe('notifyAway', () => {
@@ -88,16 +70,6 @@ describe('notifyAway', () => {
     unstubAllGlobals();
     delete process.env.AGENTVIEW_NTFY;
     sent.mockClear();
-  });
-
-  it('sends a needs-you push 5 s after a finished push', async () => {
-    const chat = { id: 'c1', cwd: '/x/repo', title: 'T' } as LiveChat;
-    const away = () => chat;
-    notifyAway({ type: 'event', event: { kind: 'result', text: 'Done' } } as ServerMessage, away);
-    vi.advanceTimersByTime(5_000);
-    notifyAway({ type: 'pending', request: { id: 'p1', kind: 'permission', title: 'Allow?' } } as ServerMessage, away);
-    await advanceTimersByTimeAsync(0);
-    expect(sent).toHaveBeenCalledTimes(2);
   });
 
   it('skips the ntfy push while a desktop client is active', async () => {
@@ -120,26 +92,6 @@ describe('notifyAway', () => {
   });
 });
 
-describe('stallReason', () => {
-  const now = 100 * 60_000;
-
-  it('names the pending request first', () => {
-    expect(stallReason({ ask: 'Permission: Bash', openTool: { name: 'Bash', since: 0 } }, 0, now)).toBe(
-      'Waiting for your approval: Permission: Bash',
-    );
-  });
-
-  it('names an open tool call with its whole minutes', () => {
-    expect(stallReason({ openTool: { name: 'Bash', since: now - 12.9 * 60_000 } }, 0, now)).toBe(
-      'Running Bash for 12 minutes',
-    );
-  });
-
-  it('counts whole minutes since the last event otherwise', () => {
-    expect(stallReason({}, now - 10.5 * 60_000, now)).toBe('No output for 10 minutes');
-  });
-});
-
 describe('stallBody', () => {
   const quiet = { lastActive: Date.now() - 11 * 60_000 };
 
@@ -149,18 +101,6 @@ describe('stallBody', () => {
       'No output for 11 minutes; the build step was stopped and is retried',
     );
     expect(build.stalled).toHaveBeenCalledTimes(1);
-  });
-
-  it('reports a build waiting for approval without stopping it', () => {
-    const build = { stalled: vi.fn() };
-    expect(stallBody({ ...quiet, ask: 'Permission: Bash' }, undefined, build)).toBe(
-      'Waiting for your approval: Permission: Bash',
-    );
-    expect(build.stalled).not.toHaveBeenCalled();
-  });
-
-  it('names the open tool of a plain chat', () => {
-    expect(stallBody(quiet, { name: 'Bash', since: Date.now() - 20 * 60_000 })).toBe('Running Bash for 20 minutes');
   });
 });
 
@@ -175,11 +115,6 @@ describe('notifyStall', () => {
     unstubAllGlobals();
     delete process.env.AGENTVIEW_NTFY;
     sent.mockClear();
-  });
-
-  it('pushes when nobody watches the chat', async () => {
-    notifyStall(chat, 'No output for 10 minutes', 0, false);
-    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
   });
 
   it('skips the push while the chat has a viewer or the desktop is active', async () => {

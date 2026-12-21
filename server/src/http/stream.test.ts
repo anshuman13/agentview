@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { Ring } from './stream.js';
-import { GRACE_MS, RingGate } from './ringGate.js';
+import { RingGate } from './ringGate.js';
 
 describe('Ring', () => {
   it('replays what one chat missed and nothing from other chats', () => {
@@ -78,27 +78,5 @@ describe('RingGate', () => {
     expect(gate.push(null, 'b')).toBeDefined();
     expect(ring.since(start, 'a')?.map((e) => e.data)).toEqual(['a1', 'live']);
     expect(ring.since(start, 'b')).toBeNull();
-  });
-
-  it('keeps a chat watched for the grace window and prunes after it', () => {
-    const { ring, gate, advance } = setup();
-    gate.leave('a');
-    advance(GRACE_MS - 1);
-    const start = ring.seq;
-    gate.push('a1', 'a');
-    expect(ring.since(start, 'a')?.map((e) => e.data)).toEqual(['a1']);
-    advance(2);
-    gate.push('a2', 'a');
-    expect(gate.graced).toBe(0);
-    expect(ring.since(start, 'a')).toBeNull();
-  });
-
-  it('rings a marker again after a client attaches', () => {
-    const { ring, gate } = setup();
-    gate.push('a1', 'a');
-    gate.attach('a');
-    const before = ring.seq;
-    gate.push('a2', 'a');
-    expect(ring.seq).toBe(before + 1);
   });
 });

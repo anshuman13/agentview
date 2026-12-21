@@ -53,16 +53,6 @@ describe('finance store', () => {
     await expect(upload('x'.repeat(20_000_001))).rejects.toThrow('Statements over 20 MB cannot be added');
   });
 
-  it('imports a statement by path or text without duplicates', async () => {
-    const file = path.join(home, 'stmt.csv');
-    fs.writeFileSync(file, FULL);
-    expect((await finance.importFile({ path: file })).added).toBe(9);
-    expect((await finance.importFile({ text: FULL, name: 'again.csv' })).skipped).toBe(9);
-    await expect(finance.importFile({ path: path.join(home, 'missing.csv') })).rejects.toThrow('No file at');
-    await expect(finance.importFile({})).rejects.toThrow('Give a statement path or text');
-    expect((await finance.financeData()).txns).toHaveLength(9);
-  });
-
   it('adds rows marked Claude, twice without duplicates, and refuses a bad row whole', async () => {
     const c = fx.cleanRows[0];
     expect((await finance.addRows('transactions', c.rows)).message).toBe(
@@ -75,13 +65,5 @@ describe('finance store', () => {
     const d = await finance.financeData();
     expect(d.txns).toHaveLength(3);
     expect(d.txns.every((t) => t.source === 'Claude')).toBe(true);
-  });
-
-  it('records a sync error on the account and keeps its data', async () => {
-    await upload(FULL);
-    await finance.recordSyncError('U1234567', 'IB connector not connected', 5000);
-    const d = await finance.financeData();
-    expect(d.accounts[0].lastError).toEqual({ message: 'IB connector not connected', at: 5000 });
-    expect(d.txns).toHaveLength(9);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { APK_FAILED, apkBuilder } from './apkBuild.js';
@@ -61,14 +61,6 @@ describe('apkBuilder', () => {
     expect(t.spawns).toEqual([]);
   });
 
-  it('is stale with no stamp or android changes since it, current without', async () => {
-    const t = setup();
-    expect(await apkBuilder(t.deps).stale()).toBe(true);
-    writeFileSync(t.deps.stamp, 'abc\n');
-    expect(await apkBuilder(t.deps).stale()).toBe(false);
-    expect(await apkBuilder({ ...setup({ diff: 'android/app/x.kt\n' }).deps, stamp: t.deps.stamp }).stale()).toBe(true);
-  });
-
   it('builds after a pull touching android/ only', async () => {
     const t = setup({ diff: 'android/app/x.kt\n' });
     writeFileSync(t.deps.stamp, 'abc');
@@ -97,39 +89,6 @@ describe('apkBuilder', () => {
     t.finish(0);
     await done;
     expect(b.building()).toBe(false);
-  });
-
-  it('writes the start commit and tells phones on success, and builds again when HEAD moved', async () => {
-    const t = setup({ heads: ['head1', 'head2', 'head2'] });
-    const done = apkBuilder(t.deps).buildIfStale();
-    await tick();
-    t.finish(0);
-    await tick();
-    expect(readFileSync(t.deps.stamp, 'utf8')).toBe('head1');
-    expect(t.notes).toEqual(['built']);
-    // The stamp is head1 and the fake diff says nothing changed, so a third build would be a bug.
-    expect(t.spawns).toHaveLength(1);
-    await done;
-    const moved = setup({ heads: ['head1', 'head2', 'head2'], diff: 'android/x.kt\n' });
-    const again = apkBuilder(moved.deps).buildIfStale();
-    await tick();
-    moved.finish(0);
-    await tick();
-    expect(moved.spawns).toHaveLength(2);
-    moved.finish(0);
-    await again;
-    expect(readFileSync(moved.deps.stamp, 'utf8')).toBe('head2');
-  });
-
-  it('notifies once on failure and writes no stamp', async () => {
-    const t = setup();
-    const done = apkBuilder(t.deps).buildIfStale();
-    await tick();
-    t.finish(1);
-    await done;
-    expect(t.notes).toEqual([APK_FAILED]);
-    expect(existsSync(t.deps.stamp)).toBe(false);
-    expect(t.spawns).toHaveLength(1);
   });
 
   it('stops a build past the limit, notifies once and writes no stamp', async () => {

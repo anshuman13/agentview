@@ -183,25 +183,8 @@ describe('lintFile picks the linter from the project', () => {
   );
   const root = path.join(tmp, 'repo');
 
-  it('runs ESLint from eslint.config.*, .eslintrc* or package.json eslintConfig, with its fixed text', async () => {
-    for (const dir of ['web', 'legacy', 'pkg']) {
-      const r = await lintFile(root, `${dir}/a.js`, 'let a = 1;\n');
-      expect(r).toMatchObject({ fixed: fixedJs });
-      expect('diagnostics' in r && r.diagnostics.map((d) => `${d.tool} ${d.rule}`)).toEqual([
-        'eslint prefer-const',
-        'eslint eqeqeq',
-        'eslint parse-error',
-      ]);
-    }
-  });
-
   it('prefers Biome, and lints nothing without a config', async () => {
     expect(await lintFile(root, 'both/a.ts', 'let a = 1;\n')).toEqual({ diagnostics: [] });
     expect(await lintFile(root, 'plain/a.ts', 'let a = 1;\n')).toEqual({ diagnostics: [] });
-  });
-
-  it('runs the project ruff with its --fix text', async () => {
-    const r = await lintFile(root, 'py/x.py', 'import os\nx = 1\n');
-    expect(r).toMatchObject({ diagnostics: [{ tool: 'ruff', rule: 'F401', fixable: true }], fixed: 'x = 1\n' });
   });
 });

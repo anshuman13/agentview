@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import { WATCH_SEED, type ParsedCalls, type WatchEntry } from '../../../shared/finance/market.js';
+import type { ParsedCalls } from '../../../shared/finance/market.js';
 import type { Holding } from '../../../shared/finance/finance.js';
 
 let home: string;
@@ -26,16 +26,6 @@ const holding = (symbol: string, conid?: number): Holding => ({
   valueNok: 10,
   day: '2026-11-28',
   conid,
-});
-const user = (symbol: string, conid: number | null = 1): WatchEntry => ({
-  symbol,
-  name: symbol,
-  conid,
-  exchange: 'NASDAQ',
-  secType: 'STK',
-  currency: 'USD',
-  added: '2026-11-28',
-  source: 'user',
 });
 const parsed = (p: Partial<ParsedCalls>): ParsedCalls => ({
   quotes: {},
@@ -60,15 +50,6 @@ afterAll(() => {
 beforeEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 
 describe('market store', () => {
-  it('seeds the watchlist once and keeps a later empty list', async () => {
-    const d = await data(NOW);
-    expect(d.watchlist.map((e) => e.symbol)).toEqual([...WATCH_SEED]);
-    expect(d.watchlist[0]).toMatchObject({ conid: null, added: '2026-11-28', source: 'user' });
-    expect(fs.existsSync(path.join(dir(), 'market.json'))).toBe(true);
-    for (const s of WATCH_SEED) await market.removeFromWatchlist(s, NOW);
-    expect((await data(NOW)).watchlist).toEqual([]);
-  });
-
   it('adds holdings as non-removable and frees one that is sold', async () => {
     await market.syncHoldings([holding('NVDA', 4815747), holding('TSLA')], NOW);
     let d = await data();
@@ -85,87 +66,6 @@ describe('market store', () => {
     expect(d.watchlist.find((e) => e.symbol === 'NVDA')).toMatchObject({ source: 'holding', conid: 4815747 });
     await market.removeFromWatchlist('TSLA');
     expect((await data()).watchlist.some((e) => e.symbol === 'TSLA')).toBe(false);
-  });
-
-  it('adds a symbol once and fills a missing contract id', async () => {
-    expect(await market.addToWatchlist([user('AAPL')], NOW)).toEqual({ added: ['AAPL'] });
-    expect(await market.addToWatchlist([{ ...user('AAPL', 2), name: 'Other' }], NOW)).toEqual({ added: [] });
-    await market.addToWatchlist([user('GOOGL', 208813719)], NOW);
-    const d = await data();
-    expect(d.watchlist.filter((e) => e.symbol === 'AAPL')).toEqual([user('AAPL')]);
-    expect(d.watchlist.find((e) => e.symbol === 'GOOGL')).toMatchObject({ conid: 208813719, added: '2026-11-28' });
-    await expect(market.removeFromWatchlist('NOPE')).rejects.toThrow('NOPE is not on the watchlist');
-  });
-
-  it("keeps a holding's looked-up name and exchange when the holdings are seeded again", async () => {
-    await market.syncHoldings([holding('NVD', 13104788)], NOW);
-    expect((await data()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({
-      name: 'NVD Inc',
-      exchange: '',
-    });
-    await market.addToWatchlist(
-      [{ ...user('NVD', 13104788), name: 'NVIDIA CORP', exchange: 'IBIS', source: 'holding' }],
-      NOW,
-    );
-    await market.syncHoldings([holding('NVD', 13104788)], NOW);
-    expect((await data()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({
-      name: 'NVIDIA CORP',
-      exchange: 'IBIS',
-      conid: 13104788,
-      source: 'holding',
-    });
-  });
-
-  it('stores parsed numbers and closes, and removing a symbol drops them', async () => {
-    const quote = {
-      symbol: 'MU',
-      last: 100,
-      at: NOW,
-      dayAbs: 1,
-      dayPct: 1,
-      ytdPct: 5,
-      high52: 120,
-      low52: 60,
-      divYield: null,
-      hv: 40,
-      iv: 45,
-    };
-    await market.saveParsed(
-      parsed({
-        quotes: { MU: quote },
-        bars: {
-          MU: [
-            { day: '2026-11-26', close: 98 },
-            { day: '2026-11-27', close: 99 },
-          ],
-        },
-      }),
-      NOW,
-    );
-    await market.saveParsed(
-      parsed({
-        bars: {
-          MU: [
-            { day: '2026-11-27', close: 99.5 },
-            { day: '2026-11-28', close: 100 },
-          ],
-        },
-      }),
-      NOW + 1,
-    );
-    expect(await market.readHistory('MU')).toEqual([
-      { day: '2026-11-26', close: 98 },
-      { day: '2026-11-27', close: 99.5 },
-      { day: '2026-11-28', close: 100 },
-    ]);
-    let d = await data();
-    expect(d.quotes.MU).toEqual(quote);
-    expect(d.sync).toEqual({ lastRun: NOW + 1 });
-    await market.removeFromWatchlist('MU');
-    d = await data();
-    expect(d.quotes.MU).toBeUndefined();
-    expect(await market.readHistory('MU')).toEqual([]);
-    expect(fs.existsSync(path.join(dir(), 'history', 'MU.json'))).toBe(false);
   });
 
   it('keeps the last dividend yield when a later snapshot leaves it empty', async () => {

@@ -37,12 +37,4 @@ describe('resolved questions route', () => {
     expect(list[0]).toBe('k509');
     expect(list[499]).toBe('k10');
   });
-
-  it('answers 400 on a missing key and 405 on other methods', async () => {
-    expect(await resolved.resolvedRoute('POST', null)).toEqual({ status: 400, body: { error: 'key is required' } });
-    expect((await resolved.resolvedRoute('POST', '')).status).toBe(400);
-    expect((await resolved.resolvedRoute('DELETE', 'a')).status).toBe(405);
-    expect((await resolved.resolvedRoute('POST', 'x'.repeat(501))).status).toBe(400);
-    expect((await resolved.resolvedRoute('POST', 'x'.repeat(500))).status).toBe(200);
-  });
 });

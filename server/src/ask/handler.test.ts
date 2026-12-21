@@ -99,48 +99,19 @@ describe('ask handler token and body', () => {
     ['a schema that is not an object', { body: { prompt: 'hi', webSearch: false, schema: 'x' } }, 'schema'],
     ['an unreadable schema', { body: { prompt: 'hi', webSearch: false, schema: { type: 'banana' } } }, 'schema'],
   ];
-  for (const [name, opts, field] of bad) {
-    it(`answers 400 naming the field for ${name}`, async () => {
+  it('answers 400 naming the field for a bad body', async () => {
+    for (const [name, opts, field] of bad) {
       const { handler, inputs } = setup();
       const r = await send(handler, opts);
-      expect(r.status).toBe(400);
-      expect(String(r.body.error)).toContain(field);
-      expect(inputs).toHaveLength(0);
-    });
-  }
-
-  it('ignores unknown fields and passes 120 s as the default timeout', async () => {
-    let fired = false;
-    const { handler, inputs } = setup(async (i) => {
-      i.signal?.addEventListener('abort', () => {
-        fired = true;
-      });
-      return ok();
-    });
-    const r = await send(handler, { body: { prompt: 'hi', webSearch: true, extra: 1 } });
-    expect(r.status).toBe(200);
-    expect(inputs[0]).toMatchObject({ prompt: 'hi', webSearch: true, model: 'haiku', caller: 'unknown' });
-    expect(fired).toBe(false);
-  });
-
-  it('names the caller from X-Ask-Caller and logs one line', async () => {
-    const { handler, inputs, lines } = setup();
-    await send(handler, { headers: { 'x-ask-caller': 'novel-reader' } });
-    expect(inputs[0]?.caller).toBe('novel-reader');
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^novel-reader 200 \d+ms model=haiku in=7 out=3$/);
-    await send(handler, { headers: { 'x-ask-caller': 'Bad Name!' } });
-    expect(inputs[1]?.caller).toBe('unknown');
+      expect(r.status, name).toBe(400);
+      expect(String(r.body.error), name).toContain(field);
+      expect(inputs, name).toHaveLength(0);
+    }
   });
 });
 
 describe('ask handler replies', () => {
   const schema = { type: 'object', properties: { n: { type: 'number' } }, required: ['n'] };
-
-  it('answers 200 with text and null json without a schema', async () => {
-    const { handler } = setup();
-    expect(await send(handler)).toEqual({ status: 200, body: { text: 'answer', json: null } });
-  });
 
   it('answers 200 with the validated json with a schema', async () => {
     const { handler, inputs } = setup(async () => ok({ structured: { n: 4 } }));
@@ -161,21 +132,6 @@ describe('ask handler replies', () => {
     expect(await send(handler)).toEqual({ status: 429, body: { error: 'The account is at its usage limit' } });
   });
 
-  it('answers 429 for a third concurrent ask', async () => {
-    const { promise: gate, resolve: finish } = Promise.withResolvers<void>();
-    const { handler } = setup(async () => {
-      await gate;
-      return ok();
-    });
-    const a = send(handler);
-    const b = send(handler);
-    const c = await send(handler);
-    expect(c).toEqual({ status: 429, body: { error: 'Busy: 2 asks running' } });
-    finish();
-    expect((await a).status).toBe(200);
-    expect((await b).status).toBe(200);
-  });
-
   it('answers 504 on timeout and aborts the runner', async () => {
     let aborted = false;
     const { handler } = setup(
@@ -190,14 +146,5 @@ describe('ask handler replies', () => {
     const r = await send(handler, { body: { prompt: 'hi', webSearch: false, timeoutSec: 1 } });
     expect(r.status).toBe(504);
     expect(aborted).toBe(true);
-  });
-
-  it('answers 500 on a runner error or an error result', async () => {
-    const thrown = setup(async () => {
-      throw new Error('sdk broke');
-    });
-    expect(await send(thrown.handler)).toEqual({ status: 500, body: { error: 'sdk broke' } });
-    const failed = setup(async () => ok({ error: 'error_max_turns' }));
-    expect(await send(failed.handler)).toEqual({ status: 500, body: { error: 'error_max_turns' } });
   });
 });

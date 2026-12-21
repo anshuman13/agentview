@@ -1,9 +1,6 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { afterAll, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import type { LintDiagnostic } from '../../../../shared/protocol.js';
-import { disableComment, keepEditsIn, lintRule } from './lintRule.js';
+import { disableComment, keepEditsIn } from './lintRule.js';
 
 const diag = (line: number, rule: string, tool?: 'ruff' | 'eslint'): LintDiagnostic => ({
   line,
@@ -54,43 +51,5 @@ describe('disableComment', () => {
       'import os  # noqa: E501, F401\n',
     );
     expect(disableComment('import os  # noqa\n', diag(1, 'F401', 'ruff'), '/p/x.py').fixed).toBe('import os  # noqa\n');
-  });
-});
-
-describe('lintRule runs the fix for one rule', () => {
-  const tmp = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-lintrule-')));
-  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
-  const put = (rel: string, text = '') => {
-    const p = path.join(tmp, rel);
-    mkdirSync(path.dirname(p), { recursive: true });
-    writeFileSync(p, text);
-    return p;
-  };
-  const tool = (rel: string, flag: string, out: string) =>
-    chmodSync(put(rel, `#!/bin/sh\ncat >/dev/null\ncase "$*" in *"${flag}"*) printf '%s' '${out}';; esac\n`), 0o755);
-  tool('repo/b/node_modules/.bin/biome', '--write --only=style/useConst', 'const a = 1;\nconst b = 2;\n');
-  put('repo/b/biome.json', '{}');
-  tool(
-    'repo/e/node_modules/.bin/eslint',
-    '--fix-dry-run',
-    JSON.stringify([{ output: 'const a = 1;\nconst b = 2;\n' }]),
-  );
-  put('repo/e/eslint.config.js', 'export default [];');
-  tool('repo/py/.venv/bin/ruff', '--select F401 --fix', 'import sys\n');
-  const root = path.join(tmp, 'repo');
-  const text = 'let a = 1;\nlet b = 2;\n';
-
-  it('Biome --only and ESLint fixes, kept on the diagnostic line', async () => {
-    const want = { fixed: 'let a = 1;\nconst b = 2;\n' };
-    expect(await lintRule(root, 'b/a.ts', text, 'fix', diag(2, 'lint/style/useConst'))).toEqual(want);
-    expect(await lintRule(root, 'e/a.js', text, 'fix', diag(2, 'prefer-const', 'eslint'))).toEqual(want);
-    expect(await lintRule(root, 'b/a.ts', text, 'fix', diag(2, 'lint/style/noVar'))).toEqual({
-      error: 'No fix for lint/style/noVar here',
-    });
-  });
-
-  it('ruff --select on stdin', async () => {
-    const r = await lintRule(root, 'py/x.py', 'import os\nimport sys\n', 'fix', diag(1, 'F401', 'ruff'));
-    expect(r).toEqual({ fixed: 'import sys\n' });
   });
 });

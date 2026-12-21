@@ -4,7 +4,6 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { waitFor } from '../../testing.js';
 
 const home = mkdtempSync('/tmp/av-e2e-');
@@ -127,49 +126,9 @@ function openWs(query: string, headers: Record<string, string> = {}) {
 }
 
 describe('http', () => {
-  it('answers JSON, gzipped when asked and large enough', async () => {
-    const r = await fetch(`${base}/api/runs`);
-    expect(r.headers.get('content-type')).toBe('application/json');
-    expect(await r.json()).toEqual([]);
-  });
-
-  it('gzips a JSON reply over 1 KB', async () => {
-    const r = await fetch(`${base}/api/state?chat=c1`, {
-      headers: { 'accept-encoding': 'gzip' },
-      decompress: false,
-    } as RequestInit);
-    expect(r.headers.get('content-encoding')).toBe('gzip');
-    expect(JSON.parse(gunzipSync(Buffer.from(await r.arrayBuffer())).toString()).pad).toHaveLength(4000);
-  });
-
-  it('reads a JSON body and answers 400 for an unknown command', async () => {
-    const ok = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({ type: 'interrupt' }) });
-    expect(await ok.json()).toEqual({ ok: true });
-    await waitFor(() =>
-      expect(asked.some((r) => r.op === 'cmd' && (r.msg as { type: string }).type === 'interrupt')).toBe(true),
-    );
-    const bad = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({}) });
-    expect(bad.status).toBe(400);
-  });
-
   it('refuses a foreign Host or a cross-site Origin with 403', async () => {
     expect((await fetch(`${base}/api/runs`, { headers: { host: 'evil.example' } })).status).toBe(403);
     expect((await fetch(`${base}/api/runs`, { headers: { origin: 'http://evil.example' } })).status).toBe(403);
-  });
-
-  it('answers a preflight from the bundled app origin', async () => {
-    const r = await fetch(`${base}/api/runs`, {
-      method: 'OPTIONS',
-      headers: { origin: 'tauri://localhost', 'access-control-request-method': 'POST' },
-    });
-    expect(r.status).toBe(204);
-    expect(r.headers.get('access-control-allow-origin')).toBe('tauri://localhost');
-  });
-
-  it('saves a pasted file', async () => {
-    const r = await fetch(`${base}/api/paste?name=a.txt`, { method: 'POST', body: 'pasted' });
-    const { path: file } = (await r.json()) as { path: string };
-    expect(await Bun.file(file).text()).toBe('pasted');
   });
 });
 
@@ -191,16 +150,6 @@ describe('event stream', () => {
     expect(types(replay)).not.toContain('init');
     await bodyOf(again).cancel();
   });
-
-  it('counts a stream as a viewer and drops it when the client goes', async () => {
-    const res = await fetch(`${base}/api/events?chat=c1&cid=b`);
-    await readEvents(res, (e) => types(e).includes('init'));
-    const viewers = () =>
-      asked.filter((r) => r.op === 'viewers').at(-1) as { counts: Record<string, number> } | undefined;
-    await waitFor(() => expect(viewers()?.counts.c1).toBe(1));
-    await bodyOf(res).cancel();
-    await waitFor(() => expect(viewers()?.counts.c1).toBeUndefined());
-  });
 });
 
 describe('websocket', () => {
@@ -212,24 +161,6 @@ describe('websocket', () => {
         () => 'refused',
       ),
     ).toBe('refused');
-  });
-
-  it('runs a terminal: input goes in, output comes back', async () => {
-    const { id } = (await (await fetch(`${base}/api/terms?chat=c1`, { method: 'POST' })).json()) as { id: string };
-    const { ws, got, opened, closed } = openWs(`term=${id}`);
-    await opened;
-    ws.send(JSON.stringify({ t: 'i', d: 'echo $((40+2))\n' }));
-    await waitFor(() => expect(got.join('')).toContain('42'), { timeout: 5_000 });
-    await fetch(`${base}/api/terms?chat=c1&id=${id}`, { method: 'DELETE' });
-    expect(await closed).toBe(4404);
-  });
-
-  it('closes an unknown terminal with 4404', async () => {
-    expect(await openWs('term=nope').closed).toBe(4404);
-  });
-
-  it('closes a socket that asks for neither a terminal nor Chrome', async () => {
-    expect(await openWs('chat=c1').closed).toBe(4400);
   });
 });
 

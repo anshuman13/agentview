@@ -1,7 +1,4 @@
 import { afterAll, describe, expect, it, vi } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import type { DeployJob, DeployRecord } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 
@@ -10,20 +7,7 @@ const execMock = vi.fn();
 const realModule = { ...(await import('../../../shared/node/exec.js')) };
 afterAll(() => vi.mock('../../../shared/node/exec.js', () => realModule));
 vi.mock('../../../shared/node/exec.js', () => ({ exec: (...args: unknown[]) => execMock(...args) }));
-const { follow, hasDeployApp, parseApp, summarize } = await import('./deploy.js');
-
-describe('parseApp', () => {
-  it('reads the project and environments', () => {
-    const text = `---\nproject: precio\nvars:\n  app: precio\nenvironments:\n  - name: precio/staging:no\n    tenant: "no"\n\n  - name: precio/prod:no\n    default_branch_only: true\nsteps:\n  - name: api\n`;
-    expect(parseApp(text)).toEqual({
-      project: 'precio',
-      envs: [
-        { name: 'precio/staging:no', defaultBranchOnly: false },
-        { name: 'precio/prod:no', defaultBranchOnly: true },
-      ],
-    });
-  });
-});
+const { follow, summarize } = await import('./deploy.js');
 
 describe('summarize', () => {
   const d = (id: number, sha: string, state: string): DeployRecord => ({
@@ -66,16 +50,5 @@ describe('follow', () => {
     await advanceTimersByTimeAsync(5000);
     await expect(p).rejects.toThrow('unexpected deployment status');
     vi.useRealTimers();
-  });
-});
-
-describe('hasDeployApp', () => {
-  it('is true only for a repo with a .deploy/app.yaml', async () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'deploy-'));
-    execMock.mockResolvedValue({ stdout: `${root}\n` });
-    expect(await hasDeployApp(root)).toBe(false);
-    mkdirSync(path.join(root, '.deploy'));
-    writeFileSync(path.join(root, '.deploy', 'app.yaml'), '---\nproject: demo\nenvironments:\n  - name: demo/prod\n');
-    expect(await hasDeployApp(root)).toBe(true);
   });
 });

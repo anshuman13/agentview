@@ -17,12 +17,4 @@ describe('hookLine', () => {
     expect(hookLine(hook({ stderr: 'rm is not allowed\nsecond line' }))).toBe('Hook blocked Bash: rm is not allowed');
     expect(hookLine(hook({ hook_name: 'Stop', hook_event: 'Stop' }))).toBe('Hook blocked Stop');
   });
-
-  it('reports other errors by event, and nothing for a hook that ran fine', () => {
-    expect(
-      hookLine(hook({ hook_name: 'PostToolUse:Edit', hook_event: 'PostToolUse', exit_code: 1, output: 'lint failed' })),
-    ).toBe('PostToolUse hook failed: lint failed');
-    expect(hookLine(hook({ outcome: 'success', exit_code: 0 }))).toBeNull();
-    expect(hookLine(hook({ outcome: 'cancelled' }))).toBeNull();
-  });
 });

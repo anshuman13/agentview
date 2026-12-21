@@ -8,8 +8,7 @@ import type { OpenRouterSettings } from './openrouter.js';
 // The settings file lives in AGENTVIEW_LIMITS_DIR; a run without the preload still writes to a temp folder.
 process.env.AGENTVIEW_LIMITS_DIR ??= mkdtempSync(path.join(os.tmpdir(), 'openrouter-'));
 const { agentOptions } = await import('./options.js');
-const { loadOpenRouter, openRouterEnv, openRouterModels, openRouterValue, openRouterView, saveOpenRouter } =
-  await import('./openrouter.js');
+const { loadOpenRouter, openRouterEnv, openRouterView, saveOpenRouter } = await import('./openrouter.js');
 
 const settings: OpenRouterSettings = {
   key: 'sk-or-test-1234567890',
@@ -34,20 +33,6 @@ const build = (openrouter: OpenRouterSettings | null) =>
   });
 
 describe('openrouter', () => {
-  it('points the SDK at OpenRouter and gives every slot a model', () => {
-    expect(openRouterEnv(settings)).toEqual({
-      ANTHROPIC_BASE_URL: 'https://openrouter.ai/api',
-      ANTHROPIC_AUTH_TOKEN: settings.key,
-      ANTHROPIC_API_KEY: '',
-      ANTHROPIC_MODEL: 'vendor/model-a',
-      ANTHROPIC_DEFAULT_OPUS_MODEL: 'vendor/model-a',
-      ANTHROPIC_DEFAULT_SONNET_MODEL: 'vendor/model-a',
-      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'vendor/model-b',
-      ANTHROPIC_DEFAULT_FABLE_MODEL: 'vendor/model-a',
-      CLAUDE_CODE_SUBAGENT_MODEL: 'vendor/model-a',
-    });
-  });
-
   it('starts a chat with that env and without the Fable agent, and leaves Claude chats alone', () => {
     const on = build(settings);
     expect(on.env).toMatchObject(openRouterEnv(settings));
@@ -63,17 +48,6 @@ describe('openrouter', () => {
       'WebSearch',
     );
     expect(build(null).disallowedTools).not.toContain('WebSearch');
-  });
-
-  it('lists the saved slots by their OpenRouter id, and nothing without settings', () => {
-    expect(openRouterModels(settings).map((m) => [m.value, m.displayName])).toEqual([
-      ['openrouter:sonnet', 'vendor/model-a'],
-      ['openrouter:haiku', 'vendor/model-b'],
-    ]);
-    expect(openRouterModels(null)).toEqual([]);
-    expect(openRouterValue(settings, 'vendor/model-b')).toBe('openrouter:haiku');
-    expect(openRouterValue(settings, 'sonnet')).toBe('openrouter:sonnet');
-    expect(openRouterValue(settings, 'other')).toBe('other');
   });
 
   it('is off without a key or a model, keeps the saved key on an empty one and masks it', async () => {

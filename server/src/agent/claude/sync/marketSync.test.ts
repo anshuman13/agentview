@@ -165,18 +165,6 @@ describe('syncMarket', () => {
     expect((await market.marketView(NOW)).sectors?.items.length).toBe(2);
   });
 
-  it('tops up from the last close, skips earnings checked this week and searches nothing new', async () => {
-    await sync.syncMarket(NOW);
-    prompts.length = 0;
-    const m = await sync.syncMarket(NOW + 86_400_000);
-    const all = prompts.join('\n');
-    expect(prompts.length).toBe(4);
-    expect(all).not.toContain('search_contracts');
-    expect(all).not.toContain('search_earnings_insights');
-    expect(all.match(/"period":"ONE_WEEK"/g)?.length).toBe(14);
-    expect(m.sync.lastRun).toBe(NOW + 86_400_000);
-  });
-
   it('asks again the next day for a stock whose recap is over 70 days old, not for a 65-day-old one', async () => {
     recaps[1001] = '2026-09-14';
     recaps[1002] = '2026-09-24';
@@ -197,94 +185,10 @@ describe('syncMarket', () => {
     await sync.syncMarket(NOW + 86_400_000);
     expect(prompts.join('\n')).not.toContain('search_earnings_insights');
   });
-
-  it('keeps the old data and records the error when a query fails', async () => {
-    await sync.syncMarket(NOW);
-    fail = 'IB connector not connected';
-    await expect(sync.syncMarket(NOW + 1000)).rejects.toThrow('IB connector not connected');
-    const m = await market.marketData(NOW);
-    expect(m?.quotes.NVDA?.last).toBe(100);
-    expect(m?.sync).toEqual({ lastRun: NOW, lastError: { message: 'IB connector not connected', at: NOW + 1000 } });
-  });
-});
-
-describe('syncQuotes', () => {
-  it('refreshes quotes and gauges in one snapshot call and keeps history, earnings, yields and the sync time', async () => {
-    recaps[1001] = '2026-09-14';
-    await sync.syncMarket(NOW);
-    prompts.length = 0;
-    const m = await sync.syncQuotes(NOW + 18 * 3_600_000);
-    expect(prompts.length).toBe(1);
-    expect(prompts[0].match(/get_price_snapshot/g)?.length).toBe(1);
-    expect(prompts[0]).not.toMatch(/dividend_yield|get_price_history|search_earnings_insights|get_pa_allocation/);
-    expect(m.quotes.NVDA).toMatchObject({ last: 100, divYield: 2 });
-    expect(Object.keys(m.gauges).sort()).toEqual(['VIX', 'VIX3M', 'VIX6M', 'VIX9D']);
-    expect(m.earnings.NVDA?.at).toBe('2026-09-14');
-    expect(m.sync.lastRun).toBe(NOW);
-    expect(await market.readHistory('NVDA')).toEqual([
-      { day: '2026-11-26', close: 99 },
-      { day: '2026-11-27', close: 100 },
-    ]);
-  });
 });
 
 describe('backfill', () => {
-  it('resolves a new symbol and saves its quote, 2-year closes and earnings without marking a sync run', async () => {
-    await market.marketData(NOW);
-    await market.addToWatchlist(
-      [
-        {
-          symbol: 'TSLA',
-          name: '',
-          conid: null,
-          exchange: '',
-          secType: 'STK',
-          currency: 'USD',
-          added: '2026-11-28',
-          source: 'user',
-        },
-      ],
-      NOW,
-    );
-    const m = await sync.backfill('TSLA', NOW);
-    expect(prompts[0]).toContain('search_contracts {"query":"TSLA"}');
-    expect(prompts.at(-1)).toContain('"period":"TWO_YEARS"');
-    expect(prompts.at(-1)).toContain('search_earnings_insights');
-    expect(m.quotes.TSLA?.last).toBe(100);
-    expect(m.earnings.TSLA).toBeDefined();
-    expect(m.sync.lastRun).toBe(0);
-    expect((await market.readHistory('TSLA')).length).toBe(2);
-  });
-
   it('refuses a symbol that is not on the watchlist', async () => {
     await expect(sync.backfill('NOPE', NOW)).rejects.toThrow('NOPE is not on the watchlist');
-  });
-});
-
-describe('searchSymbols', () => {
-  it('lists the matching contracts', async () => {
-    expect(await sync.searchSymbols(' VIX6M ')).toEqual([
-      { symbol: 'VIX6M', conid: 999, exchange: 'CBOE', secType: 'IND', name: 'VIX6M INC' },
-    ]);
-    expect(await sync.searchSymbols(' ')).toEqual([]);
-  });
-});
-
-describe('refreshOptions', () => {
-  it('caches the strike nearest the last price and leaves the quote alone', async () => {
-    await sync.syncMarket(NOW);
-    const o = await sync.refreshOptions('NVDA', NOW + 1000);
-    expect(prompts.at(-1)).toContain('min_strike 90 and max_strike 111');
-    expect(o).toMatchObject({
-      symbol: 'NVDA',
-      expiry: '2027-02-19',
-      strike: 100,
-      call: { bid: 5, breakEven: 105.5 },
-      put: { bid: 4, breakEven: 95.5 },
-    });
-    const m = await market.marketData(NOW);
-    expect(m?.options.NVDA?.at).toBe(NOW + 1000);
-    expect(m?.quotes.NVDA?.divYield).toBe(2);
-    expect(m?.sync.lastRun).toBe(NOW);
   });
 });

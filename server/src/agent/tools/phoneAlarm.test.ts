@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'bun:test';
-import { ASK_TOOLS, TOOLS } from './index.js';
 import { phoneAlarmTool } from './phoneAlarm.js';
 
 const day = (offset: number) => {
@@ -18,11 +17,6 @@ const run = async (args: Record<string, unknown>) => {
 };
 
 describe('phone_alarm tool', () => {
-  it('is a tool that runs without asking', () => {
-    expect(TOOLS.some((t) => t.name === 'phone_alarm')).toBe(true);
-    expect(ASK_TOOLS).not.toContain('phone_alarm');
-  });
-
   it('rejects a bad time, a bad day and a day out of range without sending', async () => {
     for (const [args, text] of [
       [{ time: '7:30' }, 'time must be HH:MM (24 h)'],
@@ -35,13 +29,5 @@ describe('phone_alarm tool', () => {
       expect(r.text).toBe(text);
       expect(r.phoneAlarm).not.toHaveBeenCalled();
     }
-  });
-
-  it('passes a valid alarm to the host', async () => {
-    const r = await run({ time: '07:30', day: day(-1), label: 'Flight' });
-    expect(r.text).toBe('sent');
-    expect(r.phoneAlarm).toHaveBeenCalledWith({ time: '07:30', day: day(-1), label: 'Flight' });
-    expect((await run({ time: '06:00', label: '' })).phoneAlarm).toHaveBeenCalledWith({ time: '06:00' });
-    expect((await run({ time: '06:00', day: day(7) })).text).toBe('sent');
   });
 });

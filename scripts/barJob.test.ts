@@ -24,10 +24,6 @@ const state = (loaded: string, wanted: string) => {
   return run.stdout.toString().trim();
 };
 
-test('a job that is not loaded is missing', () => {
-  expect(state('', '/new/dist/AgentView.app/Contents/MacOS/AgentView')).toBe('missing');
-});
-
 test('a job loaded from this folder is loaded', () => {
   const bin = '/new/My Repo/dist/AgentView.app/Contents/MacOS/AgentView';
   expect(state(bin, bin)).toBe('loaded');

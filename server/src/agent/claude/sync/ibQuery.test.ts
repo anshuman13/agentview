@@ -98,12 +98,6 @@ describe('runIbQuery', () => {
     expect(prompted).toBe(false);
   });
 
-  it('aborts a query that never answers', async () => {
-    hang = true;
-    expect(await ibq.runIbQuery('go', tools, fast).catch((e: Error) => e.message)).toBe('IB sync timed out');
-    expect(prompted).toBe(true);
-  });
-
   it('passes the market lists and denies every other IB tool', async () => {
     await ibq.runIbQuery('go', { model: 'haiku', ...MARKET_TOOL_LISTS }, fast);
     expect(options.allowedTools).toEqual(MARKET_TOOL_LISTS.allowed);

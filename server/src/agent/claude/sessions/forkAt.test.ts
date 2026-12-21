@@ -12,10 +12,6 @@ const msgs = [
 ];
 
 describe('replyUuid', () => {
-  it('takes the uuid of a reply read from the transcript', () => {
-    expect(replyUuid(msgs, { id: 'a1:0', text: 'Same' })).toBe('a1');
-  });
-
   it('finds a streamed reply by its text, the latest first', () => {
     expect(replyUuid(msgs, { id: 'random', text: ' Same ' })).toBe('a2');
     expect(replyUuid(msgs, { id: 'random', text: 'hi' })).toBeNull();

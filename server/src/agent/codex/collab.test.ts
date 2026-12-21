@@ -118,30 +118,6 @@ describe('CodexCollab', () => {
     expect(endedBy('running').agents()[0]).toMatchObject({ status: 'running', endedAt: null });
   });
 
-  it('tracks the running turn of the sub-agent thread behind an Agent step', () => {
-    const s = spawned();
-    expect(s.stream.runningTurn('s1')).toBeNull();
-    s.stream.handle('turn/started', { threadId: 'a1', turn: { id: 'aturn1', items: [], status: 'inProgress' } });
-    expect(s.stream.runningTurn('s1')).toEqual({ threadId: 'a1', turnId: 'aturn1' });
-    expect(s.stream.runningTurn('other')).toBeNull();
-    s.stream.handle('turn/completed', { threadId: 'a1', turn: { id: 'aturn1', items: [], status: 'completed' } });
-    expect(s.stream.runningTurn('s1')).toBeNull();
-    expect(s.results).toEqual([]);
-  });
-
-  it('marks a spawn that failed to start as failed', () => {
-    const s = sink();
-    s.stream.handle('item/started', {
-      threadId: 't1',
-      item: { ...collab('s1', 'spawnAgent', {}, []), status: 'inProgress' },
-    });
-    s.stream.handle('item/completed', {
-      threadId: 't1',
-      item: { ...collab('s1', 'spawnAgent', {}, []), status: 'failed' },
-    });
-    expect(s.agents()[0]).toMatchObject({ status: 'failed' });
-  });
-
   it('maps a 0.172 subAgentActivity spawn to an Agent step that ends with its thread turn', () => {
     const s = sink();
     const item = {

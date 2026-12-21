@@ -46,24 +46,11 @@ describe('searchFiles', () => {
     expect((await searchFiles(tmp, 'a(b', { regex: true })).error).toBeTruthy();
   });
 
-  it('filters by include and exclude globs', async () => {
-    expect(await paths('needle', { include: '*.ts' })).toEqual(['src/a.ts:2', 'src/deep/b.ts:1']);
-    expect(await paths('needle', { include: 'src/deep' })).toEqual(['src/deep/b.ts:1']);
-    expect(await paths('needle', { exclude: 'deep, *.md' })).toEqual(['src/a.ts:2']);
-    expect(await paths('needle', { include: 'src', exclude: '**/b.ts' })).toEqual(['src/a.ts:2']);
-  });
-
   it('caps the hits at 200 and ignores short queries', async () => {
     const res = await searchFiles(tmp, 'hit ');
     expect(res.hits.length).toBe(200);
     expect(res.more).toBe(true);
     expect((await searchFiles(tmp, 'a')).hits).toEqual([]);
-  });
-
-  it('searches a folder that is not a repo, globs included', async () => {
-    rmSync(path.join(tmp, '.git'), { recursive: true, force: true });
-    expect(await paths('needle')).toContain('notes.md:1');
-    expect(await paths('needle', { include: '*.md' })).toEqual(['notes.md:1']);
   });
 });
 

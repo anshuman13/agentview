@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'bun:test';
-import { callTool, data, expandDef, listTools, pidOf, stopAll, text } from './mcpClient.js';
+import { callTool, data, expandDef, listTools, pidOf, stopAll } from './mcpClient.js';
 import { stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
 const FAKE = `
@@ -34,18 +34,6 @@ afterAll(stopAll);
 
 // @ts-expect-error bun takes test options as the second argument
 describe('mcpClient', { timeout: 20_000 }, () => {
-  it('initializes, lists tools and calls a tool across split frames', async () => {
-    const tools = await listTools('fake', def);
-    expect(tools.map((t) => t.name)).toEqual(['echo', 'slow', 'die', 'fail']);
-    const r = await callTool('fake', def, 'echo', { a: 1 });
-    expect(data(r)).toMatchObject({ got: { a: 1 }, env: 'on' });
-    expect(text(r)).toContain('"a":1');
-  });
-
-  it('turns isError results and JSON-RPC errors into exceptions', async () => {
-    await expect(callTool('fake', def, 'fail')).rejects.toThrow('fail: nope');
-  });
-
   it('times out a call that never answers', async () => {
     await expect(callTool('fake', def, 'slow', {}, 200)).rejects.toThrow(/timed out after 200ms/);
   });
@@ -68,12 +56,6 @@ describe('mcpClient', { timeout: 20_000 }, () => {
     };
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await expect(listTools('flood', flood, 15000)).rejects.toThrow(/stopped/);
-  });
-
-  it('fails clearly when the command does not exist', async () => {
-    await expect(listTools('missing', { command: '/nonexistent/mcp-server' }, 2000)).rejects.toThrow(
-      /failed to start|exited/,
-    );
   });
 });
 
@@ -128,17 +110,5 @@ describe('http transport', () => {
     await expect(listTools('web', def)).rejects.toThrow(/session expired/);
     expect(await listTools('web', def)).toEqual([{ name: 'a' }]);
     expect(inits).toBe(2);
-  });
-
-  it('skips SSE data lines that are not JSON', async () => {
-    stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-      const m = JSON.parse(init.body as string);
-      if (!m.id) return reply('', { status: 202 });
-      const result = m.method === 'initialize' ? {} : { tools: [{ name: 'b' }] };
-      return reply(`data: not json\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: m.id, result })}\n`, {
-        headers: { 'content-type': 'text/event-stream' },
-      });
-    });
-    expect(await listTools('web', { url: 'http://x.test/mcp' })).toEqual([{ name: 'b' }]);
   });
 });

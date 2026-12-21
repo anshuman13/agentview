@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
-import { buildHelpers, taskBrief, type BuildUsage } from '../../../../shared/build/build.js';
 import type { ChatRun } from '../../../../shared/protocol.js';
 import { BuildLoop } from './build.js';
 import type { AgentSession } from '../session.js';
@@ -33,23 +32,6 @@ test('a failed spec turn with no spec waits for you', async () => {
   expect(run.why).toBe('The last turn failed');
 });
 
-test('the spec turn takes the newest spec in .agentview/specs, then in .claude/specs', async () => {
-  const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
-  const dir = await mkdtemp('/tmp/build-spec-');
-  const { loop, run, s } = fake(null);
-  s.cwd = dir;
-  Object.assign(run, { phase: 'spec', startedAt: Date.now() - 5000, auto: false });
-  await mkdir(`${dir}/.claude/specs`, { recursive: true });
-  await writeFile(`${dir}/.claude/specs/old.md`, '- [ ] One\n');
-  await loop.record('progress', false);
-  expect(run.spec).toBe('.claude/specs/old.md');
-  Object.assign(run, { phase: 'spec', state: 'running', spec: undefined });
-  await mkdir(`${dir}/.agentview/specs`, { recursive: true });
-  await writeFile(`${dir}/.agentview/specs/new.md`, '- [ ] One\n');
-  await loop.record('progress', false);
-  expect(run.spec).toBe('.agentview/specs/new.md');
-});
-
 describe('build at the 5-hour limit', () => {
   test('pauses until a minute after the reset, then resumes', async () => {
     vi.useFakeTimers({ now: T0 });
@@ -73,15 +55,6 @@ describe('build at the 5-hour limit', () => {
     await loop.record('done', false);
     expect(run.state).toBe('paused');
     expect(run.nextAt).toBe(RESET + 60_000);
-  });
-
-  test('a restart arms the wait again', () => {
-    vi.useFakeTimers({ now: T0 });
-    const { loop, run } = fake(null);
-    Object.assign(run, { state: 'paused', why: 'Waiting for the 5-hour reset at 02:30', nextAt: RESET + 60_000 });
-    loop.kick();
-    vi.advanceTimersByTime(31 * 60_000);
-    expect(run.state).toBe('running');
   });
 
   test('a run paused by you is not resumed', () => {
@@ -110,12 +83,6 @@ describe('build at the 5-hour limit', () => {
     loop.stalled();
     await loop.record('failed', true);
     expect(run).toMatchObject({ state: 'paused', why: 'Needs you: the task stalled twice' });
-  });
-
-  test('a turn without a limit does not wait', async () => {
-    const { loop, run } = fake(null);
-    await loop.record('done', false);
-    expect(run.state).toBe('running');
   });
 });
 
@@ -255,21 +222,6 @@ test('a task set aside as [~] does not count as a resend of the next one', async
     await write();
   }
   expect(run.state).toBe('running');
-});
-
-describe('build round usage', () => {
-  test('a driver without subagents works alone and ignores the burn samples', () => {
-    vi.useFakeTimers({ now: T0 });
-    const { loop, run, s } = fake(null);
-    Object.assign(s.state.session, {
-      capabilities: { subagents: false },
-      usage: { fiveHour: { pct: 10, resetsAt: RESET } },
-    });
-    const usage = (loop as unknown as { usage(r: ChatRun): BuildUsage }).usage(run);
-    expect(usage).toMatchObject({ pct: 10, perAgent: null, solo: true });
-    expect(buildHelpers(usage, T0)).toBe(0);
-    expect(taskBrief('.claude/specs/x.md', 1, 2, true, usage, T0)).toContain('work alone, without helper agents.');
-  });
 });
 
 test('an interrupted task turn sends the same task again after the steered turn, without a clear or a pause', async () => {

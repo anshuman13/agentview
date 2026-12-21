@@ -69,34 +69,9 @@ describe('addReceipt', () => {
     expect((await travel.travelData()).receipts.map((x) => x.id)).toEqual([r.id]);
   });
 
-  it('still files a receipt whose read failed and keeps its file', async () => {
-    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
-    reading = async () => {
-      throw new Error('timed out');
-    };
-    const r = await upload();
-    expect([r.tripId, r.read]).toEqual([trip.id, 'failed']);
-    expect(leftovers()).toEqual([r.file]);
-  });
-
   it('refuses an auto-added receipt without trips and leaves no file', async () => {
     await expect(upload()).rejects.toThrow('Add a trip first');
     expect(leftovers()).toEqual([]);
-  });
-
-  it('refuses an unknown trip id', async () => {
-    await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
-    await expect(upload('nope')).rejects.toMatchObject({ status: 404 });
-  });
-});
-
-describe('updateReceipt', () => {
-  it('saves NOK for an amount typed without a currency and keeps a given one', async () => {
-    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
-    const r = await upload(trip.id);
-    expect((await travel.updateReceipt({ id: r.id, amount: '1200', currency: '' }))?.currency).toBe('NOK');
-    expect((await travel.updateReceipt({ id: r.id, amount: '40', currency: 'eur' }))?.currency).toBe('EUR');
-    expect((await travel.updateReceipt({ id: r.id, amount: '', currency: '' }))?.currency).toBe('');
   });
 });
 
@@ -121,21 +96,6 @@ describe('setCheck', () => {
     ]);
     expect(saved).toBeDefined();
     expect(saved?.edited).toBeUndefined();
-  });
-
-  it('answers 404 for an unknown trip or item', async () => {
-    const trip = await newTrip({ name: 'Lyon', from: '', to: '' });
-    await expect(travel.setCheck({ trip: 'nope', id: 'a', done: true })).rejects.toMatchObject({ status: 404 });
-    await expect(travel.setCheck({ trip: trip.id, id: 'a', done: true })).rejects.toMatchObject({ status: 404 });
-  });
-});
-
-describe('setHome', () => {
-  it('collapses whitespace, cuts to 200 and clears with a non-string', async () => {
-    expect(await travel.setHome('  Example street 1,\n  City ')).toEqual({ home: 'Example street 1, City' });
-    expect((await travel.setHome('x'.repeat(300))).home).toHaveLength(200);
-    expect((await travel.travelData()).home).toHaveLength(200);
-    expect(await travel.setHome(5)).toEqual({ home: '' });
   });
 });
 

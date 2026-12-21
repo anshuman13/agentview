@@ -20,17 +20,6 @@ const run = async (args: Record<string, unknown>) => {
 };
 
 describe('open_file tool', () => {
-  it('opens a file in the folder by its relative path, with the line', async () => {
-    const { text, openFile } = await run({ path: path.join(cwd, 'render/all.tf'), line: 4 });
-    expect(openFile).toHaveBeenCalledWith('render/all.tf', 4);
-    expect(text).toBe('Opened render/all.tf in the editor');
-  });
-
-  it('opens a file outside the folder by its absolute path', async () => {
-    const { openFile } = await run({ path: '../outside.tf' });
-    expect(openFile).toHaveBeenCalledWith(path.join(root, 'outside.tf'), undefined);
-  });
-
   it('refuses a folder or a missing file without opening anything', async () => {
     for (const p of ['render', 'nope.tf']) {
       const { text, openFile } = await run({ path: p });

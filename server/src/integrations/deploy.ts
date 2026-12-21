@@ -57,11 +57,6 @@ async function findApps(root: string) {
   return apps.filter((a): a is App => a !== null);
 }
 
-export async function hasDeployApp(cwd: string) {
-  const root = await run('git', ['rev-parse', '--show-toplevel'], cwd).catch(() => null);
-  return !!root && (await findApps(root)).length > 0;
-}
-
 // A folder with nothing to deploy, which the background poll skips quietly.
 class NoApp extends Error {}
 

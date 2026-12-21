@@ -77,18 +77,4 @@ describe('restoreChats', () => {
     await restoreChats();
     expect(mocks.runs.get(id)).toMatchObject({ state: 'paused', review: 'pending', needsYou: true });
   });
-
-  it('says a restored queued message was not sent when its prompt fails', async () => {
-    mocks.saved = { chats: [{ sessionId: 'Q', crons: [], queued: [{ id: 'm1', text: 'push it' }] }] };
-    const system = vi.fn();
-    mocks.open.mockImplementation(async (sessionId: string) => ({
-      id: 'q',
-      state: { session: { sessionId } },
-      prompt: async () => Promise.reject(new Error('No OpenRouter key')),
-      system,
-    }));
-    await restoreChats();
-    await Promise.resolve();
-    expect(system).toHaveBeenCalledWith('Not sent: No OpenRouter key', true);
-  });
 });

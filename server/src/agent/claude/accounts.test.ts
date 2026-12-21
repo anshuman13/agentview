@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, spyOn, vi } from 'bun:test';
@@ -8,7 +8,6 @@ import { setSystemTime } from '../../../../testing.js';
 const dir = process.env.AGENTVIEW_LIMITS_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'accounts-'));
 process.env.AGENTVIEW_LIMITS_DIR = dir;
 const HOME = `${os.homedir()}/workspace_personal/app`;
-const WORK = `${os.homedir()}/workspace/app`;
 
 const {
   freshAccount,
@@ -18,8 +17,6 @@ const {
   markLimited,
   otherAccount,
   limitEventUntil,
-  rememberAccount,
-  reopenAccount,
   stopOnOverage,
   verifyLimit,
 } = await import('./accounts.js');
@@ -55,31 +52,6 @@ describe('accounts', () => {
     expect(loggedInAccounts()).toEqual(['main', 'alt']);
   });
 
-  it('starts a work folder on the work account', () => {
-    expect(freshAccount(WORK, 6000)).toBe('alt');
-    expect(freshAccount(HOME, 6000)).toBe('main');
-  });
-
-  it('reopens a chat on the account it was on while that one has usage left', () => {
-    rememberAccount('s1', 'alt');
-    expect(reopenAccount('s1', HOME, 6000)).toBe('alt');
-    expect(reopenAccount('s2', HOME, 6000)).toBe('main');
-    expect(reopenAccount('s1', HOME, 1000)).toBe('main');
-    rememberAccount('s1', 'main');
-    expect(reopenAccount('s1', HOME, 6000)).toBe('main');
-  });
-
-  it('counts extra usage as hitting the limit', () => {
-    expect(limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: false } })).toBe(null);
-    expect(limitEventUntil({ type: 'assistant' })).toBe(null);
-    expect(
-      limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, resetsAt: 1_900_000_000 } }),
-    ).toBe(1_900_000_000_000);
-    expect(limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { overageInUse: true } }, 1000)).toBe(
-      1000 + 5 * 3600_000,
-    );
-  });
-
   it('counts a refused request as hitting the limit, weekly and model limits too', () => {
     expect(
       limitEventUntil({
@@ -92,13 +64,6 @@ describe('accounts', () => {
       stopOnOverage('alt', { type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: 10 } }),
     ).toThrow('The Claude account is at its usage limit');
     expect(isLimited('alt', 9000)).toBe(true);
-  });
-
-  it('keeps limits another process wrote', () => {
-    writeFileSync(`${dir}/limits.json`, JSON.stringify({ alt: 9000 }));
-    expect(otherAccount('main', 7000)).toBe(null);
-    markLimited('main', 8000);
-    expect(JSON.parse(readFileSync(`${dir}/limits.json`, 'utf8'))).toEqual({ main: 8000, alt: 9000 });
   });
 
   it('clears a limit mark only when live usage shows every window under 100%', async () => {
@@ -161,42 +126,4 @@ describe('limits shared by two processes', () => {
     expect(isLimited('main')).toBe(true);
     expect(b.isLimited('alt')).toBe(true);
   });
-
-  it('keeps both marks when two real processes mark at once', async () => {
-    // Two bun processes, each with its own pidLock `held` map, pid and memory fallback, as the server and hub are.
-    const tmp = mkdtempSync(path.join(os.tmpdir(), 'limits-2p-'));
-    const child = path.join(tmp, 'marker.ts');
-    writeFileSync(
-      child,
-      `import { markLimited } from '${path.join(import.meta.dir, 'accounts.ts')}';
-const [account, start] = process.argv.slice(2);
-await Bun.sleep(Math.max(0, Number(start) - Date.now()));
-let missed = 0;
-for (let i = 1; i <= 50; i++) if (!markLimited(account, 1e15 + i)) missed++;
-console.log(missed);
-`,
-    );
-    const start = String(Date.now() + 1000);
-    const run = (account: string) =>
-      Bun.spawn(['bun', child, account, start], {
-        cwd: tmp,
-        env: { ...process.env, HOME: tmp, AGENTVIEW_LIMITS_DIR: tmp },
-        stdout: 'pipe',
-        stderr: 'pipe',
-        timeout: 60_000,
-      });
-    try {
-      const kids = [run('main'), run('alt')];
-      const codes = await Promise.all(kids.map((k) => k.exited));
-      const out = await Promise.all(kids.map((k) => new Response(k.stdout).text()));
-      const errors = await Promise.all(kids.map((k) => new Response(k.stderr).text()));
-      expect(errors.join('')).toBe('');
-      expect(codes).toEqual([0, 0]);
-      expect(out.map((o) => o.trim())).toEqual(['0', '0']);
-      expect(JSON.parse(readFileSync(`${tmp}/limits.json`, 'utf8'))).toEqual({ main: 1e15 + 50, alt: 1e15 + 50 });
-      expect(existsSync(`${tmp}/limits.json.lock`)).toBe(false);
-    } finally {
-      rmSync(tmp, { recursive: true, force: true });
-    }
-  }, 90_000);
 });

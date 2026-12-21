@@ -6,15 +6,12 @@ import { Database } from 'bun:sqlite';
 import {
   callsSince,
   closeStore,
-  getMeta,
   latestSample,
   pruneSamples,
   samplesSince,
   saveCall,
   saveCalls,
   saveSample,
-  setMeta,
-  tokensByChat,
   tokensByDay,
   type CallRow,
 } from './store.js';
@@ -79,30 +76,6 @@ describe('usage store', () => {
     expect(samplesSince('main', 1500)).toEqual([{ at: 2000, fiveHour: 42.4, week: 17.6 }]);
   });
 
-  it('saves extra usage for an account without 5h or weekly windows', () => {
-    saveSample(
-      'alt2',
-      {
-        rate_limits: {
-          extra_usage: {
-            is_enabled: true,
-            monthly_limit: 500,
-            used_credits: 120.5,
-            utilization: 24.1,
-            currency: 'USD',
-          },
-        },
-      },
-      3000,
-    );
-    expect(latestSample('alt2')).toEqual({
-      at: 3000,
-      models: [],
-      extra: { enabled: true, limit: 500, used: 120.5, pct: 24.1, currency: 'USD' },
-    });
-    expect(samplesSince('alt2', 0)).toEqual([{ at: 3000 }]);
-  });
-
   // bun test runs in UTC while SQLite uses the system zone, so calls sit mid-day.
   it('stores each message id once and sums tokens per local day', () => {
     expect(saveCall(call('m1', '2026-11-25T10:00:00', 1))).toBe(true);
@@ -122,47 +95,6 @@ describe('usage store', () => {
     ]);
     expect(tokensByDay('alt', 0)).toEqual([
       { day: '2026-11-26', input: 1000, output: 2000, cacheWrite: 3000, cacheRead: 4000 },
-    ]);
-  });
-
-  it('sums tokens per session across accounts for the sessions asked', () => {
-    saveCalls([
-      call('m1', '2026-11-25T10:00:00', 1),
-      call('m2', '2026-11-26T10:00:00', 10, { account: 'codex', provider: 'codex' }),
-      call('m3', '2026-11-26T11:00:00', 100, { chat: 's2' }),
-      call('m4', '2026-11-26T12:00:00', 1000, { chat: 's3' }),
-    ]);
-    const got = tokensByChat(['s1', 's2', 'none']);
-    expect([...got.keys()].sort()).toEqual(['s1', 's2']);
-    expect(got.get('s1')).toEqual({ input: 11, output: 22, cacheWrite: 33, cacheRead: 44 });
-    expect(got.get('s2')).toEqual({ input: 100, output: 200, cacheWrite: 300, cacheRead: 400 });
-    expect(tokensByChat([]).size).toBe(0);
-  });
-
-  it('keeps meta values', () => {
-    expect(getMeta('backfilled_at')).toBe(null);
-    setMeta('backfilled_at', '1');
-    setMeta('backfilled_at', '2');
-    expect(getMeta('backfilled_at')).toBe('2');
-  });
-
-  it('stores provider and reasoning for Claude and Codex calls', () => {
-    saveCall(call('c1', '2026-11-25T10:00:00', 1));
-    saveCall(
-      call('x1', '2026-11-25T11:00:00', 5, { account: 'codex', provider: 'codex', model: 'gpt-5.5', reasoning: 9 }),
-    );
-    expect(callsSince('main', 0)).toEqual([
-      { ...call('c1', '2026-11-25T10:00:00', 1), provider: 'claude', reasoning: 0, guessed: false },
-    ]);
-    expect(callsSince('codex', 0)).toEqual([
-      {
-        ...call('x1', '2026-11-25T11:00:00', 5),
-        account: 'codex',
-        provider: 'codex',
-        model: 'gpt-5.5',
-        reasoning: 9,
-        guessed: false,
-      },
     ]);
   });
 

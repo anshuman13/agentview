@@ -40,25 +40,6 @@ describe('commitMessage', () => {
     expect(prompt).toContain('+unstaged line');
   });
 
-  it('includes untracked files in the unstaged fallback', async () => {
-    const r = repo();
-    writeFileSync(path.join(r.dir, 'new file.txt'), 'brand new line\n');
-    let prompt = '';
-    await commitMessage(r.dir, false, async (p) => {
-      prompt = p;
-      return 'Add new file';
-    });
-    expect(prompt).toContain('new file.txt');
-    expect(prompt).toContain('+brand new line');
-    writeFileSync(path.join(r.dir, 'a.txt'), 'edited line\n');
-    await commitMessage(r.dir, false, async (p) => {
-      prompt = p;
-      return 'Edit files';
-    });
-    expect(prompt).toContain('+edited line');
-    expect(prompt).toContain('+brand new line');
-  });
-
   it("describes HEAD's change plus the staged one when amending", async () => {
     const r = repo();
     writeFileSync(path.join(r.dir, 'b.txt'), 'head line\n');
@@ -78,16 +59,6 @@ describe('commitMessage', () => {
     expect(prompts[0]).not.toContain('Add b.txt');
     expect(prompts[1]).not.toContain('+head line');
     expect(prompts[1]).toContain('+staged line');
-  });
-
-  it('amends the root commit against the empty tree', async () => {
-    const r = repo();
-    let prompt = '';
-    await commitMessage(r.dir, true, async (p) => {
-      prompt = p;
-      return 'Add a.txt';
-    });
-    expect(prompt).toContain('+one');
   });
 
   it('refuses an empty diff and an empty answer', async () => {

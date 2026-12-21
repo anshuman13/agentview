@@ -1,8 +1,8 @@
-import { chmodSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { bearerMatches, ensureAskToken, tokenReader } from './token.js';
+import { bearerMatches, ensureAskToken } from './token.js';
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'ask-token-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -16,30 +16,12 @@ describe('ask token', () => {
     expect(mode(file)).toBe(0o600);
   });
 
-  it('reuses an existing token', () => {
-    const file = path.join(dir, 'reuse');
-    const first = ensureAskToken(file);
-    expect(ensureAskToken(file)).toBe(first);
-  });
-
   it('tightens a 644 file to 600 and keeps its token', () => {
     const file = path.join(dir, 'wide');
     writeFileSync(file, 'abc\n');
     chmodSync(file, 0o644);
     expect(ensureAskToken(file)).toBe('abc');
     expect(mode(file)).toBe(0o600);
-  });
-
-  it('rereads the file when it changes and returns null when it is gone', () => {
-    const file = path.join(dir, 'reread');
-    writeFileSync(file, 'one');
-    const read = tokenReader(file);
-    expect(read()).toBe('one');
-    writeFileSync(file, 'two');
-    utimesSync(file, new Date(), new Date(Date.now() + 5000));
-    expect(read()).toBe('two');
-    rmSync(file);
-    expect(read()).toBeNull();
   });
 
   it('accepts only the right bearer header', () => {

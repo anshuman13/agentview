@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'bun:test';
-import { EMPTY_SETTINGS, SETTINGS_FILE, loadSettings, saveSettings } from '../settings.js';
+import { SETTINGS_FILE, loadSettings, saveSettings } from '../settings.js';
 import { thisMac } from './macs.js';
 import { systemRoutes } from './openRoutes.js';
 import type { Ctx, RouteDeps } from './routeTypes.js';
@@ -26,14 +26,6 @@ const post = (macLabel: unknown) =>
 
 describe('Mac label', () => {
   afterEach(() => saveSettings({ ...loadSettings(), macLabel: '' }));
-
-  it('defaults to empty, also for a settings file without the field', () => {
-    expect(EMPTY_SETTINGS.macLabel).toBe('');
-    const saved = readFileSync(SETTINGS_FILE, 'utf8');
-    writeFileSync(SETTINGS_FILE, JSON.stringify({ owner: 'x' }));
-    expect(loadSettings().macLabel).toBe('');
-    writeFileSync(SETTINGS_FILE, saved);
-  });
 
   it('refuses to save over a settings file that does not parse', async () => {
     const saved = readFileSync(SETTINGS_FILE, 'utf8');

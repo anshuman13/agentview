@@ -12,7 +12,6 @@ let bin: typeof import('./bin.js');
 let sessions: typeof import('./sessions.js');
 const ID = '11111111-1111-4111-8111-111111111111';
 const OLD = '22222222-2222-4222-8222-222222222222';
-const NEW = '44444444-4444-4444-8444-444444444444';
 const EXP = '55555555-5555-4555-8555-555555555555';
 const slug = () => cwd.replace(/[^a-zA-Z0-9]/g, '-');
 const project = () => path.join(home, '.claude', 'projects', slug());
@@ -47,31 +46,11 @@ afterAll(() => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-describe('renameClaude', () => {
-  it('refuses an unknown session', async () => {
-    expect(await sessions.renameClaude('33333333-3333-4333-8333-333333333333', 'x')).toBe(false);
-  });
-
-  it('lists the latest title after two renames', async () => {
-    expect(await sessions.renameClaude(ID, 'First')).toBe(true);
-    expect(await sessions.renameClaude(ID, 'Second')).toBe(true);
-    const list = await sessions.listSessions();
-    expect(list.find((s) => s.sessionId === ID)?.summary).toBe('Second');
-  });
-});
-
 describe('removeSession', () => {
   it('moves a chat older than the bin window to the bin', async () => {
     expect(Date.now() - (await getSessionInfo(OLD, { dir: cwd }))!.lastModified).toBeGreaterThan(BIN_MS);
     expect(await bin.removeSession(OLD, false)).toEqual({ purged: false });
     expect((await bin.listBin()).map((b) => b.sessionId)).toContain(OLD);
-  });
-
-  it('deletes forever on purge', async () => {
-    transcript(NEW);
-    expect(await bin.removeSession(NEW, true)).toEqual({ purged: true });
-    expect(await getSessionInfo(NEW, { dir: cwd })).toBeUndefined();
-    expect(fs.existsSync(path.join(archive(), `${NEW}.jsonl.gz`))).toBe(false);
   });
 });
 

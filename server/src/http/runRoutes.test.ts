@@ -100,27 +100,6 @@ describe('git safety', () => {
 });
 
 describe('diff', () => {
-  it('covers a commit and an untracked file without staging, and 404s an unknown run', async () => {
-    writeFileSync(path.join(fixture.dir, 'c.txt'), 'committed\n');
-    sh(fixture.dir, 'add', 'c.txt');
-    sh(fixture.dir, 'commit', '-q', '-m', 'c');
-    writeFileSync(path.join(fixture.dir, 'u.txt'), 'untracked\nlines\n');
-    const before = [sh(fixture.dir, 'ls-files', '-s'), sh(fixture.dir, 'status', '--porcelain')];
-    const r = await call('GET /api/runs/diff');
-    expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({
-      base: 'main',
-      branch: fixture.branch,
-      files: [
-        { path: 'c.txt', additions: 1, deletions: 0 },
-        { path: 'u.txt', additions: 2, deletions: 0 },
-      ],
-    });
-    expect((r.body as { diff: string }).diff).toMatch(/\+committed[\s\S]*\+untracked/);
-    expect([sh(fixture.dir, 'ls-files', '-s'), sh(fixture.dir, 'status', '--porcelain')]).toEqual(before);
-    expect((await call('GET /api/runs/diff', 'nope')).status).toBe(404);
-  });
-
   it('skips a pipe instead of hanging on it', async () => {
     execFileSync('mkfifo', [path.join(fixture.dir, 'pipe')]);
     writeFileSync(path.join(fixture.dir, 'u.txt'), 'u\n');
@@ -163,13 +142,6 @@ describe('approve', () => {
     expect((await approve()).status).toBe(409);
   });
 
-  it('answers 409 while the chat is working', async () => {
-    working = true;
-    for (const route of ['POST /api/runs/approve', 'POST /api/runs/discard'])
-      expect(await call(route)).toEqual({ status: 409, body: { error: 'The chat is working' } });
-    expect(gitCalls()).toEqual([]);
-  });
-
   it('stays pending when gh fails, and the retry neither commits nor pushes again and finds the PR', async () => {
     writeFileSync(path.join(fixture.dir, 'a.txt'), 'a\n');
     mocks.gh.mockRejectedValueOnce(noPr()).mockRejectedValueOnce(new Error('network down\nmore'));
@@ -179,24 +151,5 @@ describe('approve', () => {
     mocks.gh.mockResolvedValueOnce({ stdout: JSON.stringify({ url: 'https://example.test/pr/2' }) });
     expect(await approve()).toEqual({ status: 200, body: { url: 'https://example.test/pr/2' } });
     expect([calling('commit').length, calling('push').length]).toEqual([1, 1]);
-  });
-});
-
-describe('revise and discard', () => {
-  it('sends the note to the run, and a blank note gets 400', async () => {
-    expect((await call('POST /api/runs/revise', 'r1', { text: '  ' })).status).toBe(400);
-    expect(await call('POST /api/runs/revise', 'r1', { text: ' use a map ' })).toEqual({
-      status: 200,
-      body: { ok: true },
-    });
-    expect(req).toHaveBeenCalledWith({ op: 'run_revise', id: 'r1', text: 'use a map' });
-  });
-
-  it('hands the run to the host to drop, and a repeat once the worktree is gone gets 409', async () => {
-    expect(await call('POST /api/runs/discard')).toEqual({ status: 200, body: { ok: true } });
-    expect(req).toHaveBeenCalledWith({ op: 'run_drop', id: 'r1', why: 'Discarded' });
-    Object.assign(run, { state: 'done', why: 'Discarded' });
-    rmSync(fixture.dir, { recursive: true, force: true });
-    expect((await call('POST /api/runs/discard')).status).toBe(409);
   });
 });

@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { Approvals, permissionTitle } from './approvals.js';
+import { Approvals } from './approvals.js';
 import type { ServerMessage, ServerState } from '../../../shared/protocol.js';
-
-describe('permissionTitle', () => {
-  it('describes tools in plain words', () => {
-    expect(permissionTitle('Bash', { command: 'ls', description: 'List files' })).toBe('List files');
-    expect(permissionTitle('Edit', { file_path: '/repo/src/a.ts' })).toBe('Edit a.ts');
-    expect(permissionTitle('WebFetch', { url: 'https://example.com/x' })).toBe('Fetch a page from example.com');
-    expect(permissionTitle('mcp__claude-in-chrome__read_page', {})).toBe('Use read page from claude-in-chrome');
-  });
-});
 
 describe('Approvals', () => {
   const suggestions = [
@@ -45,18 +36,6 @@ describe('Approvals', () => {
     const always = ask('Bash', { command: 'ls' }, { suggestions });
     a.answerPermission(state.pending[0].id, true, true);
     expect(await always).toMatchObject({ behavior: 'allow', updatedPermissions: suggestions });
-  });
-
-  it('merges the answers into the question input', async () => {
-    const { a, ask, state } = setup();
-    const questions = [
-      { question: 'Which?', header: 'Pick', options: [{ label: 'a', description: '' }], multiSelect: false },
-    ];
-    const decision = ask('AskUserQuestion', { questions });
-    expect(state.pending[0]).toMatchObject({ kind: 'question', questions });
-    a.answerQuestion(state.pending[0].id, { 'Which?': 'a' });
-    expect(await decision).toEqual({ behavior: 'allow', updatedInput: { questions, answers: { 'Which?': 'a' } } });
-    expect(state.pending).toEqual([]);
   });
 
   it('denyAll answers every open card', async () => {

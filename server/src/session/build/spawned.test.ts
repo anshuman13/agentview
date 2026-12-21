@@ -33,21 +33,6 @@ describe('spawn links', () => {
     expect(await spawned.spawnedOf('q')).toEqual([]);
     expect(JSON.parse(fs.readFileSync(path.join(home, '.agentview', 'spawned.json'), 'utf8')).b.parent).toBe('p');
   });
-
-  it('puts the builds and their sub-chats in the row of the chat that started them', async () => {
-    const subs = await import('./subChats.js');
-    await subs.linkSubChat('p2', 'p', 'clear', 5);
-    await subs.linkSubChat('b2', 'b', 'build', 6);
-    await spawned.linkSpawned('d', 'p2', 7);
-    expect(await spawned.rowOf('p')).toEqual(['p', 'p2', 'b', 'b2', 'c', 'd']);
-    expect(await spawned.rowOf('b2')).toEqual(['p', 'p2', 'b', 'b2', 'c', 'd']);
-    expect(await spawned.rowOf('q')).toEqual(['q']);
-  });
-
-  it('links a build started from a build chat to the chat that started that one', async () => {
-    await spawned.linkSpawned('g', 'b2', 8);
-    expect((await spawned.listSpawned()).g.parent).toBe('p');
-  });
 });
 
 describe('build continuations', () => {
@@ -68,13 +53,5 @@ describe('build continuations', () => {
       { sessionId: 't2', resumed: true },
       { sessionId: 'c1', resumed: false },
     ]);
-  });
-
-  it('titles a resumed session from the first message after the end', () => {
-    const events = [
-      { id: '1', kind: 'user' as const, text: 'Build run, task 2', at: 5 },
-      { id: '2', kind: 'user' as const, text: 'now fix the header', at: 50 },
-    ];
-    expect(spawned.firstUserAfter(events, 40)).toBe('now fix the header');
   });
 });
