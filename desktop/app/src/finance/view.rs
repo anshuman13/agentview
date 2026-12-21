@@ -188,7 +188,7 @@ pub fn stat_tile(
                     .flex()
                     .gap(tokens::SPACE_6)
                     .children(change.map(|(t, col)| div().text_color(col).child(t)))
-                    .children(sub.map(|s| div().text_color(c.fg_muted).child(s))),
+                    .children(sub.map(|s| div().min_w_0().text_color(c.fg_muted).child(s))),
             )
         })
 }
@@ -213,7 +213,13 @@ pub fn stats(tiles: impl IntoIterator<Item = Div>) -> Div {
 }
 
 // A line over `values`, scaled to its own range; `marks` are dots at value indexes.
-pub fn line_chart(values: Vec<f64>, color: Hsla, w: Pixels, h: Pixels, marks: Vec<(usize, Hsla)>) -> AnyElement {
+pub fn line_chart(
+    values: Vec<f64>,
+    color: Hsla,
+    w: impl Into<Length> + Clone,
+    h: Pixels,
+    marks: Vec<(usize, Hsla)>,
+) -> AnyElement {
     canvas(
         |_, _, _| {},
         move |b, _, window, _| {
@@ -445,7 +451,11 @@ impl Finance {
             kit::seg_item(SharedString::from(format!("{id}-{v}")), *label, v == picked, &c)
                 .on_click(cx.listener(move |f, _, _, cx| pick(f, v, cx)))
         });
-        div().flex().child(kit::segmented(items, &c))
+        // Many choices in a narrow window take a second line.
+        div()
+            .flex()
+            .max_w_full()
+            .child(kit::segmented(items, &c).flex_wrap().max_w_full())
     }
 
     fn actions_el(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {

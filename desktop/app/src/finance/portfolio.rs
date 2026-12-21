@@ -131,6 +131,7 @@ impl Finance {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_start()
                     .justify_between()
                     .gap(tokens::SPACE_8)

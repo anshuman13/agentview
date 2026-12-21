@@ -30,9 +30,16 @@ fn kv(label: &str, value: String, sub: Option<String>, value_tone: Option<f64>, 
         .gap(tokens::SPACE_8)
         .min_h(px(40.))
         .px(kit::ROW_PAD)
-        .child(div().w(px(200.)).text_color(c.fg_muted).child(label.to_string()))
         .child(
             div()
+                .flex_none()
+                .w(px(200.))
+                .text_color(c.fg_muted)
+                .child(label.to_string()),
+        )
+        .child(
+            div()
+                .min_w_0()
                 .text_color(if value_tone.is_some() {
                     super::view::tone(value_tone, c)
                 } else {
@@ -58,6 +65,7 @@ impl Finance {
             .child(
                 div().flex().child(
                     kit::action("fn-back", "Finance", "chevron-left", &c)
+                        .ml(px(-8.))
                         .on_click(cx.listener(|f, _, window, cx| f.back(window, cx))),
                 ),
             )
@@ -133,7 +141,7 @@ impl Finance {
                 )
             })
             .child(if values.len() > 1 {
-                line_chart(values, chart_color(series.change_abs, &c), px(680.), px(180.), dots).into_any_element()
+                line_chart(values, chart_color(series.change_abs, &c), relative(1.), px(180.), dots).into_any_element()
             } else {
                 div()
                     .text_color(c.fg_muted)
@@ -229,7 +237,7 @@ impl Finance {
                     .join(" · ");
                 div()
                     .child(note(head, &c))
-                    .child(div().px(tokens::SPACE_8).child(e.summary.clone()))
+                    .child(div().px(kit::ROW_PAD).pb(tokens::SPACE_12).child(e.summary.clone()))
             }
             Some(_) => note("IB has no earnings insights for this company", &c),
             None => note("No earnings insight", &c),
@@ -296,7 +304,13 @@ impl Finance {
                     &c,
                 ),
             ]))
-            .children(position.map(|p| kv("My position", p, None, None, &c)))
+            .children(position.map(|p| {
+                kit::list(
+                    vec![kv("My position", p, None, None, &c).into_any_element()],
+                    kit::ROW_PAD,
+                    &c,
+                )
+            }))
             .child(
                 card_group([section("Earnings", None, &c)])
                     .children(next.map(|d| kv("Next date", d, None, None, &c)))

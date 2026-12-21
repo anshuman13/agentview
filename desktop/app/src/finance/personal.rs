@@ -153,6 +153,7 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_2)
+            .p(tokens::SPACE_16)
             .child(
                 div()
                     .flex()

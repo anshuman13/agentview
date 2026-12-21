@@ -451,7 +451,7 @@ impl Finance {
             .flex()
             .flex_col()
             .flex_1()
-            .min_w_0()
+            .min_w(px(280.))
             .gap(tokens::SPACE_6)
             .child(
                 div()
@@ -472,7 +472,7 @@ impl Finance {
         }
         let gain = self.mover_col("Top gainers", up, cx);
         let lose = self.mover_col("Top losers", down, cx);
-        out.child(div().flex().gap(tokens::SPACE_12).child(gain).child(lose))
+        out.child(div().flex().flex_wrap().gap(tokens::SPACE_12).child(gain).child(lose))
     }
 
     fn sectors_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Option<Div> {
