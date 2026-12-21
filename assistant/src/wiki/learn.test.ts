@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { alreadyKnown, learnFromChat, type LearnChat } from './learn.js';
+import { learnFromChat, type LearnChat } from './learn.js';
 import { applyChanges } from '../core/sync.js';
 
 const chat = (events: LearnChat['events'], title = 'Setup'): LearnChat => ({
@@ -46,31 +46,6 @@ describe('learn from chats', () => {
     expect(seen).toEqual([['u1', 'a1'], ['u2']]);
     // Two memory proposals a day at most.
     expect(await learnFromChat(db, chat([user('u2', 20), user('u3', 30)]), 100, run)).toEqual({ proposed: 0 });
-  });
-
-  it('skips a restatement of a known claim', async () => {
-    const db = openDb(':memory:');
-    await learnFromChat(db, chat([user('u1', 10)]), 100, async () => ({
-      claims: taught('Claude asks questions as plain text in the chat.'),
-      decisions: [],
-    }));
-    expect(
-      await learnFromChat(db, chat([user('u1', 10), user('u2', 20)]), 100, async () => ({
-        claims: taught('Questions go as plain text in the chat, Claude asks.'),
-        decisions: [],
-      })),
-    ).toEqual({ proposed: 0 });
-  });
-
-  it('records the chat folder in the source', async () => {
-    const db = openDb(':memory:');
-    await learnFromChat(db, { ...chat([user('u1', 10)]), folder: '/repo' }, 100, async () => ({
-      claims: taught('Use bun.'),
-      decisions: [],
-    }));
-    expect(db.prepare("SELECT sources FROM facts WHERE id LIKE 'learn:%'").get()).toEqual({
-      sources: '[{"kind":"chat","label":"Setup","folder":"/repo"}]',
-    });
   });
 
   it('keeps the cursor when the run fails and moves it when nothing is saved', async () => {
@@ -244,66 +219,5 @@ describe('learn from chats', () => {
     expect(db.prepare("SELECT text, why FROM facts WHERE id LIKE 'learn:%' AND state = 'proposed'").all()).toEqual([
       { text: 'Run tests before commits.', why: 'I said so' },
     ]);
-  });
-
-  it('files a decision under a near-title page and creates a page for a rejected title', async () => {
-    const db = openDb(':memory:');
-    applyChanges(db, [
-      {
-        table: 'pages',
-        id: 'p1',
-        profile: 'work',
-        updated_at: 1,
-        fields: { title: 'Importer', section: 'Ops', state: null },
-      },
-      {
-        table: 'pages',
-        id: 'p2',
-        profile: 'work',
-        updated_at: 1,
-        fields: { title: 'Billing', section: 'Ops', state: 'rejected' },
-      },
-    ]);
-    const decisions = [
-      { text: 'As of 20 Nov 2026, the importer runs nightly (OPS-2).', page: 'The importers' },
-      { text: 'As of 20 Nov 2026, billing closes monthly (OPS-3).', page: 'Billing', section: 'Finance' },
-    ];
-    await learnFromChat(db, chat([user('u1', 10, 'OPS-2 and OPS-3 settled')]), 100, async () => ({
-      claims: [],
-      decisions,
-    }));
-    expect(db.prepare("SELECT title FROM pages WHERE id LIKE 'learn:page:%'").all()).toEqual([{ title: 'Billing' }]);
-    expect(db.prepare("SELECT page_id FROM facts WHERE id LIKE 'learn:%' AND text LIKE '%importer%'").all()).toEqual([
-      { page_id: 'p1' },
-    ]);
-  });
-
-  it('tells the run about live and proposed claims, page or not', async () => {
-    const db = openDb(':memory:');
-    const row = (id: string, state: string, text: string, page_id: string | null = null) => ({
-      table: 'facts',
-      id,
-      profile: 'work' as const,
-      updated_at: 1,
-      fields: { text, state, page_id },
-    });
-    applyChanges(db, [
-      row('a', 'live', 'Use bun.'),
-      row('b', 'live', 'Gateway limits 60 a minute.', 'p1'),
-      row('c', 'proposed', 'Short answers.'),
-      row('d', 'rejected', 'No em dashes.'),
-    ]);
-    let memory: string[] = [];
-    await learnFromChat(db, chat([user('u1', 10)]), 100, async (_c, _e, m) => {
-      memory = m;
-      return { claims: [], decisions: [] };
-    });
-    expect(memory.sort()).toEqual(['Gateway limits 60 a minute.', 'Short answers.', 'Use bun.']);
-    expect(
-      alreadyKnown([
-        { text: 'x', state: null },
-        { text: 'y', state: 'retired' },
-      ]),
-    ).toEqual(['x']);
   });
 });

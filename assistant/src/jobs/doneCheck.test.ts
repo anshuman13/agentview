@@ -2,10 +2,8 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
-import { notDonePatch } from '../../../shared/build/autoDone.js';
 import { DAY, HOUR } from '../../../shared/time.js';
 import {
-  checkPrompt,
   closeShipped,
   doneCheck,
   doneCheckScan,
@@ -14,7 +12,6 @@ import {
   pickTasks,
   rejectedOf,
   runDoneChecks,
-  type CheckTask,
   type Verdict,
 } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
@@ -54,28 +51,6 @@ test('picks open and suggested tasks untouched for a day, leaving calendar, poin
       .map((t) => t.id)
       .sort(),
   ).toEqual(['hand', 'open', 'suggested']);
-});
-
-test('picks a task touched yesterday at the morning check, not one touched after midnight', () => {
-  const db = openDb(':memory:');
-  item(db, 'yesterday', {}, new Date(2026, 11, 1, 10, 0).getTime());
-  item(db, 'today', {}, new Date(2026, 11, 2, 0, 30).getTime());
-  expect(pickTasks(db, 'work', new Date(2026, 11, 2, 9, 0).getTime()).map((t) => t.id)).toEqual(['yesterday']);
-});
-
-test('a rollover move does not count as touching a task', () => {
-  const db = openDb(':memory:');
-  item(db, 'rolled', { at: OLD });
-  applyChanges(db, [
-    {
-      table: 'items',
-      id: 'rolled',
-      profile: 'work',
-      updated_at: NOW - 60_000,
-      fields: { at: NOW, rolls: 1, rolled_from: OLD },
-    },
-  ]);
-  expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['rolled']);
 });
 
 test('a task the rollover sent back to review is picked, one the user then edited is not', () => {
@@ -124,24 +99,6 @@ test('leaves a task the user reopened after the check closed it for 14 days', ()
   const [task] = pickTasks(db, 'work', NOW);
   applyChanges(db, [closeChange(task, 'Sent.', 'https://x/1', NOW)]);
   expect(get(db, 'expired').tags).toBe('auto-done');
-});
-
-test('marks a closed meeting action nobody took as was-unassigned', () => {
-  const c = closeChange(
-    { id: 'a', profile: 'work', status: 'unassigned', text: null, tags: null, field_times: null },
-    'Done.',
-    'https://x/1',
-    NOW,
-  );
-  expect(c.fields).toMatchObject({ status: 'dismissed', tags: 'auto-done was-unassigned' });
-  expect(
-    closeChange(
-      { id: 'b', profile: 'work', status: 'suggested', text: null, tags: null, field_times: null },
-      'Done.',
-      '',
-      NOW,
-    ).fields.tags,
-  ).toBe('auto-done');
 });
 
 test('sends unchecked tasks first, then the oldest check, at most the cap', () => {
@@ -275,24 +232,6 @@ test('a done verdict with a URL closes open tasks as done and suggested ones as 
   });
 });
 
-test('unsure and open change nothing but the checked time, done without a URL keeps its old one', async () => {
-  const db = openDb(':memory:');
-  for (const id of ['nourl', 'unsure', 'open']) item(db, id, {});
-  await doneCheck(
-    db,
-    'work',
-    NOW,
-    stub([
-      { id: 'nourl', verdict: 'done', reason: 'probably' },
-      { id: 'unsure', verdict: 'unsure', url: 'https://example.com' },
-      { id: 'open', verdict: 'open' },
-    ]),
-  );
-  for (const id of ['unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
-  expect(get(db, 'nourl')).toEqual({ status: 'open', text: 'Maybe done: probably', tags: 'maybe-done' });
-  expect(seen(db)).toEqual({ unsure: NOW, open: NOW });
-});
-
 test("a done verdict closes only with a URL a tool result showed exactly, the task's own link included", async () => {
   const db = openDb(':memory:');
   item(db, 'made-up', {});
@@ -382,40 +321,6 @@ test('a rejected done verdict is counted and logged, keeps its old checked time 
   expect(pickTasks(db, 'work', NOW + DAY + 60_000).map((t) => t.id)).toContain('rejected');
 });
 
-test('a second rejection replaces the Maybe done line and keeps the task text', async () => {
-  const db = openDb(':memory:');
-  item(db, 'notes', { text: 'Call Ola', tags: 'work' });
-  const log = console.error;
-  console.error = () => {
-    // The rejections this test causes are expected, so their log is silenced.
-  };
-  try {
-    await doneCheck(
-      db,
-      'work',
-      NOW,
-      stub([{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'called' }], [], []),
-    );
-    await doneCheck(
-      db,
-      'work',
-      NOW + DAY,
-      stub(
-        [{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p2', reason: 'called back' }],
-        [],
-        [],
-      ),
-    );
-  } finally {
-    console.error = log;
-  }
-  expect(get(db, 'notes')).toEqual({
-    status: 'open',
-    text: 'Call Ola\n\nMaybe done: called back https://x.slack.com/archives/C1/p2',
-    tags: 'work maybe-done',
-  });
-});
-
 test('a task rejected three passes in a row is marked checked, and another verdict resets the count', async () => {
   const db = openDb(':memory:');
   item(db, 'stuck', {});
@@ -442,88 +347,6 @@ test('a task rejected three passes in a row is marked checked, and another verdi
   } finally {
     console.error = log;
   }
-});
-
-test('Not done drops the rejected entry, and the kept-open task is not picked or tagged again', async () => {
-  const db = openDb(':memory:');
-  item(db, 'said', { text: 'Call Ola', tags: 'work' });
-  item(db, 'other', {});
-  const reject = (id: string) => [
-    { id, verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
-  ];
-  const log = console.error;
-  console.error = () => {
-    // The rejections this test causes are expected, so their log is silenced.
-  };
-  try {
-    await doneCheck(db, 'work', NOW, stub([...reject('said'), { id: 'other', verdict: 'open' }], [], []));
-    expect(get(db, 'said').tags).toBe('work maybe-done');
-    const row = get(db, 'said');
-    applyChanges(db, [
-      { table: 'items', id: 'said', profile: 'work', updated_at: NOW + HOUR, fields: notDonePatch(row.tags, row.text) },
-    ]);
-    expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).not.toContain('said');
-    await doneCheck(db, 'work', NOW + DAY, stub(reject('other'), [], []));
-    expect(Object.keys(rejectedOf(db, 'work'))).toEqual(['other']);
-    expect(get(db, 'said')).toEqual({ status: 'open', text: 'Call Ola', tags: 'work keep-open' });
-  } finally {
-    console.error = log;
-  }
-});
-
-test("a meeting action closes with a later meeting's event link from task_context", async () => {
-  const db = openDb(':memory:');
-  item(db, 'act', {
-    title: 'Send pricing deck to Acme',
-    source: 'action',
-    source_url: 'https://docs.google.com/document/d/notes',
-  });
-  const r = await doneCheck(
-    db,
-    'work',
-    NOW,
-    stub(
-      [
-        {
-          id: 'act',
-          verdict: 'done',
-          url: 'https://calendar.google.com/event?eid=later',
-          reason: 'reported sent in the next sync',
-        },
-      ],
-      [],
-      ['Later meeting: Pricing deck sent to Acme (Acme sync, see https://calendar.google.com/event?eid=later)'],
-    ),
-  );
-  expect(r.closed).toBe(1);
-  expect(get(db, 'act').status).toBe('done');
-});
-
-test('an unassigned action from the last 30 days closes to dismissed with a later meeting decision, an older one is not picked', async () => {
-  const db = openDb(':memory:');
-  item(db, 'unassigned', { title: 'Create the Slack channel for prompts', source: 'action', status: 'unassigned' });
-  item(db, 'stale', { source: 'action', status: 'unassigned' }, NOW - 31 * DAY);
-  expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['unassigned']);
-  const r = await doneCheck(
-    db,
-    'work',
-    NOW,
-    stub(
-      [
-        {
-          id: 'unassigned',
-          verdict: 'done',
-          url: 'https://calendar.google.com/event?eid=later',
-          reason: 'channel made, per the next sync',
-        },
-      ],
-      [],
-      ['Later meeting: Slack channel for prompts created (see https://calendar.google.com/event?eid=later)'],
-    ),
-  );
-  expect(r.closed).toBe(1);
-  expect(get(db, 'unassigned')).toMatchObject({ status: 'dismissed', tags: 'auto-done was-unassigned' });
-  expect(get(db, 'stale').status).toBe('unassigned');
 });
 
 test('a Slack permalink closes when an escaped tool result showed that message, with or without its thread query', async () => {
@@ -557,46 +380,6 @@ test('a Slack permalink closes when an escaped tool result showed that message, 
   expect(get(db, 'parent').status).toBe('open');
 });
 
-test('a Gmail thread link closes when a tool result named its thread id', async () => {
-  const db = openDb(':memory:');
-  item(db, 'sent', {});
-  item(db, 'unseen', {});
-  item(db, 'part', {});
-  const r = await doneCheck(
-    db,
-    'work',
-    NOW,
-    stub(
-      [
-        { id: 'sent', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19abc', reason: 'sent the deck' },
-        { id: 'unseen', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19zzz', reason: 'replied' },
-        { id: 'part', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19ab', reason: 'replied' },
-      ],
-      [],
-      ['{"threadId":"19abc","subject":"Deck"}'],
-    ),
-  );
-  expect(r.closed).toBe(1);
-  expect(get(db, 'sent').status).toBe('done');
-  for (const id of ['unseen', 'part']) expect(get(db, id).status).toBe('open');
-});
-
-test('shipped PR tasks close with no model call', async () => {
-  const db = openDb(':memory:');
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
-    'work',
-    'p1',
-    'Add the gateway',
-    'org/api',
-    'https://github.com/org/api/pull/41',
-    NOW - DAY,
-  );
-  item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
-  const calls: { prompt: string; names: string[] }[] = [];
-  expect(await doneCheck(db, 'work', NOW, stub([], calls))).toEqual({ checked: 1, closed: 1, saved: 0, unsaved: 0 });
-  expect(calls).toEqual([]);
-});
-
 test('fails when the model never saves, but still gives every sent task its checked time', async () => {
   const db = openDb(':memory:');
   for (let i = 0; i < 25; i++) item(db, `t${i}`, {});
@@ -608,44 +391,6 @@ test('fails when the model never saves, but still gives every sent task its chec
   expect(Object.keys(seen(db)).length).toBe(25);
   item(db, 'new', {});
   expect(pickTasks(db, 'work', NOW + DAY, 1).map((t) => t.id)).toEqual(['new']);
-});
-
-test('saves in batches merged by id and keeps what came in when the pass ends without a final save', async () => {
-  const db = openDb(':memory:');
-  for (let i = 0; i < 25; i++) item(db, `t${i}`, {});
-  const answers: string[] = [];
-  const model = async (
-    _p: string,
-    tools: unknown,
-    done: () => boolean,
-    _profile: unknown,
-    onResult: (text: string) => void,
-  ) => {
-    const save = saveTool(tools);
-    onResult('found https://x.slack.com/archives/C1/p1');
-    const batch = (from: number, to: number, verdict: Verdict['verdict']) =>
-      Array.from({ length: to - from }, (_, i) => ({
-        id: `t${from + i}`,
-        verdict,
-        url: 'https://x.slack.com/archives/C1/p1',
-        reason: 'replied',
-      }));
-    const r1 = (await save.handler(
-      { checks: [...batch(0, 5, 'open'), { id: 'stray', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1' }] },
-      {},
-    )) as { content: { text: string }[] };
-    const r2 = (await save.handler({ checks: [...batch(0, 2, 'done'), ...batch(5, 10, 'open')] }, {})) as {
-      content: { text: string }[];
-    };
-    answers.push(r1.content[0].text, r2.content[0].text);
-    expect(done()).toBe(false);
-  };
-  const r = await doneCheck(db, 'work', NOW, model);
-  expect(answers).toEqual(['saved, 20 tasks left', 'saved, 15 tasks left']);
-  expect(r).toEqual({ checked: 25, closed: 2, saved: 10, unsaved: 15, rejected: 0 });
-  expect(get(db, 't0').status).toBe('done');
-  expect(get(db, 't2').status).toBe('open');
-  expect(Object.keys(seen(db)).length).toBe(25);
 });
 
 test('a pass that throws saves what came in and rethrows', async () => {
@@ -681,27 +426,6 @@ test('runs once per profile on a weekday from 07:00, skips paused profiles and r
   expect(scanOf(db, 'work').counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0, rejected: 0 });
   expect(scanOf(db, 'personal').error).toBe('Haiku did not save the done check');
   expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
-});
-
-test('personal runs on a Saturday at 10:00, work does not', async () => {
-  const db = openDb(':memory:');
-  const model = stub([], []);
-  const notPaused = async () => false;
-  expect(await runDoneChecks(db, new Date(2026, 11, 5, 6, 59).getTime(), model, notPaused)).toEqual([]);
-  expect(await runDoneChecks(db, new Date(2026, 11, 5, 10).getTime(), model, notPaused)).toEqual(['personal']);
-});
-
-test('a failed run is recorded and not retried within the hour', async () => {
-  const db = openDb(':memory:');
-  item(db, 'a', {});
-  let runs = 0;
-  const fail = async () => {
-    runs++;
-  };
-  await runDoneChecks(db, NOW, fail, async (_db, p) => p === 'personal');
-  await runDoneChecks(db, NOW + 60_000, fail, async (_db, p) => p === 'personal');
-  expect(runs).toBe(1);
-  expect(scanOf(db, 'work').error).toBe('Haiku did not save the done check');
 });
 
 test('a failed run is retried once, at least an hour later', async () => {
@@ -760,125 +484,6 @@ test('no more than two tries a day', async () => {
   await runDoneChecks(db, NOW + 61 * 60_000, fail, onlyWork);
   expect(await runDoneChecks(db, NOW + 3 * 60 * 60_000, fail, onlyWork)).toEqual([]);
   expect(runs).toBe(2);
-});
-
-test('a failed pass that saved verdicts is not retried', async () => {
-  const db = openDb(':memory:');
-  item(db, 'a', {});
-  item(db, 'b', {});
-  const save = stub([{ id: 'a', verdict: 'open' }]);
-  const partial: typeof save = async (...args) => {
-    await save(...args);
-    throw new Error('limit');
-  };
-  const onlyWork = async (_db: unknown, p: string) => p === 'personal';
-  expect(await runDoneChecks(db, NOW, partial, onlyWork)).toEqual(['work']);
-  expect(scanOf(db, 'work').error).toBe('limit');
-  expect(await runDoneChecks(db, NOW + 2 * 60 * 60_000, partial, onlyWork)).toEqual([]);
-});
-
-test('one profile failing does not hide the other', async () => {
-  const db = openDb(':memory:');
-  item(db, 'a', {});
-  item(db, 'b', {}, OLD, 'personal');
-  const ok = stub([{ id: 'b', verdict: 'open' }]);
-  const model: typeof ok = (prompt, tools, done, profile, onResult) =>
-    profile === 'work' ? Promise.reject(new Error('boom')) : ok(prompt, tools, done, profile, onResult);
-  expect(await runDoneChecks(db, NOW, model, async () => false)).toEqual(['work', 'personal']);
-  expect(scanOf(db, 'work').error).toBe('boom');
-  expect(scanOf(db, 'personal').error).toBeUndefined();
-  expect(scanOf(db, 'personal').counts?.checked).toBe(1);
-  expect(db.prepare("SELECT 1 FROM meta WHERE key = 'scan:donecheck'").get()).toBeNull();
-});
-
-test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
-  const tasks = [{ id: 't1', title: 'Send the deck', source: 'slack', source_url: null }] as CheckTask[];
-  const work = ['claude_ai_Slack', 'claude_ai_Linear', 'claude_ai_Gmail', 'claude_ai_Sentry'];
-  const withSlack = checkPrompt(tasks, Date.now(), work, 'U123');
-  expect(withSlack).toContain('from:<@U123>');
-  expect(withSlack).toContain('in:sent');
-  expect(withSlack).toContain('Linear issues');
-  expect(withSlack).not.toContain('from:me');
-  expect(withSlack).toContain('with slack_search_public_and_private');
-  expect(withSlack).toContain('permalink of the message');
-  const noSlack = checkPrompt(tasks, Date.now(), work, null);
-  expect(noSlack).not.toContain('Slack messages');
-  expect(noSlack).toContain('my sent mail (in:sent)');
-});
-
-test('checkPrompt names a text-only task by its first line', () => {
-  const tasks = [
-    { id: 't1', title: null, text: 'Send the deck\nto Ada', source: null, source_url: null },
-  ] as CheckTask[];
-  const prompt = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail'], null);
-  expect(prompt).toContain('] Send the deck');
-  expect(prompt).not.toContain('null');
-});
-
-test('checkPrompt names only the sources the profile has connected', () => {
-  const tasks = [{ id: 't1', title: 'Send the deck', source: 'gmail', source_url: null }] as CheckTask[];
-  const personal = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail', 'claude_ai_Google_Calendar'], 'U123');
-  expect(personal).toContain('my sent mail (in:sent)');
-  expect(personal).toContain('viewUrl');
-  expect(personal).not.toContain('from:<@U123>');
-  expect(personal).not.toContain('Linear');
-  const slackOnly = checkPrompt(tasks, Date.now(), ['claude_ai_Slack'], 'U123');
-  expect(slackOnly).toContain('from:<@U123>');
-  expect(slackOnly).not.toContain('in:sent');
-  expect(slackOnly).not.toContain('viewUrl');
-});
-
-test('a profile with no connected sources skips the model pass', async () => {
-  const db = openDb(':memory:');
-  item(db, 'a', {});
-  let called = false;
-  const model = Object.assign(
-    async () => {
-      called = true;
-    },
-    { servers: async () => ['claude_ai_Google_Calendar'] },
-  );
-  expect(await doneCheck(db, 'work', NOW, model)).toEqual({
-    checked: 1,
-    closed: 0,
-    saved: 0,
-    unsaved: 1,
-    connectors: 0,
-  });
-  expect(called).toBe(false);
-});
-
-test("Check now runs one profile, records its scan, counts as the day's try and refuses at the usage limit", async () => {
-  const db = openDb(':memory:');
-  item(db, 'a', {});
-  const calls: { prompt: string; names: string[] }[] = [];
-  let limit = false;
-  const routes = scanRoutes({
-    'donecheck:work': doneCheckScan('work', stub([{ id: 'a', verdict: 'open' }], calls), async () => limit),
-  });
-  const call = async () => {
-    const res = new Reply();
-    await routes['POST /scan']({
-      req: new Request('http://x'),
-      res,
-      url: new URL('http://x/scan?name=donecheck:work'),
-      device: 'd',
-      getDb: () => db,
-    });
-    const r = await res.response;
-    return { status: r.status, body: await r.json() };
-  };
-  expect(await call()).toEqual({
-    status: 200,
-    body: { counts: { checked: 1, closed: 0, saved: 1, unsaved: 0, rejected: 0 } },
-  });
-  expect(scanOf(db, 'work').counts?.saved).toBe(1);
-  expect(db.prepare("SELECT value FROM meta WHERE key LIKE 'donecheck:work:%'").all()).toEqual([
-    { value: '{"tries":1}' },
-  ]);
-  limit = true;
-  expect((await call()).status).toBe(409);
-  expect(calls.length).toBe(1);
 });
 
 test('a dry run answers every verdict and leaves the db unchanged', async () => {

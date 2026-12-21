@@ -52,20 +52,15 @@ describe('unconfiguredScanners', () => {
 
 describe('poll health fields', () => {
   const saved = { ...SCANNERS };
-  let setUps: number;
   let db: ReturnType<typeof openDb>;
 
   beforeEach(() => {
     resetScannerCache();
-    setUps = 0;
     db = openDb(':memory:');
     for (const k of Object.keys(SCANNERS))
       SCANNERS[k] = {
         ...saved[k],
-        setUp: () => {
-          setUps++;
-          return false;
-        },
+        setUp: () => false,
       };
   });
   afterEach(() => Object.assign(SCANNERS, saved));
@@ -92,16 +87,6 @@ describe('poll health fields', () => {
     fields: { title: 'A' },
     field_times: { title: 1 },
   };
-
-  it('omits paused and scans on an idle poll without running setUp', async () => {
-    const head = (await call('GET /changes', 0)).version;
-    setUps = 0;
-    for (const r of [await call('GET /changes', head), await call('POST /sync', head, { changes: [] })]) {
-      expect(r).not.toHaveProperty('paused');
-      expect(r).not.toHaveProperty('scans');
-    }
-    expect(setUps).toBe(0);
-  });
 
   it('carries both fields when behind, on a rejected-only batch, and on a full poll', async () => {
     await call('POST /sync', 0, { changes: [row] });

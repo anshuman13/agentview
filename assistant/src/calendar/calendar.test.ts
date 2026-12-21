@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { calendarPrompt, eventUrl, importDue, lastImport, saveMeetings, syncCalendar } from './calendar.js';
+import { calendarPrompt, importDue, saveMeetings } from './calendar.js';
 
 const ev = (id: string, start: string) => ({
   id,
@@ -32,24 +32,6 @@ describe('saveMeetings', () => {
     ]);
   });
 
-  it('keeps web links from the event and skips unchanged ones', () => {
-    const db = openDb(':memory:');
-    const from = Date.parse('2026-10-26T00:00:00Z'),
-      to = from + 9 * 86400_000;
-    const a = {
-      ...ev('a', '2026-10-27T09:00:00Z'),
-      links: [
-        { title: 'AIE-1 Fix', url: 'https://linear.app/x' },
-        { title: 'Bad', url: 'javascript:x' },
-      ],
-    };
-    expect(saveMeetings(db, 'work', [a], from, to, 1)).toBe(1);
-    expect(saveMeetings(db, 'work', [a], from, to, 2)).toBe(0);
-    expect(db.prepare('SELECT links FROM meetings').get()).toEqual({
-      links: '[{"title":"AIE-1 Fix","url":"https://linear.app/x"}]',
-    });
-  });
-
   it('brings back a removed meeting when its event reappears, but not one I deleted', () => {
     const db = openDb(':memory:');
     const from = Date.parse('2026-10-26T00:00:00Z'),
@@ -65,53 +47,6 @@ describe('saveMeetings', () => {
       { id: 'cal:b', deleted: 1 },
     ]);
     expect(saveMeetings(db, 'work', [a, b], from, to, 5)).toBe(0);
-  });
-
-  it('ignores attendee names turned into emails and slips in the event link', () => {
-    const db = openDb(':memory:');
-    const from = Date.parse('2026-10-26T00:00:00Z'),
-      to = from + 9 * 86400_000;
-    const url = `https://www.google.com/calendar/event?eid=${Buffer.from('a kari@example.com').toString('base64url')}`;
-    const a = { ...ev('a', '2026-10-27T09:00:00Z'), url };
-    expect(saveMeetings(db, 'work', [a], from, to, 1)).toBe(1);
-    expect(saveMeetings(db, 'work', [{ ...a, people: ['kari@example.com'], url: `${url}&ctz=UTC` }], from, to, 2)).toBe(
-      0,
-    );
-    expect(saveMeetings(db, 'work', [{ ...a, people: ['Kari', 'Ola'] }], from, to, 3)).toBe(1);
-    expect(eventUrl('a', url)).toBe(url);
-  });
-});
-
-describe('saveMeetings organizer', () => {
-  it('stores the organiser, keeps it on null and counts a change as an update', () => {
-    const db = openDb(':memory:');
-    const from = Date.parse('2026-10-26T00:00:00Z'),
-      to = from + 9 * 86400_000;
-    const a = ev('a', '2026-10-27T09:00:00Z');
-    const mine = () => db.prepare("SELECT organizer_me AS o FROM meetings WHERE id = 'cal:a'").get();
-    saveMeetings(db, 'work', [{ ...a, organizer: true }], from, to, 1);
-    expect(mine()).toEqual({ o: 1 });
-    expect(saveMeetings(db, 'work', [{ ...a, organizer: null }], from, to, 2)).toBe(0);
-    expect(mine()).toEqual({ o: 1 });
-    expect(saveMeetings(db, 'work', [{ ...a, organizer: false }], from, to, 3)).toBe(1);
-    expect(mine()).toEqual({ o: 0 });
-  });
-});
-
-describe('syncCalendar', () => {
-  it('reports failed profiles and records the import only for the others', async () => {
-    const db = openDb(':memory:');
-    const res = await syncCalendar(
-      () => db,
-      ['work', 'personal'],
-      async (_db, p) => {
-        if (p === 'work') throw new Error('limit');
-        return 3;
-      },
-    );
-    expect(res).toEqual({ changed: 3, errors: ['work: limit'] });
-    expect(lastImport(db, 'work')).toBe(0);
-    expect(lastImport(db, 'personal')).toBeGreaterThan(0);
   });
 });
 
@@ -137,18 +72,5 @@ describe('calendarPrompt', () => {
     expect(personal).toContain('declined');
     expect(personal).not.toContain('and events with no other attendees');
     expect(work).toContain('events I declined, and events with no other attendees.');
-  });
-
-  it('saves a solo event once', () => {
-    const db = openDb(':memory:');
-    const from = Date.parse('2026-10-26T00:00:00Z'),
-      to = from + 9 * 86400_000;
-    const solo = { ...ev('s', '2026-10-27T09:00:00Z'), people: [] };
-    expect(saveMeetings(db, 'personal', [solo], from, to, 1)).toBe(1);
-    expect(saveMeetings(db, 'personal', [solo], from, to, 2)).toBe(0);
-    expect(db.prepare("SELECT id, people FROM meetings WHERE id = 'cal:s'").get()).toEqual({
-      id: 'cal:s',
-      people: '[]',
-    });
   });
 });

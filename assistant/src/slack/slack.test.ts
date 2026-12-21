@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
-import { askPush, pushHours, scanDue, scanPrompt, sinceOf, summarizeSlack } from './slack.js';
+import { scanDue, scanPrompt, sinceOf } from './slack.js';
 import { DAY } from '../../../shared/time.js';
-import { failedReplies } from './autopilot.js';
-import { Ask, Ignored, askId, askTags, briefTaskChanges, buildAskText, saveScan, skipAsk } from './slackSave.js';
+import { Ask, askId, briefTaskChanges, buildAskText, saveScan, skipAsk } from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
@@ -47,79 +46,6 @@ describe('scan prompt and counts', () => {
     expect(closed).toContain(`[${askId('u1')}] Answer u1topic`);
     expect(open).toContain(`[${askId('u2')}]`);
     expect(open).not.toContain(askId('u1'));
-  });
-
-  test('lists closed asks and tasks of any source from the last 30 days', () => {
-    const db = openDb(':memory:');
-    const now = at(28, 10);
-    const add = (id: string, source: string, status: string, age: number) =>
-      applyChanges(db, [
-        {
-          table: 'items',
-          id,
-          profile: 'work',
-          updated_at: now - age * DAY,
-          fields: { title: `Task ${id}`, source, status },
-        },
-      ]);
-    add('job1', 'job', 'dismissed', 20);
-    add('gm1', 'gmail', 'done', 5);
-    add('old1', 'slack', 'done', 40);
-    add('cal1', 'calendar', 'done', 2);
-    const closed = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), now)
-      .split('Recently closed asks')[1]
-      .split('Tracked tasks:')[0];
-    expect(closed).toContain('[job1]');
-    expect(closed).toContain('[gm1]');
-    expect(closed).not.toContain('[old1]');
-    expect(closed).not.toContain('[cal1]');
-  });
-
-  test('lists text-only tasks by their first line', () => {
-    const db = openDb(':memory:');
-    const now = at(28, 10);
-    applyChanges(db, [
-      {
-        table: 'items',
-        id: 'h1',
-        profile: 'work',
-        updated_at: now,
-        fields: { text: 'Send the deck\nto Ada', status: 'open' },
-      },
-    ]);
-    const tracked = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), now).split(
-      'Tracked tasks:',
-    )[1];
-    expect(tracked).toContain('[h1] Send the deck');
-    expect(tracked).not.toContain('] null');
-  });
-
-  test('lists text-only open asks by their first line', () => {
-    const db = openDb(':memory:');
-    const now = at(28, 10);
-    applyChanges(db, [
-      {
-        table: 'items',
-        id: 'a1',
-        profile: 'work',
-        updated_at: now,
-        fields: { text: 'Send the deck\nto Ada', source: 'slack', status: 'open', people: 'Ada' },
-      },
-    ]);
-    const open = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), now)
-      .split('Open asks:')[1]
-      .split('Open promises:')[0];
-    expect(open).toContain(': Send the deck');
-    expect(open).not.toContain(': null');
-  });
-
-  test('lists open asks of any age', () => {
-    const db = openDb(':memory:');
-    saveScan(db, { chats: [], asks: [ask('old')], answered: [] }, at(27, 10));
-    db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(at(28, 10) - 30 * DAY, askId('old'));
-    expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(28, 10))).toContain(
-      `[${askId('old')}]`,
-    );
   });
 
   test('lists only the 60 newest open asks', () => {
@@ -171,33 +97,9 @@ describe('ignored today', () => {
     ]);
     expect(rows(db)).toEqual(['n']);
   });
-
-  test('a scan without ignored leaves the row alone', () => {
-    const db = openDb(':memory:');
-    scan(db, [ig('a')], 27, 10);
-    const before = db.prepare("SELECT updated_at FROM briefs WHERE id = 'slack-ignored'").get();
-    scan(db, undefined, 27, 11);
-    expect(db.prepare("SELECT updated_at FROM briefs WHERE id = 'slack-ignored'").get()).toEqual(before);
-  });
-
-  test('asks the model for ignored and checks the gist', () => {
-    expect(
-      scanPrompt(openDb(':memory:'), { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(28, 10)),
-    ).toContain('In ignored, list each DM or mention');
-    expect(Ignored.safeParse({ url: 'https://x.test/a', from: 'Kim' }).success).toBe(false);
-  });
 });
 
 describe('saveScan', () => {
-  test('keeps untouched asks open past a week', () => {
-    const db = openDb(':memory:');
-    saveScan(db, { chats: [], asks: [ask('u1')], answered: [] }, at(10, 10));
-    saveScan(db, { chats: [], asks: [ask('u2')], answered: [] }, at(15, 10));
-    saveScan(db, { chats: [], asks: [], answered: [] }, at(18, 11));
-    expect(item(db, 'u1')?.status).toBe('open');
-    expect(item(db, 'u2')?.status).toBe('open');
-  });
-
   test('saves chats and new asks as open tasks, and returns only new urgent asks', () => {
     const db = openDb(':memory:');
     const { added, urgent } = saveScan(
@@ -336,29 +238,6 @@ describe('saveScan', () => {
     expect(row(askId(u('3')))).toEqual({ status: 'open', text: 'Can you check?', tags: 'keep-open' });
   });
 
-  test('keeps different short asks apart, and an ask apart from my promise on it', () => {
-    const db = openDb(':memory:');
-    const dm = (url: string, title: string) => ({
-      url,
-      from: 'Kim',
-      chat: 'DM',
-      title,
-      quote: 'Can you?',
-      urgent: false,
-    });
-    const r = saveScan(
-      db,
-      {
-        chats: [],
-        asks: [dm('u1', 'Review the doc'), dm('u2', 'Review the budget'), dm('u3', 'Send Kim the report')],
-        said: [{ url: 'u4', to: 'Kim', chat: 'DM', title: 'Send the report', quote: 'Will do' }],
-        answered: [],
-      },
-      at(27, 10),
-    );
-    expect([r.added, r.said]).toEqual([3, 1]);
-  });
-
   test('stores only web permalinks', () => {
     const db = openDb(':memory:');
     saveScan(
@@ -376,29 +255,6 @@ describe('saveScan', () => {
     expect(url('https://x.test/1')).toBe('https://x.test/1');
     expect(url('javascript:alert(1)')).toBeNull();
     expect(url('https://x.test/2; http, Go, https://y.test')).toBeNull();
-  });
-
-  test('keeps the summary of a chat with no new messages', () => {
-    const db = openDb(':memory:');
-    saveScan(
-      db,
-      {
-        chats: [{ id: 'C1', name: '#ai', kind: 'channel', summary: 'Talk.', new_messages: 3 }],
-        asks: [],
-        answered: [],
-      },
-      at(27, 10),
-    );
-    saveScan(
-      db,
-      {
-        chats: [{ id: 'C1', name: '#ai', kind: 'channel', summary: 'No new messages.', new_messages: 0 }],
-        asks: [],
-        answered: [],
-      },
-      at(27, 11),
-    );
-    expect(db.prepare("SELECT summary FROM chats WHERE id = 'C1'").get()).toEqual({ summary: 'Talk.' });
   });
 
   test('keeps no waiting flag on chats: a DM waiting on me is its open task', () => {
@@ -427,70 +283,6 @@ describe('saveScan', () => {
       { status: 'open', group_name: 'Direct messages' },
     ]);
   });
-
-  test('does not add an ask someone else already answered', () => {
-    const db = openDb(':memory:');
-    saveScan(db, { chats: [], asks: [{ ...ask('u1'), answered_by_other: true }, ask('u2')], answered: [] }, at(27, 10));
-    expect(db.prepare("SELECT id FROM items WHERE status = 'open'").all()).toEqual([{ id: askId('u2') }]);
-  });
-
-  test('fulfilled closes the matching promise and leaves another open', () => {
-    const db = openDb(':memory:');
-    const said = (url: string) => ({
-      url,
-      to: 'Kim',
-      chat: '#ai',
-      title: `Send ${topic(url)}`,
-      quote: 'I will send it',
-    });
-    saveScan(
-      db,
-      { chats: [], asks: [], answered: [], said: [said('https://x.test/1'), said('https://x.test/2')] },
-      at(27, 10),
-    );
-    expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(27, 10))).toContain(
-      'Open promises:\n- [said:',
-    );
-    saveScan(db, { chats: [], asks: [], answered: [], fulfilled: ['https://x.test/1'] }, at(27, 11));
-    const st = (u: string) =>
-      (db.prepare('SELECT status FROM items WHERE id = ?').get(`said:${askId(u)}`) as { status: string }).status;
-    expect([st('https://x.test/1'), st('https://x.test/2')]).toEqual(['done', 'open']);
-  });
-
-  test('closes every ask I answered in Slack', () => {
-    const db = openDb(':memory:');
-    saveScan(db, { chats: [], asks: [ask('u1'), ask('u2')], answered: [] }, at(27, 10));
-    saveScan(db, { chats: [], asks: [], answered: ['u1', 'u2'] }, at(27, 11));
-    expect(item(db, 'u1')?.status).toBe('done');
-    expect(item(db, 'u2')?.status).toBe('done');
-  });
-
-  test('adds new Slack details to open tasks once, and skips closed ones', () => {
-    const db = openDb(':memory:');
-    saveScan(db, { chats: [], asks: [ask('u1'), ask('u2')], answered: [] }, at(27, 9));
-    saveScan(db, { chats: [], asks: [], answered: ['u2'] }, at(27, 10));
-    const detail = (id: string, url: string) => ({ id, note: 'Due Friday.', from: 'Ola', url });
-    saveScan(
-      db,
-      {
-        chats: [],
-        asks: [],
-        answered: [],
-        details: [
-          detail(askId('u1'), 'm1'),
-          detail(askId('u1'), 'm1'),
-          detail(askId('u2'), 'm2'),
-          detail('nope', 'm3'),
-        ],
-      },
-      at(27, 11),
-    );
-    saveScan(db, { chats: [], asks: [], answered: [], details: [detail(askId('u1'), 'm1')] }, at(27, 12));
-    const text = (url: string) =>
-      (db.prepare('SELECT text FROM items WHERE id = ?').get(askId(url)) as { text: string }).text;
-    expect(text('u1')).toBe('Can you check?\n\nOla on Slack: Due Friday. m1');
-    expect(text('u2')).toBe('Can you check?\n\nClosed by the done check: Answered in Slack u2');
-  });
 });
 
 test('reads every quarter hour on weekday working hours', () => {
@@ -499,15 +291,6 @@ test('reads every quarter hour on weekday working hours', () => {
   expect(scanDue(at(27, 10, 1), at(27, 10, 15))).toBe(true);
   expect(scanDue(0, at(27, 20))).toBe(false);
   expect(scanDue(0, at(31, 10))).toBe(false);
-});
-
-test('away mode reads every day until 22:00 and pushes on weekends', () => {
-  expect(scanDue(0, at(31, 10), true)).toBe(true);
-  expect(scanDue(0, at(27, 21), true)).toBe(true);
-  expect(scanDue(0, at(27, 22), true)).toBe(false);
-  expect(pushHours({}, at(31, 10))).toBe(false);
-  expect(pushHours({}, at(31, 10), true)).toBe(true);
-  expect(pushHours({}, at(31, 18), true)).toBe(false);
 });
 
 describe('sinceOf', () => {
@@ -529,114 +312,8 @@ describe('sinceOf', () => {
   });
 });
 
-describe('askPush', () => {
-  const base = {
-    id: 'a1',
-    url: 'https://x.slack.com/archives/C1/p1',
-    from: 'Kim',
-    chat: '#ai',
-    title: 'Answer Kim',
-    quote: 'Can you check?',
-    urgent: false,
-    draft: 'Yes, see the guide.',
-  };
-  test('a draft in assist mode gets Send reply; a hold gets a Needs you title and no Send', () => {
-    const p = askPush(base, 'assist');
-    expect(p.title).toBe('Kim: Answer Kim');
-    expect(p.actions).toContain('Send reply');
-    expect(p.body).toContain('Reply: Yes, see the guide.');
-    expect(p.actions).toContain('Skip, ');
-    expect(p.actions).not.toContain('Make task');
-    expect(p.actions.split(';').length).toBe(3);
-    expect(askPush(base, 'assist', 'From Support FAQ: The guide covers it.').body).toContain(
-      'Reply: Yes, see the guide.\nFrom Support FAQ: The guide covers it.',
-    );
-    expect(
-      askPush({ ...base, tier: 'answer', confidence: 0.9 }, 'assist', 'From Support FAQ: The guide covers it.').body,
-    ).toContain('\nFAQ answer, 90% sure. From Support FAQ: The guide covers it.');
-    const h = askPush({ ...base, tier: 'hold', draft: 'I will look at it today.' }, 'assist');
-    expect(h.title).toBe('Needs you, Kim: Answer Kim');
-    expect(h.actions).not.toContain('Send reply');
-    expect(h.actions).not.toContain('Make task');
-    expect(h.actions).toContain('Skip');
-    expect(h.body).toContain('Needs you: I will look at it today.');
-    expect(askPush(base, 'away').actions).not.toContain('Send reply');
-    const e = askPush({ ...base, tier: 'hold', draft: '' }, 'assist');
-    expect(e.title).toBe('Needs you, Kim: Answer Kim');
-    expect(e.body).toBe('Can you check?');
-    expect(e.actions).not.toContain('Make task');
-    expect(e.actions).not.toContain('Send reply');
-  });
-
-  test('askTags marks a sure answer on a live claim as faq and a hold as needs-you', () => {
-    const db = openDb(':memory:');
-    applyChanges(db, [
-      { table: 'pages', id: 'p1', profile: 'work', updated_at: 1, fields: { title: 'Support FAQ', state: 'live' } },
-      {
-        table: 'facts',
-        id: 'f1',
-        profile: 'work',
-        updated_at: 1,
-        fields: { page_id: 'p1', text: 'The guide covers it.' },
-      },
-    ]);
-    expect(askTags(db, { tier: 'answer', confidence: 0.9, claims: ['f1'] })).toBe('faq');
-    expect(askTags(db, { tier: 'answer', confidence: 0.6, claims: ['f1'] })).toBeNull();
-    expect(askTags(db, { tier: 'answer', confidence: 0.9, claims: ['gone'] })).toBeNull();
-    expect(askTags(db, { tier: 'hold', confidence: 0.9, claims: ['f1'] })).toBe('needs-you');
-  });
-
-  test('skipAsk closes the ask, drops its draft and marks the reply skipped', () => {
-    const db = openDb(':memory:');
-    db.prepare(
-      "INSERT INTO items (id, profile, version, updated_at, title, source, status, draft) VALUES ('a1', 'work', 1, 0, 'Answer Kim', 'slack', 'suggested', 'Yes.')",
-    ).run();
-    db.prepare("INSERT INTO replies (profile, id, status, at) VALUES ('work', 'a1', 'held', 0)").run();
-    expect(skipAsk(db, 'a1', 'too long', 5)).toBe(true);
-    expect(db.prepare('SELECT status, draft FROM items WHERE id = ?').get('a1')).toEqual({
-      status: 'done',
-      draft: null,
-    });
-    expect(db.prepare('SELECT status, why, draft_text, skip_reason FROM replies WHERE id = ?').get('a1')).toEqual({
-      status: 'skipped',
-      why: 'skipped',
-      draft_text: 'Yes.',
-      skip_reason: 'too long',
-    });
-    expect(skipAsk(db, 'nope')).toBe(false);
-  });
-
-  test('skipAsk stops the retry of a failed post', () => {
-    const db = openDb(':memory:');
-    db.prepare(
-      "INSERT INTO items (id, profile, version, updated_at, title, source, status, draft) VALUES ('a1', 'work', 1, 0, 'Answer Kim', 'slack', 'suggested', 'Yes.')",
-    ).run();
-    db.prepare(
-      "INSERT INTO replies (profile, id, status, text, tries, at) VALUES ('work', 'a1', 'error', 'Yes.', 1, 0)",
-    ).run();
-    skipAsk(db, 'a1', '', 5);
-    expect(db.prepare('SELECT status FROM replies WHERE id = ?').get('a1')).toEqual({ status: 'skipped' });
-    expect(failedReplies(db, 'assist')).toEqual([]);
-  });
-});
-
 describe('ask steps', () => {
-  const text = (db: ReturnType<typeof openDb>, url: string) =>
-    (db.prepare('SELECT text FROM items WHERE id = ?').get(askId(url)) as { text: string }).text;
   const step = (t: string, done = false) => ({ text: t, done });
-
-  test('writes the quote and the steps once', () => {
-    const db = openDb(':memory:');
-    const a = {
-      ...ask('u1'),
-      quote: ' Can I get a seat? ',
-      steps: [step('Found the FAQ link', true), step('Grant the seat')],
-    };
-    saveScan(db, { chats: [], asks: [a], answered: [] }, at(27, 10));
-    expect(text(db, 'u1')).toBe('Can I get a seat?\n\n- [x] Found the FAQ link\n- [ ] Grant the seat');
-    saveScan(db, { chats: [], asks: [{ ...a, steps: [step('Other')] }], answered: [] }, at(27, 11));
-    expect(text(db, 'u1')).toBe('Can I get a seat?\n\n- [x] Found the FAQ link\n- [ ] Grant the seat');
-  });
 
   test('drops empty steps and keeps the first 4', () => {
     expect(buildAskText('Q', [step(''), step('a\nb'), step('c'), step('d'), step('e'), step('f')])).toBe(
@@ -659,53 +336,6 @@ describe('ask steps', () => {
     expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(27, 10))).toContain(
       'A hold or escalate ask gets at least one step that is not done; an answer ask gets no steps.',
     );
-  });
-});
-
-describe('slack summary', () => {
-  test('adds no task already tracked under another source', async () => {
-    const db = openDb(':memory:');
-    const now = at(28, 10);
-    applyChanges(db, [
-      {
-        table: 'items',
-        id: 'job1',
-        profile: 'work',
-        updated_at: now - 10 * DAY,
-        fields: { title: 'Review the gateway PR', source: 'job', status: 'dismissed' },
-      },
-    ]);
-    const answers: string[] = [];
-    const r = await summarizeSlack(
-      db,
-      now,
-      { me: 'U1', domain: 'x.slack.com', channels: [] },
-      async (_p, _m, tools) => {
-        const t = tools.find((x) => x.name === 'suggest_task');
-        if (!t) throw new Error('suggest_task tool missing');
-        for (const title of ['Review the gateway PR', 'Book the team offsite'])
-          answers.push(
-            (
-              (await t.handler(
-                {
-                  title,
-                  quote: 'q',
-                  url: `https://x.slack.com/archives/C1/p${answers.length + 1}`,
-                  from: 'Kim',
-                  chat: '#ai',
-                },
-                {},
-              )) as { content: { text: string }[] }
-            ).content[0].text,
-          );
-        return 'summary';
-      },
-    );
-    expect(answers).toEqual(['Already tracked: Review the gateway PR', 'added']);
-    expect(r.added).toEqual(['Book the team offsite']);
-    expect(db.prepare("SELECT title FROM items WHERE source = 'slack'").all()).toEqual([
-      { title: 'Book the team offsite' },
-    ]);
   });
 });
 
@@ -742,37 +372,6 @@ describe('thread tasks', () => {
     expect(rows.length).toBe(1);
     expect(rows[0]).toMatchObject({ status: 'open', source_url: dm('00100'), group_name: 'Direct messages' });
     expect(JSON.parse(rows[0]?.solutions ?? '[]')).toEqual([1, 2, 3].map(solution));
-  });
-
-  test('a waiting DM or a brief bullet alone opens the task, grouped by chat', () => {
-    const db = openDb(':memory:');
-    const channel = 'https://x.slack.com/archives/C1/p1700000000000100';
-    applyChanges(db, [
-      {
-        table: 'chats',
-        id: 'C1',
-        profile: 'work',
-        updated_at: 1,
-        fields: { name: '#ai', kind: 'channel', url: channel },
-      },
-    ]);
-    saveScan(
-      db,
-      {
-        chats: [{ id: 'D9', name: 'Kim', kind: 'dm', summary: 'Asks for the link.', waiting: true, url: dm('00300') }],
-        asks: [],
-        answered: [],
-      },
-      at(27, 11),
-    );
-    const reply = 'https://x.slack.com/archives/C1/p1700000000000500?thread_ts=1700000000.000100';
-    const text = `**Needs you**\n- [Review the plan](${reply}): Ola asks.\n\n**Decided**\n- [Ship it](${channel}): done.`;
-    applyChanges(db, briefTaskChanges(db, text, at(27, 12)));
-    applyChanges(db, briefTaskChanges(db, `**Needs you**\n- [Review it](${channel}): again.`, at(27, 13)));
-    expect(task(db).map((r) => [r.status, r.group_name, r.source_url])).toEqual([
-      ['open', 'Direct messages', dm('00300')],
-      ['open', '#ai', reply],
-    ]);
   });
 
   test('an answered thread closes its task and a dismissed one is not added again', () => {

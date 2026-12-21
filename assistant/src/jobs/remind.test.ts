@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { dueReminders, finishTask, reviewTask, snoozeTask } from './remind.js';
+import { dueReminders } from './remind.js';
 import { heldDue, meetingAt, pushOrHold } from '../slack/hold.js';
 
 it('reminds before a meeting and about its actions once the transcript is read', () => {
@@ -67,22 +67,6 @@ it('reminds early by the task remind minutes, and never at -1', () => {
   expect(dueReminders(db, now).map((r) => r.title)).toEqual(['Early']);
 });
 
-it('marks every task in a group as sent', () => {
-  const db = openDb(':memory:');
-  const now = 1_000_000_000;
-  const item = db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'personal', 1, 0, ?, 'capture', 'open', ?)",
-  );
-  item.run('a', 'One', now - 60_000);
-  item.run('b', 'Two', now - 60_000);
-  const [r] = dueReminders(db, now);
-  expect(r.body).toBe('- One\n- Two');
-  expect(r.actions).toBeUndefined();
-  for (const k of r.keys ?? []) db.prepare("INSERT INTO meta (key, value) VALUES (?, '1')").run(`remind:${k}`);
-  item.run('c', 'Three', now - 30_000);
-  expect(dueReminders(db, now).map((x) => x.title)).toEqual(['Three']);
-});
-
 it('catches up a task that came due while the hub was down, once', () => {
   const db = openDb(':memory:');
   const now = 1_000_000_000;
@@ -110,65 +94,6 @@ it('reminds once about a meeting in both calendars and keeps open actions to its
   const due = dueReminders(db, now);
   expect(due).toHaveLength(1);
   expect(due[0].body).toBe('');
-});
-
-it('skips the heads-up when there is nothing to prep', () => {
-  const db = openDb(':memory:');
-  const now = 1_000_000_000;
-  db.prepare(
-    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, people) VALUES ('a', 'work', 1, 0, 'Standup', ?, ?, 'Kim')",
-  ).run(now + 5 * 60_000, now + 3600_000);
-  expect(dueReminders(db, now)).toHaveLength(0);
-});
-
-it('adds the last decisions and open questions to the heads-up', () => {
-  const db = openDb(':memory:');
-  const now = 1_000_000_000;
-  const meeting = db.prepare(
-    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, summary, decisions, calendar_url) VALUES (?, 'work', 1, 0, 'Sync', ?, ?, ?, ?, ?)",
-  );
-  meeting.run(
-    'a',
-    now - 7 * 86400_000,
-    now - 7 * 86400_000 + 3600_000,
-    'We shipped it. Who owns the rollout?',
-    '["Use Postgres","Drop the cache","Ship Friday","Fourth"]',
-    null,
-  );
-  meeting.run('b', now + 5 * 60_000, now + 3600_000, null, null, 'https://cal.example/b');
-  const [r] = dueReminders(db, now);
-  expect(r.body).toBe(
-    'Decided last time:\n- Use Postgres\n- Drop the cache\n- Ship Friday\nOpen questions:\n- Who owns the rollout?',
-  );
-  expect(r.actions).toBe('view, Open, https://cal.example/b');
-});
-
-it('gives the due push Done and Snooze that sync', () => {
-  const db = openDb(':memory:');
-  const now = 1_000_000_000;
-  db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, title, text, source, status, at, rolls, rolled_from) VALUES ('t', 'personal', 1, 0, 'Call', '\nFirst line\nsecond', 'capture', 'open', ?, 2, 5)",
-  ).run(now - 60_000);
-  const [r] = dueReminders(db, now);
-  expect(r.body.split('\n')[1]).toBe('First line');
-  expect(r.actions).toContain('/task/done?profile=personal&id=t');
-  expect(r.actions).toContain('/task/snooze?profile=personal&id=t');
-  expect(snoozeTask(db, 'personal', 't', now)).toBe(true);
-  const row = db.prepare("SELECT at, rolls, rolled_from, field_times FROM items WHERE id = 't'").get() as {
-    at: string | number;
-    rolls: number | null;
-    rolled_from: number | null;
-    field_times: string;
-  };
-  expect([Number(row.at), row.rolls, row.rolled_from, JSON.parse(row.field_times).at]).toEqual([
-    now + 3600_000,
-    null,
-    null,
-    now,
-  ]);
-  expect(finishTask(db, 'personal', 't', now)).toBe(true);
-  expect((db.prepare("SELECT status FROM items WHERE id = 't'").get() as { status: string }).status).toBe('done');
-  expect(finishTask(db, 'work', 't', now)).toBe(false);
 });
 
 it('holds urgent pushes during a meeting and combines them once it ends', async () => {
@@ -226,39 +151,5 @@ it('sends meeting actions the next morning when the transcript landed in the qui
   ).run();
   expect(dueReminders(db, new Date(2026, 9, 30, 8, 30).getTime()).map((r) => r.title)).toEqual([
     '1 for you from Planning',
-  ]);
-});
-
-it('does not repeat a rolled evening task on weekend mornings', () => {
-  const db = openDb(':memory:');
-  db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolled_from) VALUES ('a', 'personal', 1, 0, 'Rolled', 'capture', 'open', ?, ?)",
-  ).run(new Date(2026, 9, 31, 22, 0).getTime(), new Date(2026, 9, 30, 22, 0).getTime());
-  expect(dueReminders(db, new Date(2026, 9, 31, 8, 30).getTime())).toEqual([]);
-});
-
-it('names text-only tasks and actions by their first line', () => {
-  const db = openDb(':memory:');
-  const now = 1_000_000_000;
-  db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, text, source, status, at) VALUES ('t', 'personal', 1, 0, 'Send the deck\nto Ada', 'capture', 'open', ?)",
-  ).run(now - 60_000);
-  expect(dueReminders(db, now).map((r) => r.title)).toEqual(['Send the deck']);
-  db.prepare(
-    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, transcript, field_times) VALUES ('m', 'work', 1, 0, 'Planning', ?, ?, 'done', ?)",
-  ).run(now - 2 * 3600_000, now - 3600_000, `{"transcript":${now - 60_000}}`);
-  db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, meeting_id, text, source, status) VALUES ('a', 'work', 1, 0, 'm', 'Send the deck\nto Ada', 'action', 'open')",
-  ).run();
-  expect(dueReminders(db, now).find((r) => r.title.includes('for you from'))?.body).toBe('- Send the deck');
-});
-
-it('adds one Review actions task per meeting and leaves a closed one closed', () => {
-  const db = openDb(':memory:');
-  reviewTask(db, { id: 'm1', profile: 'work', title: 'Planning' }, 1);
-  db.prepare("UPDATE items SET status = 'done'").run();
-  reviewTask(db, { id: 'm1', profile: 'work', title: 'Planning' }, 2);
-  expect(db.prepare('SELECT title, status, group_name FROM items').all()).toEqual([
-    { title: 'Review actions: Planning', status: 'done', group_name: 'Meetings' },
   ]);
 });

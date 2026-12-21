@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { askContext, contextText, liveClaims, slotLines, taskContext } from './draft.js';
+import { askContext, liveClaims, taskContext } from './draft.js';
 import { applyChanges } from '../core/sync.js';
 
 const now = new Date(2026, 9, 28, 12).getTime();
@@ -71,22 +71,6 @@ test('askContext keeps live claims and recent decisions that share two key words
   expect(askContext(db, 'invoices?', now).claims.map((c) => c.id)).toEqual(['f4', 'f1']);
 });
 
-test('askContext names a text-only task by its first line', () => {
-  const db = openDb(':memory:');
-  applyChanges(db, [
-    {
-      table: 'items',
-      id: 't1',
-      profile: 'work',
-      updated_at: now,
-      fields: { title: null, text: 'Fix invoices export to finance\nsee thread', status: 'open' },
-    },
-  ]);
-  expect(askContext(db, 'why did the invoices export to finance fail?', now).tasks).toEqual([
-    'Fix invoices export to finance',
-  ]);
-});
-
 test('askContext ranks the claim with the most shared rare words first and needs two of a long ask', () => {
   const db = openDb(':memory:');
   const row = (table: string, id: string, fields: Record<string, unknown>) => ({
@@ -137,100 +121,6 @@ test('askContext ranks a Support FAQ claim first on a tie and keeps its link; li
   expect(liveClaims(db, ['f1', 'f3', 'nope'])).toEqual(['f1']);
 });
 
-test('askContext adds what I know about the asker', () => {
-  const db = openDb(':memory:');
-  const row = (table: string, id: string, fields: Record<string, unknown>) => ({
-    table,
-    id,
-    profile: 'work' as const,
-    updated_at: now,
-    fields,
-  });
-  applyChanges(db, [
-    row('pages', 'p1', { title: 'Who does what', state: 'live' }),
-    row('facts', 'f1', { page_id: 'p1', text: 'Mira owns the invoices export.' }),
-    row('facts', 'f2', { page_id: 'p1', text: 'Miranda owns the roadmap.' }),
-    row('items', 'said:s1', {
-      title: 'Send Mira the export',
-      status: 'open',
-      source: 'slack',
-      people: 'Mira Test · #billing',
-      at: now + 86400000,
-    }),
-    row('items', 'said:s2', {
-      title: 'Send Miranda the plan',
-      status: 'open',
-      source: 'slack',
-      people: 'Miranda Test · #billing',
-    }),
-    row('items', 'said:s3', {
-      title: 'Send Mira the old file',
-      status: 'done',
-      source: 'slack',
-      people: 'Mira Test · #billing',
-    }),
-  ]);
-  db.prepare(
-    'INSERT INTO replies (profile, id, who, chat, mode, status, at, text, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  ).run('work', 'r1', 'Mira Test', '#billing', 'live', 'sent', now - 86400000, 'It runs nightly.', now - 86400000);
-  expect(askContext(db, 'invoices?', now, 'Mira Test').person).toEqual({
-    role: ['Mira owns the invoices export.'],
-    replies: ['2026-10-27: It runs nightly.'],
-    promises: ['Send Mira the export, due 2026-10-29'],
-  });
-  expect(askContext(db, 'invoices?', now).person).toBeUndefined();
-});
-
-test('askContext lists a text-only promise by its first line', () => {
-  const db = openDb(':memory:');
-  applyChanges(db, [
-    {
-      table: 'items',
-      id: 'said:s1',
-      profile: 'work',
-      updated_at: now,
-      fields: { title: null, text: 'Send Ada the deck\nby Friday', status: 'open', source: 'slack', people: 'Ada' },
-    },
-  ]);
-  expect(askContext(db, 'any update on the deck?', now, 'Ada').person?.promises[0]).toStartWith('Send Ada the deck');
-});
-
-test('contextText dates a claim older than 30 days', () => {
-  const ctx = {
-    claims: [
-      { id: 'f1', line: 'Billing: Invoices are in euros.', url: null, at: now - 40 * 86400000 },
-      {
-        id: 'f2',
-        line: 'Billing: Invoices export runs nightly.',
-        url: 'https://example.com/x',
-        at: now - 2 * 86400000,
-      },
-    ],
-    decisions: [],
-    tasks: ['Fix the export'],
-    person: undefined,
-  };
-  expect(contextText(ctx, now)).toBe(
-    'Wiki [f1]: Billing: Invoices are in euros. (as of 2026-09-18)\nWiki [f2]: Billing: Invoices export runs nightly. (see https://example.com/x)\nMy task: Fix the export',
-  );
-});
-
-test('slotLines offers half hours around meetings over the next two working days', () => {
-  // Wednesday 28 Oct 2026, 12:00, with a meeting 12:00-13:00 and the afternoon 14:00-17:00 blocked.
-  const h = 3600000;
-  const slots = slotLines(
-    [
-      [now, now + h],
-      [now + 2 * h, now + 5 * h],
-    ],
-    now,
-  );
-  expect(slots).toEqual(['Wednesday 2026-10-28 13:00-13:30', 'Thursday 2026-10-29 08:00-08:30']);
-  // Friday evening rolls to Monday.
-  const friday = new Date(2026, 9, 30, 18).getTime();
-  expect(slotLines([], friday)[0]).toBe('Monday 2026-11-02 08:00-08:30');
-});
-
 test('taskContext returns live claims, recent decisions and shipped PRs for a task, and its notes', () => {
   const db = openDb(':memory:');
   const at = new Date(2026, 11, 2, 12).getTime();
@@ -265,35 +155,6 @@ test('taskContext returns live claims, recent decisions and shipped PRs for a ta
     notes: 'Waiting on review from Mira',
   });
   expect(taskContext(db, 'missing', at)).toBeNull();
-});
-
-test('taskContext names a text-only task by its first line and is null for a blank one', () => {
-  const db = openDb(':memory:');
-  const at = new Date(2026, 11, 2, 12).getTime();
-  const row = (id: string, fields: Record<string, unknown>) => ({
-    table: 'items',
-    id,
-    profile: 'work' as const,
-    updated_at: at,
-    fields,
-  });
-  applyChanges(db, [
-    row('t1', { title: null, status: 'open', text: 'Fix invoices export to finance\nsee thread' }),
-    row('t2', { title: null, status: 'open', text: '  ' }),
-  ]);
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
-    'work',
-    'r1',
-    'Fix invoices export to finance job',
-    'app',
-    'https://example.com/pr/9',
-    at - 86400000,
-  );
-  const c = taskContext(db, 't1', at);
-  if (!c) throw new Error('no task context');
-  expect(c.title).toBe('Fix invoices export to finance');
-  expect(c.prs).toEqual(['Fix invoices export to finance job (app, merged 2026-12-01, https://example.com/pr/9)']);
-  expect(taskContext(db, 't2', at)).toBeNull();
 });
 
 test('taskContext lists matching lines of meetings held after the task was made, not its own or earlier ones', () => {

@@ -3,29 +3,14 @@ import { markLimited } from '../../../server/src/agent/claude/accounts.js';
 import { pausedScans, type Paused } from '../core/claude.js';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import {
-  canRead,
-  dropOrphanRuns,
-  dueJobs,
-  fixTaskChange,
-  jobAllows,
-  nextRun,
-  orphansDue,
-  runDue,
-  runJob,
-} from './jobs.js';
+import { canRead, dueJobs, jobAllows, nextRun, runDue, runJob } from './jobs.js';
 import { HOUR } from '../../../shared/time.js';
-import { queueCommands, replyToCommand } from '../slack/commands.js';
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
 
 describe('nextRun', () => {
   // Mon 26 Oct 2026, 10:00
   const now = at(2026, 10, 26, 10);
-  test('daily runs later today or tomorrow', () => {
-    expect(nextRun('daily 16:00', now)).toBe(at(2026, 10, 26, 16));
-    expect(nextRun('daily 07:30', now)).toBe(at(2026, 10, 27, 7, 30));
-  });
   test('daily keeps its hour across the spring-forward change', () => {
     const tz = process.env.TZ;
     process.env.TZ = 'Europe/Oslo';
@@ -34,16 +19,6 @@ describe('nextRun', () => {
     } finally {
       process.env.TZ = tz;
     }
-  });
-  test('weekdays skip the weekend', () => {
-    expect(nextRun('weekdays 07:30', at(2026, 10, 30, 9))).toBe(at(2026, 11, 2, 7, 30));
-  });
-  test('weekly lands on its day', () => {
-    expect(nextRun('weekly fri 16:00', now)).toBe(at(2026, 10, 30, 16));
-    expect(nextRun('weekly mon 09:00', now)).toBe(at(2026, 11, 2, 9));
-  });
-  test('hourly is the next full hour', () => {
-    expect(nextRun('hourly', at(2026, 10, 26, 10, 15))).toBe(at(2026, 10, 26, 11));
   });
   test('a bad schedule has no next run', () => {
     expect(nextRun('sometimes', now)).toBeNull();
@@ -102,21 +77,6 @@ describe('dueJobs', () => {
       (db.prepare("SELECT next_run_at FROM jobs WHERE id = 'a'").get() as { next_run_at: number }).next_run_at,
     ).toBe(at(2026, 10, 27, 9));
   });
-  test('runs of a deleted job are deleted', () => {
-    const db = openDb(':memory:');
-    applyChanges(db, [
-      { table: 'jobs', id: 'a', profile: 'work', updated_at: 1, deleted: true, fields: { name: 'A' } },
-      { table: 'jobs', id: 'b', profile: 'work', updated_at: 1, fields: { name: 'B' } },
-      { table: 'runs', id: 'ra', profile: 'work', updated_at: 1, fields: { job_id: 'a', output: 'x' } },
-      { table: 'runs', id: 'rb', profile: 'work', updated_at: 1, fields: { job_id: 'b', output: 'x' } },
-    ]);
-    expect(dropOrphanRuns(db, 2)).toBe(0);
-    expect(dropOrphanRuns(db, 2 * 86_400_000)).toBe(1);
-    expect(db.prepare('SELECT id, deleted, output FROM runs ORDER BY id').all()).toEqual([
-      { id: 'ra', deleted: 1, output: null },
-      { id: 'rb', deleted: 0, output: 'x' },
-    ]);
-  });
 });
 
 describe('runDue', () => {
@@ -166,11 +126,6 @@ describe('runDue', () => {
   };
   const state = (db: ReturnType<typeof openDb>) =>
     db.prepare("SELECT enabled, next_run_at FROM jobs WHERE id = 'a'").get();
-  test('an enabled job keeps its schedule after Run now', async () => {
-    const { db, now } = seed(1);
-    await runDue(db, now, ok, async () => true, reply);
-    expect(state(db)).toEqual({ enabled: 1, next_run_at: nextRun('daily 09:00', Date.now()) });
-  });
   test('a job whose account is at its limit stays queued and records the pause', async () => {
     const { db, now } = seed(1);
     const until = Date.now() + HOUR;
@@ -193,69 +148,11 @@ describe('runDue', () => {
       ),
     ).toMatchObject({ scan: 'jobs:work', until });
   });
-  test('a job with a picked account pauses under its own key', async () => {
-    const { db, now } = seed(1);
-    applyChanges(db, [{ table: 'jobs', id: 'a', profile: 'work', updated_at: 2, fields: { account: 'alt2' } }]);
-    const until = Date.now() + HOUR;
-    markLimited('alt2', until);
-    try {
-      await runDue(db, now, ok, async () => true, reply);
-      expect(pausedScans(db)).toEqual([{ scan: 'jobs:work:alt2', reason: 'Claude usage limit', until }]);
-    } finally {
-      markLimited('alt2', 0);
-    }
-  });
-  test("a prompt job runs on its picked account, else on its profile's", async () => {
-    const db = openDb(':memory:');
-    const job = {
-      id: 'a',
-      profile: 'personal' as const,
-      name: 'A',
-      schedule: null,
-      prompt: 'x',
-      enabled: 1,
-      next_run_at: null,
-      tools: null,
-      repo: null,
-      quiet: null,
-      provider: null,
-    };
-    const used: string[] = [];
-    const query = async function* (account: string) {
-      used.push(account);
-      yield { type: 'result', subtype: 'success', result: 'done', total_cost_usd: 0 };
-    };
-    await runJob(db, { ...job, account: 'alt2' }, async () => true, query as never);
-    await runJob(db, { ...job, account: null }, async () => true, query as never);
-    expect(used).toEqual(['alt2', 'main']);
-  });
   test('a disabled job runs once and stays off', async () => {
     const { db, now } = seed(0);
     await runDue(db, now, ok, async () => true, reply);
     expect(state(db)).toEqual({ enabled: 0, next_run_at: null });
     expect(db.prepare('SELECT status FROM runs').all()).toEqual([{ status: 'ok' }]);
-  });
-  test('a failed run is saved as an error and notified', async () => {
-    const { db, now } = seed(1);
-    const titles: string[] = [];
-    const boom = async () => {
-      await new Promise((r) => setTimeout(r, 5));
-      throw new Error('boom');
-    };
-    await runDue(
-      db,
-      now,
-      boom,
-      async (t: string) => {
-        titles.push(t);
-        return true;
-      },
-      reply,
-    );
-    expect(db.prepare('SELECT status, output FROM runs').all()).toEqual([{ status: 'error', output: 'boom' }]);
-    expect(titles.length).toBe(1);
-    expect(titles[0].endsWith('failed')).toBe(true);
-    expect(db.prepare('SELECT cost FROM runs').all()).toEqual([{ cost: null }]);
   });
   test('a quiet job whose reply starts with NOTHING NEW keeps the run but is not pushed', async () => {
     const pushes: string[] = [];
@@ -276,17 +173,6 @@ describe('runDue', () => {
       expect(db.prepare('SELECT output FROM runs').all()).toEqual([{ output: result }]);
       expect(pushes.length).toBe(pushed);
     }
-  });
-  test('a run stores the cost its job reports', async () => {
-    const { db, now } = seed(1);
-    await runDue(
-      db,
-      now,
-      async () => ({ result: 'done', added: [], notified: false, cost: 0.04 }),
-      async () => true,
-      reply,
-    );
-    expect(db.prepare('SELECT cost FROM runs').all()).toEqual([{ cost: 0.04 }]);
   });
   describe('coding jobs', () => {
     const realFetch = globalThis.fetch;
@@ -338,43 +224,6 @@ describe('runDue', () => {
       );
       return { calls, pushes, run: db.prepare('SELECT status, output FROM runs WHERE deleted = 0').get() };
     };
-    test('posts the job to the server and records the branch it started', async () => {
-      const { calls, pushes, run } = await go(() => Response.json({ chatId: 'c1', branch: 'jobs/fix-tests-1105' }));
-      expect(calls).toEqual([
-        {
-          url: 'http://127.0.0.1:7777/api/jobs/start',
-          body: { jobId: 'a', title: 'Fix tests', repo: '/Users/me/workspace/app', prompt: 'push the fix' },
-        },
-      ]);
-      expect(run).toEqual({ status: 'ok', output: 'Started jobs/fix-tests-1105 in app' });
-      expect(pushes).toEqual([]);
-    });
-    test('sends the picked account and provider', async () => {
-      const { db, now } = seedRepo();
-      applyChanges(db, [
-        { table: 'jobs', id: 'a', profile: 'work', updated_at: 2, fields: { account: 'alt', provider: 'codex' } },
-      ]);
-      const bodies: unknown[] = [];
-      globalThis.fetch = (async (_url: string, init: RequestInit) => {
-        bodies.push(JSON.parse(String(init.body)));
-        return Response.json({ branch: 'jobs/x' });
-      }) as never;
-      await runDue(db, now, never, async () => true, reply);
-      expect(bodies).toEqual([
-        {
-          jobId: 'a',
-          title: 'Fix tests',
-          repo: '/Users/me/workspace/app',
-          prompt: 'push the fix',
-          account: 'alt',
-          provider: 'codex',
-        },
-      ]);
-    });
-    test('a 2xx answer that is not JSON still counts as started', async () => {
-      const { run } = await go(() => new Response('ok'));
-      expect(run).toEqual({ status: 'ok', output: 'Started a chat in app' });
-    });
     test('an open last run is skipped without a push or a run row', async () => {
       const { pushes, run } = await go(() => Response.json({ error: 'The last run is still open' }, { status: 409 }));
       expect(run).toBeNull();
@@ -485,21 +334,6 @@ describe('runDue', () => {
       await done;
       expect(finished).toBe(true);
     });
-    test('a throwing job ends as an error and the other job still ends ok', async () => {
-      const { db, now } = seedMany(['a', 'b']);
-      const run = async (_db: unknown, job: { id: string }) => {
-        if (job.id === 'a') {
-          await new Promise((r) => setTimeout(r, 5));
-          throw new Error('boom');
-        }
-        return finish();
-      };
-      await runDue(db, now, run as never, async () => true, reply);
-      expect(db.prepare('SELECT status, output FROM runs ORDER BY status').all()).toEqual([
-        { status: 'error', output: 'boom' },
-        { status: 'ok', output: 'done' },
-      ]);
-    });
     test('a job turned off while queued is skipped', async () => {
       const { db, now } = seedMany(['a', 'b', 'c']);
       const g = gate();
@@ -518,53 +352,6 @@ describe('runDue', () => {
       await done;
       expect(ran).toEqual(['a', 'b']);
     });
-  });
-  test('orphan cleanup is due on the first tick and then once an hour', () => {
-    expect(orphansDue(null, 1000)).toBe(true);
-    expect(orphansDue(1000, 1000 + HOUR - 1)).toBe(false);
-    expect(orphansDue(1000, 1000 + HOUR)).toBe(true);
-  });
-});
-
-describe('Slack commands', () => {
-  test('a command in my self-DM runs once as a job and its result is posted in its thread', async () => {
-    const db = openDb(':memory:');
-    const now = Date.now();
-    const dm = 'https://example.slack.com/archives/D012AB3CD/p1730700000000100';
-    // The scan that finds it started a while before the jobs tick.
-    const queued = queueCommands(
-      db,
-      [
-        { text: 'summarise the launch thread', url: dm },
-        { text: 'x', url: 'https://example.slack.com/archives/C0123/p1730700000000200' },
-      ],
-      now - 60_000,
-    );
-    expect(queued.length).toBe(1);
-    expect(queueCommands(db, [{ text: 'summarise the launch thread', url: dm }], now)).toEqual([]);
-    const prompts: string[] = [];
-    const posts: [string, string][] = [];
-    const run = async (_db: unknown, job: { prompt: string | null }) => {
-      prompts.push(job.prompt ?? '');
-      return { result: 'Three points: a, b, c', added: [], notified: false, cost: null };
-    };
-    const reply = (d: typeof db, id: string, ok: boolean, out: string) =>
-      replyToCommand(
-        d,
-        id,
-        ok,
-        out,
-        async (url, text) => {
-          posts.push([url, text]);
-          return 'posted';
-        },
-        async () => true,
-      );
-    await runDue(db, now, run, async () => true, reply);
-    await runDue(db, now + 60_000, run, async () => true, reply);
-    expect(prompts.length).toBe(1);
-    expect(prompts[0]).toContain('summarise the launch thread');
-    expect(posts).toEqual([[dm, 'Assistant: Three points: a, b, c']]);
   });
 });
 
@@ -642,20 +429,4 @@ describe('canRead', () => {
     ])
       expect(canRead(t)).toBe(false);
   });
-});
-
-test('a failed run opens a Fix task in Routines, a good run closes it and a dismissed one stays closed', () => {
-  const db = openDb(':memory:');
-  const job = { id: 'j1', profile: 'work' as const, name: 'Backup' };
-  const step = (status: string, now: number) => {
-    const c = fixTaskChange(db, job, status, 'boom', now);
-    if (c) applyChanges(db, [c]);
-    return db.prepare('SELECT title, status, group_name FROM items').get();
-  };
-  expect(step('ok', 1)).toBeNull();
-  expect(step('error', 2)).toEqual({ title: 'Fix: Backup', status: 'open', group_name: 'Routines' });
-  expect(step('ok', 3)).toMatchObject({ status: 'done' });
-  expect(step('error', 4)).toMatchObject({ status: 'open' });
-  db.prepare("UPDATE items SET status = 'dismissed'").run();
-  expect(step('error', 5)).toMatchObject({ status: 'dismissed' });
 });

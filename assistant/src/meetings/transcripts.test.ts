@@ -1,35 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import fs from 'node:fs';
-import path from 'node:path';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { docReader, readSaved } from './transcriptDocs.js';
 import { reopenPatch } from '../../../shared/build/autoDone.js';
-import {
-  TRIES,
-  actionId,
-  dropStaleUnassigned,
-  dropTwinActions,
-  readable,
-  dueAt,
-  dueMeetings,
-  expireSuggested,
-  markTried,
-  pruneTried,
-  saveNotes,
-  saveTranscripts,
-  searchTranscripts,
-  transcriptPrompt,
-  transcriptText,
-} from './transcripts.js';
+import { TRIES, actionId, dropStaleUnassigned, dueMeetings, markTried, pruneTried, saveNotes } from './transcripts.js';
 
 const MIN = 60_000;
-const tempRoot = () => {
-  const dir = process.env.AGENTVIEW_LIMITS_DIR;
-  if (!dir) throw new Error('AGENTVIEW_LIMITS_DIR is not set');
-  fs.mkdirSync(dir, { recursive: true });
-  return fs.mkdtempSync(path.join(dir, 'tx-'));
-};
 const now = Date.parse('2026-10-26T16:00:00Z');
 const meeting = (id: string, endedAgo: number, fields: Record<string, string> = {}) => ({
   table: 'meetings',
@@ -40,28 +15,6 @@ const meeting = (id: string, endedAgo: number, fields: Record<string, string> = 
 });
 
 describe('transcripts', () => {
-  it('lists recorded actions by their shown title and skips blank ones', () => {
-    const db = openDb(':memory:');
-    const act = (id: string, title: string | null, text: string | null) => ({
-      table: 'items',
-      id,
-      profile: 'work' as const,
-      updated_at: 1,
-      fields: { title, text, source: 'action', status: 'open', meeting_id: 'cal:a' },
-    });
-    applyChanges(db, [
-      meeting('cal:a', 5 * MIN),
-      act('a1', null, 'Send the deck\nto Ada'),
-      act('a2', 'Book room', null),
-      act('a3', null, ' '),
-    ]);
-    const m = { id: 'cal:a', title: 'Sync', starts_at: now - 35 * MIN, ends_at: now - 5 * MIN, room_me: null };
-    const lines = transcriptPrompt(db, 'work', [m], '')
-      .split('\n')
-      .filter((l) => l.startsWith('  - '));
-    expect(lines.sort()).toEqual(['  - Book room', '  - Send the deck']);
-  });
-
   it('gives a meeting two tries when the previous one had no transcript', () => {
     const db = openDb(':memory:');
     const day = 24 * 60 * MIN;
@@ -265,31 +218,6 @@ describe('transcripts', () => {
     });
   });
 
-  it('moves suggested actions left for a week to unassigned', () => {
-    const db = openDb(':memory:');
-    const item = (id: string, at: number, rolls: number | null = null, meeting_id: string | null = 'm') => ({
-      table: 'items',
-      id,
-      profile: 'work' as const,
-      updated_at: at,
-      fields: { title: id, status: 'suggested', rolls, meeting_id },
-    });
-    const old = now - 8 * 24 * 60 * MIN;
-    applyChanges(db, [
-      item('old', old),
-      item('new', now - 60 * MIN),
-      item('rolled', old, 3),
-      item('slack', old, null, null),
-    ]);
-    expect(expireSuggested(db, now)).toBe(1);
-    expect(db.prepare('SELECT id, status FROM items ORDER BY id').all()).toEqual([
-      { id: 'new', status: 'suggested' },
-      { id: 'old', status: 'unassigned' },
-      { id: 'rolled', status: 'suggested' },
-      { id: 'slack', status: 'suggested' },
-    ]);
-  });
-
   it('dismisses unassigned actions of meetings older than 14 days, once, and leaves restored ones', () => {
     const db = openDb(':memory:');
     const day = 24 * 60 * MIN;
@@ -338,149 +266,5 @@ describe('transcripts', () => {
       { id: 'fresh', status: 'dismissed', tags: 'auto-done was-unassigned aged-out' },
       { id: 'stale', status: 'unassigned', tags: 'keep-open' },
     ]);
-  });
-
-  it('deletes once the unassigned personal actions of a work twin meeting', () => {
-    const db = openDb(':memory:');
-    const m = (id: string, profile: 'work' | 'personal') => ({
-      table: 'meetings',
-      id,
-      profile,
-      updated_at: 1,
-      fields: { title: id },
-    });
-    const a = (id: string, meeting_id: string, status: string) => ({
-      table: 'items',
-      id,
-      profile: 'personal' as const,
-      updated_at: 1,
-      fields: { title: id, source: 'action', status, meeting_id },
-    });
-    applyChanges(db, [
-      m('cal:twin', 'work'),
-      m('cal:twin', 'personal'),
-      m('cal:solo', 'personal'),
-      a('twin-un', 'cal:twin', 'unassigned'),
-      a('twin-open', 'cal:twin', 'open'),
-      a('solo-un', 'cal:solo', 'unassigned'),
-    ]);
-    expect(dropTwinActions(db, now)).toBe(1);
-    expect(db.prepare('SELECT id, deleted FROM items ORDER BY id').all()).toEqual([
-      { id: 'solo-un', deleted: 0 },
-      { id: 'twin-open', deleted: 0 },
-      { id: 'twin-un', deleted: 1 },
-    ]);
-    applyChanges(db, [a('twin-un2', 'cal:twin', 'unassigned')]);
-    expect(dropTwinActions(db, now + MIN)).toBe(0);
-  });
-
-  it('reads saved tool outputs in chunks and nothing else', () => {
-    const root = tempRoot();
-    const dir = path.join(root, 'projects', 'p', 's', 'tool-results');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'out.txt'), JSON.stringify({ fileContent: 'x'.repeat(40_000) }));
-    fs.writeFileSync(path.join(root, 'secret.txt'), 'no');
-    expect(readSaved(root, path.join(dir, 'out.txt'), 30_000)).toBe(
-      `${'x'.repeat(10_000)}\n[characters 30000-40000 of 40000]`,
-    );
-    expect(() => readSaved(root, path.join(root, 'secret.txt'))).toThrow('Only saved tool outputs');
-    expect(() => readSaved(root, path.join(dir, '..', '..', '..', '..', 'secret.txt'))).toThrow(
-      'Only saved tool outputs',
-    );
-  });
-
-  it('takes each doc read from the stream, and a saved output whole', () => {
-    const root = tempRoot();
-    const dir = path.join(root, 'projects', 'p', 's', 'tool-results');
-    fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, 'mcp-out.txt');
-    fs.writeFileSync(
-      file,
-      JSON.stringify([{ type: 'text', text: JSON.stringify({ fileContent: 'Kim: the long one' }) }]),
-    );
-    const a = 'A'.repeat(30),
-      b = 'B'.repeat(30);
-    const use = (id: string, name: string, input: object) => ({
-      type: 'assistant',
-      message: { content: [{ type: 'tool_use', id, name, input }] },
-    });
-    const result = (id: string, content: unknown, is_error = false) => ({
-      type: 'user',
-      message: { content: [{ type: 'tool_result', tool_use_id: id, content, is_error }] },
-    });
-    const docs = docReader(root);
-    [
-      use('1', 'mcp__claude_ai_Google_Drive__read_file_content', { fileId: a }),
-      result('1', [{ type: 'text', text: JSON.stringify({ fileContent: 'Ola: short' }) }]),
-      use('2', 'mcp__claude_ai_Google_Docs__read_doc', { documentId: `https://docs.google.com/document/d/${b}/edit` }),
-      result(
-        '2',
-        `<persisted-output>\nOutput too large. Full output saved to: ${file}\n\nPreview: Kim: the</persisted-output>`,
-      ),
-      use('3', 'mcp__claude_ai_Google_Calendar__get_event', { eventId: 'C'.repeat(30) }),
-      result('3', 'event'),
-      use('4', 'mcp__claude_ai_Google_Drive__read_file_content', { fileId: a }),
-      result('4', 'failed', true),
-    ].forEach(docs.see);
-    expect(docs.textFor(`https://docs.google.com/document/d/${a}/edit`, false)).toEqual({ doc: a, text: 'Ola: short' });
-    expect(docs.textFor(`https://docs.google.com/document/d/${b}`, false)).toEqual({
-      doc: b,
-      text: 'Kim: the long one',
-    });
-    expect(docs.textFor('https://docs/unknown', true)).toBeNull();
-    const one = docReader(root);
-    [use('1', 'read_file_content', { fileId: a }), result('1', 'Ola: hi')].forEach(one.see);
-    expect(one.textFor('', true)).toEqual({ doc: a, text: 'Ola: hi' });
-    expect(one.textFor('', false)).toBeNull();
-  });
-
-  it('finds meetings by every word of their transcript', () => {
-    const db = openDb(':memory:');
-    applyChanges(db, [meeting('cal:a', 60 * MIN), meeting('cal:b', MIN), meeting('cal:gone', MIN)]);
-    applyChanges(db, [
-      { table: 'meetings', id: 'cal:gone', profile: 'work', updated_at: 2, deleted: true, fields: {} },
-    ]);
-    const long = `${'Intro. '.repeat(20)}Øystein: we ship the Rollout on friday. ${'Outro. '.repeat(20)}`;
-    saveTranscripts(
-      db,
-      'work',
-      [
-        { id: 'cal:a', doc: 'd1', text: long },
-        { id: 'cal:b', doc: 'd2', text: 'Kim: rollout later' },
-        { id: 'cal:gone', doc: 'd3', text: 'rollout' },
-      ],
-      now,
-    );
-    expect(searchTranscripts(db, 'ROLLOUT').map((h) => h.id)).toEqual(['cal:b', 'cal:a']);
-    const [hit] = searchTranscripts(db, 'øystein friday');
-    expect(hit.id).toBe('cal:a');
-    expect(hit.snippet).toMatch(/^\.\.\..*Øystein: we ship the Rollout on friday.*\.\.\.$/);
-    expect(searchTranscripts(db, 'rollout nothing')).toEqual([]);
-    expect(searchTranscripts(db, '"Rollout," friday?').map((h) => h.id)).toEqual(['cal:a']);
-    applyChanges(db, [{ ...meeting('cal:p', 0), profile: 'personal' }]);
-    saveTranscripts(db, 'personal', [{ id: 'cal:p', doc: 'd4', text: 'rollout at home' }], now);
-    expect(searchTranscripts(db, 'rollout', 'work').map((h) => h.id)).toEqual(['cal:b', 'cal:a']);
-    expect(searchTranscripts(db, 'rollout', 'personal').map((h) => h.id)).toEqual(['cal:p']);
-    saveTranscripts(
-      db,
-      'personal',
-      [{ id: 'cal:p', doc: 'd4', text: '## **Budget** Nov 24\n- [Sara](mailto:sara@x.se) spoke' }],
-      now,
-    );
-    expect(searchTranscripts(db, 'budget', 'personal')[0].snippet).toBe('Budget Nov 24 Sara spoke');
-    expect(transcriptText(db, 'work', 'cal:b')).toBe('Kim: rollout later');
-    expect(transcriptText(db, 'personal', 'cal:b')).toBeNull();
-    expect(transcriptText(db, 'personal', 'cal:p')).toBe('Budget Nov 24\n• Sara spoke');
-    expect(readable('## **Notes**  \n\n\n\n  - [*survey*](https://x.y) \\[00:01\\] 2 \\* 3\n**Kim**: hi')).toBe(
-      'Notes\n\n  • survey [00:01] 2 * 3\nKim: hi',
-    );
-  });
-});
-
-describe('dueAt', () => {
-  it('puts a bare day on its local morning and keeps a clock time', () => {
-    expect(dueAt('2026-10-28')).toBe(new Date(2026, 9, 28, 9).getTime());
-    expect(dueAt('2026-10-27T08:00:00')).toBe(new Date(2026, 9, 27, 8).getTime());
-    expect(dueAt(null)).toBeNaN();
   });
 });

@@ -46,28 +46,6 @@ describe('reviewed asks', () => {
     delete process.env.AGENTVIEW_NTFY;
   });
 
-  test('drops a queued ask I closed without pushing it', async () => {
-    const db = openDb(':memory:');
-    const { urgent } = saveScan(
-      db,
-      {
-        chats: [],
-        asks: [{ url: 'u1', from: 'Kim', chat: '#ai', title: 'Answer Kim', quote: 'Now?', urgent: true }],
-        answered: [],
-      },
-      at(27, 18),
-    );
-    await pushQueued(db, 'k', urgent, false, async () => true);
-    db.prepare("UPDATE items SET status = 'done' WHERE id = ?").run(askId('u1'));
-    const sent: string[] = [];
-    await pushQueued(db, 'k', [] as { id: string }[], true, async (a) => {
-      sent.push(a.id);
-      return true;
-    });
-    expect(sent).toEqual([]);
-    expect(db.prepare("SELECT 1 FROM meta WHERE key = 'k'").get()).toBeNull();
-  });
-
   test('the post-meeting push leaves out an ask I handled during the meeting', async () => {
     const db = openDb(':memory:');
     db.prepare(

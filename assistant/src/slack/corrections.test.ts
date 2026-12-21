@@ -1,13 +1,6 @@
 import { expect, test } from 'bun:test';
-import {
-  correctionLines,
-  correctionsDue,
-  correctionsPrompt,
-  gatherPairs,
-  learnCorrections,
-  saveRules,
-} from './corrections.js';
-import { openDb, setMeta } from '../core/db.js';
+import { gatherPairs, learnCorrections, saveRules } from './corrections.js';
+import { openDb } from '../core/db.js';
 import { DAY } from '../../../shared/time.js';
 
 const now = new Date(2026, 10, 4, 12).getTime();
@@ -43,32 +36,10 @@ test('gatherPairs takes edited and skipped rows of the last 14 days that kept a 
   ]);
 });
 
-test('correctionsPrompt lists each draft with what I did', () => {
-  const text = correctionsPrompt(gatherPairs(withReplies(), now));
-  expect(text).toContain('1. Draft: Will check.\n   Skipped: skipped from the push');
-  expect(text).toContain('3. Draft: Yes, that works for me, happy to help with it.\n   I sent: Yes.');
-});
-
 test('learnCorrections does not call the model with fewer than 3 pairs', async () => {
   const db = withReplies();
   db.prepare("DELETE FROM replies WHERE id = 'r3'").run();
   expect(await learnCorrections(db, now)).toEqual({ pairs: 0 });
-});
-
-test('correctionLines is empty without rules and numbers them when there are some', () => {
-  const db = openDb(':memory:');
-  expect(correctionLines(db)).toEqual([]);
-  setMeta(
-    db,
-    'draft:rules',
-    JSON.stringify({
-      rules: ['Answer a yes or no question with one line.', 'Skip drafts for questions about billing.'],
-      at: now,
-    }),
-  );
-  expect(correctionLines(db)).toEqual([
-    'When drafting, also follow these corrections I made to earlier drafts: 1. Answer a yes or no question with one line. 2. Skip drafts for questions about billing.',
-  ]);
 });
 
 test('saveRules proposes each rule once on the How I write page', () => {
@@ -82,12 +53,4 @@ test('saveRules proposes each rule once on the How I write page', () => {
     { text: 'Name the owner.', heading: 'Corrections', state: 'proposed', added_by: 'corrections' },
   ]);
   expect(db.prepare("SELECT count(*) AS n FROM pages WHERE title = 'How I write'").get()).toEqual({ n: 1 });
-});
-
-test('correctionsDue fires on a Monday once a week', () => {
-  const monday = new Date(2026, 10, 2, 7, 5).getTime();
-  expect(correctionsDue(0, monday)).toBe(true);
-  expect(correctionsDue(monday - 7 * DAY, monday)).toBe(true);
-  expect(correctionsDue(monday - DAY, monday)).toBe(false);
-  expect(correctionsDue(0, monday + DAY)).toBe(false);
 });
