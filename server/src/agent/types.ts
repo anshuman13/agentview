@@ -42,6 +42,7 @@ export type History = { events: ChatEvent[]; context: number | null; cache: Cach
 
 // interrupted: the turn ended because it was stopped or steered, so its error is the stop itself.
 export type TurnResult = {
+  costUsd?: number | null;
   id: string;
   ok: boolean;
   text: string;

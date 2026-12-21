@@ -96,6 +96,7 @@ export type ChatEvent =
   | {
       id: string;
       kind: 'result';
+      costUsd?: number | null;
       text: string;
       tokens?: TurnTokens;
       isError: boolean;

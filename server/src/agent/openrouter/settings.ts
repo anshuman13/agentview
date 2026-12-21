@@ -54,3 +54,15 @@ export async function requestModel(selected: RouterChoice, signal: AbortSignal) 
   if (!read().key) throw new Error('OpenRouter key required');
   return resolveModel(selected, snapshot);
 }
+
+export function completion(body: string, signal: AbortSignal) {
+  const key = read().key;
+  if (!key) throw new Error('OpenRouter key required');
+  return fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    redirect: 'error',
+    signal,
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body,
+  });
+}

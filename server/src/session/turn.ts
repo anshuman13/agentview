@@ -66,6 +66,7 @@ export class Turn {
     s.pushEvent({
       id: r.id,
       kind: 'result',
+      ...(r.costUsd !== undefined && { costUsd: r.costUsd }),
       text: r.text,
       ...(r.tokens && { tokens: r.tokens }),
       isError: r.isError,

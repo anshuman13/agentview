@@ -285,7 +285,12 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    `chat-providers.json` stores provider and runtime by session ID. Old strings select the SDK for Claude and
    legacy OpenRouter, or app-server for Codex. Unmarked Claude transcripts still open. Conflicting transcript
    stores and missing native journals stop recovery. Forks, tries, builds and restore records carry the runtime.
-   `strategyOf(sessionId)` resolves saved history. Native OpenRouter starts are disabled until transport is available.
+   `strategyOf(sessionId)` resolves saved history. Native OpenRouter starts stay disabled pending durable history.
+   The native driver streams chat completions directly, pins billing for the turn and refreshes the catalog
+   before each request. It retries only HTTP 429 responses, twice per turn. Unsupported steering waits in the
+   session queue. The driver limits a turn to five minutes, 12 steps, two identical calls, 128,000 text bytes
+   and 64,000 tokens. An active spend cap admits only verified free routes. Scripted tests inject tools while
+   the registered driver sends chat-only requests. Run `bun test server/src/agent/openrouter/turn.test.ts`.
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
    the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls

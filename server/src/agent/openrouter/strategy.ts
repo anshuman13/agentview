@@ -1,3 +1,4 @@
+import { nativeDriver } from './driver.js';
 import { nativeSettings } from './settings.js';
 import type { ProviderStrategy } from '../types.js';
 
@@ -8,7 +9,8 @@ function missingJournal(): never {
 }
 
 export const nativeStrategy: ProviderStrategy = {
-  driver: () => {
+  driver: (_, resume, fork, unattended) => {
+    if (!resume && !fork && !unattended) return (host) => nativeDriver(host);
     throw new Error(unavailable);
   },
   verifyLimits: async () => {

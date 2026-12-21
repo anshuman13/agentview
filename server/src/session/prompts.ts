@@ -45,7 +45,13 @@ export class Prompts {
   async queueNext(text: string, id: string = randomUUID(), voice = false) {
     if (this.known(id)) return;
     const { running, compacting } = this.s.state.session;
-    if (!running || compacting || text.trim().startsWith('/') || !this.s.driver.attached)
+    if (
+      this.s.driver.capabilities.steering === false ||
+      !running ||
+      compacting ||
+      text.trim().startsWith('/') ||
+      !this.s.driver.attached
+    )
       return this.prompt(text, id, voice);
     this.s.waiting.holdMidTurn(text, id, voice);
     this.s.driver.send(expandChatMentions(text, this.s.transcriptPath), id, 'next');
@@ -69,7 +75,8 @@ export class Prompts {
   async steer(text: string, id: string = randomUUID(), voice = false) {
     const { state, waiting, approvals, turn, driver } = this.s;
     if (this.known(id)) return;
-    if (state.session.compacting) return waiting.queue(text, id);
+    if (state.session.compacting || (state.session.running && driver.capabilities.steering === false))
+      return waiting.queue(text, id, voice);
     const running = state.session.running;
     // Codex takes the message into the running turn, so nothing needs stopping.
     if (running && driver.joinsTurn) return this.queueNext(text, id, voice);
