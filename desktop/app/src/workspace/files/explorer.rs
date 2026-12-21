@@ -69,6 +69,14 @@ pub struct Moved {
 
 impl EventEmitter<Moved> for Explorer {}
 
+// Asks to show what a commit changed in a file.
+pub struct ShowCommit {
+    pub commit: GraphCommit,
+    pub path: String,
+}
+
+impl EventEmitter<ShowCommit> for Explorer {}
+
 impl Explorer {
     pub fn new(api: Api, search: Entity<Search>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
@@ -862,13 +870,13 @@ impl Render for Explorer {
             .iter()
             .enumerate()
             .map(|(i, cm)| {
-                let path = shown.clone();
+                let (path, commit) = (shown.clone(), cm.clone());
                 let meta = format!("{}, {}", cm.author.split(' ').next().unwrap_or(""), ago(now - cm.at));
                 fold_row(("commit", i).into(), 0, "git-commit", cm.subject.clone(), Some(meta))
                     .on_click(cx.listener(move |_, _, _, cx| {
-                        cx.emit(OpenFile {
+                        cx.emit(ShowCommit {
+                            commit: commit.clone(),
                             path: path.clone(),
-                            line: None,
                         })
                     }))
                     .into_any_element()

@@ -52,10 +52,15 @@ blame of the caret's line in the inline blame's words (`you, 3d · subject`, or 
 since the last save or commit). The Diff button at the end of a group's tab strip, or ⌥⌘D, steps the shown file
 through the editor, an inline diff and a split diff against HEAD (read-only, `desktop/app/src/diff/`), where F7 and
 ⇧F7 jump to the next or previous change and Stage, Unstage and Revert act on the block F7 last moved to (the first
-before that; Revert edits the text as one undo step, `editor/blocks.rs`). The explorer creates, renames or moves (by editing the path) and deletes (a second click confirms); search across files replaces the shown hit lines per file or in all files with JS replacement rules. Everything else on this page is web only for now: the follow eye and agent
+before that; Revert edits the text as one undo step, `editor/blocks.rs`). An image or binary file has no diff. The explorer creates,
+renames or moves (by editing the path) and deletes (a second click confirms); open tabs follow a moved file or folder
+with their unsaved text, and a deleted file's tabs close unless they hold unsaved text. A preview click leaves the keys
+in the explorer, so F2 and Delete act on the row. Open files, change bars and git marks are read again after a save, a
+git action and when the window comes back; unsaved text is never replaced. A Timeline row shows what that commit changed
+in the file, in the history view. Search across files replaces the shown hit lines per file or in all files with JS replacement rules. Everything else on this page is web only for now: the follow eye and agent
 edit cards opening files, Compare with Saved and Compare with Selected, Changes only and whitespace options in the
-diff, the change peek and its Stage, Unstage and Revert Change, ⌥F5 change navigation, the blame gutter and hover card, Markdown and CSV views, Add to chat, completion details
-and auto-imports, signature help, snippets, breadcrumbs, sticky scroll, outline, Local History, minimap, links and
+diff, the change peek and its Stage, Unstage and Revert Change, ⌥F5 change navigation, the blame gutter and hover card, Add to chat, completion details
+and auto-imports, signature help, snippets, sticky scroll, Local History, minimap, links and
 colors, Go to Symbol, Go Back and Forward, and the editor settings.
 
 ## Change markers

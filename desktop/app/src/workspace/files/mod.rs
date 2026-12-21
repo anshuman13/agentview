@@ -7,7 +7,7 @@ mod switcher;
 #[cfg(test)]
 mod tests;
 
-pub use explorer::{CloseFile, Explorer, Moved};
+pub use explorer::{CloseFile, Explorer, Moved, ShowCommit};
 pub use rules::*;
 pub use search::Search;
 pub use switcher::{Switcher, char_ranges};

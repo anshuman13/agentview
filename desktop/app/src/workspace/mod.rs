@@ -11,7 +11,7 @@ use crate::store::Store;
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory, Wrote};
 use editor::{Editor, GitChanged};
-use files::{CloseFile, Explorer, Moved, OpenFile, PreviewFile, Search, Switcher, search::FilesChanged};
+use files::{CloseFile, Explorer, Moved, OpenFile, PreviewFile, Search, ShowCommit, Switcher, search::FilesChanged};
 use std::path::PathBuf;
 use terminal::Terminal;
 
@@ -102,6 +102,17 @@ impl Workspace {
                     Some(to) => e.moved(&ev.from, to, cx),
                     None => e.deleted(&ev.from, cx),
                 })
+            }),
+            cx.subscribe_in(&explorer, window, |w, _, ev: &ShowCommit, window, cx| {
+                let opens = !std::mem::replace(&mut w.show_history, true);
+                w.history.update(cx, |h, cx| {
+                    if opens {
+                        h.reload(cx);
+                    }
+                    h.show_commit(&ev.commit, Some(ev.path.clone()), window, cx);
+                });
+                cx.emit(Opened);
+                cx.notify();
             }),
             cx.subscribe(&history, |w, _, _: &CloseHistory, cx| {
                 w.show_history = false;
@@ -244,7 +255,7 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let main = if self.show_history && self.pane == Pane::Changes {
+        let main = if self.show_history {
             self.history.clone().into_any_element()
         } else {
             self.editor.clone().into_any_element()
