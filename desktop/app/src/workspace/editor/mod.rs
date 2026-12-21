@@ -1,6 +1,7 @@
 // The code editor: one or two groups of tabs over gpui-component's code editor, one buffer per file shared by both
 // groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
 mod blocks;
+mod brackets;
 mod drafts;
 pub(crate) mod gutter;
 mod language;
@@ -24,7 +25,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crate::settings::prefs::Prefs;
 use gpui_kit::component::input::{
     EditorState, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt,
-    TabSize,
+    TabSize, TextDecoration, TextDecorationCollection,
 };
 use gpui_kit::*;
 
@@ -101,6 +102,7 @@ struct Doc {
     // For each line of the text, its line on disk (None for an unsaved one), to find its blame.
     to_disk: Vec<Option<usize>>,
     marks: [Option<GutterDecorationCollection>; 2],
+    brackets: [Option<TextDecorationCollection>; 2],
     marked: usize,
     // Each view's caret line, so a move to another line shows that line's blame.
     lines: [usize; 2],
@@ -397,6 +399,7 @@ impl Editor {
             self.check(path, cx);
         }
         let marks = view.update(cx, |s, cx| s.create_gutter_decorations_collection(vec![], cx));
+        let brackets = view.update(cx, |s, cx| s.create_decorations_collection(vec![], cx));
         let key = path.to_owned();
         let k2 = key.clone();
         let k3 = key.clone();
@@ -416,9 +419,11 @@ impl Editor {
         ];
         let doc = self.docs.get_mut(path).unwrap();
         doc.marks[group] = Some(marks);
+        doc.brackets[group] = Some(brackets);
         doc.draft = None;
         doc._subs.extend(subs);
         self.mark(path, cx);
+        self.color_brackets(path, cx);
         view
     }
 
@@ -466,8 +471,37 @@ impl Editor {
         }
         self.schedule_keep(cx);
         self.mark(path, cx);
+        self.color_brackets(path, cx);
         if has_language(path) {
             self.check(path, cx);
+        }
+    }
+
+    // Colours each bracket by its nesting depth in every view of the file.
+    fn color_brackets(&mut self, path: &str, cx: &mut Context<Self>) {
+        let Some(doc) = self.docs.get(path) else {
+            return;
+        };
+        let Some(lang) = code_lang(path) else {
+            return;
+        };
+        let colors = if crate::theme::Theme::of(cx).dark {
+            [0xffd700, 0xda70d6, 0x179fff]
+        } else {
+            [0x0431fa, 0x319331, 0x7b3814]
+        };
+        let decorations: Vec<TextDecoration> = brackets::bracket_depths(&doc.text(cx), lang)
+            .into_iter()
+            .map(|(at, depth)| {
+                let style = HighlightStyle {
+                    color: Some(rgb(colors[depth]).into()),
+                    ..Default::default()
+                };
+                TextDecoration::new(at..at + 1, style)
+            })
+            .collect();
+        for set in doc.brackets.iter().flatten() {
+            set.set(decorations.clone(), cx);
         }
     }
 
