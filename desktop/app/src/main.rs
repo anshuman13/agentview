@@ -2,7 +2,7 @@ use gpui_kit::component::label::Label;
 use gpui_kit::*;
 use gpui_webview::WebView;
 
-const SERVER: &str = "http://127.0.0.1:7777";
+use agentview_desktop::net::SERVER;
 
 struct Hello {
     web: Entity<WebView>,

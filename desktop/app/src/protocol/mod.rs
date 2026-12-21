@@ -1,0 +1,115 @@
+// shared/protocol.ts in Rust: the fields the window reads, with a catch-all where a shape is wide.
+mod client;
+mod events;
+mod session;
+
+pub use client::ClientMessage;
+pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk};
+pub use session::{LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo};
+
+use serde::Deserialize;
+use serde_json::Value;
+use std::collections::HashSet;
+use std::sync::Mutex;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", rename_all_fields = "camelCase")]
+pub enum ServerMessage {
+    Init {
+        state: Box<ServerState>,
+        boot: Option<i64>,
+        protocol: Option<String>,
+    },
+    Findings {
+        review: Value,
+    },
+    Event {
+        event: ChatEvent,
+    },
+    // Text added to a streaming assistant event that starts at `offset` (UTF-16 units, as JS counts) of its text.
+    Append {
+        id: String,
+        offset: usize,
+        text: String,
+    },
+    Status {
+        text: String,
+    },
+    Pending {
+        request: PendingRequest,
+    },
+    Resolved {
+        id: String,
+    },
+    FileChanged {
+        path: String,
+        source: String,
+    },
+    OpenFile {
+        path: String,
+        line: Option<u32>,
+    },
+    // A merge into the held SessionInfo: fields left out are unchanged.
+    Session {
+        session: Box<SessionInfo>,
+    },
+    Live {
+        chats: Vec<LiveChat>,
+    },
+    Runs {
+        runs: Vec<Value>,
+    },
+    Attention {
+        items: Vec<Value>,
+    },
+    Restarting {
+        #[serde(default)]
+        waiting_on: Vec<RestartWait>,
+    },
+    RestartCancelled {
+        text: String,
+    },
+    AppUpdate,
+    PhoneAlarm {},
+    Error {
+        text: String,
+    },
+    #[serde(other)]
+    Unknown,
+}
+
+static LOGGED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+// One SSE data payload: None when it is not JSON or a known type has a bad shape. An unknown type is logged once.
+pub fn parse_message(data: &str) -> Option<ServerMessage> {
+    match serde_json::from_str::<ServerMessage>(data) {
+        Ok(ServerMessage::Unknown) => {
+            let kind = serde_json::from_str::<Value>(data)
+                .ok()
+                .and_then(|v| v.get("type").and_then(Value::as_str).map(str::to_owned))
+                .unwrap_or_default();
+            let mut logged = LOGGED.lock().unwrap_or_else(|e| e.into_inner());
+            if logged.get_or_insert_with(HashSet::new).insert(kind.clone()) {
+                log::warn!("unknown server message type {kind:?}");
+            }
+            None
+        }
+        Ok(m) => Some(m),
+        Err(e) => {
+            log::warn!("bad server message: {e}");
+            None
+        }
+    }
+}
+
+// GET /api/chat/events: older events before an id, and how many are still before them.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Earlier {
+    #[serde(default)]
+    pub events: Vec<ChatEvent>,
+    #[serde(default)]
+    pub earlier: u64,
+}
+
+#[cfg(test)]
+mod tests;
