@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react';
-import { IconButton, Menu, MenuItem, Pressable, Tooltip } from '../ui';
+import { send } from '../app/store';
+import { Button, IconButton, Menu, MenuItem, Pressable, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { mcpIconUrl } from './opsApi';
+import { openConnectors } from './mcpActions';
 import {
   rowKey,
   shortName,
-  sourceOf,
   stateOf,
   statusGroup,
-  tagOf,
+  subtitleOf,
   typeOf,
   usageText,
   type Group,
@@ -65,7 +66,64 @@ export function ServerIcon({ row }: { row: Row }) {
   );
 }
 
-// One table row like Claude's Connectors page: icon and name, Type with a tag, Source, Status, and a menu.
+// The mark after a row's name: Claude's verified check when connected, a spinner while connecting, else the state as a pill.
+function NameMark({ row }: { row: Row }) {
+  const [status, reason] = stateOf(row);
+  if (row.status === 'pending' || row.status === 'probing')
+    return (
+      <Tooltip text={reason}>
+        <span className="mcp-mark">
+          <Icon name="loading" small spin />
+          <span className="sr-only">{reason}</span>
+        </span>
+      </Tooltip>
+    );
+  if (status === 'done')
+    return (
+      <Tooltip text="Connected">
+        <span className="mcp-mark">
+          <Icon name="verified" small />
+          <span className="sr-only">Connected</span>
+        </span>
+      </Tooltip>
+    );
+  const tone = status === 'failed' ? 'bad' : status === 'waiting' ? 'warn' : '';
+  return (
+    <Tooltip text={row.status === 'failed' ? row.error : undefined} describe>
+      <span className={cx('mcp-pill', tone)}>{row.status === 'needs-auth' && tone ? 'Sign-in expired' : reason}</span>
+    </Tooltip>
+  );
+}
+
+// The grey line under the name: the pills, then the parts, split by dots.
+function Subtitle({ row, personal }: { row: Row; personal: boolean }) {
+  const sub = subtitleOf(row);
+  const bits: [text: string, pill: boolean][] = [
+    ...(sub.pill ? [[sub.pill, true] as [string, boolean]] : []),
+    ...(personal ? [['Personal', true] as [string, boolean]] : []),
+    ...sub.parts.map((p): [string, boolean] => [p, false]),
+  ];
+  return (
+    <span className="sub">
+      {bits.map(([text, pill], i) => (
+        <span key={text} className="part">
+          {i > 0 && <span className="sep">·</span>}
+          {pill ? <span className="mcp-tag">{text}</span> : text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// A claude.ai connector signs in on claude.ai; a live server that failed reconnects in the chat; the rest log in on their page.
+function reconnectOf(row: Row, onPick: () => void) {
+  if (row.status === 'needs-auth' && stateOf(row)[0] === 'waiting')
+    return () => (row.type === 'claudeai' ? void openConnectors(row.account) : onPick());
+  if (row.status === 'failed') return () => (row.live ? send({ type: 'mcp_reconnect', name: row.name }) : onPick());
+  return null;
+}
+
+// One row like Claude's Connectors list: logo, name with its mark, the grey line under it, Reconnect when it needs you, and a menu.
 export function ServiceRow({
   row,
   usage,
@@ -86,39 +144,28 @@ export function ServiceRow({
   const [open, setOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const other: Group = group === 'work' ? 'personal' : 'work';
-  const tag = tagOf(row);
   const off = statusGroup(row) === 'Off';
+  const reconnect = reconnectOf(row, onPick);
   return (
-    // biome-ignore lint/a11y/useFocusableInteractive: a row of a static table, not a grid; the server name button in it takes focus
-    <div className={`mcp-tr ${off ? 'mcp-off' : ''}`} role="row">
-      <span role="cell" className="c-name">
-        <ServerIcon row={row} />
+    <li className={cx('mcp-tr', off && 'mcp-off')}>
+      <ServerIcon row={row} />
+      <span className="c-name">
         <span className="nm">
           <Tooltip text={usage ? usageText(usage) : undefined}>
             <Pressable type="button" className="mcp-hit" data-row={rowKey(row)} onClick={onPick}>
               {shortName(row.name)}
             </Pressable>
           </Tooltip>
-          <span className="sub">
-            {typeOf(row)} · {sourceOf(row)}
-          </span>
+          <NameMark row={row} />
         </span>
+        <Subtitle row={row} personal={!row.account && group === 'personal'} />
       </span>
-      <span role="cell" className="c-type">
-        <span className="t">{typeOf(row)}</span>
-        {tag && <span className="mcp-tag">{tag}</span>}
-      </span>
-      <span role="cell" className="c-src">
-        <span className="t">{sourceOf(row)}</span>
-        {!row.account && group === 'personal' && <span className="mcp-tag">Personal</span>}
-      </span>
-      <span role="cell" className="c-st">
-        {/* Above the row's click overlay, so the status tooltips show on hover; it opens the row too. One tab stop per row. */}
-        <Pressable type="button" className="mcp-st" tabIndex={-1} onClick={onPick}>
-          <StatusCell row={row} />
-        </Pressable>
-      </span>
-      <span role="cell" className="c-more">
+      {reconnect && (
+        <Button small className="mcp-reconnect" onClick={reconnect}>
+          Reconnect
+        </Button>
+      )}
+      <span className="c-more">
         <IconButton
           ref={more}
           icon="kebab-horizontal"
@@ -152,6 +199,6 @@ export function ServiceRow({
           </Menu>
         )}
       </span>
-    </div>
+    </li>
   );
 }

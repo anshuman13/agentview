@@ -591,7 +591,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   mcp: async (page) => {
     await mcpData(page);
     await page.goto('/?page=mcp');
-    await expect(page.getByRole('table', { name: 'MCP servers' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Active' })).toBeVisible();
   },
   'mcp-hover': async (page) => {
     await screens.mcp(page);

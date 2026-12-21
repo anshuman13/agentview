@@ -315,7 +315,8 @@ test('Settings and MCP keep one edge each, Usage the page edge', async ({ page }
   expect(await left(page.locator('.sr-label'))).toBe(await left(page.locator('.page .ph-title')));
   await screens.mcp(page);
   const edge = await left(page.locator('.mcp-bar h2'));
-  expect(await left(page.locator('.mcp-tr:not(.mcp-th) .c-name'))).toBe(edge);
+  expect(await left(page.locator('.mcp-tr > .mcp-ico'))).toBe(edge);
+  expect(await left(page.locator('.mcp-section h3'))).toBe(edge);
 });
 
 // Usage shows one account at a time; the pick is remembered when the page is opened again.

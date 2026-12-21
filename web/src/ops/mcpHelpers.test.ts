@@ -15,6 +15,8 @@ import {
   toolId,
   toolInputs,
   noMatchText,
+  mcpSections,
+  subtitleOf,
 } from './mcpHelpers';
 
 describe('merge', () => {
@@ -185,4 +187,35 @@ describe('toolInputs', () => {
 it('noMatchText', () => {
   expect(noMatchText(' zz ')).toBe('No results match \u201czz\u201d');
   expect(noMatchText('')).toBe('No servers match these filters');
+});
+
+describe('subtitleOf and mcpSections', () => {
+  it('builds the line under the name from known fields only', () => {
+    expect(subtitleOf({ name: 'claude.ai Slack', status: 'connected', type: 'claudeai' })).toEqual({
+      parts: ['Connector'],
+    });
+    expect(
+      subtitleOf({ name: 'notes', status: 'connected', type: 'http', command: 'https://notes.example.com/mcp' }),
+    ).toEqual({ parts: ['Custom connector', 'notes.example.com'] });
+    expect(subtitleOf({ name: 'x', status: 'connected', type: 'http', command: 'not a url' })).toEqual({
+      parts: ['Custom connector'],
+    });
+    expect(subtitleOf({ name: 'pg', status: 'connected', scope: 'project', command: 'pg-mcp' })).toEqual({
+      pill: 'Repo',
+      parts: ['Local MCP server'],
+    });
+  });
+  it('puts login and failed servers on top, then connected, then off', () => {
+    const rows = [
+      { name: 'a', status: 'connected' },
+      { name: 'b', status: 'needs-auth' },
+      { name: 'c', status: 'disabled' },
+      { name: 'd', status: 'failed' },
+    ];
+    expect(mcpSections(rows).map(([s, l]) => [s, l.map((r) => r.name)])).toEqual([
+      ['Needs attention', ['b', 'd']],
+      ['Active', ['a']],
+      ['Off', ['c']],
+    ]);
+  });
 });

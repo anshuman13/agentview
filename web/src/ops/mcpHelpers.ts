@@ -407,3 +407,34 @@ export function toolInputs(schema?: { properties?: Record<string, unknown> }): s
 // Claude's no-results line under the toolbar.
 export const noMatchText = (query: string) =>
   query.trim() ? `No results match \u201c${query.trim()}\u201d` : 'No servers match these filters';
+
+// The grey line under a row's name, like Claude's Connectors list, from the fields the row has: no maker or host is guessed.
+export function subtitleOf(r: Row): { pill?: string; parts: string[] } {
+  if (r.type === 'claudeai')
+    return {
+      parts: ['Connector', r.account ? (ACCOUNT_LABEL[r.account as Account] ?? r.account) : ''].filter(Boolean),
+    };
+  if (r.connector) return { parts: ['Built-in integration', r.source ?? ''].filter(Boolean) };
+  if (typeOf(r) === 'Web') {
+    let host = '';
+    try {
+      host = r.command ? new URL(r.command).host : '';
+    } catch {
+      // A command that is not a URL names no host.
+    }
+    return { parts: ['Custom connector', host].filter(Boolean) };
+  }
+  return { pill: tagOf(r), parts: ['Local MCP server'] };
+}
+
+export type Section = 'Needs attention' | 'Active' | 'Off';
+// The list's sections: servers that need a login or failed on top, then the connected ones, then the off ones.
+export function mcpSections(rows: Row[]): [Section, Row[]][] {
+  const of = (r: Row): Section => {
+    const g = statusGroup(r);
+    return g === 'Needs login' || g === 'Failed' ? 'Needs attention' : g === 'Connected' ? 'Active' : 'Off';
+  };
+  return (['Needs attention', 'Active', 'Off'] as Section[])
+    .map((s): [Section, Row[]] => [s, rows.filter((r) => of(r) === s)])
+    .filter(([, l]) => l.length);
+}

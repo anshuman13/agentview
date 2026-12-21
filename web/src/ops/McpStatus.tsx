@@ -14,6 +14,7 @@ import {
   mcpCalls,
   mcpList,
   mcpMatches,
+  mcpSections,
   rowKey,
   noMatchText,
   SHOWS,
@@ -271,40 +272,25 @@ export function McpPage() {
                     ) : null}
                   </div>
                 )}
-                {list.length > 0 && (
-                  <div className="mcp-table" role="table" aria-label="MCP servers">
-                    {/* biome-ignore lint/a11y/useFocusableInteractive: the header row of a static table, not a grid */}
-                    <div className="mcp-tr mcp-th" role="row">
-                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
-                      <span role="columnheader">Server</span>
-                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
-                      <span role="columnheader" className="c-type">
-                        Type
-                      </span>
-                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
-                      <span role="columnheader" className="c-src">
-                        Source
-                      </span>
-                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
-                      <span role="columnheader" className="c-st">
-                        Status
-                      </span>
-                      <span />
-                    </div>
-                    {list.map((r) => (
-                      <ServiceRow
-                        key={rowKey(r)}
-                        row={r}
-                        usage={usageOf(r)}
-                        onPick={() => setSel(rowKey(r))}
-                        group={groupOf(r)}
-                        onGroup={(to) => setGroup(groupKey(r), to)}
-                        onHide={() => setGroup(hideKey({ name: groupKey(r) }), hidden(r) ? 'shown' : 'hidden')}
-                        isHidden={hidden(r)}
-                      />
-                    ))}
-                  </div>
-                )}
+                {mcpSections(list).map(([section, items]) => (
+                  <section key={section} className="mcp-section" aria-label={section}>
+                    <h3>{section}</h3>
+                    <ul className="mcp-table">
+                      {items.map((r) => (
+                        <ServiceRow
+                          key={rowKey(r)}
+                          row={r}
+                          usage={usageOf(r)}
+                          onPick={() => setSel(rowKey(r))}
+                          group={groupOf(r)}
+                          onGroup={(to) => setGroup(groupKey(r), to)}
+                          onHide={() => setGroup(hideKey({ name: groupKey(r) }), hidden(r) ? 'shown' : 'hidden')}
+                          isHidden={hidden(r)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
               </>
             )}
           </div>
