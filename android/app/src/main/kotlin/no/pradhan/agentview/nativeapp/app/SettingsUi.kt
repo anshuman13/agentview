@@ -156,6 +156,9 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                 }
                 if (group == "Models") {
                     Column {
+                        var configure by remember { mutableStateOf(false) }
+                        ListRow("OpenRouter models", onClick = { configure = !configure })
+                        if (configure) no.pradhan.agentview.nativeapp.chat.RouterPicker(hub)
                         providers.forEach { p ->
                             ListRow(p.label, if (p.enabled) "Ready" else p.note)
                         }

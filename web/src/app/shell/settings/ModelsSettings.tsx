@@ -9,6 +9,7 @@ import {
 } from '../../../../../shared/workspace/openrouter';
 import { appSettings, loadAppSettings } from '../../appSettings';
 import { notice } from '../../store';
+import { RouterPicker } from './RouterPicker';
 import { GroupHead } from './GroupHead';
 import { Setting } from './settingsSearch';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';
@@ -77,6 +78,7 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
   const [main, setMain] = useState<ModelSlot>('sonnet');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState(false);
   const codex = appSettings.use((s) => s.providers.find((p) => p.id === 'codex'));
@@ -172,7 +174,8 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
         onBack={onBack}
         actions={<IconButton icon="info" label="About models" onClick={() => setInfo(true)} />}
       />
-      <Setting label="OpenRouter" hint={value}>
+      <NativeSettings />
+      <Setting label="Legacy OpenRouter aliases" hint={value}>
         <Button
           small
           aria-expanded={open}
@@ -206,5 +209,20 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
         </Dialog>
       )}
     </section>
+  );
+}
+
+function NativeSettings() {
+  const [native, setNative] = useState(false);
+  return (
+    <>
+      {' '}
+      <Setting label="OpenRouter">
+        <Button small onClick={() => setNative(!native)}>
+          {native ? 'Close' : 'Configure'}
+        </Button>
+      </Setting>
+      {native && <RouterPicker />}
+    </>
   );
 }

@@ -120,6 +120,11 @@ class Api(
         call(url("/api/feature-use")).decodeToString()
     )
 
+    suspend fun routerSettings(refresh: Boolean) =
+        get(if (refresh) "/api/openrouter/native?refresh=1" else "/api/openrouter/native")
+
+    suspend fun saveRouterSettings(patch: String) = post("/api/openrouter/native", patch)
+
     suspend fun settings() = protocolJson.decodeFromString(
         AppSettings.serializer(),
         call(url("/api/settings")).decodeToString()

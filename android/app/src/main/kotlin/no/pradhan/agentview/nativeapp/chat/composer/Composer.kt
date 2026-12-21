@@ -245,7 +245,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
                 } else {
                     IconBtn("add", "Add", { sheet = Picker.Add })
                 }
-                KeyboardImages(attach.image) {
+                KeyboardImages(if (session?.capabilities?.attachments == false) { _, _ -> } else attach.image) {
                     ComposerInput(
                         s,
                         composerPlaceholder(
@@ -547,7 +547,7 @@ private fun ComposerActions(
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 s.submit(false, uploading)
             },
-            if (running) {
+            if (running && hub.store.state.value.session?.capabilities?.steering != false) {
                 (
                     {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)

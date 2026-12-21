@@ -1,5 +1,6 @@
 process.env.TZ = 'UTC';
 
+import { routerDetail } from '../../shared/workspace/openrouter';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { barHidden, barIdle, barState, type BarEvent } from '../../shared/chat/bottomBar';
@@ -2366,4 +2367,9 @@ describe('date sheet cases shared with the Android app', () => {
     for (const [r, l] of c.remind) expect(remindLabel(r)).toBe(l);
     for (const [r, l] of c.repeat) expect(repeatLabel(r)).toBe(l);
   });
+});
+
+it('shows model billing and capabilities', () => {
+  for (const c of cases<{ billing: string; tools: boolean; context: number | null; detail: string }>('router-detail'))
+    expect(routerDetail(c.billing, c.tools, c.context)).toBe(c.detail);
 });

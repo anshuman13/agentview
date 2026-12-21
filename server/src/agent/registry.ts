@@ -4,6 +4,7 @@ import type { AgentRuntime, Provider, ProviderOption } from '../../../shared/pro
 import { providerLabel } from '../../../shared/workspace/providers.js';
 import { readJsonSync, writeJsonSync } from '../../../shared/node/json.js';
 import { STATE_DIR } from '../config.js';
+import { configured } from './openrouter/settings.js';
 import { nativeStrategy, unavailable } from './openrouter/strategy.js';
 import { claudeStrategy } from './claude/strategy.js';
 import { NOT_SIGNED_IN, codexSignedIn } from './codex/binary.js';
@@ -22,7 +23,7 @@ export async function providerOptions(): Promise<ProviderOption[]> {
   const codex = await codexSignedIn();
   const enabled: Record<Provider, { on: boolean; note?: string }> = {
     claude: { on: true },
-    openrouter: { on: false, note: unavailable },
+    openrouter: configured() ? { on: true } : { on: false, note: unavailable },
     codex: codex ? { on: true } : { on: false, note: NOT_SIGNED_IN },
   };
   return (Object.keys(PROVIDERS) as Provider[]).map((id) => ({

@@ -24,6 +24,22 @@ function view({ key, favorites, selection }: z.infer<typeof schema>): RouterSett
   return { hasKey: Boolean(key), favorites, selection };
 }
 
+export function configured() {
+  try {
+    const saved = read();
+    return Boolean(saved.key && saved.selection);
+  } catch {
+    return false;
+  }
+}
+
+export function explicitChoice(value: string) {
+  const split = value.indexOf(':');
+  const parsed = choice.safeParse({ billing: value.slice(0, split), id: value.slice(split + 1) });
+  if (!parsed.success) throw new Error('Select an OpenRouter model and confirm billing');
+  return turnChoice(parsed.data);
+}
+
 export const nativeSettings = {
   async view(refresh = false) {
     return { ...view(read()), catalog: await catalog(refresh) };

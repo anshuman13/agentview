@@ -313,6 +313,9 @@ data class ModelInfo(
 // shared/protocol.ts Capabilities: what the chat's driver supports; a missing field counts as supported.
 @Serializable
 data class Capabilities(
+    val attachments: Boolean = true,
+    val steering: Boolean = true,
+    val builds: Boolean = true,
     val rewind: Boolean = true,
     val mcp: Boolean = true,
     val mcpEdit: Boolean = true,
@@ -348,6 +351,7 @@ data class CommandInfo(val name: String, val description: String = "")
 // shared/protocol.ts SessionInfo, the fields the chat screen reads.
 @Serializable
 data class SessionInfo(
+    val runtime: String? = null,
     val id: String = "",
     val sessionId: String? = null,
     val model: String? = null,

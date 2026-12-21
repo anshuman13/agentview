@@ -60,7 +60,8 @@ fun NewChatSheet(
     var repo by remember { mutableStateOf(repoKey ?: initial) }
     var allRepos by remember { mutableStateOf(false) }
     var model by remember(models, group) { mutableStateOf(startModel(models, hub.lastModel(group))) }
-    var startMode by remember { mutableStateOf(START_MODES.first()) }
+    var router by remember(group) { mutableStateOf<String?>(null) }
+    var startMode by remember(group) { mutableStateOf(START_MODES.first()) }
     val live by hub.store.state.select { it.live }
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -68,7 +69,7 @@ fun NewChatSheet(
         val (draft, first) = startTexts(startMode, text?.invoke(repo))
         hub.newChat(
             repo,
-            model,
+            if (group == "openrouter") router else model,
             mode = startModeFor(startMode.mode, provider?.id ?: default),
             draft = draft,
             provider = provider?.id,
@@ -87,13 +88,14 @@ fun NewChatSheet(
                 start,
                 Modifier.padding(end = Tokens.sp6),
                 variant = ButtonVariant.Filled,
+                enabled = group != "openrouter" || router != null,
                 size = ButtonSize.Sm
             )
         }
     ) {
         SectionHeader("Start as")
         Group {
-            START_MODES.forEachIndexed { i, m ->
+            START_MODES.filter { group != "openrouter" || it.draft == null }.forEachIndexed { i, m ->
                 if (i > 0) Hairline()
                 ChoiceRow(m.label, onClick = { startMode = m }, checked = m == startMode)
             }
@@ -153,7 +155,9 @@ fun NewChatSheet(
             }
         }
         val shown = remember(models, model) { newestModels(models, model) }
-        if (shown.isNotEmpty()) {
+        if (group == "openrouter") {
+            RouterPicker(hub) { router = it }
+        } else if (shown.isNotEmpty()) {
             val checked = checkedModel(shown, model)
             SectionHeader("Model")
             Group {

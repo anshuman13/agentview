@@ -1,7 +1,7 @@
 import { routerTools } from './tools.js';
 import { transcripts } from './journal.js';
 import { nativeDriver } from './driver.js';
-import { nativeSettings } from './settings.js';
+import { configured, nativeSettings } from './settings.js';
 import type { ProviderStrategy } from '../types.js';
 
 export const unavailable = 'Native OpenRouter is unavailable';
@@ -13,7 +13,7 @@ export const nativeStrategy: ProviderStrategy = {
     throw new Error(unavailable);
   },
   verifyLimits: async (_, resume) => {
-    if (resume) return;
+    if (resume || configured()) return;
     throw new Error(unavailable);
   },
   accounts: () => [],

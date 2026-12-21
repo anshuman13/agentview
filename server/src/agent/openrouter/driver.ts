@@ -1,6 +1,6 @@
 import { openJournal, save } from './journal.js';
 import type { AgentDriver, AgentHost, TurnResult } from '../types.js';
-import { turnChoice } from './settings.js';
+import { explicitChoice, turnChoice } from './settings.js';
 import { TurnError } from './stream.js';
 import { compact, size, limits, type Message, runTurn, type RouterTools } from './turn.js';
 
@@ -17,6 +17,11 @@ export function nativeDriver(
 ): AgentDriver {
   let chat = openJournal(host.cwd, resume, fork);
   function start() {
+    if (!chat.choice && !resume) {
+      chat.choice = turnChoice();
+      save(chat);
+      host.setSession({ model: chat.choice.id });
+    }
     if (host.state.session.sessionId !== chat.info.sessionId) host.setSession({ sessionId: chat.info.sessionId });
   }
   let active: AbortController | undefined;
@@ -89,6 +94,9 @@ export function nativeDriver(
         result = { id, ok: false, isError: true, text: 'Could not save OpenRouter history. Review before continuing.' };
       }
     }
+    if (result.ok) {
+      host.system(usageLine(chat.choice?.id, result));
+    }
     host.turnResult(result);
   }
   return {
@@ -153,7 +161,13 @@ export function nativeDriver(
     async interrupt() {
       active?.abort();
     },
-    setModel: unsupported,
+    async setModel(value) {
+      if (active || chat.pending || chat.review) throw new Error('Finish or review the current turn first');
+      const selected = explicitChoice(value);
+      save({ ...chat, choice: selected });
+      chat.choice = selected;
+      return { model: selected.id };
+    },
     setEffort: unsupported,
     async setPermissionMode() {
       if (active) throw new Error('Wait for the current turn to finish');
@@ -185,4 +199,10 @@ export function nativeDriver(
 }
 function failureText(error: unknown) {
   return error instanceof TurnError ? error.message : 'OpenRouter request failed';
+}
+
+function usageLine(model: string | undefined, result: TurnResult) {
+  const usage = result.tokens ? `${result.tokens.input} in · ${result.tokens.output} out` : 'Tokens unknown';
+  const price = result.costUsd == null ? 'Cost unknown' : `$${result.costUsd}`;
+  return `${model} · ${usage} · ${price}`;
 }

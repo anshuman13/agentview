@@ -40,7 +40,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -128,6 +131,11 @@ private fun TextField(
             if (it.text != value) onValueChange(it.text)
         },
         modifier.fillMaxWidth().bringIntoViewRequester(bring),
+        visualTransformation = if (keyboardOptions.keyboardType == KeyboardType.Password) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
         onTextLayout = { layout = it },
         enabled = enabled,
         textStyle = style.copy(color = if (enabled) c.fg else c.fgMuted),

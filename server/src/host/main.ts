@@ -169,7 +169,8 @@ async function handle(req: HostRequest): Promise<unknown> {
 async function newInFolder(req: Extract<HostRequest, { op: 'new' }>) {
   const from = live.get(req.from)?.chat;
   const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
-  applyInitialModel(chat, req.model);
+  if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
+  else applyInitialModel(chat, req.model);
   if (req.text) chat.prompt(req.text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
 }

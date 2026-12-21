@@ -258,7 +258,10 @@ export async function prompt(
     (from
       ? await newChat(cwd, get(from), undefined, choice, undefined, runtime)
       : await createChat(cwd, undefined, '', false, choice));
-  if (!reuse) applyInitialModel(chat, model);
+  if (!reuse) {
+    if (chat.state.session.runtime === 'openrouter-native' && model !== undefined) await chat.setModel(model);
+    else applyInitialModel(chat, model);
+  }
   chat.prompt(text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
 }

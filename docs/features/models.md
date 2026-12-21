@@ -12,16 +12,14 @@ Any chat can ask Fable 5.1 about a hard problem. Each call needs your approval.
 **Effort** in the same menu (or the palette) sets how hard the model thinks, from low to max, per chat. New chats start at medium. The footer
 pill shows the current level next to the model.
 
-**OpenRouter**: Settings has a Models section with an OpenRouter key (masked after saving) and a default model picker.
-The presets are Free Models Router, INTELLECT-4 Free, DeepSeek V4.1 Flash and Mistral 5 Flash. Both Flash models
-use paid OpenRouter credits. Edit model IDs lets you customize the list or restore the presets before saving.
-They are saved in `~/.agentview/openrouter.json`,
-outside the repo. Existing SDK-backed OpenRouter chats keep their aliases and runtime on resume and fork.
-Changing a chat's provider requires a new chat. Native OpenRouter starts are currently disabled.
-If the selected provider or default is unavailable, startup stops. An existing OpenRouter chat has no plan usage bar, no cost (the SDK prices
-are Anthropic's), no Build, effort or Fable agent and no account menu, because the controls a driver lacks come from
-the chat's `capabilities` and are hidden on web and the phone. Without a key nothing new shows. Rows of a chat on OpenRouter or Codex show the provider name before the time, and where a cost would show an
-OpenRouter chat shows "-" and a Codex chat "Plan"; the Spend list says such chats are not priced.
+**OpenRouter** on web and Android runs new interactive chats in AgentView once you save a key and default
+under Settings > Models. Search by ID, refresh the catalog, enter a manual ID or save favorites. The new chat
+sheet shows billing, tool support and context for the selected ID. Confirm the model for this chat before Start.
+Messages during a turn queue. Attachments, rewind, MCP management and unattended builds are unavailable.
+Approvals apply once. Successful turns report tokens and dollar cost when available.
+
+Legacy OpenRouter aliases and the SDK key remain separate in `~/.agentview/openrouter.json`. Existing SDK chats
+keep their original route on resume and fork. The SDK cost is unavailable. Codex continues to show Plan.
 
 The native settings endpoint `/api/openrouter/native` keeps a separate key, favorite IDs and default selection in
 `~/.agentview/openrouter-private/settings.json` (0600). POST accepts partial updates. A null key removes it.

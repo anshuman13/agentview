@@ -3295,6 +3295,17 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun routerDetails() {
+        for (c in cases("router-detail")) {
+            val detail = no.pradhan.agentview.nativeapp.chat.routerDetail(
+                c.str("billing"),
+                c.getValue("tools").jsonPrimitive.boolean,
+                c["context"]?.jsonPrimitive?.intOrNull
+            )
+            assertEquals(c.str("detail"), detail)
+        }
+    }
+
     @Test fun newestModelsCases() {
         for (c in cases("newest-models")) {
             val models = c.getValue(

@@ -372,3 +372,21 @@ test('native strategy records an approved edit once before continuing and reopen
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('the chat picker pins billing and never treats a bare ID as consent', async () => {
+  await nativeStrategy.verifyLimits('/tmp');
+  const s = new AgentSession('/tmp', nativeStrategy.driver('/tmp'));
+  s.start();
+  expect(s.state.session.model).toBe(selection.id);
+  expect(s.state.session.commands.map((c) => c.name)).not.toContain('build');
+  await expect(s.setModel('other/manual')).rejects.toThrow('confirm billing');
+  await s.setModel('manual:other/manual');
+  replies.push(answer());
+  s.sendPrompt('one');
+  await finish(s);
+  expect(requests[0].model).toBe('other/manual');
+  expect(requests[0].tools).toBeUndefined();
+  expect(s.state.events).toContainEqual(
+    expect.objectContaining({ kind: 'system', text: 'other/manual · Tokens unknown · Cost unknown' }),
+  );
+});

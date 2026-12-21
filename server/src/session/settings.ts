@@ -20,7 +20,7 @@ export class SessionSettings {
   async setModel(model: string) {
     const r = await this.s.driver.setModel(model);
     this.s.setSession(r);
-    this.s.system(`Model set to ${model}`);
+    this.s.system(`Model set to ${r.model}`);
   }
 
   async setEffort(level: string) {

@@ -73,6 +73,7 @@ export function SendButton({
   submit: (stop?: boolean) => void;
 }) {
   const running = useStore((s) => s.session.running);
+  const steering = useStore((s) => s.session.capabilities?.steering !== false);
   const stopping = useStore((s) => s.session.stopping);
   const compacting = useStore((s) => s.session.compacting);
   const label = useStore((s) => providerLabel(s.session.provider));
@@ -99,7 +100,9 @@ export function SendButton({
           : compacting
             ? 'Sends when compacting is done (Enter)'
             : running
-              ? `Send at ${label}'s next step (Enter), stop and send (⌘Enter or hold)`
+              ? !steering
+                ? 'Queue for the next turn (Enter)'
+                : `Send at ${label}'s next step (Enter), stop and send (⌘Enter or hold)`
               : 'Send (Enter)'
       }
     >
@@ -132,12 +135,13 @@ type FootProps = {
 };
 
 export function ComposerFoot({ uploading, typed, shell, setPick, attach, dictate, submit }: FootProps) {
+  const attachments = useStore((s) => s.session.capabilities?.attachments !== false);
   return (
     <div className="cp-foot">
       <ModeChip setPick={setPick} />
       <FolderChips />
       <span className="cp-spacer" />
-      <AttachButton attach={attach} />
+      {attachments && <AttachButton attach={attach} />}
       {uploading > 0 && (
         <span className="cp-hint">
           <Icon name="loading" small spin /> Uploading {plural(uploading, 'file')}…

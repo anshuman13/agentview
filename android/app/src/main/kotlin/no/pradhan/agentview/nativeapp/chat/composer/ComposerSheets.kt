@@ -137,21 +137,23 @@ private fun AddSheet(
         )
     Sheet({ onSheet(null) }, "Add", padded = false, full = false) {
         Group {
-            ListRow("Photo", leading = icon("file-media"), onClick = {
-                onSheet(null)
-                attach.choosePhoto()
-            })
-            Hairline(lead = true)
-            ListRow("Take photo", leading = icon("device-camera"), onClick = {
-                onSheet(null)
-                attach.takePhoto()
-            })
-            Hairline(lead = true)
-            ListRow("Choose file", leading = icon("file"), onClick = {
-                onSheet(null)
-                attach.chooseFile()
-            })
-            Hairline(lead = true)
+            if (session?.capabilities?.attachments != false) {
+                ListRow("Photo", leading = icon("file-media"), onClick = {
+                    onSheet(null)
+                    attach.choosePhoto()
+                })
+                Hairline(lead = true)
+                ListRow("Take photo", leading = icon("device-camera"), onClick = {
+                    onSheet(null)
+                    attach.takePhoto()
+                })
+                Hairline(lead = true)
+                ListRow("Choose file", leading = icon("file"), onClick = {
+                    onSheet(null)
+                    attach.chooseFile()
+                })
+                Hairline(lead = true)
+            }
             ListRow("Chat settings", settings, leading = icon("settings-gear"), onClick = {
                 onSheet(Picker.Settings)
             }, trailing = { Chevron() })

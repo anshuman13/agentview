@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { RouterPicker } from '../../app/shell/settings/RouterPicker';
 import { appSettings } from '../../app/appSettings';
 import { knownModels, recentInRepo, startChat, startModel, startProvider } from '../../app/newChat';
 import { useStore } from '../../app/store';
@@ -20,6 +21,7 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
   const dirs = useMemo(() => dirChoices(folders, cwd), [folders, cwd]);
   const [start, setStart] = useState(START_MODES[0]);
   const [provider, setProvider] = useState<Provider>(() => startProvider(defaultProvider, providers));
+  const [router, setRouter] = useState<string>();
   const [model, setModel] = useState(() => startModel(provider));
   const [picked, setPicked] = useState<string>();
   const repo = fixed ?? picked ?? dirs[0]?.cwd;
@@ -31,7 +33,7 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
     repo,
   );
   const go = () => {
-    startChat({ cwd: repo, provider, ...(model && { model }) }, start);
+    startChat({ cwd: repo, provider, ...(provider === 'openrouter' ? { model: router } : model && { model }) }, start);
     onClose();
   };
   const resume = (sessionId: string) => {
@@ -44,7 +46,7 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
       <div className="ui-group">
         <div className="ui-fields">
           <div className="gl-chips">
-            {START_MODES.map((m) => (
+            {START_MODES.filter((m) => provider !== 'openrouter' || !m.build).map((m) => (
               <FilterChip key={m.label} on={m === start} onClick={() => setStart(m)}>
                 {m.label}
               </FilterChip>
@@ -64,6 +66,8 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
                     on={p.id === provider}
                     disabled={!p.enabled}
                     onClick={() => {
+                      if (p.id === 'openrouter' && start.build) setStart(START_MODES[0]);
+                      setRouter(undefined);
                       setProvider(p.id);
                       setModel(startModel(p.id));
                     }}
@@ -119,24 +123,28 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
           </div>
         </>
       )}
-      {models.length > 0 && (
-        <>
-          <SectionHeader label="Model" />
-          <div className="ui-group">
-            <div className="ui-fields">
-              <div className="gl-chips">
-                {models.map((m) => (
-                  <FilterChip key={m.value} on={m.value === checked} onClick={() => setModel(m.value)}>
-                    {m.displayName || m.value}
-                  </FilterChip>
-                ))}
+      {provider === 'openrouter' ? (
+        <RouterPicker pick={setRouter} />
+      ) : (
+        models.length > 0 && (
+          <>
+            <SectionHeader label="Model" />
+            <div className="ui-group">
+              <div className="ui-fields">
+                <div className="gl-chips">
+                  {models.map((m) => (
+                    <FilterChip key={m.value} on={m.value === checked} onClick={() => setModel(m.value)}>
+                      {m.displayName || m.value}
+                    </FilterChip>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </>
+          </>
+        )
       )}
       <div className="gl-actions">
-        <Button variant="primary" onClick={go}>
+        <Button variant="primary" disabled={provider === 'openrouter' && !router} onClick={go}>
           Start
         </Button>
       </div>

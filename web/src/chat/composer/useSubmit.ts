@@ -16,6 +16,7 @@ type Input = {
 };
 
 export function useSubmit(i: Input) {
+  const steering = useStore((s) => s.session.capabilities?.steering !== false);
   const running = useStore((s) => s.session.running);
   const waiting = useStore((s) => s.pending.length > 0);
   const sendAfter = useRef<boolean | null>(null);
@@ -29,7 +30,7 @@ export function useSubmit(i: Input) {
 
   const sendPrompt = (t: string, stop: boolean, voice: boolean) => {
     const lost = record(t);
-    if (running && (stop || waiting)) steer(t, lost);
+    if (running && steering && (stop || waiting)) steer(t, lost);
     else if (running) queueNext(t, lost, voice);
     else prompt(t, lost, voice);
   };

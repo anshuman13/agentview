@@ -100,12 +100,16 @@ fun Hub.newChat(
         return
     }
     val group = modelGroup(provider ?: defaultProvider.value, providers.value)
-    if (model != null) setLastModel(group, model)
-    val sent = (
-        model ?: lastModel(group).takeIf {
-            fork == null
-        }
-        )?.takeIf { m -> modelsOf(group).value.any { it.value == m } }
+    if (group != "openrouter" && model != null) setLastModel(group, model)
+    val sent = if (group == "openrouter") {
+        model
+    } else {
+        (
+            model ?: lastModel(group).takeIf {
+                fork == null
+            }
+            )?.takeIf { m -> modelsOf(group).value.any { it.value == m } }
+    }
     viewModelScope.launch {
         val first = text.takeIf { mode == null }
         val id = switchTo(newSessionCmd(cwd = cwd, model = sent, fork = fork, provider = provider, text = first))

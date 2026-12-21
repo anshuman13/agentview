@@ -37,6 +37,8 @@ export const startProvider = (fallback: Provider, options: ProviderOption[]) =>
 type NewSession = Omit<Extract<ClientMessage, { type: 'new_session' }>, 'type'>;
 
 export function newChat(msg: NewSession = {}) {
+  if ((msg.provider ?? appSettings.get().defaultProvider) === 'openrouter')
+    return send({ type: 'new_session', ...msg });
   if (msg.model) rememberModel(msg.provider, msg.model);
   const wanted = msg.model ?? (msg.fork ? undefined : (lastModel(msg.provider) ?? undefined));
   const model = knownModels(msg.provider).some((m) => m.value === wanted) ? wanted : undefined;
