@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app"]
+members = ["app", "hubstore"]
 
 [workspace.package]
 edition = "2024"

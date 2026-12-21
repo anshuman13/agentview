@@ -1,10 +1,10 @@
 use rusqlite::types::{Value as Sql, ValueRef};
-use rusqlite::{params_from_iter, Connection};
+use rusqlite::{Connection, params_from_iter};
 use serde_json::{Map, Value};
 use std::path::Path;
 use std::sync::Mutex;
 
-pub struct Store(Mutex<Option<Connection>>);
+pub struct Db(Mutex<Option<Connection>>);
 
 fn to_sql(v: &Value) -> Result<Sql, String> {
     Ok(match v {
@@ -33,9 +33,9 @@ fn from_sql(v: ValueRef) -> Value {
 
 const UNREADABLE: &str = "damaged database";
 
-impl Store {
+impl Db {
     pub fn new() -> Self {
-        Store(Mutex::new(None))
+        Db(Mutex::new(None))
     }
 
     pub fn open(&self, path: &Path) -> Result<(), String> {
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn round_trip() {
         let d = tmp("rt");
-        let s = Store::new();
+        let s = Db::new();
         s.open(&d.join("a.db")).unwrap();
         s.batch("create table t(a, b)").unwrap();
         assert_eq!(
@@ -163,19 +163,19 @@ mod tests {
         let d = tmp("aside");
         let file = d.join("assistant.db");
         std::fs::write(&file, vec![7u8; 8192]).unwrap();
-        let s = Store::new();
+        let s = Db::new();
         let kept = s.open_or_set_aside(&file, "20261206-1530").unwrap();
         assert_eq!(kept.as_deref(), Some("assistant-unreadable-20261206-1530.db"));
         assert!(d.join("assistant-unreadable-20261206-1530.db").exists());
         s.batch("create table u(a)").unwrap();
         s.close();
-        assert_eq!(Store::new().open_or_set_aside(&file, "x").unwrap(), None);
+        assert_eq!(Db::new().open_or_set_aside(&file, "x").unwrap(), None);
     }
 
     #[test]
     fn exec_many_commits_together_and_rolls_back_on_error() {
         let d = tmp("em");
-        let s = Store::new();
+        let s = Db::new();
         s.open(&d.join("a.db")).unwrap();
         s.batch("create table t(a primary key)").unwrap();
         let ins = |a: &str| ("insert into t values (?)".to_string(), vec![json!(a)]);
@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn close_locks_the_store() {
         let d = tmp("cl");
-        let s = Store::new();
+        let s = Db::new();
         assert_eq!(s.query("select 1", &[]).unwrap_err(), "locked");
         s.open(&d.join("a.db")).unwrap();
         s.batch("create table t(a)").unwrap();

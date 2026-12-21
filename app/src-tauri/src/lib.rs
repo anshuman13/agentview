@@ -1,7 +1,6 @@
-mod assistant;
 mod frame;
 
-use assistant::Store;
+use hubstore::Db as Store;
 use serde_json::{Map, Value};
 use std::net::Ipv4Addr;
 use tauri::{Manager, State};
