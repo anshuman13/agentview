@@ -13,9 +13,9 @@ use super::groups::day_label;
 use super::rules::{check_items, late_days, task_origin};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, toggle_token};
 use super::{Bulk, Kind, Section, Tasks, pickable};
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute, when};
+use crate::hub::{now_ms, sheet_alone};
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
 
@@ -51,6 +51,8 @@ fn extra(r: &Row) -> Option<String> {
         _ => None,
     }
 }
+
+const SHEET_W: Pixels = px(380.);
 
 impl Tasks {
     fn row_el(&self, r: &Row, s: &Section, titles: &HashMap<String, String>, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -580,12 +582,19 @@ impl Render for Tasks {
             .h_full()
             .child(list)
             .children(picked_n.map(|n| self.bulk_el(n, cx)));
+        let alone = self.sheet.is_some() && sheet_alone(self.room, SHEET_W);
         div()
             .id("tasks")
             .flex()
             .size_full()
             .on_action(cx.listener(|t, _: &Escape, window, cx| t.cancel(window, cx)))
-            .child(main)
-            .children(self.sheet.clone())
+            .when(!alone, |d| d.child(main))
+            .children(self.sheet.clone().map(|s| {
+                div()
+                    .flex_none()
+                    .h_full()
+                    .w(if alone { self.room } else { SHEET_W })
+                    .child(s)
+            }))
     }
 }

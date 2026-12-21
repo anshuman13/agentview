@@ -113,6 +113,8 @@ pub struct Tasks {
     done_open: bool,
     more: HashSet<String>,
     reveal: Reveal,
+    // The width the page has in the window, set by the shell.
+    pub room: Pixels,
     sheet_sub: Option<Subscription>,
     _subs: Vec<Subscription>,
     _tick: Task<()>,
@@ -176,6 +178,7 @@ impl Tasks {
             done_open: false,
             more: HashSet::new(),
             reveal: Reveal::default(),
+            room: px(0.),
             sheet_sub: None,
             _subs: subs,
             _tick: tick,

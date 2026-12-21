@@ -829,14 +829,21 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        let room = window.viewport_size().width - self.sidebar.read(cx).width();
         let main = match self.page {
             Page::Sketches => self.sketches.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
-            Page::Tasks => self.tasks.clone().into_any_element(),
+            Page::Tasks => {
+                self.tasks.update(cx, |p, _| p.room = room);
+                self.tasks.clone().into_any_element()
+            }
             Page::Meetings => self.meetings.clone().into_any_element(),
             Page::Wiki => self.wiki.clone().into_any_element(),
-            Page::Board => self.board.clone().into_any_element(),
+            Page::Board => {
+                self.board.update(cx, |p, _| p.room = room);
+                self.board.clone().into_any_element()
+            }
             Page::Jobs => self.jobs.clone().into_any_element(),
             Page::HubSearch => self.hub_search.clone().into_any_element(),
             Page::Summary => self.summary.clone().into_any_element(),
@@ -851,7 +858,6 @@ impl Render for Shell {
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         // Beside the editor the chat sits as a right panel, as in the desktop app.
-        let room = window.viewport_size().width - self.sidebar.read(cx).width();
         let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace());
         let beside = width.map(|w| {
             div()

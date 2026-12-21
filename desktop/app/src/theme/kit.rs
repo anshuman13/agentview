@@ -34,14 +34,14 @@ pub fn column() -> Div {
         .gap(px(28.))
 }
 
-// A large title over an optional muted line; actions go on the right with `.child`.
+// A large title over an optional muted line; actions go on the right with `.child`, or below in a narrow page.
 pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
-    div().flex().items_center().gap(tokens::SPACE_8).child(
+    div().flex().flex_wrap().items_center().gap(tokens::SPACE_8).child(
         div()
             .flex()
             .flex_col()
             .flex_1()
-            .min_w_0()
+            .min_w(px(160.))
             .gap(tokens::SPACE_2)
             .child(
                 div()

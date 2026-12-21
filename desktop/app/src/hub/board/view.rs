@@ -11,10 +11,12 @@ use super::rules::{
 };
 use super::{Board, CONTEXT};
 use crate::hub::meetings::list::muted;
+use crate::hub::sheet_alone;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 const COLUMN_W: f32 = 260.;
+const SHEET_W: Pixels = px(340.);
 
 // The full width of a row of columns: without it the row is as wide as the page, which then has nothing to scroll to.
 fn row_width(columns: usize) -> Pixels {
@@ -498,7 +500,11 @@ impl Board {
             .flex()
             .flex_col()
             .flex_none()
-            .w(px(340.))
+            .w(if sheet_alone(self.room, SHEET_W) {
+                self.room
+            } else {
+                SHEET_W
+            })
             .h_full()
             .gap(tokens::SPACE_16)
             .p(tokens::SPACE_16)
@@ -661,6 +667,7 @@ impl Render for Board {
                     })),
                 )
         });
+        let alone = sheet.is_some() && sheet_alone(self.room, SHEET_W);
         let rail = self.rail(cx);
         let note = self.note_el(&c, cx);
         div()
@@ -683,33 +690,35 @@ impl Render for Board {
             .on_action(cx.listener(Self::back))
             .flex()
             .size_full()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .children(
-                        status
-                            .filter(|s| !s.is_empty())
-                            .map(|s| muted(s, &c).px(px(32.)).pt(tokens::SPACE_12)),
-                    )
-                    .child(self.head(cx))
-                    .children(rail)
-                    .children(note)
-                    .child(
-                        div()
-                            .id("board-scroll")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_scroll()
-                            .track_scroll(&self.reveal.scroll)
-                            .pb(tokens::SPACE_16)
-                            .child(body),
-                    )
-                    .children(hidden_line),
-            )
+            .when(!alone, |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .children(
+                            status
+                                .filter(|s| !s.is_empty())
+                                .map(|s| muted(s, &c).px(px(32.)).pt(tokens::SPACE_12)),
+                        )
+                        .child(self.head(cx))
+                        .children(rail)
+                        .children(note)
+                        .child(
+                            div()
+                                .id("board-scroll")
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_scroll()
+                                .track_scroll(&self.reveal.scroll)
+                                .pb(tokens::SPACE_16)
+                                .child(body),
+                        )
+                        .children(hidden_line),
+                )
+            })
             .children(sheet)
     }
 }

@@ -19,12 +19,17 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gpui_kit::{App, AppContext, Context, Entity, Task};
+use gpui_kit::{App, AppContext, Context, Entity, Pixels, Task, px};
 use hubstore::sync::{Row, TABLES};
 use hubstore::{LocalStore, Synced};
 use serde_json::{Value, json};
 
 use crate::net::Api;
+
+// Whether a page's sheet takes the whole page, since the rest would be too narrow to read beside it.
+pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
+    room < sheet + px(360.)
+}
 
 const SYNC_EVERY: Duration = Duration::from_secs(60);
 

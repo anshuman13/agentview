@@ -59,6 +59,8 @@ pub struct Board {
     // The repo a new card gets: the lane it is added in, or the repo filter.
     add_repo: Option<String>,
     reveal: Reveal,
+    // The width the page has in the window, set by the shell.
+    pub room: Pixels,
     add: Entity<InputState>,
     info: Value,
     asked: bool,
@@ -111,6 +113,7 @@ impl Board {
             adding: None,
             add_repo: None,
             reveal: Reveal::default(),
+            room: px(0.),
             add,
             info: json!({}),
             asked: false,
