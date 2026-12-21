@@ -1,0 +1,429 @@
+// Finance: Markets (macro, indexes, companies, movers, sectors), Portfolio (overview, accounts, holdings with returns,
+// transactions, dividends and fees), Watchlist, My finances and a stock or instrument page over the view it was opened
+// from. Data comes from the server's finance routes; the portfolio switch hides everything personal.
+pub mod data;
+mod detail;
+pub mod market;
+mod markets;
+mod personal;
+pub mod personal_rules;
+mod portfolio;
+pub mod rules;
+#[cfg(test)]
+mod tests;
+mod view;
+mod watchlist;
+pub mod world;
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+use crate::hub::now_ms;
+use crate::hub::wiki::AskChat;
+use crate::net::Api;
+use data::{FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
+use rules::TxnFilter;
+
+actions!(finance, [Back]);
+
+const CONTEXT: &str = "Finance";
+const FILE: &str = "gpui-finance.json";
+const TXN_PAGE: usize = 100;
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+}
+
+// One route's data, its error and whether a fetch runs.
+pub struct Load<T> {
+    pub data: Option<T>,
+    pub error: Option<String>,
+    pub busy: bool,
+}
+
+impl<T> Default for Load<T> {
+    fn default() -> Self {
+        Self {
+            data: None,
+            error: None,
+            busy: false,
+        }
+    }
+}
+
+// The per-device choices kept across launches, as web's local storage keys.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct Prefs {
+    shown: bool,
+    region: String,
+    companies_table: bool,
+    companies_open: bool,
+    movers_open: bool,
+}
+
+pub struct Finance {
+    api: Api,
+    pub focus: FocusHandle,
+    path: PathBuf,
+    prefs: Prefs,
+    pub view: &'static str,
+    // A Portfolio sub page: accounts, holdings, transactions or dividends.
+    pub page: Option<&'static str>,
+    // The open stock or instrument, over the view.
+    pub detail: Option<String>,
+    pub data: Load<FinanceData>,
+    pub market: Load<MarketData>,
+    pub world: Load<WorldView>,
+    pub personal: Load<PersonalPage>,
+    pub stock: Load<StockPage>,
+    pub instrument: Load<InstrumentPage>,
+    pub holding_sort: &'static str,
+    pub watch_sort: &'static str,
+    pub range: &'static str,
+    pub stock_range: &'static str,
+    pub sector_range: &'static str,
+    pub txn: TxnFilter,
+    pub txn_limit: usize,
+    pub txn_text: Entity<InputState>,
+    pub note: Option<String>,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<AskChat> for Finance {}
+
+impl Finance {
+    pub fn new(api: Api, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let path = dir.join(FILE);
+        let prefs = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        let txn_text = cx.new(|cx| InputState::new(window, cx).placeholder("Name or symbol"));
+        let subs = vec![cx.subscribe(&txn_text, |f, i, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                f.txn.text = i.read(cx).value().to_string();
+                f.txn_limit = TXN_PAGE;
+                cx.notify();
+            }
+        })];
+        Self {
+            api,
+            focus: cx.focus_handle(),
+            path,
+            prefs,
+            view: "markets",
+            page: None,
+            detail: None,
+            data: Load::default(),
+            market: Load::default(),
+            world: Load::default(),
+            personal: Load::default(),
+            stock: Load::default(),
+            instrument: Load::default(),
+            holding_sort: "value",
+            watch_sort: "symbol",
+            range: "1Y",
+            stock_range: "1Y",
+            sector_range: "day",
+            txn: TxnFilter::default(),
+            txn_limit: TXN_PAGE,
+            txn_text,
+            note: None,
+            _subs: subs,
+        }
+    }
+
+    pub fn mine(&self) -> bool {
+        self.prefs.shown
+    }
+
+    fn save_prefs(&self) {
+        if let Ok(t) = serde_json::to_string(&self.prefs) {
+            let _ = std::fs::write(&self.path, t);
+        }
+    }
+
+    pub fn set_mine(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.prefs.shown = on;
+        self.save_prefs();
+        if on && self.view == "personal" {
+            self.load_personal(cx);
+        }
+        cx.notify();
+    }
+
+    pub fn region(&self) -> &str {
+        &self.prefs.region
+    }
+
+    pub fn set_region(&mut self, name: String, cx: &mut Context<Self>) {
+        self.prefs.region = name;
+        self.save_prefs();
+        cx.notify();
+    }
+
+    pub fn fold(&self, which: &str) -> bool {
+        match which {
+            "companies" => self.prefs.companies_open,
+            "movers" => self.prefs.movers_open,
+            _ => self.prefs.companies_table,
+        }
+    }
+
+    pub fn toggle(&mut self, which: &str, cx: &mut Context<Self>) {
+        let p = &mut self.prefs;
+        let f = match which {
+            "companies" => &mut p.companies_open,
+            "movers" => &mut p.movers_open,
+            _ => &mut p.companies_table,
+        };
+        *f = !*f;
+        self.save_prefs();
+        cx.notify();
+    }
+
+    // Fetches a route in the background and hands the result to `set`; a reply still syncing fetches again in 5 s.
+    fn fetch<T: DeserializeOwned + Send + 'static>(
+        &mut self,
+        path: &'static str,
+        query: Vec<(&'static str, String)>,
+        slot: fn(&mut Self) -> &mut Load<T>,
+        again: fn(&T) -> bool,
+        cx: &mut Context<Self>,
+    ) {
+        if slot(self).busy {
+            return;
+        }
+        slot(self).busy = true;
+        let api = self.api.clone();
+        let again_query = query.clone();
+        cx.spawn(async move |this, cx| {
+            let got = cx
+                .background_spawn(async move {
+                    let q: Vec<(&str, &str)> = query.iter().map(|(k, v)| (*k, v.as_str())).collect();
+                    api.finance_get::<T>(path, &q)
+                })
+                .await;
+            let retry = got.as_ref().is_ok_and(again);
+            let _ = this.update(cx, |f, cx| {
+                let l = slot(f);
+                l.busy = false;
+                match got {
+                    Ok(d) => {
+                        l.data = Some(d);
+                        l.error = None;
+                    }
+                    Err(e) => l.error = Some(e),
+                }
+                cx.notify();
+            });
+            if retry {
+                cx.background_executor().timer(Duration::from_secs(5)).await;
+                let _ = this.update(cx, |f, cx| f.fetch(path, again_query, slot, again, cx));
+            }
+        })
+        .detach();
+    }
+
+    // Loads what the page shows: the portfolio, the market data and the shown view's extra.
+    pub fn load(&mut self, cx: &mut Context<Self>) {
+        self.fetch("/api/finance", vec![], |f| &mut f.data, |d: &FinanceData| d.syncing, cx);
+        self.fetch(
+            "/api/finance/market",
+            vec![],
+            |f| &mut f.market,
+            |d: &MarketData| d.syncing,
+            cx,
+        );
+        self.fetch(
+            "/api/finance/world",
+            vec![],
+            |f| &mut f.world,
+            |d: &WorldView| d.syncing,
+            cx,
+        );
+        if self.view == "personal" && self.mine() {
+            self.load_personal(cx);
+        }
+        if self.detail.is_some() {
+            self.load_detail(cx);
+        }
+    }
+
+    fn load_personal(&mut self, cx: &mut Context<Self>) {
+        self.fetch("/api/finance/personal", vec![], |f| &mut f.personal, |_| false, cx);
+    }
+
+    fn load_detail(&mut self, cx: &mut Context<Self>) {
+        let Some(key) = self.detail.clone() else { return };
+        if self.is_watched(&key) {
+            self.fetch(
+                "/api/finance/stock",
+                vec![("symbol", key)],
+                |f| &mut f.stock,
+                |d: &StockPage| d.bars.is_empty(),
+                cx,
+            );
+        } else {
+            self.fetch(
+                "/api/finance/instrument",
+                vec![("key", key)],
+                |f| &mut f.instrument,
+                |d: &InstrumentPage| d.loading,
+                cx,
+            );
+        }
+    }
+
+    pub fn is_watched(&self, key: &str) -> bool {
+        let held = self
+            .data
+            .data
+            .as_ref()
+            .is_some_and(|d| d.holdings.iter().any(|h| h.symbol == key));
+        held || self
+            .market
+            .data
+            .as_ref()
+            .is_some_and(|m| m.watchlist.iter().any(|w| w.symbol == key))
+    }
+
+    pub fn set_view(&mut self, view: &'static str, cx: &mut Context<Self>) {
+        self.view = view;
+        self.page = None;
+        if view == "personal" && self.mine() && self.personal.data.is_none() {
+            self.load_personal(cx);
+        }
+        cx.notify();
+    }
+
+    pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
+        self.page = page;
+        cx.notify();
+    }
+
+    pub fn open(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.detail = Some(key);
+        self.stock = Load::default();
+        self.instrument = Load::default();
+        self.load_detail(cx);
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.detail.take().is_none() {
+            self.page = None;
+        }
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+        self.back(window, cx);
+    }
+
+    pub fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
+        self.note = Some(text.into());
+        cx.notify();
+    }
+
+    pub fn sync(&mut self, cx: &mut Context<Self>) {
+        let api = self.api.clone();
+        let markets = self.view == "markets";
+        cx.spawn(async move |this, cx| {
+            let got = cx.background_spawn(async move { api.finance_sync(markets) }).await;
+            let _ = this.update(cx, |f, cx| {
+                f.say(got.unwrap_or_else(|e| format!("Sync not started: {e}")), cx);
+                f.load(cx);
+            });
+        })
+        .detach();
+    }
+
+    pub fn unwatch(&mut self, symbol: String, cx: &mut Context<Self>) {
+        let api = self.api.clone();
+        cx.spawn(async move |this, cx| {
+            let s = symbol.clone();
+            let got = cx.background_spawn(async move { api.finance_unwatch(&s) }).await;
+            let _ = this.update(cx, |f, cx| {
+                f.say(
+                    got.map_or_else(|e| format!("Not removed: {e}"), |()| format!("Removed {symbol}")),
+                    cx,
+                );
+                f.market.data = None;
+                f.fetch(
+                    "/api/finance/market",
+                    vec![],
+                    |f| &mut f.market,
+                    |d: &MarketData| d.syncing,
+                    cx,
+                );
+            });
+        })
+        .detach();
+    }
+
+    // Ask Claude: the portfolio prompt, or the markets prompt while the portfolio is hidden.
+    pub fn ask(&mut self, cx: &mut Context<Self>) {
+        let text = match (self.mine(), &self.data.data) {
+            (true, Some(d)) => rules::finance_ask(&self.named(d), now_ms(), false),
+            _ => world::markets_ask(self.world.data.as_ref()),
+        };
+        cx.emit(AskChat {
+            text,
+            profile: "personal".into(),
+        });
+    }
+
+    // The portfolio with holdings named by their watchlist entries.
+    pub fn named(&self, d: &FinanceData) -> FinanceData {
+        match &self.market.data {
+            Some(m) => market::named_holdings(d, &m.watchlist),
+            None => d.clone(),
+        }
+    }
+
+    pub fn set_txn(&mut self, f: impl FnOnce(&mut TxnFilter), cx: &mut Context<Self>) {
+        f(&mut self.txn);
+        self.txn_limit = TXN_PAGE;
+        cx.notify();
+    }
+
+    pub fn clear_txn(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.txn = TxnFilter::default();
+        self.txn_text.update(cx, |i, cx| i.set_value("", window, cx));
+        self.txn_limit = TXN_PAGE;
+        cx.notify();
+    }
+
+    pub fn more_txns(&mut self, cx: &mut Context<Self>) {
+        self.txn_limit += TXN_PAGE;
+        cx.notify();
+    }
+
+    pub fn bridge_state(&self) -> Value {
+        let err = |e: &Option<String>| e.clone();
+        json!({
+            "view": self.view,
+            "page": self.page,
+            "detail": self.detail,
+            "mine": self.mine(),
+            "accounts": self.data.data.as_ref().map(|d| d.accounts.len()),
+            "holdings": self.data.data.as_ref().map(|d| rules::holding_rows(d, "value").len()),
+            "watchlist": self.market.data.as_ref().map(|m| m.watchlist.len()),
+            "regions": self.world.data.as_ref().map(|w| w.regions.iter().map(|r| r.name.clone()).collect::<Vec<_>>()),
+            "stock": self.stock.data.as_ref().map(|s| s.entry.symbol.clone()),
+            "instrument": self.instrument.data.as_ref().map(|i| i.key.clone()),
+            "errors": [err(&self.data.error), err(&self.market.error), err(&self.world.error), err(&self.personal.error)],
+            "note": self.note,
+        })
+    }
+}

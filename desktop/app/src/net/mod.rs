@@ -1,5 +1,6 @@
 mod api;
 mod files;
+mod finance;
 mod git;
 mod hub;
 mod language;

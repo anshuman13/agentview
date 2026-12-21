@@ -1,5 +1,6 @@
 pub mod chat;
 pub mod diff;
+pub mod finance;
 pub mod hub;
 pub mod net;
 pub mod protocol;
