@@ -16,6 +16,12 @@ use crate::theme::{Theme, kit, tokens};
 
 const COLUMN_W: f32 = 260.;
 
+// The full width of a row of columns: without it the row is as wide as the page, which then has nothing to scroll to.
+fn row_width(columns: usize) -> Pixels {
+    let n = columns as f32;
+    px(COLUMN_W) * n + tokens::SPACE_12 * (n - 1.).max(0.) + px(64.)
+}
+
 fn next_of<'a>(all: &[&'a str], now: &str) -> &'a str {
     let i = all.iter().position(|x| *x == now).map_or(0, |i| (i + 1) % all.len());
     all[i]
@@ -381,6 +387,7 @@ impl Board {
             return div()
                 .flex()
                 .items_start()
+                .min_w(row_width(cols.len()))
                 .gap(tokens::SPACE_12)
                 .px(px(32.))
                 .children(els)
@@ -418,6 +425,7 @@ impl Board {
                     )))
                     .flex()
                     .items_start()
+                    .min_w(row_width(cols.len()))
                     .gap(tokens::SPACE_12)
                     .px(px(32.))
                     .children(row)

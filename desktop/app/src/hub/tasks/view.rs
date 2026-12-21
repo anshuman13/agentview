@@ -348,6 +348,7 @@ impl Tasks {
                 .gap(tokens::SPACE_6)
                 .flex_1()
                 .min_w(px(96.))
+                .flex_shrink_0()
                 .min_h(px(160.))
                 .p(tokens::SPACE_8)
                 .child(
@@ -374,7 +375,14 @@ impl Tasks {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_12)
-            .child(div().flex().gap(tokens::SPACE_6).children(columns))
+            .child(
+                div()
+                    .id("task-week")
+                    .flex()
+                    .gap(tokens::SPACE_6)
+                    .overflow_x_scroll()
+                    .children(columns),
+            )
             .child(div().flex().gap(tokens::SPACE_8).children(rest))
     }
 
