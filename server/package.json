@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.354",
+    "mermaid": "^12.4.0",
     "pdfjs-dist": "^6.5.438",
     "zod": "^4.0.0"
   },

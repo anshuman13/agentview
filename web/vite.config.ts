@@ -83,7 +83,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
-        diagram: fileURLToPath(new URL('diagram.html', import.meta.url)),
       },
     },
   },

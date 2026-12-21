@@ -52,16 +52,7 @@ if (WEB === 7777 || STUB === 7777) throw new Error('e2e must not use port 7777, 
 
 // The last e2e build is reused while nothing it is built from changed since. Its index.html takes the build's start time,
 // so a source saved while it ran still counts as newer.
-const INPUTS = [
-  'src',
-  'public',
-  '../shared',
-  'index.html',
-  'diagram.html',
-  'codicons.ts',
-  'vite.config.ts',
-  'package.json',
-];
+const INPUTS = ['src', 'public', '../shared', 'index.html', 'codicons.ts', 'vite.config.ts', 'package.json'];
 function newest(path: string): number {
   if (!existsSync(path)) return 0;
   const s = statSync(path);

@@ -8,6 +8,7 @@ import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './op
 import { runRoutes } from './runRoutes.js';
 import { travelRoutes } from './travelRoutes.js';
 import { financeRoutes } from './financeRoutes.js';
+import { diagramRoutes } from './diagram/diagram.js';
 import {
   currentChat,
   goneChat,
@@ -69,6 +70,7 @@ export function createRoutes(d: RouteDeps) {
     ...runRoutes(d),
     ...travelRoutes(),
     ...financeRoutes(),
+    ...diagramRoutes(),
     ...systemRoutes(d),
     ...streamRoutes(d),
   };
