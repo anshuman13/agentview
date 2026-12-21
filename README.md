@@ -57,4 +57,3 @@ Restarting the server keeps running chats alive; see [architecture](docs/archite
 - [Architecture](docs/architecture.md), including [providers](docs/architecture.md#providers), and [decisions](docs/decisions.md)
 - [Design system](docs/design-system.md) and its [design docs](docs/design/) (principles, layout, patterns, voice)
 - [Drift check](docs/drift.md)
-- [History](docs/history/): earlier designs ([assistant](docs/history/assistant-design.md), [Codex flows](docs/history/codex-flows.md)) and [build plans](docs/history/build-plans.md)

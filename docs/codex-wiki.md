@@ -1,7 +1,7 @@
 # Codex Wiki and Meetings
 
-Codex (the Assistant pane, `web/src/hub/Codex.tsx`) gets a Wiki and Meetings, modelled on Stilla (see
-"Stilla walkthrough" and "Meetings in Codex" in [history/assistant-design.md](history/assistant-design.md)). The wiki is the priority and has to look
+Codex (the Assistant pane, `web/src/hub/Codex.tsx`) gets a Wiki and Meetings, modelled on Stilla.
+The wiki is the priority and has to look
 good: calm typography, generous spacing, one accent colour, no boxed clutter.
 
 ## Navigation

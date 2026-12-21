@@ -2,7 +2,7 @@ import { expect, test } from './test';
 import { HOSTILE_DIAGRAMS } from './fixtures/hostileDiagrams';
 import { openExplorer } from './screens';
 
-// clean() on WebKit's own HTML parser (docs/audits/2026-12-foundation/security.md): the unit tests run it on a fake
+// clean() on WebKit's own HTML parser: the unit tests run it on a fake
 // element tree, so parser quirks and mXSS payloads are checked here in the docs pane of a stubbed README.md.
 const PAYLOADS = [
   '<noscript><p title="</noscript><img src=x onerror=alert(1)>"></p></noscript>',

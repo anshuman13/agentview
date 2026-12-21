@@ -6,7 +6,7 @@ export const meta = {
 
 const docs = Array.isArray(args) && args.length ? args : [
   'docs/architecture.md', 'docs/features.md', 'docs/design-system.md', 'docs/assistant.md', 'docs/macs.md',
-  'docs/autopilot.md', 'docs/codex-flows.md', 'docs/codex-wiki.md', 'docs/integrations.md',
+  'docs/autopilot.md', 'docs/codex-wiki.md', 'docs/integrations.md',
 ]
 
 const FINDINGS = {
