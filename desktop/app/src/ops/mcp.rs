@@ -43,6 +43,9 @@ pub struct McpPage {
     pub open: Option<String>,
     pub note: Option<String>,
     query: Entity<InputState>,
+    // The list keeps its place while a server is open over it.
+    scroll: ScrollHandle,
+    detail_scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -71,6 +74,8 @@ impl McpPage {
             open: None,
             note: None,
             query,
+            scroll: ScrollHandle::new(),
+            detail_scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -133,6 +138,16 @@ impl McpPage {
 
     fn back(&mut self, _: &Back, _: &mut Window, cx: &mut Context<Self>) {
         self.open = None;
+        self.note = None;
+        cx.notify();
+    }
+
+    // The page takes the focus, so Escape works after a click in the search field or on a row's button.
+    fn show(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        self.open = Some(key);
+        self.note = None;
+        self.detail_scroll.set_offset(Point::default());
         cx.notify();
     }
 
@@ -473,27 +488,26 @@ impl McpPage {
         let pick = {
             let key = key.clone();
             cx.listener(
-                move |p: &mut Self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>| {
-                    p.open = Some(key.clone());
-                    p.note = None;
-                    cx.notify();
+                move |p: &mut Self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>| {
+                    p.show(key.clone(), window, cx)
                 },
             )
         };
         let reconnect = self.reconnect_of(r).map(|how| {
             let (row, key) = (r.clone(), key.clone());
             Button::new(SharedString::from(format!("mcp-reconnect-{key}")))
-                .label("Reconnect")
+                .label(if how == "detail" { "Details" } else { "Reconnect" })
                 .small()
-                .on_click(cx.listener(move |p, _, _, cx| match how {
-                    "connectors" => cx.open_url(CONNECTORS_URL),
-                    "reconnect" => {
-                        p.send(ClientMessage::McpReconnect { name: row.name.clone() }, cx);
-                        p.say("Reconnecting…", cx);
-                    }
-                    _ => {
-                        p.open = Some(key.clone());
-                        cx.notify();
+                .on_click(cx.listener(move |p, _, window, cx| {
+                    // The row under it opens the server.
+                    cx.stop_propagation();
+                    match how {
+                        "connectors" => cx.open_url(CONNECTORS_URL),
+                        "reconnect" => {
+                            p.send(ClientMessage::McpReconnect { name: row.name.clone() }, cx);
+                            p.say("Reconnecting…", cx);
+                        }
+                        _ => p.show(key.clone(), window, cx),
                     }
                 }))
         });
@@ -774,6 +788,11 @@ impl Render for McpPage {
             .text_size(tokens::TEXT_BODY)
             .text_color(c.fg)
             .overflow_y_scroll()
+            .track_scroll(if open.is_some() {
+                &self.detail_scroll
+            } else {
+                &self.scroll
+            })
             .child(
                 div()
                     .pt(tokens::SPACE_16)
