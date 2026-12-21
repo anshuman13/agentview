@@ -131,8 +131,10 @@ single-instance socket is `gpui.sock`, both in `~/Library/Application Support/no
 with the Tauri app's files. ⇧⌘Space is registered by whichever app starts first; the other shows the failure (the GPUI
 app in its bridge `state`). Its test bridge is on 127.0.0.1:7779 (`desktop/app/src/shell/bridge.rs`, no token,
 localhost only): `bun scripts/desktop.ts --gpui state` prints the page, chat rows, open chat, transcript and composer
-state, the opened web views, the editor's tabs, shown files, caret line and dirty files, explorer rows, the ⌘P switcher's shown files, the search
-hit count, the Source Control branch, staged and unstaged paths and the open history's commit count and compared files, `--gpui keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
+state, the opened web views, the editor's tabs, shown files, caret line, dirty files, diagnostics count, caret-line
+blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
+the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
+files, and the terminal panel's tabs and shown screen lines, `--gpui keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
 names capitalised as on the Tauri bridge, PageUp, PageDown, Home and End included), `--gpui frames` gives the frame
 times (count, p50, p95, max in ms) since its last call, and `--gpui shot /abs/path.png` saves GPUI's last rendered frame without
 the web view pixels. The bridge has no mouse or scroll. A shot taken while the window is inactive can show a stale

@@ -40,15 +40,19 @@ when no file is shown. A restored buffer whose file changed on disk since shows 
 
 ## Desktop app (GPUI)
 
-The GPUI window's editor (`desktop/app/src/workspace/editor/`, see architecture.md) has tabs in one or two groups,
-save with the mtime check and the "Changed on disk" banner, hot exit, find and replace, Go to Line, format, and for
-TypeScript and Python completions, hover, diagnostics and go to definition. Its gutter shows the change markers
+The GPUI window's editor (`desktop/app/src/workspace/editor/`, see architecture.md) opens from the Files page's
+explorer, the ⌘P switcher and the ⇧⌘F search results (`workspace/files/`), at the result's line. It has tabs in one or
+two groups (⌘\ splits, both groups edit one buffer, ⌘W closes and asks Save, Don't Save or Cancel over unsaved text),
+⌘S save with the mtime check and the "Changed on disk" banner, hot exit (`gpui-editor.json` in the app data folder,
+last 20 chats), ⌘F find and ⌥⌘F replace, ⌃G Go to Line, ⇧⌥F format through `/api/format` as one undo step,
+tree-sitter highlighting for the languages web highlights, and for TypeScript and Python completions, hover,
+diagnostics (500 ms after an edit) and go to definition through `/api/ts`. Its gutter shows the change markers
 (green, blue and red bars from a Rust port of `changeRanges`, `gutter.rs`), and a strip under each group shows the
 blame of the caret's line in the inline blame's words (`you, 3d · subject`, or "Not committed yet" for a line changed
 since the last save or commit). The Diff button at the end of a group's tab strip, or ⌥⌘D, steps the shown file
 through the editor, an inline diff and a split diff against HEAD (read-only, `desktop/app/src/diff/`), where F7 and
 ⇧F7 jump to the next or previous change and Stage, Unstage and Revert act on the block F7 last moved to (the first
-before that; Revert edits the text as one undo step, `editor/blocks.rs`). Everything else on this page is web only for now: the follow eye and agent
+before that; Revert edits the text as one undo step, `editor/blocks.rs`). The explorer creates, renames or moves (by editing the path) and deletes (a second click confirms); search across files replaces the shown hit lines per file or in all files with JS replacement rules. Everything else on this page is web only for now: the follow eye and agent
 edit cards opening files, Compare with Saved and Compare with Selected, Changes only and whitespace options in the
 diff, the change peek and its Stage, Unstage and Revert Change, ⌥F5 change navigation, the blame gutter and hover card, Markdown and CSV views, Add to chat, completion details
 and auto-imports, signature help, snippets, breadcrumbs, sticky scroll, outline, Local History, minimap, links and

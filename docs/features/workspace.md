@@ -70,6 +70,14 @@ Rust port of `graph/lanes.ts`, 200 commits a page) in the main area with compare
 the merge base); a commit compares with its first parent. A changed file opens as an inline diff with block Stage,
 Unstage and Revert (editor.md). Discard, stash, branches, line staging and the commit menus are web only for now.
 
+The GPUI app's terminal (`desktop/app/src/workspace/terminal/`) is a panel under the editor on the Files page, opened
+and closed with ⌘J. It shows the chat's `/api/terms` terminals as tabs (New, Clear, ×), each an `alacritty_terminal`
+grid over the `/ws?term=<id>` socket (reconnects after 1 to 10 s, a closed terminal leaves its tab) with the theme's
+colours, 10,000 lines of scrollback, mouse selection (double-click a word, triple-click a line), ⌘C, ⌘V as bracketed
+paste, ⌘K to clear, and the pty resized to the panel. A composer message starting with `!` and the Run button on sh,
+bash, zsh and shell code blocks in replies type the command into the shown terminal, opening one if the chat has none
+(`run-in-terminal.json`). The terminal settings menu is web only for now.
+
 Every Source Control write, the commit box and Stage, Unstage, Discard and Revert included, goes through `guardedGit` in `history/guard.ts`: a git command matching a `Bash(git ...)` deny pattern in the repo's `.claude/settings.json` or `.claude/settings.local.json`, or the user's `.claude/settings.json` (`*` and a trailing `:*` match anything) fails with "Blocked by the deny rules: <pattern>" before git starts.
 
 ## Notifications

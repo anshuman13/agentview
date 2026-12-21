@@ -164,16 +164,21 @@ Android).
 
 Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol.ts` messages; an unknown `type` is
 logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` resume and Android's backoff,
-`POST /api/cmd`, the earlier-events fetch; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
+`POST /api/cmd`, the earlier-events fetch, and one `impl Api` file per route group: `files.rs`, `language.rs`, `git.rs`,
+`terms.rs` with the terminal WebSocket; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
 saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending and review cards, composer), `diff/` (Rust ports of
-`fileDiff`, `revertBlock`, `splitDiff`, `diffKinds` and `statChange` with their fixtures; the inline and split diff
-views), `workspace/files/`
+`fileDiff`, `revertBlock`, `splitDiff`, `diffKinds`, `statChange` and the stage block rules with their fixtures; the
+inline and split diff views), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with web's fuzzy match,
 ⇧⌘F search with replace using JS replacement rules), `workspace/editor/` (gpui-component's code editor with
 tree-sitter grammars per language web highlights, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime
-and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line, and hot exit of tabs and unsaved text in
-`gpui-editor.json`), `webview/` and
+and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line, hot exit of tabs and unsaved text in
+`gpui-editor.json`, TypeScript and Python language features over `/api/ts` attached as gpui-component providers in
+`language.rs`, change markers and caret-line blame in `gutter.rs` and `marks.rs`, and the diff modes with block Stage,
+Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control page and the history graph with compare,
+lanes ported from `graph/lanes.ts`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
+`/api/terms` terminal painted on a canvas, plus run-in-terminal), `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
 Pages not yet built in GPUI show through the web view bridge: `webview::PAGES` lists them, the sidebar shows a row for
