@@ -258,6 +258,7 @@ impl McpPage {
         let claude = session_field(&self.store, "provider", cx) != "codex";
         let command = if claude { "claude mcp add" } else { "codex mcp add" };
         let provider = if claude { "Claude" } else { "Codex" };
+        let me = cx.entity().downgrade();
         let add = Button::new("mcp-add")
             .icon(codicon("add"))
             .label("Add")
@@ -268,11 +269,18 @@ impl McpPage {
             .small()
             .child(icon("chevron-down", px(14.), c.on_accent))
             .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                let me = me.clone();
                 let m = m.item(
                     PopupMenuItem::new(format!("Add MCP server with {provider}"))
                         .icon(codicon("terminal"))
                         .on_click(move |_, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(command.to_string()));
+                            let _ = me.update(cx, |p, cx| {
+                                p.say(
+                                    format!("Copied \"{command}\"; run it in a terminal with the server's name"),
+                                    cx,
+                                );
+                            });
                         }),
                 );
                 if claude {
