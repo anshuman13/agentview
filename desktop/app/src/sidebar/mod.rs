@@ -27,6 +27,7 @@ use workspace::{WorkspaceEvent, WorkspaceView};
 actions!(sidebar, [SelectPrev, SelectNext]);
 
 const CONTEXT: &str = "Sidebar";
+const ACTIVITY_W: Pixels = px(48.);
 
 // The page rows in sidebar order with their titles.
 pub const PAGES: [(Page, &str); 20] = [
@@ -333,6 +334,10 @@ impl Sidebar {
         cx.notify();
     }
 
+    pub fn width(&self) -> Pixels {
+        ACTIVITY_W + if self.shown { tokens::SIDEBAR_W } else { px(0.) }
+    }
+
     pub fn toggle(&mut self, cx: &mut Context<Self>) {
         self.shown = !self.shown;
         cx.notify();
@@ -452,7 +457,7 @@ impl Sidebar {
             .bg(c.border)
     }
 
-    fn activity_bar(&self, cx: &Context<Self>) -> Div {
+    fn activity_bar(&self, cx: &Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let on_page = PAGE_ICONS.iter().any(|&(_, p)| p == self.page);
         let views = VIEWS.iter().map(|&(icon, name, target)| {
@@ -472,12 +477,13 @@ impl Sidebar {
                 .on_click(cx.listener(move |s, _, _, cx| s.open_page(page, cx)))
         });
         div()
+            .id("activity-bar")
             .flex()
             .flex_col()
             .flex_none()
-            .w(px(48.))
+            .w(ACTIVITY_W)
             .h_full()
-            .overflow_hidden()
+            .overflow_y_scroll()
             .bg(c.surf_chrome)
             .border_r_1()
             .border_color(c.border)

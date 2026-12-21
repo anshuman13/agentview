@@ -681,6 +681,11 @@ impl Shell {
     }
 }
 
+// The chat's width beside the editor in `room`: 574 with at least 320 left for the editor, none when both do not fit.
+fn beside_width(room: f32) -> Option<f32> {
+    (room >= 640.).then(|| (room - 320.).min(574.))
+}
+
 // Moves the pointer and draws a frame, so the hover is painted before what comes next: menus take the click then, and a
 // hidden window draws no frames of its own.
 fn move_mouse(x: f32, y: f32, window: &mut Window, cx: &mut App) -> Point<Pixels> {
@@ -822,7 +827,7 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
 }
 
 impl Render for Shell {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let main = match self.page {
             Page::Sketches => self.sketches.clone().into_any_element(),
@@ -846,10 +851,12 @@ impl Render for Shell {
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         // Beside the editor the chat sits as a right panel, as in the desktop app.
-        let beside = matches!(self.page, Page::Files | Page::Search | Page::Changes).then(|| {
+        let room = window.viewport_size().width - self.sidebar.read(cx).width();
+        let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace());
+        let beside = width.map(|w| {
             div()
                 .flex_none()
-                .w(px(574.))
+                .w(px(w))
                 .h_full()
                 .border_l_1()
                 .border_color(c.border)
@@ -933,5 +940,17 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
     Bounds {
         origin: point(px(f.x as f32), px(f.y as f32)),
         size: size(px(f.w as f32), px(f.h as f32)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::beside_width;
+
+    #[test]
+    fn the_chat_beside_the_editor_never_leaves_the_window() {
+        assert_eq!(beside_width(1092.), Some(574.));
+        assert_eq!(beside_width(700.), Some(380.));
+        assert_eq!(beside_width(452.), None);
     }
 }
