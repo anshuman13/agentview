@@ -256,3 +256,29 @@ impl Hub {
         json!({ "ready": self.ready, "message": self.message, "syncing": self.syncing, "rows": rows })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::KeyContext;
+
+    #[test]
+    fn typing_in_a_field_is_not_a_list_key() {
+        let at = |names: &[&str]| -> Vec<KeyContext> { names.iter().map(|n| KeyContext::parse(n).unwrap()).collect() };
+        for (page, bindings) in [
+            ("TaskList", super::tasks::bindings()),
+            ("MeetingList", super::meetings::bindings()),
+            ("HubSearch", super::search::bindings()),
+        ] {
+            let (list, field) = (at(&[page]), at(&[page, "Input"]));
+            for b in bindings {
+                let when = b.predicate().unwrap();
+                let key = b.keystrokes()[0].inner().key.clone();
+                if !when.eval(&list) {
+                    continue;
+                }
+                let kept = matches!(key.as_str(), "up" | "down" | "enter" | "escape");
+                assert_eq!(when.depth_of(&field).is_some(), kept, "{key} in a field of {page}");
+            }
+        }
+    }
+}

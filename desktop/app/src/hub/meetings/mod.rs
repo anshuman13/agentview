@@ -28,17 +28,24 @@ const CONTEXT: &str = "MeetingList";
 // A meeting, series or person page holds only Escape, so its fields take every other key.
 const PAGE_CONTEXT: &str = "MeetingPage";
 
-pub fn init(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("j", NextRow, Some(CONTEXT)),
+// The search field is inside the list, so letters are left to it.
+const LIST_ONLY: &str = "MeetingList && !Input";
+
+pub(super) fn bindings() -> Vec<KeyBinding> {
+    vec![
+        KeyBinding::new("j", NextRow, Some(LIST_ONLY)),
         KeyBinding::new("down", NextRow, Some(CONTEXT)),
-        KeyBinding::new("k", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("k", PrevRow, Some(LIST_ONLY)),
         KeyBinding::new("up", PrevRow, Some(CONTEXT)),
         KeyBinding::new("enter", OpenRow, Some(CONTEXT)),
-        KeyBinding::new("/", SearchMeetings, Some(CONTEXT)),
+        KeyBinding::new("/", SearchMeetings, Some(LIST_ONLY)),
         KeyBinding::new("escape", Back, Some(CONTEXT)),
         KeyBinding::new("escape", Back, Some(PAGE_CONTEXT)),
-    ]);
+    ]
+}
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys(bindings());
 }
 
 #[derive(Clone, PartialEq, Eq)]

@@ -28,16 +28,23 @@ actions!(hub_search, [NextHit, PrevHit, OpenHit, FocusField]);
 const CONTEXT: &str = "HubSearch";
 const FILE: &str = "gpui-search.json";
 
-pub fn init(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("j", NextHit, Some(CONTEXT)),
+// The field is inside the page, so letters are left to it.
+const HITS_ONLY: &str = "HubSearch && !Input";
+
+pub(super) fn bindings() -> Vec<KeyBinding> {
+    vec![
+        KeyBinding::new("j", NextHit, Some(HITS_ONLY)),
         KeyBinding::new("down", NextHit, Some(CONTEXT)),
-        KeyBinding::new("k", PrevHit, Some(CONTEXT)),
+        KeyBinding::new("k", PrevHit, Some(HITS_ONLY)),
         KeyBinding::new("up", PrevHit, Some(CONTEXT)),
         KeyBinding::new("enter", OpenHit, Some(CONTEXT)),
-        KeyBinding::new("/", FocusField, Some(CONTEXT)),
+        KeyBinding::new("/", FocusField, Some(HITS_ONLY)),
         KeyBinding::new("escape", FocusField, Some(CONTEXT)),
-    ]);
+    ]
+}
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys(bindings());
 }
 
 // A picked hit for the shell to open: a task, meeting, Library page or routine by profile and id.

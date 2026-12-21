@@ -48,7 +48,7 @@ const CONTEXT: &str = "TaskList";
 // The add and search fields are inside the list, so keys that type or delete text are left to them.
 const LIST_ONLY: &str = "TaskList && !Input";
 
-fn bindings() -> Vec<KeyBinding> {
+pub(super) fn bindings() -> Vec<KeyBinding> {
     vec![
         KeyBinding::new("j", NextRow, Some(LIST_ONLY)),
         KeyBinding::new("down", NextRow, Some(CONTEXT)),

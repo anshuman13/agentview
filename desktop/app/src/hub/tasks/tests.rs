@@ -1,4 +1,3 @@
-use gpui_kit::KeyContext;
 use hubstore::sync::Row;
 use serde_json::{Value, json};
 
@@ -193,18 +192,5 @@ fn task_search() {
         assert_eq!(out, c["out"].as_str().unwrap(), "{}", c["name"]);
         let on: Vec<&str> = TASK_CHIPS.iter().map(|c| c.0).filter(|t| has_token(&out, t)).collect();
         assert_eq!(json!(on), c["on"], "{}", c["name"]);
-    }
-}
-
-#[test]
-fn typing_in_a_field_is_not_a_list_key() {
-    let at = |names: &[&str]| -> Vec<KeyContext> { names.iter().map(|n| KeyContext::parse(n).unwrap()).collect() };
-    let (list, field) = (at(&["TaskList"]), at(&["TaskList", "Input"]));
-    for b in super::bindings() {
-        let when = b.predicate().unwrap();
-        let key = b.keystrokes()[0].inner().key.clone();
-        assert!(when.eval(&list), "{key} in the list");
-        let kept = matches!(key.as_str(), "up" | "down" | "enter" | "escape");
-        assert_eq!(when.depth_of(&field).is_some(), kept, "{key} in a field");
     }
 }
