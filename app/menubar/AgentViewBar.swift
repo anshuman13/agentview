@@ -3,7 +3,9 @@ import IOKit.pwr_mgt
 import ServiceManagement
 import UserNotifications
 
-let repo = Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().path
+// The bundle sits at <repo>/dist/bar.noindex/AgentView.app.
+let repo = Bundle.main.bundleURL.resolvingSymlinksInPath()
+  .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().path
 let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/logs")
 let buildPid = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/app-build.pid").path
 
