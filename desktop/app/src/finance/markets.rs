@@ -289,7 +289,10 @@ impl Finance {
             let p = pct(r.changes.day);
             let full = w >= 56.0 && h >= 36.0 && w >= text_w(&r.symbol) && w >= text_w(&p);
             let sym = full || (w >= 32.0 && h >= 20.0 && w >= text_w(&r.symbol));
-            let bg = heat(heat_step(r.changes.day), &c);
+            let step = heat_step(r.changes.day);
+            let bg = heat(step, &c);
+            // White is not readable on the light theme's grey.
+            let text = if step == 0 { c.fg_strong } else { ink };
             let lit = bg.blend(ink.opacity(0.08));
             let el = div()
                 .id(SharedString::from(format!("fn-heat-{}", r.key)))
@@ -307,7 +310,7 @@ impl Finance {
                 .bg(bg)
                 .hover(move |d| d.bg(lit))
                 .text_size(tokens::TEXT_META)
-                .text_color(ink)
+                .text_color(text)
                 .when(sym, |d| {
                     d.child(
                         div()
