@@ -15,6 +15,9 @@ pub use switcher::{Switcher, char_ranges};
 use gpui_kit::*;
 
 // Asks to show a file, at a 1-based line when given.
+// Shows a file in the preview tab.
+pub struct PreviewFile(pub String);
+
 pub struct OpenFile {
     pub path: String,
     pub line: Option<usize>,

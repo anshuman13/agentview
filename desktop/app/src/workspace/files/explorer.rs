@@ -10,7 +10,7 @@ use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
+use super::{OpenFile, PreviewFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
 use crate::net::{Api, GraphCommit, TreeEntry, has_language};
 use crate::theme::{Theme, file_icon, icons, tokens};
 
@@ -54,6 +54,7 @@ pub struct Explorer {
 }
 
 impl EventEmitter<OpenFile> for Explorer {}
+impl EventEmitter<PreviewFile> for Explorer {}
 
 // Asks the editor to close a file.
 pub struct CloseFile(pub String);
@@ -306,7 +307,7 @@ impl Explorer {
                 .and_then(|s| self.rows.iter().position(|r| &r.path == s))
         {
             self.reveal = false;
-            self.scroll.scroll_to_item(i, ScrollStrategy::Center);
+            self.scroll.scroll_to_item(i, ScrollStrategy::Nearest);
         }
         for p in missing {
             self.load(p, cx);
@@ -314,7 +315,8 @@ impl Explorer {
         cx.notify();
     }
 
-    fn click(&mut self, row: &TreeRow, cx: &mut Context<Self>) {
+    // A single click previews a file, a double click keeps it open.
+    fn click(&mut self, row: &TreeRow, preview: bool, cx: &mut Context<Self>) {
         self.selected = Some(row.path.clone());
         self.confirm_delete = false;
         if row.dir {
@@ -322,6 +324,9 @@ impl Explorer {
                 self.expanded.insert(row.path.clone());
             }
             self.relist(cx);
+        } else if preview {
+            cx.emit(PreviewFile(row.path.clone()));
+            cx.notify();
         } else {
             cx.emit(OpenFile {
                 path: row.path.clone(),
@@ -731,10 +736,10 @@ impl Render for Explorer {
                         }))
                         .on_click({
                             let (this, row) = (this.clone(), row.clone());
-                            move |_, window, cx| {
+                            move |ev: &ClickEvent, window, cx| {
                                 this.update(cx, |e, cx| {
                                     e.focus.focus(window, cx);
-                                    e.click(&row, cx)
+                                    e.click(&row, ev.click_count() < 2, cx)
                                 })
                             }
                         })

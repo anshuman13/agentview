@@ -11,7 +11,7 @@ use crate::store::Store;
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory};
 use editor::{Editor, GitChanged};
-use files::{CloseFile, Explorer, OpenFile, Search, Switcher, search::FilesChanged};
+use files::{CloseFile, Explorer, OpenFile, PreviewFile, Search, Switcher, search::FilesChanged};
 use std::path::PathBuf;
 use terminal::Terminal;
 
@@ -52,6 +52,9 @@ impl Workspace {
             cx.observe(&store, |w, _, cx| w.follow_chat(cx)),
             cx.subscribe_in(&explorer, window, |w, _, ev: &OpenFile, window, cx| {
                 w.open(ev, window, cx)
+            }),
+            cx.subscribe_in(&explorer, window, |w, _, ev: &PreviewFile, window, cx| {
+                w.preview(&ev.0, window, cx)
             }),
             cx.subscribe_in(&search, window, |w, _, ev: &OpenFile, window, cx| {
                 w.open(ev, window, cx)
@@ -142,6 +145,12 @@ impl Workspace {
         self.changes.update(cx, |c, cx| c.set_chat(&id, cx));
         self.history.update(cx, |h, cx| h.set_chat(&id, cx));
         self.terminal.update(cx, |t, cx| t.set_chat(&id, cx));
+    }
+
+    fn preview(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_history = false;
+        self.editor.update(cx, |e, cx| e.preview(path, window, cx));
+        cx.emit(Opened);
     }
 
     fn open(&mut self, ev: &OpenFile, window: &mut Window, cx: &mut Context<Self>) {
