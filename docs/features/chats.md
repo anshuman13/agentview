@@ -142,7 +142,7 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
 - Hovering a sent prompt in the web transcript shows a muted sent time (Just now, 5m, 2h, then the date such as 27 Nov,
   with the year when it is not this year; sentAt, shared sent-at cases), then Use again, which puts that prompt in the
   composer to edit and send again (like editing a Slack message). On the phone a long press on a prompt opens a menu
-  headed "Sent 5m" with Use again (not in read-only mode). Queued and stopping prompts have none of these (a queued one has Send now).
+  headed "Sent 5m" with Use again (not in read-only mode). Queued and stopping prompts have none of these. On web a queued prompt is a dashed bubble with Delete, Edit (back to the composer) and Send now icons; one the agent already holds for its next step has only Send now.
 - On the phone, Use again on a sent prompt focuses the composer with the cursor at the end and the keyboard up, as every insert does on web.
 - A code block with a language names it in
   muted text at its top left, and Copy shows the "Code copied" snack (web and Android), also in a Markdown file in the

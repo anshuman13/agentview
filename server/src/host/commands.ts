@@ -64,6 +64,8 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
       return queueCommand(chat, msg);
     case 'send_now':
       return sendNowCommand(chat, msg);
+    case 'unqueue':
+      return void (typeof msg.id === 'string' && chat.unqueue(msg.id));
     case 'steer':
       return steerCommand(chat, msg);
     case 'answer':

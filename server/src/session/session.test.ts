@@ -101,6 +101,17 @@ describe('AgentSession turns', () => {
     expect(s2.state.events.some((e) => e.id === 'q2')).toBe(false);
   });
 
+  it('unqueue takes back a held message but not one the agent already has', async () => {
+    const { s } = fakeSession();
+    s.sendPrompt('long task');
+    await s.prompt('later', 'h1');
+    await s.queueNext('read at next step', 'm1');
+    expect(s.unqueue('h1')).toBe(true);
+    expect(s.unqueue('m1')).toBe(false);
+    expect(s.state.events.some((e) => e.id === 'h1')).toBe(false);
+    expect(s.state.events.some((e) => e.id === 'm1')).toBe(true);
+  });
+
   it('Stop ends the process after 15 s when the interrupt request never answers', async () => {
     vi.useFakeTimers();
     try {

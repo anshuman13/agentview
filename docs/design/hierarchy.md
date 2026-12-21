@@ -27,11 +27,11 @@ example: many-sizes
 ## Message chrome
 - In a chat bubble only the message body uses `--text-reading`. Meta lines (queued, time, sender, state) are
   `--text-small` `--fg-muted`.
-- Inline actions in a bubble ("Send now", "Edit") are small ghost Buttons that start on the text edge, never raw
-  links or full-size buttons.
+- Inline actions in a bubble are icon buttons at its end, never raw links or full-size buttons. A queued message is a
+  dashed bubble with Delete, Edit and Send now icons.
 
 ```do
-Queued · Send now (12px muted, ghost button)
+Dashed bubble: text, then trash, edit and arrow-up icons
 ```
 
 ```dont

@@ -11,7 +11,16 @@ export type ToolResult = Extract<ChatEvent, { kind: 'tool_result' }>;
 export const MEMORY_FILE = /\/projects\/[^/]+\/memory\/[^/]+\.md$/;
 
 export type Item =
-  | { kind: 'user'; id: string; text: string; at: number; stopping?: boolean; queued?: boolean; voice?: boolean }
+  | {
+      kind: 'user';
+      id: string;
+      text: string;
+      at: number;
+      stopping?: boolean;
+      queued?: boolean;
+      midTurn?: boolean;
+      voice?: boolean;
+    }
   | { kind: 'assistant'; id: string; text: string; streaming: boolean }
   | { kind: 'system'; id: string; text: string; error?: boolean; from?: string }
   | { kind: 'step'; id: string; use: ToolUse; result?: ToolResult }
@@ -277,6 +286,7 @@ function itemsFrom(
         at: e.at,
         stopping: e.stopping,
         queued: e.queued,
+        midTurn: e.midTurn,
         voice: e.voice,
       });
     else if (e.kind === 'assistant') {

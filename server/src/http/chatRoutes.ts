@@ -50,6 +50,7 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   prompt: true,
   queue: true,
   send_now: true,
+  unqueue: true,
   steer: true,
   answer: true,
   permission: true,

@@ -84,6 +84,7 @@ export const retry = () => send({ type: 'retry' });
 export const resume = () => send({ type: 'steer', text: 'continue' });
 export const steer = (text: string, chat?: string) => send({ type: 'steer', text }, chat);
 export const sendNow = (id: string) => send({ type: 'send_now', id });
+export const unqueue = (id: string) => send({ type: 'unqueue', id });
 export const interrupt = () => send({ type: 'interrupt' });
 export const compact = () => send({ type: 'prompt', text: '/compact' });
 export const stopTask = (toolUseId: string) => send({ type: 'stop_task', toolUseId });

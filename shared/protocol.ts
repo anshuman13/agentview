@@ -642,6 +642,7 @@ export type ClientMessage =
   | { type: 'prompt'; text: string; id?: string; voice?: boolean }
   | { type: 'queue'; text: string; id?: string; voice?: boolean }
   | { type: 'send_now'; id: string }
+  | { type: 'unqueue'; id: string }
   | { type: 'steer'; text: string; id?: string }
   | { type: 'answer'; id: string; answers: Record<string, string> }
   | { type: 'permission'; id: string; allow: boolean; always?: boolean }

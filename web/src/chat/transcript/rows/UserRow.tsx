@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cancelUnsent, queuedFor, useStore } from '../../../app/store';
 import { Icon } from '../../../ui/Icon';
-import { Button, IconButton, ShowToggle, Tooltip } from '../../../ui';
+import { IconButton, ShowToggle, Tooltip } from '../../../ui';
 import { readBox, saveBox } from './boxOpen';
-import { insertText, sendNow } from '../../chatActions';
+import { insertText, sendNow, unqueue } from '../../chatActions';
 import { imageUrl } from '../../chatApi';
 import { userParts } from '../../composer/composerLogic';
 import { sentAt, type Item } from './steps';
@@ -68,21 +68,31 @@ function UserText({ id, text }: { id: string; text: string }) {
   );
 }
 
+function QueuedActs({ onDelete, onEdit, onSend }: { onDelete?: () => void; onEdit?: () => void; onSend?: () => void }) {
+  return (
+    <span className="tr-queued-acts">
+      {onDelete && <IconButton icon="trash" label="Delete" onClick={onDelete} />}
+      {onEdit && <IconButton icon="edit" label="Edit" onClick={onEdit} />}
+      {onSend && <IconButton icon="arrow-up" label="Send now" onClick={onSend} />}
+    </span>
+  );
+}
+
 export function UnsentRows() {
   const outbox = useStore((s) => s.outbox);
   const chat = useStore((s) => s.session.id);
   return (
     <>
       {queuedFor(outbox, chat).map((q) => (
-        <div key={q.id} className="tr-user unsent">
+        <div key={q.id} className="tr-user queued">
           <UserText id={q.id} text={q.text} />
-          <span className="tr-stop">
-            <Icon name="clock" small />
-            Waiting to send
-            <Button variant="ghost" small onClick={() => cancelUnsent(q.id)}>
-              Cancel
-            </Button>
-          </span>
+          <QueuedActs
+            onDelete={() => cancelUnsent(q.id)}
+            onEdit={() => {
+              cancelUnsent(q.id);
+              insertText(q.text);
+            }}
+          />
         </div>
       ))}
     </>
@@ -115,18 +125,18 @@ export function UserRow({
         </span>
       )}
       {it.queued && (
-        <span className="tr-stop">
-          <Icon name="clock" small />
-          {`Waiting for ${label}'s next step`}
-          <Button
-            variant="ghost"
-            small
-            aria-description={`Stop ${label}'s current step and send this now`}
-            onClick={() => sendNow(it.id)}
-          >
-            Send now
-          </Button>
-        </span>
+        <QueuedActs
+          onDelete={it.midTurn ? undefined : () => unqueue(it.id)}
+          onEdit={
+            it.midTurn
+              ? undefined
+              : () => {
+                  unqueue(it.id);
+                  insertText(it.text);
+                }
+          }
+          onSend={() => sendNow(it.id)}
+        />
       )}
       {!it.stopping && !it.queued && !readOnly && (
         <span className="tr-acts">

@@ -186,6 +186,13 @@ export class AgentSession implements AgentHost {
     return this.prompts.sendNow(id);
   }
 
+  // Only a message still held here can go: one the agent already has stays.
+  unqueue(id: string) {
+    const held = this.waiting.takeQueued(id);
+    if (held) this.log.remove((e) => e === held);
+    return Boolean(held);
+  }
+
   system(text: string, error?: boolean, reset?: number, from?: string) {
     this.pushEvent({
       id: randomUUID(),
