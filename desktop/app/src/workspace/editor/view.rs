@@ -6,65 +6,310 @@ use gpui_kit::component::input::{Editor as CodeEditor, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use gpui_kit::component::text::{TextView, TextViewStyle};
+use gpui_kit::component::tooltip::Tooltip;
+
 use super::blocks::BlockAction;
-use super::{CONTEXT, Editor, ToggleDiff};
+use super::spec::{is_spec_path, spec_progress, spec_tasks};
+use super::{CONTEXT, Editor, is_doc};
 use crate::diff::{DiffMode, diff_view};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, file_icon, icons, tokens};
 
 fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_owned()
+}
+
+fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
+    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+// Doc headings as web's .doc: 16px to h3, body size below, a 16px gap between blocks.
+fn doc_style() -> TextViewStyle {
+    TextViewStyle {
+        paragraph_gap: rems(1.),
+        ..Default::default()
+    }
+    .heading_font_size(|level, _| if level <= 3 { px(16.) } else { tokens::TEXT_BODY })
 }
 
 impl Editor {
     fn tab_strip(&self, g: usize, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
         let tabs = &self.groups[g];
-        let focused = g == self.focused;
         div()
             .id(("tabs", g))
             .flex()
             .flex_none()
             .h(tokens::H_HEADER)
             .overflow_x_scroll()
-            .bg(c.surf_chrome)
-            .border_b_1()
-            .border_color(c.border)
+            .bg(c.surf_sidebar)
             .children(tabs.files.iter().enumerate().map(|(i, path)| {
                 let shown = tabs.active == Some(i);
                 let dirty = self.docs.get(path).is_some_and(|d| d.dirty);
+                let preview = tabs.preview.as_deref() == Some(path.as_str());
                 let (p, q) = (path.clone(), path.clone());
+                let group = SharedString::from(format!("tab-{g}-{i}"));
                 div()
                     .id(("tab", g * 10_000 + i))
+                    .group(group.clone())
+                    .relative()
                     .flex()
+                    .flex_none()
                     .items_center()
                     .gap(tokens::SPACE_6)
+                    .h_full()
                     .px(tokens::SPACE_12)
-                    .border_r_1()
-                    .border_color(c.border)
                     .whitespace_nowrap()
-                    .text_color(if shown { c.fg_strong } else { c.fg_muted })
-                    .when(shown, |d| d.bg(c.surf_bg))
-                    .when(shown && focused, |d| d.border_t_1().border_color(c.accent))
-                    .child(name_of(path))
+                    .text_size(tokens::TEXT_BODY)
+                    .text_color(if shown { c.fg } else { c.fg_muted })
+                    .hover(|d| d.text_color(c.fg))
+                    .when(shown, |d| {
+                        d.bg(c.surf_bg).child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .right_0()
+                                .bottom_0()
+                                .h(tokens::SPACE_2)
+                                .bg(c.accent_fill),
+                        )
+                    })
+                    .child(file_icon::icon(path, false, false))
+                    .child(div().when(preview, |d| d.italic()).child(name_of(path)))
                     .child(
                         div()
                             .id(("tab-close", g * 10_000 + i))
-                            .w(px(14.))
-                            .text_color(c.fg_muted)
-                            .child(if dirty { "●" } else { "×" })
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(22.))
+                            .mr(-tokens::SPACE_4)
+                            .rounded(tokens::R_CONTROL)
+                            .when(!shown && !dirty, |d| d.invisible())
+                            .group_hover(group, |s| s.visible())
+                            .hover(|d| d.bg(c.list_selected))
+                            .child(if dirty {
+                                icon("circle-filled", px(14.), c.fg_muted)
+                            } else {
+                                icon("close", px(14.), c.fg_muted)
+                            })
                             .on_click(cx.listener(move |e, _, _, cx| {
                                 cx.stop_propagation();
                                 e.focused = g;
                                 e.close(&q, cx);
                             })),
                     )
-                    .on_click(cx.listener(move |e, _, _, cx| {
+                    .on_click(cx.listener(move |e, ev: &ClickEvent, _, cx| {
                         e.focused = g;
                         e.groups[g].open(&p);
+                        if ev.click_count() > 1 {
+                            e.groups[g].pin(&p);
+                        }
                         e.schedule_keep(cx);
                         cx.notify();
                     }))
             }))
+    }
+
+    // The row under the tabs: the path as breadcrumbs, then the view toggles.
+    fn bar(&self, g: usize, path: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let c = Theme::of(cx).c;
+        let tabs = &self.groups[g];
+        let parts: Vec<&str> = path.split('/').collect();
+        let last = parts.len() - 1;
+        let crumbs = parts.iter().enumerate().flat_map(|(i, p)| {
+            let sep = (i > 0).then(|| icon("chevron-right", px(14.), c.fg_muted).into_any_element());
+            let crumb = div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .min_w_0()
+                .when(i == last, |d| {
+                    d.flex_none().text_color(c.fg).child(file_icon::icon(p, false, false))
+                })
+                .child(div().overflow_hidden().text_ellipsis().child(p.to_string()))
+                .into_any_element();
+            sep.into_iter().chain([crumb])
+        });
+        let toggle = |id: &'static str, name: &'static str, on: bool, tip: &'static str| {
+            div()
+                .id((id, g))
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(22.))
+                .rounded(tokens::R_CONTROL)
+                .hover(|d| d.bg(c.list_selected))
+                .tooltip(move |window, cx| Tooltip::new(tip).build(window, cx))
+                .child(icon(name, px(16.), if on { c.accent } else { c.fg }))
+        };
+        let doc = is_doc(path);
+        let rendered = !tabs.shows_source(path) && tabs.diff.is_none();
+        let in_diff = tabs.diff.is_some() && g == self.focused;
+        let block = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
+            Button::new((id, g))
+                .label(label)
+                .ghost()
+                .xsmall()
+                .tooltip(tip)
+                .on_click(cx.listener(move |e, _, window, cx| e.block_action(a, window, cx)))
+        };
+        let p1 = path.to_owned();
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .h(tokens::H_TREE)
+            .pl(tokens::SPACE_16)
+            .pr(tokens::SPACE_8)
+            .bg(c.surf_bg)
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.fg_muted)
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .items_center()
+                    .gap(tokens::SPACE_2)
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .children(crumbs),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(tokens::SPACE_2)
+                    .when(in_diff, |d| {
+                        d.children(self.git_note.clone().map(|n| div().child(n)))
+                            .child(block(
+                                "stage-block",
+                                "Stage",
+                                "Stage this change block",
+                                BlockAction::Stage,
+                            ))
+                            .child(block(
+                                "unstage-block",
+                                "Unstage",
+                                "Unstage this change block",
+                                BlockAction::Unstage,
+                            ))
+                            .child(block(
+                                "revert-block",
+                                "Revert",
+                                "Revert this change block in the editor",
+                                BlockAction::Revert,
+                            ))
+                    })
+                    .when(doc, |d| {
+                        let tip = if rendered {
+                            "Show the Markdown source"
+                        } else {
+                            "Show the rendered document"
+                        };
+                        d.child(
+                            toggle("md-preview", "open-preview", rendered, tip).on_click(cx.listener(
+                                move |e, _, window, cx| {
+                                    e.focused = g;
+                                    e.groups[g].diff = None;
+                                    e.groups[g].toggle_source(&p1);
+                                    e.take_focus = true;
+                                    e.show_views(window, cx);
+                                    cx.notify();
+                                },
+                            )),
+                        )
+                    })
+                    .child(
+                        toggle(
+                            "diff-toggle",
+                            "diff",
+                            tabs.diff.is_some(),
+                            "Show the change against the last commit (⌥⌘D)",
+                        )
+                        .on_click(cx.listener(move |e, _, window, cx| {
+                            e.focused = g;
+                            let on = e.groups[g].diff.is_none();
+                            e.set_diff(on.then_some(DiffMode::Inline), window, cx);
+                        })),
+                    )
+                    .when(tabs.diff.is_some(), |d| {
+                        let split = tabs.diff == Some(DiffMode::Split);
+                        let tip = if split {
+                            "Show the change inline"
+                        } else {
+                            "Show the change side by side"
+                        };
+                        d.child(
+                            toggle("diff-split", "split-horizontal", split, tip).on_click(cx.listener(
+                                move |e, _, window, cx| {
+                                    e.focused = g;
+                                    let mode = if split { DiffMode::Inline } else { DiffMode::Split };
+                                    e.set_diff(Some(mode), window, cx);
+                                },
+                            )),
+                        )
+                    }),
+            )
+    }
+
+    // A rendered Markdown file, with the Tasks header and its count over a spec.
+    fn rendered(&self, g: usize, path: &str, text: String, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let tasks = is_spec_path(path).then(|| spec_tasks(&text)).filter(|t| !t.is_empty());
+        div()
+            .id(("doc-scroll", g))
+            .size_full()
+            .overflow_y_scroll()
+            .bg(c.surf_bg)
+            .children(tasks.map(|t| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
+                    .min_h(tokens::H_TREE)
+                    .px(tokens::SPACE_16)
+                    .text_color(c.fg)
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(tokens::TEXT_META)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("TASKS"),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .h(px(18.))
+                            .px(tokens::SPACE_6)
+                            .rounded(px(9.))
+                            .bg(c.list_selected)
+                            .text_size(tokens::TEXT_META)
+                            .line_height(px(18.))
+                            .child(spec_progress(&t)),
+                    )
+            }))
+            .child(
+                div()
+                    .flex()
+                    .justify_center()
+                    .pt(tokens::H_CONTROL)
+                    .px(px(40.))
+                    .pb(px(96.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .max_w(px(820.))
+                            .min_w_0()
+                            .text_size(tokens::TEXT_BODY)
+                            .text_color(c.fg)
+                            .child(TextView::markdown(("doc", g), text).selectable(true).style(doc_style())),
+                    ),
+            )
+            .into_any_element()
     }
 
     fn group(&self, g: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -88,6 +333,7 @@ impl Editor {
                 &self.diff_scroll[g],
                 cx,
             ),
+            Some((p, Some(d))) if d.loaded && !self.groups[g].shows_source(p) => self.rendered(g, p, d.text(cx), cx),
             Some((_, Some(d))) if d.views[g].is_some() => CodeEditor::new(d.views[g].as_ref().unwrap())
                 .bordered(false)
                 .h_full()
@@ -100,6 +346,7 @@ impl Editor {
                 .child("Loading…")
                 .into_any_element(),
         };
+        let shows_source = self.groups[g].shown().is_none_or(|p| self.groups[g].shows_source(p));
         let conflict = self.groups[g]
             .shown()
             .filter(|p| self.docs.get(*p).is_some_and(|d| d.conflict))
@@ -148,76 +395,11 @@ impl Editor {
                     }
                 }),
             )
-            .child(
-                div()
-                    .flex()
-                    .bg(c.surf_chrome)
-                    .child(div().flex_1().min_w_0().child(self.tab_strip(g, cx)))
-                    .when(self.groups[g].shown().is_some(), |d| {
-                        let label = match self.groups[g].diff {
-                            None => "Diff",
-                            Some(DiffMode::Inline) => "Inline",
-                            Some(DiffMode::Split) => "Split",
-                        };
-                        let in_diff = self.groups[g].diff.is_some() && g == self.focused;
-                        let block = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
-                            Button::new((id, g))
-                                .label(label)
-                                .ghost()
-                                .xsmall()
-                                .tooltip(tip)
-                                .on_click(cx.listener(move |e, _, window, cx| e.block_action(a, window, cx)))
-                        };
-                        d.child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(tokens::SPACE_4)
-                                .px(tokens::SPACE_4)
-                                .border_b_1()
-                                .border_color(c.border)
-                                .when(in_diff, |d| {
-                                    d.children(
-                                        self.git_note.clone().map(|n| {
-                                            div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(n)
-                                        }),
-                                    )
-                                    .child(block(
-                                        "stage-block",
-                                        "Stage",
-                                        "Stage this change block",
-                                        BlockAction::Stage,
-                                    ))
-                                    .child(block(
-                                        "unstage-block",
-                                        "Unstage",
-                                        "Unstage this change block",
-                                        BlockAction::Unstage,
-                                    ))
-                                    .child(block(
-                                        "revert-block",
-                                        "Revert",
-                                        "Revert this change block in the editor",
-                                        BlockAction::Revert,
-                                    ))
-                                })
-                                .child(
-                                    Button::new(("diff-mode", g))
-                                        .label(label)
-                                        .ghost()
-                                        .xsmall()
-                                        .tooltip("Diff against HEAD: editor, inline, split (⌥⌘D)")
-                                        .on_click(cx.listener(move |e, _, window, cx| {
-                                            e.focused = g;
-                                            e.on_toggle_diff(&ToggleDiff, window, cx);
-                                        })),
-                                ),
-                        )
-                    }),
-            )
+            .child(self.tab_strip(g, cx))
+            .children(self.groups[g].shown().map(str::to_owned).map(|p| self.bar(g, &p, cx)))
             .children(conflict)
             .child(div().flex_1().min_h_0().child(body))
-            .children(self.blame_label(g, cx).map(|label| {
+            .children(self.blame_label(g, cx).filter(|_| shows_source).map(|label| {
                 div()
                     .flex_none()
                     .px(tokens::SPACE_12)

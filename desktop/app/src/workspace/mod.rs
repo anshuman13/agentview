@@ -1,5 +1,5 @@
-// The chat folder's workspace: the editor (or the history graph) with the terminal panel under it, the explorer,
-// search or Source Control pane the sidebar shows, and the ⌘P switcher over the window.
+// The chat folder's workspace: the editor (or the history graph) with the terminal panel under it, the explorer
+// (with search across files) or Source Control pane the sidebar shows, and the ⌘P switcher over the window.
 pub mod changes;
 pub mod editor;
 pub mod files;
@@ -18,7 +18,6 @@ use terminal::Terminal;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Explorer,
-    Search,
     Changes,
 }
 
@@ -42,8 +41,8 @@ pub struct Workspace {
 impl Workspace {
     pub fn new(store: Entity<Store>, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let api = store.read(cx).api();
-        let explorer = cx.new(|cx| Explorer::new(api.clone(), window, cx));
         let search = cx.new(|cx| Search::new(api.clone(), window, cx));
+        let explorer = cx.new(|cx| Explorer::new(api.clone(), search.clone(), window, cx));
         let switcher = cx.new(|cx| Switcher::new(api.clone(), window, cx));
         let changes = cx.new(|cx| Changes::new(api.clone(), window, cx));
         let history = cx.new(|cx| History::new(api.clone(), window, cx));
@@ -163,7 +162,6 @@ impl Workspace {
     pub fn pane_view(&self) -> AnyView {
         match self.pane {
             Pane::Explorer => self.explorer.clone().into(),
-            Pane::Search => self.search.clone().into(),
             Pane::Changes => self.changes.clone().into(),
         }
     }

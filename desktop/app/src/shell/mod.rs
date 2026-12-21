@@ -331,8 +331,7 @@ impl Shell {
             return;
         }
         let pane = match page {
-            Page::Search => Some(Pane::Search),
-            Page::Files => Some(Pane::Explorer),
+            Page::Search | Page::Files => Some(Pane::Explorer),
             Page::Changes => Some(Pane::Changes),
             _ => None,
         };
@@ -561,7 +560,7 @@ impl Shell {
     }
 
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
-        self.sidebar.update(cx, |s, cx| s.open_page(Page::Search, cx));
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
         let search = self.workspace.read(cx).search.clone();
         search.update(cx, |s, cx| s.focus(window, cx));
     }
@@ -653,8 +652,50 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             }
             (200, format!("sent {n} keys"))
         }
+        Route::Click(c) => {
+            let position = point(px(c.x), px(c.y));
+            let button = if c.right { MouseButton::Right } else { MouseButton::Left };
+            let modifiers = Modifiers::default();
+            window.dispatch_event(
+                PlatformInput::MouseMove(MouseMoveEvent {
+                    position,
+                    pressed_button: None,
+                    modifiers,
+                }),
+                cx,
+            );
+            for n in 1..=c.count {
+                window.dispatch_event(
+                    PlatformInput::MouseDown(MouseDownEvent {
+                        button,
+                        position,
+                        modifiers,
+                        click_count: n,
+                        first_mouse: false,
+                    }),
+                    cx,
+                );
+                window.dispatch_event(
+                    PlatformInput::MouseUp(MouseUpEvent {
+                        button,
+                        position,
+                        modifiers,
+                        click_count: n,
+                    }),
+                    cx,
+                );
+            }
+            window.refresh();
+            (200, format!("clicked {} {}", c.x, c.y))
+        }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
-        Route::Shot(path) => match window.render_to_image().and_then(|img| Ok(img.save(&path)?)) {
+        Route::Shot(path) => match {
+            // A hidden or occluded window stops drawing, so the last frame can be stale.
+            window.draw(cx).clear(cx);
+            window.render_to_image()
+        }
+        .and_then(|img| Ok(img.save(&path)?))
+        {
             Ok(()) => (200, "saved".to_string()),
             Err(e) => (500, e.to_string()),
         },
@@ -685,6 +726,16 @@ impl Render for Shell {
             Page::Design => self.design.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
+        // Beside the editor the chat sits as a right panel, as in the desktop app.
+        let beside = matches!(self.page, Page::Files | Page::Search | Page::Changes).then(|| {
+            div()
+                .flex_none()
+                .w(px(574.))
+                .h_full()
+                .border_l_1()
+                .border_color(c.border)
+                .child(self.transcript.clone())
+        });
         let switcher = self.workspace.read(cx).switcher.clone();
         let shown = if self.palette.read(cx).open {
             Some(self.palette.clone().into_any_element())
@@ -725,15 +776,21 @@ impl Render for Shell {
             .on_action(cx.listener(Self::open_settings))
             .child(titlebar::titlebar(title, cx))
             .child(
-                div().flex().flex_1().min_h_0().child(self.sidebar.clone()).child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
-                        .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
-                        .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
-                ),
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.sidebar.clone())
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
+                            .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
+                    )
+                    .children(beside),
             )
             .child(self.statusbar.clone())
             .children(overlay)
