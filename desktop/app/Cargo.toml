@@ -56,3 +56,8 @@ uuid = { version = "1.29.3", features = ["v4"] }
 wry = "0.57.3"
 alacritty_terminal = { version = "0.26.0", default-features = false }
 tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
