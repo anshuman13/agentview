@@ -1,5 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
+use serde_json::Value;
+
 use crate::protocol::PendingQuestion;
 
 // Options picked per question index of one pending question request.
@@ -28,6 +30,29 @@ pub fn answers(questions: &[PendingQuestion], picks: &Picks) -> Option<BTreeMap<
             Some((q.question.clone(), held.join(", ")))
         })
         .collect()
+}
+
+// What a permission request asks to do: the whole command or plan, else each input with its name.
+pub fn asked(tool: &str, input: &Value) -> String {
+    let main = match tool {
+        "Bash" => input.get("command"),
+        "ExitPlanMode" => input.get("plan"),
+        _ => None,
+    };
+    if let Some(text) = main.and_then(Value::as_str) {
+        return text.to_owned();
+    }
+    let rows = input.as_object().into_iter().flatten().filter_map(|(k, v)| {
+        let text = match v {
+            Value::Null => return None,
+            Value::String(s) if s.is_empty() => return None,
+            Value::String(s) => s.clone(),
+            v => serde_json::to_string_pretty(v).unwrap_or_default(),
+        };
+        let gap = if text.contains('\n') { "\n" } else { " " };
+        Some(format!("{k}:{gap}{text}"))
+    });
+    rows.collect::<Vec<_>>().join("\n")
 }
 
 // A single question with a single answer goes out on its first click.

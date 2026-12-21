@@ -9,7 +9,7 @@ mod timeline;
 mod voice;
 
 pub use composer::{Composer, message};
-pub use pending::{Picks, answers, pick, sends_on_click};
+pub use pending::{Picks, answers, asked, pick, sends_on_click};
 pub use rows::{Kind, Row, line_count, plan, rows, step_label};
 
 use std::collections::{HashMap, HashSet};
@@ -281,8 +281,32 @@ impl Transcript {
                         title,
                         detail,
                         can_always_allow,
+                        tool_name,
+                        input,
                         ..
                     } => {
+                        let plan = tool_name == "ExitPlanMode";
+                        let text = asked(&tool_name, &input);
+                        let body = (!text.is_empty()).then(|| {
+                            div()
+                                .id(ElementId::Name(format!("asked-{id}").into()))
+                                .max_h(px(240.))
+                                .overflow_y_scroll()
+                                .p(tokens::SPACE_8)
+                                .rounded(tokens::R_CONTROL)
+                                .bg(c.field)
+                                .text_color(c.fg)
+                                .child(if plan {
+                                    timeline::markdown(&format!("plan-{id}"), &text).into_any_element()
+                                } else {
+                                    div()
+                                        .font_family(tokens::FONT_CODE)
+                                        .text_size(tokens::TEXT_SMALL)
+                                        .line_height(px(18.))
+                                        .child(text)
+                                        .into_any_element()
+                                })
+                        });
                         let answer = |label: &'static str, allow: bool, always: bool| {
                             let (id, this) = (id.clone(), this.clone());
                             Button::new(ElementId::Name(format!("{label}-{id}").into()))
@@ -296,14 +320,17 @@ impl Transcript {
                                 })
                         };
                         card.child(div().text_color(c.fg_strong).child(title))
-                            .children(detail.map(|d| timeline::code_block(&d, c.fg_muted, &c)))
+                            .children(body)
+                            .children(detail.map(|d| note(d, c.fg_muted)))
                             .child(
                                 div()
                                     .flex()
                                     .gap(tokens::SPACE_8)
-                                    .child(answer("Allow", true, false))
-                                    .when(can_always_allow, |d| d.child(answer("Always allow", true, true)))
-                                    .child(answer("Deny", false, false)),
+                                    .child(answer(if plan { "Approve" } else { "Allow" }, true, false))
+                                    .when(can_always_allow && !plan, |d| {
+                                        d.child(answer("Always allow", true, true))
+                                    })
+                                    .child(answer(if plan { "Keep planning" } else { "Deny" }, false, false)),
                             )
                             .into_any_element()
                     }

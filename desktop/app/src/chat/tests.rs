@@ -108,6 +108,23 @@ fn answers_wait_for_every_question() {
 }
 
 #[test]
+fn a_permission_card_shows_what_it_asks() {
+    use super::asked;
+    let bash = json!({ "command": "rm -rf build\nbun run build", "description": "Rebuild" });
+    assert_eq!(asked("Bash", &bash), "rm -rf build\nbun run build");
+    assert_eq!(asked("ExitPlanMode", &json!({ "plan": "1. Read" })), "1. Read");
+    let edit = json!({ "file_path": "/a.ts", "new_string": "b\nc", "old_string": "", "replace_all": true });
+    let shown = asked("Edit", &edit);
+    let mut lines: Vec<&str> = shown.lines().collect();
+    lines.sort_unstable();
+    assert_eq!(
+        lines,
+        ["b", "c", "file_path: /a.ts", "new_string:", "replace_all: true"]
+    );
+    assert_eq!(asked("Read", &serde_json::Value::Null), "");
+}
+
+#[test]
 fn composer_queues_or_stops_while_a_turn_runs() {
     use super::message;
     use crate::protocol::ClientMessage;

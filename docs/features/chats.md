@@ -75,6 +75,8 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
   speech into text in the field with Apple's Speech framework (on the Mac itself when the language allows it) until it
   is clicked again, the message is sent or the text is edited by hand; macOS asks for Speech Recognition and the
   microphone the first time (`voice.rs` in `desktop/app/src/chat`)
+- The desktop app's permission card shows the whole command, the plan, or each input of any other tool (`asked` in
+  `desktop/app/src/chat/pending.rs`). Text sent while a card waits stops the turn, as ⌘Enter does
 - On the phone, the composer's settings chip opens Chat settings with the models listed directly (one tap picks), then
   the permission modes (Supervised follows Auto), Account and Effort. The model you pick
   becomes the default for new chats, including the New chat shortcut. The web chip opens the same settings as a pick
