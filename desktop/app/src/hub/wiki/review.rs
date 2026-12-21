@@ -201,6 +201,7 @@ impl Wiki {
                 )
                 .child(small("review-clear", "Clear").on_click(cx.listener(|w, _, _, cx| {
                     w.picked.clear();
+                    w.reasons = false;
                     cx.notify();
                 })));
             if self.reasons {
