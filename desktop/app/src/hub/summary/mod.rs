@@ -243,12 +243,15 @@ impl Summary {
                     .to_string();
                 let url = text(r, "url");
                 let url = (url.starts_with("https://") || url.starts_with("http://")).then(|| url.to_string());
-                kit::row(SharedString::from(format!("sm-chat-{kind}-{i}")), &c)
-                    .child(avatar(&name, kind, &c))
-                    .child(kit::lines(name, Some(preview), &c))
-                    .when(at > 0, |d| d.child(kit::meta(ago(at), c.fg_muted)))
-                    .when_some(url, |d, url| d.on_click(move |_, _, cx| cx.open_url(&url)))
-                    .into_any_element()
+                let id = SharedString::from(format!("sm-chat-{kind}-{i}"));
+                match url {
+                    Some(url) => kit::row(id, &c).on_click(move |_, _, cx| cx.open_url(&url)),
+                    None => kit::still_row(id),
+                }
+                .child(avatar(&name, kind, &c))
+                .child(kit::lines(name, Some(preview), &c))
+                .when(at > 0, |d| d.child(kit::meta(ago(at), c.fg_muted)))
+                .into_any_element()
             })
             .collect();
         if n > FIRST && !all {
