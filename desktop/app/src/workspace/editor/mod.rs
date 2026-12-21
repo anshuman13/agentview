@@ -29,6 +29,7 @@ use gpui_kit::component::input::{
     EditorState, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt,
     TabSize, TextDecoration, TextDecorationCollection,
 };
+use gpui_kit::component::text::TextViewState;
 use gpui_kit::*;
 
 use super::files::fetch;
@@ -114,6 +115,8 @@ struct Doc {
     // Each view's caret line, so a move to another line shows that line's blame.
     lines: [usize; 2],
     mark: Option<Task<()>>,
+    // The rendered Markdown view's parsed text, kept while the file is open.
+    md: Option<(String, Entity<TextViewState>)>,
     _subs: Vec<Subscription>,
 }
 
@@ -355,6 +358,34 @@ impl Editor {
     }
 
     // Makes the editor views of the shown files and puts the caret where an open asked.
+    // Each shown rendered Markdown file keeps one parsed view, given the text again when it changes.
+    fn show_markdown(&mut self, cx: &mut Context<Self>) {
+        for g in 0..self.groups.len() {
+            let Some(path) = self.groups[g].shown().map(str::to_owned) else {
+                continue;
+            };
+            if self.groups[g].shows_source(&path) || csv::is_table(&path) {
+                continue;
+            }
+            let Some(doc) = self.docs.get(&path).filter(|d| d.loaded && !d.binary && !d.picture) else {
+                continue;
+            };
+            let text = doc.text(cx);
+            match &doc.md {
+                Some((held, _)) if *held == text => {}
+                Some((_, state)) => {
+                    let state = state.clone();
+                    state.update(cx, |s, cx| s.set_text(&text, cx));
+                    self.docs.get_mut(&path).unwrap().md = Some((text, state));
+                }
+                None => {
+                    let state = cx.new(|cx| TextViewState::markdown(&text, cx));
+                    self.docs.get_mut(&path).unwrap().md = Some((text, state));
+                }
+            }
+        }
+    }
+
     fn show_views(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         for g in 0..self.groups.len() {
             let Some(path) = self.groups[g].shown().map(str::to_owned) else {

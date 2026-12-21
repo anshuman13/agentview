@@ -79,14 +79,6 @@ fn table(g: usize, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> 
 }
 
 // Doc headings as web's .doc: 16px to h3, body size below, a 16px gap between blocks.
-// The rendered view keeps its parsed text under its id, so each file and each version of it gets its own.
-fn doc_id(g: usize, path: &str, text: &str) -> ElementId {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    text.hash(&mut h);
-    ElementId::Name(format!("doc-{g}-{path}-{:x}", h.finish()).into())
-}
-
 fn doc_style() -> TextViewStyle {
     TextViewStyle {
         paragraph_gap: rems(1.),
@@ -338,9 +330,12 @@ impl Editor {
     }
 
     // A rendered Markdown file, with the Tasks header and its count over a spec.
-    fn rendered(&self, g: usize, path: &str, text: String, cx: &mut Context<Self>) -> AnyElement {
+    fn rendered(&self, path: &str, text: String, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let tasks = is_spec_path(path).then(|| spec_tasks(&text)).filter(|t| !t.is_empty());
+        let Some((_, state)) = self.docs.get(path).and_then(|d| d.md.as_ref()) else {
+            return div().into_any_element();
+        };
         div()
             .size_full()
             .flex()
@@ -383,7 +378,7 @@ impl Editor {
                         .text_size(tokens::TEXT_BODY)
                         .text_color(c.fg)
                         .child(
-                            TextView::markdown(doc_id(g, path, &text), text)
+                            TextView::new(state)
                                 .scrollable(true)
                                 .selectable(true)
                                 .size_full()
@@ -439,7 +434,7 @@ impl Editor {
             Some((p, Some(d))) if d.loaded && csv::is_table(p) && !self.groups[g].shows_source(p) => {
                 table(g, p, &d.text(cx), &c)
             }
-            Some((p, Some(d))) if d.loaded && !self.groups[g].shows_source(p) => self.rendered(g, p, d.text(cx), cx),
+            Some((p, Some(d))) if d.loaded && !self.groups[g].shows_source(p) => self.rendered(p, d.text(cx), cx),
             Some((_, Some(d))) if d.views[g].is_some() => CodeEditor::new(d.views[g].as_ref().unwrap())
                 .bordered(false)
                 .h_full()
@@ -571,6 +566,7 @@ impl Editor {
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.show_views(window, cx);
+        self.show_markdown(cx);
         let c = Theme::of(cx).c;
         let groups: Vec<AnyElement> = (0..self.groups.len()).map(|g| self.group(g, cx)).collect();
         let go_to = self.go_to_open.then(|| {
