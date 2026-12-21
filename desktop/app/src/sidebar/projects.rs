@@ -41,6 +41,21 @@ pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
     out
 }
 
+// The session ids of the rows shown, top to bottom: those of open groups, with the started chats of unfolded rows.
+pub fn listed(groups: &[Group], open: impl Fn(&Group) -> bool, unfolded: &[String]) -> Vec<String> {
+    let rows = groups.iter().filter(|g| open(g)).flat_map(|g| &g.rows);
+    rows.flat_map(|r| {
+        let under = if unfolded.contains(&r.chat.session_id) {
+            r.under.as_slice()
+        } else {
+            &[]
+        };
+        std::iter::once(r.chat).chain(under.iter().copied())
+    })
+    .map(|c| c.session_id.clone())
+    .collect()
+}
+
 pub fn inside(path: &str, dir: &str) -> bool {
     path == dir || path.strip_prefix(dir).is_some_and(|r| r.starts_with('/'))
 }
@@ -74,7 +89,7 @@ pub fn ago(ms: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ago, groups};
+    use super::{ago, groups, listed};
     use crate::net::SavedSession;
 
     fn s(id: &str, cwd: &str, at: f64, by: Option<&str>) -> SavedSession {
@@ -99,6 +114,19 @@ mod tests {
         assert_eq!(g.iter().map(|g| g.name).collect::<Vec<_>>(), ["y", "x"]);
         assert_eq!(g[1].rows.len(), 1);
         assert_eq!(g[1].rows[0].under[0].session_id, "c");
+    }
+
+    #[test]
+    fn listed_follows_the_folds() {
+        let all = [
+            s("a", "/w/x", 1.0, None),
+            s("b", "/w/y", 3.0, None),
+            s("c", "/w/x", 2.0, Some("a")),
+        ];
+        let g = groups(&all);
+        assert_eq!(listed(&g, |_| true, &[]), ["b", "a"]);
+        assert_eq!(listed(&g, |_| true, &["a".into()]), ["b", "a", "c"]);
+        assert_eq!(listed(&g, |g| g.name == "x", &[]), ["a"]);
     }
 
     #[test]

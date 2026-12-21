@@ -11,6 +11,8 @@ pub use rules::{RowState, row_state, step};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::component::Sizable;
@@ -24,7 +26,7 @@ use crate::theme::icons;
 use crate::theme::{Theme, tokens};
 use workspace::{WorkspaceEvent, WorkspaceView};
 
-actions!(sidebar, [SelectPrev, SelectNext]);
+actions!(sidebar, [SelectPrev, SelectNext, OpenSelected]);
 
 const CONTEXT: &str = "Sidebar";
 const ACTIVITY_W: Pixels = px(48.);
@@ -202,6 +204,11 @@ pub struct Sidebar {
     filter: Entity<InputState>,
     folded: Vec<String>,
     unfolded: Vec<String>,
+    // The Sessions row the arrow keys are on, by session id; Enter opens it.
+    cursor: Option<String>,
+    // An arrow key moved the cursor, so its row scrolls into view when it is drawn.
+    reveal: Rc<Cell<bool>>,
+    scroll: ScrollHandle,
     _subs: [Subscription; 3],
     _poll: Task<()>,
 }
@@ -210,7 +217,14 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("up", SelectPrev, Some(CONTEXT)),
         KeyBinding::new("down", SelectNext, Some(CONTEXT)),
+        KeyBinding::new("enter", OpenSelected, Some(CONTEXT)),
     ]);
+}
+
+fn now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_millis() as f64)
 }
 
 impl Sidebar {
@@ -270,6 +284,9 @@ impl Sidebar {
             filter,
             folded: Vec::new(),
             unfolded: Vec::new(),
+            cursor: None,
+            reveal: Rc::default(),
+            scroll: ScrollHandle::new(),
         }
     }
 
@@ -406,7 +423,29 @@ impl Sidebar {
             )
     }
 
-    // Up and Down move through the rows the panel shows.
+    // The saved chats that match the search, and the search in lower case.
+    fn matching(&self, cx: &App) -> (Vec<SavedSession>, String) {
+        let q = self.filter.read(cx).value().to_lowercase();
+        let hit = |s: &&SavedSession| q.is_empty() || s.title.to_lowercase().contains(&q);
+        (self.saved.iter().filter(hit).cloned().collect(), q)
+    }
+
+    fn group_open(&self, g: &projects::Group, q: &str, now: f64, cx: &App) -> bool {
+        let live = &self.store.read(cx).chats.live;
+        let busy = live.iter().any(|l| projects::inside(&l.cwd, g.cwd));
+        let last = g.rows.first().map_or(0.0, |r| r.chat.last_modified);
+        !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd))
+    }
+
+    // The saved id of the chat the main area shows.
+    fn viewing(&self, cx: &App) -> Option<String> {
+        let store = self.store.read(cx);
+        let live = store.chats.live.iter().find(|l| l.id == store.chat_id());
+        live.and_then(|l| l.session_id.clone())
+    }
+
+    // Up and Down open the next page in the Codex view, and move a cursor over the chats in Sessions, where Enter opens:
+    // opening each chat passed would start an agent for it.
     fn select(&mut self, delta: i32, cx: &mut Context<Self>) {
         if self.view == View::Codex {
             let pages: Vec<Page> = CODEX.iter().flat_map(|(_, rows)| rows.iter().map(|r| r.1)).collect();
@@ -417,11 +456,48 @@ impl Sidebar {
             }
             return;
         }
-        let store = self.store.read(cx);
-        let ids: Vec<&str> = store.chats.rows().map(|c| c.id.as_str()).collect();
-        let current = (self.page == Page::Chat).then(|| self.selected(cx)).flatten();
-        if let Some(id) = step(&ids, current, delta).map(str::to_owned) {
-            self.open_chat(&id, cx);
+        if self.view != View::Sessions || self.pane_shown() {
+            return;
+        }
+        let (chats, q) = self.matching(cx);
+        let now = now();
+        let ids = projects::listed(
+            &projects::groups(&chats),
+            |g| self.group_open(g, &q, now, cx),
+            &self.unfolded,
+        );
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        let held = self.cursor.clone().filter(|c| ids.contains(&c.as_str()));
+        let current = held.or_else(|| self.viewing(cx));
+        self.cursor = step(&ids, current.as_deref(), delta).map(str::to_owned);
+        self.reveal.set(true);
+        cx.notify();
+    }
+
+    // Lies over the cursor's row and scrolls the list just enough to show it after an arrow key.
+    fn revealer(&self) -> impl IntoElement + use<> {
+        let (reveal, scroll) = (self.reveal.clone(), self.scroll.clone());
+        let place = move |row: Bounds<Pixels>, window: &mut Window, _: &mut App| {
+            let view = scroll.bounds();
+            let by = if row.top() < view.top() {
+                view.top() - row.top()
+            } else {
+                (view.bottom() - row.bottom()).min(px(0.))
+            };
+            if reveal.take() && by != px(0.) {
+                scroll.set_offset(scroll.offset() + point(px(0.), by));
+                window.refresh();
+            }
+        };
+        canvas(place, |_, (), _, _| {}).absolute().inset_0()
+    }
+
+    fn open_cursor(&mut self, cx: &mut Context<Self>) {
+        if self.view == View::Sessions
+            && !self.pane_shown()
+            && let Some(id) = self.cursor.clone()
+        {
+            self.open_saved(&id, cx);
         }
     }
 
@@ -569,6 +645,7 @@ impl Sidebar {
         under: usize,
         viewing: Option<&str>,
         now: f64,
+        focused: bool,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
         let c = Theme::of(cx).c;
@@ -581,9 +658,11 @@ impl Sidebar {
         let open = self.unfolded.contains(&chat.session_id);
         let id = chat.session_id.clone();
         let fold_id = id.clone();
+        let cursor = focused && self.cursor.as_deref() == Some(chat.session_id.as_str());
         div()
             .id(SharedString::from(format!("chat-{id}")))
             .flex()
+            .relative()
             .items_start()
             .gap(tokens::SPACE_4)
             .py(tokens::SPACE_4)
@@ -592,6 +671,7 @@ impl Sidebar {
             .cursor_pointer()
             .when(on, |d| d.bg(c.list_selected))
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+            .when(cursor, |d| d.bg(c.list_focus_selected).child(self.revealer()))
             .child(
                 div()
                     .id(SharedString::from(format!("fold-{id}")))
@@ -654,36 +734,20 @@ impl Sidebar {
             )
             .on_click(cx.listener(move |s, _, window, cx| {
                 s.focus.focus(window, cx);
+                s.cursor = Some(id.clone());
                 s.open_saved(&id, cx);
             }))
     }
 
-    fn sessions_view(&self, cx: &Context<Self>) -> Div {
+    fn sessions_view(&self, focused: bool, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0.0, |d| d.as_millis() as f64);
-        let store = self.store.read(cx);
-        let viewing = store
-            .chats
-            .live
-            .iter()
-            .find(|l| l.id == store.chat_id())
-            .and_then(|l| l.session_id.clone());
-        let here = store.chats.session.cwd.clone().unwrap_or_default();
-        let live_cwds: Vec<String> = store.chats.live.iter().map(|l| l.cwd.clone()).collect();
-        let q = self.filter.read(cx).value().to_lowercase();
-        let chats: Vec<SavedSession> = self
-            .saved
-            .iter()
-            .filter(|s| q.is_empty() || s.title.to_lowercase().contains(&q))
-            .cloned()
-            .collect();
+        let now = now();
+        let viewing = self.viewing(cx);
+        let here = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+        let (chats, q) = self.matching(cx);
         let mut list = div().flex().flex_col();
         for g in projects::groups(&chats) {
-            let busy = live_cwds.iter().any(|l| projects::inside(l, g.cwd));
-            let last = g.rows.first().map_or(0.0, |r| r.chat.last_modified);
-            let open = !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd));
+            let open = self.group_open(&g, &q, now, cx);
             let key = g.cwd.to_owned();
             let start = key.clone();
             let group: SharedString = format!("group-{key}").into();
@@ -734,7 +798,7 @@ impl Sidebar {
                 continue;
             }
             for row in &g.rows {
-                list = list.child(self.chat_row(row.chat, row.under.len(), viewing.as_deref(), now, cx));
+                list = list.child(self.chat_row(row.chat, row.under.len(), viewing.as_deref(), now, focused, cx));
                 if self.unfolded.contains(&row.chat.session_id) {
                     for u in &row.under {
                         list = list.child(div().pl(tokens::SPACE_16).child(self.chat_row(
@@ -742,6 +806,7 @@ impl Sidebar {
                             0,
                             viewing.as_deref(),
                             now,
+                            focused,
                             cx,
                         )));
                     }
@@ -920,10 +985,11 @@ impl Render for Sidebar {
                         .id("sidebar-rows")
                         .flex_1()
                         .overflow_y_scroll()
+                        .track_scroll(&self.scroll)
                         .pb(tokens::SPACE_8)
                         .child(match self.view {
                             View::Codex => self.codex_view(focused, cx),
-                            _ => self.sessions_view(cx),
+                            _ => self.sessions_view(focused, cx),
                         }),
                 )
                 .when(!linked, |d| {
@@ -943,6 +1009,7 @@ impl Render for Sidebar {
             .track_focus(&self.focus)
             .on_action(cx.listener(|s, _: &SelectPrev, _, cx| s.select(-1, cx)))
             .on_action(cx.listener(|s, _: &SelectNext, _, cx| s.select(1, cx)))
+            .on_action(cx.listener(|s, _: &OpenSelected, _, cx| s.open_cursor(cx)))
             .flex()
             .h_full()
             .child(self.activity_bar(cx))
