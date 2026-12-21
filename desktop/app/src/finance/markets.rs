@@ -7,7 +7,7 @@ use super::Finance;
 use super::data::{WorldRow, WorldSection};
 use super::page;
 use super::rules::sync_error_hint;
-use super::view::{error_line, nb, note, pct, price, spark, tone, trail, when};
+use super::view::{error_line, link, nb, note, pct, price, spark, tone, trail, when};
 use super::world::{
     SECTOR_RANGES, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows, treemap,
     watch_mover_rows,
@@ -259,7 +259,7 @@ impl Finance {
                 ),
                 &c,
             );
-            rows.push(self.opener(el, &r.key, cx).into_any_element());
+            rows.push(self.opener(link(el, &c), &r.key, cx).into_any_element());
         }
         let missing: Vec<&WorldRow> = region.rows.iter().filter(|r| !has_data(r)).collect();
         rows.extend(no_data(&missing, &c).map(IntoElement::into_any_element));
@@ -388,7 +388,7 @@ impl Finance {
                     trail(None, Some(money(r)), Some(pct(r.changes.day)), r.changes.day, &c),
                     &c,
                 );
-                list.push(self.opener(el, &r.key, cx).into_any_element());
+                list.push(self.opener(link(el, &c), &r.key, cx).into_any_element());
             }
             let missing: Vec<&WorldRow> = rows.iter().copied().filter(|r| !has_data(r)).collect();
             list.extend(no_data(&missing, &c).map(IntoElement::into_any_element));
@@ -439,7 +439,7 @@ impl Finance {
                 trail(None, Some(money(r)), Some(pct(r.changes.day)), r.changes.day, &c),
                 &c,
             );
-            list.push(self.opener(el, &r.key, cx).into_any_element());
+            list.push(self.opener(link(el, &c), &r.key, cx).into_any_element());
         }
         if list.is_empty() {
             list.push(note("None", &c).into_any_element());

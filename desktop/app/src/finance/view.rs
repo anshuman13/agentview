@@ -326,6 +326,12 @@ impl RenderOnce for Group {
     }
 }
 
+// Makes a row clickable; one without this shows no pointer and no hover.
+pub fn link(el: Stateful<Div>, c: &Colors) -> Stateful<Div> {
+    let hover = c.card_hover;
+    el.cursor_pointer().hover(move |d| d.bg(hover))
+}
+
 // A card row as web's ListRow: an optional muted icon, the label with its muted description on the same line, then
 // the trailing pieces.
 pub fn list_row(
@@ -336,7 +342,6 @@ pub fn list_row(
     trail: Vec<AnyElement>,
     c: &Colors,
 ) -> Stateful<Div> {
-    let hover = c.card_hover;
     div()
         .id(id)
         .flex()
@@ -345,7 +350,6 @@ pub fn list_row(
         .min_h(px(40.))
         .px(kit::ROW_PAD)
         .py(tokens::SPACE_4)
-        .hover(move |d| d.bg(hover))
         .children(lead.map(|n| kit::icon(n, px(16.), c.fg_muted)))
         .child(
             div()

@@ -4,7 +4,7 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::market::{WATCH_SORTS, quotes_as_of, sparkline, watch_rows};
-use super::view::{Row, card_group, error_line, nb, note, price, spark, value_row, when};
+use super::view::{Row, card_group, error_line, link, nb, note, price, spark, value_row, when};
 use crate::hub::now_ms;
 use crate::theme::{Theme, kit};
 
@@ -47,7 +47,7 @@ impl Finance {
                             f.unwatch(s.clone(), cx);
                         }))
                 });
-                value_row(
+                let el = value_row(
                     SharedString::from(format!("fn-watch-{}", r.symbol)),
                     Row {
                         label: r.symbol.clone(),
@@ -64,9 +64,8 @@ impl Finance {
                     &c,
                 )
                 .group("fn-watch")
-                .child(remove.unwrap_or_else(|| div().id("fn-held").size(px(20.))))
-                .cursor_pointer()
-                .on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
+                .child(remove.unwrap_or_else(|| div().id("fn-held").size(px(28.))));
+                link(el, &c).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
             })
             .collect();
         let sorts = (rows.len() > 1).then(|| {
