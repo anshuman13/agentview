@@ -167,7 +167,13 @@ impl UsagePage {
         .collect();
         Some(
             page::section(page::section_head("usage-week", "Last 7 days", None, None, None, c)).child(
-                page::line_chart(series, Some(0.0), |n| format!("{}%", usage::jround(n)), long_day, c),
+                page::line_chart(
+                    series,
+                    Some(0.0),
+                    |n| format!("{}%", usage::jround(n)),
+                    page::long_day,
+                    c,
+                ),
             ),
         )
     }
@@ -243,12 +249,6 @@ impl UsagePage {
             .child(div().flex().flex_col().children(kinds))
             .child(div().flex().flex_col().gap(tokens::SPACE_2).children(lines))
     }
-}
-
-fn long_day(day: &str) -> String {
-    day.parse::<jiff::civil::Date>()
-        .map(|d| d.strftime("%b %-d, %Y").to_string())
-        .unwrap_or_else(|_| day.to_string())
 }
 
 impl Render for UsagePage {

@@ -301,6 +301,7 @@ pub struct Extra {
 #[serde(rename_all = "camelCase", default)]
 pub struct Payslip {
     pub month: String,
+    pub pay_date: Option<String>,
     pub gross: Option<f64>,
     pub tax: Option<f64>,
     pub net: Option<f64>,

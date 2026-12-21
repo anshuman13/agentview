@@ -448,6 +448,7 @@ pub fn line_chart(
     // End labels sit at their series' last value, pushed at least 13% apart.
     let mut ends: Vec<(f64, &Series)> = series
         .iter()
+        .filter(|s| !s.label.is_empty())
         .filter_map(|s| s.points.last().map(|p| (yf(p.1) * 100.0, s)))
         .collect();
     ends.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -495,7 +496,9 @@ pub fn line_chart(
                         .child(day_text(&days[n - 1])),
                 ),
         )
-        .child(div().relative().h(h).min_w(px(54.)).children(labels))
+        .when(series.iter().any(|s| !s.label.is_empty()), |d| {
+            d.child(div().relative().h(h).min_w(px(54.)).children(labels))
+        })
         .child(
             axis(div())
                 .flex()
@@ -506,4 +509,11 @@ pub fn line_chart(
                 .child(format(hi))
                 .child(format(lo)),
         )
+}
+
+// "Dec 21, 2026" for a YYYY-MM-DD day.
+pub fn long_day(day: &str) -> String {
+    day.parse::<jiff::civil::Date>()
+        .map(|d| d.strftime("%b %-d, %Y").to_string())
+        .unwrap_or_else(|_| day.to_string())
 }

@@ -67,6 +67,7 @@ struct Prefs {
     companies_table: bool,
     companies_open: bool,
     movers_open: bool,
+    sectors_open: bool,
 }
 
 pub struct Finance {
@@ -94,6 +95,8 @@ pub struct Finance {
     pub txn_limit: usize,
     pub txn_text: Entity<InputState>,
     pub note: Option<String>,
+    pub menu: bool,
+    pub heat_w: std::rc::Rc<std::cell::Cell<f32>>,
     _subs: Vec<Subscription>,
 }
 
@@ -137,6 +140,8 @@ impl Finance {
             txn_limit: TXN_PAGE,
             txn_text,
             note: None,
+            menu: false,
+            heat_w: Default::default(),
             _subs: subs,
         }
     }
@@ -174,6 +179,7 @@ impl Finance {
         match which {
             "companies" => self.prefs.companies_open,
             "movers" => self.prefs.movers_open,
+            "sectors" => self.prefs.sectors_open,
             _ => self.prefs.companies_table,
         }
     }
@@ -183,6 +189,7 @@ impl Finance {
         let f = match which {
             "companies" => &mut p.companies_open,
             "movers" => &mut p.movers_open,
+            "sectors" => &mut p.sectors_open,
             _ => &mut p.companies_table,
         };
         *f = !*f;

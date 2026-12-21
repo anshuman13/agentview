@@ -10,12 +10,13 @@ use super::data::{Account, FinanceData};
 use super::market::{
     INDEX_SYMBOLS, Line, drawdown, gain_bars, portfolio_line, realised_gain, rebased, sector_shares, tax_estimate,
 };
+use super::page;
 use super::rules::{
     HOLDING_SORTS, SERIES_RANGES, Share, TXN_TYPES, dividends_and_fees, filter_txns, holding_rows, staleness, summary,
     sync_error_hint, trade_gap, value_series,
 };
 use super::view::{
-    Row, chart_color, error_line, group, line_chart, nb, nok, note, qty, section, share, signed_nok, stat, stats,
+    Row, error_line, group, line_chart, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
     value_row,
 };
 use crate::hub::now_ms;
@@ -64,20 +65,15 @@ fn share_rows(id: &str, rows: &[Share], c: &Colors) -> Vec<Stateful<Div>> {
 impl Finance {
     fn nav_row(&self, page: &'static str, label: &str, hint: String, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        value_row(
+        super::page::list_row(
             SharedString::from(format!("fn-page-{page}")),
-            Row {
-                label: label.into(),
-                meta: hint,
-                value: "›".into(),
-                change: None,
-                tone: None,
-            },
             None,
+            label.to_string(),
+            Some(div().child(hint).into_any_element()),
+            vec![super::page::chevron(&c).into_any_element()],
             &c,
         )
         .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
         .on_click(cx.listener(move |f, _, _, cx| f.open_page(Some(page), cx)))
     }
 
@@ -105,24 +101,52 @@ impl Finance {
             },
             cx,
         );
-        let values: Vec<f64> = pts.iter().map(|p| p.value_nok).collect();
-        group([
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .child(stats([stat(
-                    "Total",
-                    nok(Some(s.total_nok)),
-                    None,
-                    Some(sub).filter(|t| !t.is_empty()),
-                    &c,
-                )]))
-                .child(picker),
-            div()
-                .px(tokens::SPACE_8)
-                .child(line_chart(values, chart_color(change, &c), px(860.), px(160.), vec![])),
-        ])
+        let first = pts.first().map(|p| p.value_nok);
+        let last = pts.last().map(|p| p.value_nok);
+        let change_text = match (first, last) {
+            (Some(b), Some(v)) if pts.len() > 1 && b != 0.0 => {
+                let tenths = ((v - b) * 1000.0 / b.abs()).round();
+                let m = page::marks(&c);
+                Some(if tenths == 0.0 {
+                    ("0.0%".to_string(), c.fg_muted)
+                } else {
+                    (
+                        format!("{}{:.1}%", if tenths > 0.0 { "+" } else { "-" }, tenths.abs() / 10.0),
+                        if tenths > 0.0 { m.gain } else { m.loss },
+                    )
+                })
+            }
+            _ => None,
+        };
+        let series = vec![page::Series {
+            label: String::new(),
+            color: page::marks(&c).one,
+            points: pts.iter().map(|p| (p.day.clone(), p.value_nok)).collect(),
+        }];
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .child(
+                div()
+                    .flex()
+                    .items_end()
+                    .justify_between()
+                    .gap(tokens::SPACE_8)
+                    .child(
+                        stat_tile(
+                            "Total",
+                            nok(Some(s.total_nok)),
+                            c.fg_strong,
+                            change_text,
+                            Some(sub).filter(|t| !t.is_empty()),
+                            &c,
+                        )
+                        .flex_none(),
+                    )
+                    .child(picker),
+            )
+            .child(page::line_chart(series, None, |n| nok(Some(n)), page::long_day, &c))
     }
 
     fn account_row(&self, a: &Account, s: Option<&Share>, mine: bool, c: &Colors) -> Div {
@@ -232,7 +256,6 @@ impl Finance {
             )
             .when(!symbol.is_empty(), |el| {
                 el.cursor_pointer()
-                    .hover(|d| d.bg(c.list_hover))
                     .on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
             })
         });
@@ -658,14 +681,7 @@ impl Finance {
         out = if mine {
             out.child(self.overview_el(&d, cx))
         } else {
-            out.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .child(note("Portfolio hidden", &c))
-                    .child(small("fn-show", "Show").on_click(cx.listener(|f, _, _, cx| f.set_mine(true, cx)))),
-            )
+            out.child(self.hidden_row("fn-hidden", "Portfolio hidden", cx))
         };
         out = out.child(self.nav_row("accounts", "Accounts", accounts_hint, cx));
         if mine {
