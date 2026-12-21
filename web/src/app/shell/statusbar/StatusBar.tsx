@@ -3,7 +3,7 @@ import { setUi, useStore } from '../../store';
 import { Icon } from '../../../ui/Icon';
 import { Pressable, Tooltip } from '../../../ui';
 import { EditorItems } from './EditorItems';
-import { AppUpdateItem, CacheItem, QuickEntryItem, RunsItem, UsageStrip } from './StatusItems';
+import { CacheItem, RunsItem, UsageStrip } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../../runtime/notify';
 import { headerState } from '../../../sessions/runs/runLogic';
 import { ariaKeys, keyText } from '../workbench/keys';
@@ -59,8 +59,6 @@ export function StatusBar({ project, fileShown, macName, onMacs }: Props) {
       )}
       <span className="spacer" />
       {fileShown && <EditorItems />}
-      <AppUpdateItem />
-      <QuickEntryItem />
       <span data-drop="6">
         <RunsItem />
       </span>

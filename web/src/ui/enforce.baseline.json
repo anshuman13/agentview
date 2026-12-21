@@ -5,9 +5,6 @@
   "app/shell/statusbar/MacsPopover.tsx": {
     "ad-hoc-header": 1
   },
-  "app/shell/TitleBar.tsx": {
-    "ad-hoc-header": 1
-  },
   "chat/composer/BackgroundShells.tsx": {
     "ad-hoc-header": 1
   },

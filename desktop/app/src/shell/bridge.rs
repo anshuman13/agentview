@@ -1,5 +1,5 @@
-// A local test bridge for agents on 127.0.0.1:7779 (localhost only, no token): `state` describes the window,
-// `keys` types with GPUI key events, `shot` saves the window as a PNG, `frames` gives frame times since the last call. `scripts/desktop.ts --gpui` calls it. Requests
+// A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
+// `keys` types with GPUI key events, `shot` saves the window as a PNG, `frames` gives frame times since the last call. `scripts/desktop.ts` calls it. Requests
 // are answered on the foreground thread by the shell.
 
 use gpui_kit::{Keystroke, Modifiers};
@@ -8,7 +8,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 
-pub const PORT: u16 = 7779;
+pub const PORT: u16 = 7778;
 
 pub enum Route {
     State,
@@ -99,7 +99,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
         .unwrap_or((504, "no answer in 20s".to_string()))
 }
 
-// One key per line, as the Tauri bridge takes them: a single character, a name (Enter, Backspace, Tab, Escape,
+// One key per line: a single character, a name (Enter, Backspace, Tab, Escape,
 // Space, Left, Right, Up, Down, PageUp, PageDown, Home, End) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
 pub fn keystrokes(body: &str) -> Result<Vec<Keystroke>, String> {
     let mut out = Vec::new();
@@ -164,7 +164,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keys_parse_as_the_tauri_bridge_takes_them() {
+    fn keys_parse_one_per_line() {
         let keys = keystrokes("text hi\nshift+Enter\ncmd+a\n").unwrap();
         let shown: Vec<(&str, bool, bool)> = keys
             .iter()

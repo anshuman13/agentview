@@ -1,22 +1,19 @@
-// Drives the desktop app through its test bridge: the Tauri app on 127.0.0.1:7778 (app/src-tauri/src/bridge.rs),
-// or with --gpui the GPUI app on 127.0.0.1:7779 (desktop/app/src/shell/bridge.rs).
-//   bun scripts/desktop.ts eval "return document.title"
+// Drives the desktop app through its test bridge on 127.0.0.1:7778 (desktop/app/src/shell/bridge.rs).
+//   bun scripts/desktop.ts state | frames
 //   bun scripts/desktop.ts keys "text hello" "shift+Enter" "Backspace"
 //   bun scripts/desktop.ts shot /tmp/app.png
-//   bun scripts/desktop.ts --gpui state | frames | keys <key>... | shot <path>
-const argv = process.argv.slice(2);
-const gpui = argv[0] === '--gpui';
-const [cmd, ...args] = gpui ? argv.slice(1) : argv;
-const port = gpui ? 7779 : 7778;
-const routes: Record<string, () => string> = gpui
-  ? { state: () => '', frames: () => '', keys: () => args.join('\n'), shot: () => args[0] ?? '' }
-  : { eval: () => args.join(' '), keys: () => args.join('\n'), shot: () => args[0] ?? '' };
+// --gpui, the flag from before the GPUI app was the only one, is still accepted and ignored.
+const argv = process.argv.slice(2).filter((a) => a !== '--gpui');
+const [cmd, ...args] = argv;
+const port = 7778;
+const routes: Record<string, () => string> = {
+  state: () => '',
+  frames: () => '',
+  keys: () => args.join('\n'),
+  shot: () => args[0] ?? '',
+};
 if (!cmd || !routes[cmd]) {
-  console.error(
-    gpui
-      ? 'usage: desktop.ts --gpui state | frames | keys <key>... | shot <absolute .png path>'
-      : 'usage: desktop.ts eval <js> | keys <key>... | shot <absolute .png path>',
-  );
+  console.error('usage: desktop.ts state | frames | keys <key>... | shot <absolute .png path>');
   process.exit(2);
 }
 const res = await fetch(`http://127.0.0.1:${port}/${cmd}`, {

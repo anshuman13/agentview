@@ -1,37 +1,13 @@
-import { useSyncExternalStore } from 'react';
-import { readText, saveText } from '../ui/util';
-
-type Known = { url: string; name?: string };
-type Shell = { macs?: () => string; remember?: (url: string, name: string) => void };
-
-const KEY = 'agentview.url';
-// Only names the content security policy allows (web/csp.ts): a CSP host source cannot name an IP range.
-const TRUSTED = /^http:\/\/([a-z0-9-]+\.netbird\.cloud|localhost)(:\d{1,5})?$/i;
+type Shell = { remember?: (url: string, name: string) => void };
 
 export const shell = () => (window as { AgentViewShell?: Shell }).AgentViewShell;
-
-// The bundled app loads from the app's own origin and talks to a Mac; a page a Mac serves uses relative URLs.
-export const bundled =
-  typeof location !== 'undefined' && (location.hostname === 'tauri.localhost' || location.protocol === 'tauri:');
-
-export const trusted = (url: string) => TRUSTED.test(url);
 
 // A Mac cannot reach its own NetBird address, so the Mac the user sits at (self) opens on localhost.
 export const macUrl = (m: { url: string; self?: boolean }, port: string) =>
   m.self ? `http://localhost${port ? `:${port}` : ''}` : m.url;
 
-export function knownMacs(): Known[] {
-  try {
-    return (JSON.parse(shell()?.macs?.() ?? '[]') as Known[]).filter((m) => trusted(m.url));
-  } catch {
-    return [];
-  }
-}
-
-const read = () => readText(KEY)?.replace(/:5173$/, ':7777') || '';
-
-let base = bundled ? read() || knownMacs()[0]?.url || 'http://localhost:7777' : '';
-const listeners = new Set<() => void>();
+// A page a Mac serves uses relative URLs.
+const base: string = '';
 
 export const apiBase = () => base;
 
@@ -67,20 +43,7 @@ export const wsUrl = (query: string) =>
 export const macOrigin = () => base || location.origin;
 export const macPort = () => (base ? new URL(base).port : location.port);
 
-export function setApiBase(url: string) {
-  base = url.replace(/\/+$/, '');
-  saveText(KEY, base);
-  for (const l of listeners) l();
-}
-
-export const useApiBase = () =>
-  useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => void listeners.delete(l);
-    },
-    () => base,
-  );
+export const useApiBase = () => base;
 
 const reported = new Map<string, number>();
 

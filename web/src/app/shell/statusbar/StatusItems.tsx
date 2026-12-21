@@ -9,8 +9,6 @@ import { command, spendLines, weekPace } from '../../../ui/util';
 import { useCounts } from './counts';
 import { Banner, Button, Meter, Pressable, Tooltip } from '../../../ui';
 import { restartText } from './restartBanner';
-import { useAppUpdate } from './appUpdate';
-import { dismissQuickEntry, useQuickEntry } from '../../runtime/quickEntry';
 
 export function Restarting() {
   const restarting = useStore((s) => s.ui.restarting && s.ui.connected);
@@ -42,18 +40,6 @@ export function Restarting() {
     >
       {restartText(waits, busy)}
     </Banner>
-  );
-}
-
-export function QuickEntryItem() {
-  const { taken, dismissed } = useQuickEntry();
-  if (!taken || dismissed) return null;
-  return (
-    <Tooltip text="Another app holds ⇧⌘Space, so it cannot show this window. Click to dismiss">
-      <Pressable className="item warn" onClick={dismissQuickEntry}>
-        <Icon name="warning" small /> Quick entry key is taken by another app
-      </Pressable>
-    </Tooltip>
   );
 }
 
@@ -149,24 +135,6 @@ export function CacheItem() {
         <Icon name="database" small />{' '}
         {left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Expired'}
       </span>
-    </Tooltip>
-  );
-}
-
-export function AppUpdateItem() {
-  const { item, build } = useAppUpdate();
-  if (!item) return null;
-  const label = (
-    <>
-      <Icon name={item.icon} small spin={item.icon === 'loading'} /> {item.text}
-    </>
-  );
-  if (!item.click) return <span className="item">{label}</span>;
-  return (
-    <Tooltip text="Rebuild the desktop app on this Mac at low priority">
-      <Pressable className="item" onClick={build}>
-        {label}
-      </Pressable>
     </Tooltip>
   );
 }

@@ -103,12 +103,6 @@ export const ONE_LINE: OneLineSite[] = [
   },
   {
     file: 'styles/features/workbench.css',
-    selector: '.titlebar-title',
-    route:
-      'window title (the project name, a status bar kind): the status bar project item Tooltip shows its full path',
-  },
-  {
-    file: 'styles/features/workbench.css',
     selector: '.statusbar .item',
     route: 'status bar item: each item has a Tooltip, and the bar hides low-priority items before cutting',
   },

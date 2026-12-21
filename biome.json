@@ -6,17 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**/*.ts",
-      "**/*.tsx",
-      "**/*.css",
-      "!**/fixtures",
-      "!**/dist",
-      "!android",
-      "!app/src-tauri",
-      "!menubar",
-      "!.claude"
-    ]
+    "includes": ["**/*.ts", "**/*.tsx", "**/*.css", "!**/fixtures", "!**/dist", "!android", "!menubar", "!.claude"]
   },
   "formatter": {
     "indentStyle": "space",

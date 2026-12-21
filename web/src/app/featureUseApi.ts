@@ -1,11 +1,11 @@
 import type { PublicSettings } from '../../../shared/protocol';
 import type { UseClients, UseDays } from '../../../shared/workspace/featureUse';
-import { apiUrl, bundled, fetchJson } from './api';
+import { apiUrl, fetchJson } from './api';
 
 export const postFeatureUse = (id: string) =>
   fetchJson<{ recorded: boolean }>(apiUrl('/api/feature-use'), {
     method: 'POST',
-    body: JSON.stringify({ id, client: bundled ? 'desktop' : 'web' }),
+    body: JSON.stringify({ id, client: 'web' }),
   });
 
 export const fetchFeatureUse = () =>

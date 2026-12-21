@@ -260,29 +260,14 @@ test.describe('Codex head in a narrow editor', () => {
   }
 });
 
-const fakeTauri = () => {
-  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke: async () => null };
-};
 for (const size of [sizes[0]]) {
   test.describe(`chrome ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
     test.beforeEach(async ({ page, context }) => {
       await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
-      await page.addInitScript(fakeTauri);
       await page.goto('/');
       await expect(page.locator('.statusbar')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-    });
-
-    test('title bar', async ({ page }, _info) => {
-      const bar = page.locator('.titlebar');
-      await expect(bar).toHaveAttribute('data-tauri-drag-region');
-      const box = (await bar.boundingBox())!;
-      expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: 35 });
-      const title = (await page.locator('.titlebar-title').boundingBox())!;
-      expect(title.x).toBeGreaterThanOrEqual(80);
-      expect(title.x + title.width).toBeLessThanOrEqual(size.width - 80);
-      expect(await problems(page)).toEqual([]);
     });
 
     test('activity bar', async ({ page }, _info) => {
@@ -432,13 +417,6 @@ test.describe('quick input states', () => {
     await page.keyboard.press(`${mod}+Shift+p`);
     await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
-  });
-  test('sits under the desktop title bar', async ({ page }) => {
-    await page.addInitScript(fakeTauri);
-    await screens.palette(page);
-    await page.getByRole('dialog').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    const bar = (await page.locator('.titlebar').boundingBox())!;
-    expect((await page.getByRole('dialog').boundingBox())?.y).toBe(bar.y + bar.height + 6);
   });
 });
 

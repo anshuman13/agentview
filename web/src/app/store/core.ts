@@ -57,9 +57,7 @@ const alone = () => {
   if (new URLSearchParams(globalThis.location?.search).has('alone')) saveText(ALONE, '1', true);
   return readText(ALONE, true) === '1';
 };
-// ?page=<page>&frame shows that one page and nothing else, for the GPUI desktop app's web view.
-export const framed = new URLSearchParams(globalThis.location?.search).has('frame');
-export const embedded = typeof window !== 'undefined' && (window.self !== window.top || alone() || framed);
+export const embedded = typeof window !== 'undefined' && (window.self !== window.top || alone());
 const storedBeside = () => (embedded ? null : readText('agentview.beside') || null);
 
 export const storedFollow = () => readText(FOLLOW_KEY) !== '0';

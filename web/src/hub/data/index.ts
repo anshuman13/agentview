@@ -1,7 +1,5 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { isBlock } from '../../../../shared/util';
-import { bundled } from '../../app/api';
-import { LocalStore, tauriInvoke } from './local';
 import { RemoteStore } from './remote';
 import type { AssistantStore, Snapshot } from './store';
 import type { Table } from '../wiki/data/wiki';
@@ -9,14 +7,12 @@ import type { Table } from '../wiki/data/wiki';
 let store: AssistantStore | undefined;
 
 export function assistantStore(): AssistantStore {
-  // Only the app's own bundled page may call its commands; a Mac's page shown in the app goes through that Mac.
-  const invoke = bundled ? tauriInvoke() : undefined;
-  return (store ??= invoke ? new LocalStore(invoke) : new RemoteStore());
+  return (store ??= new RemoteStore());
 }
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
-    if (store instanceof RemoteStore || store instanceof LocalStore) store.dispose();
+    if (store instanceof RemoteStore) store.dispose();
     store = undefined;
   });
 }

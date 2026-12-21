@@ -117,7 +117,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     pulls::init(cx);
     sketches::init(cx);
     crate::workspace::editor::init(cx);
-    // Inside the window the key works even while the Tauri app holds the global one.
+    // Inside the window the key works even while another app holds the global one.
     cx.bind_keys([
         KeyBinding::new("cmd-shift-space", FocusComposer, None),
         KeyBinding::new("cmd-p", GoToFile, None),

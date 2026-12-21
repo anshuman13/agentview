@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { embedded, markUnread, notice, rootOf, send, useStore } from '../app/store';
-import { tauriInvoke } from '../app/runtime/tauri';
 import { Icon } from '../ui/Icon';
 import { type ConfirmRequest, ListRow, MenuItem, MenuSeparator, QuickPick, StateIcon, toast, Tooltip } from '../ui';
 import type { ChatRun, LiveChat, SavedSession } from '../../../shared/protocol';
@@ -304,7 +303,7 @@ function ChatRow({
         stalled: !!live?.stalled,
         canPin: !!sessionId && !!onPin,
         beside: !!onBeside,
-        ownWindow: !!live && !embedded && !tauriInvoke(),
+        ownWindow: !!live && !embedded,
         closable: !!onClose,
         unread: !!sessionId && !shown && !selected,
         nested: !!nestedIn,

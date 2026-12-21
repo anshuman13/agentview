@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
-import { embedded, framed, useStore } from '../store';
-import { deepLink } from '../deepLinks';
+import { embedded, useStore } from '../store';
 import { EmptyState, Toaster } from '../../ui';
 import { ActivityBar } from './ActivityBar';
 import { EditorTabs } from './EditorTabs';
@@ -28,10 +27,7 @@ import {
 } from '../lazy';
 import { Restarting } from './statusbar/StatusItems';
 import { StatusBar } from './statusbar/StatusBar';
-import { TitleBar } from './TitleBar';
-import { tauriInvoke } from '../runtime/tauri';
-import { useOpenedChat } from '../runtime/openedChat';
-import { EmbeddedApp, FramedApp, TerminalPanel } from './AppParts';
+import { EmbeddedApp, TerminalPanel } from './AppParts';
 import { useWorkbench } from './workbench/useWorkbench';
 
 export function App() {
@@ -39,7 +35,6 @@ export function App() {
   const cwd = useStore((s) => s.session.cwd);
   const macName = useMacName();
   const beside = useSideChat();
-  useOpenedChat();
   const {
     chatId,
     editor,
@@ -75,7 +70,6 @@ export function App() {
   });
   const project = cwd ? cwd.split('/').pop() : 'AgentView';
 
-  if (framed) return <FramedApp page={deepLink.page} />;
   if (embedded) return <EmbeddedApp />;
 
   return (
@@ -87,7 +81,6 @@ export function App() {
       data-codex={active === 'assistant'}
       style={{ '--chat-w': `${chatW}px`, '--sidebar-w': `${sideW}px` } as React.CSSProperties}
     >
-      <TitleBar tauri={!!tauriInvoke()} title={project ?? 'AgentView'} />
       <SwitchedNotice />
       <Restarting />
       <div className="body">

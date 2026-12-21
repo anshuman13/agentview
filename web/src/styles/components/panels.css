@@ -4,12 +4,8 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: calc(var(--titlebar-h, 0px) + var(--space-6));
+  padding-top: var(--space-6);
   z-index: var(--z-overlay);
-}
-/* Quick input sits under the desktop title bar, as in VS Code. */
-body:has(.titlebar) {
-  --titlebar-h: var(--h-header);
 }
 
 /* QuickPick and the file switcher: the palette's overlay box, a borderless 32px search line, 24px rows. */

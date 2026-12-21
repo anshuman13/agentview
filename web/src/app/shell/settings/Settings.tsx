@@ -10,7 +10,6 @@ import {
   Switch,
   TextField,
 } from '../../../ui';
-import { tauriInvoke } from '../../runtime/tauri';
 import { appSettings } from '../../appSettings';
 import { saveMacLabel } from '../../settingsApi';
 import { loadMacName, useMacName } from '../statusbar/macName';
@@ -35,11 +34,6 @@ import { command, cx } from '../../../ui/util';
 const webSha = typeof __APP_SHA__ === 'string' ? __APP_SHA__ : '';
 
 const versionText = (sha = webSha) => sha || 'Unknown';
-
-const tauriAppVersion = async () => {
-  const invoke = tauriInvoke();
-  return invoke ? String(await invoke('plugin:app|version')) : '';
-};
 
 const GROUPS = [
   'Appearance',
@@ -212,16 +206,14 @@ function ToolsSettings({ onBack }: Back) {
 
 export function AboutGroup({
   showDesign,
-  phoneVersion,
   featureUse,
   onFeatureUse,
   onBack,
-}: Back & { showDesign?: boolean; phoneVersion?: string; featureUse: boolean; onFeatureUse: () => void }) {
+}: Back & { showDesign?: boolean; featureUse: boolean; onFeatureUse: () => void }) {
   return (
     <section className="st-group" aria-label="About">
       <GroupHead title="About" onBack={onBack} />
       <Setting label="App version" value={versionText()} />
-      {phoneVersion && <Setting label="Desktop app" value={phoneVersion} />}
       <MacNameRow />
       {featureUse && <Setting label="Feature use" onClick={onFeatureUse} />}
       {showDesign && <Setting label="Design" hint="Primitives and states" onClick={() => location.assign('/design')} />}
@@ -229,7 +221,7 @@ export function AboutGroup({
   );
 }
 
-function AboutSettings(props: Back & { showDesign?: boolean; phoneVersion?: string }) {
+function AboutSettings(props: Back & { showDesign?: boolean }) {
   const featureUse = appSettings.use((s) => s.featureUse || s.hiddenFeatures.length > 0);
   const [sheet, setSheet] = useState(false);
   return (
@@ -240,7 +232,7 @@ function AboutSettings(props: Back & { showDesign?: boolean; phoneVersion?: stri
   );
 }
 
-type PageProps = Back & { showDesign?: boolean; phoneVersion?: string };
+type PageProps = Back & { showDesign?: boolean };
 const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
   Appearance: AppearanceSettings,
   Editor: EditorSettings,
@@ -252,7 +244,7 @@ const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
   About: AboutSettings,
 };
 
-export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolean; phoneVersion?: string }) {
+export function SettingsView({ showDesign }: { showDesign?: boolean }) {
   const [group, setGroup] = useState<Group | null>(() => (keybindingsPending() ? 'Keyboard Shortcuts' : null));
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -275,7 +267,7 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
   const shown = group ?? GROUPS[0];
   const page = (g: Group) => {
     const Page = PAGES[g];
-    return <Page onBack={onBack} showDesign={showDesign} phoneVersion={phoneVersion} />;
+    return <Page onBack={onBack} showDesign={showDesign} />;
   };
   const q = query.trim();
   return (
@@ -317,19 +309,13 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
 export function Settings({
   dev = import.meta.env.DEV,
   debug = hubDebug,
-  appVersion = tauriAppVersion,
 }: {
   dev?: boolean;
   debug?: () => Promise<boolean>;
-  appVersion?: () => Promise<string>;
 }) {
   const [flag, setFlag] = useState<boolean>();
-  const [tauriVersion, setTauriVersion] = useState<string>();
   useEffect(() => {
     if (!dev) debug().then(setFlag, () => setFlag(false));
   }, [dev, debug]);
-  useEffect(() => {
-    appVersion().then(setTauriVersion, () => {});
-  }, [appVersion]);
-  return <SettingsView showDesign={dev || flag} phoneVersion={tauriVersion} />;
+  return <SettingsView showDesign={dev || flag} />;
 }

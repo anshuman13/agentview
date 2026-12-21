@@ -261,7 +261,7 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     return run.finally(() => this.countPending());
   }
 
-  // Synced tombstones and old done items are not kept; LocalStore filters the same done rows when it reads.
+  // Synced tombstones and old done items are not kept.
   private prune(table: string, keys: Iterable<string>) {
     const map = this.tables[table];
     const cutoff = doneCutoff(Date.now());

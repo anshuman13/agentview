@@ -61,22 +61,14 @@ function reloadOnlyOnChange(): Plugin {
   };
 }
 
-// The web policy as a meta tag in built pages. Dev skips it, as Vite injects an inline React refresh preamble; the
-// desktop build skips it, as Tauri injects its own policy and two policies would intersect.
+// The policy as a meta tag in built pages. Dev skips it, as Vite injects an inline React refresh preamble.
 function cspMeta(): Plugin {
   return {
     name: 'csp-meta',
     apply: 'build',
-    transformIndexHtml: () =>
-      process.env.AGENTVIEW_TARGET === 'desktop'
-        ? []
-        : [
-            {
-              tag: 'meta',
-              attrs: { 'http-equiv': 'Content-Security-Policy', content: csp('web') },
-              injectTo: 'head-prepend',
-            },
-          ],
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp() }, injectTo: 'head-prepend' },
+    ],
   };
 }
 
@@ -88,8 +80,6 @@ export default defineConfig({
   define: { __APP_SHA__: JSON.stringify(buildSha()), __PROTOCOL__: JSON.stringify(protocolHash()) },
   plugins: [react(), codiconSubset(), reloadOnlyOnChange(), cspMeta()],
   build: {
-    // The live server serves dist, so the desktop build (no CSP meta) goes to its own folder.
-    outDir: process.env.AGENTVIEW_TARGET === 'desktop' ? 'dist-desktop' : 'dist',
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),

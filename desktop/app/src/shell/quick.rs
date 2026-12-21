@@ -1,5 +1,5 @@
-// ⇧⌘Space from any app raises the window with the composer focused, as the Tauri app's quick entry key does. When
-// the key cannot be registered (the Tauri app holds it) the reason is kept for the test bridge's `state`.
+// ⇧⌘Space from any app raises the window with the composer focused. When the key cannot be registered (another app
+// holds it) the reason is kept for the test bridge's `state`.
 
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};

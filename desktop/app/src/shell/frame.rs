@@ -1,6 +1,5 @@
-// The window's last frame, kept in `gpui-window.json` beside the Tauri app's `window.json`. Values are logical
-// points in GPUI's display space, so a frame and a display compare directly. Same rules as
-// `app/src-tauri/src/frame.rs`.
+// The window's last frame, kept in `gpui-window.json`. Values are logical points in GPUI's display space, so a frame
+// and a display compare directly.
 
 use serde_json::{Value, json};
 
