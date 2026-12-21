@@ -1,5 +1,9 @@
 // The local hub copy as a GPUI entity (the web's `LocalStore`): opens `assistant.db` in the app data folder, keeps the
 // shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
+pub mod home;
+pub mod plan;
+pub mod time;
+
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;

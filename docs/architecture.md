@@ -180,7 +180,8 @@ Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control pag
 lanes ported from `graph/lanes.ts`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
 `/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
-`/api/assistant/sync` once a minute and after each edit), `webview/` and
+`/api/assistant/sync` once a minute and after each edit; `hub/home/` the Home page, `hub/plan.rs` the day planner
+and `hub/time.rs` local-time helpers), `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
 The crate `desktop/hubstore` holds the local hub copy both desktop apps use: the SQLite store the Tauri app's

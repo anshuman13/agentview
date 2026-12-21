@@ -17,6 +17,7 @@ const CONTEXT: &str = "Sidebar";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Chat,
+    Home,
     Files,
     Search,
     Changes,
@@ -28,6 +29,7 @@ impl Page {
     pub fn name(self) -> &'static str {
         match self {
             Page::Chat => "chat",
+            Page::Home => "home",
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
@@ -175,6 +177,7 @@ impl Render for Sidebar {
             })
             .collect();
         let pages: Vec<_> = [
+            (Page::Home, "Home"),
             (Page::Files, "Files"),
             (Page::Search, "Search"),
             (Page::Changes, "Source Control"),

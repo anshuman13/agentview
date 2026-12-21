@@ -44,6 +44,7 @@ gpui_platform = { version = "0.3.0", features = ["test-support"] }
 gpui-webview = "1.1.0"
 hubstore = { path = "../hubstore" }
 image = { version = "0.25", default-features = false, features = ["png"] }
+jiff = "0.2"
 log = "0.4.35"
 lsp-types = "0.97"
 regex = "1.12"

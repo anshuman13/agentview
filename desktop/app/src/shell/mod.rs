@@ -14,6 +14,7 @@ use serde_json::json;
 
 use crate::chat::Transcript;
 use crate::hub::Hub;
+use crate::hub::home::{Go, Home};
 use crate::net::{Api, SERVER};
 use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
@@ -40,6 +41,7 @@ pub struct Shell {
     transcript: Entity<Transcript>,
     workspace: Entity<Workspace>,
     hub: Entity<Hub>,
+    home: Entity<Home>,
     page: Page,
     web: WebPages,
     quick: QuickEntry,
@@ -128,6 +130,7 @@ impl Shell {
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
+        let home = cx.new(|cx| Home::new(hub.clone(), dir.clone(), cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -137,6 +140,10 @@ impl Shell {
                 if !matches!(s.page, Page::Files | Page::Search | Page::Changes) {
                     s.sidebar.update(cx, |b, cx| b.open_page(Page::Files, cx));
                 }
+            }),
+            cx.subscribe(&home, |s, _, go: &Go, cx| {
+                let page = go.0;
+                s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
             }),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
@@ -153,6 +160,7 @@ impl Shell {
             transcript,
             workspace,
             hub,
+            home,
             page: Page::Chat,
             web: WebPages::default(),
             quick,
@@ -279,7 +287,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
+            "pages": IntoIterator::into_iter(["chat", "home"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
             "editor": ws.editor.read(cx).bridge_state(cx),
@@ -290,6 +298,7 @@ impl Shell {
             "history": ws.show_history.then(|| ws.history.read(cx).bridge_state()),
             "terminal": ws.terminal.read(cx).bridge_state(cx),
             "hub": self.hub.read(cx).bridge_state(),
+            "home": self.home.read(cx).bridge_state(cx),
         })
     }
 }
@@ -326,6 +335,7 @@ impl Render for Shell {
                     .into_any_element(),
             },
             Page::Chat => self.transcript.clone().into_any_element(),
+            Page::Home => self.home.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();
