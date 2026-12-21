@@ -1,29 +1,55 @@
+import { openJournal, save } from './journal.js';
 import type { AgentDriver, AgentHost, TurnResult } from '../types.js';
 import { turnChoice } from './settings.js';
 import { TurnError } from './stream.js';
-import { limits, type Message, runTurn, type RouterTools } from './turn.js';
+import { compact, size, limits, type Message, runTurn, type RouterTools } from './turn.js';
 
 async function unsupported(): Promise<never> {
   throw new Error('Unsupported in native OpenRouter');
 }
 
-export function nativeDriver(host: AgentHost, tools?: RouterTools, budget = limits): AgentDriver {
-  const history: Message[] = [];
+export function nativeDriver(
+  host: AgentHost,
+  tools?: RouterTools,
+  budget = limits,
+  resume?: string,
+  fork = false,
+): AgentDriver {
+  let chat = openJournal(host.cwd, resume, fork);
+  function start() {
+    if (host.state.session.sessionId !== chat.info.sessionId) host.setSession({ sessionId: chat.info.sessionId });
+  }
   let active: AbortController | undefined;
   let closed = false;
-  async function send(text: string) {
+  function begin(id: string, text: string, userId?: string) {
+    if (chat.review) throw new TurnError('Review the unknown tool outcome and use /clear before continuing.');
+    const user = userId && host.eventById(userId);
+    chat.events.push(user || { kind: 'user', id: userId ?? crypto.randomUUID(), text, at: Date.now() });
+    chat.info.firstPrompt ??= user && user.kind === 'user' ? user.text : text;
+    chat.info.title ||= chat.info.firstPrompt.slice(0, 80);
+    chat.pending = id;
+    save(chat);
+    chat.choice ??= turnChoice();
+    save(chat);
+    return chat.choice;
+  }
+  async function send(text: string, userId?: string) {
     const controller = new AbortController();
     active = controller;
     const timer = setTimeout(() => controller.abort('timeout'), budget.ms);
     const id = crypto.randomUUID();
     let result: TurnResult;
     try {
-      const choice = turnChoice();
+      const choice = begin(id, text, userId);
       host.setSession({ model: choice.id });
-      const messages: Message[] = [...history, { role: 'user', content: text }];
-      const reply = await runTurn(host, choice, messages, controller.signal, tools, budget);
+      const messages: Message[] = [...chat.messages, { role: 'user', content: text }];
+      const reply = await runTurn(host, choice, messages, controller.signal, tools, budget, (event, completed) => {
+        if (completed) chat.messages = completed;
+        chat.events.push(event);
+        if (event.kind === 'tool_use' || event.kind === 'tool_result') save(chat);
+      });
       controller.signal.throwIfAborted();
-      history.push(...messages.slice(history.length));
+      chat.messages = messages;
       result = { id, ok: true, isError: false, ...reply };
     } catch (error) {
       const timeout = controller.signal.reason === 'timeout';
@@ -38,6 +64,29 @@ export function nativeDriver(host: AgentHost, tools?: RouterTools, budget = limi
     } finally {
       clearTimeout(timer);
       active = undefined;
+    }
+    finish(result);
+  }
+  function finish(result: TurnResult) {
+    const { id } = result;
+    if (chat.pending === id) {
+      delete chat.pending;
+      chat.events.push({
+        kind: 'result',
+        id,
+        text: result.interrupted ? '' : result.text,
+        isError: !result.interrupted && result.isError,
+        at: Date.now(),
+        tokens: result.tokens,
+        costUsd: result.costUsd,
+        model: chat.choice?.id,
+      });
+      try {
+        save(chat);
+      } catch {
+        chat.review = true;
+        result = { id, ok: false, isError: true, text: 'Could not save OpenRouter history. Review before continuing.' };
+      }
     }
     host.turnResult(result);
   }
@@ -69,14 +118,35 @@ export function nativeDriver(host: AgentHost, tools?: RouterTools, budget = limi
       throw new Error('Unsupported account');
     },
     limitHit: () => null,
-    start: () => undefined,
-    send(text) {
+    start,
+    send(text, userId) {
       if (active || closed) throw new Error('OpenRouter unavailable');
-      void send(text);
+      void send(text, userId);
     },
     dropInput: () => 0,
-    compactEndsTurn: false,
-    compact: () => host.compactFailed('Compaction unavailable'),
+    compactEndsTurn: true,
+    compact(instructions) {
+      try {
+        const before = size(chat.messages);
+        compact(chat.messages, instructions);
+        save(chat);
+        const after = size(chat.messages);
+        if (after >= before && !instructions) host.compactFailed('No older context to shorten');
+        else host.compacted(before, after);
+      } catch {
+        host.compactFailed('Cannot save checkpoint');
+      }
+      host.turnEnded();
+    },
+    clear() {
+      const choice = chat.choice;
+      chat = openJournal(host.cwd);
+      chat.choice = choice;
+      save(chat);
+      start();
+      host.setSession({ context: 0 });
+      host.turnResult({ id: crypto.randomUUID(), ok: true, isError: false, text: '' });
+    },
     command: () => false,
     review: () => host.turnResult({ id: crypto.randomUUID(), ok: false, isError: true, text: 'Review unavailable' }),
     async interrupt() {
@@ -94,7 +164,11 @@ export function nativeDriver(host: AgentHost, tools?: RouterTools, budget = limi
     toggleMcp: unsupported,
     addMcp: unsupported,
     loginMcp: unsupported,
-    loadHistory: async () => null,
+    async loadHistory() {
+      if (!resume) return null;
+      host.setSession({ model: chat.choice?.id ?? null });
+      return { events: [...chat.events], context: size(chat.messages), cache: null };
+    },
     watchHistory: () => undefined,
     settled: () => undefined,
     kill() {

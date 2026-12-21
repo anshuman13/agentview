@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import type { ChatEvent } from '../../../../shared/protocol.js';
 import type { RouterChoice } from '../../../../shared/workspace/openrouter.js';
 import type { AgentHost } from '../types.js';
 import { LiveText } from '../liveText.js';
@@ -25,15 +26,38 @@ export const limits = {
   usd: null as number | null,
 };
 
+export function size(messages: Message[], schemas?: RouterTools['schemas']) {
+  return Buffer.byteLength(JSON.stringify([messages, schemas])) + 32 * messages.length;
+}
+
+// Keep every user instruction verbatim. Fold only completed exchanges before the latest prompt.
+export function compact(messages: Message[], instructions = '', active = false) {
+  const last = active ? messages.map((m) => m.role).lastIndexOf('user') : messages.length;
+  if (last > 0) {
+    const earlier = messages.slice(0, last);
+    const prompts = earlier.filter((m) => m.role === 'user').map((m) => m.content);
+    const reply = earlier.reverse().find((m) => m.role === 'assistant' && !m.tool_calls)?.content;
+    const checkpoint: Message[] = [{ role: 'user', content: prompts.join('\n') }];
+    if (reply) checkpoint.push({ role: 'assistant', content: reply.slice(-256) });
+    if (size(checkpoint) < size(earlier)) messages.splice(0, last, ...checkpoint);
+  }
+  if (instructions) messages.push({ role: 'user', content: instructions });
+}
+
 export async function runTurn(
   host: AgentHost,
   choice: RouterChoice,
   messages: Message[],
   signal: AbortSignal,
-  tools?: RouterTools,
+  tools: RouterTools | undefined,
   budget = limits,
+  recordEvent: (event: ChatEvent, completed?: Message[]) => void,
 ) {
-  const live = new LiveText(host);
+  function pushEvent(event: ChatEvent, completed?: Message[]) {
+    recordEvent(event, completed);
+    host.pushEvent(event);
+  }
+  const live = new LiveText({ pushEvent: (e) => pushEvent(e), emit: (m) => host.emit(m) });
   const ids = new Set<string>(),
     repeats = new Map<string, number>();
   let remaining = budget.tokens,
@@ -88,9 +112,10 @@ export async function runTurn(
     }
   }
   async function execute(calls: RouterCall[], tools: RouterTools) {
-    for (const call of calls) {
+    const assistant = messages.length - 1;
+    for (const [index, call] of calls.entries()) {
       signal.throwIfAborted();
-      host.pushEvent({
+      pushEvent({
         kind: 'tool_use',
         id: call.id,
         name: call.function.name,
@@ -106,8 +131,13 @@ export async function runTurn(
       }
       if (signal.aborted) result = { text: 'Stopped', isError: true };
       if (Buffer.byteLength(result.text) > 32000) result = { text: 'Tool output limit reached', isError: true };
-      host.pushEvent({ kind: 'tool_result', id: crypto.randomUUID(), toolUseId: call.id, ...result, at: Date.now() });
       messages.push({ role: 'tool', tool_call_id: call.id, content: result.text });
+      const completed = messages.slice();
+      completed[assistant] = { ...messages[assistant], tool_calls: calls.slice(0, index + 1) };
+      pushEvent(
+        { kind: 'tool_result', id: crypto.randomUUID(), toolUseId: call.id, ...result, at: Date.now() },
+        completed,
+      );
     }
   }
   async function retry(response: Response) {
@@ -117,6 +147,17 @@ export async function runTurn(
     await delay(250 * (budget.retries - retries), undefined, { signal });
     return null;
   }
+  function fit(context: number | null, schemas?: RouterTools['schemas']) {
+    const window = Math.min(context ?? remaining, remaining);
+    const reserve = Math.min(4096, Math.max(1, Math.floor(window / 5)));
+    if (size(messages, schemas) + reserve > window) compact(messages, '', true);
+    const prompt = size(messages, schemas);
+    if (prompt + reserve > window) throw new TurnError('Token limit reached. Shorten the prompt or use /clear.');
+    host.setSession({ contextWindow: context, context: prompt });
+    const max = Math.min(4096, window - prompt);
+
+    return { prompt, max };
+  }
   async function request(id: string, add: (part: string) => void) {
     signal.throwIfAborted();
     const model = await requestModel(choice, signal);
@@ -124,9 +165,7 @@ export async function runTurn(
     const free = model.billing === 'free';
     if (budget.usd !== null && (!free || budget.usd < 0)) throw new TurnError('Cannot bound OpenRouter cost');
     const schemas = model.tools && tools?.schemas.length ? tools.schemas : undefined;
-    const prompt = Buffer.byteLength(JSON.stringify([messages, schemas])) + 32 * messages.length;
-    const max = Math.min(4096, Math.min(model.context ?? remaining, remaining) - prompt);
-    if (max <= 0) throw new TurnError('Token limit reached');
+    const { prompt, max } = fit(model.context, schemas);
     const response = await completion(
       JSON.stringify({
         model: model.id,

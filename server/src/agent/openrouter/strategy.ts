@@ -1,33 +1,22 @@
+import { transcripts } from './journal.js';
 import { nativeDriver } from './driver.js';
 import { nativeSettings } from './settings.js';
 import type { ProviderStrategy } from '../types.js';
 
 export const unavailable = 'Native OpenRouter is unavailable';
 
-function missingJournal(): never {
-  throw new Error('Cannot recover OpenRouter chat without its journal');
-}
-
 export const nativeStrategy: ProviderStrategy = {
   driver: (_, resume, fork, unattended) => {
-    if (!resume && !fork && !unattended) return (host) => nativeDriver(host);
+    if (!unattended && (!fork || resume)) return (host) => nativeDriver(host, undefined, undefined, resume, fork);
     throw new Error(unavailable);
   },
-  verifyLimits: async () => {
+  verifyLimits: async (_, resume) => {
+    if (resume) return;
     throw new Error(unavailable);
   },
   accounts: () => [],
   usage: { keys: async () => [], sample: async () => null, chatKey: () => 'openrouter' },
-  transcripts: {
-    path: () => null,
-    list: async () => [],
-    read: missingJournal,
-    tail: missingJournal,
-    search: async () => [],
-    firstCommit: missingJournal,
-    info: missingJournal,
-    rename: missingJournal,
-  },
+  transcripts,
   connectors: null,
   memory: async () => [],
   memoryDirs: () => [],

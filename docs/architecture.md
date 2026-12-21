@@ -285,7 +285,14 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    `chat-providers.json` stores provider and runtime by session ID. Old strings select the SDK for Claude and
    legacy OpenRouter, or app-server for Codex. Unmarked Claude transcripts still open. Conflicting transcript
    stores and missing native journals stop recovery. Forks, tries, builds and restore records carry the runtime.
-   `strategyOf(sessionId)` resolves saved history. Native OpenRouter starts stay disabled pending durable history.
+   `strategyOf(sessionId)` resolves saved history. New native OpenRouter chats remain gated during tool integration.
+   Native chats save atomic snapshots under `openrouter-private/chats` in the state directory. Hourly and daily
+   state archives include journals, private settings, routes, queued prompts and run checkpoints. Restore into
+   an empty state directory with the host stopped. Treat both archives as credentials.
+   The journal keeps the original searchable events separately from model context. Compaction retains user
+   instructions and the end of the last completed reply, keeping the current tool batch intact. Requests reserve
+   up to 4,096 output tokens. An interrupted turn opens with a recovery message. An unresolved tool intent blocks
+   further inference and forks until the user reviews the workspace and starts fresh with `/clear`.
    The native driver streams chat completions directly, pins billing for the turn and refreshes the catalog
    before each request. It retries only HTTP 429 responses, twice per turn. Unsupported steering waits in the
    session queue. The driver limits a turn to five minutes, 12 steps, two identical calls, 128,000 text bytes

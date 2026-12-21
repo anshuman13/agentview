@@ -4,6 +4,7 @@
 # With --local (a Mac without the hub) it skips the hub database, writes to ~/.agentview/backups
 # and keeps the dated copies by keepBackups (prune.ts), like the hub copies pulled to mini-backups.
 set -euo pipefail
+umask 077
 HERE=${0:A:h}
 LOCAL=
 [[ ${1:-} == --local ]] && LOCAL=1

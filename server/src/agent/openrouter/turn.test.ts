@@ -1,3 +1,9 @@
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { STATE_DIR } from '../../config.js';
+import { transcripts } from './journal.js';
+import { nativeStrategy } from './strategy.js';
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { waitFor } from '../../../../testing.js';
 import { AgentSession } from '../../session/session.js';
@@ -187,4 +193,143 @@ test('interrupt during a tool stops the batch and closes the started call', asyn
   expect(await finish(s)).toHaveLength(1);
   expect(s.state.events.filter((e) => e.kind === 'tool_result')).toMatchObject([{ toolUseId: 'a', isError: true }]);
   expect(requests).toHaveLength(1);
+});
+
+async function reopen(id: string, fork = false) {
+  const chat = new AgentSession('/tmp', nativeStrategy.driver('/tmp', id, fork), id);
+  await chat.loadHistory();
+  chat.start();
+  return chat;
+}
+
+test('reopen preserves events and billing, forks and clear isolate subsequent turns', async () => {
+  replies.push(batch(), answer(), answer(), answer());
+  const s = chat();
+  await finish(s);
+  const id = s.state.session.sessionId ?? '';
+  const original = await transcripts.read(id);
+  expect(original).toEqual(
+    s.state.events.filter((e) => ['user', 'assistant', 'tool_use', 'tool_result', 'result'].includes(e.kind)),
+  );
+  expect(await transcripts.rename(id, 'Saved')).toBe(true);
+  expect(await transcripts.list()).toContainEqual(expect.objectContaining({ sessionId: id, title: 'Saved' }));
+  await nativeSettings.save({ selection: null });
+  const child = await reopen(id, true);
+  expect(child.state.session.sessionId).not.toBe(id);
+  child.sendPrompt('private fork');
+  await finish(child);
+  expect(requests[2].messages.filter((m) => m.role === 'tool')).toHaveLength(2);
+  expect(await transcripts.read(id)).toEqual(original);
+  const restored = await reopen(id);
+  expect(restored.state.events.map((e) => e.id)).toEqual(original?.map((e) => e.id) ?? []);
+  const tail = restored.view(2).events;
+  expect(restored.before(tail[0].id, 2).events).toEqual(restored.state.events.slice(-4, -2));
+  restored.sendPrompt('/clear');
+  expect(restored.state.session.sessionId).not.toBe(id);
+  restored.sendPrompt('fresh');
+  await finish(restored);
+  expect(requests[3].messages).toEqual([{ role: 'user', content: 'fresh' }]);
+  expect(await transcripts.read(id)).toEqual(original);
+});
+
+test('a crash between intent and outcome requires review and never replays the operation', async () => {
+  let snapshot = '';
+  replies.push(batch(), answer());
+  const s = chat(
+    {},
+    {
+      ...tools,
+      async run(call) {
+        if (!snapshot) snapshot = readFileSync(transcripts.path(s.state.session.sessionId ?? '') ?? '', 'utf8');
+        return { isError: false, text: call.id };
+      },
+    },
+  );
+  await finish(s);
+  const id = s.state.session.sessionId ?? '';
+  writeFileSync(transcripts.path(id) ?? '', snapshot);
+  const restored = await reopen(id);
+  expect(restored.state.events.at(-1)).toMatchObject({
+    kind: 'result',
+    isError: true,
+    text: expect.stringContaining('Unknown tool outcome'),
+  });
+  restored.sendPrompt('queued');
+  await finish(restored);
+  expect(requests).toHaveLength(2);
+  expect((await transcripts.read(id))?.filter((e) => e.kind === 'result')).toHaveLength(1);
+  expect(() => nativeStrategy.driver('/tmp', id, true)(restored)).toThrow(/unknown tool outcome/);
+});
+
+test('small windows compact completed exchanges, preserve instructions and reject oversized input', async () => {
+  replies.push(new Response(frame({ content: `needle${'x'.repeat(1400)}` }, 'stop') + done), answer(), answer());
+  const first = chat();
+  await finish(first);
+  const id = first.state.session.sessionId ?? '';
+  const s = new AgentSession('/tmp', (host) => nativeDriver(host, undefined, { ...limits, tokens: 800 }, id), id);
+  await s.loadHistory();
+  s.sendPrompt('second');
+  await waitFor(() => expect(s.state.session.running).toBe(false));
+  expect(requests[1].messages.map((m) => m.content)).toEqual(['one', 'x'.repeat(256), 'second']);
+  s.sendPrompt('/compact retain checks');
+  s.sendPrompt('next');
+  await waitFor(() => expect(s.state.session.running).toBe(false));
+  expect(requests[2].messages.map((m) => m.content)).toEqual(['one\nsecond', 'yes', 'retain checks', 'next']);
+  s.sendPrompt('x'.repeat(900));
+  expect((await finish(s)).at(-1)?.isError).toBe(true);
+  expect(requests).toHaveLength(3);
+  expect((await transcripts.search(['needle'], 20)).some((h) => h.sessionId === id)).toBe(true);
+});
+
+test('hourly and daily backups restore native history, usage, settings, routing, queue and build state', async () => {
+  const usage = { prompt_tokens: 20, completion_tokens: 1, cost: 0 };
+  replies.push(
+    new Response(`${frame({ content: 'saved' }, 'stop')}data: ${JSON.stringify({ choices: [], usage })}\n\n${done}`),
+  );
+  const s = chat();
+  await finish(s);
+  const id = s.state.session.sessionId ?? '';
+  const root = mkdtempSync(join(tmpdir(), 'router-backup-'));
+  try {
+    const state = join(root, '.agentview');
+    mkdirSync(join(state, 'openrouter-private/chats'), { recursive: true });
+    const journal = `openrouter-private/chats/${id}.json`;
+    const settings = 'openrouter-private/settings.json';
+    for (const name of [journal, settings]) copyFileSync(join(STATE_DIR, name), join(state, name));
+    expect(readFileSync(join(state, journal), 'utf8')).not.toContain(key);
+    expect((await transcripts.read(id))?.at(-1)).toMatchObject({ costUsd: 0, tokens: { input: 20 } });
+    const files = {
+      'chat-providers.json': { [id]: { provider: 'openrouter', runtime: 'openrouter-native' } },
+      'restore.json': { chats: [{ sessionId: id, crons: [], queued: [{ id: 'q', text: 'next' }] }] },
+      'runs.json': [{ kind: 'build', sessionId: id, state: 'paused' }],
+    };
+    for (const [name, value] of Object.entries(files)) writeFileSync(join(state, name), JSON.stringify(value));
+    const script = join(import.meta.dir, '../../../../assistant/deploy/backup.sh');
+    const backup = Bun.spawnSync(['zsh', script, '--local'], {
+      env: { ...process.env, HOME: root, STATE_DIR: state, ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      timeout: 30000,
+    });
+    expect(backup.exitCode).toBe(0);
+    for (const folder of ['quarter', '']) {
+      const dir = join(state, 'backups', folder);
+      const archive = readdirSync(dir).find((n) => n.startsWith('state-')) ?? '';
+      const empty = mkdtempSync(join(root, 'restore-'));
+      expect(Bun.spawnSync(['tar', '-xzf', join(dir, archive), '-C', empty], { timeout: 10000 }).exitCode).toBe(0);
+      for (const name of [journal, settings, ...Object.keys(files)])
+        expect(readFileSync(join(empty, name)).equals(readFileSync(join(state, name)))).toBe(true);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('completed tool pairs survive a failed follow-up without repeating the calls', async () => {
+  replies.push(batch(), new Response(null, { status: 401 }), answer());
+  const first = chat();
+  await finish(first);
+  const resumed = await reopen(first.state.session.sessionId ?? '');
+  resumed.sendPrompt('continue');
+  await finish(resumed);
+  expect(requests[2].messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool', 'tool', 'user']);
+  expect(calls).toEqual(['a', 'b']);
 });
