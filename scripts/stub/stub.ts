@@ -2,6 +2,8 @@
 // test copy (scripts/desktop-test.sh --stub) talk to it. STUB_IDLE=1 leaves no chat and no build running.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
+// POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
+// POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
 // Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
@@ -1121,12 +1123,22 @@ const LONG: Record<string, (u: URL) => unknown> = {
 // With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
 
+const canned = new Map<string, unknown>();
 const writes: { method: string; path: string; body: string }[] = [];
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
   if (u.pathname === '/stub/chat') return scriptChat(body);
+  if (u.pathname === '/stub/send') {
+    for (const m of [JSON.parse(body)].flat()) send(m);
+    return json({ ok: true, watching: watching.size });
+  }
+  if (u.pathname === '/stub/get') {
+    canned.set(u.searchParams.get('path') ?? '', JSON.parse(body));
+    return json({ ok: true });
+  }
+  if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
   return answer(req);
 }
