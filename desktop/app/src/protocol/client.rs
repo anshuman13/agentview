@@ -50,4 +50,10 @@ pub enum ClientMessage {
     Close {
         id: String,
     },
+    // A new chat in the profile's Ask folder that starts with `text`.
+    NewSession {
+        profile: String,
+        provider: &'static str,
+        text: String,
+    },
 }

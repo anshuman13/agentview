@@ -32,6 +32,10 @@ impl Store {
                             StreamEvent::Message(msg) => store.chats.apply(*msg),
                         };
                         if changed {
+                            // A new_session switches this stream to the new chat, so a reconnect asks for that one.
+                            if !store.chats.session.id.is_empty() {
+                                store.stream.set_chat(&store.chats.session.id);
+                            }
                             cx.notify();
                         }
                     });
@@ -68,6 +72,16 @@ impl Store {
             }
         })
         .detach();
+    }
+
+    // Starts an Ask chat with the question; the server switches this stream to it.
+    pub fn ask(&self, text: String, profile: &str, cx: &mut Context<Self>) {
+        let msg = ClientMessage::NewSession {
+            profile: profile.to_owned(),
+            provider: "claude",
+            text,
+        };
+        self.send(msg, cx);
     }
 
     // Shows another chat: its init arrives on the stream, and a reconnect asks for it.

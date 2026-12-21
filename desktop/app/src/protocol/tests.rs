@@ -140,6 +140,14 @@ fn client_messages_as_web_sends_them() {
     );
     assert_eq!(json(ClientMessage::Interrupt), r#"{"type":"interrupt"}"#);
     assert_eq!(
+        json(ClientMessage::NewSession {
+            profile: "work".into(),
+            provider: "claude",
+            text: "q".into()
+        }),
+        r#"{"type":"new_session","profile":"work","provider":"claude","text":"q"}"#
+    );
+    assert_eq!(
         json(ClientMessage::Review {
             id: "r".into(),
             action: "undo",
