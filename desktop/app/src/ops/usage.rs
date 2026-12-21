@@ -42,7 +42,7 @@ fn model_label(name: &str) -> &str {
     }
 }
 
-fn time_left(resets_at: Option<i64>, now: i64) -> String {
+pub fn time_left(resets_at: Option<i64>, now: i64) -> String {
     let Some(at) = resets_at else { return String::new() };
     let m = jround((at - now) as f64 / 60_000.0).max(0.0) as i64;
     let (d, h, min) = (m / 1440, (m % 1440) / 60, m % 60);

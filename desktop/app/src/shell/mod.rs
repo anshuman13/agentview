@@ -6,6 +6,8 @@ mod frames;
 pub mod instance;
 pub mod link;
 mod quick;
+mod statusbar;
+mod titlebar;
 pub(crate) mod update;
 
 use std::path::PathBuf;
@@ -48,6 +50,7 @@ use bridge::{Request, Route};
 use frame::Rect;
 use frames::Frames;
 use quick::QuickEntry;
+use statusbar::StatusBar;
 
 actions!(
     shell,
@@ -71,6 +74,7 @@ pub struct RunInTerminal {
 pub struct Shell {
     store: Entity<Store>,
     sidebar: Entity<Sidebar>,
+    statusbar: Entity<StatusBar>,
     transcript: Entity<Transcript>,
     workspace: Entity<Workspace>,
     hub: Entity<Hub>,
@@ -144,6 +148,11 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     let options = WindowOptions {
         window_bounds: frame::place(saved, &displays).map(|f| WindowBounds::Windowed(bounds(f))),
         window_min_size: Some(size(px(frame::MIN_W as f32), px(frame::MIN_H as f32))),
+        titlebar: Some(TitlebarOptions {
+            title: Some("AgentView".into()),
+            appears_transparent: true,
+            traffic_light_position: Some(titlebar::LIGHTS),
+        }),
         ..Default::default()
     };
     let opened = open_window(options, cx, move |window, cx| {
@@ -202,6 +211,7 @@ pub fn raise(focus: bool, cx: &mut App) {
 impl Shell {
     fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), window, cx));
+        let statusbar = cx.new(|cx| StatusBar::new(store.clone(), sidebar.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
@@ -283,6 +293,7 @@ impl Shell {
         Self {
             store,
             sidebar,
+            statusbar,
             transcript,
             workspace,
             hub,
@@ -626,7 +637,7 @@ impl Shell {
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
         state["palette"] = self.palette.read(cx).bridge_state(cx);
-        state["appUpdate"] = self.sidebar.read(cx).update.read(cx).state_json();
+        state["appUpdate"] = self.statusbar.read(cx).update.read(cx).state_json();
         state
     }
 }
@@ -690,8 +701,16 @@ impl Render for Shell {
                 .justify_center()
                 .child(over)
         });
+        let title = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+        let title = title
+            .trim_end_matches('/')
+            .rsplit('/')
+            .next()
+            .unwrap_or_default()
+            .to_string();
         div()
             .flex()
+            .flex_col()
             .size_full()
             .bg(c.surf_bg)
             .text_color(c.fg)
@@ -704,16 +723,19 @@ impl Render for Shell {
             .on_action(cx.listener(Self::run_in_terminal))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_settings))
-            .child(self.sidebar.clone())
+            .child(titlebar::titlebar(title, cx))
             .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
-                    .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
+                div().flex().flex_1().min_h_0().child(self.sidebar.clone()).child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
+                        .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
+                ),
             )
+            .child(self.statusbar.clone())
             .children(overlay)
     }
 }
