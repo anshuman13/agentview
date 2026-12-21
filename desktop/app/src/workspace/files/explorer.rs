@@ -43,6 +43,9 @@ pub struct Explorer {
     changed: HashMap<String, String>,
     // Open Editors, Outline and Timeline folds.
     folds: [bool; 3],
+    // The shown file's row is scrolled to once its folders are listed.
+    reveal: bool,
+    scroll: UniformListScrollHandle,
     _sub: Subscription,
 }
 
@@ -82,6 +85,8 @@ impl Explorer {
             branch: String::new(),
             changed: HashMap::new(),
             folds: [true, false, false],
+            reveal: false,
+            scroll: UniformListScrollHandle::new(),
             _sub: sub,
         }
     }
@@ -96,11 +101,23 @@ impl Explorer {
     }
 
     pub fn set_open(&mut self, open: Vec<(String, bool)>, shown: Option<String>, cx: &mut Context<Self>) {
-        if open != self.open || shown != self.shown {
-            self.open = open;
-            self.shown = shown;
-            cx.notify();
+        if open == self.open && shown == self.shown {
+            return;
         }
+        let follow = shown != self.shown;
+        self.open = open;
+        self.shown = shown.clone();
+        if let Some(path) = shown.filter(|_| follow) {
+            let mut p = parent_of(&path);
+            while !p.is_empty() {
+                self.expanded.insert(p.to_owned());
+                p = parent_of(p);
+            }
+            self.selected = Some(path);
+            self.reveal = true;
+            self.relist(cx);
+        }
+        cx.notify();
     }
 
     fn load_git(&mut self, cx: &mut Context<Self>) {
@@ -213,6 +230,12 @@ impl Explorer {
     fn relist(&mut self, cx: &mut Context<Self>) {
         let (rows, missing) = tree_rows(&self.dirs, &self.expanded, false);
         self.rows = rows;
+        if self.reveal
+            && let Some(i) = self.selected.as_ref().and_then(|s| self.rows.iter().position(|r| &r.path == s))
+        {
+            self.reveal = false;
+            self.scroll.scroll_to_item(i, ScrollStrategy::Center);
+        }
         for p in missing {
             self.load(p, cx);
         }
@@ -673,6 +696,7 @@ impl Render for Explorer {
                 })
                 .collect()
         })
+        .track_scroll(&self.scroll)
         .flex_1();
         let fold = |id: &'static str, label: &'static str, i: usize| {
             div()
