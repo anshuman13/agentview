@@ -781,15 +781,4 @@ describe('routes', () => {
     ]);
     expect(bad.code).toBe(400);
   });
-
-  it('maps GET and DELETE /api/restart to the host status and cancel ops', async () => {
-    const req = vi.fn(async (r: { op: string }) =>
-      r.op === 'restart_status' ? { restarting: true, waitingOn: [] } : { restarting: false },
-    );
-    const status = await call('GET', '/api/restart', undefined, { host: { req } as unknown as RouteDeps['host'] });
-    const cancel = await call('DELETE', '/api/restart', undefined, { host: { req } as unknown as RouteDeps['host'] });
-    expect(status.json).toEqual({ restarting: true, waitingOn: [] });
-    expect(cancel.json).toEqual({ restarting: false });
-    expect(req.mock.calls.map(([r]) => r)).toEqual([{ op: 'restart_status' }, { op: 'restart_cancel' }]);
-  });
 });

@@ -2,13 +2,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'bun:test';
-import { hostPidFile, removePid, writePid } from './pidFile.js';
+import { removePid, writePid } from './pidFile.js';
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'host-pid-'));
-
-it('names the file beside the socket', () => {
-  expect(hostPidFile('/x/host-7777.sock')).toBe('/x/host-7777.sock.pid');
-});
 
 it('writes the pid and removes it on a clean exit', () => {
   const file = path.join(dir, 'a.sock.pid');

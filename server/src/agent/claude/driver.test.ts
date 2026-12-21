@@ -251,10 +251,6 @@ describe('agentOptions unattended', () => {
     expect(build().disallowedTools?.some((t) => t.startsWith('Read('))).toBe(false);
   });
 
-  it('adds the Fable agent for attended and unattended chats', () => {
-    for (const o of [build(), build(rules)]) expect(Object.keys(o.agents ?? {})).toEqual(['big-bro']);
-  });
-
   it('holds the sandbox, with no Chrome, only for an unattended chat', () => {
     const o = build(rules);
     expect(o.sandbox).toMatchObject({

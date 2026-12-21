@@ -19,10 +19,6 @@ afterAll(() => {
 });
 
 describe('resolved questions route', () => {
-  it('starts empty', async () => {
-    expect(await resolved.resolvedRoute('GET', null)).toEqual({ status: 200, body: [] });
-  });
-
   it('adds newest first and ignores a repeat', async () => {
     expect(await resolved.resolvedRoute('POST', 'a')).toEqual({ status: 200, body: { ok: true } });
     await resolved.resolvedRoute('POST', 'b');

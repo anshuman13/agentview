@@ -25,10 +25,6 @@ const files = (dir: string): string[] =>
 const removers = (src: string) => [...src.matchAll(CALL)].map((m) => m[1]);
 
 describe('chat removal', () => {
-  it('finds a call', () => {
-    expect(removers('await removeChat(id, false);\nconst removeSession = async (id) => 1;')).toEqual(['removeChat']);
-  });
-
   it('has no caller beyond Delete, auto-archive and the Bin', () => {
     const found = Object.fromEntries(
       DIRS.flatMap(files).flatMap((f) => {

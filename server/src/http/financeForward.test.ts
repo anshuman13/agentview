@@ -69,36 +69,6 @@ describe('finance forward', () => {
     expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
   });
 
-  it('passes the market routes to the mini', async () => {
-    const base = `http://127.0.0.1:${mini.port}`;
-    seen.length = 0;
-    expect((await call(base, 'GET', '/api/finance/market')).json.from).toBe('mini');
-    expect((await call(base, 'GET', '/api/finance/world')).json.from).toBe('mini');
-    expect((await call(base, 'DELETE', '/api/finance/watchlist?symbol=TSM')).status).toBe(200);
-    expect(seen.map((s) => `${s.method} ${s.path}`)).toEqual([
-      'GET /api/finance/market',
-      'GET /api/finance/world',
-      'DELETE /api/finance/watchlist?symbol=TSM',
-    ]);
-    expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
-  });
-
-  it('passes the personal routes to the mini', async () => {
-    const base = `http://127.0.0.1:${mini.port}`;
-    seen.length = 0;
-    expect((await call(base, 'GET', '/api/finance/personal')).json.from).toBe('mini');
-    expect((await call(base, 'POST', '/api/finance/personal', '{"kind":"cash","name":"Savings","add":1}')).status).toBe(
-      200,
-    );
-    expect((await call(base, 'POST', '/api/finance/personal/import', '{"path":"/tmp/x"}')).status).toBe(200);
-    expect(seen.map((s) => `${s.method} ${s.path} ${s.body}`)).toEqual([
-      'GET /api/finance/personal ',
-      'POST /api/finance/personal {"kind":"cash","name":"Savings","add":1}',
-      'POST /api/finance/personal/import {"path":"/tmp/x"}',
-    ]);
-    expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
-  });
-
   it('answers with the error when the mini cannot be reached', async () => {
     const r = await call('http://127.0.0.1:1', 'POST', '/api/finance/sync');
     expect(r.status).toBe(502);

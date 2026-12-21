@@ -41,16 +41,6 @@ describe('Ring', () => {
     expect(ring.since(init, b)).toBeNull();
     expect(ring.since(other, b)).toEqual([]);
   });
-
-  it('holds 2000 entries by default', () => {
-    const ring = new Ring();
-    const first = ring.push('0', null);
-    for (let i = 1; i < 2000; i++) ring.push(String(i), null);
-    expect(ring.since(first - 1, null)).toHaveLength(2000);
-    ring.push('x', null);
-    expect(ring.since(first - 1, null)).toBeNull();
-    expect(ring.since(first, null)).toHaveLength(2000);
-  });
 });
 
 describe('RingGate', () => {

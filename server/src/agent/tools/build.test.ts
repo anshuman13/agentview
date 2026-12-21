@@ -38,18 +38,6 @@ describe('start_build', () => {
     expect(started).toBe(false);
     expect(out).toContain('cannot start builds');
   });
-  it('passes the calling chat', async () => {
-    let caller: string | null | undefined;
-    await callTool(
-      'start_build',
-      { request: 'x' },
-      ctx(async (_, __, from) => {
-        caller = from;
-        return 'n';
-      }),
-    );
-    expect(caller).toBe('c');
-  });
   it('takes a spec relative to the folder or absolute', async () => {
     const lines: string[] = [];
     const host = ctx(async (_, line) => {

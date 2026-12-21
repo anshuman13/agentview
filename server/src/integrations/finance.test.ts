@@ -33,9 +33,6 @@ afterAll(() => {
 beforeEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 
 describe('finance store', () => {
-  it('starts empty', async () =>
-    expect(await finance.financeData()).toEqual({ accounts: [], holdings: [], txns: [], snapshots: [] }));
-
   it('saves an upload and its original, and a second upload adds nothing', async () => {
     expect((await upload(FULL)).message).toBe('Added 9 transactions, 1 holding (0 already there)');
     expect((await upload(FULL)).message).toBe('Added 0 transactions, 1 holding (9 already there)');

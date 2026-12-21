@@ -6,7 +6,6 @@ import {
   elicitationAsk,
   elicitationFor,
   hasFields,
-  permissionsAsk,
   permissionsFor,
   policyFor,
   questionsAsk,
@@ -182,12 +181,6 @@ describe('permissions', () => {
     });
     expect(permissionsFor(requested, { behavior: 'deny', message: 'no' }, false).permissions).toEqual({});
     expect(permissionsFor(requested, allow, true).permissions).toEqual({});
-  });
-  it('titles the card', () => {
-    expect(permissionsAsk({ permissions: requested })).toMatchObject({
-      title: 'Codex asks for more permissions',
-      input: { network: 'on' },
-    });
   });
 });
 

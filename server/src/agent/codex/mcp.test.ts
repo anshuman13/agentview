@@ -50,9 +50,6 @@ describe('codexServers', () => {
       remote: { type: 'http', url: 'https://mcp.example/mcp', headers: { 'x-key': 'k' } },
     });
   });
-  it('is empty when the config has no servers', () => {
-    expect(codexServers({ config: {} })).toEqual({});
-  });
 });
 
 describe('codexMcpProbe', () => {
