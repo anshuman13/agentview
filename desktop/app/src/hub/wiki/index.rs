@@ -82,8 +82,11 @@ impl Wiki {
             let on = w.sheet == Some(s);
             kit::action(format!("wiki-sheet-{label}"), label, icon, &c)
                 .when(on, |d| d.bg(c.card_hover))
-                .on_click(cx.listener(move |w, _, _, cx| {
+                .on_click(cx.listener(move |w, _, window, cx| {
                     w.sheet = if w.sheet == Some(s) { None } else { Some(s) };
+                    if w.sheet == Some(Sheet::Ask) {
+                        w.ask.update(cx, |i, cx| i.focus(window, cx));
+                    }
                     cx.notify();
                 }))
         };
