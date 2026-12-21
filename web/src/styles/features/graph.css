@@ -1,11 +1,4 @@
-/* The Source Control commit graph (workspace/graph/): 22px ListRows windowed in their own scroll box, lanes on a
-   canvas, then ref labels, the author's initials, the subject and age, sha and an optional Changes column. */
-.graph-scroll {
-  container-type: inline-size;
-  max-height: 60vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
+/* Commit rows in File history (workspace/graph/): lanes, ref labels, the author's initials, the subject and age, sha. */
 .graph-row .lr-icon {
   flex: 0 1 auto;
   justify-content: flex-start;
@@ -119,13 +112,6 @@
   border-radius: var(--r-pill);
   background: linear-gradient(to right, var(--ok) var(--add), var(--err) var(--add));
 }
-.graph-work .lr-label {
-  font-style: italic;
-}
-.graph-work-count {
-  color: var(--modified);
-}
-
 /* A narrow sidebar keeps the subject: the bar and the age go first. */
 @container (width < 32em) {
   .graph-bar,
@@ -166,60 +152,7 @@
     visibility: hidden;
   }
 }
-.graph-search {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--pane-inset) var(--space-4);
-}
-.graph-search .page-search {
-  flex: 1 1 100%;
-  max-width: none;
-  margin: 0;
-}
-.graph-search-count {
-  color: var(--fg-muted);
-  margin-left: auto;
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* Highlight search: matching rows tinted, the rest dimmed, lanes kept. */
-.graph-row-match {
-  background: var(--accent-soft);
-}
-.graph-row-dim {
-  opacity: var(--disabled);
-}
-
-/* The minimap strip above the rows (graph/GraphMinimap.tsx): day bars on a canvas, the days in view tinted. */
-.graph-minimap {
-  position: relative;
-  display: block;
-  width: calc(100% - 2 * var(--pane-inset));
-  margin: 0 var(--pane-inset) var(--space-4);
-  cursor: pointer;
-}
-.graph-minimap canvas {
-  display: block;
-  width: 100%;
-  height: calc(var(--h-tree) + var(--space-6));
-}
-.graph-minimap-view {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--from);
-  width: var(--span);
-  min-width: var(--space-2);
-  border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--accent-fill) var(--tint), transparent);
-  pointer-events: none;
-}
-
-/* A picked commit's details (graph/CommitDetails.tsx), sized in whole rows inside the windowed list and scrolled
-   on its own: subject, body and author line, then the files. */
+/* A picked commit's details (graph/CommitDetails.tsx), sized in whole rows and scrolled on its own: subject, body and author line, then the files. */
 .graph-details {
   height: var(--panel-h);
   overflow-y: auto;
@@ -271,7 +204,10 @@
   white-space: nowrap;
 }
 
-/* File and Line history (graph/History.tsx) and Compare (compare/Compare.tsx) below the graph. */
+/* File and Line history (graph/History.tsx) and Compare (compare/Compare.tsx). */
+.graph-history {
+  container-type: inline-size;
+}
 .graph-history-of {
   color: var(--fg-muted);
   overflow-wrap: anywhere;

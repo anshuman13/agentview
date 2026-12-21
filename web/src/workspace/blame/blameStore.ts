@@ -31,15 +31,12 @@ export function showHistory(target: HistoryTarget) {
   command('view:changes');
 }
 
-// Shows Source Control with the commit's details open in the graph, which takes the hash once it is mounted.
+// Shows Source Control with the commit's details open above File history.
 export const commitToOpen = createStore<string | null>(null);
 export function openCommit(hash: string) {
   commitToOpen.set(hash);
   command('view:changes');
 }
-
-// A query for the commit graph's search box; contributor rows set `author:<email>`.
-export const graphSearch = createStore<string | null>(null);
 
 const WS_KEY = 'blame-ignore-ws';
 

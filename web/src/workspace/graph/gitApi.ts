@@ -3,7 +3,6 @@ import type {
   GitBlame,
   GitCommit,
   GitCommitDetail,
-  GitReflog,
   GitRun,
   GitRefs,
   GitRevFile,
@@ -59,4 +58,3 @@ export const stopOutput = (id: number) =>
     headers: { 'content-type': 'application/json' },
     body: '{}',
   });
-export const fetchReflog = (skip: number) => get<GitReflog>('reflog', { skip });

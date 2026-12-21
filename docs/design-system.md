@@ -162,7 +162,7 @@ time the status dots, skeletons and the indeterminate Progress. How motion is us
 | ok | `--ok` | done |
 | agent | `--agent` | subagents, jobs |
 | work, personal | `--work`, `--personal` | profile marks |
-| graph lanes | `--graph-lane-1` to `--graph-lane-8` | commit graph lanes and their ref labels, from the hue tokens |
+| graph lanes | `--graph-lane-1` to `--graph-lane-8` | commit lanes and their ref labels in File history, from the hue tokens |
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
@@ -227,7 +227,7 @@ a doc record, a demo page and a section here; `design/stories.test.tsx` checks a
 twistie when `expanded` is set, a bare 16px icon 8px before the label, the label, then the description dimmed right
 after it in the same flow. A long label and description wrap and the row grows; the twistie, icon and trailing slot
 stay on the first line, and nothing reflows on hover. `oneLine` keeps a row to one cut line, only in windowed lists of
-fixed-height rows (the file tree, the commit graph): there a cut label shows its full text (or `tip`) as a Tooltip.
+fixed-height rows (the file tree, commit rows): there a cut label shows its full text (or `tip`) as a Tooltip.
 The trailing slot is at least `--w-trail`: `trailing` (badge, status letter, +/- counts) at rest and
 `actions` (IconButtons) on hover or keyboard focus in the same place over the row colour, so nothing reflows; an
 action slot holding an open menu stays shown. `menu` adds a More button and the same menu on right-click at the

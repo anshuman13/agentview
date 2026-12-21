@@ -1,14 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type {
-  BranchPr,
-  GitFile,
-  GitRefs,
-  GraphCommit,
-  RefBranch,
-  RefRemote,
-  RefStash,
-  RefTag,
-} from '../../../../shared/protocol';
+import type { BranchPr, GitFile, GitRefs, RefBranch, RefRemote, RefStash, RefTag } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { newChat } from '../../app/newChat';
 import { setUi } from '../../app/store';
@@ -25,7 +16,7 @@ import {
   SectionHeader,
   ShowMore,
 } from '../../ui';
-import { commitToOpen, graphSearch } from '../blame/blameStore';
+import { commitToOpen } from '../blame/blameStore';
 import { git } from '../changes/gitStatus';
 import { FileIcon } from '../files/FileIcon';
 import { copyPath } from '../graph/CommitDetails';
@@ -34,15 +25,12 @@ import { fetchRefs } from '../graph/gitApi';
 import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
 import { HideRefItem, PrChip, age } from '../graph/GraphRow';
 import { refMenus } from './refMenus';
-import { Reflog } from './Reflog';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 type Props = {
   reload: string;
   run: Run;
   onCompareWith: (ref: string, worktree?: boolean) => void;
-  loaded: GraphCommit[];
-  originUrl?: string;
 };
 
 function Fold({
@@ -326,9 +314,9 @@ function GithubBranchItems({ branch, origin, pr }: { branch: RefBranch; origin?:
   );
 }
 
-// Branches, Remotes, Tags, Stashes, Worktrees and Contributors below the graph, from one `/api/git/refs` call.
-// A ref row opens its commit in the graph; a contributor filters the graph by author. Writes go through `run`.
-export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Props) {
+// Branches, Remotes, Tags, Stashes, Worktrees and Contributors, from one `/api/git/refs` call.
+// A ref row opens its commit's details. Writes go through `run`.
+export function RefLists({ reload, run, onCompareWith }: Props) {
   const [refs, setRefs] = useState<GitRefs | null>(null);
   const prs = useBranchPrs(reload);
   const [error, setError] = useState('');
@@ -536,13 +524,10 @@ export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Prop
                 label={c.name}
                 description={c.email}
                 trailing={<span className="graph-count">{c.commits}</span>}
-                tip={`Show commits by ${c.name}`}
-                onClick={() => graphSearch.set(`author:${c.email}`)}
               />
             )}
           />
         </Fold>
-        <Reflog reload={reload} loaded={loaded} origin={originUrl} run={run} ask={setAsk} />
       </RowList>
       {ask && <Confirm key={ask.title} {...ask} onClose={() => setAsk(null)} />}
     </section>

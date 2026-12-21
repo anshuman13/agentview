@@ -222,32 +222,6 @@ export function CommitRow({
   );
 }
 
-export function WorkRow({
-  count,
-  selected,
-  onClick,
-  menu,
-}: {
-  count: number;
-  selected: boolean;
-  onClick: () => void;
-  menu?: ReactNode;
-}) {
-  return (
-    <ListRow
-      oneLine
-      className="graph-row graph-work"
-      menu={menu}
-      data-key="work"
-      selected={selected}
-      icon={<Lanes />}
-      label="Working Changes"
-      trailing={<span className="graph-work-count">+{count}</span>}
-      onClick={onClick}
-    />
-  );
-}
-
 // Text with its `#12` and `GH-12` as links when origin is GitHub; a click opens the link and does not pick the row.
 // A commit's `Co-authored-by:` people, in commit details and the blame card.
 export function CoAuthors({ people }: { people?: CoAuthor[] }) {

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import type { CommitFile, GitCommitDetail, GitFile } from '../../../../shared/protocol';
+import type { CommitFile, GitCommitDetail } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { type OpenRev, setUi } from '../../app/store';
 import {
@@ -276,25 +276,6 @@ export function CommitDetails({
           {!d.files.length && <div className="scm-note">No file changes</div>}
         </>
       )}
-    </section>
-  );
-}
-
-// Below Working Changes: the changed files; one opens its change against HEAD in the editor.
-export function WorkDetails({ files, height }: { files: GitFile[]; height: number }) {
-  const [limit, setLimit] = useState(ROW_CAP);
-  return (
-    <section className="graph-details" style={cssVars({ '--panel-h': `${height}px` })} aria-label="Working changes">
-      {files.slice(0, limit).map((f) => (
-        <FileRow
-          key={`${f.staged ? 's' : 'w'}:${f.path}`}
-          path={f.path}
-          status={f.status === '?' ? 'U' : f.status}
-          onOpen={() => openFile(f.path)}
-          menu={<FileMenu path={f.path} deleted={f.status === 'D'} open={() => openFile(f.path)} />}
-        />
-      ))}
-      <MoreFiles more={files.length - limit} onMore={() => setLimit(limit + ROW_CAP)} />
     </section>
   );
 }

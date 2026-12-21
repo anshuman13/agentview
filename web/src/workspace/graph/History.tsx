@@ -1,13 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { setUi, useStore } from '../../app/store';
 import { Confirm, type ConfirmRequest, IconButton, ListRow, RowList, SectionHeader } from '../../ui';
-import { type HistoryTarget, historyOf } from '../blame/blameStore';
+import { type HistoryTarget, commitToOpen, historyOf } from '../blame/blameStore';
 import { useGit } from '../changes/gitStatus';
 import { CommitDetails, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems, restoreFile } from './CommitMenu';
 import { CommitRow } from './GraphRow';
 import { headRev, isHeadRev } from './RevisionFile';
 import { type GraphState, useGraph } from './useGraph';
+import '../../styles/features/graph.css';
 
 const ROW = 22;
 const NO_AB = { ahead: 0, behind: 0 };
@@ -149,6 +150,39 @@ export function History({ openFile, reload, ...actions }: Actions & { openFile?:
           {...actions}
         />
       )}
+    </section>
+  );
+}
+
+// The commit a blame card or a ref row asked for, with its details, until closed.
+export function OpenedCommit({ ...actions }: Actions) {
+  const hash = commitToOpen.use();
+  const details = useDetails(hash);
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (hash) box.current?.scrollIntoView({ block: 'nearest' });
+  }, [hash]);
+  if (!hash) return null;
+  return (
+    <section ref={box} className="graph graph-history" aria-label="Commit">
+      <SectionHeader
+        label="Commit"
+        meta={<span className="graph-history-of">{hash.slice(0, 7)}</span>}
+        open
+        onToggle={() => commitToOpen.set(null)}
+        actions={<IconButton icon="close" label="Close commit" onClick={() => commitToOpen.set(null)} />}
+      />
+      <RowList label="Commit">
+        <CommitDetails
+          got={details}
+          height={panelRows(hash, 0, details?.detail) * ROW}
+          restore={(h, path) => setAsk(restoreFile(h, path, actions.run))}
+          origin={actions.origin}
+          ask={setAsk}
+        />
+      </RowList>
+      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </section>
   );
 }

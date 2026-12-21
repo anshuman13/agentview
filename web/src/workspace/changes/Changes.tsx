@@ -30,13 +30,12 @@ import { CopyPathItems } from '../files/CopyPathItems';
 import { mentionOf } from '../files/copyPathLogic';
 import { Committed, useBranchDiff } from './Committed';
 import { Compare, type CompareState, WORKTREE } from '../compare/Compare';
-import { CommitGraph } from '../graph/CommitGraph';
 import { BrowsePick } from '../graph/CommitMenu';
 import { UpstreamPick, branchFromAsk } from '../refs/refMenus';
 import { useScmCommand } from './scmCommands';
 import { useKeptStash } from './KeptStash';
 import { useStashRetry } from './StashRetry';
-import { History } from '../graph/History';
+import { History, OpenedCommit } from '../graph/History';
 import { RefLists } from '../refs/RefLists';
 import { type Publish, ScmHeader } from '../graph/ScmHeader';
 import { StashDialog, type StashRequest } from '../refs/StashDialog';
@@ -565,25 +564,20 @@ export function Changes() {
             />
           )}
         />
-        {status && !files.length && <div className="scm-note">No changes</div>}
+        {status && !files.length && <div className="scm-note scm-empty">No changes</div>}
         {diff.branch && diff.shown && (
           <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
         )}
       </RowList>
-      {status && (
-        <CommitGraph
-          graph={graph}
-          reload={graphKey}
-          files={files}
-          run={run}
-          onCompare={(hash) => diff.pickBase(hash)}
-          onCompareWith={compareWith}
-          onCompareSelected={(a, b) => setCompare({ a, b, mode: '2' })}
-        />
-      )}
       <Compare value={compare} onChange={setCompare} onClose={() => setCompare(null)} />
       {status && (
         <>
+          <OpenedCommit
+            origin={graph.page?.origin}
+            run={run}
+            onCompare={(hash) => diff.pickBase(hash)}
+            onCompareWith={compareWith}
+          />
           <History
             openFile={openFile}
             reload={graphKey}
@@ -592,13 +586,7 @@ export function Changes() {
             onCompare={(hash) => diff.pickBase(hash)}
             onCompareWith={compareWith}
           />
-          <RefLists
-            reload={graphKey}
-            run={run}
-            onCompareWith={compareWith}
-            loaded={graph.commits}
-            originUrl={graph.page?.origin}
-          />
+          <RefLists reload={graphKey} run={run} onCompareWith={compareWith} />
         </>
       )}
       <Findings target="local" />

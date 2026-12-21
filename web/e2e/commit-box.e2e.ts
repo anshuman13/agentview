@@ -27,63 +27,6 @@ test('Generate Commit Message fills the box and asks before replacing typed text
   await page.locator('.scm-commit').screenshot({ path: info.outputPath('generate.png') });
 });
 
-test('copies the working changes as a patch and applies one from the clipboard', async ({ page }) => {
-  const revs: string[] = [];
-  const posts: unknown[] = [];
-  await page.route(
-    (u) => u.pathname === '/api/git/patch',
-    (r) => {
-      revs.push(new URL(r.request().url()).searchParams.get('rev') ?? '');
-      return r.fulfill({ json: { patch: '' } });
-    },
-  );
-  await page.route(
-    (u) => u.pathname === '/api/git/apply-patch',
-    (r) => {
-      posts.push(r.request().postDataJSON());
-      return r.fulfill({ json: { ok: true } });
-    },
-  );
-  await screens['source-control'](page);
-  await page.locator('.graph-work').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Copy Changes (Patch)' }).click();
-  await expect.poll(() => revs).toEqual(['work']);
-
-  const patch = 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
-  await page.evaluate((text) => {
-    Object.defineProperty(navigator.clipboard, 'readText', { value: () => Promise.resolve(text) });
-  }, patch);
-  await page.locator('.scm-more').getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Apply Patch from Clipboard...' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toContainText('It changes 1 file');
-  await expect(dialog.getByRole('listitem')).toHaveText(['src/a.ts']);
-  await dialog.getByRole('button', { name: 'Apply Patch' }).click();
-  await expect.poll(() => posts).toEqual([{ patch }]);
-});
-
-test('Undo Commit shows on an unpushed HEAD only, asks first and refills the message', async ({ page }) => {
-  const posts: unknown[] = [];
-  await page.route(
-    (u) => u.pathname === '/api/git/undo-commit',
-    (r) => {
-      posts.push(r.request().postDataJSON());
-      return r.fulfill({ json: { ok: true, message: 'Keep the user signed in\n\nBody line' } });
-    },
-  );
-  await screens['source-control'](page);
-  const graph = page.getByRole('tree', { name: 'Commit graph' });
-  await graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Undo Commit...' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toContainText('Undo the last commit?');
-  await dialog.getByRole('button', { name: 'Undo Commit' }).click();
-  await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
-  await expect(page.getByRole('textbox', { name: 'Commit message' })).toHaveValue(
-    'Keep the user signed in\n\nBody line',
-  );
-});
-
 test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(

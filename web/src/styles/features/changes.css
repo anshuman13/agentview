@@ -48,6 +48,10 @@
   color: var(--fg-muted);
 }
 
+.scm-note.scm-empty {
+  padding-left: var(--pane-inset);
+}
+
 .scm > .pane-body {
   padding-bottom: var(--space-8);
 }
@@ -106,4 +110,9 @@
 }
 .scm-file-diff .gh-diff {
   margin: 0;
+}
+
+/* Source control's fold headers (File history, Branches, Remotes...) stack as equal 22px rows. */
+.scm .graph .sh {
+  margin-top: 0;
 }

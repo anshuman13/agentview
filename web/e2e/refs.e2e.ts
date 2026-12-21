@@ -1,49 +1,7 @@
 import { expect, type Locator, test } from './test';
 import { patchJson, screens } from './screens';
 
-// The Source Control ref lists on the stub: branches, remotes, tags, stashes, worktrees and the reflog.
-test('a stash row has the stash menu and lists its untracked files', async ({ page }) => {
-  const posts: unknown[] = [];
-  await page.route(
-    (u) => u.pathname === '/api/git/stash-branch',
-    (r) => {
-      posts.push(r.request().postDataJSON());
-      return r.fulfill({ json: { ok: true } });
-    },
-  );
-  await screens['source-control'](page);
-  const row = page
-    .getByRole('tree', { name: 'Commit graph' })
-    .locator('.graph-row')
-    .filter({ hasText: 'half-done search' });
-  await row.click({ button: 'right' });
-  const items = page.getByRole('menuitem');
-  await expect(items).toHaveText([
-    'Apply Stash',
-    'Pop Stash',
-    'Create Branch from Stash...',
-    'Rename Stash...',
-    'Drop Stash...',
-    'Copy SHA',
-    'Compare with HEAD',
-  ]);
-  await items.filter({ hasText: 'Drop Stash' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toContainText('Drop stash@{0}?');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await row.click({ button: 'right' });
-  await items.filter({ hasText: 'Create Branch from Stash' }).click();
-  const create = page.getByRole('alertdialog');
-  await expect(create).toContainText('Create branch from stash@{0}');
-  await create.getByRole('textbox').fill('search-wip');
-  await create.getByRole('button', { name: 'Create Branch' }).click();
-  await expect.poll(() => posts).toEqual([{ name: 'search-wip', ref: 'stash@{0}' }]);
-  await row.click();
-  const details = page.getByRole('region', { name: 'Commit details' });
-  await expect(details.getByRole('treeitem', { name: 'src/search.test.ts, Untracked' })).toBeVisible();
-  await expect(details.getByRole('treeitem', { name: 'src/search.ts, Modified' })).toBeVisible();
-});
-
+// The Source Control ref lists on the stub: branches, remotes, tags, stashes, worktrees and contributors.
 test('ref lists show branches, remotes, tags, stashes, worktrees and contributors', async ({ page }, info) => {
   await screens['source-control'](page);
   const lists = page.getByRole('region', { name: 'References' });
@@ -66,15 +24,12 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
   await page.keyboard.press('Escape');
 
   await lists.getByRole('treeitem', { name: 'Branch main' }).click();
-  const graph = page.getByRole('tree', { name: 'Commit graph' });
-  await expect(graph.locator('.graph-row.selected')).toContainText('Merge branch feature/search into main');
-  await lists.getByRole('treeitem', { name: /^v0\.1\.0/ }).click();
-  await expect(graph.locator('.graph-row.selected')).toContainText('Change number 294');
-  await expect(graph.locator('.graph-row.selected')).toBeInViewport();
-
-  await lists.getByRole('treeitem', { name: /^Grace Hopper/ }).click();
-  await expect(page.getByRole('searchbox', { name: /Search commits/ })).toHaveValue('author:grace@example.com');
-  await expect(graph.locator('.graph-row').first()).toContainText('Add a test');
+  const commit = page.getByRole('region', { name: 'Commit', exact: true });
+  await expect(commit.getByRole('region', { name: 'Commit details' })).toContainText(
+    'Merge branch feature/search into main',
+  );
+  await expect(page.getByRole('region', { name: 'Commit graph' })).toHaveCount(0);
+  await expect(lists.getByRole('button', { name: 'Reflog', exact: true })).toHaveCount(0);
 });
 
 test('a stash file opens its diff read-only, an untracked one from the third parent', async ({ page }, info) => {
@@ -124,31 +79,6 @@ test('a stash file opens its diff read-only, an untracked one from the third par
   await expect.poll(() => posts).toHaveLength(2);
 });
 
-test('a branch label in the graph carries the branch menu', async ({ page }) => {
-  const posts: unknown[] = [];
-  await page.route(
-    (u) => u.pathname === '/api/git/merge',
-    (r) => {
-      posts.push(r.request().postDataJSON());
-      return r.fulfill({ json: { ok: true } });
-    },
-  );
-  await screens['source-control'](page);
-  const label = page.locator('.graph-row .graph-ref').filter({ hasText: 'feature/search' });
-  await label.click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Copy SHA' })).toBeVisible();
-  await page.getByRole('menuitem', { name: 'Merge into fix-login' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await dialog.getByRole('radio', { name: 'Merge commit' }).click();
-  await dialog.getByRole('button', { name: 'Merge', exact: true }).click();
-  await expect.poll(() => posts).toEqual([{ ref: 'feature/search', mode: 'no-ff' }]);
-  await page.locator('.graph-ref.head').click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Rename Branch...' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: /^Merge into/ })).toHaveCount(0);
-  await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
-});
-
 test('branch menus push, fast-forward and set the upstream of a branch that is not checked out', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(
@@ -175,7 +105,7 @@ test('branch menus push, fast-forward and set the upstream of a branch that is n
   const pick = page.getByRole('textbox', { name: 'Upstream of main' });
   await pick.fill('release');
   await pick.press('Enter');
-  await page.locator('.graph-row .graph-ref').filter({ hasText: 'feature/search' }).click({ button: 'right' });
+  await lists.getByRole('treeitem', { name: 'Branch feature/search' }).click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Fast-forward feature/search' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Set Upstream...' }).click();
   await page.getByRole('option', { name: /No upstream/ }).click();
@@ -230,27 +160,12 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
   await pick(main, 'Delete Branch...', 'Delete');
   await lists.getByRole('button', { name: 'Tags', exact: true }).click();
   await pick(lists.getByRole('treeitem', { name: /^v1\.2\.0/ }), 'Delete Tag...', 'Delete');
-  const graph = page.getByRole('tree', { name: 'Commit graph' });
-  await pick(
-    graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }),
-    'Delete Tag v1.2.0...',
-    'Delete',
-  );
   await expect(lists.getByRole('treeitem', { name: /^v0\.1\.0/ })).toContainText('not pushed');
   await expect(lists.getByRole('treeitem', { name: /^v1\.2\.0/ })).not.toContainText('not pushed');
   await expect(lists.getByRole('treeitem', { name: /^v1\.2\.0/ })).toContainText('Release 1.2');
-  await graph.locator('.graph-ref[data-ref-name="v1.2.0"]').hover();
-  await expect(page.getByRole('tooltip')).toHaveText('v1.2.0: Release 1.2');
   await lists.getByRole('treeitem', { name: /^v0\.1\.0/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Push Tag', exact: true }).click();
-  await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Push Tag v1.2.0' }).click();
   await pick(main, 'Create Worktree...', 'Create Worktree');
-  await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Create Worktree Here...' }).click();
-  await dialog.getByRole('textbox').fill('wt-here');
-  await dialog.getByRole('button', { name: 'Create Worktree', exact: true }).click();
-  await expect(dialog).toBeHidden();
   await lists.getByRole('button', { name: 'Worktrees', exact: true }).click();
   await pick(lists.getByRole('treeitem', { name: /^feature\/search/ }), 'Remove Worktree...', 'Remove');
   await lists.getByRole('treeitem', { name: /^fix-login/ }).click({ button: 'right' });
@@ -274,11 +189,8 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
     ['rebase', { ref: 'main' }],
     ['delete-branch', { name: 'main' }],
     ['delete-tag', { name: 'v1.2.0' }],
-    ['delete-tag', { name: 'v1.2.0' }],
     ['push-tag', { name: 'v0.1.0' }],
-    ['push-tag', { name: 'v1.2.0' }],
     ['worktree-add', { branch: 'main' }],
-    ['worktree-add', { name: 'wt-here', at: expect.any(String) }],
     ['worktree-remove', { path: '/work/app-search' }],
     ['rename-branch', { from: 'fix-login', name: 'fix-signin' }],
     ['delete-remote-branch', { ref: 'origin/release' }],
@@ -334,49 +246,6 @@ test('Delete Gone Branches in the Branches header lists the gone branches and po
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(posts).toEqual([{}]);
-});
-
-test('Reflog lists HEAD moves, opens a dropped commit and creates a branch at it', async ({ page }, info) => {
-  const posts: unknown[] = [];
-  await page.route(
-    (u) => u.pathname === '/api/git/create-branch',
-    (r) => {
-      posts.push(r.request().postDataJSON());
-      return r.fulfill({ json: { ok: true } });
-    },
-  );
-  await screens['source-control'](page);
-  const lists = page.getByRole('region', { name: 'References' });
-  await lists.getByRole('button', { name: 'Reflog', exact: true }).click();
-  const dropped = lists.getByRole('treeitem', { name: 'Reflog HEAD@{1}' });
-  await expect(lists.getByRole('treeitem', { name: 'Reflog HEAD@{0}' })).toContainText('rebase (finish)');
-  await expect(dropped).toContainText('d0d0d0d');
-  await dropped.scrollIntoViewIfNeeded();
-  await dropped.click();
-  await expect(lists.getByRole('region', { name: 'Commit details' })).toContainText('Cache the session token');
-  await page.screenshot({ path: info.outputPath('reflog.png') });
-  await lists
-    .getByRole('region', { name: 'Commit details' })
-    .getByRole('treeitem', { name: /^docs\/logo.png/ })
-    .click();
-  const sides = page.locator('.cd-image-sides img');
-  await expect(sides).toHaveCount(2);
-  await expect
-    .poll(() => sides.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).naturalWidth)))
-    .toEqual([1, 1]);
-  await page.screenshot({ path: info.outputPath('revision-image.png') });
-  await dropped.click({ button: 'right' });
-  await expect(page.getByRole('menuitem')).toHaveText([
-    'Copy SHA',
-    'Create Branch Here...',
-    'Reset Current Branch to Here...',
-  ]);
-  await page.getByRole('menuitem', { name: 'Create Branch Here...' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await dialog.getByPlaceholder('Branch name').fill('found');
-  await dialog.getByRole('button', { name: 'Create branch' }).click();
-  await expect(dialog).toBeHidden();
-  expect(posts).toEqual([{ name: 'found', at: 'd0d0d0d'.padEnd(40, '0') }]);
 });
 
 test('Add Remote in the Remotes header and Remove Remote in a remote menu', async ({ page }) => {
@@ -435,5 +304,5 @@ test('3000 tags and 2000 remote branches show 500 rows each and Show more adds 5
   await expect(lists.getByRole('treeitem', { name: /^v9\./ })).toHaveCount(1000);
   await expect(lists.getByRole('button', { name: 'Show 500 more of 2000' }).first()).toBeVisible();
   await lists.getByRole('treeitem', { name: /^v9\.700/ }).click();
-  await expect(page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-row.selected')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Commit details' })).toBeVisible();
 });
