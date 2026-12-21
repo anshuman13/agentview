@@ -450,7 +450,10 @@ impl Render for Settings {
             )
             .child(kit::list(rows, kit::ROW_PAD, &c))
             .children(notes);
-        let note = self.note.clone().map(|n| footnote(n, &c).text_color(c.err));
+        let note = self
+            .note
+            .clone()
+            .map(|n| footnote(n, &c).text_color(if self.note_ok { c.fg_muted } else { c.err }));
         let list = kit::card(&c)
             .flex_none()
             .w(px(200.))

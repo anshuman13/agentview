@@ -32,6 +32,8 @@ pub struct Settings {
     pub router_open: bool,
     pub busy: bool,
     pub note: Option<String>,
+    // The note says what was saved, not what went wrong.
+    pub note_ok: bool,
     pub mac_label: Entity<InputState>,
     pub key: Entity<InputState>,
     pub model: Entity<InputState>,
@@ -68,6 +70,7 @@ impl Settings {
             router_open: false,
             busy: false,
             note: None,
+            note_ok: false,
             mac_label,
             key,
             model,
@@ -92,13 +95,18 @@ impl Settings {
                     s.busy = false;
                     match got {
                         Ok(v) => done(s, v, window, cx),
-                        Err(e) => s.note = Some(e),
+                        Err(e) => s.failed(e),
                     }
                     cx.notify();
                 });
             });
         })
         .detach();
+    }
+
+    fn failed(&mut self, e: String) {
+        self.note = Some(e);
+        self.note_ok = false;
     }
 
     pub fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -155,8 +163,9 @@ impl Settings {
                     Ok(v) => {
                         s.public = Some(v);
                         s.note = Some("Mac name saved".into());
+                        s.note_ok = true;
                     }
-                    Err(e) => s.note = Some(e),
+                    Err(e) => s.failed(e),
                 }
                 cx.notify();
             });
@@ -165,6 +174,7 @@ impl Settings {
     }
 
     pub fn pick_provider(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.note = None;
         self.fetch(
             move |api| api.save_setting(json!({ "defaultProvider": id })),
             |s, v, _, _| s.public = Some(v),
@@ -187,6 +197,7 @@ impl Settings {
             return;
         }
         self.busy = true;
+        self.note = None;
         let first = patch.is_none() && !refresh;
         self.fetch(
             move |api| {
