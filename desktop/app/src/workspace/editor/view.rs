@@ -202,7 +202,9 @@ impl Editor {
         };
         let doc = is_doc(path);
         let rendered = !tabs.shows_source(path) && tabs.diff.is_none();
-        let in_diff = tabs.diff.is_some() && g == self.focused;
+        // An image or binary file has no lines to compare.
+        let plain = self.docs.get(path).is_some_and(|d| d.binary || d.picture);
+        let in_diff = tabs.diff.is_some() && g == self.focused && !plain;
         let block = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
             Button::new((id, g))
                 .label(label)
@@ -303,20 +305,22 @@ impl Editor {
                             )),
                         )
                     })
-                    .child(
-                        toggle(
-                            "diff-toggle",
-                            "diff",
-                            tabs.diff.is_some(),
-                            "Show the change against the last commit (⌥⌘D)",
+                    .when(!plain, |d| {
+                        d.child(
+                            toggle(
+                                "diff-toggle",
+                                "diff",
+                                tabs.diff.is_some(),
+                                "Show the change against the last commit (⌥⌘D)",
+                            )
+                            .on_click(cx.listener(move |e, _, window, cx| {
+                                e.focused = g;
+                                let on = e.groups[g].diff.is_none();
+                                e.set_diff(on.then_some(DiffMode::Inline), window, cx);
+                            })),
                         )
-                        .on_click(cx.listener(move |e, _, window, cx| {
-                            e.focused = g;
-                            let on = e.groups[g].diff.is_none();
-                            e.set_diff(on.then_some(DiffMode::Inline), window, cx);
-                        })),
-                    )
-                    .when(tabs.diff.is_some(), |d| {
+                    })
+                    .when(tabs.diff.is_some() && !plain, |d| {
                         let split = tabs.diff == Some(DiffMode::Split);
                         let tip = if split {
                             "Show the change inline"
@@ -412,7 +416,7 @@ impl Editor {
                 .text_color(c.err)
                 .child(d.error.clone().unwrap_or_default())
                 .into_any_element(),
-            Some((_, Some(d))) if d.loaded && self.groups[g].diff.is_some() => diff_view(
+            Some((_, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => diff_view(
                 ("diff", g),
                 &d.head,
                 &d.text(cx),

@@ -945,7 +945,10 @@ impl Editor {
 
     fn set_diff(&mut self, mode: Option<DiffMode>, window: &mut Window, cx: &mut Context<Self>) {
         let g = self.focused;
-        if self.groups[g].shown().is_none() {
+        let Some(path) = self.groups[g].shown() else {
+            return;
+        };
+        if self.docs.get(path).is_some_and(|d| d.binary || d.picture) {
             return;
         }
         self.groups[g].diff = mode;
