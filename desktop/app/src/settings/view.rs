@@ -78,7 +78,7 @@ fn group_look(group: &str, c: &Colors) -> (&'static str, Hsla) {
     match group {
         "Appearance" => ("color-mode", c.accent),
         "Editor" => ("code", c.agent),
-        "Models" => ("sparkle", c.warm),
+        "Models" => ("sparkle", c.modified),
         "Macs" => ("vm", c.ok),
         "Tools" => ("plug", c.warn),
         _ => ("info", c.fg_muted),
@@ -250,7 +250,7 @@ impl Settings {
                 .cursor_pointer()
                 .hover(|d| d.bg(c.card_hover))
                 .child(div().flex_1().min_w_0().text_color(c.fg).child(x))
-                .when(fav, |d| d.child(kit::pill("Favorite", c.warm)))
+                .when(fav, |d| d.child(kit::pill("Favorite", c.accent)))
                 .on_click(cx.listener(move |s, _, window, cx| {
                     let v = pick.clone();
                     s.model.update(cx, |i, cx| i.set_value(v, window, cx));

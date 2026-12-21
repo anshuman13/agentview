@@ -115,7 +115,7 @@ impl UsagePage {
                 } else if r.pct >= 70.0 {
                     c.warn
                 } else {
-                    c.warm
+                    c.accent_fill
                 };
                 div()
                     .flex()
@@ -228,7 +228,7 @@ impl UsagePage {
                             .h(px(10.))
                             .when(share > 0.0, |d| d.min_w(px(4.)))
                             .rounded_full()
-                            .bg(c.warm)
+                            .bg(c.accent_fill)
                             .w(relative(share)),
                     ),
                 )
@@ -303,7 +303,7 @@ impl Render for UsagePage {
                 } else {
                     col = col.child(title.children(self.picker(cx)));
                     let tokens_row = kit::row("usage-tokens", &c)
-                        .child(kit::tile("graph", c.warm))
+                        .child(kit::tile("graph", c.accent))
                         .child(kit::lines(
                             "Tokens per day",
                             Some(format!("Last {} days by kind", a.days.len())),

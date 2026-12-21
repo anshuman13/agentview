@@ -28,8 +28,8 @@ fn kind_icon(kind: &str) -> &'static str {
 
 fn state_color(state: &str, c: &Colors) -> Hsla {
     match state {
-        "now" => c.warm,
-        "upcoming" => c.accent,
+        "now" => c.accent,
+        "upcoming" => c.ok,
         _ => c.fg_muted,
     }
 }
@@ -345,14 +345,14 @@ impl Travel {
             let lines = items.into_iter().enumerate().map(|(n, i)| {
                 let picked = next.as_deref() == Some(i.id.as_str());
                 let meta = rules::item_meta(&i);
-                let tone = if picked { c.warm } else { c.fg_muted };
+                let tone = if picked { c.accent } else { c.fg_muted };
                 div()
                     .flex()
                     .gap(tokens::SPACE_12)
                     .px(kit::ROW_PAD)
                     .pt(tokens::SPACE_8)
                     .when(n == last, |d| d.pb(tokens::SPACE_4))
-                    .when(picked, |d| d.bg(c.warm_soft))
+                    .when(picked, |d| d.bg(c.accent_soft))
                     .child(
                         div()
                             .w(px(52.))
@@ -418,7 +418,7 @@ impl Travel {
             (
                 "Checklist",
                 "checklist",
-                c.warm,
+                c.accent,
                 if open_checks > 0 {
                     format!("{open_checks} open")
                 } else {
@@ -438,7 +438,7 @@ impl Travel {
             (
                 "Notes",
                 "note",
-                c.accent,
+                c.agent,
                 trip.notes.lines().next().unwrap_or("").to_string(),
             ),
         ]
