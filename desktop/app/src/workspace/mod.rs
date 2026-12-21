@@ -11,7 +11,7 @@ use crate::store::Store;
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory};
 use editor::{Editor, GitChanged};
-use files::{CloseFile, Explorer, OpenFile, PreviewFile, Search, Switcher, search::FilesChanged};
+use files::{CloseFile, Explorer, Moved, OpenFile, PreviewFile, Search, Switcher, search::FilesChanged};
 use std::path::PathBuf;
 use terminal::Terminal;
 
@@ -92,6 +92,12 @@ impl Workspace {
                 w.show_history = true;
                 w.history.update(cx, |h, cx| h.reload(cx));
                 cx.notify();
+            }),
+            cx.subscribe(&explorer, |w, _, ev: &Moved, cx| {
+                w.editor.update(cx, |e, cx| match &ev.to {
+                    Some(to) => e.moved(&ev.from, to, cx),
+                    None => e.deleted(&ev.from, cx),
+                })
             }),
             cx.subscribe(&history, |w, _, _: &CloseHistory, cx| {
                 w.show_history = false;

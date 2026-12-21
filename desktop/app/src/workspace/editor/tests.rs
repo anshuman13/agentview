@@ -155,6 +155,21 @@ fn completions_keep_the_names_that_fit_the_typed_word() {
     assert!(names("zz").is_empty());
 }
 
+#[test]
+fn tabs_follow_a_moved_file_or_folder() {
+    let mut t = Tabs::default();
+    t.open("src/a.md");
+    t.open("srcs/b.ts");
+    t.open_preview("src/lib/c.ts");
+    t.toggle_source("src/a.md");
+    t.moved("src", "app");
+    assert_eq!(t.files, ["app/a.md", "srcs/b.ts", "app/lib/c.ts"]);
+    assert_eq!(t.preview.as_deref(), Some("app/lib/c.ts"));
+    assert!(t.shows_source("app/a.md"));
+    t.moved("srcs/b.ts", "b.ts");
+    assert_eq!(t.files[1], "b.ts");
+}
+
 mod gutter_rules {
     use super::super::gutter::{ChangeKind, UNCOMMITTED, age, change_ranges, disk_lines, inline_label, line_hash};
     use crate::net::{BlameCommit, BlameHunk, GitBlame};

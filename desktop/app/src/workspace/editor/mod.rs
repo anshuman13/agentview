@@ -32,7 +32,7 @@ use gpui_kit::component::input::{
 use gpui_kit::component::text::TextViewState;
 use gpui_kit::*;
 
-use super::files::fetch;
+use super::files::{fetch, moved_path};
 use crate::diff::{DiffMode, Mark, block_starts, inline_rows, split_rows};
 use crate::net::{Api, GitBlame, Saved, has_language};
 use crate::shell::FindInFiles;
@@ -661,6 +661,51 @@ impl Editor {
                 self.close(path, cx);
             }
         }
+    }
+
+    // Follows a file or folder the explorer moved: its tabs, and unsaved text, go on under the new path.
+    pub fn moved(&mut self, from: &str, to: &str, cx: &mut Context<Self>) {
+        let paths: Vec<(String, String)> = self
+            .docs
+            .keys()
+            .filter_map(|p| Some((p.clone(), moved_path(p, from, to)?)))
+            .collect();
+        for (old, new) in paths {
+            let Some(mut doc) = self.docs.remove(&old).filter(|d| d.loaded) else {
+                continue;
+            };
+            // The views answer to the old path, so new ones are made from the text.
+            if doc.dirty {
+                let text = doc.text(cx);
+                doc.draft = Some(Draft { text, mtime: doc.mtime });
+            }
+            doc.views = [None, None];
+            doc.marks = [None, None];
+            doc.brackets = [None, None];
+            doc._subs.clear();
+            self.docs.insert(new, doc);
+        }
+        self.groups.iter_mut().for_each(|t| t.moved(from, to));
+        self.closing.clear();
+        self.schedule_keep(cx);
+        cx.notify();
+    }
+
+    // Closes the tabs of a deleted file or folder; one with unsaved text stays, and a save writes it again.
+    pub fn deleted(&mut self, path: &str, cx: &mut Context<Self>) {
+        let gone = |p: &String| moved_path(p, path, "").is_some();
+        let files: Vec<String> = self
+            .open_files()
+            .into_iter()
+            .filter(|(_, d)| !d)
+            .map(|(p, _)| p)
+            .collect();
+        for p in files.iter().filter(|p| gone(p)) {
+            while self.groups.iter().any(|t| t.files.contains(p)) {
+                self.drop_tab(p, cx);
+            }
+        }
+        self.take_focus = false;
     }
 
     fn save(&mut self, path: &str, force: bool, close: bool, cx: &mut Context<Self>) {

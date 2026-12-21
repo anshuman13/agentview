@@ -61,6 +61,14 @@ pub struct CloseFile(pub String);
 
 impl EventEmitter<CloseFile> for Explorer {}
 
+// A file or folder was moved to `to`, or deleted without one.
+pub struct Moved {
+    pub from: String,
+    pub to: Option<String>,
+}
+
+impl EventEmitter<Moved> for Explorer {}
+
 impl Explorer {
     pub fn new(api: Api, search: Entity<Search>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
@@ -396,6 +404,12 @@ impl Explorer {
             },
             move |e, r, cx| match r {
                 Ok(()) => {
+                    if let Some(Edit::Rename { from }) = &e.edit {
+                        cx.emit(Moved {
+                            from: from.clone(),
+                            to: Some(target.clone()),
+                        });
+                    }
                     e.moved(target.clone());
                     e.edit = None;
                     e.selected = Some(target.clone());
@@ -452,6 +466,7 @@ impl Explorer {
                     Ok(()) => {
                         e.selected = None;
                         e.expanded.retain(|x| moved_path(x, &path, "").is_none());
+                        cx.emit(Moved { from: path, to: None });
                     }
                     Err(err) => e.error = Some(err.to_string()),
                 }

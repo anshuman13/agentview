@@ -107,6 +107,7 @@ pub fn parse_go_to(text: &str, lines: usize) -> Option<(usize, usize)> {
 }
 
 use crate::diff::DiffMode;
+use crate::workspace::files::moved_path;
 
 // One editor group's tabs, the shown one by index.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -172,6 +173,15 @@ impl Tabs {
                 self.source.remove(i);
             }
             None => self.source.push(path.to_owned()),
+        }
+    }
+
+    // Follows a file, or the files of a folder, moved from `from` to `to`.
+    pub fn moved(&mut self, from: &str, to: &str) {
+        for p in self.files.iter_mut().chain(&mut self.source).chain(&mut self.preview) {
+            if let Some(new) = moved_path(p, from, to) {
+                *p = new;
+            }
         }
     }
 
