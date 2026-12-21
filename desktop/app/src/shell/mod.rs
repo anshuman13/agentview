@@ -13,6 +13,7 @@ use gpui_webview::WebView;
 use serde_json::json;
 
 use crate::net::{Api, SERVER};
+use crate::sidebar::{self, Page, Sidebar};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
 use bridge::{Request, Route};
@@ -23,6 +24,8 @@ actions!(shell, [FocusComposer]);
 
 pub struct Shell {
     store: Entity<Store>,
+    sidebar: Entity<Sidebar>,
+    page: Page,
     web: Entity<WebView>,
     quick: QuickEntry,
     dir: PathBuf,
@@ -33,6 +36,7 @@ pub struct Shell {
 // Opens the window and wires the raise requests, the quick entry key and the bridge to it.
 pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     init(cx);
+    sidebar::init(cx);
     Theme::follow(cx.window_appearance(), cx);
     let (quick, presses) = QuickEntry::register();
     let displays: Vec<Rect> = cx
@@ -106,8 +110,12 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
+        let focus = sidebar.read(cx).focus.clone();
+        focus.focus(window, cx);
         let subs = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
+            cx.observe(&sidebar, |s, _, cx| s.follow_page(cx)),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -117,14 +125,28 @@ impl Shell {
             }),
         ];
         component::Theme::sync_system_appearance(Some(window), cx);
+        web.update(cx, |w, _| w.hide());
         Self {
             store,
+            sidebar,
+            page: Page::Chat,
             web,
             quick,
             dir,
             save: None,
             _subs: subs,
         }
+    }
+
+    // The web view is a native view over the window: it is hidden while another page shows.
+    fn follow_page(&mut self, cx: &mut Context<Self>) {
+        let page = self.sidebar.read(cx).page;
+        if std::mem::replace(&mut self.page, page) == page {
+            return;
+        }
+        self.web
+            .update(cx, |w, _| if page == Page::Tasks { w.show() } else { w.hide() });
+        cx.notify();
     }
 
     // Saves the frame half a second after the last move or resize.
@@ -159,8 +181,10 @@ impl Shell {
             "chat": store.chat_id(),
             "events": store.chats.events.len(),
             "lastEventId": store.chats.events.last().and_then(|e| e.id()),
-            "pages": ["chat"],
-            "webViews": ["chat"],
+            "page": self.page.name(),
+            "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
+            "pages": ["chat", "tasks"],
+            "webViews": ["tasks"],
             "openFiles": [],
         })
     }
@@ -187,37 +211,31 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
 impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let linked = self.store.read(cx).linked;
+        let main = match self.page {
+            Page::Tasks => self.web.clone().into_any_element(),
+            Page::Chat => {
+                // Until the transcript lands, the main area names the open chat.
+                let chats = &self.store.read(cx).chats;
+                let title = chats
+                    .live
+                    .iter()
+                    .find(|l| l.id == chats.session.id)
+                    .map_or("No chat", |l| l.title.as_str());
+                div()
+                    .p(tokens::SPACE_16)
+                    .text_color(c.fg_muted)
+                    .child(format!("{title}: {} events", chats.events.len()))
+                    .into_any_element()
+            }
+        };
         div()
             .flex()
             .size_full()
             .bg(c.surf_bg)
             .text_color(c.fg)
             .text_size(tokens::TEXT_BODY)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_8)
-                    .w(tokens::SIDEBAR_W)
-                    .h_full()
-                    .p(tokens::SPACE_12)
-                    .bg(c.surf_sidebar)
-                    .border_r_1()
-                    .border_color(c.border)
-                    .child(
-                        div()
-                            .text_size(tokens::TEXT_TITLE)
-                            .text_color(c.fg_strong)
-                            .child("AgentView"),
-                    )
-                    .child(
-                        div()
-                            .text_color(c.fg_muted)
-                            .child(if linked { "Connected" } else { "Connecting" }),
-                    ),
-            )
-            .child(div().flex_1().child(self.web.clone()))
+            .child(self.sidebar.clone())
+            .child(div().flex_1().min_w_0().child(main))
     }
 }
 
