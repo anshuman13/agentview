@@ -13,6 +13,30 @@ actions!(sidebar, [SelectPrev, SelectNext]);
 
 const CONTEXT: &str = "Sidebar";
 
+// The page rows in sidebar order with their titles.
+pub const PAGES: [(Page, &str); 20] = [
+    (Page::Home, "Home"),
+    (Page::Tasks, "Tasks"),
+    (Page::Meetings, "Meetings"),
+    (Page::Wiki, "Library"),
+    (Page::Board, "Board"),
+    (Page::Jobs, "Routines"),
+    (Page::HubSearch, "Search hub"),
+    (Page::Summary, "Slack summary"),
+    (Page::Finance, "Finance"),
+    (Page::Travel, "Travel"),
+    (Page::Files, "Files"),
+    (Page::Search, "Search"),
+    (Page::Changes, "Source Control"),
+    (Page::Deploy, "Deploy"),
+    (Page::GitHub, "Pull requests"),
+    (Page::Mcp, "MCP servers"),
+    (Page::Usage, "Usage"),
+    (Page::Settings, "Settings"),
+    (Page::Design, "Design system"),
+    (Page::Sketches, "Sketches"),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Chat,
@@ -219,44 +243,24 @@ impl Render for Sidebar {
                 }))
             })
             .collect();
-        let pages: Vec<_> = [
-            (Page::Home, "Home"),
-            (Page::Tasks, "Tasks"),
-            (Page::Meetings, "Meetings"),
-            (Page::Wiki, "Library"),
-            (Page::Board, "Board"),
-            (Page::Jobs, "Routines"),
-            (Page::HubSearch, "Search hub"),
-            (Page::Summary, "Slack summary"),
-            (Page::Finance, "Finance"),
-            (Page::Travel, "Travel"),
-            (Page::Files, "Files"),
-            (Page::Search, "Search"),
-            (Page::Changes, "Source Control"),
-            (Page::Deploy, "Deploy"),
-            (Page::GitHub, "Pull requests"),
-            (Page::Mcp, "MCP servers"),
-            (Page::Usage, "Usage"),
-            (Page::Settings, "Settings"),
-            (Page::Design, "Design system"),
-            (Page::Sketches, "Sketches"),
-        ]
-        .into_iter()
-        .map(|(page, title)| {
-            self.row(
-                ElementId::Name(format!("page-{}", page.name()).into()),
-                title.into(),
-                None,
-                self.page == page,
-                focused,
-                cx,
-            )
-            .on_click(cx.listener(move |s, _, window, cx| {
-                s.focus.focus(window, cx);
-                s.open_page(page, cx);
-            }))
-        })
-        .collect();
+        let pages: Vec<_> = PAGES
+            .iter()
+            .copied()
+            .map(|(page, title)| {
+                self.row(
+                    ElementId::Name(format!("page-{}", page.name()).into()),
+                    title.into(),
+                    None,
+                    self.page == page,
+                    focused,
+                    cx,
+                )
+                .on_click(cx.listener(move |s, _, window, cx| {
+                    s.focus.focus(window, cx);
+                    s.open_page(page, cx);
+                }))
+            })
+            .collect();
         let linked = store.linked;
         div()
             .id("sidebar")

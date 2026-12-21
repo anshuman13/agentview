@@ -52,6 +52,10 @@ or a page puts focus back on what opened it.
 
 The palette's Keyboard shortcuts command shows the same list. A search field at its top filters the rows by label or key as you type (Ctrl+Shift+I finds ⇧⌘I off a Mac); Esc clears it, a second Esc closes the list.
 
+The GPUI desktop app binds ⇧⌘P and F1 (palette: every sidebar page, Go to File, Find in Files, Toggle Terminal,
+Focus Composer, Open Settings and each chat), ⌘P, ⇧⌘F, ⌘J, ⌘, and ⇧⌘Space, plus each page's own keys; the other
+rows above are web only so far.
+
 ## Editor
 
 In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command). These are

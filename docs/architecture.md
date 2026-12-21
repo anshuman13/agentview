@@ -189,7 +189,10 @@ or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `
 `ops/` (Deploy, Pull requests, MCP servers and Usage over the chat's ops routes, `net/ops.rs`; `mcp_rules.rs`,
 `usage.rs` and `github.rs` port the web ops logic with `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`
 and `usage.json`),
-`webview/` and
+`hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read
+lately), `sketches/` (the chat's HTML sketches; `rules.rs` ports `shared/text/sketches.ts` with the `sketch-*.json`
+fixtures), `palette/` (the ⇧⌘P / F1 command palette over every sidebar page, the workbench actions and the chats;
+`rules.rs` ports web's command ranking) and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
 The crate `desktop/hubstore` holds the local hub copy both desktop apps use: the SQLite store the Tauri app's
@@ -198,11 +201,10 @@ The crate `desktop/hubstore` holds the local hub copy both desktop apps use: the
 with parking after three rejects). Its synced columns come from `shared/fixtures/tables.json`, so a new hub column
 needs no Rust change. Both apps may open the same `assistant.db` at once (WAL).
 
-Pages not yet built in GPUI show through the web view bridge: `webview::PAGES` lists them, the sidebar shows a row for
-each above the chats, and each opens the web app's `?page=<id>&frame` in its own web view, built on first open and kept
-hidden while another page shows, so it keeps its state. The `frame` flag makes the web app render only that page
-(`FramedApp` in `web/src/app/AppParts.tsx`), without its shell. As each page is ported its id leaves `PAGES`. The native
-web view paints over GPUI content in its bounds, so no GPUI popover may overlap it.
+Every page is GPUI; `sidebar::PAGES` lists them in sidebar order and the palette offers each. The one web view left
+shows a sketch's HTML on the Sketches page, loaded with the sandboxed document `sketch_doc` builds. A native web view
+paints over GPUI content in its bounds, so it is hidden while another page or the palette shows, and ⌘P over Sketches
+opens the files page first.
 
 Rules web and Android test through `shared/fixtures/*.json` are ported to Rust and run the same files from `desktop/`
 tests. `bun run check:rust` runs fmt, clippy, tests and `cargo deny` (licences, bans, sources from `desktop/deny.toml`:

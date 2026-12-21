@@ -33,9 +33,10 @@ use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
 use crate::ops::pulls::{self, Pulls};
 use crate::ops::usage_page::UsagePage;
+use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, Page, Sidebar};
+use crate::sidebar::{self, PAGES, Page, Sidebar};
 use crate::sketches::{self, Sketches};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
@@ -46,7 +47,17 @@ use frame::Rect;
 use frames::Frames;
 use quick::QuickEntry;
 
-actions!(shell, [FocusComposer, GoToFile, FindInFiles, ToggleTerminal]);
+actions!(
+    shell,
+    [
+        FocusComposer,
+        GoToFile,
+        FindInFiles,
+        ToggleTerminal,
+        OpenPalette,
+        OpenSettings
+    ]
+);
 
 // Types a command into the chat's terminal: a `!` message or a code block's Run button.
 #[derive(Debug, Clone, PartialEq, Action)]
@@ -79,6 +90,7 @@ pub struct Shell {
     design: Entity<Design>,
     ask: Entity<AskBar>,
     sketches: Entity<Sketches>,
+    palette: Entity<Palette>,
     page: Page,
     quick: QuickEntry,
     dir: PathBuf,
@@ -109,6 +121,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
         KeyBinding::new("cmd-j", ToggleTerminal, None),
+        KeyBinding::new("cmd-shift-p", OpenPalette, None),
+        KeyBinding::new("f1", OpenPalette, None),
+        KeyBinding::new("cmd-,", OpenSettings, None),
     ]);
     let prefs = Prefs::load(&dir);
     set_server(&prefs.mac);
@@ -198,6 +213,7 @@ impl Shell {
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
+        let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -238,6 +254,13 @@ impl Shell {
                 let page = go.0;
                 s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
             }),
+            cx.subscribe_in(&palette, window, |s, _, run: &Run, window, cx| {
+                s.run_command(&run.0, window, cx)
+            }),
+            cx.subscribe_in(&palette, window, |s, _, _: &Closed, window, cx| {
+                let on = s.page == Page::Sketches;
+                s.sketches.update(cx, |k, cx| k.set_shown(on, window, cx));
+            }),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -271,6 +294,7 @@ impl Shell {
             design,
             ask,
             sketches,
+            palette,
             page: Page::Chat,
             quick,
             dir,
@@ -420,6 +444,57 @@ impl Shell {
         }
     }
 
+    // The sketch preview covers anything drawn over it, so it hides while the palette shows.
+    fn open_palette(&mut self, _: &OpenPalette, window: &mut Window, cx: &mut Context<Self>) {
+        self.workspace
+            .update(cx, |w, cx| w.switcher.update(cx, |s, cx| s.hide(cx)));
+        self.sketches.update(cx, |k, cx| k.set_shown(false, window, cx));
+        let chats: Vec<(String, String)> = self
+            .store
+            .read(cx)
+            .chats
+            .rows()
+            .map(|c| {
+                (
+                    c.id.clone(),
+                    if c.title.is_empty() {
+                        "New chat".to_string()
+                    } else {
+                        c.title.clone()
+                    },
+                )
+            })
+            .collect();
+        let commands = palette::commands(&chats);
+        self.palette.update(cx, |p, cx| p.show(commands, window, cx));
+    }
+
+    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Settings, cx));
+    }
+
+    fn run_command(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(name) = id.strip_prefix("page:") {
+            let page = PAGES
+                .iter()
+                .map(|p| p.0)
+                .find(|p| p.name() == name)
+                .unwrap_or(Page::Chat);
+            self.sidebar.update(cx, |s, cx| s.open_page(page, cx));
+        } else if let Some(chat) = id.strip_prefix("chat:") {
+            self.sidebar.update(cx, |s, cx| s.open_chat(chat, cx));
+        } else {
+            match id {
+                "file" => self.go_to_file(&GoToFile, window, cx),
+                "findInFiles" => self.find_in_files(&FindInFiles, window, cx),
+                "terminal" => self.toggle_terminal(&ToggleTerminal, window, cx),
+                "composer" => self.focus_composer(&FocusComposer, window, cx),
+                "settings" => self.open_settings(&OpenSettings, window, cx),
+                _ => {}
+            }
+        }
+    }
+
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
         let composer = self.transcript.read(cx).composer.clone();
@@ -507,7 +582,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "summary", "finance", "travel", "deploy", "github", "mcp", "usage", "settings", "design", "sketches"]).collect::<Vec<_>>(),
+            "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0.name())).collect::<Vec<_>>(),
             "editor": ws.editor.read(cx).bridge_state(cx),
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
             "switcher": switcher.open.then(|| switcher.shown(cx)),
@@ -535,6 +610,7 @@ impl Shell {
         state["design"] = self.design.read(cx).bridge_state();
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
+        state["palette"] = self.palette.read(cx).bridge_state(cx);
         state
     }
 }
@@ -583,7 +659,12 @@ impl Render for Shell {
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         let switcher = self.workspace.read(cx).switcher.clone();
-        let overlay = switcher.read(cx).open.then(|| {
+        let shown = if self.palette.read(cx).open {
+            Some(self.palette.clone().into_any_element())
+        } else {
+            switcher.read(cx).open.then(|| switcher.into_any_element())
+        };
+        let overlay = shown.map(|over| {
             div()
                 .absolute()
                 .top(px(64.))
@@ -591,7 +672,7 @@ impl Render for Shell {
                 .right_0()
                 .flex()
                 .justify_center()
-                .child(switcher)
+                .child(over)
         });
         div()
             .flex()
@@ -605,6 +686,8 @@ impl Render for Shell {
             .on_action(cx.listener(Self::find_in_files))
             .on_action(cx.listener(Self::toggle_terminal))
             .on_action(cx.listener(Self::run_in_terminal))
+            .on_action(cx.listener(Self::open_palette))
+            .on_action(cx.listener(Self::open_settings))
             .child(self.sidebar.clone())
             .child(
                 div()

@@ -5,6 +5,7 @@ pub mod finance;
 pub mod hub;
 pub mod net;
 pub mod ops;
+pub mod palette;
 pub mod protocol;
 pub mod settings;
 pub mod shell;

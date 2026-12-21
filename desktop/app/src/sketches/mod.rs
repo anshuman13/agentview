@@ -103,7 +103,9 @@ impl Sketches {
 
     // The page shows (`on`) or another page does; the preview follows.
     pub fn set_shown(&mut self, on: bool, window: &mut Window, cx: &mut Context<Self>) {
-        self.shown = on;
+        if std::mem::replace(&mut self.shown, on) == on {
+            return;
+        }
         if on {
             if self.open.is_none() {
                 self.theme = if Theme::of(cx).dark { "dark" } else { "light" };
