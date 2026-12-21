@@ -50,3 +50,30 @@ for await (const line of console) {
     rmSync(home, { recursive: true, force: true });
   }
 }, 30000);
+
+test('native OpenRouter turns, denial and restart run without vendor CLIs or SDK queries', () => {
+  const home = mkdtempSync(path.join(realpathSync(tmpdir()), 'native-test-'));
+  try {
+    const cwd = path.join(home, 'repo');
+    mkdirSync(cwd);
+    const env = {
+      HOME: home,
+      PATH: home,
+      TMPDIR: home,
+      AGENTVIEW_LIMITS_DIR: path.join(home, 'state'),
+      ASSISTANT_HUB: 'http://127.0.0.1:1',
+      PORT: '0',
+    };
+    for (const phase of ['turn', 'restart']) {
+      const run = Bun.spawnSync([process.execPath, '--no-env-file', path.join(import.meta.dir, 'native.ts'), phase], {
+        cwd,
+        env,
+        timeout: 20000,
+      });
+      assert.equal(run.exitCode, 0, run.stderr.toString());
+      assert.equal(run.stdout.toString().trim(), phase);
+    }
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}, 60000);
