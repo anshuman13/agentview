@@ -683,9 +683,12 @@ impl Render for Changes {
             .child(self.sync_bar(&c, cx))
             .child(self.commit_box(&c, cx))
             .children(self.ask_bar(&c, cx))
-            .children(self.error.clone().map(|e| {
+            .children(self.error.clone().or(self.unread.clone()).map(|e| {
                 div()
+                    .id("scm-error")
                     .flex_none()
+                    .max_h(px(160.))
+                    .overflow_y_scroll()
                     .px(tokens::SPACE_12)
                     .pb(tokens::SPACE_6)
                     .text_size(tokens::TEXT_SMALL)

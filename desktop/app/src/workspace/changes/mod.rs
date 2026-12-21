@@ -44,6 +44,8 @@ pub struct Changes {
     message: Entity<TextareaState>,
     // The last git error, shown until the next write.
     error: Option<String>,
+    // Why the status could not be read, until it can be.
+    unread: Option<String>,
     // The running write: stage, commit, fetch, pull, push...
     busy: Option<&'static str>,
     amend: bool,
@@ -89,6 +91,7 @@ impl Changes {
             last_fetch: None,
             message,
             error: None,
+            unread: None,
             busy: None,
             amend: false,
             open: [true; 2],
@@ -109,6 +112,7 @@ impl Changes {
         self.upstream = None;
         self.last_fetch = None;
         self.error = None;
+        self.unread = None;
         self.ask = None;
         self.refresh(cx);
     }
@@ -123,8 +127,11 @@ impl Changes {
             move || api.git_status(&chat),
             |c, r, cx| {
                 match r {
-                    Ok(s) => c.status = Some(s),
-                    Err(e) => c.error = Some(e.to_string()),
+                    Ok(s) => {
+                        c.status = Some(s);
+                        c.unread = None;
+                    }
+                    Err(e) => c.unread = Some(e.to_string()),
                 }
                 cx.notify();
             },
@@ -314,7 +321,7 @@ impl Changes {
             "branch": self.status.as_ref().map(|s| &s.branch),
             "staged": paths(true),
             "unstaged": paths(false),
-            "error": self.error,
+            "error": self.error.as_ref().or(self.unread.as_ref()),
             "busy": self.busy,
             "amend": self.amend,
             "ask": self.ask.as_ref().map(|a| &a.title),
