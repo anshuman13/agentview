@@ -519,30 +519,6 @@ class PagesLogicTest {
         assertEquals(listOf(TermTab("1", "zsh")), parseTerms("""[{"id":"1","name":"zsh"}]"""))
     }
 
-    @Test fun chromeMessagesParse() {
-        assertEquals(
-            ChromeMsg.State("off", "nochrome", true),
-            parseChrome("""{"t":"state","state":"off","reason":"nochrome","own":true}""")
-        )
-        assertEquals(
-            ChromeMsg.Tabs(listOf(ChromeTab("1", "Home", "https://x")), "1"),
-            parseChrome(
-                """{"t":"tabs","tabs":[{"id":"1","title":"Home","url":"https://x"}],"current":"1","pinned":null}"""
-            )
-        )
-        assertEquals(ChromeMsg.Frame("AAA", 390, 844), parseChrome("""{"t":"frame","data":"AAA","w":390,"h":844}"""))
-        assertEquals(ChromeMsg.Editable(true), parseChrome("""{"t":"editable","on":true}"""))
-        assertNull(parseChrome("not json"))
-    }
-
-    @Test fun phoneKeyboardInputBecomesKeysAndText() {
-        assertEquals(listOf("key" to "Backspace"), kbdInput(KBD_SEED, ""))
-        assertEquals(listOf("text" to "b"), kbdInput(" a", " ab"))
-        assertEquals(listOf("key" to "Backspace", "key" to "Backspace", "text" to "x"), kbdInput(" abc", " ax"))
-        assertEquals(listOf("text" to "a", "key" to "Enter"), kbdInput(KBD_SEED, " a\n"))
-        assertEquals(emptyList<Pair<String, String>>(), kbdInput(" a", " a"))
-    }
-
     @Test fun writesAreRefusedInAReadOnlyRun() = runTest {
         val notices = mutableListOf<String>()
         var readOnly = true
@@ -604,14 +580,5 @@ class ReviewDiffTest {
         assertEquals(-1, blockOf(lines, lines.first { it.text == "c" }))
         assertEquals("a\nB\nc\nd\ne\n", revertBlock(lines, 1))
         assertEquals("a\nb\nc\nd\nE\n", revertBlock(lines, 0))
-    }
-
-    @Test fun devServersParseAndShowWhenTheyStarted() {
-        val list = parseDevServers("""[{"port":5173,"pid":100,"name":"dev (vite)","cwd":"/w/app","startedAt":1000}]""")
-        assertEquals(listOf(DevServer(5173, 100, "dev (vite)", "/w/app", 1000)), list)
-        assertEquals("http://localhost:5173", devServerUrl(5173))
-        assertEquals("Started 3m ago", devServerStarted(1000, 1000 + 180_000))
-        assertEquals("Started just now", devServerStarted(1000, 1000))
-        assertEquals("", devServerStarted(0, 1000))
     }
 }

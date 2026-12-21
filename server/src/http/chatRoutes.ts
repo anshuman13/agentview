@@ -21,7 +21,6 @@ import { deployRoute } from '../integrations/deploy.js';
 import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
-import { listDevServers } from '../workspace/devServers.js';
 import { formatFile, listFormatters } from '../workspace/language/format.js';
 import { lintFile } from '../workspace/language/lint.js';
 import { lintRule } from '../workspace/language/lintRule.js';
@@ -174,7 +173,6 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
       },
       z.object({ path: z.string(), raw: z.string(), lines: z.array(z.string()) }),
     ),
-    'ANY /api/dev-servers': entry(({ chat }) => listDevServers(chat.cwd)),
     'ANY /api/findings': entry(({ url, chat }) => getFindings(chat.cwd, url.searchParams.get('target') ?? 'local')),
     'POST /api/findings/dismiss': entry(
       ({ body, chat }) => dismissFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),

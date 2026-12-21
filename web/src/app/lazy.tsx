@@ -45,7 +45,6 @@ export const Changes = prefetch(() => import('../workspace/changes/Changes').the
 export const GitHub = prefetch(() => withMd(import('../ops/GitHub')).then((m) => m.GitHub));
 export const Terminal = lazy(() => import('../workspace/terminal/Terminal').then((m) => ({ default: m.Terminal })));
 export const CodePane = lazy(() => import('../workspace/CodePane').then((m) => ({ default: m.CodePane })));
-export const BrowserPane = prefetch(() => import('../workspace/BrowserPane').then((m) => m.BrowserPane));
 export const Deploy = lazy(() => import('../ops/Deploy').then((m) => ({ default: m.Deploy })));
 export const Finance = lazy(() => import('../finance/Finance').then((m) => ({ default: m.Finance })));
 export const Travel = lazy(() => import('../travel/Travel').then((m) => ({ default: m.Travel })));

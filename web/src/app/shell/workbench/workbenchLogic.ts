@@ -1,7 +1,7 @@
 import { isPage, type Page } from '../../pages';
 
 export type View = 'assistant' | 'explorer' | 'changes' | 'github' | 'chats' | 'sessions';
-export type Editor = 'file' | 'browser' | 'agents' | 'work' | 'assistant' | Page;
+export type Editor = 'file' | 'agents' | 'work' | 'assistant' | Page;
 
 export const activeOf = (
   showing: Editor,
@@ -12,7 +12,7 @@ export const activeOf = (
     ? 'assistant'
     : unreachable
       ? 'offline'
-      : showing === 'browser' || showing === 'agents' || showing === 'work' || isPage(showing)
+      : showing === 'agents' || showing === 'work' || isPage(showing)
         ? showing
         : openFile
           ? 'file'

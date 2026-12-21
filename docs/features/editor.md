@@ -133,7 +133,7 @@ to a new place within the pinned or unpinned group. The context menu of a tab an
 Close Others, Close to the Right, Close Saved, Close All, Pin or Unpin, the copy path items and Reveal in Explorer.
 Pinned tabs sit first with a pin button that unpins, and Close Others, Close to the Right and Close Saved leave them.
 Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and Ctrl+Tab step through the tabs. Dirty
-files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
+files ask Save, Don't Save or Cancel before any close. Tool calls and pages keep their own tabs after the file
 tabs. The palette has View: Reopen Closed Editor, View: Close Other Editors (files with unsaved text stay open) and
 View: Pin or Unpin Editor while a file is shown.
 
@@ -152,8 +152,8 @@ file keeps its own preview toggle per group (rendered or table at first, `useDoc
 ## Split editor
 
 Cmd+\ splits the editor into two groups side by side (`CodePane` renders them): the shown file opens again in a new
-right group, which takes focus. The editor strip splits in two above the groups: the left group's tabs (with Browser,
-Tool calls and pages) over the left group and the right group's tabs, with the chat toggle, over the right one. The
+right group, which takes focus. The editor strip splits in two above the groups: the left group's tabs (with Tool calls
+and pages) over the left group and the right group's tabs, with the chat toggle, over the right one. The
 same file open in both groups is one buffer: typing in either view shows in the other at once (`sharedDoc` in
 `editor/sharedDoc.ts`), both tabs show one dirty dot, and each view keeps its own undo history. `tabStore.ts` holds the groups: the tab list and `ui.openFile` are always the focused group's, and the
 other group waits in the groups store until it takes focus (a click or focus inside it, a click on one of its tabs,

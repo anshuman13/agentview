@@ -30,7 +30,6 @@ export function useWorkbenchCommands(w: Workbench) {
       } else if (kind === 'tab') showTab(w, arg);
       else if (kind === 'page' && isPage(arg) && pageOn(arg)) w.openPage(arg);
       else if (kind === 'terminal') w.setTerminal((v) => !v);
-      else if (kind === 'switchEditor') w.setEditor((v) => (v === 'file' ? 'browser' : 'file'));
       else if (kind === 'phone') w.setPhone((v) => !v);
       else if (kind === 'toggleSidebar') w.setSidebar((v) => !v);
       else if (kind === 'toggleChat') w.setChatOpen((v) => !v);
@@ -53,6 +52,6 @@ function showTab(w: Workbench, arg: string) {
   if (arg === 'agents') return openAgent();
   if (arg === 'chat') w.setChatOpen(true);
   else if (arg === 'term') w.setTerminal(true);
-  else w.setEditor(arg === 'code' ? 'file' : (arg as 'browser'));
+  else if (arg === 'code') w.setEditor('file');
   if (arg === 'chat') window.dispatchEvent(new CustomEvent('agentview:focus'));
 }

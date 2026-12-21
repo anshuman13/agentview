@@ -3,7 +3,7 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, unlinkSync } from 'node:fs';
 import { provider } from '../agent/registry.js';
-import { ownProfile } from '../chrome/chrome.js';
+import { ownProfile } from '../chrome/launch.js';
 import { errText } from '../../../shared/util.js';
 import { applyInitialModel } from './initialModel.js';
 import { alarmResult } from './phoneAlarm.js';

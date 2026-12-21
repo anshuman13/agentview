@@ -23,7 +23,6 @@ import { composerPlaceholder } from '../../../../shared/chat/composerText';
 import { QUICK_REPLIES, quickReplies } from '../../../../shared/chat/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
 import { Button, Kbd, Listbox, TextField } from '../../ui';
-import { withElements, type PickedElement } from '../../../../shared/chat/elementPick';
 import { withComments, type LineComment } from '../../../../shared/text/lineComment';
 
 function placeholderFor(label: string, running: boolean, waiting: boolean, compacting: boolean) {
@@ -78,12 +77,6 @@ export const Composer = memo(function Composer() {
   const dictate = useDictation(text, setText);
   const { uploading, attach } = useUploads((m) => setMarks((l) => [...l, m]), ta);
   const [shared, setShared] = useSharedIntake(attach);
-  const [elements, setElements] = useState<PickedElement[]>([]);
-  useEffect(() => {
-    const add = (e: Event) => setElements((l) => [...l, (e as CustomEvent<PickedElement>).detail]);
-    window.addEventListener('agentview:element', add);
-    return () => window.removeEventListener('agentview:element', add);
-  }, []);
   const [comments, setComments] = useState<LineComment[]>([]);
   useEffect(() => {
     const add = (e: Event) => setComments((l) => [...l, (e as CustomEvent<LineComment>).detail]);
@@ -97,7 +90,7 @@ export const Composer = memo(function Composer() {
   }, [attach]);
 
   const ghost = !ac.open && !ac.shell && ac.at === text.length ? ghostFor(text, h.history) : '';
-  const typed = full.trim().length > 0 || elements.length > 0 || comments.length > 0;
+  const typed = full.trim().length > 0 || comments.length > 0;
   useAutoHeight(ta, mirror, wantCaret, setCaret, [text, ghost]);
 
   const apply = (next: string, c?: number) => {
@@ -110,15 +103,13 @@ export const Composer = memo(function Composer() {
     setFull(next);
   };
   const { submit } = useSubmit({
-    text:
-      (elements.length || comments.length) && !ac.shell ? withComments(withElements(full, elements), comments) : full,
+    text: comments.length && !ac.shell ? withComments(full, comments) : full,
     setText: setFull,
     shell: ac.shell,
     uploading,
     clear: () => {
       wantCaret.current = 0;
       setFull('');
-      setElements([]);
       setComments([]);
     },
     sentHistory: h.sentHistory,
@@ -168,8 +159,6 @@ export const Composer = memo(function Composer() {
         <AttachmentsBar
           marks={marks}
           remove={(i) => setMarks((l) => l.filter((_, j) => j !== i))}
-          elements={elements}
-          drop={(i) => setElements((l) => l.filter((_, j) => j !== i))}
           comments={comments}
           dropComment={(i) => setComments((l) => l.filter((_, j) => j !== i))}
         />

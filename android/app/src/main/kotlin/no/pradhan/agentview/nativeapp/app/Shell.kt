@@ -114,7 +114,6 @@ import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.workspace.BrowserScreen
 import no.pradhan.agentview.nativeapp.workspace.ChangesScreen
 import no.pradhan.agentview.nativeapp.workspace.FilesScreen
 import no.pradhan.agentview.nativeapp.workspace.SketchesScreen
@@ -544,7 +543,6 @@ private fun MorePage(m: MoreItem, hub: Hub, onBack: () -> Unit, onOrigin: () -> 
     "changes" -> ChangesScreen(hub, onBack)
     "github" -> PullsScreen(hub, onBack)
     "terminal" -> TerminalScreen(hub, onBack)
-    "browser" -> BrowserScreen(hub, onBack)
     "deploy" -> DeployScreen(hub, onBack)
     "mcp" -> McpScreen(hub, onBack)
     "sketches" -> SketchesScreen(hub, onBack)

@@ -371,28 +371,6 @@ async function openTerminal(page: Page) {
   await expect(page.locator('.term-tab').filter({ hasText: 'bun test' })).toHaveCount(1);
 }
 
-async function openBrowser(page: Page) {
-  await page.routeWebSocket(
-    (u) => u.pathname === '/ws' && u.search.includes('chrome'),
-    (ws) => {
-      ws.onMessage(noop);
-      ws.send(JSON.stringify({ t: 'state', state: 'on' }));
-      ws.send(
-        JSON.stringify({
-          t: 'tabs',
-          tabs: [{ id: 'a', url: 'http://localhost:5173/settings', title: 'Dev app' }],
-          current: 'a',
-          pinned: null,
-        }),
-      );
-    },
-  );
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Switch between the file and the browser' }).click();
-  await expect(page.getByRole('textbox', { name: 'Address' })).toHaveValue('http://localhost:5173/settings');
-  await page.mouse.move(640, 790);
-}
-
 export async function showPalette(page: Page) {
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(async () => {
@@ -631,7 +609,6 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('tab', { name: /login\.ts/ }).hover();
   },
   terminal: openTerminal,
-  browser: openBrowser,
   palette: async (page) => {
     await openPalette(page);
     await page.mouse.move(640, 790);

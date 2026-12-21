@@ -15,7 +15,6 @@ type Props = {
   chatOpen: boolean;
   showFile: () => void;
   showPage: (p: Page) => void;
-  closeBrowser: () => void;
   closePage: () => void;
   toggleChat: () => void;
 };
@@ -29,7 +28,6 @@ export function EditorTabs({
   chatOpen,
   showFile,
   showPage,
-  closeBrowser,
   closePage,
   toggleChat,
 }: Props) {
@@ -43,18 +41,8 @@ export function EditorTabs({
     items.push({
       id: 'file',
       label: 'File',
-      title: `Files (${keyText('⌘E')} to switch)`,
+      title: 'Files',
       icon: <Icon name="file" small />,
-    });
-  if (showing === 'browser')
-    items.push({
-      id: 'browser',
-      label: 'Browser',
-      title: `Browser (${keyText('⌘E')} to switch)`,
-      icon: <Icon name="globe" small />,
-      className: 'browser',
-      onClose: closeBrowser,
-      closeLabel: 'Close the browser',
     });
   if (work)
     items.push({

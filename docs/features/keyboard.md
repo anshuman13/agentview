@@ -17,7 +17,6 @@ or a page puts focus back on what opened it.
 | ⌘B | Toggle the sidebar |
 | ⌥⌘B | Toggle the task box |
 | ⌘J | Toggle the terminal |
-| ⌘E | Switch between file and browser |
 | ⌘N | New untitled file in the editor |
 | ⇧⌘S | Save the shown file under another path (Save As) |
 | ⌘W | Close the shown file tab |
@@ -61,7 +60,7 @@ Next, Find Previous and Go to Line also work in the read-only diff. In the find 
 matches, ⌥⌘C, ⌥⌘W and ⌥⌘R toggle Match Case, Whole Word and Regex, ⌥⌘L Find in Selection, ⌥⌘P Preserve Case, ↑
 and ↓ step through the last 20 queries, ⌘Enter in the replace field replaces all, Esc closes. ⌘F2 takes the word at
 the caret when nothing is selected; ⌥Z toggles wrap for the shown file, also when the Word wrap setting is off.
-⌘G and ⇧⌘G also find next and previous with the widget closed. ⌘E in a file wins over View: Switch File and Browser.
+⌘G and ⇧⌘G also find next and previous with the widget closed.
 Rows with `-` have no key in VS Code either and run from the palette. Each text transform is one undo step and works on every cursor; Sort and Delete Duplicate Lines with one empty cursor apply to the whole file.
 
 | Key | Action |

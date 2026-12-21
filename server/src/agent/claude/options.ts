@@ -27,7 +27,7 @@ export const STATUS_REMINDER =
 const CHROME =
   "For anything in a web browser, use the Claude in Chrome tools. They drive the user's own Chrome, where the user is logged in to work sites, and the user watches that tab in AgentView.";
 
-// A Mac with its own AgentView Chrome lets chats drive it too: the Browser tab shows it and it holds its own logins.
+// A Mac with its own AgentView Chrome lets chats drive it too; it holds its own logins.
 const OWN_CHROME =
   "This Mac also runs AgentView's own Chrome, driven with the mcp__browser tools. Use it when the user asks for the AgentView browser, or when a site in Claude in Chrome is signed in to the wrong account.";
 const ownChrome = (unattended?: Unattended): Record<string, McpServerConfig> =>

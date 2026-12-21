@@ -73,10 +73,9 @@ type Toggles = {
   toggleChat: () => void;
   toggleSidebar: () => void;
   toggleTerminal: () => void;
-  switchEditor: () => void;
 };
 
-export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, switchEditor }: Toggles) {
+export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal }: Toggles) {
   const shownView = useView();
   const view = useRef(shownView);
   view.current = shownView;
@@ -93,7 +92,6 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
       { id: 'workbench.toggleChat', run: () => toggleChat() },
       { id: 'workbench.toggleSidebar', run: () => toggleSidebar() },
       { id: 'workbench.terminal', run: () => toggleTerminal() },
-      { id: 'workbench.switchEditor', run: () => switchEditor() },
       {
         id: 'workbench.settings',
         run: () => {

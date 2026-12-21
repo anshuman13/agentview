@@ -21,7 +21,6 @@ import {
   Assistant,
   FocusBar,
   CodePane,
-  BrowserPane,
   ConnectPopover,
   MacsPopover,
   Loading,
@@ -94,10 +93,8 @@ export function App() {
           showing={editor}
           sidebar={sidebar}
           view={view}
-          browserShown={editor === 'browser'}
           showView={showView}
           openPage={openPage}
-          switchEditor={() => setEditor((v) => (v === 'file' ? 'browser' : 'file'))}
           toggleSidebar={() => setSidebar((v) => !v)}
         />
 
@@ -114,7 +111,6 @@ export function App() {
             chatOpen={chatOpen}
             showFile={() => setEditor('file')}
             showPage={(p) => setEditor(p)}
-            closeBrowser={() => setEditor('file')}
             closePage={closePage}
             toggleChat={() => setChatOpen((v) => !v)}
           />
@@ -134,13 +130,6 @@ export function App() {
             {workTurn && (
               <Suspense fallback={<Loading />}>
                 <WorkPane turn={workTurn} />
-              </Suspense>
-            )}
-          </div>
-          <div className={`editor browser ${active === 'browser' ? 'shown' : ''}`}>
-            {active === 'browser' && (
-              <Suspense fallback={<Loading />}>
-                <BrowserPane onEmpty={() => setEditor('file')} />
               </Suspense>
             )}
           </div>

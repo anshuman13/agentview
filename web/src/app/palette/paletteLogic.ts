@@ -61,7 +61,6 @@ const TABS = [
   ['chat', 'Chat'],
   ['code', 'Files'],
   ['term', 'Terminal'],
-  ['browser', 'Browser'],
   ['agents', 'Agents'],
 ];
 export function buildCommands(
@@ -79,7 +78,6 @@ export function buildCommands(
     ...LISTS.map((l) => ({ id: `codex:${l.id}`, label: `Codex: ${l.label}` })),
     { id: 'codex:newtask', label: 'Codex: New task' },
     { id: 'terminal', label: 'View: Toggle Terminal', key: workbenchLabel('workbench.terminal') },
-    { id: 'switchEditor', label: 'View: Switch File and Browser', key: workbenchLabel('workbench.switchEditor') },
     { id: 'toggleSidebar', label: 'View: Toggle Left Sidebar', key: workbenchLabel('workbench.toggleSidebar') },
     { id: 'toggleChat', label: 'View: Toggle Chat', key: workbenchLabel('workbench.toggleChat') },
     ...(deploy ? [{ id: 'page:deploy', label: 'View: Deploy' }] : []),

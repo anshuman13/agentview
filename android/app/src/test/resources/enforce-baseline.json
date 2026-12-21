@@ -32,9 +32,6 @@
     "workspace/GitLogic.kt": {
         "server-call": 1
     },
-    "workspace/MarkupUi.kt": {
-        "raw-canvas": 3
-    },
     "workspace/SketchesUi.kt": {
         "old-space-token": 1
     }

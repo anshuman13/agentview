@@ -72,7 +72,7 @@ export function launchProfile(...urls: string[]) {
   openMac('chrome profile', args);
 }
 
-// The HTTP status the relay answers for each reason Chrome cannot be reached; failure() reads it back.
+// The HTTP status the relay answers for each reason Chrome cannot be reached.
 export const REASON_STATUS = { nofda: 451, nochrome: 410, disabled: 404, denied: 403, timeout: 504 } as const;
 export type Reason = keyof typeof REASON_STATUS;
 
@@ -88,13 +88,4 @@ export async function relayStatus(err: unknown) {
   if (/\b403\b/.test(m)) return REASON_STATUS.denied;
   if (/timed out/i.test(m)) return REASON_STATUS.timeout;
   return 502;
-}
-
-// Reads why a WebSocket to Chrome failed from the client's error message, which names the HTTP status it got.
-export async function failure(err: Error) {
-  if (/ECONNREFUSED|Failed to connect/.test(err.message)) return refused();
-  for (const [reason, status] of Object.entries(REASON_STATUS))
-    if (new RegExp(`\\b${status}\\b`).test(err.message)) return reason as Reason;
-  if (/handshake has timed out/i.test(err.message)) return 'timeout';
-  return err.message;
 }

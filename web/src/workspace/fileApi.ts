@@ -1,4 +1,4 @@
-import type { DevServer, GitCommit, SearchOptions, SearchReply } from '../../../shared/protocol';
+import type { GitCommit, SearchOptions, SearchReply } from '../../../shared/protocol';
 import { api } from '../app/store';
 import { apiUrl, fetchJson } from '../app/api';
 import { diffPath, type DiffScope } from './changes/diffView';
@@ -89,5 +89,3 @@ export function searchFiles(q: string, o: SearchOptions = {}) {
   if (o.exclude?.trim()) p.set('exclude', o.exclude);
   return fetchJson<SearchReply>(api(`/api/search?${p}`));
 }
-
-export const fetchDevServers = () => fetchJson<DevServer[]>(api('/api/dev-servers'));

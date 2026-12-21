@@ -17,7 +17,6 @@
 @import './components/charts.css';
 @import './components/language.css';
 @import './features/workbench.css';
-@import './features/browser.css';
 @import './features/terminal.css';
 @import './features/explorer.css';
 @import './features/chats.css';

@@ -38,7 +38,6 @@ const PALETTE = make(
     ['tab:chat', 'Tab: Chat'],
     ['tab:code', 'Tab: Files'],
     ['tab:term', 'Tab: Terminal'],
-    ['tab:browser', 'Tab: Browser'],
     ['tab:agents', 'Tab: Agents'],
     ['codex:today', 'Codex: Overview'],
     ['codex:tasks', 'Codex: Tasks'],
@@ -50,7 +49,6 @@ const PALETTE = make(
     ['codex:search', 'Codex: Search'],
     ['codex:newtask', 'Codex: New task'],
     ['terminal', 'Toggle Terminal'],
-    ['switchEditor', 'Switch File and Browser'],
     ['toggleSidebar', 'Toggle Left Sidebar'],
     ['toggleChat', 'Toggle Chat'],
     ['file', 'Go to File'],
@@ -106,7 +104,6 @@ export const FEATURES: Feature[] = [
     'more',
     [
       ['files', 'Files'],
-      ['browser', 'Browser'],
       ['terminal', 'Terminal'],
       ['changes', 'Source Control'],
       ['github', 'Pull Requests'],

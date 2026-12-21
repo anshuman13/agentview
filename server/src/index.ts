@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { attachTerminal, closeTerminals } from './workspace/terminal.js';
-import { connect as connectChrome, openChrome, ownProfile } from './chrome/chrome.js';
+import { ownProfile } from './chrome/launch.js';
 import { hubShipped } from './integrations/assistant.js';
 import { errText } from '../../shared/util.js';
 import { post } from './integrations/notify.js';
@@ -232,7 +232,7 @@ async function handle(req: Request, server: Bun.Server<SocketData>): Promise<Res
   // stream stays open for as long as the tab does.
   if (req.method === 'POST' || url.pathname === '/api/events') server.timeout(req, 0);
   if (url.pathname === '/ws') {
-    const data: SocketData = { url: req.url, origin: headers.origin };
+    const data: SocketData = { url: req.url };
     return server.upgrade(req, { data }) ? undefined : new Response('Expected a WebSocket upgrade', { status: 400 });
   }
   const app = appOrigin(headers, ip);
@@ -283,9 +283,8 @@ function openSocket(ws: Peer, data: SocketData) {
   const params = new URL(data.url).searchParams;
   const term = params.get('term');
   if (term !== null) return attachTerminal(ws, term);
-  if (params.has('chrome')) return openChrome(ws, data.origin);
-  // Chats stream over /api/events; a socket is only for a terminal or Chrome.
-  ws.close(4400, 'Expected term or chrome');
+  // Chats stream over /api/events; a socket is only for a terminal.
+  ws.close(4400, 'Expected term');
 }
 
 // Server-Sent Events: the ServerMessage stream of a chat, resumable from Last-Event-ID through the ring buffer.
@@ -513,5 +512,4 @@ void Promise.all([ntfyTopic(), ntfyToken()]).then(([t, token]) =>
       : ['push on, the ntfy topic is in ~/.agentview/observe.json', topicWarning(t, token)].filter(Boolean).join('\n'),
   ),
 );
-void connectChrome();
 void migrateSettings().then(applyAccountLabels);

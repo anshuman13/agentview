@@ -76,7 +76,6 @@ import { runsInTerminal } from './chat/transcript/md';
 import { binLeft, buildFolders, chatBranch, chatPlace, since } from './sessions/pickers/folders';
 import { findingFixPrompt, findingsFixPrompt } from '../../shared/build/reviewPrompt';
 import { linesQuote } from '../../shared/text/linesQuote';
-import { markOps, type Mark } from '../../shared/text/markup';
 import { shellRows } from '../../shared/chat/backgroundShells';
 import type { BackgroundShell, ConnectorGroup } from '../../shared/protocol';
 import { setupPrompt, type SetupKind } from '../../shared/build/setupPrompt';
@@ -265,7 +264,6 @@ import {
   diagramSummary,
   type DiagramChanges,
 } from '../../shared/text/diagram';
-import { elementChip, elementPrompt, withElements, type PickedElement } from '../../shared/chat/elementPick';
 
 const cases = <T>(file: string): T[] =>
   JSON.parse(readFileSync(new URL(`../../shared/fixtures/${file}.json`, import.meta.url), 'utf8'));
@@ -1436,14 +1434,6 @@ describe('cases shared with the Android app', () => {
     it(`linesQuote: ${c.name}`, () => expect(linesQuote(c.path, c.start, c.end, c.text)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; el: PickedElement; chip: string; prompt: string }>('element-prompt')) {
-    it(`elementPrompt: ${c.name}`, () => {
-      expect(elementChip(c.el)).toBe(c.chip);
-      expect(elementPrompt(c.el)).toBe(c.prompt);
-      expect(withElements(' fix this ', [c.el])).toBe(`fix this\n\n${c.prompt}`);
-    });
-  }
-
   for (const c of cases<{
     name: string;
     now: number;
@@ -1453,10 +1443,6 @@ describe('cases shared with the Android app', () => {
   }>('shell-rows')) {
     it(`shellRows: ${c.name}`, () =>
       expect(shellRows(c.shells, c.now)).toEqual({ running: c.running, finished: c.finished } as never));
-  }
-
-  for (const c of cases<{ name: string; w: number; h: number; marks: Mark[]; ops: object[] }>('markup-ops')) {
-    it(`markOps: ${c.name}`, () => expect(markOps(c.marks, c.w, c.h) as object[]).toEqual(c.ops));
   }
 
   for (const c of cases<{ name: string; saved: string | null; repo: string | null; expected: string | null }>(

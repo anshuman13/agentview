@@ -10,7 +10,6 @@ class MoreItem(val route: String, val label: String, val icon: String)
 
 val MORE_TOOLS = listOf(
     MoreItem("files", "Files", "files"),
-    MoreItem("browser", "Browser", "globe"),
     MoreItem("terminal", "Terminal", "terminal"),
     MoreItem("changes", "Source control", "source-control"),
     MoreItem("github", "Pull requests", "git-pull-request"),

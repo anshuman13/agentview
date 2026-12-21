@@ -17,7 +17,6 @@ export const WORKBENCH_KEYS: Bound[] = [
   { id: 'workbench.toggleChat', key: 'Alt-Mod-b', label: 'View: Toggle Chat' },
   { id: 'workbench.toggleSidebar', key: 'Mod-b', label: 'View: Toggle Left Sidebar' },
   { id: 'workbench.terminal', key: 'Mod-j', label: 'View: Toggle Terminal' },
-  { id: 'workbench.switchEditor', key: 'Mod-e', label: 'View: Switch File and Browser' },
   { id: 'workbench.settings', key: 'Mod-,', label: 'Preferences: Open Settings' },
   { id: 'workbench.assistant', key: 'Mod-i', label: 'Focus the Assistant' },
   { id: 'workbench.keybindings', key: 'Mod-k Mod-s', label: 'Preferences: Open Keyboard Shortcuts' },

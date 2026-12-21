@@ -62,7 +62,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `http/` | Access control, request bodies, SSE ring buffer, static serving, Mac discovery |
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format, lint, CSS vars, JSON schema, snippets) |
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the assistant hub proxy (`/api/assistant/*`) |
-| `chrome/` | Chrome connection and relay |
+| `chrome/` | AgentView's own Chrome profile, opening links in Chrome, and the relay |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 | `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 
@@ -101,7 +101,7 @@ Slow reads are cached on the server: `listRepos` for 10 s (cleared by `createFol
 which after 5 minutes is served stale while one refresh runs in the background.
 
 `web/src` is grouped by feature: `app` (shell, store, API, palette), `ui` (shared widgets and helpers), `chat`,
-`sessions`, `workspace` (files, code, terminal, browser), `ops` (Deploy, GitHub, MCP), `hub` (`data` for the shared
+`sessions`, `workspace` (files, code, terminal), `ops` (Deploy, GitHub, MCP), `hub` (`data` for the shared
 store, and `ask`, `gestures`, `jobs`, `meetings`, `overview`, `summary`, `tasks`, `wiki`; a feature keeps its own data in
 `<feature>/data`) and `styles`.
 

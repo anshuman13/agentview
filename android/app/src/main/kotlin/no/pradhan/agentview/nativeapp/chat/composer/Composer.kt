@@ -148,9 +148,8 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     DisposableEffect(chatId) { onDispose { hub.shell.composing.value = false } }
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
-    val els by hub.elements.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(
-        if (multiline || s.marks.isNotEmpty() || els.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill
+        if (multiline || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill
     )
     Column(
         Modifier.fillMaxWidth().background(
@@ -191,7 +190,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
             ).background(c.raised).border(BorderStroke(Tokens.hairline, c.border), shape)
         ) {
             val dirs = session?.dirs.orEmpty()
-            if (s.marks.isNotEmpty() || els.isNotEmpty() || dirs.isNotEmpty()) {
+            if (s.marks.isNotEmpty() || dirs.isNotEmpty()) {
                 FlowRow(
                     Modifier.padding(start = Tokens.sp4, end = Tokens.sp4, top = Tokens.sp4),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
@@ -209,7 +208,6 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
                             trailingLabel = "Remove folder"
                         )
                     }
-                    ElementChips(hub, els)
                     s.marks.forEachIndexed { i, m ->
                         Chip(
                             markLabel(m),
@@ -497,8 +495,7 @@ private fun ComposerActions(
 ) {
     val c = av
     val text = s.text
-    val els by hub.elements.collectAsStateWithLifecycle()
-    val typed = s.full.isNotBlank() || els.isNotEmpty()
+    val typed = s.full.isNotBlank()
     var talking by remember { mutableStateOf(false) }
     var dictating by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current

@@ -64,7 +64,7 @@ const { useWorkbenchKeys } = await import('./useWorkbenchKeys');
 
 const cmdF = () => {
   keys = [];
-  useWorkbenchKeys({ toggleChat: vi.fn(), toggleSidebar: vi.fn(), toggleTerminal: vi.fn(), switchEditor: vi.fn() });
+  useWorkbenchKeys({ toggleChat: vi.fn(), toggleSidebar: vi.fn(), toggleTerminal: vi.fn() });
   keys[0]({ key: 'f', metaKey: true, altKey: false, shiftKey: false, preventDefault: vi.fn() });
 };
 

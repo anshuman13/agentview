@@ -83,10 +83,9 @@ export function useWorkbench() {
     toggleChat: () => setChatOpen((v) => !v),
     toggleSidebar: () => setSidebar((v) => !v),
     toggleTerminal: () => setTerminal((v) => !v),
-    switchEditor: () => setEditor((v) => (v === 'file' ? 'browser' : 'file')),
   });
 
-  // A file Claude edits while a page or the browser is shown goes to Open Editors without taking the editor.
+  // A file Claude edits while a page is shown goes to Open Editors without taking the editor.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when Claude opens a file; editor is read from that render
   useEffect(() => {
     if (!openFile) return;

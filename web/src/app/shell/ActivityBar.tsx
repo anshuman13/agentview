@@ -21,23 +21,12 @@ type Props = {
   showing: string;
   sidebar: boolean;
   view: View;
-  browserShown: boolean;
   showView: (v: View) => void;
   openPage: (p: Page) => void;
-  switchEditor: () => void;
   toggleSidebar: () => void;
 };
 
-export function ActivityBar({
-  showing,
-  sidebar,
-  view,
-  browserShown,
-  showView,
-  openPage,
-  switchEditor,
-  toggleSidebar,
-}: Props) {
+export function ActivityBar({ showing, sidebar, view, showView, openPage, toggleSidebar }: Props) {
   const pages = usePages();
   const { chats } = useCounts();
   const hidden = hiddenViews.use();
@@ -84,17 +73,6 @@ export function ActivityBar({
           </Pressable>
         </Tooltip>
       ))}
-      <span className="spacer" />
-      <Tooltip text={`Switch between the file and the browser (${keyText('⌘E')})`} describe={false}>
-        <Pressable
-          className={browserShown ? 'active' : ''}
-          aria-label="Switch between the file and the browser"
-          aria-keyshortcuts={ariaKeys('⌘E')}
-          onClick={switchEditor}
-        >
-          <Icon name="globe" />
-        </Pressable>
-      </Tooltip>
     </aside>
   );
 }

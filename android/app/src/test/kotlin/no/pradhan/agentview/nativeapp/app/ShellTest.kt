@@ -38,7 +38,7 @@ class ShellTest {
         val capped = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage")
         val routes = Tab.entries.map { it.route } + (MORE_TOOLS + MORE_PAGES).map { it.route }
         assertEquals(
-            capped + setOf("assistant", "chat", "sessions", "files", "browser", "terminal", "changes", "sketches"),
+            capped + setOf("assistant", "chat", "sessions", "files", "terminal", "changes", "sketches"),
             routes.toSet()
         )
         routes.forEach { assertEquals(it, it in capped, cappedRoute(it)) }

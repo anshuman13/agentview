@@ -30,9 +30,9 @@ private val PALETTE = make(
     "palette",
     { true },
     "view:explorer" to "Show Explorer", "view:changes" to "Show Source Control", "view:github" to "Show Pull Requests", "view:chats" to "Show Sessions", "view:sessions" to "Show Workspace",
-    "tab:chat" to "Tab: Chat", "tab:code" to "Tab: Files", "tab:term" to "Tab: Terminal", "tab:browser" to "Tab: Browser", "tab:agents" to "Tab: Agents",
+    "tab:chat" to "Tab: Chat", "tab:code" to "Tab: Files", "tab:term" to "Tab: Terminal", "tab:agents" to "Tab: Agents",
     "codex:today" to "Codex: Overview", "codex:tasks" to "Codex: Tasks", "codex:meetings" to "Codex: Meetings", "codex:jobs" to "Codex: Jobs", "codex:wiki" to "Codex: Wiki", "codex:summary" to "Codex: Slack summary", "codex:board" to "Codex: Board", "codex:search" to "Codex: Search", "codex:newtask" to "Codex: New task",
-    "terminal" to "Toggle Terminal", "switchEditor" to "Switch File and Browser", "toggleSidebar" to "Toggle Left Sidebar", "toggleChat" to "Toggle Chat", "file" to "Go to File", "repo" to "Open Repository",
+    "terminal" to "Toggle Terminal", "toggleSidebar" to "Toggle Left Sidebar", "toggleChat" to "Toggle Chat", "file" to "Go to File", "repo" to "Open Repository",
     "forkChat" to "Fork Chat", "compact" to "Compact Context", "review" to "Toggle Review Changes", "spec" to "Start with a spec", "stop" to "Stop the Agent",
     "theme" to "Toggle Theme", "notify" to "Toggle Notifications", "shortcuts" to "Keyboard shortcuts", "phone" to "Open on Phone", "restart" to "Restart Server When Agents Are Idle",
     "model" to "Pick a model", "effort" to "Pick an effort", "mode" to "Pick a permission mode", "newChat" to "New chat", "open" to "Open a chat, task, meeting or wiki page",
@@ -50,7 +50,7 @@ val FEATURES: List<Feature> =
         make("sheet", { false }, "more" to "More") +
         make("more", {
             true
-        }, "files" to "Files", "browser" to "Browser", "terminal" to "Terminal", "changes" to "Source Control", "github" to "Pull Requests") +
+        }, "files" to "Files", "terminal" to "Terminal", "changes" to "Source Control", "github" to "Pull Requests") +
         make("action", {
             false
         }, "approveRun" to "Approve a run", "startTask" to "Start a spec task", "buildAll" to "Build all tasks of a spec")

@@ -3,9 +3,9 @@ import type { ServerWebSocket } from 'bun';
 export const OPEN = 1;
 
 // What the upgrade carried over from the HTTP request.
-export type SocketData = { url: string; origin?: string; peer?: Peer };
+export type SocketData = { url: string; peer?: Peer };
 
-// A browser's WebSocket to this server, with the event style terminal and Chrome code is written against.
+// A browser's WebSocket to this server, with the event style the terminal code is written against.
 export class Peer {
   private listeners = {
     message: [] as ((raw: string | Buffer) => void)[],

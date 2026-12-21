@@ -50,9 +50,6 @@
   "workspace/docs/MarkdownDoc.tsx": {
     "ad-hoc-header": 1
   },
-  "workspace/docs/Markup.tsx": {
-    "raw-svg": 1
-  },
   "workspace/docs/Sketches.tsx": {
     "ad-hoc-header": 4
   },
