@@ -1,6 +1,6 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Enter, Escape, Paste, Textarea, TextareaState};
+use gpui_kit::component::input::{Enter, Escape, InputEvent, Paste, Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
@@ -39,7 +39,8 @@ pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<Clie
 // Voice input while the mic is on, or while its last words arrive.
 struct Voice {
     listening: Option<Listening>,
-    // The text voice put in the field; typing over it ends voice.
+    // The chat it was started in, and the text it put in the field; another chat or an edit ends voice.
+    chat: String,
     shown: String,
     _task: Task<()>,
 }
@@ -50,7 +51,7 @@ pub struct Composer {
     hint: String,
     voice: Option<Voice>,
     voice_note: Option<String>,
-    _sub: Subscription,
+    _subs: Vec<Subscription>,
 }
 
 impl Composer {
@@ -62,7 +63,19 @@ impl Composer {
                 .placeholder("Ask anything · / commands · @ files · @chat: chats")
         });
         Self {
-            _sub: cx.observe(&store, |_, _, cx| cx.notify()),
+            _subs: vec![
+                cx.observe(&store, |c, store, cx| {
+                    if c.voice.as_ref().is_some_and(|v| v.chat != store.read(cx).chat_id()) {
+                        c.stop_voice(cx);
+                    }
+                    cx.notify();
+                }),
+                cx.subscribe(&input, |c, _, e: &InputEvent, cx| {
+                    if matches!(e, InputEvent::Change) {
+                        c.edited(cx);
+                    }
+                }),
+            ],
             store,
             input,
             hint: String::new(),
@@ -158,16 +171,53 @@ impl Composer {
         .detach();
     }
 
-    // The mic button: listens until it is clicked again, the message is sent or the text is edited by hand.
+    // Closes the microphone at once and drops words still on their way.
+    pub fn stop_voice(&mut self, cx: &mut Context<Self>) {
+        if self.voice.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    // An edit by hand ends voice; before the microphone opens, voice takes the typed text as its start.
+    fn edited(&mut self, cx: &mut Context<Self>) {
+        let now = self.text(cx);
+        if self
+            .voice
+            .as_ref()
+            .is_some_and(|v| v.listening.is_some() && v.shown != now)
+        {
+            self.stop_voice(cx);
+        }
+    }
+
+    fn listening(&self) -> bool {
+        self.voice
+            .as_ref()
+            .and_then(|v| v.listening.as_ref())
+            .is_some_and(Listening::on)
+    }
+
+    pub fn voice_state(&self) -> serde_json::Value {
+        let on = match &self.voice {
+            None => "off",
+            Some(v) if v.listening.is_none() => "asking",
+            Some(_) if self.listening() => "listening",
+            Some(_) => "finishing",
+        };
+        serde_json::json!({ "state": on, "note": self.voice_note })
+    }
+
+    // The mic button: listens until it is clicked again, the message is sent, the text is edited by hand or the chat
+    // leaves the screen.
     fn toggle_voice(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.notify();
         self.voice_note = None;
-        if let Some(v) = &mut self.voice {
-            match &mut v.listening {
-                Some(l) if l.on() => l.finish(),
-                _ => self.voice = None,
-            }
-            return;
+        match self.voice.as_mut().map(|v| &mut v.listening) {
+            Some(Some(l)) if l.on() => return l.finish(),
+            Some(None) => return self.voice = None,
+            // The last words are still on their way: start over from the text so far.
+            Some(Some(_)) => self.voice = None,
+            None => {}
         }
         self.focus(window, cx);
         let task = cx.spawn_in(window, async move |this, cx| {
@@ -204,6 +254,7 @@ impl Composer {
         });
         self.voice = Some(Voice {
             listening: None,
+            chat: self.store.read(cx).chat_id().to_owned(),
             shown: String::new(),
             _task: task,
         });
@@ -220,12 +271,17 @@ impl Composer {
                 }
                 v.shown = words.hear(&text, ended);
                 let text = v.shown.clone();
-                self.input.update(cx, |i, cx| i.set_value(text, window, cx));
+                // The caret goes after the words, which also keeps a long text scrolled to them.
+                self.input.update(cx, |i, cx| {
+                    let end = text.len();
+                    i.set_value(text, window, cx);
+                    i.set_selected_range(end..end, cx);
+                });
                 true
             }
             Heard::Failed(e) => {
                 // Turning the mic off before a word was said is no failure.
-                if v.listening.as_ref().is_some_and(Listening::on) {
+                if self.listening() {
                     self.voice_note = Some(e);
                 }
                 false
@@ -399,9 +455,11 @@ impl Render for Composer {
             self.hint = hint.clone();
             self.input.update(cx, |i, cx| i.set_placeholder(hint, window, cx));
         }
-        let note = match &self.voice {
-            Some(v) if v.listening.as_ref().is_some_and(Listening::on) => Some("Listening…".to_owned()),
-            _ => self.voice_note.clone(),
+        let listening = self.listening();
+        let note = if listening {
+            Some("Listening…".to_owned())
+        } else {
+            self.voice_note.clone()
         };
         let this = cx.entity();
         let toolbar = |id: &'static str, name: &'static str| {
@@ -452,8 +510,8 @@ impl Render for Composer {
             .child(self.model_menu(cx))
             .child(toolbar("attach", "file-add").on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))))
             .child(
-                toolbar("voice", if self.voice.is_some() { "mic-filled" } else { "mic" })
-                    .when(self.voice.is_some(), |d| d.bg(c.list_selected))
+                toolbar("voice", if listening { "mic-filled" } else { "mic" })
+                    .when(listening, |d| d.bg(c.list_selected))
                     .on_click(cx.listener(|c, _, window, cx| c.toggle_voice(window, cx))),
             )
             .child(action);
@@ -494,8 +552,9 @@ impl Render for Composer {
                     .text_size(tokens::TEXT_META)
                     .line_height(px(16.))
                     .text_color(c.fg_muted)
-                    .child(div().children(note))
-                    .children(context.map(|p| format!("{p}% context"))),
+                    .gap(tokens::SPACE_8)
+                    .child(div().flex_1().min_w_0().truncate().children(note))
+                    .children(context.map(|p| div().flex_none().child(format!("{p}% context")))),
             )
             .text_color(c.fg)
     }

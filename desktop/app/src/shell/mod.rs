@@ -357,6 +357,11 @@ impl Shell {
         if std::mem::replace(&mut self.page, page) == page {
             return;
         }
+        // The mic button goes off the screen with the chat, so the microphone closes.
+        if page != Page::Chat && !page.is_workspace() {
+            let composer = self.transcript.read(cx).composer.clone();
+            composer.update(cx, |c, cx| c.stop_voice(cx));
+        }
         let pane = match page {
             Page::Search | Page::Files => Some(Pane::Explorer),
             Page::Changes => Some(Pane::Changes),
@@ -645,6 +650,7 @@ impl Shell {
             "atLatest": store.chats.at_latest,
             "transcriptRows": self.transcript.read(cx).row_count(),
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),
+            "voice": self.transcript.read(cx).composer.read(cx).voice_state(),
             "running": store.chats.session.running == Some(true),
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),

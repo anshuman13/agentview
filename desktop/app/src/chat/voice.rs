@@ -49,6 +49,15 @@ fn join(a: &str, b: &str) -> String {
     format!("{a}{gap}{b}")
 }
 
+// What the line under the box says when macOS refuses, by the settings pane that allows it again.
+pub fn allowed(granted: bool, pane: &str) -> Result<(), String> {
+    if granted {
+        Ok(())
+    } else {
+        Err(format!("Allow AgentView in System Settings > {pane}"))
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub use mac::{Listening, ask};
 
@@ -60,16 +69,17 @@ mod mac {
     use block2::RcBlock;
     use objc2::AnyThread;
     use objc2::rc::Retained;
-    use objc2_avf_audio::{AVAudioEngine, AVAudioPCMBuffer, AVAudioTime};
+    use objc2::runtime::{AnyClass, Bool};
+    use objc2_avf_audio::{AVAudioApplication, AVAudioEngine, AVAudioPCMBuffer, AVAudioTime};
     use objc2_foundation::{NSBundle, NSError, NSLocale, NSString};
     use objc2_speech::{
         SFSpeechAudioBufferRecognitionRequest, SFSpeechRecognitionResult, SFSpeechRecognitionTask, SFSpeechRecognizer,
         SFSpeechRecognizerAuthorizationStatus,
     };
 
-    use super::Heard;
+    use super::{Heard, allowed};
 
-    // Asks for speech recognition; macOS prompts the first time. macOS kills an app that asks without the usage text,
+    // Asks for speech recognition, then the microphone; macOS prompts the first time. macOS kills an app that asks without the usage text,
     // which only the installed bundle has.
     pub async fn ask() -> Result<(), String> {
         let key = NSString::from_str("NSSpeechRecognitionUsageDescription");
@@ -82,10 +92,18 @@ mod mac {
         });
         unsafe { SFSpeechRecognizer::requestAuthorization(&answer) };
         drop(answer);
-        match rx.recv().await {
-            Ok(true) => Ok(()),
-            _ => Err("Allow AgentView in System Settings > Privacy & Security > Speech Recognition".into()),
+        allowed(rx.recv().await.unwrap_or(false), "Speech Recognition")?;
+        // A refused microphone still starts and records silence. macOS 13 has no such class and asks at the start.
+        if AnyClass::get(c"AVAudioApplication").is_none() {
+            return Ok(());
         }
+        let (tx, rx) = async_channel::bounded(1);
+        let answer = RcBlock::new(move |granted: Bool| {
+            let _ = tx.try_send(granted.as_bool());
+        });
+        unsafe { AVAudioApplication::requestRecordPermissionWithCompletionHandler(&answer) };
+        drop(answer);
+        allowed(rx.recv().await.unwrap_or(false), "Microphone")
     }
 
     pub struct Listening {

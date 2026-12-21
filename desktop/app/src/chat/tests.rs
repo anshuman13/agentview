@@ -308,3 +308,13 @@ fn voice_keeps_the_words_said_before_a_pause() {
     assert_eq!(all.hear("One.", true), "One.");
     assert_eq!(all.hear("One. Two", false), "One. Two");
 }
+
+#[test]
+fn voice_says_where_to_allow_what_macos_refused() {
+    use super::voice::allowed;
+    assert_eq!(allowed(true, "Microphone"), Ok(()));
+    assert_eq!(
+        allowed(false, "Microphone").unwrap_err(),
+        "Allow AgentView in System Settings > Microphone"
+    );
+}

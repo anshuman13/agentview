@@ -39,8 +39,10 @@ Redacted blocks arrive empty and Codex chats send none.
   works, ⌘Enter stops and sends, and text sent while a card waits stops the turn. A queued message has Send now. The
   line under the box shows the context fill
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
-  until it is clicked again, the message is sent or the text is edited by hand. macOS asks for Speech Recognition and
-  the microphone the first time (`voice.rs`)
+  until it is clicked again, the message is sent, the text is edited by hand, or another chat or page opens. The icon is
+  filled and the line under the box says "Listening…" while the microphone is open. macOS asks for Speech Recognition
+  and the microphone the first time; a refusal, a missing microphone or an unavailable recognizer shows on that line.
+  Only the installed app can ask (`voice.rs`)
 
 Not in the desktop app: suggestions for `/`, `@` and `@chat:`, prompt history, find in chat, removing a queued message,
 fork, rewind, the agents and memory lists, a running subagent's progress and the context panel. Typing `/build`,
