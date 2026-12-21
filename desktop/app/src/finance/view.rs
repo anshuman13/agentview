@@ -558,6 +558,10 @@ impl Render for Finance {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .size_full()
-            .child(kit::page("finance-scroll", col.children(note).child(body)))
+            .child(if detail {
+                kit::page("finance-detail", col.children(note).child(body)).track_scroll(&self.detail_scroll)
+            } else {
+                kit::page("finance-scroll", col.children(note).child(body)).track_scroll(&self.scroll)
+            })
     }
 }

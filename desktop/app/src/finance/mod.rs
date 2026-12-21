@@ -97,6 +97,9 @@ pub struct Finance {
     pub note: Option<String>,
     pub menu: bool,
     pub heat_w: std::rc::Rc<std::cell::Cell<f32>>,
+    // The list keeps its place while a stock or instrument is open over it.
+    pub scroll: ScrollHandle,
+    pub detail_scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -142,6 +145,8 @@ impl Finance {
             note: None,
             menu: false,
             heat_w: Default::default(),
+            scroll: ScrollHandle::new(),
+            detail_scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -314,6 +319,8 @@ impl Finance {
     pub fn set_view(&mut self, view: &'static str, cx: &mut Context<Self>) {
         self.view = view;
         self.page = None;
+        self.note = None;
+        self.scroll.set_offset(Point::default());
         if view == "personal" && self.mine() && self.personal.data.is_none() {
             self.load_personal(cx);
         }
@@ -322,11 +329,14 @@ impl Finance {
 
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
         self.page = page;
+        self.scroll.set_offset(Point::default());
         cx.notify();
     }
 
     pub fn open(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
         self.detail = Some(key);
+        self.detail_scroll.set_offset(Point::default());
+        self.note = None;
         self.stock = Load::default();
         self.instrument = Load::default();
         self.load_detail(cx);
@@ -335,8 +345,8 @@ impl Finance {
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.detail.take().is_none() {
-            self.page = None;
+        if self.detail.take().is_none() && self.page.take().is_some() {
+            self.scroll.set_offset(Point::default());
         }
         self.focus.focus(window, cx);
         cx.notify();
