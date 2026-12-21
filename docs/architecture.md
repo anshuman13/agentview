@@ -2,22 +2,23 @@
 
 ## Processes
 
-`dist/bar.noindex/AgentView.app` (built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`) supervises the API server and restarts
-it when it exits:
+Three processes run on each Mac, and the hub runs on the Mac mini:
 
-| Process | Port | Role |
+| Process | Where | Role |
 | --- | --- | --- |
-| API server (`server/src/index.ts`) | :7777 | Web app (the `web/dist` build), event stream, files, git, terminals, GitHub, Deploy |
+| Menu bar app (`dist/bar.noindex/AgentView.app`, from `app/menubar/`) | menu bar | Starts the API server, restarts it when it exits or fails its health probe |
+| API server (`server/src/index.ts`) | :7777, ask on :7791 | Web app (the `web/dist` build), event stream, files, git, terminals, GitHub, Deploy |
+| Agent host (`server/src/host/main.ts`) | `~/.agentview/host-<port>.sock` | Every chat and its agent process (Claude SDK, Codex app-server or native OpenRouter turns) |
+| Assistant hub (`assistant/src/server.ts`) | :7790, Mac mini | Tasks, meetings, wiki, jobs (see Assistant hub) |
 
-Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
+The menu bar app is built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`. Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
 too. No failure counts while a desktop app build holds a live pid in `~/.agentview/app-build.pid`, since the build is
 what slows the server. "Open AgentView" and notification clicks open the installed desktop app with the chat link, else the browser
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 
-The API server starts a fourth process, the agent host (`server/src/host/main.ts`), in its own process group. The
-host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock` (a stale socket file is
+The API server starts the agent host in its own process group. The host owns every chat and its agent process and listens on `~/.agentview/host-<port>.sock` (a stale socket file is
 only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
 host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid
 SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of the host's group (its CLIs). Its log is
@@ -55,7 +56,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 
 | Folder | Contents |
 | --- | --- |
-| `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the saved provider and runtime of each chat), the Claude driver (`claude/`, also legacy OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage. The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
+| `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the saved provider and runtime of each chat), the Claude driver (`claude/`, also legacy OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage, and the native OpenRouter driver (`openrouter/`, see Native OpenRouter). The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
 | `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, tries and jobs), approvals, findings, pull request parsing |
 | `host/` | Agent host process, socket protocol and the API server's client for it |
 | `http/` | Access control, request bodies, SSE ring buffer, static serving, Mac discovery |
@@ -257,8 +258,18 @@ Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
 
 ## Providers
 
-A chat runs on `claude`, `openrouter` (native or legacy SDK) or `codex`. Each difference between
-them uses one mechanism, the first that fits; clients never branch on the provider name for anything else.
+A chat has a provider and a runtime (`Provider` and `AgentRuntime` in `shared/protocol.ts`). The runtime is pinned
+when the chat starts and kept on resume, fork, tries, builds and restore:
+
+| Provider | Runtime | Driver | Models |
+| --- | --- | --- | --- |
+| `claude` | `claude-sdk` | `agent/claude/` (Claude Agent SDK) | Claude models on the logged-in accounts |
+| `codex` | `codex-app-server` | `agent/codex/` (JSON-RPC to `codex app-server`) | The ChatGPT plan's models |
+| `openrouter` | `openrouter-native` | `agent/openrouter/` (chat completions, no vendor CLI) | Any OpenRouter model ID; new chats use this |
+| `openrouter` | `claude-sdk` | `agent/claude/` with OpenRouter's base URL | Legacy chats only, kept on resume |
+
+Each difference between them uses one mechanism, the first that fits; clients never branch on the provider name for
+anything else.
 
 1. Step vocabulary: Claude Code tool names (`Bash`, `Edit`, `mcp__<server>__<tool>`...) are the step and card vocabulary.
    A driver maps its own items onto them (`agent/codex/events.ts`); there are no per-provider `ChatEvent` kinds.
@@ -289,29 +300,7 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    `chat-providers.json` stores provider and runtime by session ID. Old strings select the SDK for Claude and
    legacy OpenRouter, or app-server for Codex. Unmarked Claude transcripts still open. Conflicting transcript
    stores and missing native journals stop recovery. Forks, tries, builds and restore records carry the runtime.
-   `strategyOf(sessionId)` resolves saved history. New native OpenRouter chats remain gated during tool integration.
-   Native chats save atomic snapshots under `openrouter-private/chats` in the state directory. Hourly and daily
-   state archives include journals, private settings, routes, queued prompts and run checkpoints. Restore into
-   an empty state directory with the host stopped. Treat both archives as credentials.
-   The journal keeps the original searchable events separately from model context. Compaction retains user
-   instructions and the end of the last completed reply, keeping the current tool batch intact. Requests reserve
-   up to 4,096 output tokens. An interrupted turn opens with a recovery message. An unresolved tool intent blocks
-   further inference and forks until the user reviews the workspace and starts fresh with `/clear`.
-   The native driver streams chat completions directly, pins billing for the turn and refreshes the catalog
-   before each request. It retries only HTTP 429 responses, twice per turn. Unsupported steering waits in the
-   session queue. The driver limits a turn to five minutes, 12 steps, two identical calls, 128,000 text bytes
-   and 64,000 tokens. An active spend cap admits only verified free routes. Manual models stay chat-only. Tool-capable models can read and
-   search one relative text file at a time and report status. Edit replaces one unique string after a one-time
-   approval and a fresh file identity and content check. Bash accepts only `pwd` and `wc -l relative/path`.
-   Shell, edit and MCP require approval in default, auto and acceptEdits modes and are denied in other modes.
-   The only supported folder MCP entry in `.mcp.json` is `{"mcpServers":{"workspace":{"command":"agentview-workspace"}}}`.
-   It selects an in-process read tool. No external server or model-supplied script runs.
-   Workspace access needs isolated `/usr/bin/python3 -I -S` with directory-relative, no-follow file operations.
-   Files are limited to 256 KiB, results to 32,000 bytes, children to five seconds and approvals plus execution
-   to one minute. Unattended starts remain disabled.
-   Builds run in the chat on a tool-capable model; `buildBlocked` refuses others before the first step. Read and Edit
-   also reach `.agentview/specs/*.md` for the spec and notes. Commit runs `git commit -a` after approval with hooks,
-   signing and fsmonitor off, so the agent cannot create files or run checks. Run `bun test server/src/agent/openrouter/`.
+   `strategyOf(sessionId)` resolves saved history.
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
    the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls
@@ -328,6 +317,46 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    approval `never` and listed domains). Codex calls outside a chat use the shared, idle-stopping `codexAdmin()` process.
    A strategy member that calls into the sessions/registry import cycle is an arrow wrapper; `agent/loadOrder.test.ts`
    loads each member of that cycle first and checks the strategies come out whole.
+
+## Native OpenRouter
+
+Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor CLI. The driver lives in
+`server/src/agent/openrouter/`; what the user sees is in [features/models.md](features/models.md).
+
+| File | Role |
+| --- | --- |
+| `settings.ts` | Key, favorites and default choice in `~/.agentview/openrouter-private/settings.json` (0600), served at `/api/openrouter/native` |
+| `catalog.ts` | Model catalog: context, tool support and prices; a free choice needs a free route and zero prices |
+| `stream.ts` | Parses the streamed chat completion chunks, text and tool calls |
+| `turn.ts` | One turn: the request loop, tool calls, limits, retries |
+| `tools.ts` | The tools a model may call and their argument schemas |
+| `workspace.ts` | File reads, edits and commits through an isolated Python helper |
+| `journal.ts` | Saves each chat atomically under `openrouter-private/chats` |
+| `driver.ts`, `strategy.ts` | The `AgentDriver` and `ProviderStrategy` the registry uses |
+
+- Turns: the driver streams chat completions directly, pins billing for the turn and refreshes the catalog before
+  each request. It retries only HTTP 429, twice per turn. A turn stops at 5 minutes, 12 steps, 2 identical calls,
+  128,000 text bytes or 64,000 tokens, and each request reserves up to 4,096 output tokens. An active spend cap admits
+  only verified free routes. A message sent mid-turn waits in the session queue.
+- Journal: keeps the searchable events apart from the model context. Compaction keeps the user's instructions, the
+  end of the last finished reply and the current tool batch. An interrupted turn reopens with a recovery message; an
+  unresolved tool call blocks further requests and forks until the user checks the workspace and runs `/clear`.
+- Tools: only tool-capable models get them; manual model IDs stay chat-only. Read and Grep take one relative text
+  file at a time, Edit replaces one unique string after a one-time approval and a fresh file identity check, and
+  Bash accepts only `pwd` and `wc -l <relative path>`. Paths that look like secrets are refused. Shell, Edit and MCP
+  ask in default, auto and acceptEdits modes and are denied in the others. The only folder MCP entry accepted in
+  `.mcp.json` is `{"mcpServers":{"workspace":{"command":"agentview-workspace"}}}`, which selects an in-process read
+  tool; no external server or model-written script runs.
+- Workspace: file access goes through `/usr/bin/python3 -I -S` with directory-relative, no-follow operations. Files are
+  at most 256 KiB, tool output 32,000 bytes, a helper run 5 seconds, approval plus run 1 minute.
+- Builds: run on a tool-capable model; `buildBlocked` refuses others before the first step. Read and Edit also reach
+  `.agentview/specs/*.md`. Commit runs `git commit -a` after approval with hooks, signing and fsmonitor off, so the
+  agent cannot create files or run checks.
+- Not available: attachments, rewind, MCP management, unattended jobs.
+- Backups: hourly and daily state archives include the journals, private settings, routes, queued prompts and run
+  checkpoints. Restore into an empty state folder with the host stopped. Treat the archives as credentials.
+- Tests: `bun test server/src/agent/openrouter/`, plus the provider baseline (see Client), which runs a native chat with no
+  vendor CLI on `PATH`.
 
 ## Access
 
