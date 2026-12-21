@@ -60,6 +60,13 @@ impl Composer {
         self.input.update(cx, |i, cx| i.focus(window, cx));
     }
 
+    pub fn set_text(&self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.input.update(cx, |i, cx| {
+            i.set_value(text, window, cx);
+            i.focus(window, cx);
+        });
+    }
+
     pub fn text(&self, cx: &App) -> String {
         self.input.read(cx).value().to_string()
     }

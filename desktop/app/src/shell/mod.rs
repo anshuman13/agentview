@@ -527,6 +527,13 @@ impl Shell {
         composer.update(cx, |c, cx| c.focus(window, cx));
     }
 
+    // New sketch: the chat's composer starts the command.
+    fn new_sketch(&mut self, _: &sketches::NewSketch, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
+        let composer = self.transcript.read(cx).composer.clone();
+        composer.update(cx, |c, cx| c.set_text("/sketch ", window, cx));
+    }
+
     // ⌘P over Sketches shows the files first: the sketch preview covers anything drawn over it.
     fn go_to_file(&mut self, _: &GoToFile, window: &mut Window, cx: &mut Context<Self>) {
         if self.page == Page::Sketches {
@@ -772,6 +779,7 @@ impl Render for Shell {
             .text_size(tokens::TEXT_BODY)
             .relative()
             .on_action(cx.listener(Self::focus_composer))
+            .on_action(cx.listener(Self::new_sketch))
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
             .on_action(cx.listener(Self::toggle_terminal))
