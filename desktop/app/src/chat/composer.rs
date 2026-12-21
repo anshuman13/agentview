@@ -1,13 +1,13 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Escape, InputEvent, Paste, Textarea, TextareaState};
+use gpui_kit::component::input::{Enter, Escape, Paste, Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::head::{
-    Model, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
+    Model, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
     model_label, model_row, newest_models, provider_label,
 };
 use super::timeline::icon;
@@ -19,14 +19,17 @@ use crate::store::Store;
 use crate::theme::{Theme, tokens};
 use crate::workspace::terminal::rules::shell_command;
 
-// What sending `text` posts: a new turn when idle, a queued message while a turn runs.
-pub fn message(text: &str, running: bool, id: String) -> Option<ClientMessage> {
+// What sending `text` posts: a new turn when idle. While a turn runs it stops the turn and sends with `stop`, else it
+// queues the text.
+pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<ClientMessage> {
     let text = text.trim().to_owned();
     if text.is_empty() {
         return None;
     }
     let id = Some(id);
-    Some(if running {
+    Some(if running && stop {
+        ClientMessage::Steer { text, id }
+    } else if running {
         ClientMessage::Queue { text, id }
     } else {
         ClientMessage::Prompt { text, id }
@@ -47,7 +50,7 @@ pub struct Composer {
     hint: String,
     voice: Option<Voice>,
     voice_note: Option<String>,
-    _subs: Vec<Subscription>,
+    _sub: Subscription,
 }
 
 impl Composer {
@@ -58,21 +61,13 @@ impl Composer {
                 .auto_grow(1, 10)
                 .placeholder("Ask anything · / commands · @ files · @chat: chats")
         });
-        let subs = vec![
-            cx.subscribe_in(&input, window, |c, _, ev: &InputEvent, window, cx| {
-                if let InputEvent::PressEnter { shift: false, .. } = ev {
-                    c.submit(window, cx);
-                }
-            }),
-            cx.observe(&store, |_, _, cx| cx.notify()),
-        ];
         Self {
+            _sub: cx.observe(&store, |_, _, cx| cx.notify()),
             store,
             input,
             hint: String::new(),
             voice: None,
             voice_note: None,
-            _subs: subs,
         }
     }
 
@@ -239,7 +234,8 @@ impl Composer {
         }
     }
 
-    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    // `stop` is ⌘Enter; text sent while a question or permission waits stops the turn too.
+    fn submit(&mut self, stop: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.voice = None;
         self.voice_note = None;
         let text = self.text(cx);
@@ -248,7 +244,9 @@ impl Composer {
             self.input.update(cx, |i, cx| i.set_value("", window, cx));
             return;
         }
-        let Some(msg) = message(&text, self.running(cx), uuid::Uuid::new_v4().to_string()) else {
+        let chats = &self.store.read(cx).chats;
+        let stop = (stop || !chats.pending.is_empty()) && can(&chats.session, "steering");
+        let Some(msg) = message(&text, self.running(cx), stop, uuid::Uuid::new_v4().to_string()) else {
             return;
         };
         self.store.update(cx, |s, cx| s.send(msg, cx));
@@ -369,9 +367,10 @@ fn model_item(m: &Model, current: Option<&str>, store: &Entity<Store>, muted: Hs
             .child(name.clone())
             .when(!about.is_empty(), |d| {
                 d.child(
+                    // The menu is at most 500 wide; longer text would run past its edge.
+                    div()
                         .max_w(px(430.))
                         .truncate()
-                    div()
                         .text_size(tokens::TEXT_SMALL)
                         .text_color(muted)
                         .child(about.clone()),
@@ -432,7 +431,13 @@ impl Render for Composer {
             .hover(|d| d.bg(c.border))
             .child(icon(if running { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
             .on_click(move |_, window, cx| {
-                this.update(cx, |c, cx| if running { c.stop(cx) } else { c.submit(window, cx) })
+                this.update(cx, |c, cx| {
+                    if running {
+                        c.stop(cx)
+                    } else {
+                        c.submit(false, window, cx)
+                    }
+                })
             });
         let foot = div()
             .flex()
@@ -461,6 +466,8 @@ impl Render for Composer {
             .pt(tokens::SPACE_8)
             .pb(tokens::SPACE_12)
             .on_action(cx.listener(|c, _: &Escape, _, cx| c.stop(cx)))
+            // The field passes on each Enter that adds no line; left unhandled it would type one.
+            .on_action(cx.listener(|c, e: &Enter, window, cx| c.submit(e.secondary, window, cx)))
             .capture_action(cx.listener(|c, _: &Paste, window, cx| c.paste_image(window, cx)))
             .child(
                 div()

@@ -15,6 +15,12 @@ pub enum ClientMessage {
         #[serde(skip_serializing_if = "Option::is_none")]
         id: Option<String>,
     },
+    // Stops the running turn and sends.
+    Steer {
+        text: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        id: Option<String>,
+    },
     SendNow {
         id: String,
     },
