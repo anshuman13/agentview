@@ -51,14 +51,7 @@ pub fn settings_label(s: &SessionInfo) -> String {
         None if model == "default" => "Default".into(),
         None => short_model(model),
     };
-    let effort = match s.effort.as_deref() {
-        Some("low") => "Low",
-        Some("medium") => "Medium",
-        Some("high") => "High",
-        Some("xhigh") => "Extra high",
-        Some("max") => "Max",
-        _ => "Default",
-    };
+    let effort = effort_label(s.effort.as_deref().unwrap_or_default());
     format!("{model} · {effort} · {}", mode_label(s.permission_mode.as_deref()))
 }
 
@@ -98,6 +91,72 @@ pub fn mode_icon(mode: Option<&str>) -> &'static str {
         "dontAsk" => "circle-slash",
         _ => "shield",
     }
+}
+
+// The permission modes the provider offers, as shared `providerModes`.
+pub fn mode_choices(provider: Option<&str>) -> &'static [&'static str] {
+    match provider {
+        Some("codex") => &["default", "auto", "readOnly"],
+        _ => &["default", "acceptEdits", "plan", "auto", "dontAsk"],
+    }
+}
+
+// The session's models as (value, shown name).
+pub fn model_choices(s: &SessionInfo) -> Vec<(String, String)> {
+    let models = s.rest.get("models").and_then(Value::as_array);
+    models
+        .into_iter()
+        .flatten()
+        .filter_map(|m| {
+            let value = m.get("value")?.as_str()?;
+            let name = m.get("displayName").and_then(Value::as_str).unwrap_or(value);
+            Some((value.to_owned(), name.to_owned()))
+        })
+        .collect()
+}
+
+// Shared `modelRow`: the listed model the chat runs, by value or by its short name.
+pub fn model_row(s: &SessionInfo) -> Option<String> {
+    let model = s.model.as_deref()?;
+    let rows = model_choices(s);
+    let name = short_model(model);
+    rows.iter()
+        .find(|(v, _)| v == model)
+        .or_else(|| rows.iter().find(|(_, n)| short_model(n) == name))
+        .map(|(v, _)| v.clone())
+}
+
+// Web's `effortsFor`: the efforts the chat's model lists, or all of them.
+pub fn effort_choices(s: &SessionInfo) -> Vec<&'static str> {
+    const ALL: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+    let row = model_row(s);
+    let listed = s.rest.get("models").and_then(Value::as_array).and_then(|ms| {
+        ms.iter()
+            .find(|m| row.is_some() && m.get("value").and_then(Value::as_str) == row.as_deref())?
+            .get("efforts")?
+            .as_array()
+            .cloned()
+    });
+    match listed {
+        Some(l) => ALL.into_iter().filter(|e| l.iter().any(|v| v == e)).collect(),
+        None => ALL.to_vec(),
+    }
+}
+
+pub fn effort_label(effort: &str) -> &'static str {
+    match effort {
+        "low" => "Low",
+        "medium" => "Medium",
+        "high" => "High",
+        "xhigh" => "Extra high",
+        "max" => "Max",
+        _ => "Default",
+    }
+}
+
+// Web's `useCan`: a capability is on unless the session turns it off.
+pub fn can(s: &SessionInfo, what: &str) -> bool {
+    s.rest.get("capabilities").and_then(|c| c.get(what)) != Some(&Value::Bool(false))
 }
 
 // The chat this one was started from, as web's `startedFrom`: its session id and the line's text.

@@ -44,6 +44,15 @@ pub enum ClientMessage {
         hunk: Option<usize>,
     },
     Interrupt,
+    SetModel {
+        model: String,
+    },
+    SetEffort {
+        effort: String,
+    },
+    SetPermissionMode {
+        mode: String,
+    },
     View {
         id: String,
     },

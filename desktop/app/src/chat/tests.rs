@@ -210,3 +210,24 @@ fn header_and_composer_read_the_session_as_web() {
     assert_eq!(super::timeline::meter(5_000, 1_500), "5s · 1.5k tokens");
     assert!(super::composer::placeholder("Claude", false, false, true).starts_with("Claude reads this"));
 }
+
+#[test]
+fn settings_menu_offers_the_models_efforts() {
+    use super::head::{can, effort_choices, model_row};
+    use crate::protocol::SessionInfo;
+    let s: SessionInfo = serde_json::from_value(json!({
+        "model": "claude-opus-5-5",
+        "models": [
+            { "value": "default", "displayName": "Default" },
+            { "value": "opus", "displayName": "Opus 5.5", "efforts": ["max", "low", "high"] }
+        ],
+        "capabilities": { "effort": false }
+    }))
+    .expect("session");
+    assert_eq!(model_row(&s).as_deref(), Some("opus"));
+    assert_eq!(effort_choices(&s), ["low", "high", "max"]);
+    assert!(!can(&s, "effort"));
+    let other: SessionInfo = serde_json::from_value(json!({ "model": "x" })).expect("session");
+    assert_eq!(effort_choices(&other).len(), 5);
+    assert!(can(&other, "effort"));
+}

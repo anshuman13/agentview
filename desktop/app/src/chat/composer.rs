@@ -1,9 +1,15 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
+use gpui_kit::component::Sizable;
+use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, InputEvent, Paste, Textarea, TextareaState};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::head::{context_percent, mode_icon, provider_label, settings_label};
+use super::head::{
+    can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices, model_row,
+    provider_label, settings_label,
+};
 use super::timeline::icon;
 use crate::net::{Api, server};
 use crate::protocol::ClientMessage;
@@ -117,6 +123,78 @@ impl Composer {
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
     }
 
+    // The settings pill's menu: permission mode, model and effort, each a submenu as web's chat settings.
+    fn settings_menu(&self, label: String, mode_icon: &'static str, cx: &App) -> impl IntoElement + use<> {
+        let c = Theme::of(cx).c;
+        let session = &self.store.read(cx).chats.session;
+        let provider = session.provider.clone();
+        let mode = session.permission_mode.clone().unwrap_or_else(|| "default".into());
+        let models = model_choices(session);
+        let model = model_row(session);
+        let efforts = can(session, "effort").then(|| effort_choices(session));
+        let effort = session.effort.clone();
+        let store = self.store.clone();
+        let send = move |store: &Entity<Store>, msg: ClientMessage| {
+            let store = store.clone();
+            move |_: &ClickEvent, _: &mut Window, cx: &mut App| store.update(cx, |s, cx| s.send(msg.clone(), cx))
+        };
+        Button::new("chat-settings")
+            .ghost()
+            .small()
+            .text_color(c.fg_muted)
+            .child(icon(mode_icon, px(16.), c.fg_muted))
+            .child(div().text_size(tokens::TEXT_SMALL).child(label))
+            .child(icon("chevron-down", px(16.), c.fg_muted))
+            .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, window, cx| {
+                let (to_mode, to_model, to_effort) = (store.clone(), store.clone(), store.clone());
+                let (mode, provider) = (mode.clone(), provider.clone());
+                let mut m = m.min_w(px(200.)).label("Chat settings");
+                m = m.submenu("Permission mode", window, cx, move |mut m, _, _| {
+                    for v in mode_choices(provider.as_deref()) {
+                        let msg = ClientMessage::SetPermissionMode { mode: (*v).into() };
+                        m = m.item(
+                            PopupMenuItem::new(mode_label(Some(v)))
+                                .checked(mode == *v)
+                                .on_click(send(&to_mode, msg)),
+                        );
+                    }
+                    m
+                });
+                let (models, model) = (models.clone(), model.clone());
+                if !models.is_empty() {
+                    m = m.submenu("Model", window, cx, move |mut m, _, _| {
+                        m = m.max_h(px(420.)).scrollable(true);
+                        for (v, name) in &models {
+                            let msg = ClientMessage::SetModel { model: v.clone() };
+                            let checked = model.as_deref() == Some(v.as_str());
+                            m = m.item(
+                                PopupMenuItem::new(name.clone())
+                                    .checked(checked)
+                                    .on_click(send(&to_model, msg)),
+                            );
+                        }
+                        m
+                    });
+                }
+                if let Some(efforts) = efforts.clone() {
+                    let effort = effort.clone();
+                    m = m.submenu("Effort", window, cx, move |mut m, _, _| {
+                        for v in &efforts {
+                            let msg = ClientMessage::SetEffort { effort: (*v).into() };
+                            let checked = effort.as_deref() == Some(*v);
+                            m = m.item(
+                                PopupMenuItem::new(effort_label(v))
+                                    .checked(checked)
+                                    .on_click(send(&to_effort, msg)),
+                            );
+                        }
+                        m
+                    });
+                }
+                m
+            })
+    }
+
     fn stop(&mut self, cx: &mut Context<Self>) {
         if self.running(cx) {
             self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
@@ -181,24 +259,7 @@ impl Render for Composer {
             .pr(tokens::SPACE_4)
             .pb(tokens::SPACE_4)
             .pl(px(2.))
-            .child(
-                div()
-                    .id("chat-settings")
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_4)
-                    .h(px(22.))
-                    .px(tokens::SPACE_6)
-                    .rounded(tokens::R_CONTROL)
-                    .cursor_pointer()
-                    .hover(|d| d.bg(c.list_hover))
-                    .text_size(tokens::TEXT_SMALL)
-                    .line_height(px(16.))
-                    .text_color(c.fg_muted)
-                    .child(icon(mode, px(16.), c.fg_muted))
-                    .child(settings)
-                    .child(icon("chevron-down", px(16.), c.fg_muted)),
-            )
+            .child(self.settings_menu(settings, mode, cx))
             .child(div().flex_1())
             .child(toolbar("attach", "file-add"))
             .child(toolbar("voice", "mic"))

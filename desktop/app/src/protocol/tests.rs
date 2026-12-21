@@ -140,6 +140,14 @@ fn client_messages_as_web_sends_them() {
     );
     assert_eq!(json(ClientMessage::Interrupt), r#"{"type":"interrupt"}"#);
     assert_eq!(
+        json(ClientMessage::SetPermissionMode { mode: "plan".into() }),
+        r#"{"type":"set_permission_mode","mode":"plan"}"#
+    );
+    assert_eq!(
+        json(ClientMessage::SetEffort { effort: "high".into() }),
+        r#"{"type":"set_effort","effort":"high"}"#
+    );
+    assert_eq!(
         json(ClientMessage::NewSession {
             profile: "work".into(),
             provider: "claude",
