@@ -53,6 +53,11 @@ impl Settings {
                     s.save_label(cx);
                 }
             }),
+            cx.subscribe_in(&key, window, |s, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. } => s.save_key(false, window, cx),
+                _ => {}
+            }),
             cx.subscribe(&model, |_, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::Change) {
                     cx.notify();
@@ -224,7 +229,8 @@ impl Settings {
 
     pub fn save_key(&mut self, remove: bool, window: &mut Window, cx: &mut Context<Self>) {
         let key = self.key.read(cx).value().trim().to_string();
-        if !remove && key.is_empty() {
+        // While another save runs this one would be dropped, and the typed key with it.
+        if self.busy || (!remove && key.is_empty()) {
             return;
         }
         self.key.update(cx, |i, cx| i.set_value("", window, cx));
