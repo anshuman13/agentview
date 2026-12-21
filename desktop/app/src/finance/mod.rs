@@ -220,7 +220,10 @@ impl Finance {
                 })
                 .await;
             let retry = got.as_ref().is_ok_and(again);
-            let _ = this.update(cx, |f, cx| {
+            let shown = this.update(cx, |f, cx| {
+                if !rules::still_shown(path, &again_query, f.detail.as_deref()) {
+                    return false;
+                }
                 let l = slot(f);
                 l.busy = false;
                 match got {
@@ -231,10 +234,15 @@ impl Finance {
                     Err(e) => l.error = Some(e),
                 }
                 cx.notify();
+                true
             });
-            if retry {
+            if retry && shown.unwrap_or(false) {
                 cx.background_executor().timer(Duration::from_secs(5)).await;
-                let _ = this.update(cx, |f, cx| f.fetch(path, again_query, slot, again, cx));
+                let _ = this.update(cx, |f, cx| {
+                    if rules::still_shown(path, &again_query, f.detail.as_deref()) {
+                        f.fetch(path, again_query, slot, again, cx);
+                    }
+                });
             }
         })
         .detach();

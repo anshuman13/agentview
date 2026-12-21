@@ -378,3 +378,12 @@ fn world_rules() {
         );
     }
 }
+
+#[test]
+fn a_late_reply_for_another_stock_is_dropped() {
+    let q = |k: &str| vec![("symbol", k.to_string())];
+    assert!(rules::still_shown("/api/finance/stock", &q("AAPL"), Some("AAPL")));
+    assert!(!rules::still_shown("/api/finance/stock", &q("AAPL"), Some("NVDA")));
+    assert!(!rules::still_shown("/api/finance/instrument", &q("SPX"), None));
+    assert!(rules::still_shown("/api/finance", &[], Some("NVDA")));
+}

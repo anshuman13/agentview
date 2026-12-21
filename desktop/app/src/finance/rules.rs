@@ -595,3 +595,9 @@ pub fn money(n: f64, billing: &str) -> String {
         _ => format!("${}", js_num(jround(n))),
     }
 }
+
+// Whether a reply is still for the page shown: a stock or instrument reply counts only while that one is open.
+pub fn still_shown(path: &str, query: &[(&str, String)], open: Option<&str>) -> bool {
+    let detail = matches!(path, "/api/finance/stock" | "/api/finance/instrument");
+    !detail || query.first().is_some_and(|(_, key)| Some(key.as_str()) == open)
+}
