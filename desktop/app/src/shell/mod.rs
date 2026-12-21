@@ -98,6 +98,7 @@ pub struct Shell {
     sketches: Entity<Sketches>,
     palette: Entity<Palette>,
     page: Page,
+    focus: FocusHandle,
     quick: QuickEntry,
     dir: PathBuf,
     save: Option<Task<()>>,
@@ -291,6 +292,8 @@ impl Shell {
                 let on = s.page == Page::Sketches;
                 s.sketches.update(cx, |k, cx| k.set_shown(on, window, cx));
             }),
+            // Keys and menu actions follow the focus: with it on nothing no shortcut reaches the shell.
+            cx.on_focus_lost(window, |s, window, cx| s.focus.focus(window, cx)),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -335,6 +338,7 @@ impl Shell {
             sketches,
             palette,
             page: Page::Chat,
+            focus: cx.focus_handle(),
             quick,
             dir,
             save: None,
@@ -879,6 +883,8 @@ impl Render for Shell {
             .on_action(cx.listener(Self::run_in_terminal))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_settings))
+            // Its own element, so a click beside a control does not take the focus from the page.
+            .child(div().absolute().track_focus(&self.focus))
             .child(titlebar::titlebar(title, cx))
             .child(
                 div()
