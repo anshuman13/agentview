@@ -475,6 +475,10 @@ impl Finance {
                         f.set_mine(!mine, cx)
                     })),
                 ],
+                cx.listener(|f, _: &MouseDownEvent, _, cx| {
+                    f.menu = false;
+                    cx.notify();
+                }),
                 &c,
             )
         });

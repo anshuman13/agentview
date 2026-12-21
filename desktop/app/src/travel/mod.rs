@@ -200,8 +200,13 @@ impl Travel {
         cx.notify();
     }
 
+    // Escape closes the menu or the delete question before it leaves the page.
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.back(window, cx);
+        if std::mem::take(&mut self.menu) || std::mem::take(&mut self.confirm) {
+            cx.notify();
+        } else {
+            self.back(window, cx);
+        }
     }
 
     pub fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {

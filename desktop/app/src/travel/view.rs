@@ -131,7 +131,13 @@ impl Travel {
                     cx.notify();
                 })),
             )
-            .when(self.menu, |d| d.child(page::menu(items, &c)));
+            .when(self.menu, |d| {
+                let close = cx.listener(|t, _: &MouseDownEvent, _, cx| {
+                    t.menu = false;
+                    cx.notify();
+                });
+                d.child(page::menu(items, close, &c))
+            });
         div()
             .flex()
             .flex_col()

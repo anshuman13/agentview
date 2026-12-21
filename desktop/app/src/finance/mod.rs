@@ -335,7 +335,11 @@ impl Finance {
     }
 
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.back(window, cx);
+        if std::mem::take(&mut self.menu) {
+            cx.notify();
+        } else {
+            self.back(window, cx);
+        }
     }
 
     pub fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
