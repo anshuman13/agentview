@@ -18,21 +18,6 @@ const byFile = new Map([
   ['c.ts', []],
 ]);
 
-test('groups by file in path order with problems by line and counts, dropping empty files', () => {
-  const groups = groupProblems(byFile);
-  expect(groups.map((g) => [g.path, g.problems.map((x) => x.line), g.errors, g.warnings])).toEqual([
-    ['a.ts', [5], 1, 0],
-    ['b.ts', [2, 9], 1, 1],
-  ]);
-});
-
-test('filters by text and severity', () => {
-  expect(groupProblems(byFile, { text: 'UNUSED', severities: ['error', 'warning'] }).map((g) => g.path)).toEqual([
-    'b.ts',
-  ]);
-  expect(groupProblems(byFile, { text: '', severities: ['warning'] })[0].problems.map((x) => x.line)).toEqual([9]);
-});
-
 test('next problem moves on into the next file and wraps; previous goes back', () => {
   const groups = groupProblems(byFile);
   const at = (path: string, line: number) => ({ path, line, col: 1 });

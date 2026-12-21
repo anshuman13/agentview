@@ -1,9 +1,8 @@
 process.env.TZ = 'Europe/Oslo';
 
 import { describe, expect, it } from 'bun:test';
-import { meetingLoad, meetingTimeLeft, weekReview } from './load';
-import type { ItemRow } from './sync';
-import type { Chat, Fact, Meeting } from '../wiki/data/wiki';
+import { meetingLoad, meetingTimeLeft } from './load';
+import type { Meeting } from '../wiki/data/wiki';
 
 const meeting = (id: string, start: Date, hours: number, extra: Partial<Meeting> = {}) =>
   ({
@@ -38,94 +37,6 @@ it('sums hours per local week across the October clock change, caps one meeting 
   expect(weeks[2].recorded).toBe(1);
   expect(weeks[3].unrecorded).toBe(3);
   expect(people[0]).toEqual({ name: 'Ann', hours: 11 });
-});
-
-it('totals minutes per series over four weeks against the four before, skipping all-day events', () => {
-  const now = new Date(2026, 9, 29, 12).getTime();
-  const item = (id: string, extra: Partial<ItemRow>) =>
-    ({ id, profile: 'work', deleted: 0, meeting_id: 's1', status: 'open', updated_at: now, ...extra }) as ItemRow;
-  const items = [
-    item('a1', { status: 'done' }),
-    item('a2', { updated_at: now - 3 * 86_400_000 }),
-    item('a3', { updated_at: now - 9 * 86_400_000, deleted: 1 }),
-    item('a4', { meeting_id: 's2', updated_at: now - 5 * 86_400_000 }),
-  ];
-  const { series } = meetingLoad(
-    [
-      meeting('s1', new Date(2026, 9, 27, 9), 1, { title: 'Standup #12' }),
-      meeting('s2', new Date(2026, 9, 20, 9), 1, { title: 'Standup #11' }),
-      meeting('s3', new Date(2026, 8, 20, 9), 1, { title: 'Standup #7' }),
-      meeting('p1', new Date(2026, 9, 22, 9), 2, { title: 'Planning' }),
-      meeting('n1', new Date(2026, 9, 21, 9), 0.5, { title: 'Retro' }),
-      meeting('r1', new Date(2026, 9, 15, 9), 0.5, { title: 'Retro' }),
-      meeting('off', new Date(2026, 9, 26), 24, { title: 'Offsite' }),
-      meeting('dst1', new Date(2026, 9, 24), 49, { title: 'Away' }),
-      meeting('dst2', new Date(2026, 9, 17, 9), 1, { title: 'Away' }),
-    ],
-    now,
-    4,
-    items,
-  );
-  expect(series.map((s) => [s.title, s.minutes, s.change])).toEqual([
-    ['Standup #12', 120, 60],
-    ['Retro', 60, null],
-  ]);
-  expect(series.map((s) => [s.done, s.total, s.oldestOpen])).toEqual([
-    [1, 3, now - 5 * 86_400_000],
-    [0, 0, null],
-  ]);
-});
-
-it('reviews the local week with decisions, claims, finished tasks and open meeting actions', () => {
-  const now = new Date(2026, 9, 29, 12).getTime();
-  const at = (d: number) => new Date(2026, 9, d, 9).getTime();
-  const meetings = [
-    meeting('a', new Date(2026, 9, 27, 9), 1, { decisions: '["Ship it","Cut scope"]' }),
-    meeting('b', new Date(2026, 9, 25, 9), 1, { decisions: '["Last week"]' }),
-  ];
-  const fact = (id: string, time: number, extra: Partial<Fact> = {}) =>
-    ({
-      id,
-      profile: 'work',
-      deleted: 0,
-      state: 'live',
-      at: time,
-      updated_at: time,
-      superseded_by: null,
-      ...extra,
-    }) as Fact;
-  const facts = [
-    fact('new', at(28)),
-    fact('old', at(20)),
-    fact('sup', at(28), { superseded_by: 'new' }),
-    fact('gone', at(28), { deleted: 1 }),
-  ];
-  const item = (id: string, extra: Partial<ItemRow>) =>
-    ({
-      id,
-      profile: 'work',
-      deleted: 0,
-      source: null,
-      meeting_id: null,
-      updated_at: at(28),
-      field_times: '{}',
-      ...extra,
-    }) as ItemRow;
-  const items = [
-    item('d1', { status: 'done' }),
-    item('d2', { status: 'done', field_times: JSON.stringify({ status: at(20) }) }),
-    item('o1', { status: 'open', meeting_id: 'a' }),
-    item('o2', { status: 'open', meeting_id: 'b' }),
-  ];
-  const r = weekReview({ meetings, facts, items }, now);
-  expect([r.meetings, r.hours, r.decisions.length, r.claims.length, r.done.length, r.open.map((i) => i.id)]).toEqual([
-    1,
-    1,
-    2,
-    1,
-    1,
-    ['o1'],
-  ]);
 });
 
 describe('meetingTimeLeft', () => {

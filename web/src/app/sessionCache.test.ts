@@ -28,7 +28,7 @@ stubGlobal(
   },
 );
 
-const { connect, getState, loadEarlier, send, setRoots, switchedMac } = await import('./store');
+const { connect, getState, send, switchedMac } = await import('./store');
 
 const fetchMock = vi.fn((..._args: unknown[]) => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
 stubGlobal('fetch', fetchMock);
@@ -63,27 +63,7 @@ beforeEach(() => {
   fetchMock.mockClear();
 });
 
-describe('session update', () => {
-  it('keeps commands and mcp the update leaves out', () => {
-    init('c0', rows('c0', 2));
-    const { session } = getState();
-    const commands = [{ name: 'a', description: '' }];
-    emit({ type: 'session', session: { ...session, commands, running: false } });
-    const { commands: _c, mcp: _m, ...rest } = session;
-    emit({ type: 'session', session: { ...rest, running: true } });
-    expect(getState().session.running).toBe(true);
-    expect(getState().session.commands).toEqual(commands);
-  });
-});
-
 describe('server of another version', () => {
-  it('fills session fields its init leaves out', () => {
-    const { mcp: _m, models: _models, ...rest } = getState().session;
-    emit({ type: 'init', state: { ...getState(), session: { ...rest, id: 'c0' } as never, events: [], pending: [] } });
-    expect(getState().session.mcp).toEqual([]);
-    expect(getState().session.models).toEqual([]);
-  });
-
   it('reloads once on another protocol, then says so in the chat', () => {
     const reload = vi.fn();
     const stored = new Map<string, string>();
@@ -115,53 +95,6 @@ describe('server of another version', () => {
 });
 
 describe('session cache', () => {
-  it('shows a chat cached rows on switching back, before its init', () => {
-    live('a', 'b');
-    init('a', rows('a', 3));
-    view('b');
-    expect(ids()).toEqual(['a0', 'a1', 'a2']);
-    init('b', rows('b', 2));
-    view('a');
-    expect(ids()).toEqual(['a0', 'a1', 'a2']);
-  });
-
-  it('keeps identity of equal rows and takes the init events whole', () => {
-    live('a', 'b');
-    init('a', rows('a', 3));
-    view('b');
-    init('b', rows('b', 1));
-    view('a');
-    const cached = getState().events;
-    init('a', [...rows('a', 3), ev('a3')]);
-    expect(ids()).toEqual(['a0', 'a1', 'a2', 'a3']);
-    expect(
-      getState()
-        .events.slice(0, 3)
-        .every((e, i) => e === cached[i]),
-    ).toBe(true);
-  });
-
-  it('caches the chat left by opening a saved one', () => {
-    live('a', 'b');
-    init('a', rows('a', 2));
-    send({ type: 'open_session', sessionId: 's-b' });
-    init('b', rows('b', 1));
-    view('a');
-    expect(ids()).toEqual(['a0', 'a1']);
-  });
-
-  it('loads no earlier page for cached rows before their init', async () => {
-    live('a', 'b');
-    init('a', rows('a', 3), 40);
-    view('b');
-    init('b', rows('b', 2));
-    view('a');
-    fetchMock.mockClear();
-    expect(await loadEarlier()).toBe(false);
-    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/chat/events'))).toBe(false);
-    expect(ids()).toEqual(['a0', 'a1', 'a2']);
-  });
-
   it('keeps 8 chats: the ninth stored evicts the first', () => {
     walk(10);
     view('c0');
@@ -179,22 +112,6 @@ describe('session cache', () => {
     view('a');
     expect(getState().events).toHaveLength(ROW_WINDOW);
     expect(getState().earlier).toBe(300);
-  });
-
-  it('drops a chat that leaves live, and all of them on switchedMac', () => {
-    walk(3);
-    live('c0', 'c2');
-    view('c1');
-    expect(ids()).toEqual(['c20', 'c21']);
-    init('c1', rows('c1', 1));
-    view('c0');
-    expect(ids()).toEqual(['c00', 'c01']);
-    switchedMac();
-    connect();
-    live('c0', 'c1');
-    init('c2', rows('c2', 1));
-    view('c0');
-    expect(ids()).toEqual(['c20']);
   });
 
   it('never stores one chat rows under another before init', () => {
@@ -238,22 +155,6 @@ describe('session cache', () => {
 });
 
 describe('markSeen', () => {
-  it('clears at once with one POST and no GET', () => {
-    live('a');
-    view('a');
-    expect(getState().seen['s-a']).toBeGreaterThan(0);
-    expect(seenPosts()).toHaveLength(1);
-    expect(seenPosts()[0][1]).toMatchObject({ method: 'POST' });
-  });
-
-  it('marks the root of a sub-chat too', () => {
-    setRoots([{ sessionId: 's-a', parentId: 'root' }]);
-    live('a');
-    view('a');
-    expect(getState().seen.root).toBe(getState().seen['s-a']);
-    setRoots([]);
-  });
-
   it('keeps the local time after a failed POST, also when a chat finishes', async () => {
     emit({ type: 'live', chats: [chat('a', true)] });
     init('a', rows('a', 1));

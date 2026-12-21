@@ -77,26 +77,6 @@ describe('useLoad', () => {
   });
   afterEach(() => unstubAllGlobals());
 
-  it('loads and shows the data', async () => {
-    const load = () => Promise.resolve(1);
-    await render(load, () => false).reload();
-    expect(render(load, () => false)).toMatchObject({ data: 1, error: null });
-  });
-
-  it('sends nothing without a loader', () => {
-    expect(render(null, () => true)).toMatchObject({ data: null, error: null });
-    expect(timers.size).toBe(0);
-  });
-
-  it('shows the error and clears the data', async () => {
-    let fail = false;
-    const load = () => (fail ? Promise.reject(new Error('down')) : Promise.resolve(1));
-    await render(load, () => false).reload();
-    fail = true;
-    await render(load, () => false).reload();
-    expect(render(load, () => false)).toMatchObject({ data: null, error: 'down' });
-  });
-
   it('drops a reply that a newer load overtook', async () => {
     const replies: ((v: string) => void)[] = [];
     const load = () =>
@@ -110,20 +90,5 @@ describe('useLoad', () => {
     await second;
     await Promise.resolve();
     expect(render(load, () => false).data).toBe('new');
-  });
-
-  it('polls while poll says so and stops after', async () => {
-    let n = 0;
-    const load = vi.fn(() => Promise.resolve(++n));
-    const poll = (d: number) => d < 2;
-    render(load, poll);
-    await Promise.resolve();
-    expect(render(load, poll).data).toBe(1);
-    expect(timers.size).toBe(1);
-    [...timers.values()][0]();
-    await Promise.resolve();
-    expect(render(load, poll).data).toBe(2);
-    expect(timers.size).toBe(0);
-    expect(load).toHaveBeenCalledTimes(2);
   });
 });

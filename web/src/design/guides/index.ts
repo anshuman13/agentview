@@ -101,6 +101,3 @@ export function parseGuide(source: string): GuidePart[] {
   if (rest.trim()) parts.push({ kind: 'md', text: rest });
   return parts;
 }
-
-export const exampleIds = (source: string) =>
-  [...source.matchAll(FENCE)].map((m) => example(m[2])).flatMap((e) => ('id' in e ? [e.id] : []));

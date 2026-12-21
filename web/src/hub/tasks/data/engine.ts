@@ -173,17 +173,6 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
 
 export const DIGEST_TITLE = 'Weekly digest';
 
-export const latestDigest = (items: ItemRow[], profile: 'all' | Profile) =>
-  items
-    .filter(
-      (r) =>
-        !r.deleted &&
-        r.status === 'note' &&
-        r.title?.startsWith(DIGEST_TITLE) &&
-        (profile === 'all' || r.profile === profile),
-    )
-    .sort((a, b) => b.updated_at - a.updated_at)[0];
-
 export function splitTitle(text: string): { title: string; text: string | null } {
   const [first, ...rest] = text.split('\n');
   if (first.length <= 120) return { title: first, text: rest.join('\n').trim() || null };

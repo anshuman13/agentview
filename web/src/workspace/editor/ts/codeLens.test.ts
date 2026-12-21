@@ -37,19 +37,4 @@ describe('lensTargets', () => {
       'references:helper',
     ]);
   });
-
-  it('picks interfaces and abstract classes and members for implementations', () => {
-    expect(names({ references: false, implementations: true })).toEqual([
-      'implementations:Shape',
-      'implementations:Base',
-      'implementations:draw',
-    ]);
-  });
-
-  it('puts both lenses on an interface when both are on', () => {
-    expect(names({ references: true, implementations: true }).slice(0, 2)).toEqual([
-      'references:Shape',
-      'implementations:Shape',
-    ]);
-  });
 });

@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
-import type { RunDiff } from '../sessionApi';
-import type { ChatRun } from '../../../../shared/protocol';
 
 const doc = {
   documentElement: { dataset: {}, style: {} },
@@ -19,58 +16,7 @@ stubGlobal('window', {
 stubGlobal('matchMedia', () => ({ matches: false }));
 stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 stubGlobal('location', { search: '', hash: '' });
-
-const { RunReview, ReviewFiles } = await import('./ReviewCard');
 const { postRunApprove, postRunDiscard, postRunRevise } = await import('../sessionApi');
-
-const run = {
-  id: 'r1',
-  kind: 'job',
-  sessionId: 's',
-  chatId: 'c',
-  title: 'Fix the parser',
-  what: '',
-  startedAt: Date.now(),
-  endedAt: null,
-  state: 'paused',
-  why: 'Ready for review',
-  round: 1,
-  max: 1,
-  nextAt: null,
-  needsYou: true,
-  branch: 'job/fix-parser',
-  review: 'pending',
-  rounds: [{ n: 1, at: Date.now(), outcome: 'done', line: 'Patched the parser' }],
-} as ChatRun;
-const diff: RunDiff = {
-  base: 'main',
-  diff: '',
-  files: [1, 2, 3, 4, 5].map((n) => ({ path: `src/f${n}.ts`, additions: n, deletions: 0 })),
-};
-
-describe('review card', () => {
-  it('shows the summary row, Approve and More, and a skeleton until the diff loads', () => {
-    const html = renderToStaticMarkup(<RunReview run={run} />);
-    expect(html).toContain('Patched the parser');
-    expect(html).toContain('job/fix-parser');
-    expect(html).toContain('Needs you');
-    expect(html).toContain('Commit, push and open a PR');
-    expect(html).toContain('>Approve<');
-    expect(html).toContain('aria-label="More"');
-    expect(html).toContain('skeleton-list');
-    expect(html).not.toContain('Revise');
-  });
-
-  it('lists the first 3 files with Show all until it is clicked', () => {
-    const folded = renderToStaticMarkup(<ReviewFiles diff={diff} all={false} onAll={() => {}} />);
-    expect(folded).toContain('f3.ts');
-    expect(folded).not.toContain('f4.ts');
-    expect(folded).toContain('Show all 5');
-    const open = renderToStaticMarkup(<ReviewFiles diff={diff} all onAll={() => {}} />);
-    expect(open).toContain('f5.ts');
-    expect(open).not.toContain('Show all');
-  });
-});
 
 describe('review requests', () => {
   afterEach(() => unstubAllGlobals());

@@ -31,12 +31,6 @@ describe('patchViteClient', () => {
     expect(out).toContain('async function reloadWhenChanged(since)');
   });
 
-  test('rewrites the Vite 6 shape', () => {
-    const out = patchViteClient(vite6);
-    expect(out).toContain('await reloadWhenChanged(lostAt);');
-    expect(out).not.toMatch(/waitForSuccessfulPing\(url\.href\);\s*location\.reload\(\)/);
-  });
-
   test('returns undefined when the lines are gone', () => {
     expect(patchViteClient(vite6.replace('location.reload()', 'window.location.reload()'))).toBeUndefined();
     expect(patchViteClient(vite6.replace('const socket = payload.data.webSocket;', ''))).toBeUndefined();

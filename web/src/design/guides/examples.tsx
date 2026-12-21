@@ -223,13 +223,6 @@ export function TemplateSheet() {
   );
 }
 
-export const TEMPLATES = {
-  list: TemplateList,
-  detail: TemplateDetail,
-  settings: TemplateSettings,
-  sheet: TemplateSheet,
-};
-
 export const EXAMPLES: Record<string, ComponentType> = {
   'calm-row': () => (
     <div className="ds-list">

@@ -11,9 +11,6 @@ import { CardRow } from './CardRow';
 
 const HIDDEN = 'codex:ideas:hidden';
 
-export const ideasShown = (s: { overdue: ItemRow[]; today: ItemRow[] }) =>
-  !s.overdue.length && !s.today.some((r) => atTime(r.at) != null);
-
 export function IdeasBlock({ tasks, now, onAsk }: { tasks: ItemRow[]; now: number; onAsk: (r: ItemRow) => void }) {
   const [hidden, setHidden] = useState(() => storedStrings(HIDDEN));
   const ideas = pickIdeas(

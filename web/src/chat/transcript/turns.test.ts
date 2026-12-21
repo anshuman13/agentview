@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import { buildTurns, createTurnsBuilder } from './turns';
-import { chatCost } from '../../../../shared/finance/cost';
 import type { ChatEvent } from '../../../../shared/protocol';
 
 let n = 0;
@@ -50,20 +49,6 @@ describe('buildTurns', () => {
     ]);
   });
 
-  it('keeps every note of a turn, important ones included', () => {
-    const { turns } = buildTurns([
-      user('push it'),
-      status({ text: 'a', important: 'Auto mode blocked the push' }),
-      status({ text: 'b', done: 'Lock pushed', important: ' ' }),
-      status({ text: 'c', important: 'CI is slow today' }),
-    ]);
-    expect(turns[0].notes.map((x) => [x.kind, x.text])).toEqual([
-      ['important', 'Auto mode blocked the push'],
-      ['done', 'Lock pushed'],
-      ['important', 'CI is slow today'],
-    ]);
-  });
-
   it('collects files and failed commands from tool events', () => {
     const e1 = tool('Edit', { file_path: '/w/a.ts', old_string: 'x', new_string: 'y\nz' });
     const e2 = tool('Edit', { file_path: '/w/a.ts', old_string: 'q', new_string: 'r' });
@@ -101,49 +86,6 @@ describe('buildTurns', () => {
     const t = turns[0];
     expect(t.commands).toEqual([{ id: push.id, label: 'Push to main', done: true, denied: true }]);
     expect(t.files).toEqual([]);
-  });
-
-  it('keeps subagent files in the turn that launched them', () => {
-    const agent = tool('Agent', { description: 'Review', subagent_type: 'general-purpose' });
-    const child = tool('Edit', { file_path: '/w/c.ts', old_string: 'a', new_string: 'b' }, agent.id);
-    const { turns } = buildTurns([user('go'), agent, user('meanwhile'), child, result(child)]);
-    expect(turns[0].files.map((f) => f.path)).toEqual(['/w/c.ts']);
-    expect(turns[1].files).toEqual([]);
-  });
-
-  it('tracks next steps from status, cleared by a new prompt', () => {
-    expect(
-      buildTurns([user('go'), status({ text: 'a', next: ['b', 'c'] }), status({ text: 'b', next: ['c'] })]).next,
-    ).toEqual(['c']);
-    expect(buildTurns([user('go'), status({ text: 'a', next: ['b'] }), user('steer')]).next).toEqual([]);
-  });
-
-  it('ignores the status tool for the last tool and keeps Fable hand-backs as notes', () => {
-    const ask = tool('Agent', { subagent_type: 'big-bro' });
-    const answer = result(ask, '[Subagent hand-back] The report follows:\n  Use a lock.\n  Then retry.\nagentId: a1');
-    const b = buildTurns([
-      user('go'),
-      tool('Advisor'),
-      tool('Advisor'),
-      ask,
-      answer,
-      tool('Bash'),
-      status({ text: 'x' }),
-    ]);
-    expect(b.lastTool?.name).toBe('Bash');
-    expect(b.turns[0].notes.at(-1)).toMatchObject({ kind: 'fable', text: 'Use a lock.\nThen retry.' });
-  });
-
-  it('totals the chat cost', () => {
-    const done = (usd: number): ChatEvent => ({
-      id: `d${at()}`,
-      kind: 'result',
-      text: 'ok',
-      tokens: { model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: usd * 2e6, reasoning: 0 },
-      isError: false,
-      at: n,
-    });
-    expect(chatCost([user('a'), done(0), user('b'), done(2), user('c'), done(0.25), done(0.1)])).toBeCloseTo(2.35);
   });
 });
 

@@ -6,9 +6,6 @@
   "chat/cards/memoryLogic.ts": {
     "hub": 3
   },
-  "chat/cards/MemoryPick.test.tsx": {
-    "hub": 2
-  },
   "chat/Chat.tsx": {
     "workspace": 1
   },
@@ -19,7 +16,7 @@
     "workspace": 2
   },
   "chat/composer/composerLogic.test.ts": {
-    "hub": 2
+    "hub": 1
   },
   "chat/composer/composerLogic.ts": {
     "hub": 2,
@@ -55,9 +52,6 @@
   "chat/transcript/rows/SubChatRows.tsx": {
     "sessions": 1
   },
-  "chat/transcript/Transcript.test.ts": {
-    "sessions": 1
-  },
   "chat/transcript/Transcript.tsx": {
     "sessions": 2
   },
@@ -80,9 +74,6 @@
     "ops": 2,
     "sessions": 1
   },
-  "hub/jobs/RunsSheet.test.tsx": {
-    "chat": 1
-  },
   "hub/jobs/RunsSheet.tsx": {
     "chat": 1
   },
@@ -104,9 +95,6 @@
   "hub/tasks/editor/TaskMoreMenu.tsx": {
     "sessions": 1
   },
-  "hub/wiki/ClaimMenu.test.tsx": {
-    "sessions": 1
-  },
   "hub/wiki/ClaimMenu.tsx": {
     "sessions": 1
   },
@@ -125,9 +113,6 @@
   "ops/SetupButton.tsx": {
     "chat": 1
   },
-  "sessions/agents.test.ts": {
-    "chat": 1
-  },
   "sessions/agents.ts": {
     "chat": 1
   },
@@ -141,9 +126,6 @@
   "sessions/brief/Brief.tsx": {
     "chat": 4,
     "workspace": 1
-  },
-  "sessions/brief/briefLogic.test.ts": {
-    "chat": 1
   },
   "sessions/brief/briefLogic.ts": {
     "chat": 1

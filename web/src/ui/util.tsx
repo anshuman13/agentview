@@ -60,7 +60,6 @@ export function slotRef(id: string) {
   }
   return ref;
 }
-export const slotOf = (id: string) => slots.get()[id] ?? null;
 export const useSlot = (id: string) => slots.use((s) => s[id] ?? null);
 
 export function ago(t: number | string, suffix = '') {

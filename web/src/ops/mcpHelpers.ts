@@ -327,21 +327,6 @@ export const statusCounts = (rows: Row[]) => ({
   needsYou: rows.filter((r) => statusGroup(r) === 'Needs login' || statusGroup(r) === 'Failed').length,
 });
 
-type McpCounts = { connected: number; total: number; needsYou: number };
-export const moreMcpCounts = (page: McpCounts | null, chat: McpCounts) => page ?? chat;
-
-const TONE: Record<BadgeSpec['status'], string> = {
-  done: 'ok',
-  failed: 'bad',
-  waiting: 'warn',
-  skipped: '',
-  sent: 'ok',
-  late: 'bad',
-  new: '',
-  running: 'busy',
-};
-export const dotTone = (r: Row) => (r.status === 'pending' || r.status === 'probing' ? 'wait' : TONE[stateOf(r)[0]]);
-
 export const rowNote = (r: Row) => {
   if (r.status === 'failed' && r.error) return r.error;
   const [status, reason] = stateOf(r);
@@ -384,14 +369,6 @@ export function toolInputParts(schema?: {
   });
   if (names.length > 3) parts.push(`, and ${names.length - 3} more`);
   return parts;
-}
-
-export function toolInputs(schema?: { properties?: Record<string, unknown> }): string | null {
-  return (
-    toolInputParts(schema)
-      ?.map((p) => (typeof p === 'string' ? p : p.name))
-      .join('') ?? null
-  );
 }
 
 export const noMatchText = (query: string) =>

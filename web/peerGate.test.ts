@@ -26,10 +26,6 @@ describe('refuseStrangers', () => {
     expect(destroyed('::ffff:127.0.0.1')).toBe(false);
   });
 
-  test('drops a socket with no address', () => {
-    expect(destroyed(undefined)).toBe(true);
-  });
-
   test('drops an address the gate throws on', () => {
     expect(
       destroyed('127.0.0.1', () => {

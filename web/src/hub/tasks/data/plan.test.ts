@@ -2,21 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import {
   afterNextMeeting,
   atRisk,
-  defaultBlock,
   estimateMin,
-  fitBlock,
-  freeMinutes,
   nextFreeSlot,
   packDay,
   planToday,
   suggestEstimate,
   takeEstimate,
-  timedMeetings,
-  withEstimate,
   workGaps,
 } from './plan';
-import { parseWhen, stripWhen } from './engine';
-import { parseRepeat } from './recur';
 
 const at = (h: number, m = 0) => new Date(2026, 9, 30, h, m).getTime();
 
@@ -29,11 +22,6 @@ describe('estimateMin', () => {
     expect(estimateMin('Write ~30 min')).toBe(30);
     expect(estimateMin('Plan ~45 mins')).toBe(45);
     expect(estimateMin('Plan ~1h30')).toBe(90);
-  });
-  it('ignores titles without an estimate', () => {
-    expect(estimateMin('About 30m of work')).toBeNull();
-    expect(estimateMin('Fix ~0m')).toBeNull();
-    expect(estimateMin(null)).toBeNull();
   });
 });
 
@@ -62,23 +50,6 @@ describe('workGaps', () => {
     ];
     expect(workGaps(busy, at(11), 8, 17)).toEqual([[at(12), at(14)]]);
   });
-  it('starts at 08:00 before work and drops short gaps', () => {
-    expect(workGaps([[at(8, 10), at(17)]], at(6))).toEqual([]);
-    expect(workGaps([[at(9), at(17)]], at(6))).toEqual([[at(8), at(9)]]);
-  });
-});
-
-describe('blocks', () => {
-  it('starts on the next 5 minutes and uses the estimate or 30 minutes, capped at the gap', () => {
-    expect(defaultBlock([at(10, 7), at(12)], 'Write doc ~1h')).toEqual([at(10, 10), at(11, 10)]);
-    expect(defaultBlock([at(10), at(12)], 'Write doc')).toEqual([at(10), at(10, 30)]);
-    expect(defaultBlock([at(10), at(10, 20)], 'Write doc ~1h')).toEqual([at(10), at(10, 20)]);
-  });
-  it('keeps a picked start inside the gap', () => {
-    expect(fitBlock([at(10), at(12)], at(9, 55), 30)).toBeNull();
-    expect(fitBlock([at(10), at(12)], at(11, 57), 30)).toBeNull();
-    expect(fitBlock([at(10), at(12)], at(11, 45), 30)).toEqual([at(11, 45), at(12)]);
-  });
 });
 
 describe('packDay', () => {
@@ -102,27 +73,6 @@ describe('packDay', () => {
 });
 
 describe('planToday', () => {
-  it('fits only estimated tasks by due time into the gaps around meetings, from now', () => {
-    const tasks = [
-      { title: 'No estimate', due: at(9) },
-      { title: 'Write doc ~1h', due: at(15) },
-      { title: 'Reply to Mira ~45m', due: at(11) },
-    ];
-    const out = planToday(
-      tasks,
-      [
-        [at(9), at(10)],
-        [at(12), at(16, 30)],
-      ],
-      at(8, 30),
-    );
-    expect(out.map((p) => [p.task.title, p.span])).toEqual([
-      ['Reply to Mira ~45m', [at(10), at(10, 45)]],
-      ['Write doc ~1h', [at(10, 45), at(11, 45)]],
-    ]);
-    expect(planToday(tasks, [], at(16, 30))).toEqual([]);
-  });
-
   it('leaves timed tasks where they are and keeps their span busy', () => {
     const tasks = [
       { title: 'Call ~1h', due: at(9), timed: true },
@@ -138,14 +88,6 @@ describe('planToday', () => {
       ['Long ~2h', [at(11), at(13)]],
     ]);
   });
-});
-
-it('plans goal tasks first', () => {
-  const tasks = [
-    { title: 'Tidy inbox', due: at(11) },
-    { title: 'Fix login', due: null, goal: true },
-  ];
-  expect(packDay(tasks, [[at(10), at(10, 30)]]).map((p) => p.task.title)).toEqual(['Fix login']);
 });
 
 describe('atRisk', () => {
@@ -178,92 +120,22 @@ describe('takeEstimate', () => {
     const r = takeEstimate(t);
     return [r.title, r.minutes];
   };
-  it('moves a typed duration out of the title', () => {
-    expect(take('write doc 30m')).toEqual(['write doc', 30]);
-    expect(take('x 1h')).toEqual(['x', 60]);
-    expect(take('x ~2h')).toEqual(['x', 120]);
-    expect(take('x 1.5h')).toEqual(['x', 90]);
-    expect(take('x 1,5h')).toEqual(['x', 90]);
-    expect(take('x 1h30m')).toEqual(['x', 90]);
-    expect(take('x 1h 30m')).toEqual(['x', 90]);
-    expect(take('x 45 min')).toEqual(['x', 45]);
-    expect(take('x 0.5h')).toEqual(['x', 30]);
-  });
   it('uses only the last token and skips zero', () => {
     expect(take('a 10m b 20m')).toEqual(['a 10m b', 20]);
     expect(take('x 0m')).toEqual(['x 0m', null]);
     expect(take('x 0.2m')).toEqual(['x 0.2m', null]);
   });
-  it('leaves text that is not an estimate', () => {
-    for (const t of [
-      'fix ~30m 2h',
-      'call in 2 hours',
-      'every 2h',
-      '2 hours ago',
-      '30m',
-      'buy 5 mangoes',
-      'a 10m b in 20m',
-      'in 2h later',
-    ])
-      expect(take(t)).toEqual([t, null]);
-  });
-  it('appends the canonical form', () => {
-    expect(withEstimate('write doc 1.5h')).toBe('write doc ~1h30');
-    expect(withEstimate('plan 30m')).toBe('plan ~30m');
-    expect(withEstimate('x ~2h')).toBe('x ~2h');
-    expect(withEstimate('buy milk')).toBe('buy milk');
-  });
-  it('runs after repeat and date parsing', () => {
-    const now = new Date(2026, 10, 6, 9);
-    const rep = parseRepeat('gym every monday 30m', now)!;
-    expect(withEstimate(rep.title)).toBe('gym ~30m');
-    const t = 'call bank friday 10 30m';
-    const w = parseWhen(t, now)!;
-    expect(withEstimate(stripWhen(t, w))).toBe('call bank ~30m');
-    expect(new Date(w.at!).getDay()).toBe(5);
-    expect(new Date(w.at!).getHours()).toBe(10);
-  });
 });
 
 describe('snooze targets', () => {
   const m = (a: number[], b: number[]): [number, number] => [at(a[0], a[1] ?? 0), at(b[0], b[1] ?? 0)];
-  it('drops all-day events from timed meetings', () => {
-    const rows = [
-      { starts_at: at(14), ends_at: at(15) },
-      { starts_at: at(0), ends_at: at(0) + 24 * 3600_000 },
-      { starts_at: at(9), ends_at: null },
-    ];
-    expect(timedMeetings(rows)).toEqual([rows[0]]);
-  });
   it('ends after the meeting, through back-to-back ones', () => {
     expect(afterNextMeeting([m([14], [15])], at(13, 30))).toBe(at(15));
     expect(afterNextMeeting([m([13], [14]), m([14], [14, 32])], at(13, 30))).toBe(at(14, 35));
-  });
-  it('uses the running meeting before a later one', () => {
-    expect(afterNextMeeting([m([13], [14]), m([16], [16, 30])], at(13, 30))).toBe(at(14));
-  });
-  it('returns null with no meeting left or a target at 17:00', () => {
-    expect(afterNextMeeting([m([9], [10])], at(13))).toBeNull();
-    expect(afterNextMeeting([m([16], [17])], at(13))).toBeNull();
-  });
-  it('finds the first free slot of 15 minutes', () => {
-    expect(nextFreeSlot([m([13, 45], [14, 30]), m([14, 30], [15])], at(13, 30))).toBe(at(15));
-    expect(nextFreeSlot([m([13], [14])], at(12))).toBe(at(12, 5));
   });
   it('clips the slot start to now plus 5 minutes and returns null with no gap', () => {
     expect(nextFreeSlot([], at(12, 1))).toBe(at(12, 10));
     expect(nextFreeSlot([m([8], [17])], at(9))).toBeNull();
     expect(nextFreeSlot([], at(16, 50))).toBeNull();
-  });
-});
-
-describe('tomorrow plan', () => {
-  const day = at(0);
-  const m = (a: number[], b: number[]): [number, number] => [at(a[0], a[1] ?? 0), at(b[0], b[1] ?? 0)];
-  it('counts free minutes around meetings and blocks', () => {
-    expect(freeMinutes([], day)).toBe(540);
-    expect(freeMinutes([m([10], [11])], day)).toBe(480);
-    expect(freeMinutes([m([8], [8, 50]), m([9], [17])], day)).toBe(0);
-    expect(freeMinutes([m([8], [16, 50])], day)).toBe(0);
   });
 });

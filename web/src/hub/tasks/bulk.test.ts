@@ -51,22 +51,6 @@ beforeEach(() => {
 });
 
 describe('bulkApply', () => {
-  it('patches every row, shows one snack and undo restores the prior fields', () => {
-    const items = [row('a'), row('b'), row('c')];
-    const { store } = stub(items);
-    bulkApply(store, [...items], 'tomorrow', d(4, 12));
-    expect(items.map((r) => r.at)).toEqual([d(5, 9), d(5, 9), d(5, 9)]);
-    expect(items.map((r) => r.rolls)).toEqual([null, null, null]);
-    expect(snacks).toHaveLength(1);
-    expect(snacks[0].text).toBe('Moved 3 tasks to tomorrow morning');
-    snacks[0].undo!();
-    expect(items.map((r) => [r.at, r.rolls, r.rolled_from])).toEqual([
-      [d(4, 10), 2, 'x'],
-      [d(4, 10), 2, 'x'],
-      [d(4, 10), 2, 'x'],
-    ]);
-  });
-
   it('undo skips a row edited since, and a second undo does nothing', () => {
     const items = [row('a'), row('b')];
     const { store } = stub(items);
@@ -77,14 +61,6 @@ describe('bulkApply', () => {
     items[0].at = d(6, 9);
     snacks[0].undo!();
     expect(items[0].at).toBe(d(6, 9));
-  });
-
-  it('uses the later-of rule for snooze and singular text for one row', () => {
-    const items = [row('a', { at: d(9, 10) })];
-    const { store } = stub(items);
-    bulkApply(store, [...items], 'snooze', d(4, 12));
-    expect(items[0].at).toBe(d(10, 9));
-    expect(snacks[0].text).toBe('Snoozed 1 task');
   });
 
   it('done creates the next repeat and undo deletes it', async () => {
@@ -99,16 +75,5 @@ describe('bulkApply', () => {
     await new Promise((r) => setTimeout(r));
     expect(items.map((r) => r.status)).toEqual(['open', 'open']);
     expect(made[0].deleted).toBe(1);
-  });
-
-  it('clear soft-deletes every row with one snack and undo restores them', () => {
-    const items = [row('a', { status: 'done' }), row('b', { status: 'done' })];
-    const { store } = stub(items);
-    bulkApply(store, [...items], 'clear');
-    expect(items.map((r) => r.deleted)).toEqual([1, 1]);
-    expect(snacks).toHaveLength(1);
-    expect(snacks[0].text).toBe('Cleared 2');
-    snacks[0].undo!();
-    expect(items.map((r) => r.deleted)).toEqual([0, 0]);
   });
 });

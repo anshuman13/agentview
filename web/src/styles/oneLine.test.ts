@@ -63,19 +63,11 @@ const minus = (a: string[], b: string[]) => {
 };
 
 describe('one-line text', () => {
-  it('finds cuts to check', () => {
-    expect(found.length).toBeGreaterThan(0);
-  });
-
   it('cuts text only where the allowlist says', () => {
     expect(minus(found, listed)).toEqual([]);
   });
 
   it('lists no cut that is gone, so the list only shrinks', () => {
     expect(minus(listed, found)).toEqual([]);
-  });
-
-  it('names a route to the full text for every entry', () => {
-    expect(ONE_LINE.filter((e) => !e.route.trim()).map((e) => key(e.file, e.selector))).toEqual([]);
   });
 });

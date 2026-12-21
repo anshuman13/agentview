@@ -1,7 +1,5 @@
 const tops = new Map<string, number>();
 
-export const saveScroll = (key: string, top: number) => void tops.set(key, top);
-
 export function takeScroll(key: string) {
   const top = tops.get(key) ?? null;
   tops.delete(key);

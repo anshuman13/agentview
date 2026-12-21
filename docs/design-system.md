@@ -211,7 +211,7 @@ all four sections.
 
 `/design` is the design system site (`web/src/design/Site.tsx`): a side nav with an Overview, one page per guide in
 `docs/design/` (rendered from the Markdown by `design/guides/GuidePage.tsx`, live Do / Don't examples from
-`design/guides/examples.tsx`, checked by `design/guides/guides.test.tsx`), one page per token group (colour, type,
+`design/guides/examples.tsx`), one page per token group (colour, type,
 spacing and size, radius, elevation, motion) and one page per component. It opens from Settings, About, in dev mode or
 when the hub reports debug. A component page shows its live demo (`design/pages/<slug>.tsx`), a props table and a
 Do / Don't pair from its record in `design/docs.ts`, whose `keys` list is type-checked against the component's own
@@ -219,7 +219,7 @@ props. Token pages list every token of their group from `tokens.css` (grouped in
 value. The URL carries the state: `/design/<slug>?theme=light|dark`, both optional; unknown slugs show the Overview and
 a query theme is not saved as the app theme. Features import every component from `ui/index.ts`, never from a file
 inside `ui/` (Biome `noRestrictedImports`), and each component has a `<Name>Props` type there. A new component gets an export,
-a doc record, a demo page and a section here; `design/stories.test.tsx` checks all four.
+a doc record, a demo page and a section here.
 
 ### ListRow
 `<ListRow size oneLine indent expanded icon label description trailing actions menu selected tip href disabled onClick>`

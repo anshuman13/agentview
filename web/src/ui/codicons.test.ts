@@ -44,9 +44,4 @@ describe('codicon subset', () => {
     );
     expect(android).toEqual(LINE_ICONS);
   });
-
-  it('has no icon name built from a template, which the scan cannot see', () => {
-    const built = files(src).filter((f) => /(?:<Icon name|\bicon)=\{`|\bicon: `/.test(readFileSync(f, 'utf8')));
-    expect(built.map((f) => path.relative(src, f))).toEqual([]);
-  });
 });

@@ -1,40 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  applyLines,
-  blockAt,
-  blockAtOld,
-  indexBlock,
-  mapLines,
-  revertBlock,
-  revertLines,
-  stageBlock,
-  stagedBlock,
-} from './revertBlock';
-
-describe('revertBlock', () => {
-  const original = 'a\nb\nc\nd\ne\n';
-  const content = 'a\nB\nc\nd\nE\n';
-
-  it('leaves the other block in the diff', () => {
-    const left = revertBlock(original, content, 0);
-    expect(left).toBe('a\nb\nc\nd\nE\n');
-    expect(blockAt(original, left, 5, false)).toBe(0);
-    expect(blockAt(original, left, 2, false)).toBe(-1);
-    expect(revertBlock(original, left, 0)).toBe(original);
-  });
-
-  it('finds the block of an added line and of removed lines above a line', () => {
-    expect(blockAt(original, content, 5, false)).toBe(1);
-    expect(blockAt(original, content, 2, true)).toBe(0);
-    expect(blockAt(original, content, 3, false)).toBe(-1);
-  });
-
-  it('finds the block of a line of the original file', () => {
-    expect(blockAtOld(original, content, 2)).toBe(0);
-    expect(blockAtOld(original, content, 5)).toBe(1);
-    expect(blockAtOld(original, content, 3)).toBe(-1);
-  });
-});
+import { applyLines, indexBlock, mapLines, revertBlock, revertLines, stageBlock, stagedBlock } from './revertBlock';
 
 describe('stageBlock', () => {
   const index = 'a\nb\nc\nd\ne\nf\ng\n';
@@ -71,13 +36,6 @@ describe('stagedBlock', () => {
     expect(revertBlock(head, both, 0)).toBe(stageBlock(head, work, 2));
     expect(revertBlock(head, both, 1)).toBe(stageBlock(head, work, 0));
   });
-
-  it('finds a staged deletion and a staged insertion at the end', () => {
-    const staged = stageBlock(stageBlock(head, work, 1), work, 2);
-    expect(stagedBlock(head, staged, work, 1)).toBe(0);
-    expect(stagedBlock(head, staged, work, 3)).toBe(1);
-    expect(revertBlock(head, staged, 1)).toBe(stageBlock(head, work, 1));
-  });
 });
 
 describe('selected lines', () => {
@@ -99,12 +57,6 @@ describe('selected lines', () => {
     expect(applyLines('a\nb\nc\nd\n', del, [{ from: 2, to: 2 }])).toBe(del);
     expect(applyLines('a\nb\nc\nd\n', del, [{ from: 3, to: 3 }])).toBe(del);
     expect(applyLines('a\nb\nc\nd\ne\n', 'a\nb\nc\nd\n', [{ from: 4, to: 4 }])).toBe('a\nb\nc\nd\n');
-  });
-
-  it('changes nothing for an empty selection or unchanged lines', () => {
-    expect(applyLines(index, work, [])).toBe(index);
-    expect(revertLines(index, work, [])).toBe(work);
-    expect(applyLines('a\nb\nc\nd\ne\n', 'a\nB\nc\nd\ne\n', [{ from: 4, to: 5 }])).toBe('a\nb\nc\nd\ne\n');
   });
 
   it('reverts and unstages the selected lines only', () => {

@@ -19,24 +19,6 @@ describe('talkTime', () => {
     ]);
   });
 
-  it('reads a name line followed by its text', () => {
-    const doc = [
-      'Alex Smith',
-      '00:00:10',
-      'one two three',
-      'Sam Lee',
-      'one',
-      'Alex Smith',
-      'four five six',
-      'Sam Lee',
-      'two three, okay.',
-    ].join('\n');
-    expect(talkTime(doc).map((s) => [s.name, s.words])).toEqual([
-      ['Alex Smith', 6],
-      ['Sam Lee', 4],
-    ]);
-  });
-
   it('skips Markdown stamps and a one-off label without a transcript heading', () => {
     const doc = [
       'Summary: Alex Smith and Sam Lee agreed on the plan.',

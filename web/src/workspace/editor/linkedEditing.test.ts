@@ -1,35 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { html } from '@codemirror/lang-html';
 import { history, undo } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
-import { linkedEditing, setLinked, tagPair } from './linkedEditing';
-
-const doc = '<ul>\n  <li class="a">one</li>\n  <br>\n</ul>';
-const state = EditorState.create({ doc, extensions: html() });
-
-describe('tagPair', () => {
-  test('pairs an opening tag name with its closing one, from either side', () => {
-    const li = doc.indexOf('li');
-    const close = doc.indexOf('/li') + 1;
-    const pair = [
-      { from: li, to: li + 2 },
-      { from: close, to: close + 2 },
-    ];
-    expect(tagPair(state, li)).toEqual(pair);
-    expect(tagPair(state, li + 2)).toEqual(pair);
-    expect(tagPair(state, close + 1)).toEqual(pair);
-    expect(tagPair(state, doc.indexOf('ul'))).toEqual([
-      { from: 1, to: 3 },
-      { from: doc.length - 3, to: doc.length - 1 },
-    ]);
-  });
-
-  test('finds nothing in text, attributes or a void element', () => {
-    expect(tagPair(state, doc.indexOf('one') + 1)).toEqual([]);
-    expect(tagPair(state, doc.indexOf('class') + 1)).toEqual([]);
-    expect(tagPair(state, doc.indexOf('br') + 1)).toEqual([]);
-  });
-});
+import { linkedEditing, setLinked } from './linkedEditing';
 
 describe('mirroring', () => {
   test('a typed letter renames the partner in one undo step', () => {

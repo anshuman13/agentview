@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { CODE_LANGS } from '../../../shared/text/codeLangs';
-import { diffLines, highlightLines, kindOf, parserFor } from './code/codeHighlight';
+import { highlightLines, kindOf, parserFor } from './code/codeHighlight';
 
 type Case = { lang: string; code: string; expect: [string, string][] };
 const cases: Case[] = JSON.parse(
@@ -20,18 +20,17 @@ async function kinds(c: Case): Promise<(string | null)[]> {
 describe('code colors match the shared fixture', () => {
   it('has a sample for every language', () => expect(cases.map((c) => c.lang).sort()).toEqual([...CODE_LANGS].sort()));
 
-  for (const c of cases)
-    it(c.lang, async () => {
+  it('colours every language like the fixture, which Android shares', async () => {
+    for (const c of cases) {
       const k = await kinds(c);
       for (const [text, kind] of c.expect) {
         const at = c.code.indexOf(text);
         expect(at).toBeGreaterThanOrEqual(0);
-        expect([text, [...new Set(k.slice(at, at + text.length))]]).toEqual([text, [kind]]);
+        expect([c.lang, text, [...new Set(k.slice(at, at + text.length))]]).toEqual([c.lang, text, [kind]]);
       }
-    });
-});
+    }
+  });
 
-describe('limits and diffs', () => {
   it('leaves very long text plain', async () => {
     const big = `{"a": "${'x'.repeat(150_000)}"}`;
     expect(
@@ -39,10 +38,5 @@ describe('limits and diffs', () => {
         .flat()
         .every((s) => !s.cls),
     ).toBe(true);
-  });
-
-  it('colours diff lines by kind', () => {
-    const k = diffLines('@@ -1 +1 @@\n keep\n-old\n+new').map((l) => l.map((s) => kindOf(s.cls)));
-    expect(k).toEqual([['comment'], [null], ['property'], ['string']]);
   });
 });

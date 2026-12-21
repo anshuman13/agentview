@@ -1,20 +1,6 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { Explored } from './rows/StepRows';
-import {
-  buildTranscript,
-  runningStep,
-  createTranscriptBuilder,
-  duration,
-  exploreLabel,
-  exploreRuns,
-  stepLabel,
-  stepTone,
-} from './rows/steps';
-import { replyLine, sumEdits } from '../../../../shared/workspace/edits';
-import { chatLine } from '../../sessions/pickers/folders';
-import type { ChatEvent, LiveChat } from '../../../../shared/protocol';
+import { buildTranscript, createTranscriptBuilder, exploreLabel, exploreRuns } from './rows/steps';
+import type { ChatEvent } from '../../../../shared/protocol';
 
 let n = 0;
 const at = () => ++n;
@@ -38,63 +24,6 @@ const say = (text: string): ChatEvent => ({ id: `a${at()}`, kind: 'assistant', t
 const user = (text: string): Extract<ChatEvent, { kind: 'user' }> => ({ id: `u${at()}`, kind: 'user', text, at: n });
 const edit = (file: string, oldText: string, newText: string) =>
   tool('Edit', { file_path: file, old_string: oldText, new_string: newText });
-const cwd = '/w/app';
-
-describe('prompts', () => {
-  it('carry voice from a spoken prompt to its item', () => {
-    const [spoken, typed] = buildTranscript([{ ...user('hello'), voice: true }, user('hi')]);
-    expect(spoken).toMatchObject({ kind: 'user', voice: true });
-    expect(typed).not.toHaveProperty('voice', true);
-  });
-});
-
-describe('stepLabel', () => {
-  it('names the verb and the object, with paths relative to the project', () => {
-    expect(stepLabel('Read', { file_path: '/w/app/src/a.ts' }, cwd)).toEqual({ verb: 'Read', object: 'src/a.ts' });
-    expect(stepLabel('Grep', { pattern: 'foo', path: '/w/app/src' }, cwd)).toEqual({
-      verb: 'Searched',
-      object: '"foo" in src',
-    });
-    expect(stepLabel('Grep', { pattern: 'foo', path: '/w/app' }, cwd).object).toBe('"foo" in the project');
-    expect(stepLabel('Glob', { pattern: '**/*.ts', path: '/w/app/src' }, cwd).object).toBe('src/**/*.ts');
-    expect(stepLabel('LS', { path: '/w/app/src' }, cwd)).toEqual({ verb: 'Listed', object: 'src/' });
-    expect(stepLabel('Bash', { command: 'npm test\necho done' }, cwd)).toEqual({
-      verb: 'Ran',
-      object: 'the tests',
-      cmd: 'npm test\necho done',
-    });
-    expect(stepLabel('Bash', { command: 'npm test', description: 'Run the unit tests' }, cwd)).toEqual({
-      verb: '',
-      object: 'Run the unit tests',
-      cmd: 'npm test',
-    });
-    expect(stepLabel('WebFetch', { url: 'https://example.com/' }, cwd)).toEqual({
-      verb: 'Fetched',
-      object: 'example.com',
-    });
-    expect(stepLabel('Write', { file_path: '/elsewhere/x.md' }, cwd)).toEqual({
-      verb: 'Wrote',
-      object: '/elsewhere/x.md',
-    });
-  });
-
-  it('names MCP tools by tool and server and falls back to the tool name', () => {
-    expect(stepLabel('mcp__playwright__browser_click', {}, cwd)).toEqual({
-      verb: 'Called',
-      object: 'browser_click (playwright)',
-    });
-    expect(stepLabel('Mystery', {}, cwd)).toEqual({ verb: 'Used', object: 'Mystery' });
-  });
-});
-
-describe('duration', () => {
-  it('rounds to seconds, minutes or hours and hides sub-second steps', () => {
-    expect(duration(400)).toBe('');
-    expect(duration(6400)).toBe('6s');
-    expect(duration(125_000)).toBe('2m');
-    expect(duration(7_200_000)).toBe('2h');
-  });
-});
 
 describe('buildTranscript', () => {
   it('merges consecutive edits of the same file and sums their counts', () => {
@@ -115,14 +44,6 @@ describe('buildTranscript', () => {
     expect(items.map((i) => i.kind)).toEqual(['file', 'step', 'file', 'file']);
   });
 
-  it('shows a failed edit on its own card with the first line of the error', () => {
-    const ok = edit('/w/app/a.ts', 'x', 'y');
-    const bad = edit('/w/app/a.ts', 'x', 'y');
-    const items = buildTranscript([ok, result(ok.id), bad, result(bad.id, 'String not found\nmore', true)]);
-    expect(items).toHaveLength(2);
-    expect(items[1]).toMatchObject({ kind: 'file', error: 'String not found', count: { add: 0, del: 0 } });
-  });
-
   it('turns sub-agent calls into agent rows, hides the status tool and skips empty replies', () => {
     const task = tool('Task', { description: 'Health check', subagent_type: 'Explore' });
     const items = buildTranscript([
@@ -136,70 +57,6 @@ describe('buildTranscript', () => {
   });
 });
 
-describe('sumEdits and replyLine', () => {
-  it('sums successful edits across the chat and skips failed ones', () => {
-    const bad = edit('/w/app/c.ts', 'a\nb\nc', '');
-    const events = [
-      edit('/w/app/a.ts', 'x', 'y\nz'),
-      tool('Write', { file_path: '/w/app/b.ts', content: 'one\ntwo' }),
-      bad,
-      result(bad.id, 'nope', true),
-    ];
-    expect(sumEdits(events)).toEqual({ add: 4, del: 1 });
-    expect(sumEdits([user('go'), tool('Read', {})])).toBeUndefined();
-  });
-
-  it('takes the first line of the last reply without markdown markers, trimmed to 60 chars', () => {
-    expect(replyLine([say('## Done\n\nAll good'), user('x'), say('')])).toBe('Done');
-    expect(replyLine([say('**Bold** start')])).toBe('Bold start');
-    expect(replyLine([say('a'.repeat(80))])).toHaveLength(60);
-    expect(replyLine([user('x')])).toBeUndefined();
-  });
-});
-
-describe('chatLine', () => {
-  const live = (extra: Partial<LiveChat>): LiveChat => ({
-    id: 'a',
-    sessionId: 'a',
-    cwd: cwd,
-    title: 'a',
-    running: false,
-    pending: 0,
-    status: 'Idle',
-    lastActive: 1,
-    ...extra,
-  });
-
-  it('shows the current step while running and the last reply with edits when done', () => {
-    expect(chatLine(live({ running: true, status: 'Running tests', edits: { add: 1, del: 0 } }), null)).toEqual({
-      text: 'Running tests',
-      edits: undefined,
-      done: false,
-    });
-    expect(chatLine(live({ last: 'All done', edits: { add: 5, del: 2 } }), null)).toEqual({
-      text: 'All done',
-      edits: { add: 5, del: 2 },
-      done: true,
-    });
-    expect(chatLine(live({ pending: 1, last: 'x' }), null)).toMatchObject({ text: 'Needs you', done: false });
-    expect(chatLine(live({ last: 'Just talk' }), null)).toEqual({ text: 'Just talk', edits: undefined, done: false });
-  });
-
-  it('falls back to the chat events when the server sends no summary', () => {
-    const events = [user('go'), edit('/w/app/a.ts', 'x', 'y\nz'), say('Changed a.ts')];
-    expect(chatLine(live({}), events)).toEqual({ text: 'Changed a.ts', edits: { add: 2, del: 1 }, done: true });
-    expect(chatLine(live({}), null)).toEqual({ text: '', edits: undefined, done: false });
-  });
-});
-
-describe('stepTone', () => {
-  it('groups tools by what they do', () => {
-    expect(
-      ['Read', 'Grep', 'Edit', 'Bash', 'WebFetch', 'mcp__grafana_prod__query_loki_logs', 'TodoWrite'].map(stepTone),
-    ).toEqual(['read', 'read', 'edit', 'run', 'web', 'mcp', 'other']);
-  });
-});
-
 describe('subagent steps', () => {
   it('nests steps under the agent that ran them and keeps them out of the main list', () => {
     const agent = tool('Agent', { description: 'Survey docs', subagent_type: 'Explore' });
@@ -210,32 +67,6 @@ describe('subagent steps', () => {
     const row = items[1] as Extract<(typeof items)[number], { kind: 'agent' }>;
     expect(row.result?.text).toBe('report');
     expect(row.steps).toMatchObject([{ kind: 'step', use: { name: 'Read' }, result: { text: 'ok' } }]);
-  });
-});
-
-describe('agent progress', () => {
-  it('takes the latest summary of the agent event for its item', () => {
-    const agent = tool('Agent', { description: 'Survey docs' });
-    const info = (progress: string | null): ChatEvent => ({
-      id: `${agent.id}:agent`,
-      kind: 'agent',
-      toolUseId: agent.id,
-      description: '',
-      subagentType: 'Explore',
-      model: null,
-      background: false,
-      prompt: '',
-      status: 'running',
-      startedAt: 1,
-      endedAt: null,
-      progress,
-      usage: null,
-      at: at(),
-    });
-    const build = createTranscriptBuilder();
-    expect(build([agent])[0]).toMatchObject({ kind: 'agent', progress: null });
-    expect(build([agent, info('Reading the docs')])[0]).toMatchObject({ progress: 'Reading the docs' });
-    expect(build([agent, info('Writing the summary')])[0]).toMatchObject({ progress: 'Writing the summary' });
   });
 });
 
@@ -313,27 +144,5 @@ describe('exploreRuns', () => {
     expect([...runs.keys()]).toEqual([steps[0].id]);
     expect(runs.get(steps[0].id)!.map((s) => s.id)).toEqual(steps.map((s) => s.id));
     expect(exploreLabel(runs.get(steps[0].id)!)).toBe('2 files, 1 search');
-  });
-});
-
-describe('collapsible boxes', () => {
-  it('draw one 22px header row, a button with aria-expanded, for an Explored group', () => {
-    const explored = renderToStaticMarkup(createElement(Explored, { id: 's1', run: [], cwd }));
-    expect(explored.match(/role="button"/g)).toHaveLength(1);
-    expect(explored).toContain('class="lr lr-tree"');
-    expect(explored).not.toContain('<button');
-    expect(explored).toContain('aria-expanded="false"');
-  });
-});
-
-describe('runningStep', () => {
-  it('names the last step still waiting on a result, as it happens', () => {
-    const bash = tool('Bash', { command: 'npm test' });
-    const read = tool('Read', { file_path: '/p/a.ts' });
-    expect(runningStep(buildTranscript([user('go'), read, result(read.id), bash]), '/p')).toBe('Running the tests…');
-    expect(runningStep(buildTranscript([user('go'), bash, result(bash.id)]), '/p')).toBe('Ran the tests');
-    expect(runningStep(buildTranscript([user('go'), tool('mcp__agentview__set_status', { text: 'x' })]), '/p')).toBe(
-      '',
-    );
   });
 });

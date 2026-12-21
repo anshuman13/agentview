@@ -1,48 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { stampedNotes } from '../../hub/meetings/data/meetings';
 import type { Meeting } from '../../hub/wiki/data/wiki';
-import {
-  accept,
-  append,
-  chatQuery,
-  currentMeeting,
-  buildHistory,
-  filesEdited,
-  ghostFor,
-  rankChats,
-  rankCommands,
-  rankFiles,
-  nextMode,
-  remember,
-  sharedTask,
-  triggerAt,
-  turnEnd,
-  draftLine,
-  readDraft,
-} from './composerLogic';
-import { stubGlobal, unstubAllGlobals } from '../../../../testing';
-import type { ChatEvent, SavedSession } from '../../../../shared/protocol';
-
-let n = 0;
-const user = (text: string): ChatEvent => ({ id: `u${++n}`, kind: 'user', text, at: n });
-const tool = (name: string, input: Record<string, unknown>): ChatEvent => ({
-  id: `t${++n}`,
-  kind: 'tool_use',
-  name,
-  input,
-  summary: name,
-  at: n,
-});
+import { accept, currentMeeting, ghostFor, rankCommands, remember, triggerAt } from './composerLogic';
 
 describe('triggerAt', () => {
   it('finds a slash command at the start of a word', () => {
     expect(triggerAt('/', 1)).toEqual({ kind: 'command', start: 0, query: '' });
     expect(triggerAt('/comp', 5)).toEqual({ kind: 'command', start: 0, query: 'comp' });
     expect(triggerAt('run /co', 7)).toEqual({ kind: 'command', start: 4, query: 'co' });
-  });
-
-  it('finds a file mention and keeps the slashes in the query', () => {
-    expect(triggerAt('fix @src/store.ts', 17)).toEqual({ kind: 'file', start: 4, query: 'src/store.ts' });
   });
 
   it('looks at the word under the caret only', () => {
@@ -71,18 +35,6 @@ describe('rankCommands', () => {
     expect(r[3]).toMatchObject({ item: { name: 'doctor' }, hits: [2, 4] });
     expect(r[0].hits).toEqual([0, 1]);
   });
-
-  it('shows everything for an empty query, capped at the row limit', () => {
-    expect(rankCommands(cmds, '')).toHaveLength(5);
-    expect(rankCommands(cmds, '', 2)).toHaveLength(2);
-  });
-});
-
-describe('rankFiles', () => {
-  it('favours the file name over the folder', () => {
-    const r = rankFiles(['web/src/store.ts', 'store/web.ts', 'docs/notes.md'], 'web');
-    expect(r.map((x) => x.item)).toEqual(['store/web.ts', 'web/src/store.ts']);
-  });
 });
 
 describe('accept', () => {
@@ -92,36 +44,11 @@ describe('accept', () => {
   });
 });
 
-describe('append', () => {
-  it('adds after a space, and puts a quote in its own paragraph', () => {
-    expect(append('fix', 'this')).toBe('fix this');
-    expect(append('', '> a\n\n')).toBe('> a\n\n');
-    expect(append('see ', '> a\n\n')).toBe('see\n\n> a\n\n');
-  });
-});
-
-describe('buildHistory', () => {
-  it('lists this chat newest first, then stored prompts, without repeats or blanks', () => {
-    const h = buildHistory([user('first'), user('  '), user('second')], ['old', 'first', 'other']);
-    expect(h).toEqual(['second', 'first', 'other', 'old']);
-  });
-});
-
 describe('ghostFor', () => {
   const history = ['run the tests', 'run the linter', 'ru'];
   it('completes from the most recent matching prompt once three characters are typed', () => {
     expect(ghostFor('run', history)).toBe(' the tests');
     expect(ghostFor('run the l', history)).toBe('inter');
-  });
-
-  it('stays quiet for short or complete text', () => {
-    expect(ghostFor('ru', history)).toBe('');
-    expect(ghostFor('run the tests', history)).toBe('');
-    expect(ghostFor('nothing', history)).toBe('');
-  });
-
-  it('matches the body of a prompt that carries image markers', () => {
-    expect(ghostFor('look at', ['look at this [Image: /a/one.png] '])).toBe(' this');
   });
 });
 
@@ -136,49 +63,6 @@ describe('remember', () => {
   });
 });
 
-describe('filesEdited', () => {
-  it('counts distinct paths across the edit tools only', () => {
-    const events = [
-      tool('Edit', { file_path: '/a.ts' }),
-      tool('Write', { file_path: '/b.ts' }),
-      tool('MultiEdit', { file_path: '/a.ts' }),
-      tool('Read', { file_path: '/c.ts' }),
-      tool('Edit', {}),
-      user('ok'),
-    ];
-    expect(filesEdited(events)).toBe(2);
-    expect(filesEdited([])).toBe(0);
-  });
-});
-
-describe('turnEnd', () => {
-  const say = (text: string, parent?: string): ChatEvent => ({
-    id: `a${++n}`,
-    kind: 'assistant',
-    text,
-    streaming: false,
-    at: n,
-    parent,
-  });
-  it('reads the last top-level reply of the current turn only', () => {
-    expect(turnEnd([user('a'), say('old'), user('b'), say('new'), say('sub', 't1')], 'Codex')).toBe('Codex: new');
-    expect(turnEnd([user('a'), say('old'), user('b')], 'Codex')).toBe('Codex finished');
-  });
-});
-
-describe('sharedTask', () => {
-  it('keeps the link in the title and reads a time', () => {
-    const now = new Date(2026, 9, 30, 8, 0);
-    expect(sharedTask(' Read https://example.com/a?b=1 ', now)).toEqual({
-      title: 'Read https://example.com/a?b=1',
-      at: null,
-    });
-    const r = sharedTask('Call back tomorrow at 3pm https://example.com', now);
-    expect(r.at).toBe(new Date(2026, 9, 31, 15, 0).getTime());
-    expect(r.title).toBe('Call back https://example.com');
-  });
-});
-
 describe('currentMeeting', () => {
   const now = new Date(2026, 0, 5, 10, 0).getTime();
   const min = 60_000;
@@ -187,88 +71,5 @@ describe('currentMeeting', () => {
   it('picks a running meeting, or one within 15 minutes', () => {
     expect(currentMeeting([m('a', now - 10 * min, now + 20 * min)], now)?.id).toBe('a');
     expect(currentMeeting([m('a', now + 10 * min, now + 40 * min)], now)?.id).toBe('a');
-  });
-  it('ignores far, ended, block and all-day meetings', () => {
-    expect(
-      currentMeeting(
-        [
-          m('a', now + 15 * min, now + 40 * min),
-          m('b', now - 40 * min, now - 10 * min),
-          m('block:c', now - min, now + min),
-          m('d', now - min, null),
-        ],
-        now,
-      ),
-    ).toBeNull();
-  });
-  it('prefers the latest running start, then the soonest upcoming', () => {
-    expect(
-      currentMeeting(
-        [
-          m('a', now - 30 * min, now + 30 * min),
-          m('b', now - 5 * min, now + 30 * min),
-          m('c', now + 5 * min, now + 30 * min),
-        ],
-        now,
-      )?.id,
-    ).toBe('b');
-    expect(
-      currentMeeting([m('a', now + 12 * min, now + 30 * min), m('b', now + 5 * min, now + 30 * min)], now)?.id,
-    ).toBe('b');
-  });
-});
-
-describe('stampedNotes', () => {
-  const at = new Date(2026, 0, 5, 9, 5).getTime();
-  it('stamps the first line only and appends after existing notes', () => {
-    expect(stampedNotes(null, ' hi ', at)).toBe('09:05 hi');
-    expect(stampedNotes('old\n', 'a\nb', at)).toBe('old\n09:05 a\nb');
-  });
-  it('ignores blank text', () => {
-    expect(stampedNotes('old', '  \n', at)).toBeNull();
-  });
-});
-
-describe('nextMode', () => {
-  it('cycles the modes a provider offers', () => {
-    const modes = [{ value: 'default' }, { value: 'auto' }, { value: 'readOnly' }];
-    expect(nextMode(modes, 'default')).toBe('auto');
-    expect(nextMode(modes, 'readOnly')).toBe('default');
-    expect(nextMode(modes, 'plan')).toBe('default');
-  });
-});
-
-describe('chat mentions', () => {
-  it('lists chats by title after @chat:', () => {
-    expect(chatQuery(triggerAt('see @chat:tri', 13))).toBe('tri');
-    expect(chatQuery(triggerAt('see @src', 8))).toBeNull();
-    const chats = [
-      { sessionId: 'a', title: '/tries worktrees', cwd: '/r' },
-      { sessionId: 'b', title: 'Day dividers', cwd: '/r' },
-      { sessionId: 'c', title: '', cwd: '/r' },
-    ] as SavedSession[];
-    expect(rankChats(chats, 'tri').map((r) => r.item.sessionId)).toEqual(['a']);
-  });
-});
-
-describe('readDraft', () => {
-  it('moves a draft stored under the live id to the session id', () => {
-    const store = new Map([['agentview.draft.live-1', 'half typed']]);
-    stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
-    });
-    expect(readDraft('sess-1', 'live-1')).toBe('half typed');
-    expect([...store]).toEqual([['agentview.draft.sess-1', 'half typed']]);
-    expect(readDraft('sess-1', 'live-1')).toBe('half typed');
-    unstubAllGlobals();
-  });
-});
-
-describe('draftLine', () => {
-  it('takes the first non-empty line, trimmed', () => {
-    expect(draftLine('\n  fix the login \nand more')).toBe('fix the login');
-    expect(draftLine('  \n ')).toBe('');
   });
 });

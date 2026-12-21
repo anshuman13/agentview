@@ -46,13 +46,3 @@ export function minimapDays(commits: GraphCommit[]) {
   });
   return { days, dayOf };
 }
-
-export function visibleDays(dayOf: number[], from: number, to: number) {
-  const seen = dayOf.slice(Math.max(0, from), Math.max(0, to));
-  return seen.length ? { from: Math.min(...seen), to: Math.max(...seen) } : null;
-}
-
-export function commitAtRow(row: number, work: number, panel: { at: number; size: number } | null) {
-  const inPanel = panel && row > panel.at ? Math.min(panel.size, row - panel.at) : 0;
-  return row - work - inPanel;
-}

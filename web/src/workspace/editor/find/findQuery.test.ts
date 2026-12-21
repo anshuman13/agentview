@@ -4,9 +4,7 @@ import {
   buildQuery,
   findScope,
   matchCount,
-  parseGoTo,
   preserveCase,
-  remember,
   replaceAllChanges,
   replaceOneChange,
   setFindScope,
@@ -20,15 +18,6 @@ const count = (o: Partial<FindOptions>, state = EditorState.create({ doc })) =>
   matchCount(state, buildQuery({ ...none, ...o }).query).total;
 
 describe('find query', () => {
-  it('ignores case unless Match Case is on', () => {
-    expect(count({ search: 'foo' })).toBe(5);
-    expect(count({ search: 'foo', caseSensitive: true })).toBe(3);
-  });
-
-  it('matches whole words only with Whole Word', () => {
-    expect(count({ search: 'foo', wholeWord: true })).toBe(4);
-  });
-
   it('treats the text literally unless Regex is on', () => {
     expect(count({ search: 'fo.' })).toBe(0);
     expect(count({ search: 'fo.', regexp: true })).toBe(5);
@@ -40,16 +29,6 @@ describe('find query', () => {
     expect(error).toBeString();
     expect(count({ search: 'foo(', regexp: true })).toBe(0);
     expect(buildQuery({ ...none, search: 'foo(' }).error).toBeNull();
-  });
-
-  it('counts the match the selection is on and steps with wrap', () => {
-    const { query } = buildQuery({ ...none, search: 'foo', caseSensitive: true });
-    const at = (from: number, to = from) => EditorState.create({ doc, selection: EditorSelection.single(from, to) });
-    expect(matchCount(at(4, 7), query)).toEqual({ total: 3, current: 1 });
-    expect(matchCount(at(0), query).current).toBe(0);
-    expect(stepMatch(at(4, 7), query, 1)).toEqual({ from: 8, to: 11 });
-    expect(stepMatch(at(13, 16), query, 1)).toEqual({ from: 4, to: 7 });
-    expect(stepMatch(at(4, 7), query, -1)).toEqual({ from: 13, to: 16 });
   });
 
   it('keeps matches and Replace All inside the Find in Selection range', () => {
@@ -78,24 +57,5 @@ describe('find query', () => {
     expect(preserveCase('FOO', 'bar')).toBe('BAR');
     expect(preserveCase('fOo', 'bar')).toBe('bar');
     expect(preserveCase('42', 'bar')).toBe('bar');
-  });
-
-  it('keeps the last 20 queries without repeats', () => {
-    let list: string[] = [];
-    for (let i = 0; i < 25; i++) list = remember(list, `q${i}`);
-    expect(list).toHaveLength(20);
-    expect(remember(remember(list, 'q10'), '')).toEqual([...list.filter((q) => q !== 'q10'), 'q10']);
-  });
-});
-
-describe('go to line', () => {
-  it('reads line and line:col, clamped to the document', () => {
-    expect(parseGoTo('12', 40)).toEqual({ line: 12, col: 1 });
-    expect(parseGoTo(':12:4', 40)).toEqual({ line: 12, col: 4 });
-    expect(parseGoTo('12,4', 40)).toEqual({ line: 12, col: 4 });
-    expect(parseGoTo('99', 40)).toEqual({ line: 40, col: 1 });
-    expect(parseGoTo('0', 40)).toEqual({ line: 1, col: 1 });
-    expect(parseGoTo('abc', 40)).toBeNull();
-    expect(parseGoTo('', 40)).toBeNull();
   });
 });

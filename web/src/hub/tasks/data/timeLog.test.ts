@@ -18,12 +18,12 @@ const cases = JSON.parse(
 ) as LogCase[];
 
 describe('time log', () => {
-  for (const c of cases) {
-    it(c.name, () => {
-      expect(parseLog(c.log)).toEqual(c.sessions);
-      if (c.remove != null) expect(removeSession(c.log, c.spent, c.remove)).toEqual(c.expected!);
-    });
-  }
+  it('parses and removes like the shared cases', () => {
+    for (const c of cases) {
+      expect([c.name, parseLog(c.log)]).toEqual([c.name, c.sessions]);
+      if (c.remove != null) expect([c.name, removeSession(c.log, c.spent, c.remove)]).toEqual([c.name, c.expected!]);
+    }
+  });
 
   it('appends to an empty or existing log', () => {
     expect(parseLog(appendSession(null, a))).toEqual([a]);

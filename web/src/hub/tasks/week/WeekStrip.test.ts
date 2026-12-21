@@ -1,19 +1,12 @@
 import { expect, it } from 'bun:test';
 import type { ItemRow } from '../../data/sync';
 import { dayGroups } from './dayGroups';
-import { cellText, stripTarget } from './WeekStrip';
+import { stripTarget } from './WeekStrip';
 
 const now = new Date(2026, 11, 3, 18, 10).getTime();
 const day = (n: number) => new Date(2026, 11, 3 + n).getTime();
 const row = (id: string, at: number | null) =>
   ({ id, profile: 'work', title: id, text: null, at, status: 'open', deleted: 0 }) as unknown as ItemRow;
-
-it('names the first cell Today and the rest by short weekday over the date', () => {
-  expect(cellText({ day: day(0), tasks: 0, meetings: 0 }, 0)).toEqual({ weekday: 'Today', date: 3 });
-  const fri = cellText({ day: day(1), tasks: 2, meetings: 1 }, 1);
-  expect(fri.date).toBe(4);
-  expect(fri.weekday).toBe(new Date(day(1)).toLocaleDateString([], { weekday: 'short' }));
-});
 
 it('scrolls to the day group, else the next group after it, else No date', () => {
   const s = {

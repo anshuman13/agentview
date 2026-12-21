@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { endedPoints, pointMeeting, pointsFor } from './points';
+import { pointMeeting } from './points';
 import type { ItemRow } from '../../data/sync';
 import type { Meeting } from '../../wiki/data/wiki';
 import { displayName, nameOf, sameName } from './meetings';
@@ -39,18 +39,6 @@ describe('points', () => {
     expect(pointMeeting(point('Kim Berg', 2 * H), all)).toBe(next);
     expect(pointMeeting(point('Ola Dahl', 6 * H), all)).toBe(later);
     expect(pointMeeting(point('Kim Berg', 30 * H), all)).toBeUndefined();
-  });
-
-  it('group open points under the meeting they wait for', () => {
-    const items = [point('Kim Berg', 2 * H), point('Ola Dahl', 1 * H), point('Kim Berg', 3 * H, 'raised')];
-    expect(pointsFor(next, items, all).map((p) => p.people)).toEqual(['Kim Berg']);
-    expect(pointsFor(other, items, all).map((p) => p.people)).toEqual(['Ola Dahl']);
-  });
-
-  it('end once their meeting has ended', () => {
-    const items = [point('Kim Berg', 2 * H), point('Ola Dahl', 6 * H)];
-    expect(endedPoints(items, all, 11 * H).map((p) => p.people)).toEqual(['Kim Berg']);
-    expect(endedPoints(items, all, 10.5 * H)).toEqual([]);
   });
 });
 

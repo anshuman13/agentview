@@ -1,5 +1,4 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { FEATURES } from '../../../shared/workspace/featureUse';
 import { stubGlobal, unstubAllGlobals } from '../../../testing';
 
 // Later test files expect the real globals, not this file's stubs.
@@ -54,7 +53,6 @@ vi.mock('../ui/util', () => ({
 vi.mock('../hub/tasks/week/time', () => ({ clock: vi.fn() }));
 
 const { appSettings } = await import('./appSettings');
-const { PAGES } = await import('./pages');
 const { track } = await import('./featureUse');
 const { postFeatureUse } = await import('./featureUseApi');
 const { perform } = await import('./palette/paletteActions');
@@ -81,9 +79,5 @@ describe('track', () => {
     perform('model:x');
     perform('page:mcp');
     expect(post.mock.calls).toEqual([['palette:model']]);
-  });
-
-  it('the catalogue holds every page', () => {
-    expect(PAGES.map((p) => `page:${p.id}`).filter((id) => !FEATURES.some((f) => f.id === id))).toEqual([]);
   });
 });

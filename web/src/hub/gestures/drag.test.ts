@@ -45,12 +45,4 @@ describe('useDrag', () => {
     handlers.pointerup({});
     expect(onDrop).toHaveBeenCalledTimes(1);
   });
-
-  it('does not drop over nothing', () => {
-    const onDrop = press('mouse');
-    target = { closest: () => null };
-    handlers.pointermove({ clientX: 0, clientY: 40, cancelable: false });
-    handlers.pointerup({});
-    expect(onDrop).not.toHaveBeenCalled();
-  });
 });

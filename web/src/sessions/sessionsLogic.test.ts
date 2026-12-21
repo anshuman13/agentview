@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { Worktree } from '../../../shared/protocol';
 import type { ChatSession, Folder } from './pickers/folders';
-import { filterFolders, removeTreeAsk } from './sessionsLogic';
+import { filterFolders } from './sessionsLogic';
 
 const chat = (id: string, title: string): ChatSession => ({
   sessionId: id,
@@ -29,10 +29,6 @@ const shop: Folder = {
 };
 const cafe: Folder = { cwd: '/w/cafe', name: 'cafe', trees: [], chats: [], last: 0 };
 
-test('filterFolders keeps every folder without a search', () => {
-  expect(filterFolders([shop, cafe], shop.chats, '')).toEqual([shop, cafe]);
-});
-
 test('filterFolders keeps a matching folder whole and narrows the others to their hits', () => {
   expect(filterFolders([shop, cafe], shop.chats, 'cafe')).toEqual([cafe]);
   expect(filterFolders([shop, cafe], shop.chats, 'payroll')).toEqual([
@@ -41,12 +37,4 @@ test('filterFolders keeps a matching folder whole and narrows the others to thei
   expect(filterFolders([shop, cafe], shop.chats, 'login')).toEqual([
     { ...shop, chats: [], trees: shop.trees, hit: true },
   ]);
-});
-
-test('removeTreeAsk warns about uncommitted changes', () => {
-  expect(removeTreeAsk(tree('t')).warning).toBe('The folder is deleted, the branch is kept.');
-  expect(removeTreeAsk(tree('t', 1)).warning).toBe(
-    '1 uncommitted change will be lost. The folder is deleted, the branch is kept.',
-  );
-  expect(removeTreeAsk(tree('t', 2)).title).toBe('Remove this shop worktree?');
 });

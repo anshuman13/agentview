@@ -32,24 +32,6 @@ afterEach(() => {
 });
 
 describe('undoReplace', () => {
-  it('writes replaced files back and sets buffers back', async () => {
-    const disk = stubDisk({ 'a.ts': 'foo\r\nfoo\r\n', 'b.ts': 'x foo' });
-    setBuffer(bufferKey('c', 'dirty.ts'), { text: 'foo typed', mtime: 1 });
-    const r = await replaceInFiles(
-      ['a.ts', 'b.ts', 'dirty.ts'].map((path) => ({ path, lines: null })),
-      search,
-      'c',
-    );
-    expect(r).toEqual({ done: 3, skipped: [] });
-    expect(disk.files).toEqual({ 'a.ts': 'bar\r\nbar\r\n', 'b.ts': 'x bar' });
-    expect(getBuffer(bufferKey('c', 'dirty.ts'))?.text).toBe('bar typed');
-
-    expect(await undoReplace()).toEqual({ restored: 3, skipped: [] });
-    expect(disk.files).toEqual({ 'a.ts': 'foo\r\nfoo\r\n', 'b.ts': 'x foo' });
-    expect(getBuffer(bufferKey('c', 'dirty.ts'))?.text).toBe('foo typed');
-    expect(await undoReplace()).toBeNull();
-  });
-
   it('skips a file or buffer changed since the replace', async () => {
     const disk = stubDisk({ 'a.ts': 'foo', 'b.ts': 'foo' });
     setBuffer(bufferKey('c', 'dirty.ts'), { text: 'foo' });

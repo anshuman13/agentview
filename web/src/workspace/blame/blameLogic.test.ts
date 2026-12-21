@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { EditorState } from '@codemirror/state';
 import type { GitBlame } from '../../../../shared/protocol';
-import { heat, inlineLabel, lineHashes, mapLines, origLine, recentChange, UNCOMMITTED as U } from './blameLogic';
+import { lineHashes, mapLines, UNCOMMITTED as U } from './blameLogic';
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -24,10 +24,6 @@ const edit = (doc: string, change: { from: number; to?: number; insert?: string 
 };
 
 describe('blame lines', () => {
-  it('gives a line its number in the blamed commit', () => {
-    expect([origLine(blame, 'a', 2), origLine(blame, 'b', 3), origLine(blame, 'b', 2)]).toEqual([6, 1, undefined]);
-  });
-
   it('spreads hunks over lines and leaves the rest uncommitted', () => {
     expect(lineHashes(blame, 4)).toEqual(['a', 'a', 'b', U]);
   });
@@ -42,22 +38,5 @@ describe('blame lines', () => {
 
   it('drops deleted lines and marks the joined line', () => {
     expect(edit('one\ntwo\nthree\n', { from: 3, to: 7 })).toEqual([U, 'b', U]);
-  });
-
-  it('labels the line with you, age and subject', () => {
-    expect(inlineLabel('a', blame, NOW)).toBe('you, 2d · Add file');
-    expect(inlineLabel('b', blame, NOW)).toBe('Bo, 3mo · Fix');
-    expect(inlineLabel(U, blame, NOW)).toBe('Not committed yet');
-  });
-
-  it('sums up the newest change and the authors', () => {
-    expect(recentChange(blame, ['a', 'b', 'b'], NOW)).toBe('You, 2d · 2 authors');
-    expect(recentChange(blame, ['b'], NOW)).toBe('Bo, 3mo · 1 author');
-    expect(recentChange(blame, ['b', U], NOW)).toBe('You, modified · 1 author');
-    expect(recentChange(blame, [U, U], NOW)).toBeNull();
-  });
-
-  it('tints by age within the file', () => {
-    expect([heat(0, 0, 100), heat(50, 0, 100), heat(100, 0, 100), heat(5, 5, 5)]).toEqual([0, 2, 4, 4]);
   });
 });

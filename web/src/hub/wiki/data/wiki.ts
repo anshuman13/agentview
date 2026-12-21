@@ -501,9 +501,6 @@ export function reviewList(pages: Page[], facts: Fact[], filter: string) {
   };
 }
 
-// How many claims wait for a decision, so the badge says 75 for 75 claims and not 3 for 3 pages.
-export const reviewCount = (_pages: Page[], facts: Fact[]) => proposals(facts).length;
-
 export const chatOf = (f: Fact) => /^(?:claude|openrouter|codex):(.+)$/.exec(f.added_by ?? '')?.[1] ?? null;
 
 // The live claim a proposal replaces: the named claim, or the claim that has since superseded it.

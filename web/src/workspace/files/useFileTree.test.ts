@@ -14,8 +14,4 @@ describe('treeRows', () => {
     ]);
     expect(rows.filter((r) => !r.dir).every((r) => !('nest' in r))).toBe(true);
   });
-
-  it('lists a missing folder to fetch', () => {
-    expect(treeRows({ '': [f('src', true)] }, new Set(['src']), false).missing).toEqual(['src']);
-  });
 });

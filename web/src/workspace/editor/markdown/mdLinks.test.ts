@@ -1,42 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { headingSlugs, linkProblems, pathEntries, relativePath } from './mdLinks';
-
-describe('headingSlugs', () => {
-  test('matches the preview ids, repeats numbered, code and frontmatter skipped', () => {
-    const text = [
-      '---',
-      '# not: a heading',
-      '---',
-      '# Hello, World!',
-      '```',
-      '# comment',
-      '```',
-      '## Hello World ##',
-      '### `code` & More',
-      '#',
-    ].join('\n');
-    expect(headingSlugs(text)).toEqual(['hello-world', 'hello-world-1', 'code-more', 'section']);
-  });
-});
-
-describe('relativePath', () => {
-  test('from a file to files beside, below and above it', () => {
-    expect(relativePath('docs/a.md', 'docs/b.md')).toBe('b.md');
-    expect(relativePath('docs/a.md', 'docs/img/x.png')).toBe('img/x.png');
-    expect(relativePath('docs/features/a.md', 'web/src/x.ts')).toBe('../../web/src/x.ts');
-    expect(relativePath('README.md', 'docs/a.md')).toBe('docs/a.md');
-  });
-});
-
-describe('pathEntries', () => {
-  const files = ['README.md', 'docs/a.md', 'docs/b.md', 'docs/img/x.png', 'web/src/x.ts'];
-  test('lists the folder the typed path points at, folders first', () => {
-    expect(pathEntries('docs/a.md', '', files)).toEqual(['img/', 'b.md']);
-    expect(pathEntries('docs/a.md', './', files)).toEqual(['img/', 'b.md']);
-    expect(pathEntries('docs/a.md', '../w', files)).toEqual(['docs/', 'web/', 'README.md']);
-    expect(pathEntries('docs/a.md', 'img/x', files)).toEqual(['x.png']);
-  });
-});
+import { linkProblems } from './mdLinks';
 
 describe('linkProblems', () => {
   const files = ['docs/a.md', 'docs/b.md', 'docs/img/x.png'];

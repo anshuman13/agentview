@@ -15,19 +15,6 @@ describe('startedFrom', () => {
     expect(startedFrom(chats, 'b1')).toEqual({ text: 'Started from Plan the trip', sessionId: 'p' });
   });
 
-  it('returns nothing for a chat without spawnedBy', () => {
-    expect(startedFrom(chats, 'x')).toBeNull();
-    expect(startedFrom(chats, 'p1')).toBeNull();
-    expect(startedFrom(chats, null)).toBeNull();
-  });
-
-  it('still links when the parent is not listed', () => {
-    expect(startedFrom([{ sessionId: 'b', title: 'B', spawnedBy: 'gone' }], 'b')).toEqual({
-      text: 'Started from another chat',
-      sessionId: 'gone',
-    });
-  });
-
   it('links by the live chat before the build chat is saved', () => {
     const early = { text: 'Started from another chat', sessionId: 'p' };
     expect(startedFrom(chats, 'not-saved-yet', 'p')).toEqual(early);

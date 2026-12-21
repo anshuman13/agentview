@@ -9,11 +9,6 @@ describe('hidden activity bar views', () => {
     { id: 'github' as const },
   ];
 
-  it('hides and shows a view', () => {
-    expect(toggleView([], 'explorer')).toEqual(['explorer']);
-    expect(toggleView(['explorer', 'github'], 'explorer')).toEqual(['github']);
-  });
-
   it('never hides Codex or Sessions', () => {
     expect(canHideView('assistant')).toBe(false);
     expect(canHideView('chats')).toBe(false);

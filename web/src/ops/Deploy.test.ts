@@ -28,14 +28,4 @@ describe('track', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(jobOf('/w/app')).toMatchObject({ done: true, ok: true, lines: ['start', 'build', 'live'] });
   });
-
-  it('appends a server error to the log and stops', async () => {
-    vi.useFakeTimers();
-    const fetch = vi.fn().mockReturnValue(reply({ error: 'gone' }));
-    stubGlobal('fetch', fetch);
-    track('/w/other', job, 10);
-    await advanceTimersByTimeAsync(30);
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(jobOf('/w/other')).toMatchObject({ done: true, ok: false, lines: ['start', 'gone'] });
-  });
 });

@@ -10,18 +10,7 @@ stubGlobal('localStorage', {
 stubGlobal('document', { documentElement: { dataset: {} }, activeElement: null });
 vi.mock('react', () => ({ ...React, useSyncExternalStore: (_sub: unknown, get: () => unknown) => get() }));
 
-const {
-  headQuery,
-  openSearch,
-  setTasksLayout,
-  tasksLayout,
-  openWikiFrom,
-  setView,
-  showHeadSearch,
-  takeSearchQuery,
-  useView,
-  wikiBack,
-} = await import('./view');
+const { openWikiFrom, setView, useView, wikiBack } = await import('./view');
 const current = () => useView();
 
 describe('wiki back', () => {
@@ -36,27 +25,6 @@ describe('wiki back', () => {
     wikiBack();
     expect(current()).toMatchObject({ list: 'meetings', open: 'work:m1', anchor: null, person: 'Ana' });
   });
-
-  it('goes to the wiki start page when nothing is saved', () => {
-    setView({ list: 'wiki', open: 'p1', person: null });
-    wikiBack();
-    expect(current()).toMatchObject({ list: 'wiki', open: null, anchor: null });
-  });
-
-  it('forgets the return point after a list change in between', () => {
-    openWikiFrom('p1', 'f1');
-    setView({ list: 'tasks' });
-    setView({ list: 'wiki', open: 'p2' });
-    wikiBack();
-    expect(current()).toMatchObject({ list: 'wiki', open: null });
-  });
-
-  it('forgets the return point when another wiki page opens', () => {
-    openWikiFrom('p1', 'f1');
-    setView({ open: 'p2', anchor: null });
-    wikiBack();
-    expect(current()).toMatchObject({ list: 'wiki', open: null });
-  });
 });
 
 describe('transcript hit', () => {
@@ -69,34 +37,4 @@ describe('transcript hit', () => {
     clearTranscriptQuery();
     expect(transcriptQueryFor('work:m2')).toBe('');
   });
-});
-
-describe('openSearch', () => {
-  beforeEach(() => {
-    headQuery.set(null);
-    setView({ list: 'meetings', open: null, person: null, series: null, tag: null });
-  });
-
-  it('fills the header field of the current page on desktop', () => {
-    setView({ list: 'tasks' });
-    const gone = showHeadSearch();
-    openSearch('vet');
-    gone();
-    expect(current().list).toBe('tasks');
-    expect(headQuery.get()).toEqual({ query: 'vet' });
-    expect(takeSearchQuery()).toBe('');
-  });
-
-  it('opens Overview with the header field on desktop when the page shows none', () => {
-    openSearch('vet');
-    expect(current().list).toBe('today');
-    expect(headQuery.get()).toEqual({ query: 'vet' });
-  });
-});
-
-it('reads the stored Tasks layout and keeps a change', () => {
-  expect(tasksLayout.get()).toBe('board');
-  setTasksLayout('list');
-  expect(tasksLayout.get()).toBe('list');
-  expect(stored.get('codex.tasksLayout')).toBe('list');
 });

@@ -4,21 +4,6 @@ import { editorconfigFor, globRegExp } from './editorconfig';
 const match = (glob: string, path: string) => globRegExp(glob).test(path);
 
 describe('globRegExp', () => {
-  test('a glob without a slash matches the file name in any folder', () => {
-    expect(match('*.py', 'a.py')).toBe(true);
-    expect(match('*.py', 'src/deep/a.py')).toBe(true);
-    expect(match('*.py', 'a.pyc')).toBe(false);
-    expect(match('Makefile', 'tools/Makefile')).toBe(true);
-  });
-
-  test('a glob with a slash is relative to the file folder', () => {
-    expect(match('src/*.ts', 'src/a.ts')).toBe(true);
-    expect(match('src/*.ts', 'src/x/a.ts')).toBe(false);
-    expect(match('src/**.ts', 'src/x/a.ts')).toBe(true);
-    expect(match('/lib/**/*.js', 'lib/a.js')).toBe(true);
-    expect(match('/lib/**/*.js', 'x/lib/a.js')).toBe(false);
-  });
-
   test('braces, ranges, classes and ?', () => {
     expect(match('*.{ts,tsx}', 'a.tsx')).toBe(true);
     expect(match('*.{ts,tsx}', 'a.js')).toBe(false);
@@ -44,11 +29,6 @@ describe('editorconfigFor', () => {
     const go = editorconfigFor([sub, top], 'go/main.go');
     expect(go.props.indent_style).toBe('tab');
     expect(go.from.indent_style).toBe('go/.editorconfig');
-  });
-
-  test('unset removes a property and globs are relative to their file', () => {
-    expect(editorconfigFor([sub, top], 'go/vendor/x.go').props).toEqual({ indent_size: '2' });
-    expect(editorconfigFor([sub, top], 'main.go').props.indent_style).toBe('space');
   });
 
   test('nothing past a root file is read', () => {

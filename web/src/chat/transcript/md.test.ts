@@ -48,10 +48,9 @@ const PAYLOADS = [
 ];
 
 describe('chat markdown sanitizing', () => {
-  for (const payload of PAYLOADS)
-    it(`leaves ${JSON.stringify(payload)} inert`, () => {
-      for (const html of render(payload)) expectInert(html);
-    });
+  it('leaves every attack payload inert', () => {
+    for (const payload of PAYLOADS) for (const html of render(payload)) expectInert(html);
+  });
 
   it('shows raw html as text', () => {
     expect(md.parse('<script>alert(1)</script>', { async: false })).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');

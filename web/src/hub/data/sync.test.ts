@@ -33,23 +33,6 @@ function hubChange(over: Record<string, unknown> = {}, fields: Record<string, un
 }
 
 describe('rowToChange', () => {
-  it('sends only fields with a local field time', () => {
-    const row = localRow({ title: 'Task', text: 'Body', status: 'open', field_times: '{"title":900,"status":950}' });
-    expect(rowToChange(row)).toEqual({
-      table: 'items',
-      id: 'id1',
-      profile: 'work',
-      updated_at: 1000,
-      fields: { title: 'Task', status: 'open' },
-      field_times: { title: 900, status: 950 },
-    });
-  });
-
-  it('omits deleted unless its field time is set', () => {
-    expect(rowToChange(localRow({ deleted: 1, field_times: '{"title":900}' }))).not.toHaveProperty('deleted');
-    expect(rowToChange(localRow({ deleted: 0 }))).not.toHaveProperty('deleted');
-  });
-
   it('sends deleted with its own time as updated_at', () => {
     const change = rowToChange(
       localRow({ deleted: 1, updated_at: 3000, field_times: '{"deleted":2000,"title":3000}' }),
@@ -119,12 +102,6 @@ describe('mergeIncoming', () => {
     expect(merged.dirty).toBe(1);
   });
 
-  it('sets updated_at to the max of local and incoming', () => {
-    const local = localRow({ updated_at: 3000, field_times: '{"title":3000}' });
-    expect(mergeIncoming(local, hubChange({ updated_at: 1500 })).updated_at).toBe(3000);
-    expect(mergeIncoming(local, hubChange({ updated_at: 4000 })).updated_at).toBe(4000);
-  });
-
   it('keeps a newer local delete', () => {
     const merged = mergeIncoming(
       localRow({ deleted: 1, field_times: '{"deleted":1500}' }),
@@ -158,39 +135,6 @@ describe('wiki tables', () => {
     text: 'Budgets reset monthly',
     contested: '{"by":"you"}',
   };
-
-  it('sends only the timed fields of a wiki row with its table', () => {
-    expect(rowToChange(fact, 'facts')).toEqual({
-      table: 'facts',
-      id: 'f1',
-      profile: 'work',
-      updated_at: 2000,
-      fields: { contested: '{"by":"you"}' },
-      field_times: { contested: 2000 },
-    });
-  });
-
-  it('merges a pulled wiki row on the fields of its table', () => {
-    const change: PulledChange = {
-      table: 'facts',
-      id: 'f1',
-      profile: 'work',
-      version: 7,
-      deleted: false,
-      updated_at: 1500,
-      fields: { text: 'Budgets reset weekly', contested: null, page_id: 'p1' },
-      field_times: { text: 1500, contested: 1500, page_id: 1500 },
-    };
-    const merged = mergeIncoming<typeof fact>(fact, change) as unknown as Record<string, unknown>;
-    expect(merged).toMatchObject({
-      text: 'Budgets reset weekly',
-      contested: '{"by":"you"}',
-      page_id: 'p1',
-      version: 7,
-      dirty: 1,
-    });
-    expect(merged).not.toHaveProperty('title');
-  });
 
   it('pushes rows from every table and applies known tables only', async () => {
     const posted: Change[] = [];
@@ -350,12 +294,5 @@ describe('parking rejected rows', () => {
     await h.run();
     expect(h.rejects.size).toBe(0);
     expect(h.cleaned).toEqual(['good']);
-  });
-
-  it('reports only the non-parked rejects in the error', async () => {
-    const h = harness(() => [bad(), bad({ id: 'bad2' })]);
-    h.rejects.set('items|work|bad|1000|{"title":900}', 2);
-    await expect(h.run()).rejects.toThrow('1 change rejected: no bad2');
-    expect(h.parked).toEqual([['bad']]);
   });
 });

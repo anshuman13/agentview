@@ -681,10 +681,6 @@ export const doneChats = (
 export const newChatGroups = (prev: ReadonlySet<string> | null, live: [id: string, group: string][]) =>
   prev ? [...new Set(live.filter(([id]) => !prev.has(id)).map(([, key]) => key))] : [];
 
-export const unreadCount = (live: LiveChat[], viewing: string, seen: Record<string, number>, attention: number) =>
-  live.filter((c) => c.id !== viewing && ['done', 'needs'].includes(chatState({ live: c }, seen) ?? '')).length +
-  attention;
-
 // The time a binned chat has left before the server deletes it: days from 24 hours, else hours, at least one (Android binLeft).
 export const binLeft = (deletedAt: number, now = Date.now()) => {
   const h = Math.max(1, Math.round((deletedAt + BIN_MS - now) / 3600000));
