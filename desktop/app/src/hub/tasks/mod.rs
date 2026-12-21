@@ -20,6 +20,7 @@ use serde_json::{Map, Value, json};
 
 use super::reveal::Reveal;
 use super::rows::{is_block, key, live};
+use super::search::rules::is_task;
 use super::time::at_time;
 use super::{Hub, now_ms};
 use groups::{Day, day_groups, split};
@@ -207,7 +208,7 @@ impl Tasks {
         if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
             let found: Vec<Row> = search_tasks(items, &q, now)
                 .into_iter()
-                .filter(|r| !super::rows::deleted(r))
+                .filter(|r| is_task(r))
                 .cloned()
                 .collect();
             return vec![section("found", "Results", Kind::Found, found, false)];
@@ -497,9 +498,25 @@ impl Tasks {
         cx.notify();
     }
 
-    fn week_key(&mut self, _: &ToggleWeek, _: &mut Window, cx: &mut Context<Self>) {
-        self.board = !self.board;
+    fn end_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.searching = false;
+        self.search.update(cx, |i, cx| i.set_value("", window, cx));
+    }
+
+    // Results have no week view, so the switch leaves the search and shows the week.
+    fn toggle_week(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.searching {
+            self.end_search(window, cx);
+            self.board = true;
+            self.focus.focus(window, cx);
+        } else {
+            self.board = !self.board;
+        }
         cx.notify();
+    }
+
+    fn week_key(&mut self, _: &ToggleWeek, window: &mut Window, cx: &mut Context<Self>) {
+        self.toggle_week(window, cx);
     }
 
     // Escape steps back: the add field, the sheet, the selection, then the search.
@@ -511,8 +528,7 @@ impl Tasks {
         } else if self.picked.is_some() {
             self.picked = None;
         } else if self.searching {
-            self.searching = false;
-            self.search.update(cx, |i, cx| i.set_value("", window, cx));
+            self.end_search(window, cx);
         }
         self.focus.focus(window, cx);
         cx.notify();

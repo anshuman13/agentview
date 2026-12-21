@@ -94,6 +94,8 @@ impl Tasks {
             .into_iter()
             .flatten()
             .collect();
+        // A note or a Board card found by the search has no done state to switch.
+        let marks = picking || pickable(r) || done;
         let toggle = r.clone();
         let open = r.clone();
         let box_el = if picking {
@@ -116,20 +118,26 @@ impl Tasks {
         let focused = self.cursor.as_deref() == Some(k.as_str());
         kit::row(SharedString::from(format!("task-{k}")), &c)
             .when(focused, |d| self.reveal.mark(d.bg(c.list_focus_selected)))
-            .child(
-                div()
-                    .id(SharedString::from(format!("check-{k}")))
-                    .flex_none()
-                    .child(box_el)
-                    .on_click(cx.listener(move |t, _, window, cx| {
-                        cx.stop_propagation();
-                        if t.picked.is_some() {
-                            t.open(&toggle, window, cx);
-                        } else {
-                            t.toggle_done(&toggle, cx);
-                        }
-                    })),
-            )
+            .when(!marks, |d| {
+                let name = if text(r, "status") == "note" { "note" } else { "project" };
+                d.child(kit::icon(name, px(18.), c.fg_muted))
+            })
+            .when(marks, |d| {
+                d.child(
+                    div()
+                        .id(SharedString::from(format!("check-{k}")))
+                        .flex_none()
+                        .child(box_el)
+                        .on_click(cx.listener(move |t, _, window, cx| {
+                            cx.stop_propagation();
+                            if t.picked.is_some() {
+                                t.open(&toggle, window, cx);
+                            } else {
+                                t.toggle_done(&toggle, cx);
+                            }
+                        })),
+                )
+            })
             .child(
                 div()
                     .flex_1()
@@ -218,7 +226,10 @@ impl Tasks {
             );
         }
         if rows.is_empty() {
-            return div().child(head);
+            return match s.kind {
+                Kind::Found => kit::group(head, kit::empty("No task matches", &c)),
+                _ => div().child(head),
+            };
         }
         kit::group(head, kit::list(rows, kit::LEAD_INSET, &c))
     }
@@ -372,7 +383,8 @@ impl Tasks {
         let q = self.search.read(cx).value().to_string();
         let chips = TASK_CHIPS.iter().enumerate().map(|(i, (token, label))| {
             let on = has_token(&q, token);
-            let next = toggle_token(&q, token);
+            // The space keeps what is typed next out of the filter word.
+            let next = format!("{} ", toggle_token(&q, token)).trim_start().to_string();
             kit::chip(("chip", i), *label, on, &c)
                 .on_click(cx.listener(move |t, _, window, cx| t.set_query(next.clone(), window, cx)))
         });
@@ -462,14 +474,11 @@ impl Render for Tasks {
             .child(
                 kit::action(
                     "tasks-week",
-                    if self.board { "List" } else { "Week" },
-                    if self.board { "list-tree" } else { "calendar" },
+                    if board { "List" } else { "Week" },
+                    if board { "list-tree" } else { "calendar" },
                     &c,
                 )
-                .on_click(cx.listener(|t, _, _, cx| {
-                    t.board = !t.board;
-                    cx.notify();
-                })),
+                .on_click(cx.listener(|t, _, window, cx| t.toggle_week(window, cx))),
             )
             .child(
                 kit::action("tasks-select", "Select", "check-all", &c).on_click(cx.listener(|t, _, window, cx| {
