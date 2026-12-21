@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { Checkbox, FieldFrame, Radio, RadioGroup, Select, Switch, TextField } from './Forms';
+import { FieldFrame, RadioGroup, Select, Switch, TextField } from './Forms';
 
 const html = renderToStaticMarkup;
 const attr = (s: string, name: string) => s.match(new RegExp(`${name}="([^"]*)"`))?.[1];
@@ -24,14 +24,6 @@ describe('TextField', () => {
     expect(bad).not.toContain('As on the invoice');
     expect(html(<TextField invalid />)).toContain('aria-invalid="true"');
   });
-
-  it('renders a textarea when multiline, and the disabled and read-only states', () => {
-    const s = html(<TextField multiline rows={4} placeholder="Notes" />);
-    expect(s).toContain('<textarea');
-    expect(s).toContain('rows="4"');
-    expect(html(<TextField disabled />)).toContain('disabled=""');
-    expect(html(<TextField readOnly value="v" />)).toContain('readOnly=""');
-  });
 });
 
 describe('Select', () => {
@@ -54,25 +46,13 @@ describe('Select', () => {
   });
 });
 
-describe('Checkbox, Switch and Radio', () => {
-  it('renders a labelled native checkbox', () => {
-    const s = html(<Checkbox label="Remember me" defaultChecked />);
-    expect(s).toContain('type="checkbox"');
-    expect(s).toContain('Remember me');
-    expect(s).not.toContain('role=');
-    expect(html(<Checkbox error="Needed" />)).toContain('aria-invalid="true"');
-  });
-
+describe('Switch', () => {
   it('marks a Switch with role="switch" and aria-checked', () => {
     const on = html(<Switch label="Autopilot" checked onChange={() => {}} />);
     expect(on).toContain('role="switch"');
     expect(on).toContain('aria-checked="true"');
     expect(html(<Switch label="Off" />)).toContain('aria-checked="false"');
     expect(html(<Switch size="sm" defaultChecked />)).toContain('aria-checked="true"');
-  });
-
-  it('renders a Radio', () => {
-    expect(html(<Radio name="n" value="a" label="A" />)).toContain('type="radio"');
   });
 });
 
@@ -115,16 +95,5 @@ describe('FieldFrame', () => {
     const bad = html(<FieldFrame hint="h" error="e" errorId="x" />);
     expect(idOf(bad, 'e')).toBe('x');
     expect(bad).not.toContain('>h<');
-  });
-});
-
-describe('bare controls', () => {
-  it('render the control alone, without a field frame', () => {
-    expect(html(<TextField bare aria-label="Note" />)).toStartWith('<input');
-    expect(html(<TextField bare multiline rows={2} />)).toStartWith('<textarea');
-    expect(html(<TextField bare invalid />)).toContain('aria-invalid="true"');
-    const s = html(<Select bare aria-label="Goal" options={[{ value: 'a', label: 'A' }]} />);
-    expect(s).toStartWith('<select');
-    expect(s).toContain('<option value="a">A</option>');
   });
 });

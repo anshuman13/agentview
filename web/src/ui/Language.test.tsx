@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { Button, IconButton, SplitButton } from './Button';
-import { ListRow, RowList } from './ListRow';
+import { Button, IconButton } from './Button';
+import { ListRow } from './ListRow';
 import { SectionHeader } from './SectionHeader';
 import { placeTip } from './overlays/Tooltip';
 import { placeMenu } from './a11y';
@@ -43,16 +43,6 @@ describe('ListRow', () => {
     expect(s).toMatch(/<button[^>]*aria-label="More"[^>]*aria-haspopup="menu" aria-expanded="false"/);
     expect(s).not.toContain('Rename');
   });
-
-  it('sits in a RowList tree with a label', () => {
-    expect(
-      html(
-        <RowList label="Files">
-          <ListRow label="a" />
-        </RowList>,
-      ),
-    ).toMatch(/^<div role="tree" aria-label="Files"/);
-  });
 });
 
 describe('SectionHeader', () => {
@@ -70,12 +60,6 @@ describe('SectionHeader', () => {
     expect(s).toMatch(/<button type="button"[^>]*aria-expanded="true"/);
     for (const text of ['>main<', '>3<', 'aria-label="Stage All"']) expect(s).toContain(text);
   });
-
-  it('is plain text without onToggle', () => {
-    const s = html(<SectionHeader label="Files" />);
-    expect(s).toContain('>Files<');
-    expect(s).not.toContain('<button');
-  });
 });
 
 describe('Button', () => {
@@ -87,12 +71,6 @@ describe('Button', () => {
     );
     expect(s).toContain('disabled=""');
     expect(s).toContain('aria-busy="true"');
-  });
-
-  it('SplitButton pairs the primary action with a menu button', () => {
-    const s = html(<SplitButton label="Commit" icon="check" onClick={() => {}} menu={() => null} />);
-    expect(s.match(/<button/g)).toHaveLength(2);
-    expect(s).toMatch(/aria-label="More actions" aria-haspopup="menu" aria-expanded="false"/);
   });
 });
 

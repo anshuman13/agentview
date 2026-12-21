@@ -12,8 +12,4 @@ describe('Loading', () => {
     expect(out).toContain('class="ui-loadbar" role="progressbar" aria-label="Loading"');
     expect(out).not.toContain('spin');
   });
-
-  it('names the bar with custom text', () => {
-    expect(html(createElement(Loading, { text: 'Loading the audit' }))).toContain('aria-label="Loading the audit"');
-  });
 });

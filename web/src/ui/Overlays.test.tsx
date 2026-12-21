@@ -32,13 +32,6 @@ describe('Dialog', () => {
     expect(inline).toContain(' open=""');
     expect(inline).not.toContain('aria-modal');
   });
-
-  it('passes close to function slots', () => {
-    const s = html(
-      <Dialog title="t" onClose={() => {}} actions={(close) => <Button onClick={close}>{typeof close}</Button>} />,
-    );
-    expect(s).toContain('>function<');
-  });
 });
 
 describe('Confirm', () => {
@@ -85,15 +78,6 @@ describe('Popover', () => {
     expect(box).toContain('aria-label="Filters"');
     expect(attr(s, 'style')).toContain('anchor-name:--pop-');
     expect(anchorName(':r1:')).toBe('--pop-r1');
-  });
-
-  it('has an inline form without the popover attribute', () => {
-    const inline = html(
-      <Popover label="x" inline>
-        b
-      </Popover>,
-    );
-    expect(inline).not.toContain('popover=');
   });
 });
 

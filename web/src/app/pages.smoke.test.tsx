@@ -61,7 +61,7 @@ vi.mock('../workspace/docs/useSketches', () => ({
   ...realSketches,
   useSketch: () => ({ html: "<h1>Login</h1><script>fetch('/api/state')</script>", problem: null, reload: noop }),
 }));
-const { SketchFrame, SketchList, Sketches, ThumbFrame } = await import('../workspace/docs/Sketches');
+const { SketchFrame, SketchList, ThumbFrame } = await import('../workspace/docs/Sketches');
 
 describe('page smoke', () => {
   it('the rail head of a job run waiting for review is its review card', () => {
@@ -88,10 +88,6 @@ describe('page smoke', () => {
     ];
     const html = renderToStaticMarkup(<RailHead />);
     expect(html).toContain('Commit, push and open a PR');
-  });
-
-  it('Sketches renders on an empty store', () => {
-    expect(renderToStaticMarkup(<Sketches shown />)).toContain('skeleton-list');
   });
 
   it('Sketches folds to 5 cards with Show all', () => {

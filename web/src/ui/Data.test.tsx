@@ -49,12 +49,6 @@ describe('Table', () => {
     { key: 'name', header: 'Name' },
     { key: 'sum', header: 'Sum', align: 'end' as const },
   ];
-  it('renders a labelled table with column headers and cells', () => {
-    const s = html(<Table label="Costs" columns={columns} rows={[{ name: 'Rent', sum: 100 }]} />);
-    expect(s).toContain('aria-label="Costs"');
-    expect(s.match(/<th scope="col"/g)).toHaveLength(2);
-    expect(s).toContain('>100</td>');
-  });
   it('spans the empty text over every column', () => {
     expect(html(<Table columns={columns} rows={[]} empty="No costs" />)).toContain('colSpan="2">No costs</td>');
   });

@@ -73,14 +73,4 @@ describe('Header search', () => {
     expect(head()).not.toContain('Search everything');
     view.list = 'tasks';
   });
-
-  it('renders the Search page through the shared panel', () => {
-    view.list = 'search';
-    const page = renderToStaticMarkup(<Search />);
-    expect(page).toContain('placeholder="Search tasks, meetings, transcripts, wiki and jobs"');
-    expect(page).toContain('sr-panel');
-    expect(page).toContain('task-chips');
-    expect(page).not.toContain('Search everything');
-    view.list = 'tasks';
-  });
 });

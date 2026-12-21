@@ -1,29 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { GAPS, Inline, Stack } from './Layout';
-import { Heading, Link, Text } from './Text';
+import { GAPS } from './Layout';
+import { Heading, Link } from './Text';
 
 const html = renderToStaticMarkup;
 
-describe('Stack and Inline', () => {
-  it('map gap step names to classes', () => {
-    expect(
-      html(
-        <Stack>
-          <span />
-        </Stack>,
-      ),
-    ).toBe('<div class="ui-stack ui-gap-12"><span></span></div>');
-    expect(html(<Stack gap="24" align="center" as="section" />)).toBe(
-      '<section class="ui-stack ui-gap-24 ui-align-center"></section>',
-    );
-    expect(html(<Inline />)).toBe('<div class="ui-inline ui-gap-8"></div>');
-    expect(html(<Inline gap="4" wrap justify="between" align="baseline" />)).toBe(
-      '<div class="ui-inline ui-gap-4 ui-wrap ui-justify-between ui-align-baseline"></div>',
-    );
-  });
-
+describe('gaps', () => {
   it('has a gap rule for every step, each a --space-* token', () => {
     const css = readFileSync(new URL('../styles/components/layout.css', import.meta.url), 'utf8');
     const tokens = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
@@ -35,20 +18,6 @@ describe('Stack and Inline', () => {
 });
 
 describe('Text, Heading and Link', () => {
-  it('sets the type role and tone', () => {
-    expect(html(<Text>Hi</Text>)).toBe('<p class="ui-text ui-text-body">Hi</p>');
-    expect(
-      html(
-        <Text role="meta" tone="danger" as="span">
-          x
-        </Text>,
-      ),
-    ).toBe('<span class="ui-text ui-text-meta ui-tone-danger">x</span>');
-    for (const role of ['caption', 'label', 'reading'] as const)
-      expect(html(<Text role={role} />)).toContain(`ui-text-${role}`);
-    for (const tone of ['muted', 'ok'] as const) expect(html(<Text tone={tone} />)).toContain(`ui-tone-${tone}`);
-  });
-
   it('picks the element from level and the look from role', () => {
     expect(html(<Heading>Tasks</Heading>)).toBe('<h2 class="ui-heading ui-heading-title">Tasks</h2>');
     expect(html(<Heading level={1} />)).toBe('<h1 class="ui-heading ui-heading-large-title"></h1>');

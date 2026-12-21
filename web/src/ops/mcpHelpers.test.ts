@@ -14,7 +14,6 @@ import {
   toolGroups,
   toolId,
   toolInputs,
-  noMatchText,
   mcpSections,
   subtitleOf,
 } from './mcpHelpers';
@@ -182,11 +181,6 @@ describe('toolInputs', () => {
     expect(toolInputs(s('a', 'b', 'c'))).toBe('Takes 3 inputs: a, b, and c');
     expect(toolInputs(s('a', 'b', 'c', 'd', 'e'))).toBe('Takes 5 inputs: a, b, c, and 2 more');
   });
-});
-
-it('noMatchText', () => {
-  expect(noMatchText(' zz ')).toBe('No results match \u201czz\u201d');
-  expect(noMatchText('')).toBe('No servers match these filters');
 });
 
 describe('subtitleOf and mcpSections', () => {

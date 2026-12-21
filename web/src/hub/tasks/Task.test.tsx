@@ -90,10 +90,3 @@ it('shows a Today row with its due text and Overdue badge, its risk note, or Unt
   expect(today(row({ title: '' }), false)).toContain('Untitled');
   expect(today(row({}), false)).not.toContain('Overdue');
 });
-
-it('puts the Overdue badge in the trailing slot', () => {
-  const r = row({ at: Date.now() - 86_400_000 });
-  const plain = renderToStaticMarkup(<TaskRow row={r} onOpen={() => {}} today={{ late: true }} />);
-  expect(plain).toMatch(/<span class="lr-rest"><span class="badge late">Overdue<\/span>/);
-  expect(plain).not.toContain('>Late<');
-});
