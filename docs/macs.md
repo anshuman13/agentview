@@ -150,20 +150,26 @@ within their 5 s probe cache.
 
 Other Macs follow the main Mac (the one running the hub). When the main Mac's `origin/main` moves after a push, it sends
 `POST /api/update` to every other Mac on NetBird; each Mac also checks once when its server starts. The update
-fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than the UI code (web, shared or app
+fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than its code (desktop or shared
 changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
 update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server, which rebuilds the web
 app. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
 
 The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none', built }`
-(`built` is the commit in `app-built.sha`; 'none' without `/Applications/AgentView.app` or with self-update off). In the desktop window app the status bar asks
-localhost and shows "Desktop update ready"; clicking it sends `POST /api/update?app=1`, which starts one build
+(`built` is the commit in `app-built.sha`; 'none' without `/Applications/AgentView.app` or with self-update off). The
+GPUI app asks localhost every 30 s and shows "Desktop update ready" at the foot of its sidebar; clicking it sends `POST /api/update?app=1`, which starts one build
 (`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
 until it finishes, or for at most 30 minutes, after which the build is stopped. Its pid is kept in
-`~/.agentview/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (into `web/dist-desktop`, never
-the `web/dist` the server serves) copies the new app beside the installed one as `AgentView.app.new`, then swaps it
-in, writes `app-built.sha` and notifies you to reopen AgentView. Until you do, the status bar of the running window
-reads "Reopen to finish the update", since its own commit differs from `built`.
+`~/.agentview/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (`desktop/install.sh`, which stamps the binary with its commit) puts the new bundle
+beside the installed one as `AgentView.app.new`, then swaps it in, writes `app-built.sha` and notifies you to reopen
+AgentView. Until you do, the sidebar of the running window reads "Reopen to finish the update", since its own commit
+differs from `built`.
+
+`scripts/start.sh` replaces an older (Tauri) build in `/Applications/AgentView.app` with the GPUI app once: it runs
+`desktop/install.sh`, writes `app-built.sha`, quits the old app and opens the new one. The GPUI bundle carries
+`AgentViewUI = gpui` in its Info.plist, which is how the script tells them apart. The menu bar's Open AgentView and
+notification clicks open the app by bundle id with their link; a link with `?chat=<id>` from localhost or a NetBird
+host opens that chat in the window (`desktop/app/src/shell/link.rs`), any other link only raises it.
 
 ## Another Mac
 
@@ -188,8 +194,8 @@ Steps for Claude:
 2. Unpack `~/Downloads/mini-config.tgz` into `~` without overwriting existing files, then delete it
 3. Run `scripts/start.sh`
 4. Check that `curl -s http://localhost:7777/api/connect` lists a NetBird address
-5. `brew install rustup && rustup default stable`, then `bun run --cwd app build` and move
-   `app/src-tauri/target/release/bundle/macos/AgentView.app` to `/Applications` (the desktop window app)
+5. `brew install rustup && rustup default stable`, then `sh desktop/install.sh`, which builds the desktop window app
+   and installs it at `/Applications/AgentView.app`
 6. Tell me to turn on Open at login in the AgentView menu bar menu,
    click Allow in Chrome's remote debugging prompt, and add the MCP servers (`claude mcp add`, then `/mcp` to sign in)
 

@@ -6,6 +6,7 @@ pub use rules::{RowState, row_state, step};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::shell::update::AppUpdate;
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
 
@@ -111,7 +112,8 @@ pub struct Sidebar {
     pub page: Page,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
-    _sub: Subscription,
+    pub update: Entity<AppUpdate>,
+    _subs: [Subscription; 2],
 }
 
 pub fn init(cx: &mut App) {
@@ -123,8 +125,13 @@ pub fn init(cx: &mut App) {
 
 impl Sidebar {
     pub fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+        let update = cx.new(AppUpdate::new);
         Self {
-            _sub: cx.observe(&store, |_, _, cx| cx.notify()),
+            _subs: [
+                cx.observe(&store, |_, _, cx| cx.notify()),
+                cx.observe(&update, |_, _, cx| cx.notify()),
+            ],
+            update,
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -262,6 +269,20 @@ impl Render for Sidebar {
             })
             .collect();
         let linked = store.linked;
+        let notice = self.update.read(cx).item().map(|item| {
+            let update = self.update.clone();
+            div()
+                .id("app-update")
+                .px(tokens::SPACE_8)
+                .py(tokens::SPACE_4)
+                .text_size(tokens::TEXT_META)
+                .text_color(if item.click { c.accent } else { c.fg_muted })
+                .child(item.text)
+                .when(item.click, |d| {
+                    d.cursor_pointer()
+                        .on_click(move |_, _, cx| update.update(cx, |u, cx| u.build(cx)))
+                })
+        });
         div()
             .id("sidebar")
             .key_context(CONTEXT)
@@ -300,5 +321,6 @@ impl Render for Sidebar {
                     )
                     .children(rows),
             )
+            .children(notice)
     }
 }

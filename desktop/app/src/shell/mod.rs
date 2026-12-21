@@ -4,7 +4,9 @@ pub mod bridge;
 pub mod frame;
 mod frames;
 pub mod instance;
+pub mod link;
 mod quick;
+pub(crate) mod update;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -100,7 +102,7 @@ pub struct Shell {
 }
 
 // Opens the window and wires the raise requests, the quick entry key and the bridge to it.
-pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
+pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &mut App) {
     init(cx);
     sidebar::init(cx);
     tasks::init(cx);
@@ -150,12 +152,6 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     });
     cx.on_window_closed(|cx, _| cx.quit()).detach();
     cx.spawn(async move |cx| {
-        while raises.recv().await.is_ok() {
-            cx.update(|cx| raise(false, cx));
-        }
-    })
-    .detach();
-    cx.spawn(async move |cx| {
         while presses.recv().await.is_ok() {
             cx.update(|cx| raise(true, cx));
         }
@@ -166,6 +162,20 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
             return;
         };
         cx.update(|cx| cx.activate(true));
+        // Links that arrive before the window is open wait in the channel.
+        let linked = shell.clone();
+        cx.spawn(async move |cx| {
+            while let Ok(chat) = raises.recv().await {
+                cx.update(|cx| {
+                    raise(false, cx);
+                    if let Some(id) = chat {
+                        let sidebar = linked.read(cx).sidebar.clone();
+                        sidebar.update(cx, |b, cx| b.open_chat(&id, cx));
+                    }
+                });
+            }
+        })
+        .detach();
         let requests = bridge::start();
         while let Ok(Request { route, reply }) = requests.recv().await {
             let out = handle.update(cx, |_, window, cx| answer(&shell, route, window, cx));
@@ -611,6 +621,7 @@ impl Shell {
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
         state["palette"] = self.palette.read(cx).bridge_state(cx);
+        state["appUpdate"] = self.sidebar.read(cx).update.read(cx).state_json();
         state
     }
 }

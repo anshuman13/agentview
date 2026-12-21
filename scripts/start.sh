@@ -27,12 +27,22 @@ BUILT=
 if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   echo "$INFO" > "$APP/Contents/Info.plist"
-  cp app/src-tauri/icons/icon.icns "$APP/Contents/Resources/"
+  cp desktop/icon.icns "$APP/Contents/Resources/"
   swiftc -O app/menubar/AgentViewBar.swift app/menubar/Health.swift app/menubar/Open.swift -o "$BIN"
   codesign --force --sign - --identifier $LABEL "$APP"
   echo "$STAMP" > dist/.bar-stamp
   BUILT=1
   rm -rf dist/AgentView.app
+fi
+
+# The desktop app: an older (Tauri) build in /Applications is replaced by the GPUI app once, under the same bundle id.
+DESKTOP=/Applications/AgentView.app
+if [ -d "$DESKTOP" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :AgentViewUI' "$DESKTOP/Contents/Info.plist" 2>/dev/null)" != gpui ]; then
+  echo "Building the GPUI desktop app into $DESKTOP (a few minutes)."
+  sh desktop/install.sh "$DESKTOP"
+  mkdir -p "$HOME/.agentview" && git rev-parse HEAD > "$HOME/.agentview/app-built.sha"
+  pkill -f "$DESKTOP/Contents/MacOS/" 2>/dev/null && sleep 2
+  open "$DESKTOP"
 fi
 
 # A Mac without the hub backs up its own state and transcripts every hour into ~/.agentview/backups.

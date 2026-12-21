@@ -28,15 +28,13 @@ export const needsRestart = (files: string[]) =>
 
 const STAMP = path.join(os.homedir(), '.agentview/app-built.sha');
 
-// Whether the installed desktop app is older than the UI code: never built here, or web, shared or app changed since the
+// Whether the installed desktop app is older than its code: never built here, or desktop or shared changed since the
 // commit it was built from.
 export async function appStale(run: RunCommand = sh, stamp = STAMP) {
   const built = existsSync(stamp) ? readFileSync(stamp, 'utf8').trim() : '';
   if (!built) return true;
   return Boolean(
-    (
-      await run(['git', 'diff', '--name-only', built, 'HEAD', '--', 'web', 'shared', 'app']).catch(() => 'unknown')
-    ).trim(),
+    (await run(['git', 'diff', '--name-only', built, 'HEAD', '--', 'desktop', 'shared']).catch(() => 'unknown')).trim(),
   );
 }
 
@@ -92,9 +90,8 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   function build() {
     if (!building && job.running()) return Promise.resolve(false);
     building ??= (async () => {
-      // The new app is moved beside the installed one first, so a failed move leaves the old app in place.
-      const next = `${d.app}.new`;
-      const script = `bun run --cwd app build && rm -rf "${next}" && mv app/src-tauri/target/release/bundle/macos/AgentView.app "${next}" && rm -rf "${d.app}" && mv "${next}" "${d.app}"`;
+      // install.sh moves the new app beside the installed one first, so a failed move leaves the old app in place.
+      const script = `sh desktop/install.sh "${d.app}"`;
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
       // A build that hangs is stopped, or the status bar would say "Building desktop app" for good.
       const end = await runJob(d.spawn, job, ['nice', '-n', '15', 'sh', '-c', script], {

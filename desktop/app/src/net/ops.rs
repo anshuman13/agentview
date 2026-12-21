@@ -17,6 +17,21 @@ fn parse<T: DeserializeOwned>(v: Value) -> Result<T, String> {
 }
 
 impl Api {
+    // GET /api/update: `{app, built}`, the desktop app's build state on this Mac.
+    pub fn app_update(&self) -> Result<Value, String> {
+        self.json_call("GET", "/api/update", &[], &Value::Null, Duration::from_secs(10))
+    }
+
+    pub fn app_build(&self) -> Result<Value, String> {
+        self.json_call(
+            "POST",
+            "/api/update",
+            &[("app", "1")],
+            &Value::Null,
+            Duration::from_secs(10),
+        )
+    }
+
     pub fn usage(&self) -> Result<UsageReport, String> {
         parse(self.json_call("GET", "/api/usage", &[("days", "30")], &Value::Null, SLOW)?)
     }

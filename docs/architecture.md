@@ -157,9 +157,9 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 
 `desktop/` is a Cargo workspace for the native desktop app that will replace the Tauri window (`app/src-tauri`). The
 crate `desktop/app` (binary `agentview`) runs on crates.io `gpui` through `gpui-kit`, with `gpui-webview` for web views
-(see `docs/decisions.md`). Until phase 4 of `.agentview/specs/gpui-desktop-app.md` both apps exist side by side: the
-Tauri app is still the installed `/Applications/AgentView.app`, and the GPUI app runs only from `bun run --cwd desktop
-dev`. Both talk to the unchanged server; the server needs no change, since the GPUI app sends no Origin header (as on
+(see `docs/decisions.md`). `desktop/install.sh` builds it into an `AgentView.app` bundle (`desktop/Info.plist`, bundle
+id `no.pradhan.agentview` as the Tauri app had) and installs it at `/Applications/AgentView.app`; `bun run --cwd desktop
+dev` runs it unbundled. Both talk to the unchanged server; the server needs no change, since the GPUI app sends no Origin header (as on
 Android).
 
 Folders by feature, as on web: `protocol/` (serde types for the `shared/protocol.ts` messages; an unknown `type` is
