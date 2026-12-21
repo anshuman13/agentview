@@ -2,6 +2,7 @@
 // groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
 mod blocks;
 mod brackets;
+mod csv;
 mod drafts;
 pub(crate) mod gutter;
 mod language;
@@ -20,6 +21,7 @@ pub use syntax::highlight_theme;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::settings::prefs::Prefs;
@@ -88,6 +90,10 @@ struct Doc {
     mtime: Option<f64>,
     loaded: bool,
     error: Option<String>,
+    binary: bool,
+    // An image file, shown once `image` holds its bytes.
+    picture: bool,
+    image: Option<Arc<Image>>,
     conflict: bool,
     dirty: bool,
     // Unsaved text from hot exit, used until a view holds the text.
@@ -264,7 +270,11 @@ impl Editor {
                 };
                 doc.loaded = true;
                 match r {
-                    Ok(f) if f.binary => doc.error = Some("Binary file".into()),
+                    Ok(f) if f.image => {
+                        doc.picture = true;
+                        e.load_image(&key, cx);
+                    }
+                    Ok(f) if f.binary => doc.binary = true,
                     Ok(f) => {
                         doc.dirty = doc.draft.as_ref().is_some_and(|d| d.text != f.content);
                         doc.mtime = doc.draft.as_ref().map_or(f.mtime, |d| d.mtime);
@@ -272,6 +282,25 @@ impl Editor {
                         doc.head = f.original;
                         e.load_blame(&key, cx);
                     }
+                    Err(err) => doc.error = Some(err.to_string()),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    fn load_image(&mut self, path: &str, cx: &mut Context<Self>) {
+        let (api, chat, p, key) = (self.api.clone(), self.chat.clone(), path.to_owned(), path.to_owned());
+        fetch(
+            cx,
+            move || api.image_bytes(&chat, &p),
+            move |e, r, cx| {
+                let Some(doc) = e.docs.get_mut(&key) else {
+                    return;
+                };
+                match r.map(|(bytes, mime)| (ImageFormat::from_mime_type(&mime), bytes)) {
+                    Ok((Some(format), bytes)) => doc.image = Some(Arc::new(Image::from_bytes(format, bytes))),
+                    Ok((None, _)) => doc.binary = true,
                     Err(err) => doc.error = Some(err.to_string()),
                 }
                 cx.notify();
@@ -336,7 +365,7 @@ impl Editor {
                 self.load(&path, None, cx);
                 continue;
             };
-            if !doc.loaded || doc.error.is_some() {
+            if !doc.loaded || doc.error.is_some() || doc.binary || doc.picture {
                 continue;
             }
             if doc.views[g].is_none() {

@@ -24,6 +24,8 @@ pub struct FileText {
     pub mtime: Option<f64>,
     #[serde(default)]
     pub binary: bool,
+    #[serde(default)]
+    pub image: bool,
 }
 
 // A save's outcome: written with the file's new mtime, or refused because the file changed on disk.
@@ -61,6 +63,19 @@ pub struct SearchQuery {
 }
 
 impl Api {
+    // GET /api/image: the file's bytes and its mime type.
+    pub fn image_bytes(&self, chat: &str, path: &str) -> NetResult<(Vec<u8>, String)> {
+        let url = self.url("/api/image", &[("chat", chat), ("path", path)]);
+        let mut r = self.agent.get(&url).call()?;
+        let mime = r
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        Ok((r.body_mut().with_config().limit(64 << 20).read_to_vec()?, mime))
+    }
+
     pub(super) fn get_text(&self, url: &str) -> NetResult<String> {
         let mut r = self.agent.get(url).call()?;
         Ok(r.body_mut().with_config().limit(64 << 20).read_to_string()?)

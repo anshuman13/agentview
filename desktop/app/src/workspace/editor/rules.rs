@@ -117,7 +117,7 @@ pub struct Tabs {
     pub diff: Option<DiffMode>,
     // The preview tab, shown in italics: the next preview open replaces it, an open, double click or edit keeps it.
     pub preview: Option<String>,
-    // Markdown files this group shows as source instead of rendered.
+    // Markdown and CSV files this group shows as source instead of rendered.
     pub source: Vec<String>,
 }
 
@@ -163,7 +163,7 @@ impl Tabs {
     }
 
     pub fn shows_source(&self, path: &str) -> bool {
-        !is_doc(path) || self.source.iter().any(|f| f == path)
+        !(is_doc(path) || super::csv::is_table(path)) || self.source.iter().any(|f| f == path)
     }
 
     pub fn toggle_source(&mut self, path: &str) {

@@ -11,7 +11,7 @@ use gpui_kit::component::tooltip::Tooltip;
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
-use super::{CONTEXT, Editor, is_doc};
+use super::{CONTEXT, Editor, csv, is_doc};
 use crate::diff::{DiffMode, diff_view};
 use crate::theme::{Theme, file_icon, icons, tokens};
 
@@ -21,6 +21,61 @@ fn name_of(path: &str) -> String {
 
 fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+// A centred notice in place of the editor, as web's line EmptyState.
+fn notice(text: &'static str, c: &crate::theme::tokens::Colors) -> AnyElement {
+    div()
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_color(c.fg_muted)
+        .child(text)
+        .into_any_element()
+}
+
+// A CSV or TSV file as a table: dividers only, the first row as the semibold header, at most 2,000 rows.
+fn table(g: usize, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> AnyElement {
+    const MAX: usize = 2_000;
+    let rows = csv::parse_csv(text, csv::sniff_delimiter(text, path));
+    let cols = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let more = rows.len().saturating_sub(MAX + 1);
+    let row = |i: usize, cells: &Vec<String>| {
+        div()
+            .flex()
+            .border_b_1()
+            .border_color(c.border)
+            .when(i == 0, |d| d.font_weight(FontWeight::SEMIBOLD))
+            .children((0..cols).map(|k| {
+                div()
+                    .w(px(160.))
+                    .flex_none()
+                    .px(tokens::SPACE_8)
+                    .py(tokens::SPACE_4)
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .child(cells.get(k).cloned().unwrap_or_default())
+            }))
+    };
+    div()
+        .id(("csv", g))
+        .size_full()
+        .overflow_scroll()
+        .p(tokens::SPACE_16)
+        .text_size(tokens::TEXT_BODY)
+        .text_color(c.fg)
+        .children(rows.iter().take(MAX + 1).enumerate().map(|(i, r)| row(i, r)))
+        .when(more > 0, |d| {
+            d.child(
+                div()
+                    .pt(tokens::SPACE_8)
+                    .text_color(c.fg_muted)
+                    .child(format!("{more} more rows; show the raw text to see them")),
+            )
+        })
+        .into_any_element()
 }
 
 // Doc headings as web's .doc: 16px to h3, body size below, a 16px gap between blocks.
@@ -204,6 +259,24 @@ impl Editor {
                                 BlockAction::Revert,
                             ))
                     })
+                    .when(csv::is_table(path), |d| {
+                        let p = path.to_owned();
+                        let tip = if rendered {
+                            "Show the raw text"
+                        } else {
+                            "Show as a table"
+                        };
+                        d.child(toggle("csv-table", "table", rendered, tip).on_click(cx.listener(
+                            move |e, _, window, cx| {
+                                e.focused = g;
+                                e.groups[g].diff = None;
+                                e.groups[g].toggle_source(&p);
+                                e.take_focus = true;
+                                e.show_views(window, cx);
+                                cx.notify();
+                            },
+                        )))
+                    })
                     .when(doc, |d| {
                         let tip = if rendered {
                             "Show the Markdown source"
@@ -333,6 +406,27 @@ impl Editor {
                 &self.diff_scroll[g],
                 cx,
             ),
+            Some((_, Some(d))) if d.binary => notice("Binary file", &c),
+            Some((p, Some(d))) if d.picture => match &d.image {
+                Some(image) => div()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .p(tokens::SPACE_16)
+                    .child(
+                        img(image.clone())
+                            .max_w_full()
+                            .max_h_full()
+                            .object_fit(ObjectFit::ScaleDown),
+                    )
+                    .id(SharedString::from(format!("image-{p}")))
+                    .into_any_element(),
+                None => notice("Loading…", &c),
+            },
+            Some((p, Some(d))) if d.loaded && csv::is_table(p) && !self.groups[g].shows_source(p) => {
+                table(g, p, &d.text(cx), &c)
+            }
             Some((p, Some(d))) if d.loaded && !self.groups[g].shows_source(p) => self.rendered(g, p, d.text(cx), cx),
             Some((_, Some(d))) if d.views[g].is_some() => CodeEditor::new(d.views[g].as_ref().unwrap())
                 .bordered(false)
