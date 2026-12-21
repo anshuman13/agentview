@@ -14,6 +14,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, new_capture, text};
 use serde_json::{Map, Value, json};
 
+use super::reveal::Reveal;
 use super::rows::deleted;
 use super::{Hub, now_ms};
 use rules::{BoardView, CARD, COLUMNS, Card, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
@@ -55,6 +56,7 @@ pub struct Board {
     sheet: Option<String>,
     title: Entity<InputState>,
     adding: Option<&'static str>,
+    reveal: Reveal,
     add: Entity<InputState>,
     info: Value,
     note: Option<String>,
@@ -98,6 +100,7 @@ impl Board {
             sheet: None,
             title,
             adding: None,
+            reveal: Reveal::default(),
             add,
             info: json!({}),
             note: None,
@@ -347,6 +350,7 @@ impl Board {
     }
 
     fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
+        self.reveal.ask();
         let (cols, _) = self.columns(cx);
         let Some((i, j)) = self.at_cursor(&cols) else {
             self.cursor = cols.iter().find_map(|(_, cs)| cs.first()).map(|c| c.id.clone());
@@ -373,6 +377,7 @@ impl Board {
 
     // Alt with an arrow: up and down within the column, left and right to the next shown column at the same place.
     fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
+        self.reveal.ask();
         let (cols, _) = self.columns(cx);
         let Some((i, j)) = self.at_cursor(&cols) else { return };
         let card = cols[i].1[j].clone();

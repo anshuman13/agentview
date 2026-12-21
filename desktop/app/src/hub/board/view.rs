@@ -224,6 +224,7 @@ impl Board {
             .shadow_xs()
             .cursor_pointer()
             .hover(|d| d.bg(c.card_hover))
+            .when(picked && self.adding.is_none(), |d| self.reveal.mark(d))
             .child(
                 div()
                     .text_color(c.fg_strong)
@@ -675,6 +676,7 @@ impl Render for Board {
                             .flex_1()
                             .min_h_0()
                             .overflow_scroll()
+                            .track_scroll(&self.reveal.scroll)
                             .pb(tokens::SPACE_16)
                             .child(body),
                     )

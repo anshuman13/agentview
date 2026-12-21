@@ -115,7 +115,7 @@ impl Tasks {
         };
         let focused = self.cursor.as_deref() == Some(k.as_str());
         kit::row(SharedString::from(format!("task-{k}")), &c)
-            .when(focused, |d| d.bg(c.list_focus_selected))
+            .when(focused, |d| self.reveal.mark(d.bg(c.list_focus_selected)))
             .child(
                 div()
                     .id(SharedString::from(format!("check-{k}")))
@@ -541,6 +541,7 @@ impl Render for Tasks {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.reveal.scroll)
             .on_action(cx.listener(Self::next_row))
             .on_action(cx.listener(Self::prev_row))
             .on_action(cx.listener(Self::open_row))

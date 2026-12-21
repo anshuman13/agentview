@@ -18,6 +18,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, new_capture, reopen_patch, text};
 use serde_json::{Map, Value, json};
 
+use super::reveal::Reveal;
 use super::rows::{is_block, key, live};
 use super::time::at_time;
 use super::{Hub, now_ms};
@@ -110,6 +111,7 @@ pub struct Tasks {
     note: Option<String>,
     done_open: bool,
     more: HashSet<String>,
+    reveal: Reveal,
     sheet_sub: Option<Subscription>,
     _subs: Vec<Subscription>,
     _tick: Task<()>,
@@ -172,6 +174,7 @@ impl Tasks {
             note: None,
             done_open: false,
             more: HashSet::new(),
+            reveal: Reveal::default(),
             sheet_sub: None,
             _subs: subs,
             _tick: tick,
@@ -367,6 +370,7 @@ impl Tasks {
             Some(i) => (i as isize + by).clamp(0, keys.len() as isize - 1) as usize,
         };
         self.cursor = Some(keys[i].clone());
+        self.reveal.ask();
         cx.notify();
     }
 
@@ -431,6 +435,7 @@ impl Tasks {
             return;
         }
         self.adding = true;
+        self.reveal.top();
         self.add.update(cx, |i, cx| {
             i.set_value("", window, cx);
             i.focus(window, cx);
@@ -463,6 +468,7 @@ impl Tasks {
 
     pub fn start_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.searching = true;
+        self.reveal.top();
         self.search.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }

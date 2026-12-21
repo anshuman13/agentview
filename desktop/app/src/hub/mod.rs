@@ -6,6 +6,7 @@ pub mod home;
 pub mod jobs;
 pub mod meetings;
 pub mod plan;
+pub mod reveal;
 pub mod rows;
 pub mod search;
 pub mod summary;
