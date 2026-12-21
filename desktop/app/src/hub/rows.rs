@@ -1,5 +1,9 @@
 // Row helpers every hub page uses: keys, shown titles, and which rows count as live.
+use std::collections::HashSet;
+
 use hubstore::sync::{Row, num, parse_times, text};
+
+use super::time::at_time;
 
 pub fn key(r: &Row) -> String {
     format!("{}:{}", text(r, "profile"), text(r, "id"))
@@ -43,4 +47,26 @@ pub fn status_time(r: &Row) -> i64 {
         .get("status")
         .copied()
         .unwrap_or_else(|| num(r, "updated_at"))
+}
+
+fn words(t: &str) -> HashSet<String> {
+    t.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+// `shared/tasks/sameEvent.ts`: one event on both calendars, or a copy with another id and a reworded title.
+pub fn same_event(a: &Row, b: &Row) -> bool {
+    if text(a, "id") == text(b, "id") {
+        return true;
+    }
+    let s = at_time(a.get("starts_at"));
+    if s.is_none() || s != at_time(b.get("starts_at")) || at_time(a.get("ends_at")) != at_time(b.get("ends_at")) {
+        return false;
+    }
+    let (x, y) = (words(text(a, "title")), words(text(b, "title")));
+    let shared = x.intersection(&y).count();
+    shared > 0 && shared as f64 >= 0.6 * x.len().min(y.len()) as f64
 }

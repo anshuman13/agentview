@@ -8,30 +8,8 @@ use super::rules::{
     LiveItem, LiveMeeting, PlainRow, TodayEntry, done_count, has_time, live_morning, parse_morning_rows, today_rows,
 };
 use crate::hub::plan::{PlanTask, Span, at_risk, minutes_text, plan_today, timed};
-use crate::hub::rows::{deleted, is_block, key, live, shown_title, status_time};
+use crate::hub::rows::{deleted, is_block, key, live, same_event, shown_title, status_time};
 use crate::hub::time::{at_time, day_end, day_start, when};
-
-fn words(t: &str) -> HashSet<String> {
-    t.to_lowercase()
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
-// `shared/tasks/sameEvent.ts`: one event on both calendars, or a copy with another id and a reworded title.
-fn same_event(a: &Row, b: &Row) -> bool {
-    if text(a, "id") == text(b, "id") {
-        return true;
-    }
-    let s = at_time(a.get("starts_at"));
-    if s.is_none() || s != at_time(b.get("starts_at")) || at_time(a.get("ends_at")) != at_time(b.get("ends_at")) {
-        return false;
-    }
-    let (x, y) = (words(text(a, "title")), words(text(b, "title")));
-    let shared = x.intersection(&y).count();
-    shared > 0 && shared as f64 >= 0.6 * x.len().min(y.len()) as f64
-}
 
 pub struct Today {
     pub entries: Vec<TodayEntry>,
