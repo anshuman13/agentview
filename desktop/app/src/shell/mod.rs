@@ -649,6 +649,22 @@ impl Shell {
     }
 }
 
+// Moves the pointer and draws a frame, so the hover is painted before what comes next: menus take the click then, and a
+// hidden window draws no frames of its own.
+fn move_mouse(x: f32, y: f32, window: &mut Window, cx: &mut App) -> Point<Pixels> {
+    let position = point(px(x), px(y));
+    window.dispatch_event(
+        PlatformInput::MouseMove(MouseMoveEvent {
+            position,
+            pressed_button: None,
+            modifiers: Modifiers::default(),
+        }),
+        cx,
+    );
+    window.draw(cx).clear(cx);
+    position
+}
+
 // Keys go through the window, outside any update of the shell, so the views they reach can update.
 fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App) -> (u16, String) {
     match route {
@@ -661,20 +677,9 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             (200, format!("sent {n} keys"))
         }
         Route::Click(c) => {
-            let position = point(px(c.x), px(c.y));
             let button = if c.right { MouseButton::Right } else { MouseButton::Left };
             let modifiers = Modifiers::default();
-            window.dispatch_event(
-                PlatformInput::MouseMove(MouseMoveEvent {
-                    position,
-                    pressed_button: None,
-                    modifiers,
-                }),
-                cx,
-            );
-            // A drawn frame between the move and the press paints the hover, so menus take the click; a hidden
-            // window draws no frames of its own.
-            window.draw(cx).clear(cx);
+            let position = move_mouse(c.x, c.y, window, cx);
             for n in 1..=c.count {
                 window.dispatch_event(
                     PlatformInput::MouseDown(MouseDownEvent {
@@ -698,6 +703,24 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             }
             window.refresh();
             (200, format!("clicked {} {}", c.x, c.y))
+        }
+        Route::Hover(x, y) => {
+            move_mouse(x, y, window, cx);
+            window.refresh();
+            (200, format!("hovered {x} {y}"))
+        }
+        Route::Scroll(x, y, dy) => {
+            let position = move_mouse(x, y, window, cx);
+            window.dispatch_event(
+                PlatformInput::Scroll(ScrollEvent {
+                    position,
+                    delta: ScrollDelta::Pixels(point(px(0.), px(-dy))),
+                    ..Default::default()
+                }),
+                cx,
+            );
+            window.refresh();
+            (200, format!("scrolled {dy} at {x} {y}"))
         }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
         Route::Shot(path) => match {

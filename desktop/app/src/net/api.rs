@@ -4,12 +4,24 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-pub const SERVER: &str = "http://127.0.0.1:7777";
+const SERVER: &str = "http://127.0.0.1:7777";
 static CHOSEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+// This Mac's server. A test copy sets AGENTVIEW_SERVER, so nothing in it reaches the live one.
+pub fn local() -> &'static str {
+    static LOCAL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    LOCAL.get_or_init(|| local_from(std::env::var("AGENTVIEW_SERVER").ok()))
+}
+
+fn local_from(set: Option<String>) -> String {
+    set.map(|s| s.trim_end_matches('/').to_owned())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| SERVER.to_owned())
+}
 
 // The server this window talks to, set once at start from the saved Mac; this Mac's when none is set.
 pub fn server() -> &'static str {
-    CHOSEN.get().map_or(SERVER, String::as_str)
+    CHOSEN.get().map_or_else(local, String::as_str)
 }
 
 pub fn set_server(base: &str) {
@@ -163,6 +175,16 @@ pub fn enc(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_test_copy_replaces_the_local_server() {
+        assert_eq!(
+            local_from(Some("http://127.0.0.1:5000/".into())),
+            "http://127.0.0.1:5000"
+        );
+        assert_eq!(local_from(Some(String::new())), SERVER);
+        assert_eq!(local_from(None), SERVER);
+    }
 
     #[test]
     fn url_skips_empty_and_encodes() {

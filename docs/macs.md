@@ -127,11 +127,21 @@ state, the command palette (open, query, shown rows, recent ids), the editor's t
 blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
 files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, query, sections, cursor, selection count, open sheet and strip, and Meetings' view (list, meeting with its state, notes and transcript, series or person), query, chips, sections and cursor, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note and whether Undo shows, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, hub Search's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, providers, Mac name, Macs and OpenRouter state, the Design page's open page and page slugs, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` sends GPUI key events (key
-names capitalised, PageUp, PageDown, Home and End included), `click 120 340 [right] [double]` clicks at a point in
+names capitalised, PageUp, PageDown, Home, End, Delete and F1 to F12 included), `click 120 340 [right] [double]` clicks at a point in
 window points (a 2x shot's pixels halved), `frames` gives the frame
 times (count, p50, p95, max in ms) since its last call, and `shot /abs/path.png` saves GPUI's last rendered frame without
-the sketch preview's pixels. The bridge has no mouse or scroll. A shot taken while the window is inactive can show a stale
+the sketch preview's pixels. `hover 120 340`
+moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
+
+`scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with
+seeded chats and hub rows (`scripts/audit/sandbox.sh`) or, with `--stub`, the stub with canned Finance, Usage and GitHub
+data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
+`--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window, and
+`scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
+Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This
+computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
+`DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <pid> <page>...` counts frames and CPU per idle page.
 
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.

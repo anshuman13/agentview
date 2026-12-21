@@ -5,7 +5,7 @@ use std::time::Duration;
 use gpui_kit::*;
 use serde_json::Value;
 
-use crate::net::{Api, SERVER};
+use crate::net::{Api, local};
 
 // The commit this binary was built from; `desktop/install.sh` sets it.
 const RUNNING: &str = match option_env!("AGENTVIEW_SHA") {
@@ -47,7 +47,7 @@ pub struct AppUpdate {
 
 impl AppUpdate {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let api = Api::new(SERVER);
+        let api = Api::new(local());
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 let Ok(api) = this.read_with(cx, |u, _| u.api.clone()) else {

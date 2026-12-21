@@ -1,0 +1,97 @@
+#!/bin/bash
+# Starts a release build of the desktop app as a test copy beside the installed one, with its own data folder and bridge
+# port, on a sandbox server and hub (scripts/audit/sandbox.sh) or on the stub (scripts/stub/stub.ts).
+#   scripts/desktop-test.sh [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build]
+#   scripts/desktop-test.sh stop <dir>     stop everything the start began
+# --idle leaves no chat running on the stub. --at uses a sandbox or stub that is already up and leaves it running.
+# Prints the folder and ports. Then: AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop.ts state
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+sandbox="$repo/scripts/audit/sandbox.sh"
+
+if [ "${1:-}" = stop ]; then
+  dir="${2:?usage: desktop-test.sh stop <dir>}"
+  [ -f "$dir/pids" ] || { echo "no pids in $dir" >&2; exit 1; }
+  while read -r pid; do kill "$pid" 2>/dev/null || true; done <"$dir/pids"
+  rm -f "$dir/pids"
+  if [ -f "$dir/sandbox" ]; then "$sandbox" stop "$(cat "$dir/sandbox")"; fi
+  echo "stopped test copy $dir"
+  exit 0
+fi
+
+stub=0 idle=0 build=1 at='' size=1440x900 theme=system
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --stub) stub=1 ;;
+    --idle) idle=1 ;;
+    --no-build) build=0 ;;
+    --at) at="${2:?--at needs a URL}"; shift ;;
+    --size) size="${2:?--size needs WxH}"; shift ;;
+    --theme) theme="${2:?--theme needs light or dark}"; shift ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+[[ "$size" =~ ^[0-9]+x[0-9]+$ ]] || { echo "--size must look like 1440x900" >&2; exit 2; }
+
+# The live server is on 7777 and the live hub on 7790, here and on the other Macs.
+refuse_live() {
+  if ! [[ "$1" =~ ^http://(127\.0\.0\.1|localhost):([0-9]+)/?$ ]]; then
+    echo "refusing $1: a test copy talks to http://127.0.0.1:<port> only" >&2
+    exit 1
+  fi
+  case "$((10#${BASH_REMATCH[2]}))" in
+    7777 | 7790) echo "refusing $1: that is a live port" >&2; exit 1 ;;
+  esac
+}
+[ -z "$at" ] || refuse_live "$at"
+
+free_port() { bun -e 'const s = Bun.serve({ port: 0, fetch: () => new Response() }); console.log(s.port); s.stop(true)'; }
+
+[ "$build" = 0 ] || (cd "$repo/desktop" && ./env.sh cargo build --release)
+
+dir="$(mktemp -d -t agentview-desktop)"
+: >"$dir/pids"
+trap '[ $? = 0 ] || "$0" stop "$dir" >&2' EXIT
+if [ -n "$at" ]; then
+  server="${at%/}"
+elif [ "$stub" = 1 ]; then
+  port="$(free_port)"
+  server="http://127.0.0.1:$port"
+  STUB_PORT="$port" STUB_IDLE="$idle" STUB_LOG=1 nohup bun "$repo/scripts/stub/stub.ts" >"$dir/stub.log" 2>&1 &
+  echo $! >>"$dir/pids"
+else
+  "$sandbox" --hub --seed >"$dir/sandbox.log"
+  sed -n 's/^dir=//p' "$dir/sandbox.log" >"$dir/sandbox"
+  server="$(sed -n 's/^server=//p' "$dir/sandbox.log")"
+fi
+refuse_live "$server"
+
+# Waits up to 30 s for any HTTP answer.
+wait_for() {
+  for _ in $(seq 150); do
+    curl -s -m 2 -o /dev/null "$1" && return 0
+    sleep 0.2
+  done
+  echo "no answer from $1, see $dir" >&2
+  exit 1
+}
+wait_for "$server/api/sessions"
+
+mkdir "$dir/data"
+echo "{\"theme\":\"$theme\",\"mac\":\"$server\"}" >"$dir/data/gpui-settings.json"
+echo "{\"x\":40,\"y\":60,\"width\":${size%x*},\"height\":${size#*x}}" >"$dir/data/gpui-window.json"
+bridge="$(free_port)"
+# Its own copy of the binary, so a rebuild does not replace the one that runs.
+cp "$repo/desktop/target/release/agentview" "$dir/agentview"
+AGENTVIEW_SERVER="$server" AGENTVIEW_DATA_DIR="$dir/data" AGENTVIEW_BRIDGE_PORT="$bridge" \
+  nohup "$dir/agentview" >"$dir/app.log" 2>&1 &
+app=$!
+echo "$app" >>"$dir/pids"
+wait_for "http://127.0.0.1:$bridge/state"
+
+echo "dir=$dir"
+echo "server=$server"
+echo "pid=$app"
+echo "bridge=$bridge"
+echo "use: AGENTVIEW_BRIDGE_PORT=$bridge bun scripts/desktop.ts state   stop: scripts/desktop-test.sh stop $dir"

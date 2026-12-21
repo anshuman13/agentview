@@ -1,6 +1,7 @@
 // A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
-// `keys` types with GPUI key events, `click` clicks at a point, `shot` saves the window as a PNG, `frames` gives frame times since the last call. `scripts/desktop.ts` calls it. Requests
-// are answered on the foreground thread by the shell.
+// `keys` types with GPUI key events, `click`, `hover` and `scroll` act at a point, `shot` saves the window as a PNG,
+// `frames` gives frame times since the last call. `scripts/desktop.ts` calls it. Requests are answered on the
+// foreground thread by the shell.
 
 use gpui_kit::{Keystroke, Modifiers};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -22,6 +23,8 @@ pub enum Route {
     State,
     Keys(Vec<Keystroke>),
     Click(Click),
+    Hover(f32, f32),
+    Scroll(f32, f32, f32),
     Shot(String),
     Frames,
 }
@@ -48,6 +51,15 @@ pub fn click(body: &str) -> Result<Click, String> {
         right: rest.contains(&"right"),
         count: if rest.contains(&"double") { 2 } else { 1 },
     })
+}
+
+// Exactly `N` finite numbers: `hover x y`, and `scroll x y dy`, where a positive dy shows what is further down.
+pub fn numbers<const N: usize>(body: &str) -> Option<[f32; N]> {
+    let all: Option<Vec<f32>> = body
+        .split_whitespace()
+        .map(|w| w.parse().ok().filter(|n: &f32| n.is_finite()))
+        .collect();
+    all?.try_into().ok()
 }
 
 pub struct Request {
@@ -120,6 +132,14 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             Ok(c) => Route::Click(c),
             Err(e) => return (400, e),
         },
+        "/hover" => match numbers(body) {
+            Some([x, y]) => Route::Hover(x, y),
+            None => return (400, "body: x y".to_string()),
+        },
+        "/scroll" => match numbers(body) {
+            Some([x, y, dy]) => Route::Scroll(x, y, dy),
+            None => return (400, "body: x y dy".to_string()),
+        },
         "/shot" => {
             let path = body.trim();
             if !path.starts_with('/') {
@@ -127,7 +147,12 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             }
             Route::Shot(path.to_string())
         }
-        _ => return (404, "use /state, /keys, /click, /shot or /frames".to_string()),
+        _ => {
+            return (
+                404,
+                "use /state, /keys, /click, /hover, /scroll, /shot or /frames".to_string(),
+            );
+        }
     };
     let (reply, rx) = channel();
     if tx.send_blocking(Request { route, reply }).is_err() {
@@ -138,7 +163,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
 }
 
 // One key per line: a single character, a name (Enter, Backspace, Tab, Escape,
-// Space, Left, Right, Up, Down, PageUp, PageDown, Home, End) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
+// Space, Delete, Left, Right, Up, Down, PageUp, PageDown, Home, End, F1 to F12) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
 pub fn keystrokes(body: &str) -> Result<Vec<Keystroke>, String> {
     let mut out = Vec::new();
     for line in body.lines() {
@@ -187,6 +212,19 @@ fn stroke(spec: &str) -> Option<Keystroke> {
         "PageDown" => "pagedown",
         "Home" => "home",
         "End" => "end",
+        "Delete" => "delete",
+        "F1" => "f1",
+        "F2" => "f2",
+        "F3" => "f3",
+        "F4" => "f4",
+        "F5" => "f5",
+        "F6" => "f6",
+        "F7" => "f7",
+        "F8" => "f8",
+        "F9" => "f9",
+        "F10" => "f10",
+        "F11" => "f11",
+        "F12" => "f12",
         k if k.chars().count() == 1 => return Some(key(mods, k.to_string())),
         _ => return None,
     };
@@ -245,5 +283,20 @@ mod tests {
         assert!(keystrokes("hyper+x").is_err());
         assert!(keystrokes("Hyper").is_err());
         assert_eq!(keystrokes("PageDown").unwrap()[0].key, "pagedown");
+        let named = keystrokes("F1\nshift+F7\nF12\nalt+Delete").unwrap();
+        let names: Vec<&str> = named.iter().map(|k| k.key.as_str()).collect();
+        assert_eq!(names, ["f1", "f7", "f12", "delete"]);
+        assert!(named[1].modifiers.shift && named[3].modifiers.alt);
+        assert!(keystrokes("F13").is_err());
+    }
+
+    #[test]
+    fn hover_and_scroll_take_exact_numbers() {
+        assert_eq!(numbers("10 20.5"), Some([10., 20.5]));
+        assert_eq!(numbers("10 20 -300"), Some([10., 20., -300.]));
+        assert_eq!(numbers::<2>("10"), None);
+        assert_eq!(numbers::<2>("10 20 30"), None);
+        assert_eq!(numbers::<3>("10 20 down"), None);
+        assert_eq!(numbers::<2>("10 NaN"), None);
     }
 }
