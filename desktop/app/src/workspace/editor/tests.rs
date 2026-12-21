@@ -1,5 +1,5 @@
 use super::drafts::{ChatEditor, Draft, HotExit};
-use super::{Tabs, code_lang, grammar, parse_go_to};
+use super::{Tabs, code_lang, grammar, is_doc, open_files, parse_go_to};
 
 #[test]
 fn code_lang_matches_the_shared_fixture() {
@@ -198,4 +198,37 @@ mod gutter_rules {
         assert_eq!(age(0.0, 30_000.0), "now");
         assert_eq!(age(0.0, 45.0 * day), "1mo");
     }
+}
+
+#[test]
+fn a_preview_open_replaces_the_preview_tab_and_pinning_keeps_it() {
+    let mut t = Tabs::default();
+    t.open("a.rs");
+    assert_eq!(t.open_preview("b.rs"), None);
+    assert_eq!(t.files, ["a.rs", "b.rs"]);
+    assert_eq!(t.open_preview("c.rs").as_deref(), Some("b.rs"));
+    assert_eq!(t.files, ["a.rs", "c.rs"]);
+    assert_eq!(t.shown(), Some("c.rs"));
+    assert_eq!(t.open_preview("a.rs"), None);
+    assert_eq!(t.preview.as_deref(), Some("c.rs"));
+    t.pin("c.rs");
+    assert_eq!(t.open_preview("d.rs"), None);
+    assert_eq!(t.files, ["a.rs", "d.rs", "c.rs"]);
+    t.close("d.rs");
+    assert_eq!(t.preview, None);
+}
+
+#[test]
+fn markdown_shows_rendered_until_toggled_and_open_files_dedupe() {
+    let mut t = Tabs::default();
+    assert!(is_doc("docs/A.MD") && !is_doc("a.rs"));
+    assert!(!t.shows_source("a.md") && t.shows_source("a.rs"));
+    t.toggle_source("a.md");
+    assert!(t.shows_source("a.md"));
+    t.toggle_source("a.md");
+    assert!(!t.shows_source("a.md"));
+    let mut u = Tabs::default();
+    t.files = vec!["a".into(), "b".into()];
+    u.files = vec!["b".into(), "c".into()];
+    assert_eq!(open_files(&[t, u]), ["a", "b", "c"]);
 }

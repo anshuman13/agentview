@@ -45,6 +45,14 @@ codicons!(
     "history",
     "loading",
     "symbol-color",
+    // Editor tabs and the breadcrumb bar.
+    "file",
+    "close",
+    "circle-filled",
+    "open-preview",
+    "diff",
+    "split-horizontal",
+    "eye",
 );
 
 pub fn path(name: &str) -> SharedString {

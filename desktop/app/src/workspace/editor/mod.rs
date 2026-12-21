@@ -6,6 +6,7 @@ pub(crate) mod gutter;
 mod language;
 mod marks;
 mod rules;
+mod spec;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -176,7 +177,7 @@ impl Editor {
             .map(|(files, active)| Tabs {
                 files,
                 active,
-                diff: None,
+                ..Default::default()
             })
             .filter(|t| !t.files.is_empty())
             .collect();
@@ -194,8 +195,28 @@ impl Editor {
         self.open_at(path, line.map(|l| (l, 1)), window, cx);
     }
 
+    // Shows the file as the focused group's preview tab, which the next preview replaces until it is pinned.
+    pub fn preview(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let g = self.focused;
+        if let Some(old) = self.groups[g].open_preview(path)
+            && !self.groups.iter().any(|t| t.files.contains(&old))
+        {
+            self.docs.remove(&old);
+        }
+        self.show_file(path, None, window, cx);
+    }
+
+    pub fn open_files(&self) -> Vec<String> {
+        open_files(&self.groups)
+    }
+
     fn open_at(&mut self, path: &str, at: Option<(usize, usize)>, window: &mut Window, cx: &mut Context<Self>) {
         self.groups[self.focused].open(path);
+        self.groups[self.focused].pin(path);
+        self.show_file(path, at, window, cx);
+    }
+
+    fn show_file(&mut self, path: &str, at: Option<(usize, usize)>, window: &mut Window, cx: &mut Context<Self>) {
         self.groups[self.focused].diff = None;
         self.load(path, None, cx);
         self.take_focus = true;
@@ -296,7 +317,9 @@ impl Editor {
             let Some(path) = self.groups[g].shown().map(str::to_owned) else {
                 continue;
             };
+            // A tab brought back by hot exit loads once it shows.
             let Some(doc) = self.docs.get(&path) else {
+                self.load(&path, None, cx);
                 continue;
             };
             if !doc.loaded || doc.error.is_some() {
@@ -319,7 +342,11 @@ impl Editor {
                     s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx)
                 });
             } else if std::mem::take(&mut self.take_focus) {
-                view.update(cx, |s, cx| s.focus(window, cx));
+                if self.groups[g].shows_source(&path) {
+                    view.update(cx, |s, cx| s.focus(window, cx));
+                } else {
+                    window.focus(&self.focus, cx);
+                }
             }
         }
     }
@@ -418,6 +445,10 @@ impl Editor {
             return;
         };
         let dirty = doc.view().is_some_and(|v| *v.read(cx).text() != doc.disk);
+        if dirty {
+            self.groups.iter_mut().for_each(|t| t.pin(path));
+        }
+        let doc = self.docs.get_mut(path).unwrap();
         if dirty != doc.dirty {
             doc.dirty = dirty;
             cx.notify();
@@ -679,18 +710,23 @@ impl Editor {
 
     // ⌥⌘D steps the focused group through the editor, the inline diff and the split diff against HEAD.
     fn on_toggle_diff(&mut self, _: &ToggleDiff, window: &mut Window, cx: &mut Context<Self>) {
-        let g = self.focused;
-        if self.groups[g].shown().is_none() {
-            return;
-        }
-        self.groups[g].diff = match self.groups[g].diff {
+        let next = match self.groups[self.focused].diff {
             None => Some(DiffMode::Inline),
             Some(DiffMode::Inline) => Some(DiffMode::Split),
             Some(DiffMode::Split) => None,
         };
+        self.set_diff(next, window, cx);
+    }
+
+    fn set_diff(&mut self, mode: Option<DiffMode>, window: &mut Window, cx: &mut Context<Self>) {
+        let g = self.focused;
+        if self.groups[g].shown().is_none() {
+            return;
+        }
+        self.groups[g].diff = mode;
         self.diff_at[g] = None;
         self.git_note = None;
-        match (self.groups[g].diff, self.focused_view()) {
+        match (mode, self.focused_view()) {
             (None, Some(v)) => v.update(cx, |s, cx| s.focus(window, cx)),
             _ => window.focus(&self.focus, cx),
         }
