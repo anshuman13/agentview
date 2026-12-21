@@ -709,6 +709,16 @@ impl Render for Shell {
             Page::Design => self.design.clone().into_any_element(),
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
+        // Beside the editor the chat sits as a right panel, as in the desktop app.
+        let beside = matches!(self.page, Page::Files | Page::Search | Page::Changes).then(|| {
+            div()
+                .flex_none()
+                .w(px(574.))
+                .h_full()
+                .border_l_1()
+                .border_color(c.border)
+                .child(self.transcript.clone())
+        });
         let switcher = self.workspace.read(cx).switcher.clone();
         let shown = if self.palette.read(cx).open {
             Some(self.palette.clone().into_any_element())
@@ -749,6 +759,7 @@ impl Render for Shell {
                     .child(div().flex_1().min_h_0().child(self.frames.wrap(main)))
                     .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
             )
+            .children(beside)
             .children(overlay)
     }
 }
