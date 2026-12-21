@@ -1,3 +1,4 @@
+use gpui_kit::KeyContext;
 use serde_json::{Value, json};
 
 use super::rules::{
@@ -106,5 +107,19 @@ fn board_view() {
         let got = wip(c["count"].as_u64().unwrap() as usize, c["limit"].as_i64())
             .map(|x| json!({ "text": x.text, "over": x.over }));
         assert_eq!(got.unwrap_or(Value::Null), c["expected"]);
+    }
+}
+
+#[test]
+fn a_field_keeps_every_key_but_escape() {
+    let field: Vec<KeyContext> = ["Board", "Input"]
+        .iter()
+        .map(|n| KeyContext::parse(n).unwrap())
+        .collect();
+    for b in super::bindings() {
+        let key = b.keystrokes()[0].inner().key.clone();
+        let when = b.predicate().unwrap();
+        assert!(when.eval(&field[..1]), "{key} on the board");
+        assert_eq!(when.depth_of(&field).is_some(), key == "escape", "{key} in a field");
     }
 }

@@ -43,24 +43,30 @@ actions!(
 );
 
 const CONTEXT: &str = "TaskList";
+// The add and search fields are inside the list, so keys that type or delete text are left to them.
+const LIST_ONLY: &str = "TaskList && !Input";
 
-pub fn init(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("j", NextRow, Some(CONTEXT)),
+fn bindings() -> Vec<KeyBinding> {
+    vec![
+        KeyBinding::new("j", NextRow, Some(LIST_ONLY)),
         KeyBinding::new("down", NextRow, Some(CONTEXT)),
-        KeyBinding::new("k", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("k", PrevRow, Some(LIST_ONLY)),
         KeyBinding::new("up", PrevRow, Some(CONTEXT)),
         KeyBinding::new("enter", OpenRow, Some(CONTEXT)),
-        KeyBinding::new("space", OpenRow, Some(CONTEXT)),
-        KeyBinding::new("x", ToggleDone, Some(CONTEXT)),
-        KeyBinding::new("s", Snooze, Some(CONTEXT)),
-        KeyBinding::new("backspace", Remove, Some(CONTEXT)),
-        KeyBinding::new("delete", Remove, Some(CONTEXT)),
-        KeyBinding::new("n", AddTask, Some(CONTEXT)),
-        KeyBinding::new("/", SearchTasks, Some(CONTEXT)),
-        KeyBinding::new("w", ToggleWeek, Some(CONTEXT)),
+        KeyBinding::new("space", OpenRow, Some(LIST_ONLY)),
+        KeyBinding::new("x", ToggleDone, Some(LIST_ONLY)),
+        KeyBinding::new("s", Snooze, Some(LIST_ONLY)),
+        KeyBinding::new("backspace", Remove, Some(LIST_ONLY)),
+        KeyBinding::new("delete", Remove, Some(LIST_ONLY)),
+        KeyBinding::new("n", AddTask, Some(LIST_ONLY)),
+        KeyBinding::new("/", SearchTasks, Some(LIST_ONLY)),
+        KeyBinding::new("w", ToggleWeek, Some(LIST_ONLY)),
         KeyBinding::new("escape", Cancel, Some(CONTEXT)),
-    ]);
+    ]
+}
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys(bindings());
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

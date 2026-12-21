@@ -24,21 +24,27 @@ actions!(
 );
 
 const CONTEXT: &str = "Board";
+// The add and title fields are inside the board, so every key but Escape is left to them.
+const CARDS_ONLY: &str = "Board && !Input";
 const INFO_EVERY: Duration = Duration::from_secs(60);
 
-pub fn init(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("up", Up, Some(CONTEXT)),
-        KeyBinding::new("down", Down, Some(CONTEXT)),
-        KeyBinding::new("left", Left, Some(CONTEXT)),
-        KeyBinding::new("right", Right, Some(CONTEXT)),
-        KeyBinding::new("alt-up", MoveUp, Some(CONTEXT)),
-        KeyBinding::new("alt-down", MoveDown, Some(CONTEXT)),
-        KeyBinding::new("alt-left", MoveLeft, Some(CONTEXT)),
-        KeyBinding::new("alt-right", MoveRight, Some(CONTEXT)),
-        KeyBinding::new("enter", Open, Some(CONTEXT)),
+fn bindings() -> Vec<KeyBinding> {
+    vec![
+        KeyBinding::new("up", Up, Some(CARDS_ONLY)),
+        KeyBinding::new("down", Down, Some(CARDS_ONLY)),
+        KeyBinding::new("left", Left, Some(CARDS_ONLY)),
+        KeyBinding::new("right", Right, Some(CARDS_ONLY)),
+        KeyBinding::new("alt-up", MoveUp, Some(CARDS_ONLY)),
+        KeyBinding::new("alt-down", MoveDown, Some(CARDS_ONLY)),
+        KeyBinding::new("alt-left", MoveLeft, Some(CARDS_ONLY)),
+        KeyBinding::new("alt-right", MoveRight, Some(CARDS_ONLY)),
+        KeyBinding::new("enter", Open, Some(CARDS_ONLY)),
         KeyBinding::new("escape", Back, Some(CONTEXT)),
-    ]);
+    ]
+}
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys(bindings());
 }
 
 pub struct Board {
