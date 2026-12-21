@@ -282,6 +282,15 @@ fn assistant_query(store: State<Store>, sql: String, params: Vec<Value>) -> Resu
     store.query(&sql, &params)
 }
 
+#[cfg(target_os = "macos")]
+mod bridge;
+#[cfg(target_os = "macos")]
+fn bridge_state() -> bridge::Pending {
+    bridge::Pending::default()
+}
+#[cfg(not(target_os = "macos"))]
+fn bridge_state() {}
+
 pub fn run() {
     let builder = tauri::Builder::default();
     // A second copy (`open -n`, the binary run directly, a bundle elsewhere) would open the same assistant.db with its
@@ -295,6 +304,7 @@ pub fn run() {
         .manage(OpenedChat::default())
         .manage(WindowFrame::default())
         .manage(QuickEntry::default())
+        .manage(bridge_state())
         .invoke_handler(tauri::generate_handler![
             assistant_open,
             assistant_close,
@@ -306,7 +316,9 @@ pub fn run() {
             server_start,
             opened_chat,
             quick_entry_failure,
-            window_zoom
+            window_zoom,
+            #[cfg(target_os = "macos")]
+            bridge::bridge_result
         ])
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav")
@@ -344,6 +356,8 @@ pub fn run() {
             if saved.zoom != 1.0 {
                 let _ = window.set_zoom(saved.zoom);
             }
+            #[cfg(target_os = "macos")]
+            bridge::start(app.handle().clone());
             let watched = window.clone();
             window.on_window_event(move |event| {
                 if matches!(

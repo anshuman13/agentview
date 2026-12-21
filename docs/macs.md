@@ -118,6 +118,10 @@ The desktop window app registers ⇧⌘Space system-wide: it raises the window a
 constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the macOS Input Sources key Ctrl+Option+Space.
 When another app holds the key, the status bar shows "Quick entry key is taken by another app" once (a click
 dismisses it) and the keyboard help marks the row unavailable; the page reads it from the `quick_entry_failure` command.
+The desktop window app runs a test bridge on 127.0.0.1:7778 (`app/src-tauri/src/bridge.rs`, no token, localhost
+only) so agents can test the real app: `bun scripts/desktop.ts eval "<js>"` runs JS in the window and prints its JSON
+result, `keys "text hello" shift+Enter Backspace` sends native macOS key events to the window (autocorrect and the
+input method see them as typing), and `shot /abs/path.png` saves a WebKit snapshot of the page.
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
 Each Mac can carry a label, set in web Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
