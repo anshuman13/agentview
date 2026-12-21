@@ -27,6 +27,7 @@ pub struct Colors {
     pub agent: Hsla,
     pub ok: Hsla,
     pub warn: Hsla,
+    pub modified: Hsla,
     pub err: Hsla,
     pub scroll_thumb: Hsla,
 }
@@ -55,6 +56,7 @@ pub fn dark() -> Colors {
         agent: rgb(0x43c9bd).into(),
         ok: rgb(0x3fb950).into(),
         warn: rgb(0xe49c06).into(),
+        modified: rgb(0xe0b94d).into(),
         err: rgb(0xf87f7f).into(),
         scroll_thumb: rgba(0x79797966).into(),
     }
@@ -84,6 +86,7 @@ pub fn light() -> Colors {
         agent: rgb(0x43c9bd).into(),
         ok: rgb(0x0a7218).into(),
         warn: rgb(0x855703).into(),
+        modified: rgb(0x766100).into(),
         err: rgb(0xa42629).into(),
         scroll_thumb: rgba(0x64646466).into(),
     }

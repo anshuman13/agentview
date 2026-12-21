@@ -1,16 +1,16 @@
-// The chat folder as a tree: folders open on click and load on first open, files open in the viewer. The toolbar
-// creates, renames (a new folder in the path moves it) and deletes (to the trash) the selected entry.
+// The Explorer pane: Open Editors, then the chat folder as a tree (folders open on click and load on first open,
+// files open in the editor, git changes tinted), then the Outline and Timeline folds. The Files header creates,
+// renames (a new folder in the path moves it) and deletes (to the trash) the selected entry.
 use std::collections::{HashMap, HashSet};
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, TreeRow, fetch, join, moved_path, parent_of, tree_rows};
 use crate::net::{Api, TreeEntry};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, file_icon, icons, tokens};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Edit {
@@ -30,10 +30,23 @@ pub struct Explorer {
     confirm_delete: bool,
     error: Option<String>,
     input: Entity<InputState>,
+    // The editor's open files with their unsaved state, and the shown one.
+    pub open: Vec<(String, bool)>,
+    pub shown: Option<String>,
+    root: String,
+    branch: String,
+    changed: HashMap<String, String>,
+    // Open Editors, Outline and Timeline folds.
+    folds: [bool; 3],
     _sub: Subscription,
 }
 
 impl EventEmitter<OpenFile> for Explorer {}
+
+// Asks the editor to close a file.
+pub struct CloseFile(pub String);
+
+impl EventEmitter<CloseFile> for Explorer {}
 
 impl Explorer {
     pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -55,8 +68,62 @@ impl Explorer {
             confirm_delete: false,
             error: None,
             input,
+            open: vec![],
+            shown: None,
+            root: String::new(),
+            branch: String::new(),
+            changed: HashMap::new(),
+            folds: [true, false, false],
             _sub: sub,
         }
+    }
+
+    pub fn set_root(&mut self, cwd: &str, cx: &mut Context<Self>) {
+        let name = cwd.trim_end_matches('/').rsplit('/').next().unwrap_or(cwd).to_owned();
+        if name != self.root {
+            self.root = name;
+            cx.notify();
+        }
+    }
+
+    pub fn set_open(&mut self, open: Vec<(String, bool)>, shown: Option<String>, cx: &mut Context<Self>) {
+        if open != self.open || shown != self.shown {
+            self.open = open;
+            self.shown = shown;
+            cx.notify();
+        }
+    }
+
+    fn load_git(&mut self, cx: &mut Context<Self>) {
+        if self.chat.is_empty() {
+            return;
+        }
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        fetch(
+            cx,
+            move || api.git_status(&chat),
+            |e, r, cx| {
+                if let Ok(st) = r {
+                    e.branch = st.branch;
+                    e.changed = st.files.into_iter().map(|f| (f.path, f.status)).collect();
+                    cx.notify();
+                }
+            },
+        );
+    }
+
+    fn collapse_all(&mut self, cx: &mut Context<Self>) {
+        self.expanded.clear();
+        self.relist(cx);
+    }
+
+    // The git letter of a file, or of a folder holding changes ("" then, tint only).
+    fn change(&self, row: &TreeRow) -> Option<&str> {
+        if row.dir {
+            let prefix = format!("{}/", row.path);
+            return self.changed.keys().any(|p| p.starts_with(&prefix)).then_some("");
+        }
+        self.changed.get(&row.path).map(String::as_str)
     }
 
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
@@ -65,7 +132,9 @@ impl Explorer {
         self.expanded.clear();
         self.selected = None;
         self.edit = None;
+        self.changed.clear();
         self.relist(cx);
+        self.load_git(cx);
     }
 
     // Lists every loaded folder again.
@@ -77,6 +146,7 @@ impl Explorer {
         for p in paths {
             self.load(p, cx);
         }
+        self.load_git(cx);
     }
 
     fn load(&mut self, path: String, cx: &mut Context<Self>) {
@@ -265,34 +335,188 @@ impl Render for Explorer {
         let c = Theme::of(cx).c;
         let this = cx.entity();
         let has_sel = self.selected.is_some();
-        let tool = |id: &'static str, label: &'static str| Button::new(id).label(label).ghost().xsmall();
-        let toolbar = div()
-            .flex()
-            .flex_wrap()
-            .gap(tokens::SPACE_4)
-            .px(tokens::SPACE_8)
-            .py(tokens::SPACE_4)
-            .child(tool("new-file", "New File").on_click(cx.listener(|e, _, w, cx| e.create(false, w, cx))))
-            .child(tool("new-folder", "New Folder").on_click(cx.listener(|e, _, w, cx| e.create(true, w, cx))))
-            .child(
-                tool("rename", "Rename")
-                    .disabled(!has_sel)
-                    .on_click(cx.listener(|e, _, w, cx| e.rename(w, cx))),
-            )
-            .child(
-                tool(
-                    "delete",
-                    if self.confirm_delete {
-                        "Confirm Delete"
-                    } else {
-                        "Delete"
-                    },
+        let icon = |name: &str, color: Hsla| {
+            svg()
+                .path(icons::path(name))
+                .size(px(16.))
+                .flex_none()
+                .text_color(color)
+        };
+        let act = |id: &'static str, name: &'static str| {
+            div()
+                .id(id)
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(22.))
+                .rounded(tokens::R_CONTROL)
+                .cursor_pointer()
+                .hover(|d| d.bg(c.list_hover))
+                .child(icon(name, c.fg))
+        };
+        let header = |id: &'static str, label: &'static str, fold: Option<(usize, bool)>| {
+            div()
+                .id(id)
+                .group(id)
+                .flex()
+                .flex_none()
+                .items_center()
+                .h(tokens::H_TREE)
+                .px(tokens::SPACE_12)
+                .gap(tokens::SPACE_4)
+                .text_size(tokens::TEXT_META)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(c.fg)
+                .children(fold.map(|(_, open)| icon(if open { "chevron-down" } else { "chevron-right" }, c.fg)))
+                .child(div().flex_1().child(label.to_uppercase()))
+                .when_some(fold, |d, (i, _)| {
+                    d.cursor_pointer().on_click(cx.listener(move |e, _, _, cx| {
+                        e.folds[i] = !e.folds[i];
+                        cx.notify();
+                    }))
+                })
+        };
+
+        // Open Editors.
+        let editors_open = self.folds[0];
+        let count = self.open.len();
+        let mut editors = header("open-editors", "Open editors", Some((0, editors_open)))
+            .when(count > 0, |d| {
+                d.child(
+                    act("close-all", "close-all")
+                        .invisible()
+                        .group_hover("open-editors", |s| s.visible())
+                        .on_click(cx.listener(|e, _, _, cx| {
+                            for (p, _) in e.open.clone() {
+                                cx.emit(CloseFile(p));
+                            }
+                            cx.stop_propagation();
+                        })),
                 )
-                .disabled(!has_sel)
-                .when(self.confirm_delete, |b| b.danger())
-                .on_click(cx.listener(|e, _, _, cx| e.delete(cx))),
+                .child(
+                    div()
+                        .px(tokens::SPACE_6)
+                        .rounded(px(9.))
+                        .bg(c.list_selected)
+                        .font_weight(FontWeight::NORMAL)
+                        .child(count.to_string()),
+                )
+            })
+            .into_any_element();
+        let mut editor_rows: Vec<AnyElement> = vec![];
+        if editors_open {
+            for (i, (path, dirty)) in self.open.iter().enumerate() {
+                let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+                let on = self.shown.as_deref() == Some(path.as_str());
+                let group: SharedString = format!("oe-{i}").into();
+                let (open_path, close_path) = (path.clone(), path.clone());
+                editor_rows.push(
+                    div()
+                        .id(("oe", i))
+                        .group(group.clone())
+                        .flex()
+                        .items_center()
+                        .gap(tokens::SPACE_6)
+                        .h(tokens::H_TREE)
+                        .pl(px(28.))
+                        .pr(tokens::SPACE_12)
+                        .whitespace_nowrap()
+                        .overflow_hidden()
+                        .cursor_pointer()
+                        .when(on, |d| d.bg(c.list_selected))
+                        .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+                        .child(file_icon::icon(name, false, false))
+                        .child(div().flex_none().child(name.to_owned()))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .text_size(tokens::TEXT_SMALL)
+                                .text_color(c.fg_muted)
+                                .child(dir.to_owned()),
+                        )
+                        .child(
+                            div()
+                                .id(("oe-close", i))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .size(px(18.))
+                                .rounded(tokens::R_CONTROL)
+                                .hover(|d| d.bg(c.list_selected))
+                                .when(*dirty, |d| d.child(icon("circle-filled", c.fg).size(px(10.))))
+                                .when(!*dirty, |d| {
+                                    d.invisible()
+                                        .group_hover(group.clone(), |s| s.visible())
+                                        .child(icon("close", c.fg))
+                                })
+                                .on_click(cx.listener(move |_, _, _, cx| {
+                                    cx.emit(CloseFile(close_path.clone()));
+                                    cx.stop_propagation();
+                                })),
+                        )
+                        .on_click(cx.listener(move |_, _, _, cx| {
+                            cx.emit(OpenFile {
+                                path: open_path.clone(),
+                                line: None,
+                            })
+                        }))
+                        .into_any_element(),
+                );
+            }
+            if self.open.is_empty() {
+                editor_rows.push(
+                    div()
+                        .h(tokens::H_TREE)
+                        .pl(px(28.))
+                        .text_color(c.fg_muted)
+                        .child("No open files")
+                        .into_any_element(),
+                );
+            }
+        }
+        if !editors_open {
+            editors = div().child(editors).into_any_element();
+        }
+
+        // Files: header, repo row, the inline field, the tree.
+        let files_header = header("files-header", "Files", None).child(
+            div()
+                .flex()
+                .invisible()
+                .group_hover("files-header", |s| s.visible())
+                .child(act("new-file", "new-file").on_click(cx.listener(|e, _, w, cx| e.create(false, w, cx))))
+                .child(act("new-folder", "new-folder").on_click(cx.listener(|e, _, w, cx| e.create(true, w, cx))))
+                .when(has_sel, |d| {
+                    d.child(act("rename", "edit").on_click(cx.listener(|e, _, w, cx| e.rename(w, cx))))
+                        .child(
+                            act("delete", "trash")
+                                .when(self.confirm_delete, |d| d.bg(c.err))
+                                .on_click(cx.listener(|e, _, _, cx| e.delete(cx))),
+                        )
+                })
+                .child(act("refresh", "refresh").on_click(cx.listener(|e, _, _, cx| e.refresh(cx))))
+                .child(act("collapse", "collapse-all").on_click(cx.listener(|e, _, _, cx| e.collapse_all(cx)))),
+        );
+        let repo = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(tokens::SPACE_6)
+            .h(px(26.))
+            .px(tokens::SPACE_12)
+            .child(icon("repo", c.fg_muted))
+            .child(div().text_color(c.fg).child(self.root.clone()))
+            .child(
+                div()
+                    .flex_1()
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(self.branch.clone()),
             )
-            .child(tool("refresh", "Refresh").on_click(cx.listener(|e, _, _, cx| e.refresh(cx))));
+            .child(icon("chevron-down", c.fg_muted));
         let editing = self.edit.as_ref().map(|edit| {
             let label = match edit {
                 Edit::Create { dir: true, parent } => format!("New folder in {}", shown_dir(parent)),
@@ -303,7 +527,7 @@ impl Render for Explorer {
                 .flex()
                 .flex_col()
                 .gap(tokens::SPACE_4)
-                .px(tokens::SPACE_8)
+                .px(tokens::SPACE_12)
                 .pb(tokens::SPACE_4)
                 .capture_key_down(cx.listener(|e, ev: &KeyDownEvent, _, cx| {
                     if ev.keystroke.key == "escape" {
@@ -312,50 +536,108 @@ impl Render for Explorer {
                     }
                 }))
                 .child(div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(label))
-                .child(Input::new(&self.input))
+                .child(Input::new(&self.input).small())
         });
-        let rows = self.rows.clone();
+        let rows: Vec<(TreeRow, Option<String>, bool)> = self
+            .rows
+            .iter()
+            .map(|r| {
+                (
+                    r.clone(),
+                    self.change(r).map(str::to_owned),
+                    self.expanded.contains(&r.path),
+                )
+            })
+            .collect();
         let selected = self.selected.clone();
+        let tree = uniform_list("explorer-rows", rows.len(), move |range, _, _| {
+            range
+                .map(|i| {
+                    let (row, change, open) = rows[i].clone();
+                    let on = selected.as_deref() == Some(row.path.as_str());
+                    let this = this.clone();
+                    let tint = change.as_ref().map(|s| match s.as_str() {
+                        "?" | "A" | "U" => c.ok,
+                        "D" => c.err,
+                        _ => c.modified,
+                    });
+                    let letter = change
+                        .filter(|s| !s.is_empty())
+                        .map(|s| if s == "?" { "U".to_owned() } else { s });
+                    div()
+                        .id(ElementId::Name(row.path.clone().into()))
+                        .flex()
+                        .items_center()
+                        .h(tokens::H_TREE)
+                        .pl(tokens::SPACE_12 + px(8.) * row.depth as f32)
+                        .pr(tokens::SPACE_12)
+                        .whitespace_nowrap()
+                        .cursor_pointer()
+                        .when(on, |d| d.bg(c.list_selected))
+                        .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+                        .child(div().flex().flex_none().w(px(16.)).when(row.dir, |d| {
+                            d.child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))
+                        }))
+                        .child(file_icon::icon(&row.name, row.dir, open))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .pl(tokens::SPACE_6)
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .text_color(tint.unwrap_or(c.fg))
+                                .child(row.name.clone()),
+                        )
+                        .children(letter.map(|l| {
+                            div()
+                                .pl(tokens::SPACE_4)
+                                .text_size(tokens::TEXT_META)
+                                .text_color(tint.unwrap_or(c.fg))
+                                .child(l)
+                        }))
+                        .on_click(move |_, _, cx| this.update(cx, |e, cx| e.click(&row, cx)))
+                })
+                .collect()
+        })
+        .flex_1();
+        let fold = |id: &'static str, label: &'static str, i: usize| {
+            div()
+                .border_t_1()
+                .border_color(c.border)
+                .child(header(id, label, Some((i, self.folds[i]))))
+        };
         div()
             .flex()
             .flex_col()
             .size_full()
-            .child(toolbar)
+            .text_size(tokens::TEXT_BODY)
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .h(px(35.))
+                    .px(tokens::SPACE_12)
+                    .text_size(tokens::TEXT_TITLE)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c.fg)
+                    .child("Explorer"),
+            )
+            .child(editors)
+            .children(editor_rows)
+            .child(div().h(tokens::SPACE_8).flex_none())
+            .child(files_header)
+            .child(repo)
             .children(editing)
             .children(
                 self.error
                     .clone()
-                    .map(|e| div().px(tokens::SPACE_8).text_color(c.err).child(e)),
+                    .map(|e| div().px(tokens::SPACE_12).text_color(c.err).child(e)),
             )
-            .child(
-                uniform_list("explorer-rows", rows.len(), move |range, _, _| {
-                    range
-                        .map(|i| {
-                            let row = rows[i].clone();
-                            let on = selected.as_deref() == Some(row.path.as_str());
-                            let this = this.clone();
-                            div()
-                                .id(ElementId::Name(row.path.clone().into()))
-                                .flex()
-                                .items_center()
-                                .gap(tokens::SPACE_4)
-                                .h(tokens::H_TREE)
-                                .pl(tokens::SPACE_8 + tokens::SPACE_12 * row.depth as f32)
-                                .whitespace_nowrap()
-                                .when(on, |d| d.bg(c.list_selected))
-                                .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-                                .child(div().w(tokens::SPACE_12).text_color(c.fg_muted).child(if row.dir {
-                                    "›"
-                                } else {
-                                    ""
-                                }))
-                                .child(row.name.clone())
-                                .on_click(move |_, _, cx| this.update(cx, |e, cx| e.click(&row, cx)))
-                        })
-                        .collect()
-                })
-                .flex_1(),
-            )
+            .child(tree)
+            .child(fold("outline", "Outline", 1))
+            .child(fold("timeline", "Timeline", 2))
     }
 }
 
