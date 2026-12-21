@@ -79,6 +79,7 @@ const build = fresh
 // out under load.
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './webkitSetup.ts',
   testMatch: '*.e2e.ts',
   workers: '50%',
   fullyParallel: true,

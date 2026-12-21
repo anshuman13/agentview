@@ -123,6 +123,10 @@ to 60 seconds depending on the Mac. Nothing reaches :7777 or the hub. `E2E_PORT`
 started while another chat's run holds them takes the next free pair (:5209 and :7798, and so on) with its own build
 folder (`.e2e-dist-5209`); only servers left by a run that ended are stopped.
 
+On macOS, Playwright checks that local WebKit can launch once before starting test workers. If macOS aborts
+during app registration, the suite fails once before any tests run. Use a Mac session with GUI access.
+An explicitly configured Playwright connection (`PW_TEST_CONNECT_WS_ENDPOINT`) skips the local launch probe.
+
 Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module
 under test, and the mock must export every name its importers use. Never create `expect(p).rejects` before the code
