@@ -50,13 +50,11 @@ export function Explorer() {
 type MenuProps = {
   showHidden: boolean;
   setShowHidden: (v: boolean) => void;
-  nest: boolean;
-  setNest: (v: boolean) => void;
   refresh: () => void;
   collapseAll: () => void;
 };
 
-function FilesMenu({ showHidden, setShowHidden, nest, setNest, refresh, collapseAll }: MenuProps) {
+function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll }: MenuProps) {
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   return (
@@ -92,15 +90,6 @@ function FilesMenu({ showHidden, setShowHidden, nest, setNest, refresh, collapse
             {showHidden ? 'Hide ignored files' : 'Show ignored files'}
           </MenuItem>
           <MenuItem
-            icon="list-tree"
-            onClick={() => {
-              setMenu(false);
-              setNest(!nest);
-            }}
-          >
-            {nest ? 'Show test files flat' : 'Nest test files'}
-          </MenuItem>
-          <MenuItem
             icon="refresh"
             onClick={() => {
               setMenu(false);
@@ -132,7 +121,6 @@ type TreeRowProps = {
   changed: boolean;
   selected: boolean;
   onClick: () => void;
-  onToggle: () => void;
   onMenu: (at: { x: number; y: number }) => void;
   input?: React.ReactNode;
   drag: ReturnType<ReturnType<typeof useTreeDrag>['rowProps']>;
@@ -140,7 +128,7 @@ type TreeRowProps = {
 };
 
 function TreeRow(p: TreeRowProps) {
-  const { r, id, open, loading, changed, selected, onClick, onToggle, onMenu, input, drag, dropTarget } = p;
+  const { r, id, open, loading, changed, selected, onClick, onMenu, input, drag, dropTarget } = p;
   const className = [r.hidden && 'ignored', dropTarget && 'drop-target'].filter(Boolean).join(' ');
   return (
     <ListRow
@@ -150,9 +138,8 @@ function TreeRow(p: TreeRowProps) {
       oneLine
       indent={r.depth}
       aria-level={r.depth + 1}
-      expanded={r.dir || r.nest ? open : null}
+      expanded={r.dir ? open : null}
       loading={loading}
-      onTwistie={r.nest ? onToggle : undefined}
       selected={selected}
       data-path={r.path}
       className={className || undefined}
@@ -305,8 +292,6 @@ function ExplorerView({ cwd }: { cwd: string }) {
     <FilesMenu
       showHidden={t.showHidden}
       setShowHidden={t.setShowHidden}
-      nest={t.nest}
-      setNest={t.setNest}
       refresh={() => t.refresh()}
       collapseAll={t.collapseAll}
     />
@@ -358,7 +343,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
           <RowGap height={slice.before} />
           {t.rows.slice(slice.from, slice.to).map((r, k) => {
             const i = slice.from + k;
-            const open = (r.dir || !!r.nest) && t.expanded.has(r.path);
+            const open = r.dir && t.expanded.has(r.path);
             return (
               <Fragment key={r.path}>
                 <TreeRow
@@ -373,7 +358,6 @@ function ExplorerView({ cwd }: { cwd: string }) {
                     t.activate(r);
                     t.tree.current?.focus({ preventScroll: true });
                   }}
-                  onToggle={() => t.toggle(r.path)}
                   onMenu={(at) => setCopy({ path: r.path, dir: r.dir, ...at })}
                   drag={dnd.rowProps(r)}
                   dropTarget={r.dir && dnd.over === r.path}

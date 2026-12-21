@@ -288,7 +288,7 @@ test('menu items are 26px with labels on one edge', async ({ page }) => {
   expect(new Set(xs.map(([, h]) => h))).toEqual(new Set([26]));
 });
 
-test('Explorer rows are 22px, the icon sits 6px before the name and test files nest', async ({ page }) => {
+test('Explorer rows are 22px, the icon sits 6px before the name and files never expand', async ({ page }) => {
   await openExplorer(page);
   const files = page.getByRole('tree', { name: 'Files' });
   const row = files.locator('[data-path="server/src/session/compaction.ts"]');
@@ -296,9 +296,10 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   const icon = (await row.locator('.lr-icon > .fi').boundingBox())!;
   const name = (await row.locator('.lr-label').boundingBox())!;
   expect(Math.round(name.x - icon.x - icon.width)).toBe(6);
-  await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveCount(0);
-  await files.locator('[data-path="server/src/session/build.ts"] .lr-twistie').click();
-  await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '5');
+  await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '4');
+  const build = files.locator('[data-path="server/src/session/build.ts"]');
+  await expect(build).not.toHaveAttribute('aria-expanded');
+  await expect(build.locator('.lr-twistie > *')).toHaveCount(0);
 });
 
 // Settings and MCP each put the title and row labels on one left edge. Usage puts its title and content on

@@ -278,6 +278,11 @@ inside the editor box (`tooltipSpace`), since the containment clips them.
 
 ## File operations
 
+Tree rows carry coloured icons in the style of the VS Code theme "File & Folder Icons" (file-icons): brand glyphs
+from file-icons (ISC) and MFixx (MIT) in `files/fileGlyphs.ts` (notices in `fileGlyphs.LICENSE.md`), coloured codicons
+for the rest, and a filled folder tinted by its name (`folderColor`). Only folders expand; a file never has a twistie,
+and a test file is its own row beside its source file (`treeRows` in `files/useFileTree.ts`).
+
 The Files header has New File and New Folder buttons, and a tree row's context menu adds New File, New Folder, Rename
 (F2) and Delete (Cmd+Backspace or Delete) above the copy path items. New and Rename type the name in an inline field
 in the tree (`files/EntryInput.tsx`): Enter or leaving it commits, Esc cancels. Delete asks first, warns about unsaved

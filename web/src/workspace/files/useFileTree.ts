@@ -5,17 +5,24 @@ import { openPreview } from '../editor/tabs/tabStore';
 import { rowHeight } from '../../ui/hooks/useRowSlice';
 
 export type TreeEntry = { name: string; dir: boolean; hidden: boolean };
-export type Row = TreeEntry & { path: string; depth: number; nest?: boolean };
+export type Row = TreeEntry & { path: string; depth: number };
 
-// Test files that fold under their source file, VS Code file nesting style: `foo.test.ts` under `foo.ts`.
-export function nestOf(list: TreeEntry[]): Map<string, string> {
-  const files = new Set(list.filter((e) => !e.dir).map((e) => e.name));
-  const parent = new Map<string, string>();
-  for (const e of list) {
-    const m = e.dir ? null : /^(.+)\.(test|spec)\.([^.]+)$/.exec(e.name);
-    if (m && files.has(`${m[1]}.${m[3]}`)) parent.set(e.name, `${m[1]}.${m[3]}`);
-  }
-  return parent;
+// The visible rows: each folder's entries in order, an expanded folder's children right after it.
+export function treeRows(dirs: Record<string, TreeEntry[]>, expanded: Set<string>, showHidden: boolean) {
+  const rows: Row[] = [];
+  const missing: string[] = [];
+  const walk = (p: string, depth: number) => {
+    const list = dirs[p];
+    if (!list) return void missing.push(p);
+    for (const e of list) {
+      if (e.hidden && !showHidden) continue;
+      const path = p ? `${p}/${e.name}` : e.name;
+      rows.push({ ...e, path, depth });
+      if (e.dir && expanded.has(path)) walk(path, depth + 1);
+    }
+  };
+  walk('', 0);
+  return { rows, missing };
 }
 
 export const parentOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf('/'), 0));
@@ -30,7 +37,6 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   const [dirs, setDirs] = useState<Record<string, TreeEntry[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(stored(`explorer.expanded:${cwd}`, [])));
   const [showHidden, setShowHidden] = useState<boolean>(() => stored('explorer.hidden', false));
-  const [nest, setNest] = useState<boolean>(() => stored('explorer.nest', true));
   const [sel, setSel] = useState<string | null>(openFile);
   const loading = useRef(new Set<string>());
   const reveal = useRef<string | null>(openFile);
@@ -41,7 +47,6 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   // biome-ignore lint/correctness/useExhaustiveDependencies: the explorer is keyed by cwd, so cwd never changes here
   useEffect(() => save(`explorer.expanded:${cwd}`, [...expanded]), [expanded]);
   useEffect(() => save('explorer.hidden', showHidden), [showHidden]);
-  useEffect(() => save('explorer.nest', nest), [nest]);
 
   const fetchDir = (p: string) => {
     loading.current.add(p);
@@ -55,25 +60,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   };
   const refresh = (paths = Object.keys(dirsRef.current)) => paths.forEach(fetchDir);
 
-  const rows: Row[] = [];
-  const missing: string[] = [];
-  const walk = (p: string, depth: number) => {
-    const list = dirs[p];
-    if (!list) return void missing.push(p);
-    const shown = list.filter((e) => showHidden || !e.hidden);
-    const under = nest ? nestOf(shown) : new Map<string, string>();
-    const at = (name: string) => (p ? `${p}/${name}` : name);
-    for (const e of shown) {
-      if (under.has(e.name)) continue;
-      const path = at(e.name);
-      const kids = shown.filter((k) => under.get(k.name) === e.name);
-      rows.push({ ...e, path, depth, nest: kids.length > 0 || undefined });
-      if (e.dir && expanded.has(path)) walk(path, depth + 1);
-      if (kids.length && expanded.has(path))
-        for (const k of kids) rows.push({ ...k, path: at(k.name), depth: depth + 1 });
-    }
-  };
-  walk('', 0);
+  const { rows, missing } = treeRows(dirs, expanded, showHidden);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: fetches when the missing folders change; fetchDir reads refs and setters
   useEffect(() => {
@@ -131,10 +118,10 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
     }
     const i = rows.findIndex((r) => r.path === sel);
     const r = rows[i];
-    const open = (r?.dir || r?.nest) && expanded.has(r.path);
+    const open = r?.dir && expanded.has(r.path);
     if (e.key === 'ArrowDown') go(rows[i + 1]);
     else if (e.key === 'ArrowUp') go(rows[Math.max(i - 1, 0)]);
-    else if (e.key === 'ArrowRight' && (r?.dir || r?.nest))
+    else if (e.key === 'ArrowRight' && r?.dir)
       open ? (rows[i + 1]?.depth ?? 0) > r.depth && go(rows[i + 1]) : toggle(r.path);
     else if (e.key === 'ArrowLeft' && r)
       open
@@ -156,8 +143,6 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
     expanded,
     showHidden,
     setShowHidden,
-    nest,
-    setNest,
     toggle,
     sel,
     setSel,
