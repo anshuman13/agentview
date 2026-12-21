@@ -285,8 +285,6 @@ and fold buttons; `ShowMore` is the "Show N more of M" button after the first `R
 transparent until hover, which fades in an `--fg` layer at 10% over `--t-quick` (16% pressed); `on` marks a toggled
 toolbar button; disabled `--disabled`. The label is the accessible name and always the Tooltip, so feature code needs no
 `title=`. `<CopyButton text>` turns into a check and "Copied" for `COPIED_MS` (1200ms) and toasts only on failure.
-
-### PathIcon
 `<PathIcon viewBox paths color>` (`ui/Icon.tsx`): a filled 16px icon from path data in its own colour, a `dim` path at
 60%. Only for coloured glyphs such as the file and folder icons (`workspace/files/FileIcon.tsx`); every other icon is
 an `Icon`.
