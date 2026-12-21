@@ -244,7 +244,7 @@ export type ProviderStrategy = {
   rememberAccount?(sessionId: string, account: Account): void;
   usage: ProviderUsage;
   // The provider's own settings page, when it has one.
-  settings?: { view(): unknown; save(body: Record<string, unknown>): Promise<unknown> };
+  settings?: { view(refresh?: boolean): unknown; save(body: Record<string, unknown>): Promise<unknown> };
   transcripts: Transcripts;
   connectors: Connectors | null;
   // The instruction files the Memory list shows for a folder.

@@ -87,7 +87,7 @@ describe('openrouter', () => {
     });
     expect(view).toEqual({
       hasKey: true,
-      maskedKey: 'sk-or-...7890',
+      maskedKey: '********',
       default: 'haiku',
       models: { sonnet: 'vendor/model-a' },
     });

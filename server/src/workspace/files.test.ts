@@ -48,6 +48,7 @@ describe('readFileWithOriginal access', () => {
     for (const f of [
       '.codex/auth.json',
       '.agentview/openrouter.json',
+      '.agentview/openrouter-private/settings.json',
       '.docker/config.json',
       '.kube/config',
       '.npmrc',

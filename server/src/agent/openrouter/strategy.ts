@@ -1,3 +1,4 @@
+import { nativeSettings } from './settings.js';
 import type { ProviderStrategy } from '../types.js';
 
 export const unavailable = 'Native OpenRouter is unavailable';
@@ -37,6 +38,7 @@ export const nativeStrategy: ProviderStrategy = {
     def: async () => undefined,
     call: async () => ({ error: unavailable }),
   },
+  settings: nativeSettings,
   modelSet: 'openrouter',
   unattended: {
     limits: () => {

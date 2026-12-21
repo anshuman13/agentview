@@ -501,13 +501,25 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     ),
     'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, ...(await featureUse()) })),
     'ANY /api/settings': entry(async () => ({ ...publicSettings(), providers: await providerOptions() })),
+    'GET /api/openrouter/native': entry(({ url }) =>
+      provider('openrouter').settings?.view(url.searchParams.get('refresh') === '1'),
+    ),
+    'POST /api/openrouter/native': entry(async ({ body }) => {
+      try {
+        return await provider('openrouter').settings?.save(body);
+      } catch {
+        return failed(400, 'Cannot save OpenRouter settings');
+      }
+    }, z
+      .object({ key: z.unknown().optional(), favorites: z.unknown().optional(), selection: z.unknown().optional() })
+      .strict()),
     'POST /api/openrouter': entry(
       // biome-ignore lint/style/noNonNullAssertion: the OpenRouter provider always has settings
-      ({ body }) => provider('openrouter').settings!.save(body),
+      ({ body }) => provider('openrouter', 'claude-sdk').settings!.save(body),
       z.object({ key: z.unknown(), default: z.unknown(), models: z.unknown() }),
     ),
     // biome-ignore lint/style/noNonNullAssertion: the OpenRouter provider always has settings
-    'ANY /api/openrouter': entry(() => provider('openrouter').settings!.view()),
+    'ANY /api/openrouter': entry(() => provider('openrouter', 'claude-sdk').settings!.view()),
     'GET /api/usage': entry(({ url }) => {
       const days = Number(url.searchParams.get('days') ?? 30);
       if (!Number.isInteger(days) || days < 1 || days > 366)

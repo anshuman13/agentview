@@ -143,6 +143,7 @@ const DENIED = [
   '.codex/auth.json',
   '.claude/.credentials.json',
   '.agentview/openrouter.json',
+  'openrouter-private',
   '.docker/config.json',
   '.kube',
   '.npmrc',
@@ -166,7 +167,7 @@ async function viewPath(cwd: string, p: string): Promise<string> {
   p = expandHome(p);
   if (!path.isAbsolute(p)) safeResolve(cwd, p);
   const abs = await real(path.resolve(cwd, p));
-  const joined = `/${abs.split(path.sep).join('/')}/`;
+  const joined = `/${abs.split(path.sep).join('/')}/`.toLowerCase();
   if (DENIED.some((d) => joined.includes(`/${d}/`))) throw new Error('path is not viewable');
   return abs;
 }

@@ -23,6 +23,13 @@ are Anthropic's), no Build, effort or Fable agent and no account menu, because t
 the chat's `capabilities` and are hidden on web and the phone. Without a key nothing new shows. Rows of a chat on OpenRouter or Codex show the provider name before the time, and where a cost would show an
 OpenRouter chat shows "-" and a Codex chat "Plan"; the Spend list says such chats are not priced.
 
+The native settings endpoint `/api/openrouter/native` keeps a separate key, favorite IDs and default selection in
+`~/.agentview/openrouter-private/settings.json` (0600). POST accepts partial updates. A null key removes it.
+GET returns configured status and public model metadata cached for five minutes. Use `?refresh=1` to refresh.
+A selection pairs an exact ID with explicit billing (`free`, `paid`, or `manual` to acknowledge possible charges
+for an unverified chat-only ID). A removed catalog choice needs a new selection. Each request requires fresh
+metadata. Free choices require a free route and zero prices for every listed charge. Offline results are display-only.
+
 **Codex**: chats can run on the Codex CLI with a ChatGPT plan (`codex app-server`, one process per chat). Sign in once with
 `codex login` on the Mac; until then Settings shows Codex as "Run codex login on this Mac" and the palette entry only says
 so. Start one from the command palette (Chat: New Codex Chat) or the Provider section of the phone's new chat sheet. The

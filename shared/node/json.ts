@@ -85,7 +85,7 @@ async function withFileLock<R>(file: string, f: () => Promise<R>): Promise<R> {
 }
 
 // `path` may be a function, read on each call, for a file under a dir that can change (tests stub HOME).
-export function jsonFile<T>(path: string | (() => string), fallback: T) {
+export function jsonFile<T>(path: string | (() => string), fallback: T, opts: { mode?: number } = {}) {
   const at = typeof path === 'string' ? () => path : path;
   let lock: Promise<unknown> = Promise.resolve();
   const serial = <R>(f: () => Promise<R>): Promise<R> => {
@@ -106,7 +106,7 @@ export function jsonFile<T>(path: string | (() => string), fallback: T) {
       locked(async (file) => {
         const cur = await readForUpdate(file, fallback);
         const next = await fn(cur);
-        if (next !== cur) await writeJson(file, next, { pretty: true });
+        if (next !== cur) await writeJson(file, next, { pretty: true, mode: opts.mode });
         return next;
       }),
   };

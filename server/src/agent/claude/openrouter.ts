@@ -43,11 +43,16 @@ export async function saveOpenRouter(body: { key?: unknown; default?: unknown; m
   const given = typeof body.key === 'string' ? body.key.trim() : '';
   const models = body.models && typeof body.models === 'object' ? (body.models as Record<string, unknown>) : {};
   const next: OpenRouterSettings = {
-    key: given || old?.key || '',
+    key: body.key === null ? '' : given || old?.key || '',
     default: isSlot(body.default) ? body.default : (old?.default ?? 'sonnet'),
-    models: Object.fromEntries(
-      MODEL_SLOTS.flatMap((s) => (typeof models[s] === 'string' && models[s].trim() ? [[s, models[s].trim()]] : [])),
-    ),
+    models:
+      body.models === undefined
+        ? (old?.models ?? {})
+        : Object.fromEntries(
+            MODEL_SLOTS.flatMap((s) =>
+              typeof models[s] === 'string' && models[s].trim() ? [[s, models[s].trim()]] : [],
+            ),
+          ),
   };
   await writeJson(FILE, next, { pretty: true, mode: 0o600 });
   return openRouterView();

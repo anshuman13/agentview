@@ -13,7 +13,7 @@ import type { ProviderStrategy } from './types.js';
 const legacy = claudeStrategy({ openrouter: true });
 const PROVIDERS: Record<Provider, ProviderStrategy> = {
   claude: claudeStrategy(),
-  openrouter: { ...nativeStrategy, settings: legacy.settings },
+  openrouter: nativeStrategy,
   codex: codexStrategy,
 };
 
