@@ -127,6 +127,11 @@ On macOS, Playwright checks that local WebKit can launch once before starting te
 during app registration, the suite fails once before any tests run. Use a Mac session with GUI access.
 An explicitly configured Playwright connection (`PW_TEST_CONNECT_WS_ENDPOINT`) skips the local launch probe.
 
+Run `bun test server/src/agent/harness/providers.test.ts` for the serial provider baseline. Two fresh Bun processes
+share a temporary home, state folder and Git repository. The test opens chats through the host with session startup
+stubbed, reads synthetic SDK transcripts and uses a scripted Codex login and app-server. It blocks SDK queries,
+fetch, WebSocket and socket connections. It checks local account and key selection without verifying a live login.
+
 Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module
 under test, and the mock must export every name its importers use. Never create `expect(p).rejects` before the code
