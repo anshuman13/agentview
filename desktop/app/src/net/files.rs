@@ -1,4 +1,6 @@
 // The chat folder's file routes: listing, reading and writing, search, and create, rename and delete.
+use std::time::Duration;
+
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -135,5 +137,40 @@ impl Api {
 
     pub fn delete(&self, chat: &str, path: &str) -> NetResult<()> {
         self.post_fs(chat, "/api/fs/delete", json!({ "path": path }))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SketchFile {
+    pub name: String,
+    pub path: String,
+    #[serde(default)]
+    pub mtime: f64,
+}
+
+impl Api {
+    // The chat folder's sketches, newest first.
+    pub fn sketches(&self, chat: &str) -> NetResult<Vec<SketchFile>> {
+        Ok(serde_json::from_str(
+            &self.get_text(&self.url("/api/sketches", &[("chat", chat)]))?,
+        )?)
+    }
+
+    pub fn rename_sketch(&self, chat: &str, name: &str, to: &str) -> Result<(), String> {
+        let q = [("chat", chat), ("name", name), ("to", to)];
+        self.json_call(
+            "POST",
+            "/api/sketches/rename",
+            &q,
+            &Value::Null,
+            Duration::from_secs(15),
+        )
+        .map(|_| ())
+    }
+
+    pub fn delete_sketch(&self, chat: &str, name: &str) -> Result<(), String> {
+        let q = [("chat", chat), ("name", name)];
+        self.json_call("DELETE", "/api/sketches", &q, &Value::Null, Duration::from_secs(15))
+            .map(|_| ())
     }
 }

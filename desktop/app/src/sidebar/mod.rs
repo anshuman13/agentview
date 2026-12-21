@@ -1,4 +1,4 @@
-// The chat list in web's order with each chat's busy state, and the rows for pages shown through the web view.
+// The page rows, then the chat list in web's order with each chat's busy state.
 mod rules;
 
 pub use rules::{RowState, row_state, step};
@@ -8,7 +8,6 @@ use gpui_kit::*;
 
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
-use crate::webview::PAGES;
 
 actions!(sidebar, [SelectPrev, SelectNext]);
 
@@ -36,8 +35,7 @@ pub enum Page {
     Files,
     Search,
     Changes,
-    // A page shown through the web view, by its id in `webview::PAGES`.
-    Web(&'static str),
+    Sketches,
 }
 
 impl Page {
@@ -63,7 +61,7 @@ impl Page {
             Page::Files => "files",
             Page::Search => "search",
             Page::Changes => "changes",
-            Page::Web(id) => id,
+            Page::Sketches => "sketches",
         }
     }
 
@@ -241,9 +239,9 @@ impl Render for Sidebar {
             (Page::Usage, "Usage"),
             (Page::Settings, "Settings"),
             (Page::Design, "Design system"),
+            (Page::Sketches, "Sketches"),
         ]
         .into_iter()
-        .chain(PAGES.iter().map(|&(id, title)| (Page::Web(id), title)))
         .map(|(page, title)| {
             self.row(
                 ElementId::Name(format!("page-{}", page.name()).into()),

@@ -36,10 +36,10 @@ use crate::ops::usage_page::UsagePage;
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, Page, Sidebar};
+use crate::sketches::{self, Sketches};
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
-use crate::webview::{PAGES, WebPages};
 use crate::workspace::{Opened, Pane, Workspace};
 use bridge::{Request, Route};
 use frame::Rect;
@@ -78,8 +78,8 @@ pub struct Shell {
     settings: Entity<Settings>,
     design: Entity<Design>,
     ask: Entity<AskBar>,
+    sketches: Entity<Sketches>,
     page: Page,
-    web: WebPages,
     quick: QuickEntry,
     dir: PathBuf,
     save: Option<Task<()>>,
@@ -101,6 +101,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     travel::init(cx);
     mcp::init(cx);
     pulls::init(cx);
+    sketches::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
@@ -195,6 +196,7 @@ impl Shell {
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), dir.clone(), window, cx));
         let design = cx.new(|cx| Design::new(window, cx));
+        let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -268,8 +270,8 @@ impl Shell {
             settings,
             design,
             ask,
+            sketches,
             page: Page::Chat,
-            web: WebPages::default(),
             quick,
             dir,
             save: None,
@@ -278,16 +280,11 @@ impl Shell {
         }
     }
 
-    // A web view is a native view over the window: it is hidden while another page shows.
     fn follow_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let page = self.sidebar.read(cx).page;
         if std::mem::replace(&mut self.page, page) == page {
             return;
         }
-        let web = match page {
-            Page::Web(id) => Some(id),
-            _ => None,
-        };
         let pane = match page {
             Page::Search => Some(Pane::Search),
             Page::Files => Some(Pane::Explorer),
@@ -371,7 +368,13 @@ impl Shell {
         if page == Page::HubSearch {
             self.hub_search.update(cx, |s, cx| s.focus_field(window, cx));
         }
-        self.web.show(web, window, cx);
+        // The sketch preview is a native web view over the window: it is hidden while another page shows.
+        self.sketches.update(cx, |s, cx| {
+            s.set_shown(page == Page::Sketches, window, cx);
+            if page == Page::Sketches {
+                s.focus.focus(window, cx);
+            }
+        });
         cx.notify();
     }
 
@@ -423,9 +426,9 @@ impl Shell {
         composer.update(cx, |c, cx| c.focus(window, cx));
     }
 
-    // ⌘P over a web page shows the files first: a web view covers anything drawn over it.
+    // ⌘P over Sketches shows the files first: the sketch preview covers anything drawn over it.
     fn go_to_file(&mut self, _: &GoToFile, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(self.page, Page::Web(_)) {
+        if self.page == Page::Sketches {
             self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
         }
         self.workspace.update(cx, |w, cx| w.show_switcher(window, cx));
@@ -504,9 +507,7 @@ impl Shell {
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
-            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "summary", "finance", "travel", "deploy", "github", "mcp", "usage", "settings", "design"]).chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
-            "webViews": self.web.opened(),
-            "webError": self.web.error,
+            "pages": IntoIterator::into_iter(["chat", "home", "tasks", "meetings", "wiki", "board", "jobs", "hub-search", "summary", "finance", "travel", "deploy", "github", "mcp", "usage", "settings", "design", "sketches"]).collect::<Vec<_>>(),
             "editor": ws.editor.read(cx).bridge_state(cx),
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
             "switcher": switcher.open.then(|| switcher.shown(cx)),
@@ -533,6 +534,7 @@ impl Shell {
         });
         state["design"] = self.design.read(cx).bridge_state();
         state["summary"] = self.summary.read(cx).bridge_state(cx);
+        state["sketches"] = self.sketches.read(cx).bridge_state(cx);
         state
     }
 }
@@ -560,14 +562,7 @@ impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let main = match self.page {
-            Page::Web(id) => match self.web.view(id) {
-                Some(web) => web.clone().into_any_element(),
-                None => div()
-                    .p(tokens::SPACE_16)
-                    .text_color(c.fg_muted)
-                    .child(format!("Could not open {id}"))
-                    .into_any_element(),
-            },
+            Page::Sketches => self.sketches.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
             Page::Tasks => self.tasks.clone().into_any_element(),

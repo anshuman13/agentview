@@ -1,0 +1,137 @@
+// Ports of `shared/text/sketches.ts`: the framed document a sketch shows, its title, search and rename rules.
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+const GUARD: &str = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\"><base target=\"_blank\">";
+
+// The list shows a search box once it holds more than this many sketches.
+pub const SEARCH_MIN: usize = 6;
+
+static META: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>"#).unwrap());
+static EQUIV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bhttp-equiv\b").unwrap());
+static TARGET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)([\s/"'])target\s*="#).unwrap());
+static DOCTYPE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*<!doctype[^>]*>").unwrap());
+static PATH: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(^|/)\.(agentview|claude)/sketches/[^/]+\.html$").unwrap());
+
+pub fn is_sketch_path(path: &str) -> bool {
+    PATH.is_match(path)
+}
+
+// Our own html and head come first so the policy covers the file; http-equiv metas go and targets are renamed.
+pub fn sketch_doc(html: &str, theme: &str) -> String {
+    let clean = META.replace_all(html, |c: &regex::Captures| {
+        if EQUIV.is_match(&c[0]) {
+            String::new()
+        } else {
+            c[0].to_string()
+        }
+    });
+    let clean = TARGET.replace_all(&clean, "${1}data-target=");
+    let doctype = DOCTYPE.find(&clean).map_or("", |m| m.as_str());
+    format!(
+        "{doctype}<html data-theme=\"{theme}\"><head>{GUARD}</head>{}",
+        &clean[doctype.len()..]
+    )
+}
+
+pub fn sketch_title(name: &str) -> &str {
+    name.strip_suffix(".html").unwrap_or(name)
+}
+
+fn spaced(s: &str) -> String {
+    let mut out = String::new();
+    let mut dash = false;
+    for ch in s.chars() {
+        if ch == '-' || ch == '_' {
+            if !dash {
+                out.push(' ');
+            }
+            dash = true;
+        } else {
+            out.push(ch);
+            dash = false;
+        }
+    }
+    out
+}
+
+// Every word of the query is in the title, dashes and underscores read as spaces.
+pub fn sketch_matches(name: &str, query: &str) -> bool {
+    let title = spaced(&sketch_title(name).to_lowercase());
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .all(|w| title.contains(&spaced(w)))
+}
+
+pub fn sketch_rename(input: &str) -> Option<String> {
+    let title = sketch_title(input.trim()).trim();
+    (!title.is_empty() && !title.starts_with('.') && !title.contains(['/', '\\', '\0']))
+        .then(|| format!("{title}.html"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn cases(name: &str) -> Vec<Value> {
+        let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let list = v.as_array().unwrap().clone();
+        assert!(!list.is_empty(), "{name}");
+        list
+    }
+
+    fn s(v: &Value) -> &str {
+        v.as_str().unwrap_or("")
+    }
+
+    #[test]
+    fn doc_cases() {
+        for c in cases("sketch-doc") {
+            assert_eq!(sketch_doc(s(&c["html"]), s(&c["theme"])), s(&c["doc"]), "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn path_cases() {
+        for c in cases("sketch-path") {
+            assert_eq!(
+                is_sketch_path(s(&c["path"])),
+                c["sketch"].as_bool().unwrap(),
+                "{}",
+                c["name"]
+            );
+        }
+    }
+
+    #[test]
+    fn filter_cases() {
+        for c in cases("sketch-filter") {
+            let shown: Vec<&str> = c["names"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(s)
+                .filter(|n| sketch_matches(n, s(&c["query"])))
+                .collect();
+            let want: Vec<&str> = c["shown"].as_array().unwrap().iter().map(s).collect();
+            assert_eq!(shown, want, "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn rename_cases() {
+        for c in cases("sketch-rename") {
+            assert_eq!(
+                sketch_rename(s(&c["input"])).as_deref(),
+                c["file"].as_str(),
+                "{}",
+                c["name"]
+            );
+        }
+    }
+}

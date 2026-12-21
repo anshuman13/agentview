@@ -12,7 +12,7 @@ mod terms;
 mod travel;
 
 pub use api::{Api, NetResult, ROW_WINDOW, SERVER, enc, server, set_server};
-pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, TreeEntry};
+pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
 pub use git::{
     BlameCommit, BlameHunk, Compared, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit, GraphPage,
 };
