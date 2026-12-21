@@ -1,233 +1,189 @@
-// The Components section: the window's shared view pieces, each with a live demo in the current theme.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::Input;
-use gpui_kit::component::switch::Switch;
-use gpui_kit::component::text::TextView;
-use gpui_kit::prelude::*;
-use gpui_kit::*;
+// The Components and Other pages sections: the window's shared view pieces, each page with a live demo (`demos.rs`).
+use gpui_kit::{AnyElement, Context};
 
-use super::Design;
-use crate::finance::view::{Row, error_line, line_chart, note, section, spark, stat, stats, value_row};
-use crate::hub::wiki::index::{nav, small};
-use crate::ops::{header, mono, row, tag};
-use crate::theme::{Theme, tokens};
+use super::{Design, demos};
 
 pub struct Component {
     pub slug: &'static str,
     pub name: &'static str,
     pub summary: &'static str,
-    // Where the piece is defined, for the page's meta line.
-    pub source: &'static str,
+    // The pieces the page shows, as code names them.
+    pub pieces: &'static [&'static str],
+    pub demo: fn(&Design, &mut Context<Design>) -> AnyElement,
 }
 
-const fn c(slug: &'static str, name: &'static str, summary: &'static str, source: &'static str) -> Component {
+// The pieces of `theme/kit.rs`. A test fails when one of its functions is on no page here.
+pub const COMPONENTS: [Component; 13] = [
     Component {
-        slug,
-        name,
-        summary,
-        source,
-    }
-}
-
-pub const COMPONENTS: [Component; 15] = [
-    c(
-        "header",
-        "Page header",
-        "The page title, a back button when nested, actions on the right",
-        "ops::header",
-    ),
-    c(
-        "section",
-        "Section header",
-        "A small uppercase label over a group, with meta on the right",
-        "finance::view::section",
-    ),
-    c(
-        "row",
-        "Row",
-        "A label over muted meta, then trailing pieces",
-        "ops::row",
-    ),
-    c(
-        "nav-row",
-        "Clickable row",
-        "A row that opens something, filled on hover",
-        "hub::wiki::index::nav",
-    ),
-    c(
-        "value-row",
-        "Value row",
-        "A label on the left, a value and its coloured change on the right",
-        "finance::view::value_row",
-    ),
-    c(
-        "stat",
-        "Stat tiles",
-        "Key numbers in outlined tiles that wrap",
-        "finance::view::{stat, stats}",
-    ),
-    c(
-        "button",
-        "Button",
-        "Primary for the one main action, ghost for the rest",
-        "component::button::Button",
-    ),
-    c(
-        "segmented",
-        "Segmented choice",
-        "A few exclusive options as buttons, the picked one filled",
-        "Finance::seg, settings::view::seg",
-    ),
-    c(
-        "checkbox",
-        "Checkbox and switch",
-        "A checkbox for list items, a switch for a setting that applies at once",
-        "component::{checkbox, switch}",
-    ),
-    c(
-        "textfield",
-        "Text field",
-        "Field fill, the placeholder is the hint",
-        "component::input::Input",
-    ),
-    c("tag", "Tag", "Short coloured status text after a row", "ops::tag"),
-    c(
-        "note",
-        "Note and error",
-        "A muted line under the header; an error line says what is wrong",
-        "finance::view::{note, error_line}",
-    ),
-    c("code", "Code block", "Monospace text on the panel fill", "ops::mono"),
-    c(
-        "markdown",
-        "Markdown",
-        "Rendered Markdown, as in chat replies and guides",
-        "component::text::TextView",
-    ),
-    c(
-        "chart",
-        "Line chart and sparkline",
-        "A line scaled to its range, and a small one for rows",
-        "finance::view::{line_chart, spark}",
-    ),
+        slug: "page",
+        name: "Page and title",
+        summary: "A scrolling page, its centred column and the large title with actions on the right",
+        pieces: &["kit::page", "kit::column", "kit::title_bar"],
+        demo: demos::page,
+    },
+    Component {
+        slug: "section",
+        name: "Section and group",
+        summary: "A label row over its body, with meta or an action on the right",
+        pieces: &["kit::section", "kit::group"],
+        demo: demos::section,
+    },
+    Component {
+        slug: "card",
+        name: "Card and list",
+        summary: "A rounded card, and a card of rows with hairline separators",
+        pieces: &["kit::card", "kit::list"],
+        demo: demos::card,
+    },
+    Component {
+        slug: "row",
+        name: "Row",
+        summary: "A title over a muted line with trailing meta. Only a row that opens something fills on hover",
+        pieces: &["kit::row", "kit::still_row", "kit::lines", "kit::meta"],
+        demo: demos::row,
+    },
+    Component {
+        slug: "pill",
+        name: "Pill and chip",
+        summary: "A pill states a status or count, a chip switches a filter",
+        pieces: &["kit::pill", "kit::chip"],
+        demo: demos::pill,
+    },
+    Component {
+        slug: "check",
+        name: "Check and toggle",
+        summary: "A round check for a task, a toggle for a setting that applies at once",
+        pieces: &["kit::check", "kit::toggle"],
+        demo: demos::check,
+    },
+    Component {
+        slug: "tile",
+        name: "Icon and tile",
+        summary: "A codicon in a text colour, and one on a tinted tile that leads a row",
+        pieces: &["kit::icon", "kit::tile"],
+        demo: demos::tile,
+    },
+    Component {
+        slug: "empty",
+        name: "Empty state",
+        summary: "One line in a card where a list has no rows",
+        pieces: &["kit::empty"],
+        demo: demos::empty,
+    },
+    Component {
+        slug: "primary",
+        name: "Primary action",
+        summary: "The page's one main action in the app blue, and the same while it cannot be used",
+        pieces: &["kit::primary", "kit::primary_off"],
+        demo: demos::primary,
+    },
+    Component {
+        slug: "action",
+        name: "Quiet actions",
+        summary: "A header action, a bordered button in a row and the line that shows more rows",
+        pieces: &["kit::action", "kit::button", "kit::more_row"],
+        demo: demos::action,
+    },
+    Component {
+        slug: "field",
+        name: "Search field",
+        summary: "A rounded field around an input. The placeholder is the hint",
+        pieces: &["kit::field"],
+        demo: demos::field,
+    },
+    Component {
+        slug: "icon-button",
+        name: "Icon button",
+        summary: "A round button with only an icon, unusable, or shown while its row is hovered",
+        pieces: &["kit::icon_button", "kit::icon_button_off", "kit::hover_button"],
+        demo: demos::icon_button,
+    },
+    Component {
+        slug: "segmented",
+        name: "Segmented control",
+        summary: "A few exclusive options in one track",
+        pieces: &["kit::segmented", "kit::seg_item"],
+        demo: demos::segmented,
+    },
 ];
 
-pub const SEG_OPTIONS: [(&str, &str); 3] = [("day", "Day"), ("week", "Week"), ("month", "Month")];
-
-const SERIES: [f64; 12] = [4., 5., 4.5, 6., 7., 6.5, 8., 7.5, 9., 8.5, 10., 11.];
-
-impl Design {
-    pub fn demo(&self, slug: &str, cx: &mut Context<Self>) -> AnyElement {
-        let c = Theme::of(cx).c;
-        let el = match slug {
-            "header" => header(
-                Some(small("ds-back", "Back").into_any_element()),
-                "Meeting notes",
-                vec![small("ds-copy", "Copy").into_any_element()],
-                &c,
-            ),
-            "section" => div().child(section("Today", Some(tag("3", c.fg_muted)), &c)),
-            "row" => div().child(row(
-                "ds-row",
-                "Deploy to production".into(),
-                "main, 2 min ago".into(),
-                vec![tag("Running", c.warn)],
-                &c,
-            )),
-            "nav-row" => div().child(nav("ds-nav", "Weekly review", Some("Fri 10:00".into()), &c)),
-            "value-row" => div().child(value_row(
-                "ds-value",
-                Row {
-                    label: "Global index fund".into(),
-                    meta: "120 units".into(),
-                    value: "48 210".into(),
-                    change: Some("+1,4 %".into()),
-                    tone: Some(1.),
-                },
-                Some(spark(&SERIES, Some(true), &c)),
-                &c,
-            )),
-            "stat" => stats([
-                stat("Net worth", "1 240 000".into(), None, Some("NOK".into()), &c),
-                stat("Today", "+3 100".into(), Some(1.), None, &c),
-                stat("This year", "-1,2 %".into(), Some(-1.), None, &c),
-            ]),
-            "button" => div()
-                .flex()
-                .gap(tokens::SPACE_8)
-                .px(tokens::SPACE_8)
-                .child(Button::new("ds-primary").label("Save").primary().small())
-                .child(Button::new("ds-ghost").label("Cancel").ghost().small())
-                .child(small("ds-small", "Undo")),
-            "segmented" => {
-                let buttons = SEG_OPTIONS.iter().map(|&(v, label)| {
-                    let b = Button::new(SharedString::from(format!("ds-seg-{v}")))
-                        .label(label)
-                        .xsmall();
-                    if v == self.seg { b.primary() } else { b.ghost() }.on_click(cx.listener(move |d, _, _, cx| {
-                        d.seg = v;
-                        cx.notify();
-                    }))
-                });
-                div().flex().gap(tokens::SPACE_4).px(tokens::SPACE_8).children(buttons)
-            }
-            "checkbox" => div()
-                .flex()
-                .flex_col()
-                .gap(tokens::SPACE_8)
-                .px(tokens::SPACE_8)
-                .child(
-                    Checkbox::new("ds-check")
-                        .label("Book the room")
-                        .checked(self.checked)
-                        .on_click(cx.listener(|d, on: &bool, _, cx| {
-                            d.checked = *on;
-                            cx.notify();
-                        })),
-                )
-                .child(
-                    Switch::new("ds-switch")
-                        .label("Word wrap")
-                        .checked(self.switched)
-                        .on_click(cx.listener(|d, on: &bool, _, cx| {
-                            d.switched = *on;
-                            cx.notify();
-                        })),
-                ),
-            "textfield" => div().px(tokens::SPACE_8).child(Input::new(&self.field).small()),
-            "tag" => div()
-                .flex()
-                .gap(tokens::SPACE_12)
-                .px(tokens::SPACE_8)
-                .child(tag("Done", c.ok))
-                .child(tag("Due today", c.warn))
-                .child(tag("Failed", c.err))
-                .child(tag("Draft", c.fg_muted)),
-            "note" => div()
-                .child(note("Saved 2 min ago", &c))
-                .child(error_line("Could not reach the hub", &c)),
-            "code" => div().child(mono("bun run check", &c)),
-            "markdown" => div().px(tokens::SPACE_8).child(TextView::markdown(
-                "ds-md",
-                "A **short** paragraph with `code` and a list:\n\n- one\n- two",
-            )),
-            "chart" => div()
-                .flex()
-                .items_end()
-                .gap(tokens::SPACE_16)
-                .px(tokens::SPACE_8)
-                .child(line_chart(
-                    SERIES.to_vec(),
-                    c.accent,
-                    px(320.),
-                    px(120.),
-                    vec![(11, c.accent)],
-                ))
-                .child(spark(&SERIES, Some(false), &c)),
-            _ => div(),
-        };
-        el.into_any_element()
-    }
-}
+// What Finance, Deploy, MCP servers and Settings use beside the kit.
+pub const HELPERS: [Component; 11] = [
+    Component {
+        slug: "pane-header",
+        name: "Pane header",
+        summary: "The title of a denser page, a back button when nested, actions on the right",
+        pieces: &["ops::header"],
+        demo: demos::pane_header,
+    },
+    Component {
+        slug: "pane-section",
+        name: "Pane section",
+        summary: "A small label over a group, with meta on the right",
+        pieces: &["finance::view::section"],
+        demo: demos::pane_section,
+    },
+    Component {
+        slug: "pane-row",
+        name: "Pane row",
+        summary: "A label over muted meta, then trailing pieces",
+        pieces: &["ops::row", "ops::tag"],
+        demo: demos::pane_row,
+    },
+    Component {
+        slug: "value-row",
+        name: "Value row",
+        summary: "A label on the left, a value and its coloured change on the right",
+        pieces: &["finance::view::value_row"],
+        demo: demos::value_row,
+    },
+    Component {
+        slug: "stat",
+        name: "Stat tiles",
+        summary: "Key numbers in tiles that wrap",
+        pieces: &["finance::view::stats", "finance::view::stat"],
+        demo: demos::stat,
+    },
+    Component {
+        slug: "chart",
+        name: "Line chart and sparkline",
+        summary: "A line scaled to its range, and a small one for rows",
+        pieces: &["finance::view::line_chart", "finance::view::spark"],
+        demo: demos::chart,
+    },
+    Component {
+        slug: "note",
+        name: "Note and error",
+        summary: "A muted line under the header. An error line says what is wrong",
+        pieces: &["finance::view::note", "finance::view::error_line"],
+        demo: demos::note,
+    },
+    Component {
+        slug: "code",
+        name: "Code block",
+        summary: "Monospace text on the panel fill",
+        pieces: &["ops::mono"],
+        demo: demos::code,
+    },
+    Component {
+        slug: "button",
+        name: "Button",
+        summary: "Primary for the one main action, ghost for the rest",
+        pieces: &["component::button::Button"],
+        demo: demos::button,
+    },
+    Component {
+        slug: "checkbox",
+        name: "Checkbox and switch",
+        summary: "gpui-component's own, for dense lists and forms",
+        pieces: &["component::checkbox::Checkbox", "component::switch::Switch"],
+        demo: demos::checkbox,
+    },
+    Component {
+        slug: "markdown",
+        name: "Markdown",
+        summary: "Rendered Markdown, as in chat replies and guides",
+        pieces: &["component::text::TextView"],
+        demo: demos::markdown,
+    },
+];

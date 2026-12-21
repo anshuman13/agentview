@@ -121,6 +121,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     mcp::init(cx);
     pulls::init(cx);
     sketches::init(cx);
+    crate::design::init(cx);
     crate::workspace::editor::init(cx);
     // Inside the window the key works even while another app holds the global one.
     cx.bind_keys([
@@ -673,7 +674,7 @@ impl Shell {
             "settings": self.settings.read(cx).bridge_state(cx),
             "ask": self.ask.read(cx).bridge_state(cx),
         });
-        state["design"] = self.design.read(cx).bridge_state();
+        state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
         state["palette"] = self.palette.read(cx).bridge_state(cx);
@@ -855,7 +856,10 @@ impl Render for Shell {
             Page::Mcp => self.mcp.clone().into_any_element(),
             Page::Usage => self.usage.clone().into_any_element(),
             Page::Settings => self.settings.clone().into_any_element(),
-            Page::Design => self.design.clone().into_any_element(),
+            Page::Design => {
+                self.design.update(cx, |p, _| p.room = room);
+                self.design.clone().into_any_element()
+            }
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         // Beside the editor the chat sits as a right panel, as in the desktop app.

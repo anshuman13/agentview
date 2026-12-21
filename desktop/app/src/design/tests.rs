@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 
 use super::guides::{Example, GUIDES, Part, example_label, parse_guide};
+use super::rules::{filter, guide_link, step};
 use super::swatches::hex;
-use super::{COMPONENTS, nav};
+use super::{COMPONENTS, HELPERS, nav};
 use crate::theme::tokens;
 
 #[test]
@@ -49,7 +50,7 @@ fn nav_slugs_are_unique() {
         .flat_map(|(_, p)| p.into_iter().map(|p| p.slug))
         .collect();
     assert_eq!(slugs.len(), slugs.iter().collect::<HashSet<_>>().len());
-    assert_eq!(slugs.len(), GUIDES.len() + 4 + COMPONENTS.len());
+    assert_eq!(slugs.len(), GUIDES.len() + 4 + COMPONENTS.len() + HELPERS.len());
 }
 
 #[test]
@@ -57,4 +58,57 @@ fn labels_and_hex() {
     assert_eq!(example_label("contrast-text"), "Contrast text");
     assert_eq!(hex(tokens::dark().surf_bg), "#191919");
     assert_eq!(hex(tokens::dark().scroll_thumb), "#79797966");
+}
+
+#[test]
+fn every_kit_piece_has_a_page_and_a_demo() {
+    let demos = include_str!("demos.rs");
+    let pieces: Vec<&str> = COMPONENTS.iter().flat_map(|k| k.pieces).copied().collect();
+    let kit: Vec<&str> = include_str!("../theme/kit.rs")
+        .lines()
+        .filter_map(|l| l.strip_prefix("pub fn ")?.split(['(', '<']).next())
+        .collect();
+    assert!(kit.len() > 20, "kit.rs was not read as expected");
+    for name in &kit {
+        let path = format!("kit::{name}");
+        assert!(pieces.contains(&path.as_str()), "{path} is on no component page");
+        assert!(demos.contains(&format!("{path}(")), "{path} has no demo");
+    }
+    assert_eq!(
+        pieces.len(),
+        kit.len(),
+        "a component page names a piece the kit does not have"
+    );
+}
+
+#[test]
+fn search_matches_names_and_drops_empty_groups() {
+    let names = |q: &str| -> Vec<(&str, Vec<&str>)> {
+        filter(nav(), q)
+            .into_iter()
+            .map(|(l, p)| (l, p.into_iter().map(|p| p.slug).collect()))
+            .collect()
+    };
+    assert_eq!(names("LAYOUT"), vec![("Guidelines", vec!["layout"])]);
+    assert_eq!(names("chip pill"), vec![("Components", vec!["pill"])]);
+    assert_eq!(names("  ").len(), nav().len());
+    assert!(names("zzz").is_empty());
+}
+
+#[test]
+fn keys_stop_at_the_ends() {
+    let rows = ["", "a", "b"];
+    assert_eq!(step(&rows, Some(""), true), Some("a"));
+    assert_eq!(step(&rows, Some("b"), true), Some("b"));
+    assert_eq!(step(&rows, Some(""), false), Some(""));
+    assert_eq!(step(&rows, Some("gone"), true), Some(""));
+    assert_eq!(step(&[], Some("a"), true), None);
+}
+
+#[test]
+fn links_between_guides_open_their_page() {
+    assert_eq!(guide_link("layout.md"), Some("layout"));
+    assert_eq!(guide_link("voice.md#errors"), Some("voice"));
+    assert_eq!(guide_link("../design-system.md#type"), None);
+    assert_eq!(guide_link("https://example.com"), None);
 }

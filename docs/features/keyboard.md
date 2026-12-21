@@ -52,9 +52,9 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 
 | Key | Page | Action |
 | --- | --- | --- |
-| j / k or ↑ / ↓ | Tasks, Meetings, Search hub | Move between rows |
-| Enter | Tasks, Meetings, Search hub, Board | Open the row or card |
-| / | Tasks, Meetings, Search hub | Focus the search field |
+| j / k or ↑ / ↓ | Tasks, Meetings, Search hub, Design system (arrows only) | Move between rows |
+| Enter | Tasks, Meetings, Search hub, Board, Design system | Open the row or card |
+| / | Tasks, Meetings, Search hub, Design system | Focus the search field |
 | Space | Tasks | Open the task |
 | x | Tasks | Done, or back to open |
 | s | Tasks | Snooze |
@@ -65,7 +65,7 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | ⌥ and an arrow | Board | Move the card |
 | Escape | All pages with a detail | Close a field or sheet, then go back |
 
-Escape also goes back on Pull requests, MCP servers, Finance, Travel and Sketches.
+Escape also goes back on Pull requests, MCP servers, Finance, Travel, Sketches and Design system.
 
 ## Screen readers on the phone
 

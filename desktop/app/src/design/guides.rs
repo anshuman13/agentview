@@ -1,4 +1,5 @@
-// The Guidelines section: one page per `docs/design/<slug>.md`, in nav order, split as web's `parseGuide` does.
+// The Guidelines section: one page per `docs/design/<slug>.md`, in nav order, split into Markdown and
+// Do and Don't pairs.
 pub struct Guide {
     pub slug: &'static str,
     pub name: &'static str,

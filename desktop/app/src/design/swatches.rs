@@ -1,4 +1,4 @@
-// The Tokens section: the window's frozen copy of the web tokens (`theme/tokens.rs`), colours in both themes.
+// The Tokens section: the values of `theme/tokens.rs` by name, colours in both themes.
 use gpui_kit::{Hsla, Pixels, Rgba};
 
 use crate::theme::tokens::{self, Colors};
@@ -18,7 +18,7 @@ pub const TOKEN_GROUPS: [TokenGroup; 4] = [
     TokenGroup {
         slug: "type",
         name: "Type",
-        summary: "The four sizes, the reading size and the code font",
+        summary: "Text sizes, from section labels to hub page titles, and code",
     },
     TokenGroup {
         slug: "spacing",
@@ -28,81 +28,90 @@ pub const TOKEN_GROUPS: [TokenGroup; 4] = [
     TokenGroup {
         slug: "radius",
         name: "Radius",
-        summary: "Control, menu and dialog radii",
+        summary: "Corner radii of controls, menus, dialogs, cards and the composer",
     },
 ];
 
+// Every colour of the theme by its name. A field that is missing here does not compile.
+macro_rules! colour_list {
+    ($c:expr, $($name:ident),* $(,)?) => {{
+        let Colors { $($name),* } = *$c;
+        vec![$((stringify!($name), $name)),*]
+    }};
+}
+
+macro_rules! size_list {
+    ($($name:ident),* $(,)?) => {
+        vec![$((stringify!($name), tokens::$name)),*]
+    };
+}
+
 pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
-    vec![
-        ("surf-bg", c.surf_bg),
-        ("surf-sidebar", c.surf_sidebar),
-        ("surf-chrome", c.surf_chrome),
-        ("surf-panel", c.surf_panel),
-        ("surf-overlay", c.surf_overlay),
-        ("field", c.field),
-        ("border", c.border),
-        ("border-strong", c.border_strong),
-        ("fg", c.fg),
-        ("fg-strong", c.fg_strong),
-        ("fg-muted", c.fg_muted),
-        ("list-hover", c.list_hover),
-        ("list-selected", c.list_selected),
-        ("list-focus-selected", c.list_focus_selected),
-        ("selection", c.selection),
-        ("accent", c.accent),
-        ("accent-fill", c.accent_fill),
-        ("on-accent", c.on_accent),
-        ("focus", c.focus),
-        ("agent", c.agent),
-        ("ok", c.ok),
-        ("warn", c.warn),
-        ("err", c.err),
-        ("scroll-thumb", c.scroll_thumb),
-        ("card", c.card),
-        ("card-border", c.card_border),
-        ("separator", c.separator),
-        ("card-hover", c.card_hover),
-        ("accent-soft", c.accent_soft),
+    colour_list![
+        c,
+        surf_bg,
+        surf_sidebar,
+        surf_chrome,
+        surf_panel,
+        surf_overlay,
+        field,
+        border,
+        border_strong,
+        fg,
+        fg_strong,
+        fg_muted,
+        list_hover,
+        list_selected,
+        list_focus_selected,
+        selection,
+        accent,
+        accent_fill,
+        accent_soft,
+        on_accent,
+        focus,
+        agent,
+        ok,
+        warn,
+        modified,
+        err,
+        scroll_thumb,
+        card,
+        card_border,
+        separator,
+        card_hover,
     ]
 }
 
-// Size tokens of a group by their web names.
 pub fn sizes(group: &str) -> Vec<(&'static str, Pixels)> {
     match group {
-        "type" => vec![
-            ("text-meta", tokens::TEXT_META),
-            ("text-small", tokens::TEXT_SMALL),
-            ("text-body", tokens::TEXT_BODY),
-            ("text-reading", tokens::TEXT_READING),
-            ("text-headline", tokens::TEXT_HEADLINE),
-            ("text-large-title", tokens::TEXT_LARGE_TITLE),
-            ("text-title", tokens::TEXT_TITLE),
-            ("code-fs", tokens::CODE),
+        "type" => size_list![
+            TEXT_META,
+            TEXT_SMALL,
+            TEXT_BODY,
+            TEXT_READING,
+            TEXT_HEADLINE,
+            TEXT_TITLE,
+            TEXT_LARGE_TITLE,
+            CODE,
         ],
-        "spacing" => vec![
-            ("space-2", tokens::SPACE_2),
-            ("space-4", tokens::SPACE_4),
-            ("space-6", tokens::SPACE_6),
-            ("space-8", tokens::SPACE_8),
-            ("space-12", tokens::SPACE_12),
-            ("space-16", tokens::SPACE_16),
-            ("space-24", tokens::SPACE_24),
-            ("h-tree", tokens::H_TREE),
-            ("h-control", tokens::H_CONTROL),
-            ("h-nav", tokens::H_NAV),
-            ("h-header", tokens::H_HEADER),
-            ("row-h", tokens::ROW_H),
-            ("sidebar-min", tokens::SIDEBAR_MIN),
-            ("sidebar-w", tokens::SIDEBAR_W),
-            ("sidebar-max", tokens::SIDEBAR_MAX),
+        "spacing" => size_list![
+            SPACE_2,
+            SPACE_4,
+            SPACE_6,
+            SPACE_8,
+            SPACE_12,
+            SPACE_16,
+            SPACE_24,
+            H_TREE,
+            H_CONTROL,
+            H_NAV,
+            H_HEADER,
+            ROW_H,
+            SIDEBAR_MIN,
+            SIDEBAR_W,
+            SIDEBAR_MAX,
         ],
-        "radius" => vec![
-            ("r-control", tokens::R_CONTROL),
-            ("r-menu", tokens::R_MENU),
-            ("r-dialog", tokens::R_DIALOG),
-            ("r-card", tokens::R_CARD),
-            ("r-composer", tokens::R_COMPOSER),
-        ],
+        "radius" => size_list![R_CONTROL, R_MENU, R_DIALOG, R_CARD, R_COMPOSER],
         _ => vec![],
     }
 }

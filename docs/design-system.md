@@ -128,8 +128,9 @@ Finance, Travel, Usage, Deploy, MCP servers and Pull requests use `ops::header`,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them the app blue for primary buttons, checked
 boxes, links and focus. A hub page's main action is `kit::primary`.
 
-The Design system page (`desktop/app/src/design/`) shows the guidelines, the token swatches and the shared pieces with live
-demos. A new shared piece goes on its list in `components.rs`.
+The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
+and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. A
+new kit piece goes on a page in `components.rs` with a demo in `demos.rs`; a test fails until it does.
 
 ### Worked example: Source Control
 
