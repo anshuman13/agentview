@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { readFileWithOriginal, safeResolve, writeFileText } from './files.js';
+import { listFiles, readFileWithOriginal, safeResolve, writeFileText } from './files.js';
+import { git } from './git.js';
 
 describe('readFileWithOriginal access', () => {
   const tmp = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-files-')));
@@ -45,6 +46,21 @@ describe('readFileWithOriginal access', () => {
     mkdirSync(path.join(cwd, '.ssh'));
     writeFileSync(path.join(cwd, '.ssh', 'id_rsa'), 'key');
     await expect(readFileWithOriginal(cwd, '.ssh/id_rsa')).rejects.toThrow('path is not viewable');
+  });
+});
+
+describe('listFiles', () => {
+  it('leaves out deleted files and keeps names git would quote', async () => {
+    const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-list-')));
+    try {
+      await git(dir, ['init', '-q']);
+      for (const f of ['gone.txt', 'kept.txt', 'grønn.txt']) writeFileSync(path.join(dir, f), '');
+      await git(dir, ['add', '.']);
+      rmSync(path.join(dir, 'gone.txt'));
+      expect(await listFiles(dir)).toEqual(['grønn.txt', 'kept.txt']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -32,10 +32,10 @@ export const allowedFolder = (dir: string) =>
 
 export async function listFiles(cwd: string): Promise<string[]> {
   try {
-    return (await git(cwd, ['ls-files', '--cached', '--others', '--exclude-standard']))
-      .split('\n')
-      .filter(Boolean)
-      .sort();
+    const list = async (...of: string[]) => (await git(cwd, ['ls-files', '-z', ...of])).split('\0').filter(Boolean);
+    const [all, deleted] = await Promise.all([list('--cached', '--others', '--exclude-standard'), list('--deleted')]);
+    const gone = new Set(deleted);
+    return [...new Set(all)].filter((p) => !gone.has(p)).sort();
   } catch {
     return walk(cwd, '');
   }
