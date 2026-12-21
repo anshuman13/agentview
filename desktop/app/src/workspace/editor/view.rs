@@ -79,6 +79,14 @@ fn table(g: usize, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> 
 }
 
 // Doc headings as web's .doc: 16px to h3, body size below, a 16px gap between blocks.
+// The rendered view keeps its parsed text under its id, so each file and each version of it gets its own.
+fn doc_id(g: usize, path: &str, text: &str) -> ElementId {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut h);
+    ElementId::Name(format!("doc-{g}-{path}-{:x}", h.finish()).into())
+}
+
 fn doc_style() -> TextViewStyle {
     TextViewStyle {
         paragraph_gap: rems(1.),
@@ -334,9 +342,9 @@ impl Editor {
         let c = Theme::of(cx).c;
         let tasks = is_spec_path(path).then(|| spec_tasks(&text)).filter(|t| !t.is_empty());
         div()
-            .id(("doc-scroll", g))
             .size_full()
-            .overflow_y_scroll()
+            .flex()
+            .flex_col()
             .bg(c.surf_bg)
             .children(tasks.map(|t| {
                 div()
@@ -366,21 +374,25 @@ impl Editor {
                     )
             }))
             .child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .pt(tokens::H_CONTROL)
-                    .px(px(40.))
-                    .pb(px(96.))
-                    .child(
-                        div()
-                            .flex_1()
-                            .max_w(px(820.))
-                            .min_w_0()
-                            .text_size(tokens::TEXT_BODY)
-                            .text_color(c.fg)
-                            .child(TextView::markdown(("doc", g), text).selectable(true).style(doc_style())),
-                    ),
+                div().flex_1().min_h_0().flex().justify_center().child(
+                    div()
+                        .h_full()
+                        .flex_1()
+                        .max_w(px(900.))
+                        .min_w_0()
+                        .text_size(tokens::TEXT_BODY)
+                        .text_color(c.fg)
+                        .child(
+                            TextView::markdown(doc_id(g, path, &text), text)
+                                .scrollable(true)
+                                .selectable(true)
+                                .size_full()
+                                .px(px(40.))
+                                .pt(tokens::H_CONTROL)
+                                .pb(px(96.))
+                                .style(doc_style()),
+                        ),
+                ),
             )
             .into_any_element()
     }
