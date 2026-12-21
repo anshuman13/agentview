@@ -56,7 +56,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 
 | Folder | Contents |
 | --- | --- |
-| `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the provider each chat last ran on), the Claude driver (`claude/`, also OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage. The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
+| `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the saved provider and runtime of each chat), the Claude driver (`claude/`, also legacy OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage. The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
 | `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, tries and jobs), approvals, findings, pull request parsing |
 | `host/` | Agent host process, socket protocol and the API server's client for it |
 | `http/` | Access control, request bodies, SSE ring buffer, static serving, Mac discovery |
@@ -253,7 +253,7 @@ Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
 
 ## Providers
 
-A chat runs on `claude`, `openrouter` (the Claude driver with another environment) or `codex`. Each difference between
+A chat runs on `claude`, `openrouter` (native or legacy SDK) or `codex`. Each difference between
 them uses one mechanism, the first that fits; clients never branch on the provider name for anything else.
 
 1. Step vocabulary: Claude Code tool names (`Bash`, `Edit`, `mcp__<server>__<tool>`...) are the step and card vocabulary.
@@ -277,14 +277,17 @@ them uses one mechanism, the first that fits; clients never branch on the provid
 6. The session owns what is provider neutral (`session/`): `@chat` expansion, PR and findings pick-up, limits arrive as
    `host.limit`, every driver calls `host.compacted`, and the command router owns `/tries`, `/compact`
    and `/code-review`. Drivers only report raw facts.
-7. AgentView tools live once in `agent/tools/`. Claude and OpenRouter get them through the in-process adapter, Codex
+7. AgentView tools live once in `agent/tools/`. Claude and legacy OpenRouter get them through the in-process adapter, Codex
    through a stdio MCP server (`agent/tools/stdio.ts`) the host starts, named `agentview` so steps render the same.
 8. Words: text tied to one chat uses `providerLabel`; text that is not says "the agent". The hub Ask chat and other hub
    background work stay on Claude.
-9. Which provider runs: `createChat` takes the explicit choice, else the provider of the session being resumed, else
-   `defaultProvider` in settings. Inheritance (Fork chat, tries) passes the provider explicitly.
+9. New chats use the explicit provider or `defaultProvider`. An unavailable route stops startup.
+   `chat-providers.json` stores provider and runtime by session ID. Old strings select the SDK for Claude and
+   legacy OpenRouter, or app-server for Codex. Unmarked Claude transcripts still open. Conflicting transcript
+   stores and missing native journals stop recovery. Forks, tries, builds and restore records carry the runtime.
+   `strategyOf(sessionId)` resolves saved history. Native OpenRouter starts are disabled until transport is available.
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
-   the objects beside each driver (`agent/claude/strategy.ts` for claude and openrouter, `agent/codex/strategy.ts`).
+   the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls
    `provider(id).<part>` and never imports `agent/claude/`, apart from the neutral chat state allowed by the
    `noRestrictedImports` overrides in `biome.json`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`,

@@ -1,6 +1,15 @@
 import type { Account } from '../../../../shared/protocol.js';
 import type { ProviderStrategy, Transcripts } from '../types.js';
-import { chatAccount, liveUsage, loggedInAccounts, rememberAccount, verifyLimit } from './accounts.js';
+import {
+  assertSubscriptionAccount,
+  reopenAccount,
+  assertSubscriptionEnv,
+  chatAccount,
+  liveUsage,
+  loggedInAccounts,
+  rememberAccount,
+  verifyLimit,
+} from './accounts.js';
 import { backfillOnce } from './sessions/backfill.js';
 import { claudeTranscript } from './sessions/chatMentions.js';
 import { claudeDriver } from './driver.js';
@@ -17,7 +26,7 @@ import { chatMemory, memoryDirs } from './memory.js';
 import { firstCommit, savedEvents } from './sessions/savedChat.js';
 import { searchMessages } from './sessions/search.js';
 import { fileTail, listSessions, renameClaude, savedSession, sessionInfo } from './sessions/sessions.js';
-import { openRouterView, saveOpenRouter } from './openrouter.js';
+import { loadOpenRouter, openRouterView, saveOpenRouter } from './openrouter.js';
 import type { RawUsage } from '../../usage/store.js';
 import { claudeRules, sandboxOf } from './unattended.js';
 import { claudeResume } from '../resume.js';
@@ -47,9 +56,15 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
       ? (cwd, resume, fork, unattended) => claudeDriver(cwd, { resume, fork, openrouter: true, unattended })
       : (cwd, resume, fork, unattended, account) =>
           claudeDriver(cwd, { resume, fork, unattended, account, pinned: account != null }),
-    verifyLimits: openrouter
-      ? () => Promise.resolve()
-      : () => Promise.all(loggedInAccounts().map((a) => verifyLimit(a))),
+    verifyLimits: async (cwd, resume, account) => {
+      if (openrouter) {
+        if (!loadOpenRouter()) throw new Error('Missing legacy OpenRouter settings');
+        return;
+      }
+      assertSubscriptionEnv();
+      assertSubscriptionAccount(account ?? reopenAccount(resume, cwd));
+      await Promise.all(loggedInAccounts().map((a) => verifyLimit(a)));
+    },
     accounts: openrouter ? () => [] : () => loggedInAccounts(),
     rememberAccount: (id, a) => rememberAccount(id, a),
     usage: openrouter

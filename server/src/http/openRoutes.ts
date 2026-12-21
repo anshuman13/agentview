@@ -5,7 +5,7 @@ import { mcpIconRoute } from '../integrations/mcpIcons.js';
 import os from 'node:os';
 import path from 'node:path';
 import { openInChrome } from '../chrome/chrome.js';
-import { isProvider, provider, providerOf, providerOptions } from '../agent/registry.js';
+import { isProvider, provider, providerOf, providerOptions, strategyOf } from '../agent/registry.js';
 import { cancelFocus, scheduleFocus } from '../integrations/focus.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/sessions/bin.js';
@@ -59,8 +59,6 @@ import { entry, type Ctx, type Entry, type Prefix, type RouteDeps } from './rout
 import { exec } from '../../../shared/node/exec.js';
 import { log } from '../log.js';
 import { helperReport, usageKey, usageReport } from '../usage/report.js';
-
-const agentOf = (id: string) => provider(providerOf(id));
 
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
@@ -171,7 +169,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         members.slice(0, -1).map(async ({ sessionId, startedAt }) => {
           const saved = byId.get(sessionId);
           const round = roundOf(sessionId, members, rounds);
-          const commit = await provider(providerOf(sessionId)).transcripts.firstCommit(sessionId);
+          const commit = await strategyOf(sessionId).transcripts.firstCommit(sessionId);
           return {
             sessionId,
             title: saved?.firstPrompt ?? saved?.title ?? '',
@@ -242,7 +240,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
               continuations(chain, after).map(async ({ sessionId: id, resumed }): Promise<Continuation | null> => {
                 const m = byId.get(id);
                 const text = resumed
-                  ? firstUserAfter((await agentOf(id).transcripts.read(id)) ?? [], after ?? 0)
+                  ? firstUserAfter((await strategyOf(id).transcripts.read(id)) ?? [], after ?? 0)
                   : (m?.firstPrompt ?? m?.title);
                 return m && text ? { sessionId: id, title: chatTitle(text), lastActive: m.lastModified } : null;
               }),
@@ -270,7 +268,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // A saved sub-chat's events, read-only and paged like /api/chat/events, without starting the agent.
     'ANY /api/chat/subchat-events': entry(async ({ url }) => {
       const id = url.searchParams.get('session') ?? '';
-      const events = id ? await provider(providerOf(id)).transcripts.read(id) : null;
+      const events = id ? await strategyOf(id).transcripts.read(id) : null;
       if (!events) return failed(404, 'That chat has no saved transcript');
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
       try {

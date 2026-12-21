@@ -183,7 +183,10 @@ export type ProviderOption = { id: Provider; label: string; modelSet: string; en
 export type UsageWindow = { pct: number; resetsAt: number | null };
 export type PlanUsage = { fiveHour: UsageWindow | null; week: UsageWindow | null };
 
+export type AgentRuntime = 'claude-sdk' | 'codex-app-server' | 'openrouter-native';
+
 export type SessionInfo = {
+  runtime?: AgentRuntime;
   id: string;
   sessionId: string | null;
   model: string | null;
@@ -261,6 +264,9 @@ export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp'> & Partial<Pick
 
 // What the agent behind a chat supports.
 export type Capabilities = {
+  steering?: boolean;
+  attachments?: boolean;
+  builds?: boolean;
   rewind: boolean;
   mcp: boolean;
   mcpEdit: boolean;

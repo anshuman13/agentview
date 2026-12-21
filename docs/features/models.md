@@ -16,10 +16,9 @@ pill shows the current level next to the model.
 The presets are Free Models Router, INTELLECT-4 Free, DeepSeek V4.1 Flash and Mistral 5 Flash. Both Flash models
 use paid OpenRouter credits. Edit model IDs lets you customize the list or restore the presets before saving.
 They are saved in `~/.agentview/openrouter.json`,
-never in the repo. With a key and at least one model, the model menus (chat settings, new chat, palette, phone) list
-those models by their OpenRouter id next to Claude's. Picking one runs the Claude Code CLI against OpenRouter; picking
-it in a running chat restarts the CLI on the new provider (and says so), so stop the chat first. Each chat remembers its
-provider, and a chat without a mark runs on Claude. An OpenRouter chat has no plan usage bar, no cost (the SDK prices
+outside the repo. Existing SDK-backed OpenRouter chats keep their aliases and runtime on resume and fork.
+Changing a chat's provider requires a new chat. Native OpenRouter starts are currently disabled.
+If the selected provider or default is unavailable, startup stops. An existing OpenRouter chat has no plan usage bar, no cost (the SDK prices
 are Anthropic's), no Build, effort or Fable agent and no account menu, because the controls a driver lacks come from
 the chat's `capabilities` and are hidden on web and the phone. Without a key nothing new shows. Rows of a chat on OpenRouter or Codex show the provider name before the time, and where a cost would show an
 OpenRouter chat shows "-" and a Codex chat "Plan"; the Spend list says such chats are not priced.

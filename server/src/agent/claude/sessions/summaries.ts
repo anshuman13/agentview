@@ -1,6 +1,6 @@
 import type { ChatEvent } from '../../../../../shared/protocol.js';
 import { listAll } from '../../allChats.js';
-import { provider } from '../../registry.js';
+import { strategyOf } from '../../registry.js';
 import { freshAccount, isLimited, verifyLimit } from '../accounts.js';
 import { haiku } from '../haiku.js';
 import { listBin } from './bin.js';
@@ -55,7 +55,7 @@ async function summarisePass(running: Set<string>) {
   for (const x of pickChats(list, summaries, skip)) {
     const account = x.cwd ? freshAccount(x.cwd) : 'main';
     if (await verifyLimit(account)) continue;
-    const events = await provider(x.provider ?? 'claude')
+    const events = await strategyOf(x.sessionId)
       .transcripts.read(x.sessionId)
       .catch(() => null);
     const text = oneLine(

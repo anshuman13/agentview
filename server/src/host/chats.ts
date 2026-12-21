@@ -1,15 +1,8 @@
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
-import type { Account, Provider, ServerMessage } from '../../../shared/protocol.js';
+import type { Account, AgentRuntime, Provider, ServerMessage } from '../../../shared/protocol.js';
 import { savedChat } from '../agent/allChats.js';
-import {
-  isProvider,
-  provider,
-  providerOf,
-  providerOptions,
-  rememberProvider,
-  transcriptPath,
-} from '../agent/registry.js';
+import { resolveRoute, provider, rememberProvider, transcriptPath } from '../agent/registry.js';
 import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
@@ -41,8 +34,11 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   const away = () => (viewers(chat) ? null : summaryOf(chat));
   notifyAway(m, away, () => desktopActive(hub.desktopAt));
   if (m.type === 'session' && chat.state.session.sessionId) {
-    provider(chat.driver.provider).rememberAccount?.(chat.state.session.sessionId, chat.state.session.account);
-    rememberProvider(chat.state.session.sessionId, chat.driver.provider);
+    provider(chat.driver.provider, chat.state.session.runtime).rememberAccount?.(
+      chat.state.session.sessionId,
+      chat.state.session.account,
+    );
+    rememberProvider(chat.state.session.sessionId, chat.driver.provider, chat.state.session.runtime);
     linkPendingSpawn(chat.id, chat.state.session.sessionId);
     chat.firstSession ??= chat.state.session.sessionId;
     const spec = runs.buildFor(chat.id)?.spec;
@@ -76,12 +72,6 @@ function listedChanged(chat: AgentSession) {
   return true;
 }
 
-async function defaultChoice(): Promise<Provider> {
-  const { defaultProvider } = loadSettings();
-  if (!isProvider(defaultProvider) || defaultProvider === 'claude') return 'claude';
-  return (await providerOptions()).some((o) => o.id === defaultProvider && o.enabled) ? defaultProvider : 'claude';
-}
-
 // A chat is unattended while it has a job run that is not done, also after a restart.
 const unattendedSession = (sessionId?: string) => Boolean(runs.jobOfSession(sessionId));
 
@@ -93,11 +83,14 @@ export async function createChat(
   choice?: Provider,
   unattended = unattendedSession(resume),
   account?: Account,
+  inherited?: AgentRuntime,
 ) {
   // The account a chat starts on depends on the limit marks, so a wrong one is cleared first.
-  const p = provider(isProvider(choice) ? choice : resume ? providerOf(resume) : await defaultChoice());
-  await p.verifyLimits();
+  const route = resolveRoute(resume, choice ?? (resume ? undefined : loadSettings().defaultProvider), inherited);
+  const p = provider(route.provider, route.runtime);
+  await p.verifyLimits(cwd, resume, account);
   const chat = new AgentSession(cwd, p.driver(cwd, resume, fork, unattended, account), resume ?? null);
+  chat.state.session.runtime = route.runtime;
   const gone = !(await isDir(cwd));
   if (gone) chat.state.session.readOnly = true;
   chat.runs = runs;
@@ -110,7 +103,7 @@ export async function createChat(
       .catch(() => {
         /* best effort: the sub chat runs fine without the link */
       });
-  chat.resumeLine = (id, dir, sessionId, account) => provider(id).resume(dir, sessionId, account);
+  chat.resumeLine = (id, dir, sessionId, account) => provider(id, route.runtime).resume(dir, sessionId, account);
   chat.title = title;
   chat.onIdle = () => learning.later(chat);
   const job = runs.jobOfSession(resume);
@@ -194,13 +187,14 @@ export async function newChat(
   fork?: string,
   choice?: Provider,
   account?: Account,
+  inherited?: AgentRuntime,
 ) {
   const dir = path.resolve(cwd);
   if (dir !== from?.cwd && dir !== PROJECT && !allowedFolder(dir)) throw new Error(`Not a workspace folder: ${dir}`);
   if (!(await isDir(dir))) throw new Error(`Folder no longer exists: ${dir}`);
-  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account);
+  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account, inherited);
   // A side chat starts untitled, so its first question names it.
-  const chat = await createChat(dir, fork, '', true);
+  const chat = await createChat(dir, fork, '', true, choice);
   chat.titleFrom = chat.state.events.length;
   return chat;
 }
@@ -212,6 +206,7 @@ export async function forkFrom(
   title = from.title ? `${from.title} (fork)` : '',
 ) {
   const sessionId = await from.forkAt(replyId, title || undefined);
+  rememberProvider(sessionId, from.driver.provider, from.state.session.runtime);
   const chat = await createChat(from.cwd, sessionId, title, false, from.driver.provider);
   chat.system(`Forked from ${from.title || 'this chat'}`, false, undefined, from.state.session.sessionId ?? undefined);
   return chat;
@@ -239,17 +234,30 @@ export async function prompt(
   choice: Provider = 'claude',
   model?: string,
 ) {
+  const inherited = from ? get(from)?.state.session : undefined;
+  const runtime = resolveRoute(
+    undefined,
+    choice,
+    inherited?.provider === choice ? inherited.runtime : undefined,
+  ).runtime;
   const reuse = fresh
     ? undefined
     : [...live.values()]
         .map((l) => l.chat)
         .filter(
-          (c) => c.cwd === cwd && c.driver.provider === choice && !c.state.session.running && !c.state.pending.length,
+          (c) =>
+            c.cwd === cwd &&
+            c.driver.provider === choice &&
+            c.state.session.runtime === runtime &&
+            !c.state.session.running &&
+            !c.state.pending.length,
         )
         .sort((a, b) => lastActive(b) - lastActive(a))[0];
   const chat =
     reuse ??
-    (from ? await newChat(cwd, get(from), undefined, choice) : await createChat(cwd, undefined, '', false, choice));
+    (from
+      ? await newChat(cwd, get(from), undefined, choice, undefined, runtime)
+      : await createChat(cwd, undefined, '', false, choice));
   if (!reuse) applyInitialModel(chat, model);
   chat.prompt(text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
@@ -265,7 +273,14 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   if (!args || args === 'usage') throw new Error('Give a request or a spec');
   // The build runs on the calling chat's provider, account and effort.
   const caller = from ? bySession(from) : undefined;
-  const chat = await newChat(cwd, undefined, undefined, caller?.driver.provider, caller?.driver.account);
+  const chat = await newChat(
+    cwd,
+    undefined,
+    undefined,
+    caller?.driver.provider,
+    caller?.driver.account,
+    caller?.state.session.runtime,
+  );
   if (caller?.state.session.effort) void chat.setEffort(caller.state.session.effort);
   // A spec build over the weekly cap would end before its first task, so it is not started.
   const week = args.spec

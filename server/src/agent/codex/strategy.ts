@@ -7,13 +7,17 @@ import { codexInstructionFiles } from './instructions.js';
 import { codexRules, codexSandbox } from './unattended.js';
 import { codexMcpCall, codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './mcp.js';
 import { codexInfo, codexTranscript, renameThread } from './threads.js';
-import { codexSignedIn } from './binary.js';
+import { codexSignedIn, NOT_SIGNED_IN } from './binary.js';
 import { codexUsage } from './usage.js';
 import { codexFirstCommit, codexList, codexRead, searchRollouts } from './transcripts.js';
 
 export const codexStrategy: ProviderStrategy = {
   driver: (_cwd, resume, fork, unattended) => codexDriver(resume, fork, unattended),
-  verifyLimits: () => Promise.resolve(),
+  verifyLimits: async () => {
+    // biome-ignore lint/style/noProcessEnv: prevent API credentials from overriding the plan login
+    if (process.env.OPENAI_API_KEY || process.env.CODEX_API_KEY) throw new Error('Conflicting Codex credentials');
+    if (!(await codexSignedIn())) throw new Error(NOT_SIGNED_IN);
+  },
   accounts: () => [],
   usage: {
     keys: async () => ((await codexSignedIn()) ? ['codex'] : []),

@@ -135,6 +135,7 @@ const free = (r: Windows | null | undefined) =>
 
 // The account's live usage, read from a CLI that gets no prompt, so the check itself uses none.
 export async function liveUsage(a: Account) {
+  assertSubscriptionEnv();
   const dir = configDir(a);
   let stop = () => {
     // Replaced by the resolve of the promise below.
@@ -253,3 +254,24 @@ export const reopenAccount = (sessionId: string | undefined, cwd: string, now = 
   const a = sessionId ? chatAccounts[sessionId] : undefined;
   return a && usable(a, now) ? a : freshAccount(cwd, now);
 };
+
+export function assertSubscriptionAccount(account: Account) {
+  // biome-ignore lint/style/noProcessEnv: match the main CLI profile directory
+  const dir = configDir(account) ?? process.env.CLAUDE_CONFIG_DIR ?? os.homedir();
+  if (!readJsonSync<{ oauthAccount?: unknown } | null>(path.join(dir, '.claude.json'), null)?.oauthAccount)
+    throw new Error('Claude subscription login unavailable');
+}
+
+export function assertSubscriptionEnv() {
+  // biome-ignore lint/style/noProcessEnv: reject inherited API credentials before any SDK query
+  const env = process.env;
+  if (
+    env.ANTHROPIC_API_KEY ||
+    env.ANTHROPIC_AUTH_TOKEN ||
+    env.ANTHROPIC_BASE_URL ||
+    env.CLAUDE_CODE_USE_BEDROCK ||
+    env.CLAUDE_CODE_USE_VERTEX ||
+    env.CLAUDE_CODE_USE_FOUNDRY
+  )
+    throw new Error('Conflicting Claude credentials');
+}

@@ -237,7 +237,7 @@ export type ProviderStrategy = {
   // A picked account is pinned: the chat stays on it at its usage limit.
   driver(cwd: string, resume?: string, fork?: boolean, unattended?: boolean, account?: Account): DriverFactory;
   // Clears a limit mark the provider no longer deserves, so a chat does not start on a wrong one.
-  verifyLimits(): Promise<unknown>;
+  verifyLimits(cwd: string, resume?: string, account?: Account): Promise<unknown>;
   // The accounts a chat can be pinned to, signed in on this Mac.
   accounts(): Account[];
   // Notes the account a chat runs on, so it reopens there.

@@ -30,7 +30,16 @@ export function saveAndExit() {
     const { sessionId } = chat.state.session;
     const stopped = stoppedOf(chat.state.events, chat.driver.runningTasks?.() ?? [], chat.state.session.running);
     return sessionId
-      ? [{ sessionId, crons: chat.crons, queued: chat.queuedMessages, ...(stopped && { stopped }) }]
+      ? [
+          {
+            sessionId,
+            provider: chat.state.session.provider,
+            runtime: chat.state.session.runtime,
+            crons: chat.crons,
+            queued: chat.queuedMessages,
+            ...(stopped && { stopped }),
+          },
+        ]
       : [];
   });
   const chats = [...open, ...hub.unrestored.filter((u) => !open.some((c) => c.sessionId === u.sessionId))];
@@ -57,6 +66,8 @@ export function saveSoon() {
     const chats = crashSaved(
       [...live.values()].map(({ chat }) => ({
         sessionId: chat.state.session.sessionId,
+        provider: chat.state.session.provider,
+        runtime: chat.state.session.runtime,
         crons: chat.crons,
         queued: chat.queuedMessages,
       })),

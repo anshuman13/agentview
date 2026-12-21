@@ -29,7 +29,8 @@ Object.assign(Bun, { connect: () => deny('Bun.connect') });
 Object.assign(Socket.prototype, { connect: () => deny('socket') });
 const sdk = await import('@anthropic-ai/claude-agent-sdk');
 mock.module('@anthropic-ai/claude-agent-sdk', () => ({ ...sdk, query: () => deny('SDK query') }));
-const { provider, providerOf, providerOptions, rememberProvider, transcriptPath } = await import('../registry.js');
+const { provider, providerOf, providerOptions, rememberProvider, strategyOf, resolveRoute, transcriptPath } =
+  await import('../registry.js');
 const { loadSettings, saveSettings } = await import('../../settings.js');
 const { loadOpenRouter, openRouterEnv, saveOpenRouter } = await import('../claude/openrouter.js');
 const { noteThread } = await import('../codex/threads.js');
@@ -53,9 +54,14 @@ assert.deepEqual(provider('openrouter').accounts(), []);
 if (phase === 'seed') {
   assert.deepEqual(await enabled(), ['claude']);
   await saveSettings({ ...loadSettings(), defaultProvider: 'codex' });
-  const fallback = await createChat(cwd);
-  assert.equal(fallback.driver.provider, 'claude');
-  closeChat(fallback);
+  await assert.rejects(createChat(cwd), /codex login/);
+  await assert.rejects(createChat(cwd, undefined, '', false, 'codex'), /codex login/);
+  await assert.rejects(createChat(cwd, undefined, '', false, 'openrouter'), /unavailable/);
+  Bun.env.ANTHROPIC_API_KEY = 'fixture';
+  await assert.rejects(createChat(cwd, undefined, '', false, 'claude'), /Conflicting Claude/);
+  delete Bun.env.ANTHROPIC_API_KEY;
+  await assert.rejects(createChat(cwd, undefined, '', false, 'claude'), /login unavailable/);
+  writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ oauthAccount: {} }));
   writeFileSync('signed-in', '');
   const key = 'synthetic-router-key';
   await saveOpenRouter({ key });
@@ -68,9 +74,20 @@ if (phase === 'seed') {
   assert.equal(env.ANTHROPIC_API_KEY, '');
   assert.equal(env.ANTHROPIC_BASE_URL, 'https://openrouter.ai/api');
   assert.equal(env.ANTHROPIC_MODEL, 'fixture/model');
+  writeFileSync(
+    path.join(STATE_DIR, 'chat-providers.json'),
+    JSON.stringify({
+      [ids.openrouter]: 'openrouter',
+      [ids.codex]: 'codex',
+      invalid: { provider: 'claude', runtime: 'openrouter-native' },
+      missing: 'openrouter',
+    }),
+  );
+  rememberProvider('native', 'openrouter');
+  rememberProvider('legacy-copy', 'openrouter', 'claude-sdk');
   for (const route of routes) {
     const id = ids[route];
-    rememberProvider(id, route);
+
     if (route === 'codex') {
       await noteThread(id, { cwd, path: path.join(home, 'rollout.jsonl') });
     } else {
@@ -90,13 +107,21 @@ if (phase === 'seed') {
   }
 } else {
   assert.equal(phase, 'reopen');
-  assert.deepEqual(await enabled(), ['claude', 'codex', 'openrouter']);
+  assert.deepEqual(await enabled(), ['claude', 'codex']);
+  Bun.env.OPENAI_API_KEY = 'fixture';
+  await assert.rejects(createChat(cwd), /Conflicting Codex/);
+  delete Bun.env.OPENAI_API_KEY;
   const fresh = await createChat(cwd);
   assert.equal(fresh.driver.provider, 'codex');
   closeChat(fresh);
-  const explicit = await createChat(cwd, undefined, '', false, 'openrouter');
-  assert.equal(explicit.driver.provider, 'openrouter');
-  closeChat(explicit);
+  await assert.rejects(createChat(cwd, undefined, '', false, 'openrouter'), /unavailable/);
+  await assert.rejects(createChat(cwd, 'native'), /journal/);
+  await assert.rejects(createChat(cwd, 'missing'), /legacy/);
+  await assert.rejects(createChat(cwd, 'invalid'), /runtime/);
+  await assert.rejects(createChat(cwd, ids.openrouter, '', true, 'claude'), /Conflicting/);
+  assert.throws(() => resolveRoute(ids.openrouter, undefined, 'openrouter-native'), /Conflicting/);
+  assert.throws(() => rememberProvider('legacy-copy', 'openrouter'), /Conflicting/);
+  assert.equal(providerOf('legacy-copy'), 'openrouter');
   for (const route of routes) {
     const id = ids[route];
     assert.equal(providerOf(id), route);
@@ -106,7 +131,7 @@ if (phase === 'seed') {
         ? path.join(home, 'rollout.jsonl')
         : path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), `${id}.jsonl`),
     );
-    const events = await provider(route).transcripts.read(id);
+    const events = await strategyOf(id).transcripts.read(id);
     assert.ok(
       events?.some((e) => 'text' in e && e.text === `${route} history`),
       `${route} history`,
@@ -117,8 +142,18 @@ if (phase === 'seed') {
       chat.state.events.some((e) => 'text' in e && e.text === `${route} history`),
       `${route} host history`,
     );
+    assert.equal(chat.state.session.runtime, route === 'codex' ? 'codex-app-server' : 'claude-sdk');
+    if (route === 'openrouter') {
+      await assert.rejects(chat.driver.setModel('sonnet'), /change provider/);
+      const fork = await createChat(cwd, id, '', true);
+      assert.equal(fork.state.session.runtime, 'claude-sdk');
+      assert.equal(fork.driver.provider, 'openrouter');
+      closeChat(fork);
+    }
     closeChat(chat);
   }
+  await noteThread(ids.claude, { cwd, path: path.join(home, 'ambiguous.jsonl') });
+  await assert.rejects(createChat(cwd, ids.claude), /Ambiguous/);
 }
 assert.deepEqual(denied, []);
 process.stdout.write(phase);

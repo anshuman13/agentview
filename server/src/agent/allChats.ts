@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { SavedSession } from '../../../shared/protocol.js';
-import { provider, providerIds } from './registry.js';
+import { provider, providerIds, strategyOf } from './registry.js';
 import type { OtherChat } from './claude/sessions/search.js';
 import type { MessageHit, Transcripts } from './types.js';
 
@@ -49,7 +49,7 @@ export async function otherChats(
 }
 
 // A saved chat from whichever provider has it.
-export async function savedChat(id: string, stores = transcriptStores()) {
+export async function savedChat(id: string, stores = [strategyOf(id).transcripts]) {
   for (const t of stores) {
     const s = await t.info(id).catch(() => null);
     if (s) return s;
@@ -58,7 +58,7 @@ export async function savedChat(id: string, stores = transcriptStores()) {
 }
 
 // Renames a saved chat in whichever provider has it; false when none does.
-export async function renameChat(id: string, title: string, stores = transcriptStores()) {
+export async function renameChat(id: string, title: string, stores = [strategyOf(id).transcripts]) {
   for (const t of stores) if (await t.rename(id, title)) return true;
   return false;
 }

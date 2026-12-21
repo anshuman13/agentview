@@ -78,7 +78,7 @@ function renameChat(sessionId: string, title: string) {
 
 async function addMcp(id: string, name: string) {
   const chat = get(id);
-  const def = await provider(chat.driver.provider).mcp.def(chat.cwd, name);
+  const def = await provider(chat.driver.provider, chat.state.session.runtime).mcp.def(chat.cwd, name);
   if (!def) throw new Error(`${name} is not in your MCP config`);
   return chat.mcp.add(name, def);
 }
@@ -108,7 +108,7 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'hello':
       await ready;
       return {
-        last: hub.lastViewed.id,
+        last: hub.lastViewed?.id ?? '',
         restarting: Boolean(hub.restarting),
         waitingOn: restartStatus().waitingOn,
         chats: liveList(),
@@ -205,5 +205,9 @@ hub.lastViewed =
   (await restoreChats().catch((err) => {
     console.error(`could not restore chats: ${errText(err)}`);
     return null;
-  })) ?? (await (last?.sessionId ? openSaved(last.sessionId).catch(() => createChat(PROJECT)) : createChat(PROJECT)));
+  })) ??
+  (await (last?.sessionId ? openSaved(last.sessionId) : createChat(PROJECT)).catch((err) => {
+    process.stderr.write(`Could not open initial chat: ${errText(err)}\n`);
+    return live.values().next().value?.chat;
+  }));
 markReady();

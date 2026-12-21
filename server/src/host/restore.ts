@@ -1,4 +1,4 @@
-import type { BusyWhy, ChatEvent, LiveAgent } from '../../../shared/protocol.js';
+import type { AgentRuntime, Provider, BusyWhy, ChatEvent, LiveAgent } from '../../../shared/protocol.js';
 import type { Cron, RunningTask } from '../agent/types.js';
 import { RUN_ID } from '../agent/transcriptText.js';
 import type { Stopped } from '../session/resume.js';
@@ -6,6 +6,8 @@ import type { AgentSession } from '../session/session.js';
 
 export type PersistedChat = {
   sessionId: string;
+  provider?: Provider;
+  runtime?: AgentRuntime;
   crons: Cron[];
   queued?: { id: string; text: string }[];
   stopped?: Stopped;
@@ -85,8 +87,24 @@ export function parseSaved(raw: string): { view?: string; chats: PersistedChat[]
 // The chats written a second after a change, for a crash that skips saveAndExit: every open chat with its scheduled
 // jobs and queued messages, as the clean exit saves them. Stopped work stays out: it would be stale by then.
 export const crashSaved = (
-  chats: { sessionId: string | null; crons?: Cron[]; queued?: { id: string; text: string }[] }[],
+  chats: {
+    sessionId: string | null;
+    provider?: Provider;
+    runtime?: AgentRuntime;
+    crons?: Cron[];
+    queued?: { id: string; text: string }[];
+  }[],
 ): PersistedChat[] =>
-  chats.flatMap(({ sessionId, crons, queued }) =>
-    sessionId ? [{ sessionId, crons: crons ?? [], ...(queued?.length && { queued }) }] : [],
+  chats.flatMap(({ sessionId, provider, runtime, crons, queued }) =>
+    sessionId
+      ? [
+          {
+            sessionId,
+            ...(provider && { provider }),
+            ...(runtime && { runtime }),
+            crons: crons ?? [],
+            ...(queued?.length && { queued }),
+          },
+        ]
+      : [],
   );

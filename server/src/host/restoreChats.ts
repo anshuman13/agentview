@@ -1,5 +1,6 @@
 import { readFile, rm } from 'node:fs/promises';
 import { errText } from '../../../shared/util.js';
+import { resolveRoute } from '../agent/registry.js';
 import { parseSaved } from './restore.js';
 import { openSaved } from './chats.js';
 import { runs } from './listing.js';
@@ -15,10 +16,15 @@ export async function restoreChats() {
   hub.unrestored = saved.chats.slice();
   await Promise.all(
     saved.chats.map(async (s) => {
-      const chat = await openSaved(s.sessionId).catch((err) => {
-        console.error(`could not reopen chat ${s.sessionId}: ${errText(err)}`);
-        return null;
-      });
+      const chat = await Promise.resolve()
+        .then(() => {
+          resolveRoute(s.sessionId, s.provider, s.runtime);
+          return openSaved(s.sessionId);
+        })
+        .catch((err) => {
+          console.error(`could not reopen chat ${s.sessionId}: ${errText(err)}`);
+          return null;
+        });
       if (!chat) return;
       hub.unrestored = hub.unrestored.filter((u) => u !== s);
       const job = runs.jobOfSession(s.sessionId);

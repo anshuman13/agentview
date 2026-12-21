@@ -19,7 +19,7 @@ export const hub = {
   serving: false,
   counts: {} as Record<string, number>,
   desktopAt: 0,
-  lastViewed: undefined as unknown as AgentSession,
+  lastViewed: undefined as AgentSession | undefined,
   restarting: null as NodeJS.Timeout | null,
   // Saved chats not reopened yet; an exit during the restore keeps them for the next one.
   unrestored: [] as PersistedChat[],

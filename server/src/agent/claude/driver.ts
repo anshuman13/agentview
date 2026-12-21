@@ -31,6 +31,8 @@ import {
   configDir,
   limitEventText,
   limitEventUntil,
+  assertSubscriptionEnv,
+  assertSubscriptionAccount,
   loggedInAccounts,
   markLimited,
   otherAccount,
@@ -101,7 +103,7 @@ export class ClaudeDriver implements AgentDriver {
   private fork: boolean;
   account: Account;
   private pinned: boolean;
-  private openrouter: boolean;
+  private readonly openrouter: boolean;
   readonly unattended: boolean;
   dirs: string[];
   lean = false;
@@ -162,24 +164,6 @@ export class ClaudeDriver implements AgentDriver {
 
   accounts(): Account[] {
     return this.openrouter ? [] : loggedInAccounts();
-  }
-
-  // The CLI runs with the other provider's environment, so a running chat restarts; it resumes from its transcript.
-  private switchProvider(openrouter: boolean) {
-    if (openrouter && !loadOpenRouter()) throw new Error('Set an OpenRouter key and models in Settings first');
-    if (this.q && this.state.session.running)
-      throw new Error(`Stop Claude before switching to ${openrouter ? 'OpenRouter' : 'Claude'}`);
-    this.openrouter = openrouter;
-    this.host.setSession({
-      provider: this.provider,
-      capabilities: this.capabilities,
-      accounts: this.accounts(),
-      usage: null,
-    });
-    if (!this.q) return;
-    this.restart();
-    this.host.system(`Restarted on ${openrouter ? 'OpenRouter' : 'Claude'} to change the model`);
-    this.host.restarted(`Claude restarted on ${openrouter ? 'OpenRouter' : 'Claude'}`);
   }
 
   setAccount(a: Account) {
@@ -271,6 +255,10 @@ export class ClaudeDriver implements AgentDriver {
 
   start() {
     if (this.q || this.closed) return;
+    if (!this.openrouter) {
+      assertSubscriptionEnv();
+      assertSubscriptionAccount(this.account);
+    }
     const openrouter = this.openrouter ? loadOpenRouter() : null;
     if (this.openrouter && !openrouter) throw new Error('The OpenRouter key was removed in Settings');
     const unattended = this.unattended ? claudeRules(this.cwd, unattendedLimits(loadSettings().unattended)) : undefined;
@@ -323,7 +311,7 @@ export class ClaudeDriver implements AgentDriver {
   }
 
   private async loadMeta() {
-    if (this.q) return loadMeta(this.q, this.host, openRouterModels(loadOpenRouter()));
+    if (this.q) return loadMeta(this.q, this.host, this.openrouter ? openRouterModels(loadOpenRouter()) : []);
   }
 
   refreshUsage() {
@@ -371,7 +359,7 @@ export class ClaudeDriver implements AgentDriver {
 
   async setModel(model: string) {
     const openrouter = model.startsWith(OPENROUTER_PREFIX);
-    if (openrouter !== this.openrouter) this.switchProvider(openrouter);
+    if (openrouter !== this.openrouter) throw new Error('Start a new chat to change provider');
     this.start();
     await this.q?.setModel(cliModel(model));
     return { model };
