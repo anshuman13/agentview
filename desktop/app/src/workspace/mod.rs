@@ -1,12 +1,14 @@
-// The chat folder's workspace: the explorer or search pane beside the opened file, and the ⌘P switcher over the
-// window.
+// The chat folder's workspace: the explorer or search pane beside the editor, and the ⌘P switcher over the window.
+pub mod editor;
 pub mod files;
 
 use gpui_kit::*;
 
 use crate::store::Store;
 use crate::theme::{Theme, tokens};
-use files::{Explorer, OpenFile, Search, Switcher, Viewer, search::FilesChanged};
+use editor::Editor;
+use files::{Explorer, OpenFile, Search, Switcher, search::FilesChanged};
+use std::path::PathBuf;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
@@ -21,30 +23,33 @@ pub struct Workspace {
     pub explorer: Entity<Explorer>,
     pub search: Entity<Search>,
     pub switcher: Entity<Switcher>,
-    pub viewer: Entity<Viewer>,
+    pub editor: Entity<Editor>,
     focus: FocusHandle,
     _subs: Vec<Subscription>,
 }
 
 impl Workspace {
-    pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let api = store.read(cx).api();
         let explorer = cx.new(|cx| Explorer::new(api.clone(), window, cx));
         let search = cx.new(|cx| Search::new(api.clone(), window, cx));
         let switcher = cx.new(|cx| Switcher::new(api.clone(), window, cx));
-        let viewer = cx.new(|_| Viewer::new(api));
+        let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
         let subs = vec![
             cx.observe(&store, |w, _, cx| w.follow_chat(cx)),
-            cx.subscribe(&explorer, |w, _, ev: &OpenFile, cx| w.open(ev, cx)),
-            cx.subscribe(&search, |w, _, ev: &OpenFile, cx| w.open(ev, cx)),
+            cx.subscribe_in(&explorer, window, |w, _, ev: &OpenFile, window, cx| {
+                w.open(ev, window, cx)
+            }),
+            cx.subscribe_in(&search, window, |w, _, ev: &OpenFile, window, cx| {
+                w.open(ev, window, cx)
+            }),
             // The switcher's input is gone once a file is picked, so the workspace takes the keys.
             cx.subscribe_in(&switcher, window, |w, _, ev: &OpenFile, window, cx| {
                 w.focus.focus(window, cx);
-                w.open(ev, cx);
+                w.open(ev, window, cx);
             }),
-            cx.subscribe(&search, |w, _, _: &FilesChanged, cx| {
-                let chat = w.chat.clone();
-                w.viewer.update(cx, |v, cx| v.reload(&chat, cx));
+            cx.subscribe_in(&search, window, |w, _, _: &FilesChanged, window, cx| {
+                w.editor.update(cx, |e, cx| e.reload_clean(window, cx));
                 w.explorer.update(cx, |e, cx| e.refresh(cx));
             }),
         ];
@@ -55,7 +60,7 @@ impl Workspace {
             explorer,
             search,
             switcher,
-            viewer,
+            editor,
             focus: cx.focus_handle(),
             _subs: subs,
         }
@@ -65,7 +70,7 @@ impl Workspace {
         &self.chat
     }
 
-    // A new chat folder resets the tree, search and the shown file.
+    // A new chat folder resets the tree and search, and the editor shows that chat's tabs.
     fn follow_chat(&mut self, cx: &mut Context<Self>) {
         let id = self.store.read(cx).chat_id().to_owned();
         if id.is_empty() || id == self.chat {
@@ -74,12 +79,11 @@ impl Workspace {
         self.chat = id.clone();
         self.explorer.update(cx, |e, cx| e.set_chat(&id, cx));
         self.search.update(cx, |s, cx| s.set_chat(&id, cx));
-        self.viewer.update(cx, |v, cx| v.close(cx));
+        self.editor.update(cx, |e, cx| e.set_chat(&id, cx));
     }
 
-    fn open(&mut self, ev: &OpenFile, cx: &mut Context<Self>) {
-        let chat = self.chat.clone();
-        self.viewer.update(cx, |v, cx| v.open(&chat, &ev.path, ev.line, cx));
+    fn open(&mut self, ev: &OpenFile, window: &mut Window, cx: &mut Context<Self>) {
+        self.editor.update(cx, |e, cx| e.open(&ev.path, ev.line, window, cx));
         cx.emit(Opened);
     }
 
@@ -115,6 +119,6 @@ impl Render for Workspace {
                     .border_color(c.border)
                     .child(pane),
             )
-            .child(div().flex_1().min_w_0().h_full().child(self.viewer.clone()))
+            .child(div().flex_1().min_w_0().h_full().child(self.editor.clone()))
     }
 }

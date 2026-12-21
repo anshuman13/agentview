@@ -2,6 +2,7 @@
 // bridge. Views go inside `Shell`.
 pub mod bridge;
 pub mod frame;
+mod frames;
 pub mod instance;
 mod quick;
 
@@ -20,6 +21,7 @@ use crate::webview::{PAGES, WebPages};
 use crate::workspace::{Opened, Pane, Workspace};
 use bridge::{Request, Route};
 use frame::Rect;
+use frames::Frames;
 use quick::QuickEntry;
 
 actions!(shell, [FocusComposer, GoToFile, FindInFiles]);
@@ -34,6 +36,7 @@ pub struct Shell {
     quick: QuickEntry,
     dir: PathBuf,
     save: Option<Task<()>>,
+    frames: Frames,
     _subs: Vec<Subscription>,
 }
 
@@ -41,6 +44,7 @@ pub struct Shell {
 pub fn run(dir: PathBuf, raises: async_channel::Receiver<()>, cx: &mut App) {
     init(cx);
     sidebar::init(cx);
+    crate::workspace::editor::init(cx);
     // Inside the window the key works even while the Tauri app holds the global one.
     cx.bind_keys([
         KeyBinding::new("cmd-shift-space", FocusComposer, None),
@@ -112,7 +116,7 @@ impl Shell {
     fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
-        let workspace = cx.new(|cx| Workspace::new(store.clone(), window, cx));
+        let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let subs = vec![
@@ -142,6 +146,7 @@ impl Shell {
             quick,
             dir,
             save: None,
+            frames: Frames::default(),
             _subs: subs,
         }
     }
@@ -236,8 +241,7 @@ impl Shell {
             "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0)).collect::<Vec<_>>(),
             "webViews": self.web.opened(),
             "webError": self.web.error,
-            "openFiles": ws.viewer.read(cx).path.iter().collect::<Vec<_>>(),
-            "openLine": ws.viewer.read(cx).line,
+            "editor": ws.editor.read(cx).bridge_state(cx),
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
             "switcher": switcher.open.then(|| switcher.shown(cx)),
             "searchHits": ws.search.read(cx).hits.len(),
@@ -256,6 +260,7 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             }
             (200, format!("sent {n} keys"))
         }
+        Route::Frames => (200, shell.read(cx).frames.take().to_string()),
         Route::Shot(path) => match window.render_to_image().and_then(|img| Ok(img.save(&path)?)) {
             Ok(()) => (200, "saved".to_string()),
             Err(e) => (500, e.to_string()),
@@ -300,7 +305,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
             .child(self.sidebar.clone())
-            .child(div().flex_1().min_w_0().child(main))
+            .child(div().flex_1().min_w_0().child(self.frames.wrap(main)))
             .children(overlay)
     }
 }

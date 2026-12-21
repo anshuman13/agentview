@@ -168,8 +168,10 @@ logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` 
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
 saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending cards, composer), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with web's fuzzy match,
-⇧⌘F search with replace using JS replacement rules, and a read-only view of the opened file at its line until the
-editor lands), `webview/` and
+⇧⌘F search with replace using JS replacement rules), `workspace/editor/` (gpui-component's code editor with
+tree-sitter grammars per language web highlights, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime
+and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line, and hot exit of tabs and unsaved text in
+`gpui-editor.json`), `webview/` and
 `theme/` (a frozen copy of the web tokens, light and dark from the macOS appearance, like Android's).
 
 Pages not yet built in GPUI show through the web view bridge: `webview::PAGES` lists them, the sidebar shows a row for

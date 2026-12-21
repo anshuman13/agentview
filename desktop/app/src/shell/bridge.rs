@@ -1,5 +1,5 @@
 // A local test bridge for agents on 127.0.0.1:7779 (localhost only, no token): `state` describes the window,
-// `keys` types with GPUI key events, `shot` saves the window as a PNG. `scripts/desktop.ts --gpui` calls it. Requests
+// `keys` types with GPUI key events, `shot` saves the window as a PNG, `frames` gives frame times since the last call. `scripts/desktop.ts --gpui` calls it. Requests
 // are answered on the foreground thread by the shell.
 
 use gpui_kit::{Keystroke, Modifiers};
@@ -14,6 +14,7 @@ pub enum Route {
     State,
     Keys(Vec<Keystroke>),
     Shot(String),
+    Frames,
 }
 
 pub struct Request {
@@ -76,6 +77,7 @@ fn read(stream: &TcpStream) -> Option<(String, String)> {
 fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, String) {
     let route = match path {
         "/state" => Route::State,
+        "/frames" => Route::Frames,
         "/keys" => match keystrokes(body) {
             Ok(keys) => Route::Keys(keys),
             Err(e) => return (400, e),
@@ -87,7 +89,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             }
             Route::Shot(path.to_string())
         }
-        _ => return (404, "use /state, /keys or /shot".to_string()),
+        _ => return (404, "use /state, /keys, /shot or /frames".to_string()),
     };
     let (reply, rx) = channel();
     if tx.send_blocking(Request { route, reply }).is_err() {
@@ -98,7 +100,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
 }
 
 // One key per line, as the Tauri bridge takes them: a single character, a name (Enter, Backspace, Tab, Escape,
-// Space, Left, Right, Up, Down) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
+// Space, Left, Right, Up, Down, PageUp, PageDown, Home, End) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
 pub fn keystrokes(body: &str) -> Result<Vec<Keystroke>, String> {
     let mut out = Vec::new();
     for line in body.lines() {
@@ -143,6 +145,10 @@ fn stroke(spec: &str) -> Option<Keystroke> {
         "Right" => "right",
         "Up" => "up",
         "Down" => "down",
+        "PageUp" => "pageup",
+        "PageDown" => "pagedown",
+        "Home" => "home",
+        "End" => "end",
         k if k.chars().count() == 1 => return Some(key(mods, k.to_string())),
         _ => return None,
     };
@@ -176,6 +182,7 @@ mod tests {
         assert_eq!(keys[0].key_char.as_deref(), Some("h"));
         assert_eq!(keys[3].key_char, None);
         assert!(keystrokes("hyper+x").is_err());
-        assert!(keystrokes("PageDown").is_err());
+        assert!(keystrokes("Hyper").is_err());
+        assert_eq!(keystrokes("PageDown").unwrap()[0].key, "pagedown");
     }
 }

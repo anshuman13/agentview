@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, SearchInput, fetch, replace_lines, search_regex};
-use crate::net::{Api, SearchHit, SearchQuery};
+use crate::net::{Api, Saved, SearchHit, SearchQuery};
 use crate::theme::{Theme, tokens};
 
 // Files were written by a replace, so a shown file reads itself again.
@@ -180,7 +180,10 @@ impl Search {
                         if after == f.content {
                             return Ok(false);
                         }
-                        api.write_file(&chat, &path, &after, f.mtime).map(|_| true)
+                        match api.write_file(&chat, &path, &after, f.mtime, false)? {
+                            Saved::Done(_) => Ok(true),
+                            Saved::Conflict => Err("Changed on disk".into()),
+                        }
                     });
                     match wrote {
                         Ok(true) => done += 1,

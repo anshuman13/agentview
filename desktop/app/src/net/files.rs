@@ -21,6 +21,13 @@ pub struct FileText {
     pub binary: bool,
 }
 
+// A save's outcome: written with the file's new mtime, or refused because the file changed on disk.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Saved {
+    Done(Option<f64>),
+    Conflict,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct SearchHit {
     pub path: String,
@@ -80,12 +87,22 @@ impl Api {
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 
-    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409, an error here.
-    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>) -> NetResult<()> {
+    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409, unless `force`.
+    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>, force: bool) -> NetResult<Saved> {
         let mtime = mtime.map(|m| m.to_string()).unwrap_or_default();
-        let url = self.url("/api/file", &[("chat", chat), ("path", path), ("mtime", &mtime)]);
-        self.agent.put(&url).send(text)?;
-        Ok(())
+        let force = if force { "1" } else { "" };
+        let url = self.url(
+            "/api/file",
+            &[("chat", chat), ("path", path), ("mtime", &mtime), ("force", force)],
+        );
+        match self.agent.put(&url).send(text) {
+            Ok(mut r) => {
+                let body: Value = serde_json::from_str(&r.body_mut().read_to_string()?)?;
+                Ok(Saved::Done(body["mtime"].as_f64()))
+            }
+            Err(ureq::Error::StatusCode(409)) => Ok(Saved::Conflict),
+            Err(e) => Err(e.into()),
+        }
     }
 
     pub fn search(&self, chat: &str, s: &SearchQuery) -> NetResult<SearchReply> {

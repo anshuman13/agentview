@@ -12,7 +12,32 @@ path = "src/main.rs"
 [dependencies]
 async-channel = "2.5.0"
 global-hotkey = "0.8.0"
-gpui-kit = "1.1.0"
+# One grammar per language the web editor highlights (workspace/editor/rules.rs `grammar`).
+gpui-kit = { version = "1.1.0", features = [
+    "tree-sitter-bash",
+    "tree-sitter-c",
+    "tree-sitter-cpp",
+    "tree-sitter-csharp",
+    "tree-sitter-css",
+    "tree-sitter-diff",
+    "tree-sitter-go",
+    "tree-sitter-html",
+    "tree-sitter-java",
+    "tree-sitter-javascript",
+    "tree-sitter-kotlin",
+    "tree-sitter-make",
+    "tree-sitter-markdown",
+    "tree-sitter-php",
+    "tree-sitter-python",
+    "tree-sitter-ruby",
+    "tree-sitter-rust",
+    "tree-sitter-sql",
+    "tree-sitter-swift",
+    "tree-sitter-toml",
+    "tree-sitter-tsx",
+    "tree-sitter-typescript",
+    "tree-sitter-yaml",
+] }
 # test-support gives Window::render_to_image for the test bridge's shot.
 gpui_platform = { version = "0.3.0", features = ["test-support"] }
 gpui-webview = "1.1.0"

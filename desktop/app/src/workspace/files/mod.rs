@@ -1,18 +1,15 @@
-// The chat folder's files: the explorer tree, the ⌘P switcher, search across files with replace, and a view of the
-// opened file at a line until the editor lands.
+// The chat folder's files: the explorer tree, the ⌘P switcher and search across files with replace.
 mod explorer;
 mod rules;
 pub mod search;
 mod switcher;
 #[cfg(test)]
 mod tests;
-mod viewer;
 
 pub use explorer::Explorer;
 pub use rules::*;
 pub use search::Search;
 pub use switcher::Switcher;
-pub use viewer::Viewer;
 
 use gpui_kit::*;
 

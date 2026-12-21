@@ -1,0 +1,542 @@
+// The code editor: one or two groups of tabs over gpui-component's code editor, one buffer per file shared by both
+// groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
+mod drafts;
+mod rules;
+#[cfg(test)]
+mod tests;
+mod view;
+
+pub use rules::*;
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use gpui_kit::component::input::{EditorState, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt};
+use gpui_kit::*;
+
+use super::files::fetch;
+use crate::net::{Api, Saved};
+use crate::shell::FindInFiles;
+use drafts::{ChatEditor, Draft, HotExit};
+
+actions!(editor, [Save, CloseTab, SplitEditor, GoToLine]);
+
+const CONTEXT: &str = "CodeEditor";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("cmd-s", Save, Some(CONTEXT)),
+        KeyBinding::new("cmd-w", CloseTab, Some(CONTEXT)),
+        KeyBinding::new("cmd-\\", SplitEditor, Some(CONTEXT)),
+        KeyBinding::new("ctrl-g", GoToLine, Some(CONTEXT)),
+        // The editor's own find takes ⌘F; replace moves to ⌥⌘F as on web, so ⇧⌘F stays search across files.
+        KeyBinding::new("cmd-alt-f", Replace, Some("Input")),
+        KeyBinding::new("cmd-shift-f", FindInFiles, Some("Input")),
+    ]);
+}
+
+// One open file: its text on disk as last read or saved, and a view per group that shows it.
+#[derive(Default)]
+struct Doc {
+    disk: String,
+    mtime: Option<f64>,
+    loaded: bool,
+    error: Option<String>,
+    conflict: bool,
+    dirty: bool,
+    // Unsaved text from hot exit, used until a view holds the text.
+    draft: Option<Draft>,
+    views: [Option<Entity<EditorState>>; 2],
+    // The 1-based line and column to put the caret on once the text shows.
+    go_to: Option<(usize, usize)>,
+    _subs: Vec<Subscription>,
+}
+
+impl Doc {
+    fn view(&self) -> Option<&Entity<EditorState>> {
+        self.views.iter().flatten().next()
+    }
+
+    fn text(&self, cx: &App) -> String {
+        match (self.view(), &self.draft) {
+            (Some(v), _) => v.read(cx).text().to_string(),
+            (None, Some(d)) => d.text.clone(),
+            (None, None) => self.disk.clone(),
+        }
+    }
+}
+
+pub struct Editor {
+    api: Api,
+    dir: PathBuf,
+    chat: String,
+    docs: HashMap<String, Doc>,
+    groups: Vec<Tabs>,
+    focused: usize,
+    hot: HotExit,
+    // A dirty file whose close asks Save, Don't Save or Cancel.
+    closing: Option<String>,
+    go_to: Entity<InputState>,
+    go_to_open: bool,
+    // An open hands the keys to the shown file once its view exists.
+    take_focus: bool,
+    persist: Option<Task<()>>,
+    _sub: Subscription,
+}
+
+impl Editor {
+    pub fn new(api: Api, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let go_to = cx.new(|cx| InputState::new(window, cx).placeholder("Go to line (line or line:col)"));
+        let sub = cx.subscribe_in(&go_to, window, |e, _, ev: &InputEvent, window, cx| {
+            if let InputEvent::PressEnter { .. } = ev {
+                e.go_to_line(window, cx);
+            }
+        });
+        Self {
+            api,
+            hot: HotExit::load(&dir),
+            dir,
+            chat: String::new(),
+            docs: HashMap::new(),
+            groups: vec![Tabs::default()],
+            focused: 0,
+            closing: None,
+            go_to,
+            go_to_open: false,
+            take_focus: false,
+            persist: None,
+            _sub: sub,
+        }
+    }
+
+    // Keeps the old chat's tabs and unsaved text, then brings back the new chat's.
+    pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
+        if !self.chat.is_empty() {
+            self.keep(cx);
+        }
+        self.chat = chat.to_owned();
+        self.docs.clear();
+        self.closing = None;
+        self.focused = 0;
+        let saved = self.hot.chats.get(chat).cloned().unwrap_or_default();
+        self.groups = saved
+            .groups
+            .into_iter()
+            .map(|(files, active)| Tabs { files, active })
+            .filter(|t| !t.files.is_empty())
+            .collect();
+        if self.groups.is_empty() {
+            self.groups.push(Tabs::default());
+        }
+        for (path, draft) in saved.drafts {
+            self.load(&path, Some(draft), cx);
+        }
+        cx.notify();
+    }
+
+    // Shows the file in the focused group, at the 1-based line when given.
+    pub fn open(&mut self, path: &str, line: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        self.groups[self.focused].open(path);
+        self.load(path, None, cx);
+        self.take_focus = true;
+        if let Some(l) = line {
+            self.docs.get_mut(path).unwrap().go_to = Some((l, 1));
+        }
+        self.show_views(window, cx);
+        self.schedule_keep(cx);
+        cx.notify();
+    }
+
+    fn load(&mut self, path: &str, draft: Option<Draft>, cx: &mut Context<Self>) {
+        if self.docs.contains_key(path) {
+            return;
+        }
+        self.docs.insert(
+            path.to_owned(),
+            Doc {
+                draft,
+                ..Default::default()
+            },
+        );
+        let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.to_owned());
+        let key = path.to_owned();
+        fetch(
+            cx,
+            move || api.read_file(&chat, &p),
+            move |e, r, cx| {
+                let Some(doc) = e.docs.get_mut(&key) else {
+                    return;
+                };
+                doc.loaded = true;
+                match r {
+                    Ok(f) if f.binary => doc.error = Some("Binary file".into()),
+                    Ok(f) => {
+                        doc.dirty = doc.draft.as_ref().is_some_and(|d| d.text != f.content);
+                        doc.mtime = doc.draft.as_ref().map_or(f.mtime, |d| d.mtime);
+                        doc.disk = f.content;
+                    }
+                    Err(err) => doc.error = Some(err.to_string()),
+                }
+                cx.notify();
+            },
+        );
+    }
+
+    // Reads the files without unsaved text again, after a replace across files wrote them.
+    pub fn reload_clean(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let clean: Vec<String> = self
+            .docs
+            .iter()
+            .filter(|(_, d)| !d.dirty)
+            .map(|(p, _)| p.clone())
+            .collect();
+        for p in clean {
+            self.reload(&p, window, cx);
+        }
+    }
+
+    // Drops the unsaved text and shows the file as it is on disk.
+    fn reload(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.to_owned());
+        let key = path.to_owned();
+        let task = cx.background_spawn(async move { api.read_file(&chat, &p) });
+        cx.spawn_in(window, async move |this, cx| {
+            let r = task.await;
+            let _ = this.update_in(cx, |e, window, cx| {
+                let Some(doc) = e.docs.get_mut(&key) else {
+                    return;
+                };
+                match r {
+                    Ok(f) => {
+                        doc.disk = f.content;
+                        doc.mtime = f.mtime;
+                        doc.draft = None;
+                        doc.dirty = false;
+                        doc.conflict = false;
+                        for v in doc.views.iter().flatten() {
+                            v.update(cx, |s, cx| s.set_value(doc.disk.clone(), window, cx));
+                        }
+                    }
+                    Err(err) => doc.error = Some(err.to_string()),
+                }
+                e.schedule_keep(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // Makes the editor views of the shown files and puts the caret where an open asked.
+    fn show_views(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for g in 0..self.groups.len() {
+            let Some(path) = self.groups[g].shown().map(str::to_owned) else {
+                continue;
+            };
+            let Some(doc) = self.docs.get(&path) else {
+                continue;
+            };
+            if !doc.loaded || doc.error.is_some() {
+                continue;
+            }
+            if doc.views[g].is_none() {
+                let view = self.make_view(&path, g, window, cx);
+                self.docs.get_mut(&path).unwrap().views[g] = Some(view);
+            }
+            let doc = self.docs.get_mut(&path).unwrap();
+            if g != self.focused {
+                continue;
+            }
+            let Some(view) = doc.views[g].clone() else {
+                continue;
+            };
+            if let Some((line, col)) = doc.go_to.take() {
+                self.take_focus = false;
+                view.update(cx, |s, cx| {
+                    s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx)
+                });
+            } else if std::mem::take(&mut self.take_focus) {
+                view.update(cx, |s, cx| s.focus(window, cx));
+            }
+        }
+    }
+
+    fn make_view(
+        &mut self,
+        path: &str,
+        group: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<EditorState> {
+        let text = self.docs[path].text(cx);
+        let view = cx.new(|cx| {
+            EditorState::new(window, cx)
+                .language(grammar(code_lang(path)))
+                .line_number(true)
+                .soft_wrap(false)
+                .default_value(text)
+        });
+        let key = path.to_owned();
+        let k2 = key.clone();
+        let subs = vec![
+            cx.subscribe_in(&view, window, move |e, v, ev: &InputEditsEvent, window, cx| {
+                e.mirror(&key, v, ev, window, cx)
+            }),
+            cx.subscribe(&view, move |e, _, ev: &InputEvent, cx| match ev {
+                InputEvent::Change => e.changed(&k2, cx),
+                InputEvent::Focus if e.focused != group => {
+                    e.focused = group;
+                    cx.notify();
+                }
+                _ => {}
+            }),
+        ];
+        let doc = self.docs.get_mut(path).unwrap();
+        doc.draft = None;
+        doc._subs.extend(subs);
+        view
+    }
+
+    // Typing in one group shows in the other at once; each view keeps its own undo history.
+    fn mirror(
+        &mut self,
+        path: &str,
+        from: &Entity<EditorState>,
+        ev: &InputEditsEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(doc) = self.docs.get(path) else {
+            return;
+        };
+        let Some(other) = doc.views.iter().flatten().find(|v| *v != from).cloned() else {
+            return;
+        };
+        // The other view's own echo of an edit mirrored into it arrives with the texts already equal.
+        if other.read(cx).text() == from.read(cx).text() {
+            return;
+        }
+        other.update(cx, |o, cx| {
+            for (edit, after) in ev.edits() {
+                let range = o.text().offset_to_offset_utf16(edit.start_byte)
+                    ..o.text().offset_to_offset_utf16(edit.old_end_byte);
+                let new = after.slice(edit.start_byte..edit.new_end_byte).to_string();
+                EntityInputHandler::replace_text_in_range(o, Some(range), &new, window, cx);
+            }
+        });
+    }
+
+    fn changed(&mut self, path: &str, cx: &mut Context<Self>) {
+        let Some(doc) = self.docs.get_mut(path) else {
+            return;
+        };
+        let dirty = doc.view().is_some_and(|v| *v.read(cx).text() != doc.disk);
+        if dirty != doc.dirty {
+            doc.dirty = dirty;
+            cx.notify();
+        }
+        self.schedule_keep(cx);
+    }
+
+    pub fn shown(&self) -> Option<&str> {
+        self.groups[self.focused].shown()
+    }
+
+    fn save(&mut self, path: &str, force: bool, close: bool, cx: &mut Context<Self>) {
+        let Some(doc) = self.docs.get(path) else {
+            return;
+        };
+        let text = doc.text(cx);
+        let (api, chat, p, mtime) = (self.api.clone(), self.chat.clone(), path.to_owned(), doc.mtime);
+        let key = path.to_owned();
+        fetch(
+            cx,
+            {
+                let text = text.clone();
+                move || api.write_file(&chat, &p, &text, mtime, force)
+            },
+            move |e, r, cx| {
+                let Some(doc) = e.docs.get_mut(&key) else {
+                    return;
+                };
+                match r {
+                    Ok(Saved::Done(m)) => {
+                        doc.mtime = m;
+                        doc.disk = text;
+                        doc.conflict = false;
+                        doc.error = None;
+                        doc.dirty = doc.text(cx) != doc.disk;
+                        if close {
+                            e.drop_tab(&key, cx);
+                        }
+                    }
+                    Ok(Saved::Conflict) => doc.conflict = true,
+                    Err(err) => doc.error = Some(err.to_string()),
+                }
+                e.schedule_keep(cx);
+                cx.notify();
+            },
+        );
+    }
+
+    fn on_save(&mut self, _: &Save, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(p) = self.shown().map(str::to_owned) {
+            self.save(&p, false, false, cx);
+        }
+    }
+
+    // Closing a dirty file asks first, unless the other group still shows it.
+    fn on_close(&mut self, _: &CloseTab, _: &mut Window, cx: &mut Context<Self>) {
+        let Some(path) = self.shown().map(str::to_owned) else {
+            return;
+        };
+        self.close(&path, cx);
+    }
+
+    fn close(&mut self, path: &str, cx: &mut Context<Self>) {
+        let elsewhere = self
+            .groups
+            .iter()
+            .enumerate()
+            .any(|(i, t)| i != self.focused && t.files.iter().any(|f| f == path));
+        if !elsewhere && self.docs.get(path).is_some_and(|d| d.dirty) {
+            self.closing = Some(path.to_owned());
+            cx.notify();
+            return;
+        }
+        self.drop_tab(path, cx);
+    }
+
+    fn drop_tab(&mut self, path: &str, cx: &mut Context<Self>) {
+        let g = self.focused;
+        self.groups[g].close(path);
+        if let Some(doc) = self.docs.get_mut(path) {
+            doc.views[g] = None;
+        }
+        if !self.groups.iter().any(|t| t.files.iter().any(|f| f == path)) {
+            self.docs.remove(path);
+        }
+        if self.groups.len() > 1 && self.groups[g].files.is_empty() {
+            self.groups.remove(g);
+            self.focused = 0;
+            for doc in self.docs.values_mut() {
+                doc.views = [doc.views[1 - g].take(), None];
+            }
+        }
+        if self.closing.as_deref() == Some(path) {
+            self.closing = None;
+        }
+        self.schedule_keep(cx);
+        cx.notify();
+    }
+
+    // ⌘\ opens the shown file again in a second group beside the first, which takes focus.
+    fn on_split(&mut self, _: &SplitEditor, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(path) = self.shown().map(str::to_owned) else {
+            return;
+        };
+        if self.groups.len() == 1 {
+            self.groups.push(Tabs::default());
+        }
+        self.focused = 1 - self.focused;
+        self.groups[self.focused].open(&path);
+        self.show_views(window, cx);
+        if let Some(v) = self.docs.get(&path).and_then(|d| d.views[self.focused].clone()) {
+            v.update(cx, |s, cx| s.focus(window, cx));
+        }
+        self.schedule_keep(cx);
+        cx.notify();
+    }
+
+    fn focused_view(&self) -> Option<Entity<EditorState>> {
+        self.docs.get(self.shown()?)?.views[self.focused].clone()
+    }
+
+    fn on_go_to(&mut self, _: &GoToLine, window: &mut Window, cx: &mut Context<Self>) {
+        if self.focused_view().is_none() {
+            return;
+        }
+        self.go_to_open = true;
+        self.go_to.update(cx, |i, cx| {
+            i.set_value("", window, cx);
+            i.focus(window, cx);
+        });
+        cx.notify();
+    }
+
+    fn go_to_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.go_to.read(cx).value();
+        self.go_to_open = false;
+        let Some(view) = self.focused_view() else {
+            return;
+        };
+        let lines = view.read(cx).text().lines_len();
+        match parse_go_to(&text, lines) {
+            Some((line, col)) => view.update(cx, |s, cx| {
+                s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx)
+            }),
+            None => view.update(cx, |s, cx| s.focus(window, cx)),
+        }
+        cx.notify();
+    }
+
+    fn close_go_to(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.go_to_open = false;
+        if let Some(v) = self.focused_view() {
+            v.update(cx, |s, cx| s.focus(window, cx));
+        }
+        cx.notify();
+    }
+
+    fn state_of(&self, cx: &App) -> ChatEditor {
+        ChatEditor {
+            groups: self.groups.iter().map(|t| (t.files.clone(), t.active)).collect(),
+            drafts: self
+                .docs
+                .iter()
+                .filter(|(_, d)| d.dirty || (d.draft.is_some() && !d.loaded))
+                .map(|(p, d)| {
+                    let draft = Draft {
+                        text: d.text(cx),
+                        mtime: d.draft.as_ref().map_or(d.mtime, |x| x.mtime.or(d.mtime)),
+                    };
+                    (p.clone(), draft)
+                })
+                .collect(),
+            touched: 0,
+        }
+    }
+
+    fn keep(&mut self, cx: &App) {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let state = self.state_of(cx);
+        self.hot.put(&self.chat, state, now);
+        self.hot.save(&self.dir);
+    }
+
+    // Writes hot exit a second after the last change, open or close.
+    fn schedule_keep(&mut self, cx: &mut Context<Self>) {
+        if self.chat.is_empty() {
+            return;
+        }
+        self.persist = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_secs(1)).await;
+            let _ = this.update(cx, |e, cx| e.keep(cx));
+        }));
+    }
+
+    // For the test bridge: each group's tabs, the shown files, the dirty ones and the caret's 1-based line.
+    pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
+        let dirty: Vec<&String> = self.docs.iter().filter(|(_, d)| d.dirty).map(|(p, _)| p).collect();
+        let conflicts: Vec<&String> = self.docs.iter().filter(|(_, d)| d.conflict).map(|(p, _)| p).collect();
+        serde_json::json!({
+            "tabs": self.groups.iter().map(|t| &t.files).collect::<Vec<_>>(),
+            "openFiles": self.groups.iter().filter_map(|t| t.shown()).collect::<Vec<_>>(),
+            "focusedGroup": self.focused,
+            "openLine": self.focused_view().map(|v| v.read(cx).cursor_position().line + 1),
+            "dirty": dirty,
+            "conflicts": conflicts,
+            "goTo": self.go_to_open,
+        })
+    }
+}

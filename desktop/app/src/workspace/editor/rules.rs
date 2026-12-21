@@ -1,0 +1,147 @@
+// The editor's pure rules: language ids as `shared/text/codeLangs.ts`, Go to Line as `parseGoTo`, and the tab strip.
+use regex::Regex;
+use std::sync::LazyLock;
+
+const ALIASES: &[(&str, &[&str])] = &[
+    ("ts", &["ts", "mts", "cts", "typescript"]),
+    ("tsx", &["tsx"]),
+    ("js", &["js", "mjs", "cjs", "javascript", "node"]),
+    ("jsx", &["jsx"]),
+    ("py", &["py", "pyi", "python", "python3"]),
+    ("json", &["json", "jsonc", "json5", "jsonl"]),
+    ("yaml", &["yaml", "yml"]),
+    ("toml", &["toml"]),
+    ("sh", &["sh", "bash", "zsh", "fish", "shell", "console", "shellscript"]),
+    ("sql", &["sql", "psql", "postgres", "postgresql", "sqlite"]),
+    ("go", &["go", "golang"]),
+    ("rs", &["rs", "rust"]),
+    ("kt", &["kt", "kts", "kotlin", "gradle"]),
+    ("java", &["java"]),
+    ("swift", &["swift"]),
+    ("c", &["c", "h"]),
+    ("cpp", &["cpp", "cc", "cxx", "hpp", "hh", "c++"]),
+    ("cs", &["cs", "csharp", "c#"]),
+    ("rb", &["rb", "ruby", "gemfile", "rakefile"]),
+    ("php", &["php"]),
+    ("html", &["html", "htm", "vue", "svelte"]),
+    ("xml", &["xml", "svg", "plist"]),
+    ("css", &["css"]),
+    ("scss", &["scss", "less", "sass"]),
+    ("md", &["md", "markdown", "mdx"]),
+    ("diff", &["diff", "patch"]),
+    ("dockerfile", &["dockerfile", "docker", "containerfile"]),
+    ("makefile", &["makefile", "make", "mk"]),
+    (
+        "ini",
+        &["ini", "cfg", "conf", "properties", "editorconfig", "gitconfig"],
+    ),
+    ("env", &["env", "dotenv"]),
+];
+
+fn by_alias(name: &str) -> Option<&'static str> {
+    ALIASES
+        .iter()
+        .find(|(_, names)| names.contains(&name))
+        .map(|(id, _)| *id)
+}
+
+// The language id of a fence tag ("typescript") or a file path ("src/a.ts", "Dockerfile", ".env.local").
+pub fn code_lang(tag_or_path: &str) -> Option<&'static str> {
+    let lower = tag_or_path.trim().to_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or_default();
+    if name.is_empty() {
+        return None;
+    }
+    if name == ".env" || name.starts_with(".env.") {
+        return Some("env");
+    }
+    if let Some(id) = by_alias(name) {
+        return Some(id);
+    }
+    let (base, ext) = name.rsplit_once('.')?;
+    if base == "dockerfile" || base == "makefile" {
+        return by_alias(base);
+    }
+    by_alias(ext)
+}
+
+// The tree-sitter grammar gpui-component highlights a language id with; "text" where it has none.
+pub fn grammar(id: Option<&str>) -> &'static str {
+    match id {
+        Some("ts") => "typescript",
+        Some("tsx") => "tsx",
+        Some("js" | "jsx") => "javascript",
+        Some("py") => "python",
+        Some("json") => "json",
+        Some("yaml") => "yaml",
+        Some("toml") => "toml",
+        Some("sh" | "env") => "bash",
+        Some("sql") => "sql",
+        Some("go") => "go",
+        Some("rs") => "rust",
+        Some("kt") => "kotlin",
+        Some("java") => "java",
+        Some("swift") => "swift",
+        Some("c") => "c",
+        Some("cpp") => "cpp",
+        Some("cs") => "csharp",
+        Some("rb") => "ruby",
+        Some("php") => "php",
+        Some("html" | "xml") => "html",
+        Some("css" | "scss") => "css",
+        Some("md") => "markdown",
+        Some("diff") => "diff",
+        Some("makefile") => "make",
+        _ => "text",
+    }
+}
+
+static GO_TO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*:?\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$").unwrap());
+
+// `line` or `line:col` (1-based), the line kept inside the file's `lines`.
+pub fn parse_go_to(text: &str, lines: usize) -> Option<(usize, usize)> {
+    let m = GO_TO.captures(text)?;
+    let num = |i: usize| m.get(i).and_then(|g| g.as_str().parse::<usize>().ok());
+    let line = num(1).unwrap_or(usize::MAX).clamp(1, lines.max(1));
+    Some((line, num(2).unwrap_or(1).max(1)))
+}
+
+// One editor group's tabs, the shown one by index.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Tabs {
+    pub files: Vec<String>,
+    pub active: Option<usize>,
+}
+
+impl Tabs {
+    pub fn shown(&self) -> Option<&str> {
+        self.active.and_then(|i| self.files.get(i)).map(String::as_str)
+    }
+
+    // Shows the file, as a new tab after the shown one when it is not open yet.
+    pub fn open(&mut self, path: &str) {
+        let i = match self.files.iter().position(|f| f == path) {
+            Some(i) => i,
+            None => {
+                let at = self.active.map_or(self.files.len(), |a| a + 1);
+                self.files.insert(at, path.to_owned());
+                at
+            }
+        };
+        self.active = Some(i);
+    }
+
+    // Closing the shown file shows its right neighbour, else its left one.
+    pub fn close(&mut self, path: &str) {
+        let Some(i) = self.files.iter().position(|f| f == path) else {
+            return;
+        };
+        self.files.remove(i);
+        self.active = match self.active {
+            _ if self.files.is_empty() => None,
+            Some(a) if a == i => Some(i.min(self.files.len() - 1)),
+            Some(a) if a > i => Some(a - 1),
+            a => a,
+        };
+    }
+}
