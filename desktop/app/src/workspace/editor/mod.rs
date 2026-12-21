@@ -381,9 +381,7 @@ impl Editor {
             };
             if let Some((line, col)) = doc.go_to.take() {
                 self.take_focus = false;
-                view.update(cx, |s, cx| {
-                    s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx)
-                });
+                view.update(cx, |s, cx| reveal(s, line, col, window, cx));
             } else if std::mem::take(&mut self.take_focus) {
                 if self.groups[g].shows_source(&path) {
                     view.update(cx, |s, cx| s.focus(window, cx));
@@ -751,9 +749,7 @@ impl Editor {
         };
         let lines = view.read(cx).text().lines_len();
         match parse_go_to(&text, lines) {
-            Some((line, col)) => view.update(cx, |s, cx| {
-                s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx)
-            }),
+            Some((line, col)) => view.update(cx, |s, cx| reveal(s, line, col, window, cx)),
             None => view.update(cx, |s, cx| s.focus(window, cx)),
         }
         cx.notify();
@@ -889,4 +885,18 @@ impl Editor {
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }
+}
+
+// Puts the caret on a line and, when that line is off screen or at an edge, scrolls it a third of the way down.
+fn reveal(s: &mut EditorState, line: usize, col: usize, window: &mut Window, cx: &mut Context<EditorState>) {
+    s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx);
+    let (Some(rows), Some(lh)) = (s.visible_row_range(), s.line_height()) else {
+        return;
+    };
+    let row = line - 1;
+    if row >= rows.start + 3 && row + 3 < rows.end {
+        return;
+    }
+    let top = row.saturating_sub(rows.len() / 3);
+    s.set_scroll_y_f64(-(top as f64) * f64::from(f32::from(lh)), cx);
 }
