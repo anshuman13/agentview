@@ -58,6 +58,7 @@ impl Meetings {
             div()
                 .id(SharedString::from(format!("action-done-{}", key(r))))
                 .flex_none()
+                .cursor_pointer()
                 .child(kit::check(done, &c))
                 .on_click(cx.listener(move |p, _, _, cx| {
                     let to = if text(&row, "status") == "done" { "open" } else { "done" };
