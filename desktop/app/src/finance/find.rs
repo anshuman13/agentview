@@ -7,6 +7,7 @@ use gpui_kit::*;
 use super::Finance;
 use super::data::{Hit, WatchEntry};
 use super::market::WatchRow;
+use super::table::ROW_H;
 use super::view::{link, section};
 use crate::theme::{Theme, kit, tokens};
 
@@ -175,8 +176,8 @@ impl Finance {
         }
     }
 
-    // The field, and under it what IB says about the words in it.
-    pub(super) fn find_el(&self, cx: &mut Context<Self>) -> Div {
+    // The field with `beside` at its right, and under it what IB says about the words in it.
+    pub(super) fn find_el(&self, beside: Option<Div>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let words = self.find.words(cx);
         let line = |text: String, button: Option<Stateful<Div>>| {
@@ -217,7 +218,14 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .child(kit::search(&self.find.text, &c))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .child(div().flex_1().min_w_0().child(kit::search(&self.find.text, &c)))
+                    .children(beside.map(|el| el.flex_none())),
+            )
             .children(under)
     }
 
@@ -233,6 +241,7 @@ impl Finance {
         };
         let name = if h.name.is_empty() { &h.symbol } else { &h.name };
         let row = kit::still_row(("fn-hit", i))
+            .min_h(ROW_H)
             .child(kit::lines(name.clone(), Some(details(h)), &c))
             .child(kit::meta(end, c.fg_muted));
         let hit = h.clone();

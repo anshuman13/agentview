@@ -90,7 +90,8 @@ year for its tax, fees and interest. The daily sync has no dividends: without a 
 
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add. On the
 desktop its headings sort like those of the holdings, From high being the distance from the 52-week high; a narrow window
-leaves that and the 3-month line out. The cross on hover, or a right click, removes a symbol. The field above the list (⌘F) narrows it
+leaves that and the 3-month line out. While the amounts show, a held row says "Held" and All or Held beside the field narrows the
+list to those. Two listings of one company stay two rows, each with its exchange. The cross on hover, or a right click, removes a symbol. The field above the list (⌘F) narrows it
 while you type, and Enter searches Interactive Brokers, which can take 2 minutes: Cancel or Escape gives it up, and it goes on while
 you are on another page. A click on what IB found adds it, and its prices load in the background.
 
