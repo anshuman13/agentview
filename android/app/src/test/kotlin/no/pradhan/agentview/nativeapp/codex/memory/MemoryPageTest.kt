@@ -12,6 +12,7 @@ import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
+import no.pradhan.agentview.nativeapp.net.ChatEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -112,6 +113,25 @@ class MemoryPageTest {
         MemoryOps(store, { _, _ -> }).approve(next)
         assertEquals("7", store.current(next).str("pinned"))
         assertEquals("next", store.current(old).str("superseded_by"))
+    }
+
+    @Test fun aTurnBeginsWithYourLastMessage() {
+        fun e(kind: String, at: Long, parent: String? = null, queued: Boolean = false) =
+            ChatEvent("$at", kind, at = at, parent = parent, queued = queued)
+        assertNull(turnStartAt(emptyList()))
+        assertEquals(
+            1L,
+            turnStartAt(
+                listOf(
+                    e("user", 1),
+                    e("assistant", 2),
+                    e("tool_use", 3),
+                    e("assistant", 4, "t"),
+                    e("user", 5, queued = true)
+                )
+            )
+        )
+        assertEquals(3L, turnStartAt(listOf(e("tool_use", 3), e("assistant", 4))))
     }
 
     @Test fun aFolderSaysWhatItHolds() {

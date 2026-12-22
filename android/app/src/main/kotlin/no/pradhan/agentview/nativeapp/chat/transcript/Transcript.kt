@@ -63,6 +63,9 @@ import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
+import no.pradhan.agentview.nativeapp.codex.memory.Learned
+import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
+import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -197,6 +200,7 @@ fun Transcript(
     }
 
     val aloud = rememberReadAloud(hub, chatId)
+    val learned = rememberLearned(hub, sessionId ?: chatId, view.events, running || queued.isNotEmpty())
     val width by hub.transcriptWidth.collectAsStateWithLifecycle()
     BoxWithConstraints(modifier) {
         val side = maxOf(Tokens.listPad, (maxWidth - if (width == "wide") WIDE_MAX else Tokens.pageMax) / 2)
@@ -247,7 +251,8 @@ fun Transcript(
                 fresh,
                 aloud,
                 onOpenAgent,
-                onOpenSteps
+                onOpenSteps,
+                learned
             )
             if (earlier > 0) {
                 item(key = "earlier") {
@@ -292,7 +297,7 @@ fun Transcript(
     }
 }
 
-private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit) {
+private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit, learned: List<Learned>) {
     // Fields that keep their identity while a reply streams, so the rows do not capture the view, which does not.
     val days = view.days
     val docCards = view.docCards
@@ -331,6 +336,7 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
                     )
                 }
             }
+            if (i == 0) LearnedLines(hub, learned)
         }
     }
 }

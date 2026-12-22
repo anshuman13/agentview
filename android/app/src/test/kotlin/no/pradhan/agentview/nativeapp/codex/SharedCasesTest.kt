@@ -147,6 +147,7 @@ import no.pradhan.agentview.nativeapp.codex.memory.MemoryFile
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryFolder
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryMark
 import no.pradhan.agentview.nativeapp.codex.memory.appendRule
+import no.pradhan.agentview.nativeapp.codex.memory.chatLearned
 import no.pradhan.agentview.nativeapp.codex.memory.memoryGroups
 import no.pradhan.agentview.nativeapp.codex.memory.memoryMark
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
@@ -904,6 +905,22 @@ class SharedCasesTest {
                     "retired" to g.retired.map { it.id }
                 )
             )
+        }
+    }
+
+    @Test fun chatLearned() {
+        for (c in cases("chat-learned")) {
+            val facts = c.getValue("facts").jsonArray.map { it.jsonObject }.map { o ->
+                val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()
+                for (k in listOf("text", "added_by", "at", "state", "page_id", "superseded_by")) o[k]?.let { f[k] = it }
+                Row("facts", o.str("id"), "work", deleted = "deleted" in o, f = f)
+            }
+            val want = c.getValue("want").jsonArray.map { it.jsonObject }.map { o ->
+                o.str("id") to o.str("text")
+            }
+            val turn = c.getValue("turn").jsonPrimitive.long.takeUnless { c.getValue("running").jsonPrimitive.boolean }
+            val got = chatLearned(facts, c.str("chat"), turn)
+            assertEquals(c.str("name"), want, got.map { it.fact.id to it.line })
         }
     }
 

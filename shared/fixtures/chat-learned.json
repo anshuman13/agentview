@@ -43,6 +43,7 @@
     "chat": "s1", "turn": 1000, "running": false,
     "facts": [
       { "id": "said:a", "state": "live", "text": "Other chat", "added_by": "claude:s2", "at": 2000 },
+      { "id": "said:d", "state": "live", "text": "Id starts the same", "added_by": "claude:s12", "at": 2000 },
       { "id": "said:b", "state": "live", "text": "By you", "added_by": "you", "at": 2000 },
       { "id": "said:c", "state": "live", "text": "No author", "at": 2000 }
     ],
@@ -66,11 +67,13 @@
     "chat": "0199-thread", "turn": 1000, "running": false,
     "facts": [
       { "id": "said:a", "state": "live", "text": "Use British spelling", "added_by": "claude:0199-thread", "at": 2000 },
-      { "id": "said:b", "state": "live", "text": "Keep commits small", "added_by": "codex:0199-thread", "at": 2001 }
+      { "id": "said:b", "state": "live", "text": "Keep commits small", "added_by": "codex:0199-thread", "at": 2001 },
+      { "id": "said:c", "state": "live", "text": "Run the tests", "added_by": "openrouter:0199-thread", "at": 2002 }
     ],
     "want": [
       { "id": "said:a", "text": "Remembered: Use British spelling" },
-      { "id": "said:b", "text": "Remembered: Keep commits small" }
+      { "id": "said:b", "text": "Remembered: Keep commits small" },
+      { "id": "said:c", "text": "Remembered: Run the tests" }
     ]
   },
   {
