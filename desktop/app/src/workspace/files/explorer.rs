@@ -11,7 +11,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, PreviewFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
-use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, TreeEntry, has_language};
+use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, NetResult, TreeEntry, has_language};
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -49,6 +49,8 @@ pub struct Explorer {
     symbols: Vec<outline::Symbol>,
     commits: Vec<GraphCommit>,
     loaded: [String; 2],
+    // Why the Outline or the Timeline did not load.
+    unfolded: [Option<String>; 2],
     // The shown file's row is scrolled to once its folders are listed.
     reveal: bool,
     scroll: UniformListScrollHandle,
@@ -112,6 +114,7 @@ impl Explorer {
             symbols: vec![],
             commits: vec![],
             loaded: [String::new(), String::new()],
+            unfolded: [None, None],
             reveal: false,
             scroll: UniformListScrollHandle::new(),
             _sub: sub,
@@ -161,17 +164,15 @@ impl Explorer {
             let (api, chat, p, at) = (self.api.clone(), self.chat.clone(), path.clone(), path.clone());
             fetch(
                 cx,
-                move || -> Vec<outline::Symbol> {
-                    let Ok(file) = api.read_file(&chat, &p) else {
-                        return vec![];
-                    };
+                move || -> NetResult<Vec<outline::Symbol>> {
+                    let file = api.read_file(&chat, &p)?;
                     if outline::has_markdown(&p) {
-                        return outline::markdown(&file.content);
+                        return Ok(outline::markdown(&file.content));
                     }
                     if has_language(&p)
                         && let Ok(r) = api.ts(&chat, &p, &file.content, "navtree", 0)
                     {
-                        return r
+                        return Ok(r
                             .symbols
                             .unwrap_or_default()
                             .into_iter()
@@ -181,13 +182,13 @@ impl Explorer {
                                 line: s.line,
                                 depth: s.depth,
                             })
-                            .collect();
+                            .collect());
                     }
-                    outline::scan(&file.content)
+                    Ok(outline::scan(&file.content))
                 },
                 move |e, symbols, cx| {
                     if e.loaded[0] == at {
-                        e.symbols = symbols;
+                        (e.symbols, e.unfolded[0]) = or_why(symbols);
                         cx.notify();
                     }
                 },
@@ -198,10 +199,10 @@ impl Explorer {
             let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.clone());
             fetch(
                 cx,
-                move || api.file_log(&chat, &p, 50).map(|g| g.commits).unwrap_or_default(),
+                move || api.file_log(&chat, &p, 50).map(|g| g.commits),
                 move |e, commits, cx| {
                     if e.loaded[1] == path {
-                        e.commits = commits;
+                        (e.commits, e.unfolded[1]) = or_why(commits);
                         cx.notify();
                     }
                 },
@@ -904,6 +905,19 @@ impl Render for Explorer {
                     .into_any_element()
             })
             .collect();
+        let unfolded = |i: usize, id: &'static str| {
+            let why = self.unfolded[i].clone()?;
+            let retry = kit::button(id, "Retry", &c).on_click(cx.listener(move |e, _, _, cx| {
+                e.loaded[i].clear();
+                e.load_folds(cx);
+            }));
+            Some(
+                kit::failed(format!("Not loaded: {why}"), Some(retry), &c)
+                    .flex_none()
+                    .mx(tokens::SPACE_8)
+                    .mb(tokens::SPACE_4),
+            )
+        };
         div()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
@@ -988,9 +1002,23 @@ impl Render for Explorer {
             }))
             .when(!searching, |d| d.child(tree))
             .child(fold("outline", "Outline", 1))
-            .when(self.folds[1], |d| d.child(fold_list(outline_rows, "No symbols")))
+            .when(self.folds[1], |d| match unfolded(0, "ex-outline-retry") {
+                Some(failed) => d.child(failed),
+                None => d.child(fold_list(outline_rows, "No symbols")),
+            })
             .child(fold("timeline", "Timeline", 2))
-            .when(self.folds[2], |d| d.child(fold_list(timeline_rows, "No commits")))
+            .when(self.folds[2], |d| match unfolded(1, "ex-timeline-retry") {
+                Some(failed) => d.child(failed),
+                None => d.child(fold_list(timeline_rows, "No commits")),
+            })
+    }
+}
+
+// What loaded, or nothing and why.
+fn or_why<T>(r: NetResult<Vec<T>>) -> (Vec<T>, Option<String>) {
+    match r {
+        Ok(rows) => (rows, None),
+        Err(e) => (vec![], Some(e.to_string())),
     }
 }
 
