@@ -215,7 +215,7 @@ repository with 3,000 changed files, a folder of 5,000 files and a file of 50,00
 it fills the hub (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines), the
 sessions list (28 chats in 4 projects) and the tool pages (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
 requests, 300 sketches, 60 MCP servers), and
-`scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
+`scripts/desktop-test.sh stop <dir>` ends everything it started and deletes the folder with its logs; a start that fails keeps it. It refuses ports 7777 and 7790 and any address off this
 Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This
 computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
 `DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <dir> <page>...` counts frames and CPU per idle page; it needs an

@@ -2,7 +2,7 @@
 # Starts a release build of the desktop app as a test copy beside the installed one, with its own data folder and bridge
 # port, on a sandbox server and hub (scripts/audit/sandbox.sh) or on the stub (scripts/stub/stub.ts).
 #   scripts/desktop-test.sh [--large] [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--hidden] [--no-build | --binary PATH]
-#   scripts/desktop-test.sh stop <dir>     stop everything the start began
+#   scripts/desktop-test.sh stop <dir>     stop everything the start began and delete its folder
 # --large fills the sandbox hub, or the stub's hub and tool pages, with a year of use, and makes the sandbox's demo folder a
 # repository with thousands of changed files (scripts/audit/seed-repo.ts). --idle leaves no chat running on the stub, for
 # measuring: without it the copy counts as shown and active behind the lock screen too, so its timers run. --at uses a
@@ -19,6 +19,8 @@ if [ "${1:-}" = stop ]; then
   while read -r pid; do kill "$pid" 2>/dev/null || true; done <"$dir/pids"
   rm -f "$dir/pids"
   if [ -f "$dir/sandbox" ]; then "$sandbox" stop "$(cat "$dir/sandbox")"; fi
+  # A start that failed keeps its folder for the logs.
+  case "${3:-}:$(basename "$dir")" in :agentview-desktop.*) rm -rf "$dir" ;; esac
   echo "stopped test copy $dir"
   exit 0
 fi
@@ -59,7 +61,7 @@ free_port() { bun -e 'const s = Bun.serve({ port: 0, fetch: () => new Response()
 
 dir="$(mktemp -d -t agentview-desktop)"
 : >"$dir/pids"
-trap '[ $? = 0 ] || "$0" stop "$dir" >&2' EXIT
+trap '[ $? = 0 ] || "$0" stop "$dir" keep >&2' EXIT
 if [ -n "$at" ]; then
   server="${at%/}"
 elif [ "$stub" = 1 ]; then
@@ -91,8 +93,8 @@ mkdir "$dir/data"
 echo "{\"theme\":\"$theme\",\"mac\":\"$server\"}" >"$dir/data/gpui-settings.json"
 echo "{\"x\":40,\"y\":60,\"width\":${size%x*},\"height\":${size#*x}}" >"$dir/data/gpui-window.json"
 bridge="$(free_port)"
-# Its own copy of the binary, so a rebuild does not replace the one that runs.
-cp "$binary" "$dir/agentview"
+# Its own copy of the binary, so a rebuild does not replace the one that runs. -c shares the data on disk: 0 MB written.
+cp -c "$binary" "$dir/agentview"
 [ "$idle" = 1 ] || export AGENTVIEW_AWAKE=1
 [ "$hidden" = 0 ] || export AGENTVIEW_HIDDEN=1
 AGENTVIEW_SERVER="$server" AGENTVIEW_DATA_DIR="$dir/data" AGENTVIEW_BRIDGE_PORT="$bridge" \
