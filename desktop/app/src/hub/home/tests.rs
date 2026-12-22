@@ -188,3 +188,22 @@ fn what_stands_under_next_is_not_in_today_too() {
         .collect();
     assert_eq!(keys, ["work:fair", "work:past", "work:later", "work:day"]);
 }
+
+#[test]
+fn a_copy_of_a_meeting_shows_once() {
+    let meeting = |id: &str, title: &str, from: &str| {
+        let m =
+            json!({ "profile": "work", "id": id, "title": title, "starts_at": from, "ends_at": "2026-12-03T14:00:00" });
+        m.as_object().unwrap().clone()
+    };
+    let meetings = [
+        meeting("a", "Team sync", "2026-12-03T13:00:00"),
+        meeting("copy", "Team sync (moved)", "2026-12-03T13:00:00"),
+        meeting("beside", "Store rollout", "2026-12-03T13:00:00"),
+        meeting("later", "Team sync", "2026-12-03T13:30:00"),
+        meeting("a", "Another title", "2026-12-03T13:30:00"),
+    ];
+    let t = today(&[], &meetings, &[], &[], parse("2026-12-03T12:00:00").unwrap());
+    let ids: Vec<_> = t.meetings_today.iter().map(|m| m["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["a", "beside", "later"]);
+}

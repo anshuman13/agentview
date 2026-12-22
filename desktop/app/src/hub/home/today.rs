@@ -77,8 +77,17 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], n
     let next_task = todo.iter().filter(timed_ahead).min_by_key(|r| due_of(r)).map(key);
 
     let mut unique: Vec<&Row> = Vec::new();
-    for m in live(meetings).filter(|m| at_time(m.get("starts_at")).is_some() && !is_block(text(m, "id"))) {
-        if !unique.iter().any(|k| same_event(k, m)) {
+    let mut ids: HashSet<&str> = HashSet::new();
+    // A copy has the times of its event. Home draws this on every frame, so each row is only compared with those.
+    let mut by_time: HashMap<(i64, Option<i64>), Vec<&Row>> = HashMap::new();
+    for m in live(meetings).filter(|m| !is_block(text(m, "id"))) {
+        let Some(starts) = at_time(m.get("starts_at")) else {
+            continue;
+        };
+        let beside = by_time.entry((starts, at_time(m.get("ends_at")))).or_default();
+        if !ids.contains(text(m, "id")) && !beside.iter().any(|k| same_event(k, m)) {
+            ids.insert(text(m, "id"));
+            beside.push(m);
             unique.push(m);
         }
     }
