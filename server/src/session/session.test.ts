@@ -109,7 +109,7 @@ describe('AgentSession turns', () => {
     expect(s.runs.buildFor(s.id)).toMatchObject({ state: 'paused', why: BLOCKED, setHelpers: 3 });
   });
 
-  it('Stop cancels queued messages Claude has not read, Send now keeps them', async () => {
+  it('Stop takes back the messages Claude has not read, Send now leaves them with it', async () => {
     const { s, interrupt } = fakeSession();
     s.sendPrompt('long task');
     await s.queueNext('go now', 'q1');
@@ -122,7 +122,7 @@ describe('AgentSession turns', () => {
     await s2.queueNext('never mind', 'q2');
     await s2.interrupt();
     expect(i2).toHaveBeenLastCalledWith({ cancelQueued: true });
-    expect(s2.state.events.some((e) => e.id === 'q2')).toBe(false);
+    expect(s2.state.events.find((e) => e.id === 'q2')).toMatchObject({ queued: true });
   });
 
   it('unqueue takes back a held message but not one the agent already has', async () => {
@@ -359,22 +359,162 @@ describe('AgentSession turns', () => {
     result('r4');
     expect(s.state.session.running).toBe(false);
   });
+});
 
-  it('interrupt drops the queued prompts with a single init', async () => {
-    const { s, interrupt, result } = fakeSession();
-    const sent: ServerMessage[] = [];
-    s.onMessage((m) => sent.push(m));
-    s.sendPrompt('task');
+describe('waiting messages are kept', () => {
+  const started = () => {
+    const f = fakeSession();
+    f.s.sendPrompt('task');
+    (f.s.driver as unknown as { input: { clear(): void } }).input.clear();
+    const send = vi.spyOn(f.s.driver, 'send');
+    const sent = () => send.mock.calls.map((c) => c[0]);
+    const waiting = () => f.s.state.events.flatMap((e) => (e.kind === 'user' && e.queued ? [e.text] : []));
+    return { ...f, send, sent, waiting };
+  };
+  const limitedUntil = (s: AgentSession, reset: number) => {
+    s.usage.reset = reset;
+  };
+
+  it('Stop keeps a held message and one Claude had not read, in order, and sends nothing', async () => {
+    const { s, interrupt, result, send, sent, waiting } = started();
+    await s.prompt('A', 'a');
+    await s.queueNext('B', 'b');
+    send.mockClear();
+    await s.interrupt();
+    result('r1', 'error_during_execution');
+    expect(interrupt).toHaveBeenCalledWith({ cancelQueued: true });
+    expect(s.state.session).toMatchObject({ running: false, queueHeld: { until: null } });
+    expect(waiting()).toEqual(['A', 'B']);
+    expect(s.queuedMessages.map((m) => m.id)).toEqual(['a', 'b']);
+    expect(sent()).toEqual([]);
+  });
+
+  it('Stop leaves a message Claude already read in the chat', async () => {
+    const { s, handle, waiting } = started();
+    await s.queueNext('B', 'b');
+    handle({ type: 'user', uuid: 'u1', parent_tool_use_id: null, message: { role: 'user', content: 'B' } });
+    await s.interrupt();
+    expect(waiting()).toEqual([]);
+    expect(s.state.events.some((e) => e.id === 'b')).toBe(true);
+    expect(s.queuedMessages).toEqual([]);
+  });
+
+  it('after Stop a new message goes first and the rest follow a turn that ends well', async () => {
+    const { s, result, sent } = started();
     await s.prompt('A');
     await s.prompt('B');
-    (s.driver as unknown as { input: { clear(): void } }).input.clear();
     await s.interrupt();
-    expect(interrupt).toHaveBeenCalledOnce();
-    expect(s.state.events.filter((e) => e.kind === 'user').map((e) => e.kind === 'user' && e.text)).toEqual(['task']);
-    expect(sent.filter((m) => m.type === 'init')).toHaveLength(1);
+    await s.queueNext('typed while it stops');
     result('r1', 'error_during_execution');
+    expect(sent()).toEqual(['typed while it stops']);
+    result('r2');
+    expect(sent()).toEqual(['typed while it stops', 'A']);
+    result('r3');
+    expect(sent()).toEqual(['typed while it stops', 'A', 'B']);
+    expect(s.state.session.queueHeld).toBeNull();
+  });
+
+  it('a turn the agent starts by itself does not send what waits for you', async () => {
+    const { s, result, handle, sent, waiting } = started();
+    await s.prompt('A');
+    await s.interrupt();
+    result('r1', 'error_during_execution');
+    handle({ type: 'system', subtype: 'session_state_changed', state: 'running' });
+    result('r2');
+    expect(sent()).toEqual([]);
+    expect(waiting()).toEqual(['A']);
+  });
+
+  it('Send now sends one that waits, Remove takes the last one away and ends the wait', async () => {
+    const { s, result, sent } = started();
+    await s.prompt('A', 'a');
+    await s.prompt('B', 'b');
+    await s.interrupt();
+    result('r1', 'error_during_execution');
+    await s.sendNow('b');
+    expect(sent()).toEqual(['B']);
+    expect(s.unqueue('a')).toBe(true);
+    expect(s.state.session.queueHeld).toBeNull();
+  });
+
+  it('a failed turn sends none of them and takes back the one Claude had', async () => {
+    const { s, interrupt, result, send, sent, waiting } = started();
+    await s.prompt('A');
+    await s.queueNext('B');
+    send.mockClear();
+    result('r1', 'error_max_turns');
     expect(s.state.session.running).toBe(false);
-    expect(sent.filter((m) => m.type === 'init')).toHaveLength(1);
+    expect(sent()).toEqual([]);
+    expect(waiting()).toEqual(['A', 'B']);
+    expect(interrupt).toHaveBeenCalledWith({ cancelQueued: true });
+  });
+
+  it('a usage limit with a second account goes on there, then sends both', async () => {
+    const { s, result, sent } = started();
+    Object.assign(s.driver, { limitHit: () => 'alt', accounts: () => ['main', 'alt'] });
+    await s.prompt('A');
+    await s.prompt('B');
+    limitedUntil(s, Date.now() + 3_600_000);
+    result('r1', 'error_during_execution');
+    result('r2');
+    result('r3');
+    expect(sent()).toEqual([expect.stringContaining('Continue where you stopped'), 'A', 'B']);
+  });
+
+  it('a usage limit without another account waits for the reset, then sends them', async () => {
+    vi.useFakeTimers();
+    try {
+      const { s, result, sent, waiting } = started();
+      Object.assign(s.driver, { limitHit: () => null });
+      await s.prompt('A');
+      await s.prompt('B');
+      const reset = Date.now() + 3_600_000;
+      limitedUntil(s, reset);
+      result('r1', 'error_max_turns');
+      expect(s.state.session.queueHeld).toEqual({ until: reset });
+      vi.advanceTimersByTime(3_600_000);
+      expect(sent()).toEqual([]);
+      expect(waiting()).toEqual(['A', 'B']);
+      vi.advanceTimersByTime(61_000);
+      expect(sent()).toEqual(['A']);
+      result('r2');
+      expect(sent()).toEqual(['A', 'B']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a crash of the CLI sends none of them', async () => {
+    const { s, sent, waiting } = started();
+    await s.prompt('A');
+    s.exited();
+    expect(sent()).toEqual([]);
+    expect(waiting()).toEqual(['A']);
+  });
+
+  it('a reload of the saved history keeps them in view', async () => {
+    const { s, result, waiting } = started();
+    await s.prompt('A');
+    await s.interrupt();
+    result('r1', 'error_during_execution');
+    s.replaceHistory({ events: [] } as unknown as History);
+    expect(waiting()).toEqual(['A']);
+  });
+
+  it('the saved queue has the held and the handed message, and a restore shows each once', async () => {
+    const { s } = started();
+    await s.prompt('A', 'a');
+    await s.queueNext('B', 'b');
+    const { s: back } = fakeSession();
+    const send = vi.spyOn(back.driver, 'send');
+    back.waiting.restore(s.queuedMessages, null);
+    back.waiting.restore(s.queuedMessages, null);
+    expect(back.state.events).toMatchObject([
+      { id: 'a', text: 'A', queued: true },
+      { id: 'b', text: 'B', queued: true },
+    ]);
+    expect(back.state.session.queueHeld).toEqual({ until: null });
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

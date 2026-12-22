@@ -55,12 +55,12 @@ it('saves the queued messages of every chat for a crash, with or without a run',
   const queued = [{ id: 'm1', text: 'after this, push' }];
   const chats = [
     { id: 'b', sessionId: 's-b', queued },
-    { id: 'q', sessionId: 's-q', queued },
+    { id: 'q', sessionId: 's-q', queued, held: { until: 5 } },
     { id: 'idle', sessionId: 's-idle', queued: [] },
   ];
   expect(crashSaved(chats)).toEqual([
     { sessionId: 's-b', crons: [], queued },
-    { sessionId: 's-q', crons: [], queued },
+    { sessionId: 's-q', crons: [], queued, held: { until: 5 } },
     { sessionId: 's-idle', crons: [] },
   ]);
 });

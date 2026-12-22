@@ -209,6 +209,8 @@ export type SessionInfo = {
   contextWindow?: number | null;
   compacting: boolean;
   stopping: boolean;
+  // The queued messages wait for Send now, or go by themselves after the usage limit resets at `until`.
+  queueHeld?: { until: number | null } | null;
   mcp: McpServer[];
   pr: number | null;
   account: Account;

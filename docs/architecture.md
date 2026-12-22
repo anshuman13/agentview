@@ -44,7 +44,9 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 - Before exiting, the host writes `~/.agentview/restore.json` (open chats, crons, queued messages and any stopped work: the
   tasks that were running and whether a turn was in progress); the next host reopens them from there and asks
   each chat with stopped work to resume it. A crash skips that, so a second after a change the host also writes every open chat
-  with its crons and queued messages (without stopped work), and a crash loses none of them.
+  with its crons and queued messages (without stopped work), and a crash loses none of them. The queue
+  (`session/messageQueue.ts`) comes back waiting for Send now or for the usage reset it had (`held`), or goes on behind
+  the resumed turn. `session.queueHeld` tells clients that it waits, with the reset time in `until`.
 - Tries and jobs are runs (`session/build/runs.ts`) in `~/.agentview/runs.json`. The host broadcasts them as `runs` messages, the API
   server caches them like the chats and sends them to clients (last 10 rounds each).
 - Claude usage lives in `~/.agentview/usage.db` (SQLite, WAL): limit samples every 5 minutes per logged-in account and the

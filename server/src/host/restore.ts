@@ -10,6 +10,8 @@ export type PersistedChat = {
   runtime?: AgentRuntime;
   crons: Cron[];
   queued?: { id: string; text: string }[];
+  // Why the queue waited when it was saved; without it, a queue behind a turn a crash cut off.
+  held?: { until: number | null } | null;
   stopped?: Stopped;
 };
 
@@ -91,9 +93,10 @@ export const crashSaved = (
     runtime?: AgentRuntime;
     crons?: Cron[];
     queued?: { id: string; text: string }[];
+    held?: PersistedChat['held'];
   }[],
 ): PersistedChat[] =>
-  chats.flatMap(({ sessionId, provider, runtime, crons, queued }) =>
+  chats.flatMap(({ sessionId, provider, runtime, crons, queued, held }) =>
     sessionId
       ? [
           {
@@ -102,6 +105,7 @@ export const crashSaved = (
             ...(runtime && { runtime }),
             crons: crons ?? [],
             ...(queued?.length && { queued }),
+            ...(held && { held }),
           },
         ]
       : [],

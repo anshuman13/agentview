@@ -14,6 +14,7 @@ export class Turn {
   tokens: TurnTokens | undefined;
   // A message sent mid-turn missed the turn's last step, so the CLI starts a turn for it.
   private expectTurn = false;
+  private interrupted = false;
   // The waiting message Send now stopped the turn for, until that turn's result arrives.
   sendingNow: string | undefined;
 
@@ -56,11 +57,12 @@ export class Turn {
     if (stopped) r = { ...r, isError: false, ok: true, text: '', interrupted: true };
     const cancelled = stopped ? s.waiting.pending.find((e) => e.id === sentNow) : undefined;
     if (cancelled) s.waiting.pending = s.waiting.pending.filter((e) => e !== cancelled);
-    // Before a switch to the other account the messages stay held, since the CLI that has them is replaced.
-    if (s.waiting.pending.length && !s.usage.reset) this.releaseHeld();
+    // After a failure they are taken back instead, in ended().
+    if (s.waiting.pending.length && !s.usage.reset && r.ok && !r.isError) this.releaseHeld();
     this.lastResult = r.ok ? r.text : '';
     this.lastError = !r.ok || Boolean(r.isError);
     s.failed = this.lastError;
+    this.interrupted = Boolean(r.interrupted);
     this.tokens = r.tokens;
     s.pushEvent({
       id: r.id,
@@ -104,31 +106,60 @@ export class Turn {
       s.setSession({ compacting: false });
       return;
     }
-    if (s.waiting.pending.length && s.usage.reset) this.releaseHeld();
-    const next = idle ? this.followUp() : null;
+    const failed = this.lastError || s.usage.reset !== null;
+    const tookBack = this.settleWaiting(idle, failed);
+    const next = idle ? this.followUp(failed) : null;
     s.setSession({ running: this.count > 0 || next !== null, compacting: false, stopping: false });
+    if (tookBack) this.cancelHanded();
     if (next === COMPACT) s.compact();
     else if (next) s.sendPrompt(next);
     else if (stopped) {
       // Messages typed while the stop was in flight go on in a fresh turn.
       s.waiting.dequeue();
-    } else if (idle && s.usage.reset)
-      s.system(
-        `${limitLabel(s.driver.provider, s.driver.account)} usage limit reached, resets at ${clock(s.usage.reset)}`,
-        false,
-        s.usage.reset,
-      );
+    } else if (idle && s.usage.reset) this.limitReached(s.usage.reset);
     // A turn that ends without a result (a local command) must not read the last one's.
     s.usage.clear();
     this.lastResult = '';
     this.lastError = false;
+    this.interrupted = false;
     this.tokens = undefined;
     if (idle && !s.state.session.running && !s.state.pending.length) s.onIdle?.();
   }
 
-  private followUp() {
+  // Nothing waiting goes into a failed turn. True when the agent had been handed some of it.
+  private settleWaiting(idle: boolean, failed: boolean) {
+    const { waiting, usage } = this.s;
+    if (!idle) {
+      if (failed && waiting.pending.length) this.releaseHeld();
+      return false;
+    }
+    if (failed) {
+      const tookBack = waiting.requeuePending();
+      waiting.hold(usage.reset ?? waiting.until);
+      return tookBack;
+    }
+    if (!this.interrupted) waiting.turnWentWell();
+    return false;
+  }
+
+  private limitReached(reset: number) {
+    const { provider, account } = this.s.driver;
+    this.s.system(`${limitLabel(provider, account)} usage limit reached, resets at ${clock(reset)}`, false, reset);
+  }
+
+  // The agent still has the messages taken back after a failure and would start a turn for them.
+  private cancelHanded() {
+    const { driver } = this.s;
+    driver.dropInput();
+    this.expectTurn = true;
+    void driver
+      .interrupt(true)
+      .catch(() => undefined)
+      .finally(() => (this.expectTurn = false));
+  }
+
+  private followUp(failed: boolean) {
     // After a failed turn or a usage limit the hooks wait for the next good turn, which still sees the edits.
-    const failed = Boolean(this.lastError || this.s.usage.reset);
     if (!failed && this.s.compaction.due(this.s.state.session.context ?? 0, this.s.state.session.contextWindow))
       return COMPACT;
     return this.s.waiting.dequeue() || failed ? null : this.s.hooks.afterTurn();
@@ -137,8 +168,12 @@ export class Turn {
   exited() {
     const s = this.s;
     const midTurn = s.state.session.running;
+    const sendingNow = this.sendingNow;
+    this.sendingNow = undefined;
+    const crashed = midTurn && !s.state.session.stopping;
     s.review.finish();
     s.waiting.requeuePending();
+    if (crashed) s.waiting.hold();
     this.expectTurn = false;
     this.count = 0;
     s.setSession({ running: false, stopping: false, compacting: false });
@@ -154,8 +189,8 @@ export class Turn {
       });
       s.runs.end(job.id, 'exited');
     }
-    // Queued messages are not lost with the process; the first one starts a fresh CLI.
-    s.waiting.dequeue();
+    // After a crash the messages wait for you; one sent while a stop was in flight starts a fresh CLI.
+    s.waiting.dequeue(sendingNow);
     s.log.orphanRunning();
     if (midTurn && !s.closed) s.build.exited();
   }

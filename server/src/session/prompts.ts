@@ -22,6 +22,7 @@ export class Prompts {
   async prompt(text: string, id: string = randomUUID(), voice = false) {
     const { state, waiting } = this.s;
     if (this.known(id)) return;
+    waiting.follow();
     if (state.session.running) return waiting.queue(text, id, voice);
     this.s.sendPrompt(text, id, voice);
   }
@@ -35,15 +36,17 @@ export class Prompts {
 
   async queueNext(text: string, id: string = randomUUID(), voice = false) {
     if (this.known(id)) return;
-    const { running, compacting } = this.s.state.session;
+    const { running, compacting, stopping } = this.s.state.session;
     if (
       this.s.driver.capabilities.steering === false ||
       !running ||
       compacting ||
+      stopping ||
       text.trim().startsWith('/') ||
       !this.s.driver.attached
     )
       return this.prompt(text, id, voice);
+    this.s.waiting.follow();
     this.s.waiting.holdMidTurn(text, id, voice);
     this.s.driver.send(expandChatMentions(text, this.s.transcriptPath), id, 'next');
   }
@@ -65,6 +68,7 @@ export class Prompts {
   async steer(text: string, id: string = randomUUID(), voice = false) {
     const { state, waiting, approvals, turn, driver } = this.s;
     if (this.known(id)) return;
+    waiting.follow();
     if (state.session.compacting || (state.session.running && driver.capabilities.steering === false))
       return waiting.queue(text, id, voice);
     const running = state.session.running;

@@ -301,7 +301,7 @@ export class AgentSession implements AgentHost {
   }
 
   replaceHistory(h: History) {
-    this.log.replace(h);
+    this.log.replace(h, this.waiting.queued);
   }
 
   async loadHistory() {
@@ -318,6 +318,7 @@ export class AgentSession implements AgentHost {
     this.stopper.close();
     this.links.endAll();
     this.wakeups.close();
+    this.waiting.close();
     this.listeners.clear();
     this.approvals.denyAll();
     this.driver.close();

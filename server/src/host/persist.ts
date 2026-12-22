@@ -37,6 +37,7 @@ export function saveAndExit() {
             runtime: chat.state.session.runtime,
             crons: chat.crons,
             queued: chat.queuedMessages,
+            held: chat.state.session.queueHeld,
             ...(stopped && { stopped }),
           },
         ]
@@ -70,6 +71,7 @@ export function saveSoon() {
         runtime: chat.state.session.runtime,
         crons: chat.crons,
         queued: chat.queuedMessages,
+        held: chat.state.session.queueHeld,
       })),
     );
     const kept = hub.unrestored.filter((u) => !chats.some((c) => c.sessionId === u.sessionId));
@@ -90,7 +92,7 @@ export function saveWhenNew(chat: AgentSession) {
 // Saves soon when a chat's queued messages or scheduled jobs differ from the last ones seen, so a crash keeps them.
 const seen = new WeakMap<AgentSession, string>();
 export function savedChanged(chat: AgentSession) {
-  const key = JSON.stringify([chat.queuedMessages.map((m) => m.id), chat.crons]);
+  const key = JSON.stringify([chat.queuedMessages.map((m) => m.id), chat.state.session.queueHeld, chat.crons]);
   if ((seen.get(chat) ?? '') === key) return;
   seen.set(chat, key);
   saveSoon();

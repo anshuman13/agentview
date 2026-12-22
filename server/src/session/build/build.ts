@@ -215,6 +215,8 @@ export class BuildLoop {
     this.stopped = true;
     this.stalls++;
     void this.s.interrupt();
+    // You did not stop it, so what you queued goes after the retry.
+    this.s.waiting.follow();
   }
 
   exited() {
@@ -222,6 +224,7 @@ export class BuildLoop {
     if (run?.state !== 'running') return;
     this.stalls++;
     if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
+    this.s.waiting.follow();
     this.send(STALL_RETRY);
   }
 

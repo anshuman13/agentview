@@ -71,8 +71,9 @@ export class EventLog {
     }
   }
 
-  replace(h: History) {
-    this.state.events = this.apply(h);
+  // The waiting messages are not in the saved history, so they stay below it.
+  replace(h: History, waiting: ChatEvent[]) {
+    this.state.events = [...this.apply(h), ...waiting];
     this.reinit();
   }
 

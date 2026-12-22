@@ -37,8 +37,8 @@ export class Stopper {
     const { driver, state, turn, waiting } = this.s;
     if (!driver.attached || !state.session.running || state.session.stopping) return;
     const idle = turn.drop(driver.dropInput());
-    waiting.dropQueued();
-    waiting.dropPending();
+    waiting.requeuePending();
+    waiting.hold();
     if (idle) {
       this.s.setSession({ running: false, compacting: false });
       return;

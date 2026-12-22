@@ -73,6 +73,6 @@ export class Wakeups {
     // Each compaction arms its own check; the first to send counts as the wakeup for the rest.
     this.wokeAt = Date.now();
     this.s.system('Compacting dropped the scheduled wakeup, so AgentView sent it');
-    void this.s.prompt(c.prompt);
+    this.s.prompts.orQueue(c.prompt);
   }
 }

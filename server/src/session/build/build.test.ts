@@ -71,7 +71,7 @@ describe('build at the 5-hour limit', () => {
     const { loop, run, s } = fake(null);
     const interrupt = vi.fn(async (): Promise<void> => undefined);
     const enqueue = vi.fn();
-    Object.assign(s, { interrupt, enqueue, pushEvent: () => undefined });
+    Object.assign(s, { interrupt, enqueue, pushEvent: () => undefined, waiting: { follow: () => undefined } });
     s.state.session.running = true;
     loop.stalled();
     expect(interrupt).toHaveBeenCalledTimes(1);

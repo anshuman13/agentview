@@ -131,6 +131,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 - Sending with stop while Claude works stops whatever it is doing, including an open permission or question, and
   continues with your message. A queued message is read at the agent's next step
+- Stop, a failed turn and a crash keep the queued messages, also one the agent was handed but had not read. They wait
+  for Send now; a new message goes first and they follow after a turn that ends well. A turn the agent starts by itself
+  does not send them
+- At a usage limit the chat moves to the other Claude account and the queue goes on there. Without another account it
+  waits and goes by itself a minute after the reset, also after a restart; Send now and Remove work meanwhile
 - A message is one request to the Mac and lands or fails visibly; on the phone it returns to the box after three failed
   tries
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
