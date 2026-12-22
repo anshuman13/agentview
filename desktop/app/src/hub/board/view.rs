@@ -206,14 +206,19 @@ impl Board {
                         .children(repo.map(|r| {
                             div()
                                 .flex()
+                                .flex_none()
+                                .max_w_full()
                                 .items_center()
                                 .gap(tokens::SPACE_4)
                                 .child(kit::icon("repo", px(12.), c.fg_muted))
-                                .child(kit::meta(r, c.fg_muted))
+                                .child(kit::meta(r, c.fg_muted).flex_initial().max_w_full())
                         }))
-                        .children(spec.map(|(t, col)| kit::meta(t, col)))
-                        .child(div().flex_1())
-                        .children(chip.map(|ch| kit::meta(ch.text, if ch.over { c.err } else { c.fg_muted }))),
+                        .children(spec.map(|(t, col)| kit::meta(t, col).max_w_full()))
+                        .children(chip.map(|ch| {
+                            kit::meta(ch.text, if ch.over { c.err } else { c.fg_muted })
+                                .max_w_full()
+                                .ml_auto()
+                        })),
                 )
             })
             .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)))
