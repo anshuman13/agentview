@@ -1,7 +1,7 @@
 import { each } from '../testEach';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { editMarks, editPairs, replyLine, roundOf, type EditCount } from './edits';
+import { editMarks, replyLine, roundOf, type EditCount } from './edits';
 import type { ChatEvent } from '../protocol';
 
 describe('roundOf', () => {
@@ -34,16 +34,7 @@ describe('stripRound', () => {
   });
 });
 
-describe('editPairs', () => {
-  it('reads the old and new text of each edit tool', () => {
-    expect(editPairs('Write', { file_path: 'a', content: 'x' })).toEqual([['', 'x']]);
-    expect(editPairs('Edit', { old_string: 'a', new_string: 'b' })).toEqual([['a', 'b']]);
-    expect(editPairs('MultiEdit', { edits: [{ old_string: 'a', new_string: 'b' }, { new_string: 'c' }] })).toEqual([
-      ['a', 'b'],
-      ['', 'c'],
-    ]);
-    expect(editPairs('Bash', { command: 'ls' })).toBeNull();
-  });
+describe('editMarks', () => {
   const cases = JSON.parse(readFileSync(new URL('../fixtures/edit-marks.json', import.meta.url), 'utf8')) as {
     name: string;
     count: EditCount;

@@ -8,14 +8,6 @@ export type ClientCounts = Partial<Record<UseClient | 'unknown', number>>;
 // feature-use.json per day and feature: a plain number is an old count without a device.
 export type StoredDays = Record<string, Record<string, number | ClientCounts>>;
 export type UseClients = Record<string, Record<string, ClientCounts>>;
-// split7 and split30 count the same uses as n7 and n30 by device; empty when the reply has no device counts.
-export type UsedFeature = Feature & {
-  n7: number;
-  n30: number;
-  last: string;
-  split7: ClientCounts;
-  split30: ClientCounts;
-};
 
 export const isClient = (v: unknown): v is UseClient => CLIENTS.includes(v as UseClient);
 export const clientCounts = (v: number | ClientCounts): ClientCounts => (typeof v === 'number' ? { unknown: v } : v);
@@ -122,67 +114,7 @@ const HIDEABLE_IDS = new Set(FEATURES.filter((f) => f.hideable).map((f) => f.id)
 
 export const hideableIds = (ids: unknown): string[] =>
   Array.isArray(ids) ? [...new Set(ids.filter((id): id is string => HIDEABLE_IDS.has(id)))] : [];
-const FEATURE_BY_ID = new Map(FEATURES.map((f) => [f.id, f]));
-
-const FAMILY_ALIAS: Record<string, string> = { pin: 'open' };
-
-// Page commands are counted as pages, so they have no palette feature.
-export function paletteFeature(commandId: string): string | null {
-  const head = commandId.split(':')[0];
-  const family = `palette:${FAMILY_ALIAS[head] ?? head}`;
-  const id = FEATURE_IDS.has(family) ? family : `palette:${commandId}`;
-  return FEATURE_IDS.has(id) ? id : null;
-}
-
-export const shownFeature = (id: string, hidden: readonly string[]) => !hidden.includes(id);
 
 const DAY_MS = 86_400_000;
 
 export const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
-
-const add = (into: ClientCounts, from: ClientCounts | undefined) => {
-  for (const [k, n] of Object.entries(from ?? {}) as [keyof ClientCounts, number][])
-    if (n > 0) into[k] = (into[k] ?? 0) + n;
-};
-
-export function featureRows(
-  days: UseDays,
-  today: string,
-  window: 7 | 30,
-  clients: UseClients = {},
-): { never: Feature[]; used: UsedFeature[] } {
-  const rows = new Map<string, UsedFeature>();
-  const at = dayNumber(today);
-  for (const [day, counts] of Object.entries(days)) {
-    const age = at - dayNumber(day);
-    for (const [id, n] of Object.entries(counts)) {
-      const f = FEATURE_BY_ID.get(id);
-      if (!f || n <= 0) continue;
-      const row = rows.get(id) ?? { ...f, n7: 0, n30: 0, last: day, split7: {}, split30: {} };
-      const split = clients[day]?.[id];
-      if (age < 7) {
-        row.n7 += n;
-        add(row.split7, split);
-      }
-      if (age < 30) {
-        row.n30 += n;
-        add(row.split30, split);
-      }
-      if (day > row.last) row.last = day;
-      rows.set(id, row);
-    }
-  }
-  const count = (r: UsedFeature) => (window === 7 ? r.n7 : r.n30);
-  const byLabel = (a: Feature, b: Feature) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
-  return {
-    never: FEATURES.filter((f) => !rows.has(f.id)).sort(byLabel),
-    used: [...rows.values()].sort((a, b) => count(a) - count(b) || byLabel(a, b)),
-  };
-}
-
-export const splitText = (split: ClientCounts) =>
-  (Object.entries(split) as [string, number][])
-    .filter(([, n]) => n > 0)
-    .sort(([a, x], [b, y]) => +(a === 'unknown') - +(b === 'unknown') || y - x || (a < b ? -1 : a > b ? 1 : 0))
-    .map(([k, n]) => `${k} ${n}`)
-    .join(', ');

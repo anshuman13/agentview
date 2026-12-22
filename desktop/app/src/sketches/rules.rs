@@ -1,4 +1,4 @@
-// Ports of `shared/text/sketches.ts`: the framed document a sketch shows, its title, search and rename rules.
+// The framed document a sketch shows, its title, search and rename rules.
 use std::sync::LazyLock;
 
 use regex::Regex;

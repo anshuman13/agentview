@@ -111,12 +111,6 @@ export type ChatEvent =
   | { id: string; kind: 'thinking'; text: string; at: number }
   | AgentEvent;
 
-export function appendTo(ev: ChatEvent, offset: number, text: string): ChatEvent | null {
-  if (ev.kind !== 'assistant' || offset > ev.text.length) return null;
-  const add = text.slice(ev.text.length - offset);
-  return add ? { ...ev, text: ev.text + add } : null;
-}
-
 // The Claude login a chat runs on: the main one, or a second one to fall back to.
 export type Account = 'main' | 'alt' | 'alt2';
 // The labels are replaced at startup by the ones in ~/.agentview/settings.json.
@@ -403,16 +397,6 @@ export const PERMISSION_MODES = ['default', 'acceptEdits', 'plan', 'auto', 'dont
 export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 
 export type Effort = (typeof EFFORT_LEVELS)[number];
-
-export const EFFORT_LABEL: Record<Effort, string> = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  xhigh: 'Extra high',
-  max: 'Max',
-};
-
-export const EFFORT_NOTE = 'Higher effort means more thorough answers, but takes longer and uses your limits faster.';
 
 export const ROW_WINDOW = 150;
 

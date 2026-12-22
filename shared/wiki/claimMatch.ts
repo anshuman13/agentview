@@ -92,20 +92,3 @@ export function samePage<T extends { title: string; state?: string | null }>(tit
     ? pages.find((p) => [undefined, null, 'live', 'proposed'].includes(p.state) && pageKey(p.title) === key)
     : undefined;
 }
-
-// The ids of claims that another claim from the same folder is similar to, so a correction repeated in one repo can become a rule there.
-export function repeatedInFolder(claims: { id: string; text: string; folder?: string }[]) {
-  const byFolder = new Map<string, typeof claims>();
-  for (const c of claims) if (c.folder) byFolder.set(c.folder, [...(byFolder.get(c.folder) ?? []), c]);
-  const out = new Set<string>();
-  for (const list of byFolder.values())
-    for (const c of list)
-      if (
-        similarClaim(
-          c.text,
-          list.filter((o) => o.id !== c.id),
-        )
-      )
-        out.add(c.id);
-  return out;
-}

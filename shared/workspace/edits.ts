@@ -21,18 +21,6 @@ export function editCount(name: string, input: Record<string, unknown>): EditCou
   }
   return null;
 }
-
-export function editPairs(name: string, input: Record<string, unknown>): [string, string][] | null {
-  const s = (v: unknown) => (typeof v === 'string' ? v : '');
-  if (name === 'Write') return [['', s(input.content)]];
-  if (name === 'Edit') return [[s(input.old_string), s(input.new_string)]];
-  if (name === 'MultiEdit')
-    return (Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : []).map((e) => [
-      s(e?.old_string),
-      s(e?.new_string),
-    ]);
-  return null;
-}
 // The added and removed counts as Claude Code shows them, "+12" and "−3", each empty when 0. Android Steps.kt editMarks says the same.
 export const editMarks = (c: EditCount) => ({ add: c.add > 0 ? `+${c.add}` : '', del: c.del > 0 ? `−${c.del}` : '' });
 

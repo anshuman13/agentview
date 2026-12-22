@@ -25,7 +25,6 @@
  "complexity/noExcessiveCognitiveComplexity shared/finance/world.ts": 2,
  "complexity/noExcessiveCognitiveComplexity shared/tasks/schedule.ts": 1,
  "complexity/noExcessiveCognitiveComplexity shared/text/lineDiff.ts": 1,
- "complexity/noExcessiveCognitiveComplexity shared/workspace/featureUse.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/driver.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/sessions/bin.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/sessions/transcript.ts": 1,

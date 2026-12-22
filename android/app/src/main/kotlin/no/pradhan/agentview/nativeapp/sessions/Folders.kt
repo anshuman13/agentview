@@ -185,7 +185,7 @@ fun repoDetail(r: Repo) = metaLine(r.root, if (r.kind == "new") "empty" else r.b
 private fun urgency(c: LiveChat) = if (c.pending > 0) 0 else if (c.running) 1 else 2
 val byUrgency = Comparator<LiveChat> { a, b -> urgency(a) - urgency(b) }.thenByDescending { it.lastActive }
 
-// shared/util.ts heldOrder: the keys in their held order; keys not held come first in the order given, held keys no
+// The keys in their held order; keys not held come first in the order given, held keys no
 // longer present are dropped.
 fun heldOrder(held: List<String>?, keys: List<String>): List<String> {
     val slot = held.orEmpty().withIndex().associate { it.value to it.index }
@@ -295,7 +295,7 @@ fun nestLoops(nests: Map<String, String>, child: String, parent: String): Boolea
     return false
 }
 
-// shared/workspace/nest.ts nestTargets: the chats id can nest under, matching query in the title or folder.
+// The chats id can nest under, matching query in the title or folder.
 fun nestTargets(chats: List<SavedSession>, id: String, query: String = ""): List<SavedSession> {
     val nests = chats.mapNotNull { c -> c.nestedIn?.let { c.sessionId to it } }.toMap()
     val q = query.trim().lowercase()
@@ -306,7 +306,7 @@ fun nestTargets(chats: List<SavedSession>, id: String, query: String = ""): List
     }
 }
 
-// shared/workspace/nest.ts nestedRows: the chats nested under each listed chat, newest first.
+// The chats nested under each listed chat, newest first.
 fun nestedRows(chats: List<SavedSession>): Map<String, List<SavedSession>> {
     val ids = chats.mapTo(mutableSetOf()) { it.sessionId }
     return chats.filter {
@@ -450,12 +450,12 @@ fun pinnedRows(live: List<LiveChat>, ws: Workspace, filter: String): List<ChatIt
 // shared/chat/sections.ts sectionName: a typed section name, trimmed and single-spaced.
 fun sectionName(name: String) = name.trim().replace(Regex("\\s+"), " ").take(SECTION_NAME_MAX)
 
-// shared/chat/sections.ts sectionList: the sections in use with their chat counts, by name.
+// The sections in use with their chat counts, by name.
 fun sectionList(chats: List<SavedSession>) = chats.mapNotNull {
     it.section
 }.groupingBy { it }.eachCount().toSortedMap().map { (name, n) -> name to n }
 
-// shared/chat/sections.ts sectionChoices: the other sections, and a new name when the typed one is unused.
+// The other sections, and a new name when the typed one is unused.
 fun sectionChoices(chats: List<SavedSession>, current: String?, typed: String): Pair<List<Pair<String, Int>>, String?> {
     val all = sectionList(chats)
     val name = sectionName(typed)

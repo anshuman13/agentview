@@ -5,7 +5,7 @@
 New chats start in Auto mode: Claude asks only before risky actions.
 
 The model menu lists the newest version of each family, models without a version and the current model; the rest are under
-More models (desktop) or Older models (phone) (`newestModels` in `shared/workspace/providers.ts`).
+More models (desktop) or Older models (phone) (`shared/fixtures/newest-models.json`).
 
 Any chat can ask Fable 5.1 about a hard problem. Each call needs your approval.
 

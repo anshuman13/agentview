@@ -18,7 +18,7 @@ fn byte_at_utf16(s: &str, units: usize) -> usize {
     s.len()
 }
 
-// shared/protocol.ts appendTo: `text` starts at `offset` (UTF-16 units) of the held text; only the part past the held
+// `text` starts at `offset` (UTF-16 units) of the held text; only the part past the held
 // text is added. None when the event is not assistant text, the offset is past the held text, or nothing is new.
 pub fn append_to(ev: &ChatEvent, offset: usize, text: &str) -> Option<ChatEvent> {
     let ChatEvent::Assistant { text: held, .. } = ev else {
@@ -63,7 +63,7 @@ pub fn trim_held(events: &mut Vec<ChatEvent>, earlier: &mut u64, max: usize, kee
     *earlier += drop as u64;
 }
 
-// shared/util heldOrder: keys not held first in their given order, then held keys in their held order.
+// Keys not held first in their given order, then held keys in their held order.
 pub fn held_order(held: &[String], keys: &[String]) -> Vec<String> {
     let slot: HashMap<&str, usize> = held.iter().enumerate().map(|(i, k)| (k.as_str(), i)).collect();
     let mut old: Vec<&String> = keys.iter().filter(|k| slot.contains_key(k.as_str())).collect();

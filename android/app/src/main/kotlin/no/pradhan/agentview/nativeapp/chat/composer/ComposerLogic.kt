@@ -61,7 +61,6 @@ val EFFORT_LABEL = mapOf(
     "max" to "Max"
 )
 
-// shared/protocol.ts EFFORT_NOTE
 const val EFFORT_NOTE = "Higher effort means more thorough answers, but takes longer and uses your limits faster."
 
 val MODE_HINTS = mapOf(
@@ -207,7 +206,7 @@ fun shortModel(name: String): String {
     ) { m -> "${m.groupValues[1].replaceFirstChar { it.uppercase() }} ${m.groupValues[2]}.${m.groupValues[3]}" }
 }
 
-// shared/workspace/providers.ts modelRow: the list row of the chat's model, which reports a full id ("claude-opus-5-5")
+// The list row of the chat's model, which reports a full id ("claude-opus-5-5")
 // where the list has its alias ("opus", "Opus 5.5").
 fun modelRow(shown: List<ModelInfo>, model: String?): String? {
     if (model.isNullOrEmpty()) return null
@@ -215,7 +214,7 @@ fun modelRow(shown: List<ModelInfo>, model: String?): String? {
     return (shown.firstOrNull { it.value == model } ?: shown.firstOrNull { shortModel(it.displayName) == name })?.value
 }
 
-// shared/workspace/providers.ts settingsLabel: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider
+// "Opus 5.5 · Medium · Auto"; the effort only when set and the provider
 // offers it.
 fun settingsLabel(
     model: String,

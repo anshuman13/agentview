@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.taskMinutes
 import no.pradhan.agentview.nativeapp.codex.overview.workGaps
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 
-// shared/tasks/plan.ts packDay and planToday: slots for today's estimated tasks in the free work gaps.
+// Slots for today's estimated tasks in the free work gaps.
 internal const val SLOT_MS = 5 * 60_000L
 private const val WORK_START_HOUR = 8
 private const val WORK_END_HOUR = 17
@@ -59,7 +59,7 @@ private fun titleWords(title: String?) = WORD_RE.findAll((title ?: "").replaceFi
     it.value
 }.toSet()
 
-// shared/tasks/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least
+// The average actual minutes of done tasks whose shown titles share at least
 // half their words with
 // title, rounded to 5 minutes; null when fewer than 2 such tasks have actual minutes.
 fun suggestEstimate(title: String?, rows: List<Row>): Long? {

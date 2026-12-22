@@ -905,8 +905,6 @@ export function treemap(tiles: Tile[], width: number, height: number): Rect[] {
   return out;
 }
 
-// The per-device portfolio switch: only the stored value "shown" shows it; anything else, or nothing, hides it.
-export const PORTFOLIO_PREF = 'av.finance.portfolio';
 export const portfolioShown = (pref: string | null | undefined): boolean => pref === 'shown';
 
 const askLine = (r: WorldRow & { last: number }) =>

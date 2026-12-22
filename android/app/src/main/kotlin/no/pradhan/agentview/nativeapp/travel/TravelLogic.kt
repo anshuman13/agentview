@@ -240,7 +240,7 @@ fun parseScan(body: String): ScanResult = protocolJson.decodeFromString(ScanResu
 
 private fun count(n: Int) = "$n trip${if (n == 1) "" else "s"}"
 
-// shared/finance/travel.ts scanText: what Find in calendar did.
+// What Find in calendar did.
 fun scanText(added: Int, updated: Int): String {
     if (added == 0 && updated == 0) return "No new trips in the calendar"
     return listOf(

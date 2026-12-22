@@ -47,21 +47,6 @@ export function skipFirstTask(markdown: string, reason: string) {
     .join('\n');
 }
 
-// The spec without its unticked task lines, for a page that lists them as rows.
-export const withoutOpenTasks = (markdown: string) =>
-  taskLines(markdown)
-    .filter(({ m }) => m?.[1] !== ' ')
-    .map(({ line }) => line)
-    .join('\n');
-
-export function specProgress(tasks: SpecTask[]) {
-  const doing = tasks.filter((t) => t.doing).length;
-  return `${tasks.filter((t) => t.done).length} of ${tasks.length} done${doing ? ` · ${doing} in progress` : ''}`;
-}
-
-export const startTaskPrompt = (t: SpecTask, path: string) =>
-  `Do task ${t.n} in ${path}: ${t.text}. While you work, append " (in progress)" to its line. When done, tick its box and remove that suffix in one edit before moving on.`;
-
 export const specPrompt = (request: string) =>
   `Write a spec for the request below in .agentview/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
 

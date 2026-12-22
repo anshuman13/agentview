@@ -4,25 +4,6 @@
 export const COLUMNS = ['ideas', 'planned', 'building', 'check', 'done', 'dropped'] as const;
 export type Column = (typeof COLUMNS)[number];
 
-export const COLUMN_LABEL: Record<Column, string> = {
-  ideas: 'Ideas',
-  planned: 'Planned',
-  building: 'Building',
-  check: 'Check',
-  done: 'Done',
-  dropped: 'Dropped',
-};
-
-// Codicons, the same names on Android: dotted, empty, half, ring with a tick, filled tick, crossed.
-export const COLUMN_ICON: Record<Column, string> = {
-  ideas: 'issue-draft',
-  planned: 'circle-large-outline',
-  building: 'color-mode',
-  check: 'pass',
-  done: 'pass-filled',
-  dropped: 'circle-slash',
-};
-
 export const CARD = 'card';
 
 export const columnOf = (board: string | null | undefined): Column =>
@@ -72,8 +53,6 @@ export type BoardView = {
   limits: Partial<Record<Column, number>>;
   repo: string | null;
 };
-
-export const VIEW_ID = 'board-view';
 
 export const DEFAULT_VIEW: BoardView = {
   layout: 'board',
@@ -152,15 +131,6 @@ export function dropOrder<C extends BoardCard>(others: C[], index: number, order
   return (manual[at - 1] + manual[at]) / 2;
 }
 
-export function periodStart(period: Period, now: number): number {
-  if (period === 'all') return 0;
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  if (period === 'month') d.setDate(1);
-  else d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getTime();
-}
-
 // Each column's shown cards in order, and how many the view leaves out: Done cards that entered before since, and
 // cards of another repo than the filter.
 export function viewCards<C extends BoardCard>(cards: C[], view: Pick<BoardView, 'order' | 'repo'>, since: number) {
@@ -188,31 +158,16 @@ export function lanes<C extends BoardCard>(cards: C[]): (string | null)[] {
 
 export const cardChats = (chats: string | null | undefined) => (chats ?? '').split(/\s+/).filter(Boolean);
 
-export const repoName = (repo: string) => repo.replace(/\/+$/, '').split('/').pop() || repo;
-
-export const hiddenText = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'} hidden`;
-
-export const movedText = (col: Column, count: number, limit: number | undefined) =>
-  `Moved to ${COLUMN_LABEL[col]}${limit ? `, ${count} of ${limit}` : ''}`;
-
 // What the server answers for a card (POST /api/board): its linked chats' tokens and its spec's task boxes.
 export type CardTokens = { input: number; output: number; cacheWrite: number; cacheRead: number };
 export type CardSpec = { done: number; total: number } | { missing: true };
 export type CardInfo = { tokens: CardTokens; spec?: CardSpec };
 export type CardAsk = { id: string; chats: string[]; repo?: string | null; spec?: string | null };
 
-export const tokenTotal = (t: CardTokens | null | undefined) =>
-  t ? t.input + t.output + t.cacheWrite + t.cacheRead : 0;
-
 export function linkChat(chats: string | null | undefined, chat: string): string | null {
   const ids = cardChats(chats);
   return ids.includes(chat) ? null : [...ids, chat].join(' ');
 }
-
-export const unlinkChat = (chats: string | null | undefined, chat: string) =>
-  cardChats(chats)
-    .filter((c) => c !== chat)
-    .join(' ') || null;
 
 const specKey = (spec: string) => spec.trim().replace(/^\.\//, '');
 const repoKey = (repo: string) => repo.replace(/\/+$/, '');

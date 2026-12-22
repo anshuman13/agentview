@@ -8,8 +8,15 @@ import type { ClaudeDriver } from '../agent/claude/driver.js';
 import { claudeSession } from '../agent/claude/testSession.js';
 import { historyFrom } from '../agent/claude/sessions/transcript.js';
 import type { History } from '../agent/types.js';
-import { appendTo, BIG_BRO, type ChatEvent, type ServerMessage } from '../../../shared/protocol.js';
+import { BIG_BRO, type ChatEvent, type ServerMessage } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync } from '../../../testing.js';
+
+// What a client does with an append message.
+function appendTo(ev: ChatEvent, offset: number, text: string): ChatEvent | null {
+  if (ev.kind !== 'assistant' || offset > ev.text.length) return null;
+  const add = text.slice(ev.text.length - offset);
+  return add ? { ...ev, text: ev.text + add } : null;
+}
 
 function fakeSession() {
   const s = claudeSession('/tmp/project');

@@ -33,7 +33,7 @@ private class Applied(val row: Row, val patch: Map<String, Any?>, val before: Ma
 private fun Row.matches(patch: Map<String, Any?>) =
     patch.all { (k, v) -> if (k == "deleted") deleted == (v == true) else (f[k] ?: JsonNull) == toJson(v) }
 
-// shared/build/autoDone.ts reopenPatch: reopening or restoring a task the done check closed swaps auto-done for
+// Reopening or restoring a task the done check closed swaps auto-done for
 // keep-open.
 fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() }
@@ -47,7 +47,7 @@ fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     )
 }
 
-// shared/build/autoDone.ts restoreToast: the Restore toast names where the row went.
+// The Restore toast names where the row went.
 fun restoreToast(status: Any?) = if (status == "unassigned") "Back to unassigned" else "Back to review"
 
 fun isAutoDone(tags: String?) = "auto-done" in tags.orEmpty().split(" ")
@@ -69,7 +69,7 @@ fun maybeDone(tags: String?, text: String?): ClosedByCodex? {
     return noteLine("Maybe done", "Maybe done: ", text)
 }
 
-// shared/build/autoDone.ts notDonePatch: "Not done" on a Maybe done task drops the tag and line and adds keep-open.
+// "Not done" on a Maybe done task drops the tag and line and adds keep-open.
 fun notDonePatch(tags: String?, text: String?): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() && it != "maybe-done" }
     val body = text.orEmpty().split("\n").filterNot { it.startsWith("Maybe done: ") }.joinToString("\n").trim()

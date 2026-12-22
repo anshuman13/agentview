@@ -12,9 +12,7 @@ import {
   lanes,
   linkBuildToCard,
   linkChat,
-  unlinkChat,
   parseTokens,
-  periodStart,
   readView,
   sortCards,
   tokenChip,
@@ -62,17 +60,6 @@ describe('board view', () => {
   each('wip  of', view.wip, (c) => expect(wip(c.count, c.limit)).toEqual(c.expected));
 });
 
-describe('periodStart', () => {
-  // Thursday 10 Dec 2026, 15:30 local.
-  const now = new Date(2026, 11, 10, 15, 30).getTime();
-  it('This week starts on Monday at midnight', () =>
-    expect(periodStart('week', now)).toBe(new Date(2026, 11, 7).getTime()));
-  it('This month starts on the 1st', () => expect(periodStart('month', now)).toBe(new Date(2026, 11, 1).getTime()));
-  it('All starts at 0', () => expect(periodStart('all', now)).toBe(0));
-  it('a Sunday belongs to the week before', () =>
-    expect(periodStart('week', new Date(2026, 11, 13, 9).getTime())).toBe(new Date(2026, 11, 7).getTime()));
-});
-
 describe('linkBuildToCard', () => {
   const card = (id: string, extra: Record<string, unknown> = {}) => ({
     id,
@@ -107,12 +94,10 @@ describe('linkBuildToCard', () => {
   });
 });
 
-describe('linkChat and unlinkChat', () => {
-  it('adds a chat once and removes it', () => {
+describe('linkChat', () => {
+  it('adds a chat once', () => {
     expect(linkChat('a', 'b')).toBe('a b');
     expect(linkChat('a b', 'b')).toBeNull();
     expect(linkChat(null, 'a')).toBe('a');
-    expect(unlinkChat('a b', 'a')).toBe('b');
-    expect(unlinkChat('a', 'a')).toBeNull();
   });
 });

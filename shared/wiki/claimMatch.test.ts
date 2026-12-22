@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { keyWords, overlap, repeatedInFolder, samePage, similarClaim } from './claimMatch';
+import { keyWords, overlap, samePage, similarClaim } from './claimMatch';
 
 describe('samePage', () => {
   const pages = [
@@ -60,20 +60,5 @@ describe('similarClaim', () => {
       ])?.id,
     ).toBe('y');
     expect(similarClaim('a an', claims)).toBeUndefined();
-  });
-});
-
-describe('repeatedInFolder', () => {
-  const claim = (id: string, text: string, folder?: string) => ({ id, text, folder });
-
-  it('marks similar claims of one folder, not of different folders or without a folder', () => {
-    const claims = [
-      claim('a', 'Use bun for scripts, never npm', '/r1'),
-      claim('b', 'Always use bun for scripts and never npm', '/r1'),
-      claim('c', 'Use bun for scripts, never npm', '/r2'),
-      claim('d', 'Use bun for scripts, never npm'),
-      claim('e', 'unrelated words entirely', '/r1'),
-    ];
-    expect([...repeatedInFolder(claims)]).toEqual(['a', 'b']);
   });
 });

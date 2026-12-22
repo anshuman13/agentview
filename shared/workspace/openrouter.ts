@@ -21,12 +21,3 @@ export type RouterModel = {
 };
 export type RouterCatalog = { fetchedAt: number | null; stale: boolean; models: RouterModel[] };
 export type RouterSettings = { hasKey: boolean; favorites: string[]; selection: RouterChoice | null };
-
-export function routerDetail(billing: string, tools: boolean, context: number | null) {
-  const manual = billing === 'unknown';
-  return [
-    manual ? 'Unverified, charges possible' : billing === 'paid' ? 'Paid' : 'Free',
-    !manual && tools ? 'Tools' : 'Chat only',
-    `Context ${context ?? 'unknown'}`,
-  ].join(' · ');
-}

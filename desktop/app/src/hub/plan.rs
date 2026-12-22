@@ -1,4 +1,4 @@
-// Day planning over free time, ported from `shared/tasks/plan.ts`: estimates from "~30m" in titles, free gaps
+// Day planning over free time: estimates from "~30m" in titles, free gaps
 // between meetings in working hours, the Plan your day proposal and the at-risk check.
 use std::sync::LazyLock;
 

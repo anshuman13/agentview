@@ -1,5 +1,3 @@
-import type { Finding } from '../protocol';
-
 export const reviewPrompt = (target: 'local' | number) =>
   [
     target === 'local'
@@ -9,15 +7,3 @@ export const reviewPrompt = (target: 'local' | number) =>
     'Check each problem against the code before you report it, and drop what you cannot confirm.',
     'When done, call mcp__agentview__report_findings once with one entry per problem: the file, the line, a one-sentence summary, and how it fails. Pass an empty list when there is nothing to report.',
   ].join(' ');
-
-const failureOf = (f: Finding) => (f.failure ? ` (${f.failure})` : '');
-
-export const findingFixPrompt = (f: Finding) =>
-  `Fix this review finding in ${f.file}:${f.line}: ${f.summary}${failureOf(f)}`;
-
-export const findingsFixPrompt = (findings: Finding[]) =>
-  [
-    `Fix these ${findings.length} review findings:`,
-    ...findings.map((f, i) => `${i + 1}. ${f.file}:${f.line}: ${f.summary}${failureOf(f)}`),
-    'Fix each one, and skip any you find is not a real problem.',
-  ].join('\n');

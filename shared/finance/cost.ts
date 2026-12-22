@@ -1,21 +1,5 @@
-import type { ChatEvent, Provider } from '../protocol.js';
-import { dollars, type TurnTokens } from './prices.js';
-import { billing, type Billing } from '../workspace/providers.js';
-
-export const money = (n: number, billing: Billing = 'usd') =>
-  billing === 'plan'
-    ? 'Plan'
-    : billing === 'none'
-      ? '-'
-      : n > 0 && n < 0.005
-        ? '<$0.01'
-        : n < 10
-          ? `$${n.toFixed(2)}`
-          : `$${Math.round(n)}`;
-
-// A run's cost as the run card shows it: its summed tokens priced, or the provider's billing word.
-export const runCost = (r: { tokens?: TurnTokens; provider?: Provider }) =>
-  money(dollars(r.tokens), billing(r.provider));
+import type { ChatEvent } from '../protocol.js';
+import { dollars } from './prices.js';
 
 export const resultCost = (e: ChatEvent) => (e.kind === 'result' ? dollars(e.tokens) : 0);
 

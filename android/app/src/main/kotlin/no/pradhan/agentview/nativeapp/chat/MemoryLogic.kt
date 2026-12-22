@@ -29,7 +29,7 @@ fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): 
     return if (file.at > 0 && now - file.at > RETIRE_AFTER) MemoryMark("Stale", "") else null
 }
 
-// shared/workspace/preferences.ts leftOutPreferences: how many of the profile's claims chats would get on their own
+// How many of the profile's claims chats would get on their own
 // that the 15 or 1500 character limit leaves out.
 fun leftOutPreferences(facts: List<Row>, profile: String, now: Long) =
     facts.count { givenPreferences(listOf(it), profile, now).isNotEmpty() } - givenPreferences(facts, profile, now).size

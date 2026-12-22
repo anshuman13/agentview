@@ -703,9 +703,6 @@ export const holdingRows = (data: FinanceData, sort: HoldingSort = 'value'): Hol
 
 export const IB_NOT_CONNECTED = 'IB connector not connected';
 
-export const syncErrorHint = (message: string): string =>
-  message === IB_NOT_CONNECTED ? 'Sign in to the IB connector in claude.ai' : '';
-
 const STALE_MS = 3 * 86_400_000;
 
 // "Updated 2 h ago" for an account, stale when the last update is over 3 days old.

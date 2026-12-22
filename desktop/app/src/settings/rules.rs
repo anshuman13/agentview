@@ -1,5 +1,4 @@
-// Ports of the Models and Macs rules: RouterPicker's `selection` and `routerDetail` in
-// `shared/workspace/openrouter.ts`, the New chats default and `thisComputer`.
+// The Models and Macs rules: the model picker's selection and detail line, the New chats default and `thisComputer`.
 use std::sync::LazyLock;
 
 use regex::Regex;

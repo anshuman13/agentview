@@ -18,7 +18,6 @@ import {
   parseIbSync,
   staleness,
   summary,
-  syncErrorHint,
   tradeGap,
   txnKey,
   valueSeries,
@@ -114,10 +113,6 @@ describe('finance', () => {
     expect(c.expected.endsWith(`\n\n${financeText(c.data, c.now)}`)).toBe(true);
     expect(c.expected).toContain('leave every trade decision to me');
     expect(financeText(emptyFinance(), 0)).toBe('No finance data yet.');
-  });
-  it('syncErrorHint asks for the connector sign-in only when it is not connected', () => {
-    expect(syncErrorHint('IB connector not connected')).toBe('Sign in to the IB connector in claude.ai');
-    expect(syncErrorHint('IB sync timed out')).toBe('');
   });
   it('IB_READ_TOOLS holds only read tools', () =>
     expect(IB_READ_TOOLS.every((t) => /^(get|search)_/.test(t))).toBe(true));

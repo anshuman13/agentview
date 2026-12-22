@@ -27,10 +27,3 @@ export const todoCount = (todos: TodoItem[]) => ({
   done: todos.filter((t) => t.status === 'completed').length,
   total: todos.length,
 });
-
-export const todoProgress = ({ done, total }: { done: number; total: number }) => `${done} of ${total}`;
-
-export function todoCurrent(todos: TodoItem[]): string {
-  const t = todos.find((x) => x.status === 'in_progress') ?? todos.find((x) => x.status === 'pending');
-  return t ? t.activeForm || t.content : '';
-}

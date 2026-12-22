@@ -75,7 +75,7 @@ private fun newerVersion(a: String, b: String): Boolean {
     return false
 }
 
-// shared/workspace/providers.ts newestModels: the newest version of each family, names without a version, and the
+// The newest version of each family, names without a version, and the
 // current model.
 fun newestModels(models: List<ModelInfo>, current: String?): List<ModelInfo> {
     val top = HashMap<String, String>()

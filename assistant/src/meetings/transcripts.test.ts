@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { reopenPatch } from '../../../shared/build/autoDone.js';
 import { TRIES, actionId, dropStaleUnassigned, dueMeetings, markTried, pruneTried, saveNotes } from './transcripts.js';
 
 const MIN = 60_000;
@@ -258,7 +257,7 @@ describe('transcripts', () => {
         id: 'stale',
         profile: 'work',
         updated_at: now + 2 * MIN,
-        fields: reopenPatch('auto-done was-unassigned aged-out', 'suggested'),
+        fields: { status: 'unassigned', tags: 'keep-open' },
       },
     ]);
     expect(dropStaleUnassigned(db, now + 4 * day)).toBe(1);

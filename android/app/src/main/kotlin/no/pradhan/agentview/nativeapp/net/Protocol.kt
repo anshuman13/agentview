@@ -584,7 +584,7 @@ fun parseEarlier(body: String): Pair<List<ChatEvent>, Int> {
     return Pair(events(o), o["earlier"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0)
 }
 
-// shared/protocol.ts appendTo: the event with streamed text added, or null when the append does not fit it.
+// The event with streamed text added, or null when the append does not fit it.
 fun appendTo(ev: ChatEvent, offset: Int, text: String): ChatEvent? {
     if (ev.kind != "assistant" || offset > ev.text.length) return null
     val add = text.substring(minOf(text.length, ev.text.length - offset))

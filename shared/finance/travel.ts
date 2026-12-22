@@ -372,15 +372,6 @@ export function applyTripSave(old: Trip, fields: TripFields, newId: () => string
   return old.calendar && differs ? { ...next, edited: true } : next;
 }
 
-const count = (n: number) => `${n} trip${n === 1 ? '' : 's'}`;
-
-export function scanText(added: number, updated: number) {
-  if (!added && !updated) return 'No new trips in the calendar';
-  return [added ? `Added ${count(added)}` : '', updated ? `${added ? 'updated' : 'Updated'} ${count(updated)}` : '']
-    .filter(Boolean)
-    .join(', ');
-}
-
 export const WORK_WORDS = [
   'conference',
   'meeting',

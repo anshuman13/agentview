@@ -4,26 +4,6 @@ export const KEEP_OPEN_DAYS = 14;
 // The done check closed a meeting action nobody took: it stays out of Done today and the brief, and Restore puts it back to unassigned.
 export const WAS_UNASSIGNED = 'was-unassigned';
 
-// Reopening (Not done) or restoring a task the done check closed swaps its auto-done tag for keep-open, so the check leaves it open for 14 days.
-export function reopenPatch(
-  tags: string | null | undefined,
-  status: 'open' | 'suggested' = 'open',
-): { status: 'open' | 'suggested' | 'unassigned'; tags?: string } {
-  const list = (tags ?? '').split(' ').filter(Boolean);
-  if (!list.includes(AUTO_DONE)) return { status };
-  const back = status === 'suggested' && list.includes(WAS_UNASSIGNED);
-  return {
-    status: back ? 'unassigned' : status,
-    tags: [
-      ...new Set(
-        list.filter((t) => t !== WAS_UNASSIGNED && t !== 'aged-out').map((t) => (t === AUTO_DONE ? KEEP_OPEN : t)),
-      ),
-    ].join(' '),
-  };
-}
-
-export const restoreToast = (status: string) => (status === 'unassigned' ? 'Back to unassigned' : 'Back to review');
-
 export const isAutoDone = (tags: string | null | undefined) => (tags ?? '').split(' ').includes(AUTO_DONE);
 export const wasUnassigned = (tags: string | null | undefined) => (tags ?? '').split(' ').includes(WAS_UNASSIGNED);
 
@@ -82,13 +62,4 @@ export function maybeDonePatch(
   if (!note) return { tags: list.join(' '), text: body };
   const line = `${MAYBE_LINE}${note.reason} ${note.url}`.trim();
   return { tags: [...list, MAYBE_DONE].join(' '), text: body ? `${body}\n\n${line}` : line };
-}
-
-// "Not done" on a Maybe done task drops the tag and line and adds keep-open, so the done check leaves it open for 14 days.
-export function notDonePatch(
-  tags: string | null | undefined,
-  text: string | null | undefined,
-): { tags: string; text: string } {
-  const next = maybeDonePatch(tags, text, null);
-  return { tags: [...new Set([...next.tags.split(' ').filter(Boolean), KEEP_OPEN])].join(' '), text: next.text };
 }

@@ -97,7 +97,7 @@ self-contained HTML mockup in `.agentview/sketches/<name>.html`: inline CSS, no 
 
 The Sketches page lists the `.html` files directly in that folder of the open chat, newest first, with a search, Rename and
 Delete, which asks first. An opened sketch has Desktop or Phone width and Light or Dark. It runs without scripts or access
-to the app: `sketchDoc` in `shared/text/sketches.ts` adds a policy that blocks every load but inline styles and data images
+to the app: each client adds a policy that blocks every load but inline styles and data images
 (`shared/fixtures/sketch-doc.json`; names and search in `sketch-rename.json` and `sketch-filter.json`). A file over 1 MB is
 not shown.
 

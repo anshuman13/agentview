@@ -1,19 +1,7 @@
 export const clock = (t: number) => new Date(t).toTimeString().slice(0, 5);
 export const span = (ms: number) => (ms % 3_600_000 === 0 ? `${ms / 3_600_000}h` : `${Math.round(ms / 60_000)}m`);
 export const inside = (cwd: string, dir: string) => cwd === dir || cwd.startsWith(`${dir}/`);
-export function heldOrder(held: readonly string[] | null, keys: readonly string[]) {
-  const slot = new Map((held ?? []).map((k, i) => [k, i]));
-  return [
-    ...keys.filter((k) => !slot.has(k)),
-    ...keys.filter((k) => slot.has(k)).sort((a, b) => (slot.get(a) ?? 0) - (slot.get(b) ?? 0)),
-  ];
-}
-// The held order with keys that appeared since put first, once; the same array when nothing is new.
-export function withNew(held: string[], keys: readonly string[]) {
-  const known = new Set(held);
-  const added = keys.filter((k) => !known.has(k));
-  return added.length ? [...added, ...held] : held;
-}
+
 export const blockId = (itemId: string) => `block:${itemId}`;
 export const isBlock = (meetingId: string) => meetingId.startsWith('block:');
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,13 +14,6 @@ export const errText = (err: unknown) => (err instanceof Error ? err.message : S
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-export function nextClock(hours: number, minutes: number, now: number) {
-  const d = new Date(now);
-  d.setHours(hours, minutes, 0, 0);
-  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
-  return d.getTime();
-}
 
 const LEADING_MENTIONS = /^\s*(?:@\S+\s*)+/;
 
@@ -59,12 +40,6 @@ export const shownTitle = (row: { title?: string | null; text?: string | null })
   UNTITLED;
 
 export const meetingTitle = (m: { title?: string | null }) => m.title?.trim() || UNTITLED;
-export const pageTitle = (p: { title?: string | null }) => p.title?.trim() || UNTITLED;
-export const goalTitle = (g: { title?: string | null }) => g.title?.trim() || UNTITLED;
-export const pinText = (p: { text?: string | null; title?: string | null }) =>
-  p.text?.trim() || p.title?.trim() || UNTITLED;
-export const chatName = (c: { name?: string | null }) => c.name?.trim() || 'DM';
-export const jobName = (j: { name?: string | null }) => j.name?.trim() || 'Untitled job';
 
 export function assertNever(x: never): never {
   throw new Error(`Unhandled case: ${JSON.stringify(x)}`);

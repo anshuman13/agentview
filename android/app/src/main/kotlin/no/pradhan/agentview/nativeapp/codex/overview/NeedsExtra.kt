@@ -52,7 +52,7 @@ private val BEFORE_DUR_RE = Regex("\\b(?:in|every|for|about)\\s*$", RegexOption.
 private val AFTER_DUR_RE = Regex("^\\s*(?:from now|later|ago)\\b", RegexOption.IGNORE_CASE)
 private const val HALF = 0.5
 
-// shared/tasks/plan.ts takeEstimate: moves a typed duration like "30m" or "1.5h" out of a title. Only the last token
+// Moves a typed duration like "30m" or "1.5h" out of a title. Only the last token
 // counts.
 fun takeEstimate(title: String): Pair<String, Long?> {
     val m = DUR_RE.findAll(title).lastOrNull() ?: return title to null
@@ -113,7 +113,7 @@ fun timedMeetings(meetings: List<Row>, profile: String?) =
             it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < ALL_DAY_MS
     }
 
-// shared/tasks/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended
+// The end of the meeting running now (or the next one today), extended
 // through meetings starting
 // before it ends, rounded up to 5 minutes; null when none is left or the result is at the end of work hours or later.
 fun afterNextMeeting(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
@@ -127,7 +127,7 @@ fun afterNextMeeting(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
     return at.takeIf { it < hourAt(now, 0, endHour) }
 }
 
-// shared/tasks/plan.ts nextFreeSlot: the start of the first work gap with 15 minutes left after now + 5 minutes,
+// The start of the first work gap with 15 minutes left after now + 5 minutes,
 // rounded up to 5 minutes.
 fun nextFreeSlot(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
     for ((a, b) in workGaps(busy, now, WORK_START_HOUR, endHour)) {

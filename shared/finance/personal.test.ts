@@ -15,8 +15,6 @@ import {
   parseNok,
   parsePayslip,
   personalText,
-  recentPayslips,
-  worthSeries,
   type NetWorth,
   type PersonalData,
 } from './personal';
@@ -45,22 +43,6 @@ describe('personal', () => {
   each('refuses', fx.refused, (c) => expect(parse(c)).toBeNull());
   each('mergePayslips', fx.mergePayslips, (c) => expect(mergePayslips(c.stored, c.incoming)).toEqual(c.expected));
   each('incomeTotals', fx.incomeTotals, (c) => expect(incomeTotals(c.data, c.year)).toEqual(c.expected));
-  it('recentPayslips keeps the last months, oldest first', () => {
-    const slips = ['2025-03', '2026-01', '2025-12', '2025-01'].map((month) => ({ ...fx.base.payslips[0], month }));
-    expect(recentPayslips(slips, 3).map((p) => p.month)).toEqual(['2025-03', '2025-12', '2026-01']);
-    expect(recentPayslips([], 12)).toEqual([]);
-  });
-  it('worthSeries keeps the last year for 1Y and everything for All, oldest first', () => {
-    const snap = (day: string) => ({ day, cash: 0, investments: 0, equity: 0, pension: 0, total: 100 });
-    const snaps = ['2026-06-01', '2025-06-01', '2025-12-01'].map(snap);
-    expect(worthSeries(snaps, '1Y', '2026-07-01').map((s) => s.day)).toEqual(['2025-12-01', '2026-06-01']);
-    expect(worthSeries(snaps, 'All', '2026-07-01').map((s) => s.day)).toEqual([
-      '2025-06-01',
-      '2025-12-01',
-      '2026-06-01',
-    ]);
-    expect(worthSeries([], '1Y', '2026-07-01')).toEqual([]);
-  });
   each('mortgageSplit', fx.mortgageSplit, (c) => expect(mortgageSplit(c.mortgage)).toEqual(c.expected));
   each('budgetSummary', fx.budgetSummary, (c) => expect(budgetSummary(c.data)).toEqual(c.expected));
   each('cashSummary', fx.cashSummary, (c) => expect(cashSummary(c.data)).toEqual(c.expected));
