@@ -84,6 +84,8 @@ pub struct HubSearch {
     path: PathBuf,
     // The transcript hits and the words they were asked for.
     said: (String, Vec<(String, String)>),
+    // Why the last transcript search has no answer.
+    unsaid: Option<String>,
     _asking: Option<Task<()>>,
     _remembering: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -114,6 +116,7 @@ impl HubSearch {
             recent,
             path,
             said: (String::new(), Vec::new()),
+            unsaid: None,
             _asking: None,
             _remembering: None,
             _subs: subs,
@@ -159,10 +162,17 @@ impl HubSearch {
         cx.notify();
     }
 
+    pub fn ask_again(&mut self, cx: &mut Context<Self>) {
+        self.said = Default::default();
+        let q = self.query(cx);
+        self.ask_transcripts(&q, cx);
+    }
+
     fn ask_transcripts(&mut self, q: &str, cx: &mut Context<Self>) {
         let plain = parse_query(q).words.join(" ");
         if plain.is_empty() {
             self.said = (String::new(), Vec::new());
+            self.unsaid = None;
             self._asking = None;
             return;
         }
@@ -175,10 +185,10 @@ impl HubSearch {
             let words = plain.clone();
             let hits = cx
                 .background_spawn(async move { api.hub_transcript_search(&words, None) })
-                .await
-                .unwrap_or_default();
+                .await;
             let _ = this.update(cx, |s, cx| {
-                s.said = (plain, hits);
+                s.unsaid = hits.as_ref().err().cloned();
+                s.said = (plain, hits.unwrap_or_default());
                 cx.notify();
             });
         }));
@@ -410,6 +420,7 @@ impl HubSearch {
             "groups": groups,
             "cursor": self.cursor,
             "recent": self.recent.queries,
+            "unsaid": self.unsaid,
             "opened": self.opened(cx).len(),
         })
     }

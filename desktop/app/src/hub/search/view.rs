@@ -225,6 +225,11 @@ impl Render for HubSearch {
                                     .child(kit::icon("search", px(16.), c.fg_muted))
                                     .child(div().flex_1().child(Input::new(&self.field).appearance(false))),
                             )
+                            .children(self.unsaid.clone().filter(|_| !blank).map(|e| {
+                                let retry = kit::button("sr-retry", "Retry", &c)
+                                    .on_click(cx.listener(|s, _, _, cx| s.ask_again(cx)));
+                                kit::failed(format!("Transcripts were not searched: {e}"), Some(retry), &c)
+                            }))
                             .children(els),
                     ),
             )

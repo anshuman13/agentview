@@ -107,6 +107,11 @@ impl Hub {
         })
     }
 
+    // What a page says over its rows: why the copy is locked or not in step with the hub.
+    pub fn status(&self) -> Option<String> {
+        Some(self.message.clone()).filter(|m| !m.is_empty())
+    }
+
     pub fn api(&self) -> Api {
         self.api.clone()
     }
@@ -178,7 +183,7 @@ impl Hub {
                             TABLES.iter().copied().filter(|t| out.touched.contains(*t)).collect();
                         hub.refresh(&touched, cx);
                     }
-                    Err(e) => hub.message = e,
+                    Err(e) => hub.message = format!("Not synced, your changes stay on this Mac: {e}"),
                 }
                 if std::mem::take(&mut hub.again) {
                     hub.sync(cx);
@@ -206,8 +211,11 @@ impl Hub {
             let done = cx.background_spawn(async move { f(&store, now_ms()) }).await;
             let _ = this.update(cx, |hub, cx| {
                 if let Err(e) = done {
+                    // A sync that works would clear the message at once.
                     hub.message = format!("Not saved: {e}");
+                    hub.refresh(&[table], cx);
                     cx.notify();
+                    return;
                 }
                 hub.refresh(&[table], cx);
                 hub.sync(cx);
