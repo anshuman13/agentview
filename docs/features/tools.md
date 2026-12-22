@@ -62,7 +62,8 @@ shows "-". The VIX page shows the term structure.
 **Portfolio** starts with the total in NOK, its change over the period and Today, then the value line with the periods 1M,
 3M, YTD, 1Y and All. A period longer than the data shows all there is and says "since 3 Mar". The percentage is IB's
 time-weighted return where it covers the period, else the plain change, in which deposits count as gain; its tooltip says
-which. Today counts the holdings that have a price, and names its day when the prices are older. Under it is the gain
+which. Today counts the holdings that have a price, names its day when the prices are older, and
+is left out when a failed sync left the total older than the prices. Under it is the gain
 since purchase, over the holdings with a known cost. "Line to 19 Dec" beside the period means the line ends before today and
 more than 1% from the total. Compare puts S&P 500 (SPY) or Nasdaq 100 (QQQ) beside the portfolio, both in percent from the
 first day they share.

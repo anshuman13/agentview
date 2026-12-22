@@ -5,7 +5,7 @@ use gpui_kit::*;
 
 use super::data::{Account, Bar, FinanceData};
 use super::edit::empty_with;
-use super::market::{Line, PERIODS, Period, cut, realised_in, rebased, today_change};
+use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
 use super::rules::{
     Share, YearTotals, accounts_failure, dividends_and_fees, last_txn, since_purchase, staleness, summary,
     sync_error_hint,
@@ -147,9 +147,14 @@ impl Finance {
             ))
             .when(!tip.is_empty(), |d| d.tip(tip.join(". ")));
         let quotes = self.market.data.as_ref().map(|m| &m.quotes);
-        let now = quotes.and_then(|q| today_change(d, q)).map(|t| {
+        let day_of = |at: i64| local(at).date();
+        // The total of a failed sync does not have the change of a later day in it.
+        let failed = d.accounts.iter().filter(|a| a.last_error.is_some());
+        let old = failed.map(|a| a.updated_at).min();
+        let counts = |t: &Today| old.is_none_or(|at| day_of(at) >= day_of(t.at));
+        let now = quotes.and_then(|q| today_change(d, q)).filter(counts).map(|t| {
             // Prices of another day name it.
-            let label = if local(t.at).date().to_string() == today {
+            let label = if day_of(t.at).to_string() == today {
                 "Today".to_string()
             } else {
                 day(t.at, now_ms())
