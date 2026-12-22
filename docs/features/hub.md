@@ -243,7 +243,7 @@ tasks related to its title and people (`shared/fixtures/related-to-task.json`).
 ### Meetings
 
 The hub imports the calendar every half hour. In each day, two or more routine meetings (in a series, with no notes,
-recording, summary or actions) fold into one row (`shared/fixtures/meeting-fold.json`). The filter button beside the
+recording, summary or actions) fold into one row (`shared/fixtures/meeting-fold.json`); the desktop never folds today's. The filter button beside the
 search has Mine, With actions, Not recorded and Series, and on the desktop the tracked topics and Track a topic.
 
 A meeting's page has Join, my actions, those to review, the summary with its pinned text, the decisions, Prep before it

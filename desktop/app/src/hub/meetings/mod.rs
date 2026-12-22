@@ -398,8 +398,8 @@ impl Meetings {
         let (series, counts) = (self.series_keys(cx), self.counts(cx));
         let facts = |m: &Row| rules::fold_facts(m, &counts, &series, now);
         let folded = |g: groups::Group| Section {
-            // Now and next never folds what it is there to show.
-            rows: if g.when == When::Now {
+            // What runs now and all of today are what the page is opened for, so they never fold.
+            rows: if g.when == When::Now || g.label == groups::TODAY {
                 g.rows.into_iter().map(ListRow::One).collect()
             } else {
                 self.entries(rules::fold_meetings(&g.rows, facts))

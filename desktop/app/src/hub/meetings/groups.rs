@@ -15,6 +15,7 @@ use crate::hub::wiki::index::plural;
 const SOON: i64 = 10 * 60_000;
 // The list ends its coming days before this one, counted from today.
 const DAYS_AHEAD: i64 = 8;
+pub const TODAY: &str = "Today";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum When {
@@ -74,7 +75,7 @@ pub fn groups(meetings: &[Row], narrowed: bool, now: i64) -> Vec<Group> {
     for m in rest.into_iter().filter(|m| at(m) < limit) {
         let s = at(&m);
         let label = if s < tomorrow {
-            "Today".to_string()
+            TODAY.to_string()
         } else if s < at_hour(now, 2, 0) {
             "Tomorrow".to_string()
         } else {
