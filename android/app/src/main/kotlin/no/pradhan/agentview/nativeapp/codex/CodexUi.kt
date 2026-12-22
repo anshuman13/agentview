@@ -210,6 +210,7 @@ fun TaskRowView(
     pick: RowPick? = null,
     mark: String? = null,
     todayLate: Boolean? = null,
+    dense: Boolean = false,
     onOpen: () -> Unit
 ) {
     val isDone = row.status == "done" || row.status == "dismissed"
@@ -227,16 +228,7 @@ fun TaskRowView(
     } else {
         day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
     }
-    val badge: (@Composable () -> Unit)? = if (day?.badge != null) {
-        (
-            {
-                Badge(
-                    day.badge,
-                    BadgeTone.Failed
-                )
-            }
-            )
-    } else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
+    val review = row.status == "suggested"
     val body = @Composable {
         Box(Modifier.background(rowFill())) {
             ListRow(
@@ -268,10 +260,11 @@ fun TaskRowView(
                         }
                     }
                 },
-                state = badge?.let { { it() } },
+                state = if (review) ({ Badge("To review", BadgeTone.Waiting) }) else null,
                 menu = { dismiss -> TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,
+                dense = dense,
                 onClick = if (picking) pick!!.toggle else onOpen,
                 onLongClick = pick?.toggle,
             )

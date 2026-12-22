@@ -6,7 +6,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.codex.overview.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.overview.PlainRow
 import no.pradhan.agentview.nativeapp.codex.overview.TodayEntry
 import no.pradhan.agentview.nativeapp.codex.overview.TodayTaskText
@@ -85,8 +84,7 @@ class OverviewLogicTest {
         }
     }
 
-    // A blank Today task is Untitled, an overdue row's meta is its due text and its badge
-    // Overdue.
+    // A blank Today task is Untitled and an overdue row's meta is its due text.
     @Test fun todayTaskTextTitlesAndOverdueMeta() {
         codexZone = ZoneId.of("Europe/Oslo")
         val now = LocalDateTime.parse("2026-12-04T12:00").atZone(codexZone).toInstant().toEpochMilli()
@@ -101,16 +99,12 @@ class OverviewLogicTest {
             ).toMap()
         )
         assertEquals(
-            TodayTaskText("Untitled", "3d late", null, OVERDUE),
+            TodayTaskText("Untitled", "3d late", null),
             todayTaskText(task("", now - 3 * 86_400_000L), true, TaskMetaParts("", "", "Slack"), now)
         )
         assertEquals(
             TodayTaskText("Send invoice", null, "Slack"),
             todayTaskText(task("Send invoice", null), false, TaskMetaParts("", "", "Slack"), now)
-        )
-        assertEquals(
-            null,
-            todayTaskText(task("Send invoice", now - 86_400_000L), false, TaskMetaParts("", "", ""), now).badge
         )
         assertEquals("Untitled", shownTitle(task(" ", null)))
         assertEquals("Send invoice", shownTitle(task("Send invoice", null)))

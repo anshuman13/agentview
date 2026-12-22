@@ -89,7 +89,6 @@ fun PageHeader(
     title: String,
     onBack: (() -> Unit)? = null,
     subtitle: (@Composable () -> Unit)? = null,
-    greeting: Boolean = false,
     serif: Boolean = false,
     onMenu: (() -> Unit)? = null,
     trailing: String? = null,
@@ -109,7 +108,6 @@ fun PageHeader(
             IconBtn("arrow-left", "Back", onBack)
         } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
         // Area pages (web CodexHead .codex-tile): the page icon on a wash of the area hue.
-        val tile = icon != null && hue != null
         if (icon != null && hue != null) {
             Box(
                 Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()),
@@ -123,12 +121,10 @@ fun PageHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
-                // A greeting reads as the Claude apps' home: serif type after the accent spark.
-                if (greeting && !tile) AvIcon("sparkle", null, tint = av.accent)
                 OneLine(
                     title,
                     Modifier.weight(1f, fill = false),
-                    style = if (greeting || serif) SerifTitle else Type.title,
+                    style = if (serif) SerifTitle else Type.title,
                     lines = TITLE_LINES
                 )
                 if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted)
@@ -306,7 +302,8 @@ const val ROW_TITLE_LINES = 2
 // band. oneLine keeps title and meta to one line each through OneLine (file paths in tree rows); clamp cuts the
 // title only where a tap on the row shows it all (wiki claims; tasks, chats and meetings at ROW_TITLE_LINES).
 // The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
-// width. fitState drops the minimum. A long press opens the menu unless onLongClick is set. With toggle the whole row
+// width. fitState drops the minimum. dense keeps a row with a meta line at the height of a one-line row (Codex Home).
+// A long press opens the menu unless onLongClick is set. With toggle the whole row
 // is a switch with the Switch at its end; TalkBack reads it as one item.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -327,6 +324,7 @@ fun ListRow(
     muted: Boolean = false,
     selected: Boolean = false,
     compact: Boolean = false,
+    dense: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -347,8 +345,8 @@ fun ListRow(
         else -> Modifier
     }
     val merge = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier
-    val minH = if (compact) 44.dp else if (meta.isNullOrEmpty()) Tokens.rowOne else Tokens.rowTwo
-    val pad = if (compact) Tokens.sp2 else Tokens.sp6
+    val minH = if (compact) 44.dp else if (dense || meta.isNullOrEmpty()) Tokens.rowOne else Tokens.rowTwo
+    val pad = if (compact || dense) Tokens.sp2 else Tokens.sp6
     // The band a one-line row fills. Short text centres the row as before; once the title or meta wraps, the row
     // aligns to its top and the slots stay centred in this first band.
     val band = Modifier.heightIn(min = minH - pad * 2)

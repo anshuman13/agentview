@@ -93,6 +93,7 @@ fun closedMeta(row: Row): ClosedMeta? {
 
 fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to Today"
 
+const val NOT_MINE = "Marked as not mine"
 const val NOTED = "Saved as a note"
 const val NOTE_FAILED = "Could not save the note. The item is still here."
 

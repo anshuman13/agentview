@@ -60,8 +60,8 @@ import no.pradhan.agentview.nativeapp.codex.board.boardCards
 import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
+import no.pradhan.agentview.nativeapp.codex.overview.HomeLinks
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
-import no.pradhan.agentview.nativeapp.codex.overview.StatusLine
 import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
@@ -329,7 +329,6 @@ private fun CodexHeader(
         menu = withShow(hub, filterKey, nav.route == null && !nav.sub && page != Search && !nav.searching) {
             pageMenu(hub, nav, profile, now)
         },
-        greeting = extra == null && page == Overview,
         area = page.key.takeIf { nav.route == null },
     )
 }
@@ -471,22 +470,17 @@ private fun CodexBody(
                 nav::openRow
             )
         }
-        page == Overview -> Column(Modifier.fillMaxSize()) {
-            StatusLine(hub, st, now, { nav.go(Tasks) }, nav::push)
-            OverviewPage(
-                hub,
-                st,
-                profile,
-                now,
-                actions,
-                nav::openRow,
-                {
-                    tasksAt = it
-                    nav.page = Tasks
-                },
-                meeting
-            )
-        }
+        page == Overview -> OverviewPage(
+            hub,
+            st,
+            profile,
+            now,
+            actions,
+            HomeLinks(nav::openRow, meeting, {
+                tasksAt = it
+                nav.page = Tasks
+            }, nav::push)
+        )
         page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
             nav.query = it
         }, nav::openRow, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, {
@@ -577,14 +571,12 @@ private fun CodexTopBar(
     onSearch: (() -> Unit)?,
     onDisplay: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
-    greeting: Boolean = false,
     area: String? = null
 ) {
     val icon = area?.let { a -> DRAWER_ROWS.firstOrNull { it.first.key == a }?.third }
     PageHeader(
         title,
         back,
-        greeting = greeting,
         onMenu = onMenu,
         trailing = profileLabel,
         icon = icon,

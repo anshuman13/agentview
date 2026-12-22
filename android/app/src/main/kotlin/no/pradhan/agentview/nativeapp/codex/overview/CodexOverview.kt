@@ -55,13 +55,8 @@ val SyncScan.bad get() = !missing && ((error != null && (failed ?: 0) >= (ok ?: 
 
 fun failedCalendars(scans: List<SyncScan>) = scans.filter { it.scan.startsWith("calendar:") && it.bad }
 
-// The banner title of a calendar scan, naming the account when two fail.
-// The Claude account whose claude.ai connectors hold the calendar (web CalendarSyncBanner ACCOUNT_OF).
+// The Claude account whose claude.ai connectors hold the calendar.
 fun calendarAccount(scan: SyncScan) = if (scan.scan == "calendar:personal") "main" else "alt"
-fun calendarFailText(
-    scan: SyncScan,
-    count: Int
-) = "Calendar sync failed" + if (scan.scan == "calendar:personal") " (personal)" else if (count > 1) " (work)" else ""
 
 // Meetings with a start time, in the profile, not focus blocks, in the pieces the Overview shows.
 class Meetings(val next: Row?, val today: List<Row>, val nextLater: Row?)
@@ -99,8 +94,8 @@ fun todayDone(s: Split, now: Long) = doneCount(
     (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
 )
 
-// Up next and the Today list for the Overview from upNext and todayRows, with each
-// entry's row by key.
+// The Today list from todayRows, with each entry's row by key. Tasks without a date are not in it: Home lists them on
+// their own.
 class Today(
     val entries: List<TodayEntry>,
     val rows: Map<String, Row>
@@ -112,7 +107,7 @@ fun overviewToday(
     now: Long,
     brief: Boolean = false
 ): Today {
-    val due = dueToday(s, now).filter { it.status == "open" }
+    val due = dueToday(s, now).filter { it.status == "open" && it.at != null }
     val late = s.overdue.filter { it.status == "open" }
     val todo = due.sortedBy { it.at ?: 0L }
     val plain = { r: Row -> PlainRow(r.key, r.at, status = r.status) }
@@ -266,9 +261,8 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
 
 const val OVERDUE = "Overdue"
 
-// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its time, extra and
-// origin; an overdue row has the Overdue badge.
-data class TodayTaskText(val title: String, val due: String?, val meta: String?, val badge: String? = null)
+// A Today task's title, an overdue row's due text, else its time, extra and origin.
+data class TodayTaskText(val title: String, val due: String?, val meta: String?)
 
 fun todayTaskText(r: Row, late: Boolean, parts: TaskMetaParts, now: Long): TodayTaskText {
     val meta = listOfNotNull(
@@ -280,7 +274,6 @@ fun todayTaskText(r: Row, late: Boolean, parts: TaskMetaParts, now: Long): Today
     return TodayTaskText(
         shownTitle(r),
         if (late) dueText(r, now) else null,
-        if (late) null else meta.ifEmpty { null },
-        OVERDUE.takeIf { late }
+        if (late) null else meta.ifEmpty { null }
     )
 }

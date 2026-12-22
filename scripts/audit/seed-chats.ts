@@ -77,7 +77,7 @@ function seedChats(count: number) {
 const DAY = 86_400_000;
 // One of each row a page needs to show its links and Copy buttons: a meeting that starts soon, one that runs and one
 // that ended with decisions, a page with a claim that ended meeting may have changed and a retired one, and Slack chats
-// with a brief.
+// with a brief. For the phone's Home: asks from four people (one with a draft), a late task and one for today.
 function hubRows(now: number): [string, string, number, Record<string, string | number>][] {
   const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
   const people = JSON.stringify(['Ada Lovelace', 'Grace Hopper']);
@@ -95,7 +95,43 @@ function hubRows(now: number): [string, string, number, Record<string, string | 
     summary: `The ${name} chat agreed on the next step.`,
     last_at: now - days * DAY,
   });
+  const task = (title: string, row: Record<string, string | number>) => ({ title, status: 'open', ...row });
+  const ask = (title: string, person: string, chat: string, row: Record<string, string | number> = {}) =>
+    task(title, {
+      source: 'slack',
+      people: `${person} · ${chat}`,
+      source_url: `https://slack.example.com/archives/${chat.replace('#', '')}`,
+      group_name: chat === 'DM' ? 'Direct messages' : chat,
+      ...row,
+    });
   return [
+    [
+      'items',
+      'ask-1',
+      0,
+      ask('Can the rollout start on Monday?', 'Ada Lovelace', 'DM', {
+        text: 'Can the rollout start on Monday? The stores ask for a date.',
+        draft: 'Yes, Monday works. I will tell the stores today.',
+      }),
+    ],
+    ['items', 'ask-2', 0.1, ask('Look at the store list', 'Grace Hopper', '#stores')],
+    [
+      'items',
+      'ask-3',
+      0.2,
+      ask('Who owns the sign-up page after the move to the new stores?', 'Ada Lovelace', '#rollout'),
+    ],
+    ['items', 'ask-4', 0.5, ask('Send the numbers from last week', 'Alan Turing', 'DM')],
+    ['items', 'ask-5', 1, ask('Book a room for the review', 'Barbara Liskov', '#rollout')],
+    ['items', 'ask-6', 2, ask('Share the slides', 'Alan Turing', 'DM')],
+    ['items', 'late', 3, task('Order badges for the stores', { at: now - 2 * DAY })],
+    ['items', 'today', 0, task('Call the printer', { at: now + 60 * 60_000 })],
+    [
+      'items',
+      'action-1',
+      1,
+      task('Write down who gets the next twenty stores', { source: 'action', meeting_id: 'cal:past' }),
+    ],
     ['meetings', 'cal:soon', 0, meeting('Rollout sync', 9, 'soon')],
     ['meetings', 'cal:live', 0, meeting('Store review', -5, 'live')],
     [
@@ -150,6 +186,12 @@ async function seedHub(count: number, large: boolean) {
       db.prepare(`INSERT INTO ${table} (${names}) VALUES (${names.map(() => '?')})`).run(...Object.values(fields));
     };
     for (const [table, id, daysAgo, row] of hubRows(Date.now())) add(table, id, Date.now() - daysAgo * DAY, row);
+    // Two calendars that stopped syncing, for the line on the phone's Home.
+    const scan = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    for (const name of ['calendar:work', 'calendar:personal']) {
+      const health = { scan: name, ok: Date.now() - DAY, error: 'The calendar login expired', failed: Date.now() };
+      scan.run(`scan:${name}`, JSON.stringify(health));
+    }
     if (!large) return;
     const words = { rand, sentence, paragraph };
     for (const { table, id, daysAgo, row } of largeRows(Date.now(), words))

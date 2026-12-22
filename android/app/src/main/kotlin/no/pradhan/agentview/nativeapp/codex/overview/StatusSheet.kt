@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.openConnectors
 import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
@@ -29,6 +31,7 @@ import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -54,8 +57,8 @@ private fun added(items: List<Row>) =
         it.statusTime
     }
 
-// Under the Home title (web StatusLine): new tasks since Tasks was last opened, running chats and the sync fact; new
-// tasks opens Tasks, the rest opens the Status sheet.
+// First on Home: new tasks since Tasks was last opened, running chats and the sync fact, then one line when calendars
+// fail. New tasks opens Tasks, the rest the Status sheet.
 @Composable
 fun StatusLine(
     hub: Hub,
@@ -65,25 +68,36 @@ fun StatusLine(
     push: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val failed = remember(st.scans) { failedCalendars(st.scans) }
     val running by hub.store.state.select { s -> s.live.count { it.running } }
-    var open by rememberSaveable { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
     val since = hub.prefs.getLong(TASKS_SEEN, 0L)
     val facts = lineFacts(st, added(st.items).count { it.statusTime > since }, running, now)
-    if (facts.isEmpty()) return
-    Row(modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)) {
-        facts.forEachIndexed { i, f ->
-            Text(
-                (if (i > 0) " · " else "") + f.text,
-                Modifier.clickable { if (f.kind == "tasks") onTasks() else open = true }
-                    .padding(vertical = Tokens.sp4),
-                style = Type.footnote,
-                color = av.fgMuted
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = Tokens.listPad)) {
+            facts.forEachIndexed { i, f ->
+                Text(
+                    (if (i > 0) " · " else "") + f.text,
+                    Modifier.clickable { if (f.kind == "tasks") onTasks() else open = TABS[0] }
+                        .padding(vertical = Tokens.sp4),
+                    style = Type.footnote,
+                    color = av.fgMuted
+                )
+            }
+        }
+        if (failed.isNotEmpty()) {
+            ListRow(
+                calendarsText(failed.size),
+                leading = { AvIcon("warning", tint = av.warn) },
+                compact = true,
+                modifier = Modifier.heightIn(min = Tokens.touch),
+                onClick = { open = SETTINGS_TAB }
             )
         }
     }
-    if (open) {
-        StatusSheet(hub, st, now, { open = false }) {
-            open = false
+    open?.let { tab ->
+        StatusSheet(hub, st, now, tab, { open = null }) {
+            open = null
             push(it)
         }
     }
@@ -97,12 +111,20 @@ private fun lineFacts(st: CodexState, newTasks: Int, running: Int, now: Long) = 
     if (st.reconnecting) "" else st.error.orEmpty()
 )
 
-private val TABS = listOf("Activity", "Routines", "Settings")
+private const val SETTINGS_TAB = "Settings"
+private val TABS = listOf("Activity", "Routines", SETTINGS_TAB)
 
 // The Status sheet (web StatusSheet): Activity, Routines and Settings tabs.
 @Composable
-private fun StatusSheet(hub: Hub, st: CodexState, now: Long, onDismiss: () -> Unit, onRoute: (String) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(TABS[0]) }
+private fun StatusSheet(
+    hub: Hub,
+    st: CodexState,
+    now: Long,
+    first: String,
+    onDismiss: () -> Unit,
+    onRoute: (String) -> Unit
+) {
+    var tab by rememberSaveable { mutableStateOf(first) }
     Sheet(onDismiss, "Status", padded = false) {
         ChipRow { TABS.forEach { t -> Chip(t, { tab = t }, on = t == tab) } }
         when (tab) {
@@ -174,9 +196,17 @@ private fun StatusSettings(hub: Hub, st: CodexState, now: Long) {
         ListRow(syncLine(st, now), trailing = {
             Button("Sync now", { scope.launch { hub.codex.sync() } }, size = ButtonSize.Sm)
         })
-        st.scans.sortedBy { scanOrder(it.scan) }.forEach { h ->
+        val calendars = failedCalendars(st.scans)
+        shownScans(st.scans).forEach { h ->
             val (text, bad) = scanText(h, now)
-            ListRow(if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text)
+            ListRow(
+                if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text,
+                trailing = if (h in calendars && !hub.readOnly) {
+                    { Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) }
+                } else {
+                    null
+                }
+            )
         }
     }
 }

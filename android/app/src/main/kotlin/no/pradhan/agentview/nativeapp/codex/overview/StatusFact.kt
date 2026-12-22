@@ -40,6 +40,9 @@ private val SCAN_NAME = linkedMapOf(
 
 fun scanOrder(scan: String) = SCAN_NAME.keys.indexOf(scan).let { if (it < 0) SCAN_NAME.size else it }
 
+// The scans that need you first, then in display order.
+fun shownScans(scans: List<SyncScan>) = scans.sortedWith(compareBy({ !it.bad }, { scanOrder(it.scan) }))
+
 private fun scanWhen(t: Long, now: Long) = if (dayStart(t) == dayStart(now)) clock(t) else dayLabel(t)
 
 // The scans held at a usage limit, the reason and until when; "" when none is held now.

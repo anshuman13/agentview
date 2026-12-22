@@ -12,7 +12,8 @@ each header's More menu has Show (All, Work, Personal).
 
 The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
 reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
-with Sync now and each scan. While the hub cannot be reached a banner says how old the data is. While a scan is held by
+with Sync now and each scan. When calendars fail, one line under it says "2 calendars not syncing" and opens Settings,
+where the failed scans come first and a calendar has Reconnect. While the hub cannot be reached a banner says how old the data is. While a scan is held by
 an account's usage limit, a line names it and the time the limit ends. On the desktop a line under the Ask bar
 says "Not synced, your changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
 
@@ -46,8 +47,14 @@ its newer value for a field that was not typed in, and shows the line under a fi
   (`shared/fixtures/shown-title.json`)
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
-- **Phone**: a greeting, the status line and Today. Rows swipe and have the Tasks menu. With nothing for today Home shows
-  one line
+- **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with
+  nothing at all Home shows one line
+  - **Chats waiting on you**: up to 3, by Sessions' own rule and order, with what each asks. A tap opens the chat
+  - **Asks from people**: the 5 newest open Slack and mail asks without a date, those of one person together, then "N
+    more in Tasks". The circle or a swipe right is Done, a swipe left Not mine. Reply opens the task when it has a draft
+    to send in Slack, else the thread. A snoozed ask moves to its day
+  - **Today**: the same list as above. Rows swipe and have the Tasks menu
+  - **No date**: the 5 newest other tasks without a date, in place of the "N without a date" row, then "N more in Tasks"
 
 ### Ask bar
 
