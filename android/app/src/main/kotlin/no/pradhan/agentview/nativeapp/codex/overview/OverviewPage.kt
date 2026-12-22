@@ -155,7 +155,7 @@ private fun LazyListScope.undatedSection(rows: Cut<Row>, now: Long, actions: Tas
     if (rows.rows.isEmpty()) return
     item(key = "undated") { SectionHeader("No date") }
     items(rows.rows, key = { "undated:${it.key}" }) { r ->
-        TaskRowView(r, now, actions, dense = true) { links.onOpen(r) }
+        TaskRowView(r, now, actions) { links.onOpen(r) }
     }
     if (rows.more > 0) item(key = "undated:more") { MoreLine("${rows.more} more in Tasks") { links.onTasks("nodate") } }
 }
@@ -263,7 +263,7 @@ private fun LazyListScope.todaySection(
                     x.kind == "more" -> MoreLine("${x.count} more in Tasks") { links.onTasks(null) }
                     row == null -> {}
                     x.kind == "meeting" -> MeetingRow(row, now) { links.onMeeting(row) }
-                    else -> TaskRowView(row, now, actions, todayLate = x.kind == "late", dense = true) {
+                    else -> TaskRowView(row, now, actions, todayLate = x.kind == "late") {
                         links.onOpen(row)
                     }
                 }

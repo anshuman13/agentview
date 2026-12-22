@@ -195,7 +195,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Spacing** is on the 4dp grid: sp2 4, sp4 8, sp6 12, sp8 16, sp12 24, sp16 32. Two 2dp tokens sit off the grid: `gapXs` for tight gaps and `strokeBold` for line widths. sp1, sp3, sp5 and sp7 exist only so old call sites compile; new code does not use them. The screen margin is 16dp (`listPad`) on both sides and groups sit 24dp apart.
 - **Touch targets** are 48dp with 8dp between targets. Painted controls may be smaller (Chip 32, Button sm 32) and reach 48 through `minimumInteractiveComponentSize`.
 - **Icons** are 24dp as standard (IconBtn, nav, FAB, row leading, search), 20 inline in text and 18 in chips and buttons. Menu items use 24.
-- **Rows** are 56dp with a title only and 72dp with meta; three-line rows grow to about 88dp. On Codex Home a row with meta is 56dp too (`dense`), and 76dp when its title takes two lines. Leading element and text are 16dp apart.
+- **Rows** are 56dp with a title only and 72dp with meta; three-line rows grow to about 88dp. On Codex Home and in task lists a row with meta is 56dp too (`dense`), and 76dp when its title takes two lines. Leading element and text are 16dp apart.
 - **Row ends**: ListRow keeps a 16dp end margin, the same as its start. A trailing IconBtn, MoreButton or Chevron is a 48dp box that reaches 8dp into that margin, so every trailing glyph in a list sits on one line while text, badges and buttons end at the margin.
 - **Type** is on a 4dp line grid. Reading text is never below 14sp; 12sp is for badges, nav labels and captions. Text uses `fg` or `fgMuted`, never `fgFaint` (3.3:1 to 3.9:1 on bg and surface, below 4.5:1), which is for icons and disabled states.
 

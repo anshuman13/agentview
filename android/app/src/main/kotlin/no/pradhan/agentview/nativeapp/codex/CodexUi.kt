@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -217,67 +218,72 @@ fun TaskRowView(
     pick: RowPick? = null,
     mark: String? = null,
     todayLate: Boolean? = null,
-    dense: Boolean = false,
     onOpen: () -> Unit
 ) {
-    val isDone = row.status == "done" || row.status == "dismissed"
-    val picking = pick?.picking == true
-    val swipeable = row.status == "open" && !picking
+    val isDone = taskClosed(row)
+    val picking = pick?.takeIf { it.picking }
     // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has
     // none.
     val plain = if (mark.isNullOrBlank()) "" else searchPlain(mark)
-    val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
-    val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
-    val titles = LocalMeetingTitles.current
-    val day = todayLate?.let { todayTaskText(row, it, taskMetaParts(row, titles), now) }
-    val meta: CharSequence? = if (day == null) {
-        taskMeta(row, now, inDay, snip)
-    } else {
-        day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
-    }
-    val review = row.status == "suggested"
-    val body = @Composable {
+    val lead: (@Composable () -> Unit)? = if (row.status == "note") null else ({ TaskCheck(row, pick, actions) })
+    val toReview: (@Composable RowScope.() -> Unit)? =
+        if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
+    val meta = rowMeta(row, now, inDay, todayLate, mark, plain)
+    TaskSwipe(row, now, actions, row.status == "open" && picking == null) {
         Box(Modifier.background(rowFill())) {
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = meta,
                 clamp = ROW_TITLE_LINES,
-                leading = if (row.status == "note") {
-                    null
-                } else if (picking) {
-                    {
-                        CheckCircle(
-                            pick!!.selected,
-                            checkLabel(row, isDone, true, pick.selected),
-                            ring
-                        ) { pick.toggle() }
-                    }
-                } else {
-                    {
-                        CheckCircle(
-                            isDone,
-                            checkLabel(row, isDone, false, false),
-                            ring
-                        ) {
-                            if (row.status == "dismissed") {
-                                actions.restore(
-                                    row
-                                )
-                            } else if (isDone) actions.reopen(row) else actions.done(row)
-                        }
-                    }
-                },
-                state = if (review) ({ Badge("To review", BadgeTone.Waiting) }) else null,
+                leading = lead,
+                state = toReview,
                 menu = { dismiss -> TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,
-                dense = dense,
-                onClick = if (picking) pick!!.toggle else onOpen,
+                dense = true,
+                onClick = picking?.toggle ?: onOpen,
                 onLongClick = pick?.toggle,
             )
         }
     }
-    TaskSwipe(row, now, actions, swipeable, body)
+}
+
+private fun taskClosed(row: Row) = row.status == "done" || row.status == "dismissed"
+
+@Composable
+private fun rowMeta(
+    row: Row,
+    now: Long,
+    inDay: Boolean,
+    todayLate: Boolean?,
+    mark: String?,
+    plain: String
+): CharSequence? {
+    val titles = LocalMeetingTitles.current
+    if (todayLate == null) {
+        val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
+        return taskMeta(row, now, inDay, snip)
+    }
+    val day = todayTaskText(row, todayLate, taskMetaParts(row, titles), now)
+    return day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
+}
+
+// The circle of a task: done or not, or picked or not while rows are being picked.
+@Composable
+private fun TaskCheck(row: Row, pick: RowPick?, actions: TaskActions) {
+    val isDone = taskClosed(row)
+    val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
+    if (pick?.picking == true) {
+        CheckCircle(pick.selected, checkLabel(row, isDone, true, pick.selected), ring) { pick.toggle() }
+        return
+    }
+    CheckCircle(isDone, checkLabel(row, isDone, false, false), ring) {
+        when {
+            row.status == "dismissed" -> actions.restore(row)
+            isDone -> actions.reopen(row)
+            else -> actions.done(row)
+        }
+    }
 }
 
 @Composable
@@ -319,13 +325,12 @@ fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body:
                     "Delete",
                     av.onErrContainer
                 )
-                side == SwipeSide.End -> SwipeLabel(
+                else -> SwipeLabel(
                     av.warnContainer,
                     "calendar",
                     whenText(later, now),
                     av.onWarnContainer
                 )
-                else -> SwipeLabel(rowFill())
             }
         },
         content = body,
