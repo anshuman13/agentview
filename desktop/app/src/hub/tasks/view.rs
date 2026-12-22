@@ -277,10 +277,7 @@ impl Tasks {
                                 (t, m) => format!("{t} · {m} mtg"),
                             },
                         ))
-                        .on_click(cx.listener(|t, _, _, cx| {
-                            t.board = true;
-                            cx.notify();
-                        }))
+                        .on_click(cx.listener(move |t, _, _, cx| t.open_day(day, cx)))
                 });
         kit::card(&c)
             .flex_row()
@@ -346,7 +343,9 @@ impl Tasks {
                     .child(shown_title(r))
                     .on_click(cx.listener(move |t, _, window, cx| t.open(&open, window, cx)))
             });
-            kit::card(&c)
+            let picked = self.day == Some(col.day);
+            let card = kit::card(&c)
+                .when(picked, |d| d.border_color(c.accent))
                 .gap(tokens::SPACE_6)
                 .flex_1()
                 .min_w(px(96.))
@@ -362,7 +361,8 @@ impl Tasks {
                         .child(label),
                 )
                 .children(ms)
-                .children(ts)
+                .children(ts);
+            if picked { self.week.mark(card) } else { card }
         });
         let rest = [("later", "Later", b.later), ("nodate", "No date", b.nodate)]
             .into_iter()
@@ -383,6 +383,7 @@ impl Tasks {
                     .flex()
                     .gap(tokens::SPACE_6)
                     .overflow_x_scroll()
+                    .track_scroll(&self.week.scroll)
                     .children(columns),
             )
             .child(div().flex().gap(tokens::SPACE_8).children(rest))

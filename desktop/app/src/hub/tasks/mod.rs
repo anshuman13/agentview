@@ -102,6 +102,8 @@ pub struct Tasks {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
     board: bool,
+    // The day the week was opened at from the strip, marked in the week.
+    day: Option<i64>,
     search: Entity<InputState>,
     searching: bool,
     add: Entity<InputState>,
@@ -113,6 +115,7 @@ pub struct Tasks {
     done_open: bool,
     more: HashSet<String>,
     reveal: Reveal,
+    week: Reveal,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
     sheet_sub: Option<Subscription>,
@@ -167,6 +170,7 @@ impl Tasks {
             hub,
             focus: cx.focus_handle(),
             board: false,
+            day: None,
             search,
             searching: false,
             add,
@@ -178,6 +182,7 @@ impl Tasks {
             done_open: false,
             more: HashSet::new(),
             reveal: Reveal::default(),
+            week: Reveal::default(),
             room: px(0.),
             sheet_sub: None,
             _subs: subs,
@@ -506,8 +511,17 @@ impl Tasks {
         self.search.update(cx, |i, cx| i.set_value("", window, cx));
     }
 
+    fn open_day(&mut self, day: i64, cx: &mut Context<Self>) {
+        self.board = true;
+        self.day = Some(day);
+        self.reveal.top();
+        self.week.ask();
+        cx.notify();
+    }
+
     // Results have no week view, so the switch leaves the search and shows the week.
     fn toggle_week(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.day = None;
         if self.searching {
             self.end_search(window, cx);
             self.board = true;
@@ -613,6 +627,7 @@ impl Tasks {
             .collect();
         json!({
             "layout": if self.board { "board" } else { "list" },
+            "day": self.day.filter(|_| self.board).map(|d| crate::hub::time::local(d).date().to_string()),
             "query": self.query(cx),
             "sections": sections,
             "cursor": self.cursor,

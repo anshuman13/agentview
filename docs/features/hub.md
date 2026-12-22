@@ -61,11 +61,12 @@ What both clients show:
 - Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
 - Search over every task and note of the profile ([Search](#search))
 
-**Desktop** (`desktop/app/src/hub/tasks/`): the week strip sits over the list, and Search, Week, Select and Add task in the
-header. A row opens the sheet on the right with title, description, checklist, the due presets Today, Tomorrow, Next week
-and No date, Done, Accept or Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in
-[keyboard.md](keyboard.md); they act only on a listed task. A new task is undated under the work profile. It has no drag,
-row menus, Undo, repeats, reminders, estimates, time log, focus timer, drafts or typed dates.
+**Desktop** (`desktop/app/src/hub/tasks/`): the week strip sits over the list, and Search, Week, Select and Add task in
+the header. A click on a day in the strip opens the week with that day in view and marked. A row opens the sheet on the
+right with title, description, checklist, the due presets Today, Tomorrow, Next week and No date, Done, Accept or
+Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in [keyboard.md](keyboard.md);
+they act only on a listed task. A new task is undated under the work profile. It has no drag, row menus, Undo, repeats,
+reminders, estimates, time log, focus timer, drafts or typed dates.
 
 **Phone**:
 
