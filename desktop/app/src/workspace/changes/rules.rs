@@ -1,9 +1,8 @@
 // Source Control's text rules.
 use crate::net::GitFile;
 
-// Rows a section shows before Show More, and the untracked count past which a crowded folder is offered for
-// .gitignore.
-pub const ROW_CAP: usize = 500;
+// The untracked count past which a crowded folder is offered for .gitignore.
+pub const CROWD_MIN: usize = 500;
 pub const SUBJECT_MAX: usize = 50;
 
 // The status letter a row shows: U for untracked, ! for a conflict.
@@ -36,7 +35,7 @@ pub fn crowded_folder(files: &[&GitFile]) -> Option<String> {
         .filter(|f| f.status == "?")
         .map(|f| f.path.as_str())
         .collect();
-    if untracked.len() <= ROW_CAP {
+    if untracked.len() <= CROWD_MIN {
         return None;
     }
     let mut counts: Vec<(&str, usize)> = vec![];
@@ -124,11 +123,11 @@ mod tests {
 
     #[test]
     fn crowded_folder_needs_most_of_many_untracked() {
-        let many: Vec<GitFile> = (0..=ROW_CAP).map(|i| f(&format!("target/{i}"), "?")).collect();
+        let many: Vec<GitFile> = (0..=CROWD_MIN).map(|i| f(&format!("target/{i}"), "?")).collect();
         let refs: Vec<&GitFile> = many.iter().collect();
         assert_eq!(crowded_folder(&refs).as_deref(), Some("target/"));
         assert_eq!(crowded_folder(&refs[..10]), None);
-        let spread: Vec<GitFile> = (0..=ROW_CAP).map(|i| f(&format!("d{}/x", i % 3), "?")).collect();
+        let spread: Vec<GitFile> = (0..=CROWD_MIN).map(|i| f(&format!("d{}/x", i % 3), "?")).collect();
         assert_eq!(crowded_folder(&spread.iter().collect::<Vec<_>>()), None);
     }
 

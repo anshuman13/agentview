@@ -51,7 +51,6 @@ pub struct Changes {
     amend: bool,
     // Staged Changes and Changes folds, and how many rows each shows.
     open: [bool; 2],
-    limit: [usize; 2],
     ask: Option<Ask>,
     // The row whose diff was opened last, as (staged, path).
     selected: Option<(bool, String)>,
@@ -95,7 +94,6 @@ impl Changes {
             busy: None,
             amend: false,
             open: [true; 2],
-            limit: [rules::ROW_CAP; 2],
             ask: None,
             selected: None,
             committed: false,

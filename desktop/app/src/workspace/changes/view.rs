@@ -8,9 +8,10 @@ use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{self, ROW_CAP, SUBJECT_MAX};
+use super::rules::{self, SUBJECT_MAX};
 use super::{Changes, OpenDiff, ShowHistory};
 use crate::net::GitFile;
+use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, file_icon, icons, tokens};
 use crate::workspace::files::OpenFile;
@@ -480,31 +481,12 @@ impl Changes {
                     .into_any_element(),
             );
         }
-        let limit = self.limit[i];
-        for (n, f) in files.iter().take(limit).enumerate() {
-            out.push(self.row(staged, n, f, c, cx).into_any_element());
-        }
-        if files.len() > limit {
-            let more = (files.len() - limit).min(ROW_CAP);
-            out.push(
-                div()
-                    .id((id, usize::MAX))
-                    .flex_none()
-                    .h(tokens::H_TREE)
-                    .flex()
-                    .items_center()
-                    .pl(tokens::SPACE_24 + tokens::SPACE_4)
-                    .cursor_pointer()
-                    .text_color(c.accent)
-                    .hover(|d| d.bg(c.list_hover))
-                    .child(format!("Show {more} more"))
-                    .on_click(cx.listener(move |ch, _, _, cx| {
-                        ch.limit[i] += ROW_CAP;
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            );
-        }
+        let rows: Vec<GitFile> = files.into_iter().cloned().collect();
+        let row = cx.processor(move |ch, n: usize, _, cx| {
+            let c = Theme::of(cx).c;
+            ch.row(staged, n, &rows[n], &c, cx).into_any_element()
+        });
+        out.push(rows_in_view(all.len(), tokens::H_TREE, row).into_any_element());
         out
     }
 
