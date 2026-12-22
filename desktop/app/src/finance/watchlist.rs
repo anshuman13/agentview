@@ -9,6 +9,7 @@ use gpui_kit::*;
 use super::Finance;
 use super::find::has_words;
 use super::market::{WatchRow, market_failure, quotes_as_of, sparkline, watch_rows};
+use super::rules::older_day;
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, note, pct1, price, tone, when};
 use crate::hub::menu::Entry;
@@ -150,7 +151,10 @@ impl Finance {
             })
             .collect();
         // The line about a failed sync has the time.
-        let as_of = quotes_as_of(m)
+        let (now, quotes) = (now_ms(), quotes_as_of(m));
+        let at = quotes.as_ref().map(|q| q.at);
+        let newest = at.unwrap_or(now);
+        let as_of = quotes
             .filter(|_| !failed)
             .map(|q| note(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
         let rows: Rc<[WatchRow]> = rows.into();
@@ -165,8 +169,9 @@ impl Finance {
                 cx.notify();
             }),
             n,
-            cx.processor(move |f, i: usize, _, cx| f.watch_row(&rows[i], &under[i], &today, cx)),
+            cx.processor(move |f, i: usize, _, cx| f.watch_row(&rows[i], &under[i], &today, newest, cx)),
         )
+        .day(older_day(at, now, now))
         .menu(move |i| {
             let r = of_menu.get(i).filter(|r| !is_held(r))?;
             let (me, symbol) = (me.clone(), r.symbol.clone());
@@ -179,9 +184,12 @@ impl Finance {
         page.child(list).into_any_element()
     }
 
-    fn watch_row(&self, r: &WatchRow, under: &str, today: &str, cx: &mut Context<Self>) -> table::Row {
+    fn watch_row(&self, r: &WatchRow, under: &str, today: &str, newest: i64, cx: &mut Context<Self>) -> table::Row {
         let c = Theme::of(cx).c;
-        let closes = self.market.data.as_ref().and_then(|m| m.closes.get(&r.symbol));
+        let market = self.market.data.as_ref();
+        let closes = market.and_then(|m| m.closes.get(&r.symbol));
+        let at = market.and_then(|m| m.quotes.get(&r.symbol)).map(|q| q.at);
+        let from = older_day(at.filter(|_| r.day_pct.is_some()), newest, now_ms());
         let line = sparkline(closes.map_or(&[][..], Vec::as_slice), today);
         let line = if line.closes.len() > 1 {
             spark(&line.closes, line.up, &c)
@@ -223,7 +231,7 @@ impl Finance {
             name.into_any_element(),
             line,
             number(price(r.last), c.fg_strong, None, &c),
-            change(r.day_pct, tone(r.day_pct, &c)),
+            number(r.day_pct.map_or("-".into(), pct1), tone(r.day_pct, &c), from, &c),
             change(r.ytd_pct, tone(r.ytd_pct, &c)),
             change(r.from_high_pct, from_high),
         ];

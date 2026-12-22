@@ -45,7 +45,9 @@ Portfolio are then one row with Show. Market data is never hidden. A new device 
 (one index alone stands under Worst today when it fell, else under Best today).
 A click opens the region's indexes under the lines, another click closes them. Then come Macro, with USD/NOK and EUR/NOK first, and
 folded Biggest companies (heatmap or table), Movers (top 5 up and down of the latest session) and US sectors. Every table has
-Today, 1M, YTD and 1Y; a narrow window leaves out 1M and 1Y. The page ends with the newest "as of", unless a
+Today, 1M, YTD and 1Y; a narrow window leaves out 1M and 1Y. A heading names the day ("22 Dec", "Best 22 Dec") when
+the newest price under it is not from today, and an older price in the table has its own day under the change. This also
+holds for the holdings and the Watchlist. The page ends with the newest "as of", unless a
 failed sync gives the time at the top; a section names its own when it is over an hour from that. An index IB has no
 data for falls back to its proxy ETF ("via EWZ (ETF)");
 an instrument with neither is named under "No data" with the reason, never with a number from elsewhere. Market cap is
@@ -63,7 +65,7 @@ shows "-". The VIX page shows the term structure.
 **Portfolio** starts with the total in NOK, its change over the period and Today, then the value line with the periods 1M,
 3M, YTD, 1Y and All. A period longer than the data shows all there is and says "since 3 Mar". The percentage is IB's
 time-weighted return where it covers the period, else the plain change, in which deposits count as gain; its tooltip says
-which. Today counts the holdings that have a price, names its day when the prices are older, and
+which. Today counts the holdings with a price of today, or of the newest day there is, which it then names, and
 is left out when a failed sync left the total older than the prices. Under it is the gain
 since purchase, over the holdings with a known cost. "Line to 19 Dec" beside the period means the line ends before today and
 more than 1% from the total. Compare puts S&P 500 (SPY) or Nasdaq 100 (QQQ) beside the portfolio, both in percent from the

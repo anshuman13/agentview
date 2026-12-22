@@ -1,21 +1,23 @@
 // Portfolio: the total with its value line, periods and Compare, then the holdings, the allocation, and a row each for
 // Returns, Transactions, Dividends and fees and Accounts, which open as sub pages. Hidden, only a Show row is left.
+use std::collections::BTreeMap;
+
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::data::{Account, Bar, FinanceData};
+use super::data::{Account, Bar, FinanceData, Quote};
 use super::edit::empty_with;
 use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
 use super::rules::{
-    Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_txn, since_purchase, staleness, summary,
-    sync_error_hint,
+    Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_txn, older_day, since_purchase,
+    staleness, summary, sync_error_hint,
 };
 use super::view::{
     Group, Row, error_line, link, list_row, nb, nok, note, pct1, period_words, signed_nok, tone, value_row, when,
 };
 use super::{Finance, page};
 use crate::hub::now_ms;
-use crate::hub::time::{day, day_text, local};
+use crate::hub::time::{day_start, day_text};
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
@@ -46,6 +48,13 @@ fn series(name: &'static str, color: Hsla, points: &[Bar]) -> Series {
 fn line_to(total: f64, last: Option<&Bar>, today: &str) -> Option<String> {
     let last = last.filter(|b| b.day != today && (total - b.close).abs() > b.close.abs() * 0.01)?;
     Some(format!("line to {}", day_text(&last.day, now_ms())))
+}
+
+// What the holdings gained or lost on the day of their newest price. One with an older price does not count in it.
+fn last_day(d: &FinanceData, quotes: &BTreeMap<String, Quote>) -> Option<Today> {
+    let day = day_start(today_change(d, quotes)?.at);
+    let same = quotes.iter().filter(|(_, q)| day_start(q.at) == day);
+    today_change(d, &same.map(|(s, q)| (s.clone(), q.clone())).collect())
 }
 
 // "Today +1 240 NOK  +0,4%", beside the total.
@@ -147,20 +156,16 @@ impl Finance {
             ))
             .when(!tip.is_empty(), |d| d.tip(tip.join(". ")));
         let quotes = self.market.data.as_ref().map(|m| &m.quotes);
-        let day_of = |at: i64| local(at).date();
         // The total of a failed sync does not have the change of a later day in it.
         let failed = d.accounts.iter().filter(|a| a.last_error.is_some());
         let old = failed.map(|a| a.updated_at).min();
-        let counts = |t: &Today| old.is_none_or(|at| day_of(at) >= day_of(t.at));
-        let now = quotes.and_then(|q| today_change(d, q)).filter(counts).map(|t| {
+        let counts = |t: &Today| old.is_none_or(|at| day_start(at) >= day_start(t.at));
+        let now = quotes.and_then(|q| last_day(d, q)).filter(counts).map(|t| {
             // Prices of another day name it.
-            let label = if day_of(t.at).to_string() == today {
-                "Today".to_string()
-            } else {
-                day(t.at, now_ms())
-            };
+            let now = now_ms();
+            let label = older_day(Some(t.at), now, now).unwrap_or_else(|| "Today".into());
             let tip = format!(
-                "{} of {} holdings have a price, the newest from {}",
+                "{} of {} holdings have a price of that day, the newest from {}",
                 t.known,
                 t.held,
                 when(t.at)
@@ -470,7 +475,36 @@ mod tests {
     // Over the test macro that gpui_kit exports.
     use core::prelude::v1::test;
 
-    use super::{Bar, line_to};
+    use super::super::data::Holding;
+    use super::{BTreeMap, Bar, FinanceData, Quote, last_day, line_to};
+    use crate::hub::time::parse;
+
+    #[test]
+    fn yesterdays_change_is_not_added_to_todays() {
+        let held = |symbol: &str| Holding {
+            symbol: symbol.into(),
+            quantity: 10.0,
+            value_local: 1000.0,
+            value_nok: Some(1000.0),
+            day: "2026-12-22".into(),
+            ..Default::default()
+        };
+        let quote = |day_abs, at| Quote {
+            day_abs: Some(day_abs),
+            at: parse(at).unwrap(),
+            ..Default::default()
+        };
+        let data = FinanceData {
+            holdings: vec![held("ONE"), held("TWO")],
+            ..Default::default()
+        };
+        let quotes = BTreeMap::from([
+            ("ONE".to_string(), quote(2.0, "2026-12-22T09:30:00")),
+            ("TWO".to_string(), quote(5.0, "2026-12-21T22:00:00")),
+        ]);
+        let t = last_day(&data, &quotes).unwrap();
+        assert_eq!((t.change_nok, t.known, t.held), (20.0, 1, 2));
+    }
 
     #[test]
     fn a_line_that_ends_early_and_elsewhere_says_so() {

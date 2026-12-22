@@ -6,6 +6,7 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::{WorldRow, WorldSection};
+use super::rules::older_day;
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, nb, note, pct1, price, tone, when};
 use super::world::{
@@ -13,7 +14,7 @@ use super::world::{
     treemap, watch_mover_rows, world_failure,
 };
 use crate::hub::now_ms;
-use crate::hub::time::day_text;
+use crate::hub::time::{day_text, parse};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -65,6 +66,29 @@ fn cap_text(n: Option<f64>) -> Option<String> {
         Some(n) if n >= 1e12 => Some(format!("${}T", nb(n / 1e12, 0, 2))),
         Some(n) => Some(format!("${}B", nb((n / 1e9).round(), 0, 0))),
     }
+}
+
+// The newest price of some rows.
+fn newest<'a>(rows: impl IntoIterator<Item = &'a WorldRow>) -> Option<i64> {
+    rows.into_iter().filter_map(price_at).max()
+}
+
+// When a row's price is from. Without a quote it is a stored close, with a day only.
+fn price_at(r: &WorldRow) -> Option<i64> {
+    let close = || parse(&format!("{}T12:00:00", r.day.as_ref()?));
+    r.at.or_else(close)
+}
+
+// The day of a price older than the newest of its table.
+fn own_day(r: &WorldRow, newest: Option<i64>) -> Option<String> {
+    let now = now_ms();
+    r.changes.day?;
+    older_day(price_at(r), newest.unwrap_or(now), now)
+}
+
+fn heading_day(newest: Option<i64>) -> Option<String> {
+    let now = now_ms();
+    older_day(newest, now, now)
 }
 
 // A share's price with its currency.
@@ -171,7 +195,14 @@ impl Finance {
     }
 
     // A row of any table here: the name over `under`, the table's own number, then the changes.
-    fn world_row(&self, r: &WorldRow, under: Option<String>, second: AnyElement, cx: &mut Context<Self>) -> table::Row {
+    fn world_row(
+        &self,
+        r: &WorldRow,
+        under: Option<String>,
+        second: AnyElement,
+        newest: Option<i64>,
+        cx: &mut Context<Self>,
+    ) -> table::Row {
         let c = Theme::of(cx).c;
         let name = if r.name.is_empty() { &r.symbol } else { &r.name };
         let frame = div().id(SharedString::from(format!("fn-world-{}", r.key)));
@@ -181,7 +212,12 @@ impl Finance {
             cells: vec![
                 kit::lines(name.clone(), under, &c).into_any_element(),
                 second,
-                change(ch.day, &c),
+                number(
+                    ch.day.map_or("-".into(), pct1),
+                    tone(ch.day, &c),
+                    own_day(r, newest),
+                    &c,
+                ),
                 change(ch.m1, &c),
                 change(ch.ytd, &c),
                 change(ch.y1, &c),
@@ -200,13 +236,15 @@ impl Finance {
         let c = Theme::of(cx).c;
         let (known, missing): (Vec<&WorldRow>, Vec<&WorldRow>) = rows.iter().partition(|r| has_data(r));
         let rows: Vec<WorldRow> = known.into_iter().cloned().collect();
-        let n = rows.len();
+        let (n, at) = (rows.len(), newest(&rows));
         let draw = move |f: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let (r, c) = (&rows[i], Theme::of(cx).c);
             // One without data of its own says whose number it shows.
-            f.world_row(r, r.via.clone(), number(last_text(r), c.fg_strong, None, &c), cx)
+            f.world_row(r, r.via.clone(), number(last_text(r), c.fg_strong, None, &c), at, cx)
         };
-        table(id, columns, AS_GIVEN, |_, _, _| {}, n, cx.processor(draw)).foot(no_data(&missing, &c))
+        table(id, columns, AS_GIVEN, |_, _, _| {}, n, cx.processor(draw))
+            .day(heading_day(at))
+            .foot(no_data(&missing, &c))
     }
 
     fn macro_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
@@ -225,8 +263,9 @@ impl Finance {
             self.head("region", &r.name, r.as_of, at, false, cx)
                 .child(self.plain_table("fn-indexes", &INDEXES, &r.rows, cx))
         });
-        let draw = cx.processor(move |f, i: usize, _, cx| f.region_row(&shown[i], cx));
-        let list = table("fn-regions", &REGIONS, AS_GIVEN, |_, _, _| {}, n, draw);
+        let best = newest(shown.iter().flat_map(|r| &r.rows));
+        let draw = cx.processor(move |f, i: usize, _, cx| f.region_row(&shown[i], best, cx));
+        let list = table("fn-regions", &REGIONS, AS_GIVEN, |_, _, _| {}, n, draw).day(heading_day(best));
         Some(
             self.head("indexes", "Indexes", at, at, false, cx)
                 .child(list)
@@ -234,7 +273,7 @@ impl Finance {
         )
     }
 
-    fn region_row(&self, s: &WorldSection, cx: &mut Context<Self>) -> table::Row {
+    fn region_row(&self, s: &WorldSection, newest: Option<i64>, cx: &mut Context<Self>) -> table::Row {
         let c = Theme::of(cx).c;
         let icon = if s.name == self.region() {
             "chevron-down"
@@ -250,7 +289,11 @@ impl Finance {
         let day = |r: Option<&WorldRow>| match r {
             Some(r) => {
                 let n = r.changes.day;
-                number(n.map_or("-".into(), pct1), tone(n, &c), Some(r.name.clone()), &c)
+                let under = match own_day(r, newest) {
+                    Some(day) => format!("{} · {day}", r.name),
+                    None => r.name.clone(),
+                };
+                number(n.map_or("-".into(), pct1), tone(n, &c), Some(under), &c)
             }
             None => change(None, &c),
         };
@@ -406,6 +449,7 @@ impl Finance {
             by => sort.numbers(change_of(a, by), change_of(b, by)),
         });
         let n = known.len();
+        let at = newest(known.iter().copied());
         let shown = if self.all_companies { n } else { n.min(kit::FOLD) };
         let rows: Vec<WorldRow> = known.into_iter().take(shown).cloned().collect();
         let more = (shown < n).then(|| {
@@ -427,16 +471,17 @@ impl Finance {
                 cx.notify();
             }),
             shown,
-            cx.processor(move |f, i: usize, _, cx| f.company_row(&rows[i], cx)),
+            cx.processor(move |f, i: usize, _, cx| f.company_row(&rows[i], at, cx)),
         )
+        .day(heading_day(at))
         .foot(foot)
     }
 
-    fn company_row(&self, r: &WorldRow, cx: &mut Context<Self>) -> table::Row {
+    fn company_row(&self, r: &WorldRow, newest: Option<i64>, cx: &mut Context<Self>) -> table::Row {
         let c = Theme::of(cx).c;
         let cap = cap_text(r.cap).unwrap_or_else(|| "-".into());
         let cap = number(cap, c.fg_strong, Some(share_price(r)), &c);
-        self.world_row(r, Some(r.symbol.clone()), cap, cx)
+        self.world_row(r, Some(r.symbol.clone()), cap, newest, cx)
     }
 
     fn movers_table(
@@ -448,6 +493,7 @@ impl Finance {
     ) -> table::Table {
         let c = Theme::of(cx).c;
         let none = rows.is_empty().then(|| note("None", &c));
+        let at = newest(&rows);
         table(
             id,
             columns,
@@ -457,9 +503,10 @@ impl Finance {
             cx.processor(move |f, i: usize, _, cx| {
                 let (r, c) = (&rows[i], Theme::of(cx).c);
                 let last = number(price(r.last), c.fg_strong, Some(r.currency.clone()), &c);
-                f.world_row(r, Some(r.symbol.clone()), last, cx)
+                f.world_row(r, Some(r.symbol.clone()), last, at, cx)
             }),
         )
+        .day(heading_day(at))
         .foot(none)
     }
 
@@ -487,7 +534,8 @@ impl Finance {
         if !self.fold("sectors") {
             return Some(out);
         }
-        Some(out.child(table(
+        let at = newest(rows.iter().map(|r| &r.0));
+        let list = table(
             "fn-sectors",
             &SECTORS,
             sort,
@@ -498,9 +546,11 @@ impl Finance {
             rows.len(),
             cx.processor(move |f, i: usize, _, cx| {
                 let (r, c) = (&rows[i].0, Theme::of(cx).c);
-                f.world_row(r, None, number(last_text(r), c.fg_strong, None, &c), cx)
+                f.world_row(r, None, number(last_text(r), c.fg_strong, None, &c), at, cx)
             }),
-        )))
+        )
+        .day(heading_day(at));
+        Some(out.child(list))
     }
 
     pub(super) fn markets_el(&self, cx: &mut Context<Self>) -> Div {

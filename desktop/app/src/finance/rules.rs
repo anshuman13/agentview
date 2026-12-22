@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 
 use super::data::{Account, FinanceData, Holding, Snapshot, Txn};
-use crate::hub::time::{day_text, stamp};
+use crate::hub::time::{day, day_start, day_text, stamp};
 
 pub const VIEWS: [(&str, &str); 4] = [
     ("overview", "Overview"),
@@ -24,6 +24,13 @@ pub const TXN_TYPES: [&str; 9] = [
     "tax",
     "other",
 ];
+
+// The day of a price from before the day of `than`, "19 Dec". A heading says "Today" unless it gives one, and a row under
+// that heading names its own.
+pub fn older_day(at: Option<i64>, than: i64, now: i64) -> Option<String> {
+    let at = at.filter(|at| *at > 0)?;
+    (day_start(at) < day_start(than)).then(|| day(at, now))
+}
 
 // JS Math.round: halves go up.
 pub fn jround(n: f64) -> f64 {

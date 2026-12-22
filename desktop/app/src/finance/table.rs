@@ -96,6 +96,14 @@ impl Column {
         self
     }
 
+    // "Best today" is "Best 19 Dec" over prices of that day.
+    fn text(&self, day: Option<&str>) -> SharedString {
+        match day {
+            Some(day) => self.label.replace("Today", day).replace("today", day).into(),
+            None => self.label.into(),
+        }
+    }
+
     fn cell(&self) -> Div {
         let cell = div().flex().items_center().min_w_0();
         match self.width {
@@ -133,6 +141,7 @@ pub struct Table {
     columns: &'static [Column],
     sort: Sort,
     pick: Pick,
+    day: Option<String>,
     n: usize,
     draw: Draw,
     menu: Option<Menu>,
@@ -154,6 +163,7 @@ pub fn table(
         columns,
         sort,
         pick: Rc::new(pick),
+        day: None,
         n,
         draw: Box::new(draw),
         menu: None,
@@ -162,6 +172,12 @@ pub fn table(
 }
 
 impl Table {
+    // The day the headings name in place of today, when the newest price is from before it.
+    pub fn day(mut self, day: Option<String>) -> Self {
+        self.day = day;
+        self
+    }
+
     // What a right click on a row offers, with a key of its own for each row.
     pub fn menu(mut self, of: impl Fn(usize) -> Option<(String, Vec<Entry>)> + 'static) -> Self {
         self.menu = Some(Box::new(of));
@@ -175,10 +191,11 @@ impl Table {
     }
 }
 
-fn heading(col: &Column, sort: Sort, pick: &Pick, c: &Colors) -> Div {
+fn heading(col: &Column, sort: Sort, pick: &Pick, day: Option<&str>, c: &Colors) -> Div {
+    let label = col.text(day);
     let text = div().id(col.label).flex().items_center().gap(tokens::SPACE_2);
     if col.key.is_empty() {
-        return col.cell().child(text.child(col.label));
+        return col.cell().child(text.child(label));
     }
     let arrow = (sort.by == col.key).then(|| {
         let name = if sort.up { "arrow-up" } else { "arrow-down" };
@@ -198,7 +215,7 @@ fn heading(col: &Column, sort: Sort, pick: &Pick, c: &Colors) -> Div {
             .when(sort.by == col.key, |d| d.text_color(strong))
             .on_click(move |_, window, cx| pick(next, window, cx))
             .children(before)
-            .child(col.label)
+            .child(label)
             .children(after),
     )
 }
@@ -212,7 +229,7 @@ impl RenderOnce for Table {
         let head = columns
             .iter()
             .filter(|col| is_wide || !col.wide_only)
-            .map(|col| heading(col, self.sort, &self.pick, &c));
+            .map(|col| heading(col, self.sort, &self.pick, self.day.as_deref(), &c));
         let rows = card_rows(self.n, ROW_H, kit::ROW_PAD, true, &c, move |i, window, cx| {
             let row = draw(i, window, cx);
             let cells = columns
@@ -291,6 +308,15 @@ mod tests {
         assert_eq!(value.click(&DAY).click(&DAY), Sort::up("day"));
         assert_eq!(value.click(&NAME), Sort::up("name"));
         assert_eq!(value.click(&NAME).click(&NAME), Sort::down("name"));
+    }
+
+    #[test]
+    fn a_heading_names_the_day_of_older_prices() {
+        let best = Column::new("Best today", "", px(144.));
+        assert_eq!(DAY.text(None), "Today");
+        assert_eq!(DAY.text(Some("19 Dec")), "19 Dec");
+        assert_eq!(best.text(Some("19 Dec")), "Best 19 Dec");
+        assert_eq!(NAME.text(Some("19 Dec")), "Name");
     }
 
     #[test]

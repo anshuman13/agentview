@@ -524,6 +524,23 @@ fn the_return_of_a_period_leaves_a_deposit_out() {
 }
 
 #[test]
+fn a_price_of_an_earlier_day_names_it() {
+    let at = |s: &str| crate::hub::time::parse(s).unwrap();
+    let now = at("2026-12-22T09:30:00");
+    let of = |s: &str, than: i64| rules::older_day(Some(at(s)), than, now);
+    // Under a heading that is about now.
+    assert_eq!(of("2026-12-22T00:01:00", now), None);
+    assert_eq!(of("2026-12-21T23:59:00", now).as_deref(), Some("21 Dec"));
+    assert_eq!(of("2025-12-22T12:00:00", now).as_deref(), Some("22 Dec 2025"));
+    // Under a heading that names Friday already.
+    let friday = at("2026-12-18T22:00:00");
+    assert_eq!(of("2026-12-18T17:30:00", friday), None);
+    assert_eq!(of("2026-12-17T22:00:00", friday).as_deref(), Some("17 Dec"));
+    assert_eq!(rules::older_day(None, now, now), None);
+    assert_eq!(rules::older_day(Some(0), now, now), None);
+}
+
+#[test]
 fn today_counts_only_holdings_with_a_price() {
     let held = |symbol: &str, currency: &str, quantity, value_local, value_nok| Holding {
         symbol: symbol.into(),

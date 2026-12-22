@@ -3,11 +3,12 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
-use super::data::FinanceData;
+use super::data::{FinanceData, Quote};
 use super::market::sparkline;
-use super::rules::{HoldingRow, holding_rows, jround};
+use super::rules::{HoldingRow, holding_rows, jround, older_day};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, nb, note, pct1, price, qty, share, tone};
+use crate::hub::now_ms;
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
@@ -33,8 +34,12 @@ pub(super) fn signed(n: f64) -> String {
 }
 
 impl Finance {
+    fn quote(&self, symbol: &str) -> Option<&Quote> {
+        self.market.data.as_ref()?.quotes.get(symbol)
+    }
+
     fn day_pct(&self, symbol: &str) -> Option<f64> {
-        self.market.data.as_ref()?.quotes.get(symbol)?.day_pct
+        self.quote(symbol)?.day_pct
     }
 
     pub(super) fn holdings_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
@@ -73,6 +78,9 @@ impl Finance {
                 }))
         });
         let today = super::portfolio::today();
+        let now = now_ms();
+        let at = rows.iter().filter_map(|r| self.quote(&r.symbol)).map(|q| q.at).max();
+        let newest = at.unwrap_or(now);
         let list = (n > 0).then(|| {
             table(
                 "fn-holdings",
@@ -83,8 +91,9 @@ impl Finance {
                     cx.notify();
                 }),
                 shown,
-                cx.processor(move |f, i: usize, _, cx| f.holding_row(&rows[i], &under[i], &today, cx)),
+                cx.processor(move |f, i: usize, _, cx| f.holding_row(&rows[i], &under[i], &today, newest, cx)),
             )
+            .day(older_day(at, now, now))
             .foot(more)
         });
         div()
@@ -119,7 +128,7 @@ impl Finance {
         Some(div().flex().child(kit::segmented(items, &c).flex_wrap().max_w_full()))
     }
 
-    fn holding_row(&self, r: &HoldingRow, under: &str, today: &str, cx: &mut Context<Self>) -> table::Row {
+    fn holding_row(&self, r: &HoldingRow, under: &str, today: &str, newest: i64, cx: &mut Context<Self>) -> table::Row {
         let c = Theme::of(cx).c;
         let bars = self.market.data.as_ref().and_then(|m| m.closes.get(&r.symbol));
         let line = sparkline(bars.map_or(&[][..], Vec::as_slice), today);
@@ -129,6 +138,8 @@ impl Finance {
             div().into_any_element()
         };
         let day = self.day_pct(&r.symbol);
+        let from = self.quote(&r.symbol).filter(|_| day.is_some());
+        let from = older_day(from.map(|q| q.at), newest, now_ms());
         let (value, part) = match r.value_nok {
             Some(v) => (whole(v), r.weight.map(|w| share(Some(w)))),
             None => (format!("{} {}", qty(r.value_local), r.currency), None),
@@ -143,7 +154,7 @@ impl Finance {
         let cells = vec![
             kit::lines(title(r).to_string(), Some(under.to_string()), &c).into_any_element(),
             line,
-            number(day.map_or("-".into(), pct1), tone(day, &c), None, &c),
+            number(day.map_or("-".into(), pct1), tone(day, &c), from, &c),
             number(
                 r.gain_pct.map_or("-".into(), pct1),
                 tone(r.gain_pct, &c),
