@@ -27,6 +27,8 @@ pub struct Terminal {
     tabs: Vec<Tab>,
     active: String,
     pub open: bool,
+    // The chat has a terminal, shown here or not, so the folded panel keeps its bar.
+    exists: bool,
     error: Option<String>,
     // Holds the shown pane, so its focus says whether the terminal has the keys.
     pub body: FocusHandle,
@@ -41,6 +43,7 @@ impl Terminal {
             tabs: Vec::new(),
             active: String::new(),
             open: false,
+            exists: false,
             error: None,
             body: cx.focus_handle(),
             _load: None,
@@ -52,10 +55,32 @@ impl Terminal {
         self.chat = chat.to_owned();
         self.tabs.clear();
         self.active.clear();
+        self.exists = false;
+        self.error = None;
         if self.open {
             self.load(false, None, None, cx);
+        } else {
+            self.look(cx);
         }
         cx.notify();
+    }
+
+    // Asks whether the chat has terminals, without opening their sockets.
+    fn look(&mut self, cx: &mut Context<Self>) {
+        self._load = None;
+        if self.chat.is_empty() {
+            return;
+        }
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let listed = cx.background_spawn(async move { api.terms(&chat) });
+        self._load = Some(cx.spawn(async move |t, cx| {
+            // A server that does not answer shows no bar; ⌘J asks again and says why.
+            let has = listed.await.is_ok_and(|list| !list.is_empty());
+            let _ = t.update(cx, |t, cx| {
+                t.exists = has;
+                cx.notify();
+            });
+        }));
     }
 
     pub fn toggle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -145,6 +170,7 @@ impl Terminal {
                 .map(|t| t.pane.read(cx).info.id.clone())
                 .unwrap_or_default();
         }
+        self.exists = !self.tabs.is_empty();
         if self.tabs.is_empty() {
             self.open = false;
         }
@@ -176,6 +202,7 @@ impl Terminal {
                 match info {
                     Ok(info) => {
                         t.active = info.id.clone();
+                        t.exists = true;
                         let tab = t.tab(info, cx);
                         t.tabs.push(tab);
                         t.focus_active(window, cx);
@@ -214,6 +241,9 @@ impl Terminal {
 
 impl Render for Terminal {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !self.open && !self.exists {
+            return div();
+        }
         let c = Theme::of(cx).c;
         let active = self.active.clone();
         let tabs = self.tabs.iter().map(|t| {
