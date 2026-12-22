@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,10 +25,8 @@ import no.pradhan.agentview.nativeapp.codex.meetingWhen
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -39,7 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The waiting messages between the running line and the box, one line each. A tap opens them with their buttons.
+// The waiting messages between the running line and the box, one line each. A tap opens them with their icons.
 @Composable
 internal fun WaitingStrip(hub: Hub, chat: String, session: SessionInfo?) {
     val queued by hub.store.state.select(chat) { s ->
@@ -119,7 +116,7 @@ private fun WaitingSheet(
             m.text,
             m.files.joinToString().takeIf { it.isNotEmpty() && it != m.text },
             muted = m.sending,
-            below = if (m.actions.isEmpty() || sent) {
+            trailing = if (m.actions.isEmpty() || sent) {
                 null
             } else {
                 {
@@ -134,11 +131,8 @@ private fun WaitingSheet(
 }
 
 @Composable
-private fun RowScope.Actions(m: WaitingMessage, enabled: Boolean, onAct: (WaitingAction) -> Unit) =
-    m.actions.asReversed().forEach { a ->
-        val variant = if (a == WaitingAction.SendNow) ButtonVariant.Gray else ButtonVariant.Plain
-        Button(a.label, { onAct(a) }, variant = variant, size = ButtonSize.Sm, enabled = enabled)
-    }
+private fun Actions(m: WaitingMessage, enabled: Boolean, onAct: (WaitingAction) -> Unit) =
+    m.actions.forEach { a -> IconBtn(a.icon, a.label, { onAct(a) }, enabled = enabled) }
 
 private fun act(hub: Hub, chat: String, m: WaitingMessage, action: WaitingAction, done: () -> Unit) = when {
     action == WaitingAction.SendNow -> hub.sendNow(m.id, chat, done)

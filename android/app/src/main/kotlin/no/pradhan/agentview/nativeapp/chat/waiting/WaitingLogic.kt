@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.net.Queued
 // The messages the agent has not read, in the strip above the box; the desktop's chat/waiting.rs runs the same cases
 // (shared/fixtures/queue-strip.json).
 
-enum class WaitingAction(val label: String) { Remove("Remove"), SendNow("Send now") }
+enum class WaitingAction(val label: String, val icon: String) { Remove("Remove", "close"), SendNow("Send now", "send") }
 
 data class WaitingMessage(
     val id: String,

@@ -123,7 +123,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): between the running line and the box, never in
   the chat: one line each, with a file mark, and what they wait for (the next step, Send now, or the time a usage limit
   resets). More than two are a count, and while you scroll down or type two are as well, so the strip takes one row. A tap
-  lists them in full with Send now and Remove. Remove puts the text back in an empty box. One the agent had read by then
+  lists them in full with Remove and Send now as icons. Remove puts the text back in an empty box. One the agent had read by then
   stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands (time, last output line, Stop; a tap shows the command and its
