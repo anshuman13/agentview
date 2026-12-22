@@ -25,7 +25,7 @@ data folder, also over a restart. Travel's notes and the Mac name in Settings fo
 A field with its own Save or Enter is never written by itself. What was typed in it is kept in the same file when the
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
-page has its own). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
+page has its own), and for a new task and a task's new checklist item. Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
 Keep mine, Enter saves.
 
 ### Home

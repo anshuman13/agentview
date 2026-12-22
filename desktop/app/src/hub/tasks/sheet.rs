@@ -23,7 +23,7 @@ pub struct Sheet {
     pub key: String,
     title: Field<InputState>,
     notes: Field<TextareaState>,
-    check: Entity<InputState>,
+    check: Field<InputState>,
     _subs: Vec<Subscription>,
 }
 
@@ -70,13 +70,14 @@ impl Sheet {
                     s.save(cx);
                 }
             }),
-            cx.subscribe_in(&check, window, |s, _, ev: &InputEvent, window, cx| {
-                if let InputEvent::PressEnter { .. } = ev {
-                    let label = s.check.read(cx).value().to_string();
-                    let notes = add_check(&s.notes.text(cx), &label);
+            cx.subscribe_in(&check, window, |s, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => {
+                    let notes = add_check(&s.notes.text(cx), &s.check.text(cx));
+                    s.check.clear(window, cx);
                     s.set_notes(notes, window, cx);
-                    s.check.update(cx, |i, cx| i.set_value("", window, cx));
                 }
+                InputEvent::Blur => s.check.stash(cx),
+                _ => {}
             }),
             cx.observe_in(&hub, window, |s, _, window, cx| {
                 if let Some(row) = s.row(cx) {
@@ -87,9 +88,10 @@ impl Sheet {
             }),
         ];
         title.update(cx, |i, cx| i.focus(window, cx));
-        let (mut title, mut notes) = (Field::new(title), Field::new(notes));
+        let (mut title, mut notes, mut check) = (Field::new(title), Field::new(notes), Field::new(check));
         title.fill(format!("task:{k}:title"), text(row, "title"), window, cx);
         notes.fill(format!("task:{k}:text"), text(row, "text"), window, cx);
+        check.fill(format!("task:{k}:check"), "", window, cx);
         Self {
             hub,
             key: k,
@@ -115,8 +117,15 @@ impl Sheet {
         }
     }
 
-    // Writes the title and notes that were typed in here.
+    // Escape gives up a checklist item that is being typed; the title and notes are saved.
+    pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.check.escape(window, cx);
+        self.save(cx);
+    }
+
+    // Writes the title and notes that were typed in here, and keeps a checklist item that was not added yet.
     pub fn save(&mut self, cx: &mut Context<Self>) {
+        self.check.stash(cx);
         let Some(row) = self.row(cx) else {
             return;
         };
@@ -171,7 +180,7 @@ impl Sheet {
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
-        json!({ "key": self.key, "title": self.title.text(cx), "notes": self.notes.text(cx) })
+        json!({ "key": self.key, "title": self.title.text(cx), "notes": self.notes.text(cx), "check": self.check.text(cx) })
     }
 }
 
@@ -336,7 +345,7 @@ impl Render for Sheet {
             .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(due_row))
             .child(label("Checklist"))
             .children(check_rows)
-            .child(Input::new(&self.check).small())
+            .child(Input::new(&self.check.input).small())
             .child(
                 div().pt(tokens::SPACE_12).child(
                     Button::new("sheet-delete")

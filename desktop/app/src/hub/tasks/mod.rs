@@ -26,6 +26,7 @@ use super::rows::{is_block, key, live, meeting_title};
 use super::search::rules::is_task;
 use super::time::at_time;
 use super::{Hub, now_ms};
+use crate::held::Field;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use groups::{Day, day_groups, split};
@@ -124,7 +125,7 @@ pub struct Tasks {
     day: Option<i64>,
     search: Entity<InputState>,
     searching: bool,
-    add: Entity<InputState>,
+    add: Field<InputState>,
     adding: bool,
     picked: Option<HashSet<String>>,
     cursor: Option<String>,
@@ -175,10 +176,10 @@ impl Tasks {
                     cx.notify();
                 }
             }),
-            cx.subscribe_in(&add, window, |t, _, ev: &InputEvent, window, cx| {
-                if let InputEvent::PressEnter { .. } = ev {
-                    t.capture(window, cx);
-                }
+            cx.subscribe_in(&add, window, |t, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => t.capture(window, cx),
+                InputEvent::Blur => t.add.stash(cx),
+                _ => {}
             }),
         ];
         let tick = wake::every(Duration::from_secs(60), Scope::Page(Page::Tasks), cx, |_, cx| {
@@ -191,7 +192,7 @@ impl Tasks {
             day: None,
             search,
             searching: false,
-            add,
+            add: Field::new(add),
             adding: false,
             picked: None,
             cursor: None,
@@ -422,7 +423,8 @@ impl Tasks {
         cx.notify();
     }
 
-    pub fn save_sheet(&self, cx: &mut Context<Self>) {
+    pub fn save_typed(&self, cx: &mut Context<Self>) {
+        self.add.stash(cx);
         if let Some(s) = &self.sheet {
             s.update(cx, |s, cx| s.save(cx));
         }
@@ -484,7 +486,7 @@ impl Tasks {
 
     fn open_row(&mut self, _: &OpenRow, window: &mut Window, cx: &mut Context<Self>) {
         // Enter in the add field adds the task and nothing else.
-        if self.adding && self.add.read(cx).focus_handle(cx).is_focused(window) {
+        if self.adding && self.add.input.focus_handle(cx).is_focused(window) {
             return;
         }
         if let Some(r) = self.cursor_row(cx) {
@@ -530,10 +532,9 @@ impl Tasks {
         }
         self.adding = true;
         self.list.top();
-        self.add.update(cx, |i, cx| {
-            i.set_value("", window, cx);
-            i.focus(window, cx);
-        });
+        self.add.stash(cx);
+        self.add.fill("task:new".into(), "", window, cx);
+        self.add.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
@@ -542,7 +543,7 @@ impl Tasks {
     }
 
     fn capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.add.read(cx).value().trim().to_string();
+        let typed = self.add.text(cx).trim().to_string();
         if typed.is_empty() {
             return;
         }
@@ -556,7 +557,7 @@ impl Tasks {
             None,
         );
         self.hub.update(cx, |h, cx| h.capture(row, cx));
-        self.add.update(cx, |i, cx| i.set_value("", window, cx));
+        self.add.clear(window, cx);
         self.say("Added", cx);
     }
 
@@ -609,9 +610,10 @@ impl Tasks {
     // Escape steps back: the add field, the sheet, the selection, then the search.
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.adding {
+            self.add.escape(window, cx);
             self.adding = false;
         } else if let Some(s) = self.sheet.take() {
-            s.update(cx, |s, cx| s.save(cx));
+            s.update(cx, |s, cx| s.escape(window, cx));
         } else if self.picked.is_some() {
             self.picked = None;
         } else if self.searching {
@@ -704,6 +706,7 @@ impl Tasks {
             "picked": self.picked.as_ref().map(HashSet::len),
             "sheet": self.sheet.as_ref().map(|s| s.read(cx).bridge_state(cx)),
             "adding": self.adding,
+            "typed": self.add.text(cx),
             "strip": self.strip(cx).iter().map(|c| [c.1, c.2]).collect::<Vec<_>>(),
             "note": self.note,
         })

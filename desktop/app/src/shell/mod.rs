@@ -401,7 +401,7 @@ impl Shell {
     // Fields save when they lose the focus, which a quit does not wait for.
     fn save_typed(&mut self, cx: &mut Context<Self>) {
         self.hub.update(cx, |h, _| h.quitting = true);
-        self.tasks.update(cx, |p, cx| p.save_sheet(cx));
+        self.tasks.update(cx, |p, cx| p.save_typed(cx));
         self.meetings.update(cx, |p, cx| p.save_notes(cx));
         self.wiki.update(cx, |p, cx| p.stash(cx));
         self.board.update(cx, |p, cx| p.save_title(cx));

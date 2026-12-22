@@ -289,7 +289,7 @@ impl Tasks {
             Item::Task(i, j) => (key(&sections[*i].rows[*j]), None),
             Item::More(i) => (format!("more:{}", sections[*i].key), None),
             Item::Search => ("search".into(), Some(self.search.focus_handle(cx))),
-            Item::Add => ("add".into(), Some(self.add.focus_handle(cx))),
+            Item::Add => ("add".into(), Some(self.add.input.focus_handle(cx))),
             other => (format!("{other:?}"), None),
         });
         self.list.set(rows.collect(), cursor);
@@ -305,7 +305,7 @@ impl Tasks {
             Item::Head => in_column(self.head_el(open, cx), px(36.)),
             Item::Search => in_column(self.field_el("search", &self.search, cx), gap),
             Item::Chips => in_column(self.chips_el(cx), tokens::SPACE_12),
-            Item::Add => in_column(self.field_el("add", &self.add, cx), gap),
+            Item::Add => in_column(self.field_el("add", &self.add.input, cx), gap),
             Item::Strip => in_column(self.strip_el(cx), gap),
             Item::Week => in_column(self.board_el(cx), gap),
             Item::Label(i) => in_column(self.section_head(&sections[i], cx), gap),
