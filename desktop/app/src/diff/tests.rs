@@ -164,3 +164,32 @@ fn acting_rows_cover_the_whole_block_the_actions_take() {
     assert_eq!(acting_rows(&split_rows(old, new), split_changed, Some(4)), 4..5);
     assert_eq!(acting_rows(&inline_rows(old, old), inline_changed, None), 0..0);
 }
+
+// A file of `lines` lines, "line 0" and on, against itself with the lines of `put` replaced, or removed for null.
+#[test]
+fn a_long_file_shows_only_its_changes() {
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        lines: usize,
+        put: std::collections::HashMap<String, Option<String>>,
+        expected: Vec<String>,
+    }
+    for c in fixture::<Vec<Case>>("long-diff") {
+        let old: Vec<String> = (0..c.lines).map(|i| format!("line {i}")).collect();
+        let new = old
+            .iter()
+            .enumerate()
+            .filter_map(|(i, l)| match c.put.get(&i.to_string()) {
+                Some(put) => put.clone(),
+                None => Some(l.clone()),
+            });
+        let (old, new) = (old.join("\n"), new.collect::<Vec<_>>().join("\n"));
+        let changes: Vec<String> = file_diff(&old, &new)
+            .into_iter()
+            .filter(|(m, _)| *m != Mark::Same)
+            .map(|(m, t)| format!("{}{t}", if m == Mark::Add { "+" } else { "-" }))
+            .collect();
+        assert_eq!(changes, c.expected, "{}", c.name);
+    }
+}

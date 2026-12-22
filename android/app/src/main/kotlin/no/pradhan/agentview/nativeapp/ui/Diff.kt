@@ -9,13 +9,25 @@ private const val LINE_DIFF_MAX_CELLS = 250_000
 fun lineDiff(a: String, b: String): List<DiffLine> {
     val x = if (a.isEmpty()) emptyList() else a.split('\n')
     val y = if (b.isEmpty()) emptyList() else b.split('\n')
+    return diffLines(x, y)
+}
+
+// How many lines the rest of `x` from i and the rest of `y` from j have in common, by i and j.
+private fun commonAfter(x: List<String>, y: List<String>): Array<IntArray> {
+    val l = Array(x.size + 1) { IntArray(y.size + 1) }
+    for (i in x.indices.reversed()) {
+        for (j in y.indices.reversed()) {
+            l[i][j] = if (x[i] == y[j]) l[i + 1][j + 1] + 1 else maxOf(l[i + 1][j], l[i][j + 1])
+        }
+    }
+    return l
+}
+
+private fun diffLines(x: List<String>, y: List<String>): List<DiffLine> {
     val n = x.size
     val m = y.size
-    if (n.toLong() * m > LINE_DIFF_MAX_CELLS) return x.map { DiffLine('-', it) } + y.map { DiffLine('+', it) }
-    val l = Array(n + 1) { IntArray(m + 1) }
-    for (i in n - 1 downTo 0) {
-        for (j in m - 1 downTo 0) l[i][j] = if (x[i] == y[j]) l[i + 1][j + 1] + 1 else maxOf(l[i + 1][j], l[i][j + 1])
-    }
+    if (n.toLong() * m > LINE_DIFF_MAX_CELLS) return longDiff(x, y)
+    val l = commonAfter(x, y)
     val out = mutableListOf<DiffLine>()
     var i = 0
     var j = 0
@@ -31,4 +43,42 @@ fun lineDiff(a: String, b: String): List<DiffLine> {
         }
     }
     return out
+}
+
+// Each line that is there once, with its place.
+private fun once(lines: List<String>): Map<String, Int> =
+    lines.withIndex().groupBy({ it.value }, { it.index }).filterValues { it.size == 1 }.mapValues { it.value.first() }
+
+// The longest run of lines that are there once on both sides and in the same order, as places in `x` and `y`.
+private fun anchors(x: List<String>, y: List<String>): List<Pair<Int, Int>> {
+    val inX = once(x)
+    val inY = once(y)
+    val pairs = x.withIndex().filter { it.value in inX }.mapNotNull { (i, l) -> inY[l]?.let { i to it } }
+    // For each length the pair that ends the best run of it, and for each pair the one before it in its run.
+    val ends = mutableListOf<Int>()
+    val before = IntArray(pairs.size)
+    pairs.forEachIndexed { k, (_, j) ->
+        val at = -ends.binarySearch { pairs[it].second.compareTo(j) } - 1
+        before[k] = if (at > 0) ends[at - 1] else -1
+        if (at < ends.size) ends[at] = k else ends += k
+    }
+    return generateSequence(ends.lastOrNull()) { before[it].takeIf { b -> b >= 0 } }
+        .map { pairs[it] }.toList().asReversed()
+}
+
+// Too long to compare every line with every other: the lines that are there once hold the two sides together, and only
+// what is between them is compared. Without such a line all of it is replaced.
+private fun longDiff(x: List<String>, y: List<String>): List<DiffLine> {
+    val run = anchors(x, y)
+    if (run.isEmpty()) return x.map { DiffLine('-', it) } + y.map { DiffLine('+', it) }
+    val out = mutableListOf<DiffLine>()
+    var i = 0
+    var j = 0
+    for ((a, b) in run) {
+        out += diffLines(x.subList(i, a), y.subList(j, b))
+        out += DiffLine(' ', x[a])
+        i = a + 1
+        j = b + 1
+    }
+    return out + diffLines(x.subList(i, x.size), y.subList(j, y.size))
 }

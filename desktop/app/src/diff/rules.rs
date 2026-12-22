@@ -1,4 +1,5 @@
 // Diff rules: line diffs, reverting a block, telling a unified diff apart, the +/- counts, and the rows of the inline and split diff views.
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mark {
@@ -15,11 +16,7 @@ fn lines_of<'b, 'a>(s: &'b [&'a str]) -> &'b [&'a str] {
 fn line_diff<'a>(x: &[&'a str], y: &[&'a str]) -> Vec<(Mark, &'a str)> {
     let (n, m) = (x.len(), y.len());
     if n * m > 250_000 {
-        return x
-            .iter()
-            .map(|l| (Mark::Del, *l))
-            .chain(y.iter().map(|l| (Mark::Add, *l)))
-            .collect();
+        return long_diff(x, y);
     }
     let w = m + 1;
     let mut l = vec![0u32; (n + 1) * w];
@@ -47,6 +44,64 @@ fn line_diff<'a>(x: &[&'a str], y: &[&'a str]) -> Vec<(Mark, &'a str)> {
             j += 1;
         }
     }
+    out
+}
+
+// Each line that is there once, with its place.
+fn once<'a>(lines: &[&'a str]) -> HashMap<&'a str, usize> {
+    let mut at: HashMap<&str, Option<usize>> = HashMap::new();
+    for (i, l) in lines.iter().enumerate() {
+        at.entry(*l).and_modify(|v| *v = None).or_insert(Some(i));
+    }
+    at.into_iter().filter_map(|(l, i)| Some((l, i?))).collect()
+}
+
+// The longest run of lines that are there once on both sides and in the same order, as places in `x` and `y`.
+fn anchors(x: &[&str], y: &[&str]) -> Vec<(usize, usize)> {
+    let (in_x, in_y) = (once(x), once(y));
+    let pairs: Vec<(usize, usize)> = x
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| in_x.contains_key(*l))
+        .filter_map(|(i, l)| Some((i, *in_y.get(l)?)))
+        .collect();
+    // For each length the pair that ends the best run of it, and for each pair the one before it in its run.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before: Vec<Option<usize>> = Vec::with_capacity(pairs.len());
+    for (k, (_, j)) in pairs.iter().enumerate() {
+        let at = ends.partition_point(|e| pairs[*e].1 < *j);
+        before.push(at.checked_sub(1).map(|a| ends[a]));
+        match ends.get_mut(at) {
+            Some(e) => *e = k,
+            None => ends.push(k),
+        }
+    }
+    let mut run = Vec::with_capacity(ends.len());
+    let mut at = ends.last().copied();
+    while let Some(k) = at {
+        run.push(pairs[k]);
+        at = before[k];
+    }
+    run.reverse();
+    run
+}
+
+// Too long to compare every line with every other: the lines that are there once hold the two sides together, and only
+// what is between them is compared. Without such a line all of it is replaced.
+fn long_diff<'a>(x: &[&'a str], y: &[&'a str]) -> Vec<(Mark, &'a str)> {
+    let run = anchors(x, y);
+    if run.is_empty() {
+        let (gone, new) = (x.iter().map(|l| (Mark::Del, *l)), y.iter().map(|l| (Mark::Add, *l)));
+        return gone.chain(new).collect();
+    }
+    let mut out = Vec::with_capacity(x.len() + y.len());
+    let (mut i, mut j) = (0, 0);
+    for (a, b) in run {
+        out.extend(line_diff(&x[i..a], &y[j..b]));
+        out.push((Mark::Same, x[a]));
+        (i, j) = (a + 1, b + 1);
+    }
+    out.extend(line_diff(&x[i..], &y[j..]));
     out
 }
 

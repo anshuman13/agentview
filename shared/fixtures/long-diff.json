@@ -1,0 +1,5 @@
+[
+  {"name": "two changes far apart", "lines": 2000, "put": {"10": "ten", "1500": "fifteen"}, "expected": ["-line 10", "+ten", "-line 1500", "+fifteen"]},
+  {"name": "a removed and an added line far apart", "lines": 2000, "put": {"3": null, "1900": "line 1900\nnew"}, "expected": ["-line 3", "+new"]},
+  {"name": "blank lines between the changes", "lines": 2000, "put": {"5": "", "1200": ""}, "expected": ["-line 5", "+", "-line 1200", "+"]}
+]
