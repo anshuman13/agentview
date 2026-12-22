@@ -220,10 +220,12 @@ Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in
 computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
 `DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <dir> <page>...` counts frames and CPU per idle page; it needs an
 unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
-`bun scripts/desktop-steps.ts <dir> tasks meetings+earlier wiki+review` measures the CPU time of opening a page, a scroll
-step, a letter in its search field, a press of its Show more and, with `--hub=<sandbox hub>`, one changed row from the hub; it works behind the lock too.
-The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp+tools sketches+all pulls+pull`), the repository
-pages the sandbox (`changes+diff explorer+many editor+big`).
+`bun scripts/desktop-steps.ts <dir> tasks tasks+week meetings+decisions` measures the CPU time of opening a page until its first
+frame, the 300 ms after it (loading), a scroll step, a letter in its search field and, with `--hub=<sandbox hub>`, one changed
+row from the hub; it works behind the lock too. Openings are the mean of 5, or of `--times=<n>`. It stops with an error when a
+view or a search field was not reached, and an unknown view prints the list of them. Compare release builds only: a debug build
+is several times slower. The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp+tools sketches+all
+pulls+pull`), the repository pages the sandbox (`changes+diff explorer+many editor+big`).
 The stub's hub rows (`scripts/stub/hubRows.ts`) are a working week dated from the moment it starts: meetings behind, now and ahead,
 three decisions that change an earlier one of their series, tasks, a Library, memories, routines with a failed run, board cards and Slack
 chats. The stub keeps what a click writes, through the hub's own merge, until it stops. `POST /stub/hub` with `empty` deletes every

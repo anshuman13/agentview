@@ -1,24 +1,27 @@
 // CPU time per step of the pages in a desktop test copy at 1440x900 (scripts/desktop-test.sh, with and without
-// --large): opening the page, a scroll step, a letter in its search field, a press of its Show more, and a frame with
-// nothing changed. With --hub (ASSISTANT_HUB in the sandbox's sandbox.env) also the minute in which the hub sync brings
-// one changed row. Prints Markdown table rows in ms. A step ends with a frame drawn by the bridge, so it works behind
-// the lock screen too. Finance, travel, usage, mcp, sketches and pulls need the stub (--stub --idle), the rest the sandbox.
-//   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-steps.ts <dir> [--hub=URL] tasks meetings+earlier wiki+review
+// --large): opening the page until its first frame, the 300 ms after it (what it loads), a scroll step, a letter in its
+// search field, and a frame with nothing changed. With --hub (ASSISTANT_HUB in the sandbox's sandbox.env) also the minute
+// in which the hub sync brings one changed row. Prints Markdown table rows in ms; `-` where the page has no field or does
+// not scroll. It stops with an error when a view or a search field was not reached. Steps go by the text that shows, not by
+// points. A step ends with a frame drawn by the bridge, so it works behind the lock screen too. The tool pages need the
+// stub (--stub --idle), changes, explorer and editor the sandbox, the hub pages either.
+//   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-steps.ts <dir> [--hub=URL] [--times=5] tasks tasks+week wiki+review
+import { dlopen, FFIType, ptr } from 'bun:ffi';
 import { existsSync, readFileSync } from 'node:fs';
 
 const [dir = '', ...rest] = process.argv.slice(2);
 const hub = rest.find((v) => v.startsWith('--hub='))?.slice(6);
+const times = Number(rest.find((v) => v.startsWith('--times='))?.slice(8) ?? 5);
 const views = rest.filter((v) => !v.startsWith('--'));
 const port = Number(process.env.AGENTVIEW_BRIDGE_PORT);
-if (!existsSync(`${dir}/pids`) || !views.length || !port || port === 7778 || hub?.includes(':7790')) {
+if (!existsSync(`${dir}/pids`) || !views.length || !port || !(times > 0) || port === 7778 || hub?.includes(':7790')) {
   console.error(
-    'usage: AGENTVIEW_BRIDGE_PORT=<test copy, not 7778> desktop-steps.ts <dir> [--hub=URL, not 7790] <view>...',
+    'usage: AGENTVIEW_BRIDGE_PORT=<test copy, not 7778> desktop-steps.ts <dir> [--hub=URL, not 7790] [--times=5] <view>...',
   );
   process.exit(2);
 }
 const pid = readFileSync(`${dir}/pids`, 'utf8').trim().split('\n').at(-1) ?? '';
 
-type State = { page: string; finance: { mine: boolean } };
 const call = async (route: string, body = '') => {
   const res = await fetch(`http://127.0.0.1:${port}/${route}`, {
     method: 'POST',
@@ -29,64 +32,156 @@ const call = async (route: string, body = '') => {
   if (!res.ok) throw new Error(`${route}: ${text}`);
   return text;
 };
+// `ps` counts in steps of 10 ms, so this asks the kernel, which counts in ticks of the Mac's clock.
+const lib = dlopen('libSystem.B.dylib', {
+  proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 },
+  mach_timebase_info: { args: [FFIType.ptr], returns: FFIType.i32 },
+}).symbols;
+const base = new Uint32Array(2);
+lib.mach_timebase_info(ptr(base));
+const msPerTick = (base[0] ?? 1) / (base[1] ?? 1) / 1e6;
+// A uuid of 16 bytes, then the user and the system time.
+const usage = new BigUint64Array(12);
 const cpu = () => {
-  const time = Bun.spawnSync(['ps', '-o', 'time=', '-p', pid]).stdout.toString().trim();
-  if (!time) throw new Error(`no process ${pid}`);
-  return time.split(/[-:]/).reduce((sum, part) => sum * 60 + Number(part), 0) * 1000;
+  if (lib.proc_pid_rusage(Number(pid), 0, ptr(usage))) throw new Error(`no process ${pid}`);
+  return Number((usage[2] ?? 0n) + (usage[3] ?? 0n)) * msPerTick;
 };
 
-// How each page opens (its palette name, or a click on the activity bar for a sidebar view), the hub table its rows come
-// from, how its search field gets the focus (on the page itself, or in
-// the long view `searchIn`), the steps that open its long views (a click, `key`, `text` or `scroll`),
-// where its list scrolls and where Show more is at the list's end.
-type Page = {
-  name?: string;
-  side?: string;
-  table?: string;
+// How a view opens: its page, the steps that bring the page back to its start (it reopens where it was left), the steps
+// from there to the view (a text to click, `key`, `text`, `scroll` or `wait`), and what the state says once it is there.
+// Then the field to search in by its placeholder, with the key that shows it, and what is typed: words its rows have, so
+// that the first letters match many. `at` is a point over its list, and `table` the hub table of its rows.
+type View = {
+  page: string;
+  reset?: string[];
+  steps?: string[];
+  is?: [path: string, value: unknown];
+  key?: string;
   search?: string;
-  searchIn?: string;
+  text?: string;
   at?: string;
-  parts?: Record<string, string[]>;
-  more?: Record<string, string>;
+  table?: string;
+  // Opens a single time in a copy, since the page has no way back from it.
+  once?: boolean;
+};
+const TASKS: View = {
+  page: 'tasks',
+  table: 'items',
+  reset: ['"List"'],
+  is: ['tasks.layout', 'list'],
+  key: '/',
+  search: 'Search tasks (is:open, due:today, #tag, @person)',
+  text: 'the price ',
+};
+const MEETINGS: View = {
+  page: 'meetings',
+  table: 'meetings',
+  reset: ['"List"'],
+  is: ['meetings.mode', 'List'],
+  search: 'Search meetings (words, @person)',
+  text: 'team stand',
+};
+const LIBRARY: View = { page: 'wiki', table: 'pages', reset: ['key Escape'], is: ['wiki.view.kind', 'index'] };
+const SEARCH_HINT = 'Search tasks, meetings, Library and routines';
+const HUB_SEARCH: View = {
+  page: 'hub-search',
+  table: 'items',
+  // The page keeps its words.
+  reset: ['key /', 'key cmd+a', 'key Backspace', 'key Escape'],
+  is: ['hubSearch.query', ''],
+};
+const PORTFOLIO: View = {
+  page: 'finance',
+  reset: ['"Overview"'],
+  steps: ['"Portfolio"'],
+  is: ['finance.view', 'portfolio'],
 };
 // The rows to its sub pages are the last on Portfolio.
 const PORTFOLIO_END = ['"Portfolio"', 'scroll 900 560 4000'];
-const PAGES: Record<string, Page> = {
-  tasks: { name: 'tasks', table: 'items', search: '/' },
-  meetings: {
-    name: 'meetings',
-    table: 'meetings',
-    search: '/',
-    parts: { earlier: ['scroll 900 560 4000'] },
+const TRANSACTIONS: View = {
+  ...PORTFOLIO,
+  steps: [...PORTFOLIO_END, '"Transactions"'],
+  is: ['finance.page', 'transactions'],
+  search: 'Name or symbol',
+  text: 'store logi',
+};
+const TRAVEL: View = { page: 'travel', reset: ['key Escape'] };
+const VIEWS: Record<string, View> = {
+  home: { page: 'home', table: 'items' },
+  tasks: TASKS,
+  'tasks+week': { ...TASKS, steps: ['"Week"'], is: ['tasks.layout', 'board'] },
+  meetings: MEETINGS,
+  'meetings+earlier': { ...MEETINGS, steps: ['scroll 900 560 4000'], search: undefined },
+  'meetings+decisions': {
+    ...MEETINGS,
+    steps: ['"Decisions"'],
+    is: ['meetings.mode', 'Decisions'],
+    search: 'Search decisions',
+    text: 'the paymen',
   },
-  memory: { name: 'Memory', search: '880 150' },
-  board: { name: 'board', table: 'items', parts: { list: ['467 153'] } },
-  wiki: { name: 'Library', table: 'pages', search: '880 156', parts: { review: ['1194 232'] } },
-  jobs: { name: 'Routines', table: 'jobs' },
-  'hub-search': { name: 'Search hub', table: 'items', search: '880 168' },
-  finance: {
-    name: 'Finance',
-    search: '660 293',
-    searchIn: 'transactions',
-    parts: {
-      watchlist: ['"Watchlist"'],
-      portfolio: ['"Portfolio"'],
-      transactions: PORTFOLIO_END.concat('"Transactions"'),
-      dividends: PORTFOLIO_END.concat('"Dividends and fees"'),
-    },
-    more: { transactions: '893 818' },
+  memory: { page: 'memory', search: 'Search all memories and files', text: 'the gift c' },
+  board: { page: 'board', table: 'items', reset: ['"Board"'], is: ['board.view.layout', 'board'] },
+  'board+list': {
+    page: 'board',
+    table: 'items',
+    reset: ['"Board"'],
+    steps: ['"List"'],
+    is: ['board.view.layout', 'list'],
   },
-  travel: {
-    name: 'Travel',
-    parts: { list: ['key Escape'], trip: ['key Escape', '880 541'], old: ['key Escape', '584 652'] },
+  wiki: { ...LIBRARY, search: 'Search pages and claims', text: 'the price ' },
+  'wiki+review': { ...LIBRARY, steps: ['"Review"'], is: ['wiki.view.kind', 'review'] },
+  jobs: { page: 'jobs', table: 'jobs' },
+  'hub-search': { ...HUB_SEARCH, search: SEARCH_HINT, text: 'the price ' },
+  'hub-search+hits': { ...HUB_SEARCH, steps: [`"${SEARCH_HINT}"`, 'text the'], is: ['hubSearch.query', 'the'] },
+  finance: { page: 'finance', reset: ['"Overview"'], is: ['finance.view', 'overview'] },
+  'finance+markets': { ...PORTFOLIO, steps: ['"Markets"'], is: ['finance.view', 'markets'] },
+  'finance+watchlist': {
+    ...PORTFOLIO,
+    steps: ['"Watchlist"'],
+    is: ['finance.view', 'watchlist'],
+    search: 'Symbol or company',
+    text: 'store logi',
   },
-  usage: { name: 'Usage', parts: { tokens: ['"Tokens per day"'] } },
-  mcp: { name: 'MCP', search: '1190 64', parts: { tools: ['900 150'] } },
-  sketches: { name: 'Sketches', search: '890 172', parts: { all: ['"Show all"'] } },
-  pulls: { side: '23 260', at: '200 560', parts: { pull: ['200 130'] } },
-  changes: { side: '23 212', at: '200 560', parts: { diff: ['scroll 200 560 1000000', '120 858'] } },
-  explorer: { side: '23 164', at: '200 560', search: '160 187', parts: { many: ['115 237'] } },
-  editor: { side: '23 164', at: '600 560', parts: { big: ['key cmd+p', 'text big.ts', 'wait', 'key Enter', 'wait'] } },
+  'finance+portfolio': PORTFOLIO,
+  'finance+transactions': TRANSACTIONS,
+  // Its opening is the press of Show all.
+  'finance+all': {
+    ...TRANSACTIONS,
+    steps: [...(TRANSACTIONS.steps ?? []), 'scroll 900 560 90000', '"Show all"'],
+    search: undefined,
+  },
+  'finance+dividends': {
+    ...PORTFOLIO,
+    steps: [...PORTFOLIO_END, '"Dividends and fees"'],
+    is: ['finance.page', 'dividends'],
+  },
+  travel: TRAVEL,
+  'travel+trip': { ...TRAVEL, steps: ['"Long trip"'] },
+  'travel+old': { ...TRAVEL, steps: ['"Archived"'] },
+  usage: { page: 'usage' },
+  'usage+tokens': { page: 'usage', steps: ['"Tokens per day"'] },
+  mcp: { page: 'mcp', reset: ['key Escape'], search: 'Search', text: 'server sto' },
+  'mcp+tools': { page: 'mcp', reset: ['key Escape'], steps: ['"server-0-store"'] },
+  sketches: { page: 'sketches', search: 'Search sketches', text: 'store logi' },
+  'sketches+all': { page: 'sketches', steps: ['scroll 900 560 90000', '"Show all"'], once: true },
+  pulls: { page: 'github', at: '200 560' },
+  'pulls+pull': { page: 'github', at: '200 560', steps: ['"cache stock parser export"'] },
+  changes: { page: 'changes', at: '200 560' },
+  'changes+diff': { page: 'changes', at: '200 560', steps: ['scroll 200 560 1000000', '"big.ts"'] },
+  explorer: { page: 'files', at: '200 560' },
+  // The folder starts open: one click closes it, the next opens it.
+  'explorer+many': {
+    page: 'files',
+    at: '200 560',
+    steps: ['"many"', '"many"'],
+    is: ['explorerRows.1', 'many/file-0000.ts'],
+  },
+  'editor+big': {
+    page: 'files',
+    at: '600 560',
+    steps: ['key cmd+p', 'text big.ts', 'wait', 'key Enter', 'wait'],
+    is: ['editor.openFiles.0', 'src/big.ts'],
+  },
 };
 let at = '900 560';
 const frame = () => call('hover', at);
@@ -98,6 +193,52 @@ async function act(step: string) {
   else if (kind === 'scroll') await call('scroll', args.join(' '));
   else await call('click', step);
   await frame();
+}
+
+// The bridge names every text that shows when it cannot find one.
+const NOWHERE = '"no such text"';
+const shown = (label = NOWHERE) =>
+  call('hover', label).then(
+    () => undefined,
+    (e: Error) => e.message,
+  );
+
+async function reached(view: string, { page, is }: View) {
+  const state = JSON.parse(await call('state'));
+  if (state.page !== page) throw new Error(`${view}: opened ${state.page}, not ${page}`);
+  if (!is) return;
+  const got = is[0].split('.').reduce((v, key) => v?.[key], state);
+  if (got !== is[1]) throw new Error(`${view}: ${is[0]} is ${JSON.stringify(got)}, not ${JSON.stringify(is[1])}`);
+}
+
+// Opens the view from another page and gives the CPU until its first frame and in the 300 ms after it.
+async function open(view: string, v: View) {
+  at = v.at ?? '900 560';
+  await call('open', v.page);
+  await frame();
+  for (const step of [...(v.reset ?? []), `scroll ${at} -1000000`]) await act(step);
+  await call('open', 'summary');
+  await frame();
+  await Bun.sleep(300);
+  const steps = [...(v.steps ?? [])];
+  const last = steps.pop();
+  if (last) {
+    await call('open', v.page);
+    await frame();
+    await Bun.sleep(300);
+    for (const step of steps) await act(step);
+  }
+  const from = cpu();
+  if (last) await act(last);
+  else {
+    await call('open', v.page);
+    await frame();
+  }
+  const drawn = cpu();
+  await Bun.sleep(300);
+  const rest = cpu() - drawn;
+  await reached(view, v);
+  return [drawn - from, rest] as const;
 }
 
 async function steps(n: number, step: (i: number) => Promise<unknown>) {
@@ -146,68 +287,48 @@ async function sync(page: string, table: string) {
   return (cpu() - from).toFixed(0);
 }
 
-console.log(
-  '| View | Open | Scroll step | Letter | More | Frame | Sync |\n| --- | --- | --- | --- | --- | --- | --- |',
-);
-for (const view of views) {
-  const [page = '', part = ''] = view.split('+');
-  const p = PAGES[page];
-  const opening = part ? p?.parts?.[part] : [];
-  if (!p || !opening) throw new Error(`unknown view ${view}`);
-  const open = async ({ name, side }: Page) => {
-    if (name) {
-      await call('keys', `cmd+shift+p\ntext ${name}`);
-      await Bun.sleep(400);
-      await frame();
-    }
-    return steps(1, async () => {
-      await (name ? call('keys', 'Enter') : call('click', side ?? ''));
-      await frame();
-      await Bun.sleep(300);
-    });
-  };
-  at = '900 560';
-  await open({ name: 'Slack summary' });
-  at = p.at ?? at;
-  let opened = await open(p);
-  const state = JSON.parse(await call('state')) as State;
-  if (p.name && state.page !== page) throw new Error(`opened ${state.page}, not ${page}`);
-  if (page === 'finance' && !state.finance.mine) await call('click', '1201 98');
-  if (opening.length) {
-    for (const step of opening.slice(0, -1)) await act(step);
-    opened = await steps(1, async () => {
-      await act(opening.at(-1) ?? '');
-      await Bun.sleep(300);
-    });
-  }
-  const still = await steps(10, frame);
-  const scroll = await steps(10, () => call('scroll', `${at} 300`));
+const mean = (all: number[]) => (all.reduce((a, b) => a + b, 0) / all.length).toFixed(1);
+
+async function scrolled() {
+  const before = await shown();
+  const ms = await steps(10, () => call('scroll', `${at} 300`));
+  const moved = (await shown()) !== before;
   await steps(10, () => call('scroll', `${at} -300`));
-  let letter = '-';
-  if (p.search && part === (p.searchIn ?? '')) {
-    await (p.search === '/' ? call('keys', '/') : call('click', p.search));
+  return moved ? ms.toFixed(1) : '-';
+}
+
+async function letters(view: string, { key, search, text = '' }: View) {
+  if (!search) return '-';
+  if (key) await call('keys', key);
+  await frame();
+  await call('click', `"${search}"`);
+  await frame();
+  const ms = await steps(text.length, async (i) => {
+    await call('keys', text[i] === ' ' ? 'Space' : `text ${text[i]}`);
     await frame();
-    const text = 'server res';
-    const ms = await steps(text.length, async (i) => {
-      await call('keys', text[i] === ' ' ? 'Space' : `text ${text[i]}`);
-      await frame();
-    });
-    letter = ms.toFixed(1);
-    await call('keys', 'cmd+a\nBackspace\nEscape');
-    await frame();
-  }
-  let more = '-';
-  const button = p.more?.[part];
-  if (button) {
-    const down = () => call('scroll', `${at} 90000`);
-    await down();
-    const ms = await steps(5, async () => {
-      await act(button);
-      await down();
-    });
-    more = ms.toFixed(1);
-  }
-  const synced = hub && p.table ? await sync(page, p.table) : '-';
-  const cells = [view, opened.toFixed(0), scroll.toFixed(1), letter, more, still.toFixed(1), synced];
-  console.log(`| ${cells.join(' | ')} |`);
+  });
+  // The placeholder goes when the letters came into its field.
+  if ((await shown())?.includes(` ${search} `)) throw new Error(`${view}: the letters did not reach "${search}"`);
+  await call('keys', 'cmd+a\nBackspace\nEscape');
+  await frame();
+  return ms.toFixed(1);
+}
+
+console.log(
+  '| View | Open | 300 ms after | Scroll step | Letter | Frame | Sync |\n| --- | --- | --- | --- | --- | --- | --- |',
+);
+if (views.some((view) => view.startsWith('finance')) && !JSON.parse(await call('state')).finance.mine)
+  // A new copy hides the amounts, and with them most of the page.
+  await call('open', 'finance').then(() => act('"Show amounts"'));
+for (const view of views) {
+  const v = VIEWS[view];
+  if (!v) throw new Error(`unknown view ${view}, use ${Object.keys(VIEWS).join(' ')}`);
+  const opened = [];
+  for (let i = 0; i < (v.once ? 1 : times); i++) opened.push(await open(view, v));
+  const still = await steps(10, frame);
+  const scroll = await scrolled();
+  const letter = await letters(view, v);
+  const synced = hub && v.table ? await sync(v.page, v.table) : '-';
+  const cells = [view, mean(opened.map((o) => o[0])), mean(opened.map((o) => o[1])), scroll, letter];
+  console.log(`| ${[...cells, still.toFixed(1), synced].join(' | ')} |`);
 }
