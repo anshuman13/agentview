@@ -4,6 +4,9 @@ import { buildFlow } from '../../shared/build/flow';
 import type { ChatRun, LiveAgent, PendingRequest } from '../../shared/protocol';
 
 const MIN = 60_000;
+// Longer than two lines, with the requirements a real spec names after a task.
+const LONG_TASK =
+  'Memory page on the phone, with what each chat learned, Undo on a saved line and the chat it came from one tap away (M2, V1)';
 const LANES: [string, string[]][] = [
   [
     'Start',
@@ -45,7 +48,7 @@ const LANES: [string, string[]][] = [
       'Memory page and what a chat learned',
     ],
   ],
-  ['Phone', ['Seen from the server', 'Waiting messages', 'Memory page on the phone']],
+  ['Phone', ['Seen from the server', 'Waiting messages', LONG_TASK]],
   ['Last, alone', ['Measure', 'Docs and final checks']],
 ];
 
@@ -161,6 +164,17 @@ const proofs = TASKS.map((task, i) => ({
   })),
 }));
 
+// The main agent's reply with the lines it writes for the server; at the end it says nothing else.
+const reply = (done: boolean) => ({
+  id: 'build-reply',
+  kind: 'assistant',
+  text: done
+    ? `Task 35: ${hash(68)}\nROUND: done Every page has the new look.`
+    : `Two more tasks are in. The long names wrap now.\n\nTask 21: ${hash(40)}\nTask 22: ${hash(42)}, ${hash(43)}\nROUND: progress Merged tasks 21 and 22`,
+  streaming: false,
+  at: Date.now(),
+});
+
 const NOW: Record<number, string> = { 30: 'Editing memory/view.rs', 33: 'Taking screenshots', 29: 'Done' };
 
 // What a helper did, in its own events.
@@ -270,6 +284,7 @@ export function buildState(name: string, chats: { id: string }[], session: objec
     messages: [
       { type: 'session', session: { ...session, running, turn, shells: [DEV_SERVER] } },
       ...shown.flatMap((n) => work(n, Date.now() - 18 * MIN)).map((event) => ({ type: 'event', event })),
+      { type: 'event', event: reply(run.state === 'done') },
       ...[BASH, LONG, QUESTION].filter((p) => p !== asks).map((p) => ({ type: 'resolved', id: p.id })),
       ...(asks ? [{ type: 'pending', request: asks }] : []),
       {
