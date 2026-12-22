@@ -1,36 +1,8 @@
 use serde_json::{Value, json};
 
-use super::rules::{Line, List, Place, place};
-use crate::protocol::{BuildRun, LiveChat, ServerMessage, parse_message};
-use crate::sidebar::{NeedsRow, Page, RowState, row_state};
-use crate::store::Chats;
-
-fn chats(session: &Value, events: &Value) -> Chats {
-    let state = json!({ "session": session, "events": events, "earlier": 0 });
-    let msg: ServerMessage = parse_message(&json!({ "type": "init", "state": state }).to_string()).unwrap();
-    let mut chats = Chats::new();
-    chats.apply(msg);
-    chats
-}
-
-#[test]
-fn it_stands_on_home_and_on_an_empty_chat() {
-    let empty = chats(&json!({ "id": "c1" }), &json!([]));
-    let chat = Some(Place::Chat("c1".into()));
-    assert_eq!(place(Page::Home, &empty), Some(Place::Home));
-    assert_eq!(place(Page::Chat, &empty), chat);
-    assert_eq!(place(Page::Files, &empty), chat);
-    assert_eq!(place(Page::Tasks, &empty), None);
-
-    let mut sent = chats(&json!({ "id": "c1" }), &json!([]));
-    sent.send("p1", "Hello", false, 1);
-    assert_eq!(place(Page::Chat, &sent), None);
-    let running = chats(&json!({ "id": "c1", "running": true }), &json!([]));
-    assert_eq!(place(Page::Chat, &running), None);
-    let mut left = chats(&json!({ "id": "c1" }), &json!([]));
-    left.open();
-    assert_eq!(place(Page::Chat, &left), None);
-}
+use super::rules::{Line, List};
+use crate::protocol::{BuildRun, LiveChat};
+use crate::sidebar::{NeedsRow, RowState, row_state};
 
 fn line(chat: Value, builds: &Value) -> Line {
     let chat: LiveChat = serde_json::from_value(chat).unwrap();

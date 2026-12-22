@@ -283,7 +283,7 @@ impl Shell {
         let statusbar = cx.new(|cx| StatusBar::new(store.clone(), sidebar.clone(), cx));
         let drafts = cx.new(|_| Drafts::open(&dir));
         let needs = cx.new(|cx| Needs::new(store.clone(), sidebar.clone(), cx));
-        let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), needs.clone(), window, cx));
+        let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();

@@ -14,7 +14,6 @@ use super::statusbar::{self, StatusBar};
 use super::titlebar::{self, TitleBar};
 use super::wake;
 use crate::chat::Transcript;
-use crate::needs::Needs;
 use crate::net::{Api, StreamEvent};
 use crate::protocol::parse_message;
 use crate::sidebar::Sidebar;
@@ -80,13 +79,12 @@ impl<'a> Bench<'a> {
         let (root, cx) = cx.add_window_view(move |window, cx| {
             let sidebar = cx.new(|cx| Sidebar::new(s.clone(), window, cx));
             let drafts = cx.new(|_| Drafts::open(&dir));
-            let needs = cx.new(|cx| Needs::new(s.clone(), sidebar.clone(), cx));
             Root {
                 words: 0,
                 _sub: cx.subscribe(&s, |r: &mut Root, _, _: &Changed, _| r.words += 1),
                 titlebar: cx.new(|cx| TitleBar::new(&s, cx)),
                 statusbar: cx.new(|cx| StatusBar::new(s.clone(), sidebar.clone(), cx)),
-                transcript: cx.new(|cx| Transcript::new(s, drafts, needs, window, cx)),
+                transcript: cx.new(|cx| Transcript::new(s, drafts, window, cx)),
                 sidebar,
                 frames: f,
             }
@@ -428,36 +426,4 @@ fn retry_shows_only_on_the_last_failed_turn(cx: &mut TestAppContext) {
     b.say(&json!({ "type": "event", "event": { "kind": "user", "id": "u9", "text": "Again", "at": 101 } }));
     b.pass(500);
     assert_eq!(retry(&mut b), None);
-}
-
-#[gpui_kit::test]
-fn the_list_of_what_needs_you_draws_only_for_what_it_shows(cx: &mut TestAppContext) {
-    let mut b = Bench::new(cx);
-    b.root
-        .read_with(b.cx, |r, _| r.sidebar.clone())
-        .update(b.cx, |s, cx| s.answer(Vec::new(), cx));
-    let mut drew = |msg: &Value| {
-        b.say(msg);
-        b.pass(500);
-        b.drew().1
-    };
-    let done = |last: &str| {
-        let c2 = json!({ "id": "c2", "sessionId": "s2", "unseen": true, "last": last });
-        json!({ "type": "live", "chats": [{ "id": "c1", "sessionId": "s1" }, c2] })
-    };
-    // An open chat with messages does not list them.
-    assert!(drew(&done("Done"))["needs"].is_null());
-    let drawn = drew(&json!({ "type": "init", "state": {
-        "session": { "id": "c9", "cwd": "/tmp/repo", "running": false }, "events": [], "earlier": 0,
-    } }));
-    assert!(drawn["needs"].as_u64().is_some_and(|n| n > 0), "{drawn}");
-    // The frame after a change draws the box once more, into the cache.
-    drew(&done("Done again"));
-    let drawn = drew(&done("Done at last"));
-    assert!(drawn["needs"].as_u64().is_some_and(|n| n > 0), "{drawn}");
-    for other in ["composer", "row", "titlebar", "working"] {
-        assert!(drawn[other].is_null(), "{drawn}");
-    }
-    b.pass(30_000);
-    assert_eq!(b.drew().0, 0);
 }

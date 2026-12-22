@@ -39,26 +39,6 @@ fn calls(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (String, u64) {
 }
 
 #[gpui_kit::test]
-fn the_list_goes_when_you_send(cx: &mut TestAppContext) {
-    let (shell, cx) = window(cx);
-    let done = json!([{ "id": "c2", "sessionId": "s2", "unseen": true }]);
-    live(&shell, &done, cx);
-    // The saved chats are not read yet, and would change the order.
-    assert_eq!(calls(&shell, cx), (String::new(), 0));
-    let closed = json!([{ "sessionId": "s3", "title": "Closed", "failed": true, "unseen": true, "lastModified": 5.0 }]);
-    saved(&shell, closed, cx);
-    assert_eq!(calls(&shell, cx), ("s3 s2".into(), 0));
-    assert!(cx.debug_bounds("needs-row-s3").is_some());
-
-    let store = shell.read_with(cx, |s, _| s.store.clone());
-    let sent = json!({ "type": "event", "event": { "kind": "user", "id": "u1", "text": "Hello", "at": 1 } });
-    tell(&shell, &sent, cx);
-    assert_eq!(store.read_with(cx, |s, _| s.chats.events.len()), 1);
-    assert_eq!(calls(&shell, cx), (String::new(), 0));
-    assert!(cx.debug_bounds("needs-row-s3").is_none());
-}
-
-#[gpui_kit::test]
 fn home_lists_what_needs_you_and_what_runs(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     saved(&shell, json!([]), cx);

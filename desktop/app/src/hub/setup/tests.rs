@@ -120,8 +120,7 @@ fn it_is_read_in_view_and_once_a_minute(cx: &mut TestAppContext) {
     assert_eq!(reads(&|_| {}), 2);
     assert_eq!(reads(&|_| {}), 2);
     assert_eq!(reads(&|cx| wake::showing(Page::Chat, None, cx)), 2);
-    let s = setup.clone();
-    assert_eq!(reads(&move |cx| s.update(cx, |s, cx| s.set_empty_chat(true, cx))), 3);
+    assert_eq!(reads(&|cx| wake::showing(Page::Home, None, cx)), 3);
 }
 
 #[gpui_kit::test]

@@ -1,27 +1,9 @@
 use crate::chat::asked;
 use crate::protocol::{BuildRun, LiveChat, PendingRequest};
-use crate::sidebar::{NeedsRow, Page, RowState};
-use crate::store::Chats;
+use crate::sidebar::{NeedsRow, RowState};
 
 // The most rows of a list; the rest is a count.
 pub const SHOWN: usize = 3;
-
-// Where the lists stand. Their order is taken when this changes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Place {
-    Home,
-    // The open chat, by id, while it has no messages.
-    Chat(String),
-}
-
-pub fn place(page: Page, chats: &Chats) -> Option<Place> {
-    match page {
-        Page::Home => Some(Place::Home),
-        // Beside the editor the chat shows too.
-        p if (p == Page::Chat || p.is_workspace()) && chats.fresh() => Some(Place::Chat(chats.session.id.clone())),
-        _ => None,
-    }
-}
 
 // One row as drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]

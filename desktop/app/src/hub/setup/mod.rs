@@ -40,7 +40,6 @@ pub struct Setup {
     // The page of the active window, None while it is not active.
     front: Option<Page>,
     // The open chat has no messages, so it shows the rows.
-    empty_chat: bool,
     last: Option<Instant>,
     reads: u64,
     // The row whose action runs, and the one whose action failed with why.
@@ -71,7 +70,6 @@ impl Setup {
             api,
             rows: Vec::new(),
             front: None,
-            empty_chat: false,
             last: None,
             reads: 0,
             busy: None,
@@ -87,12 +85,6 @@ impl Setup {
         !self.rows.is_empty()
     }
 
-    pub fn set_empty_chat(&mut self, empty: bool, cx: &mut Context<Self>) {
-        if std::mem::replace(&mut self.empty_chat, empty) != empty {
-            self.look(cx);
-        }
-    }
-
     fn fronted(&mut self, front: Option<Page>, cx: &mut Context<Self>) {
         let came = self.front.is_none() && front.is_some();
         self.front = front;
@@ -104,9 +96,7 @@ impl Setup {
 
     // Reads the rows when they are in view and the last read is a minute old.
     fn look(&mut self, cx: &mut Context<Self>) {
-        let in_view = self
-            .front
-            .is_some_and(|p| p == Page::Home || (self.empty_chat && (p == Page::Chat || p.is_workspace())));
+        let in_view = self.front == Some(Page::Home);
         if in_view && due(self.last, cx.background_executor().now()) {
             self.read(cx);
         }

@@ -1,5 +1,5 @@
-// What needs you, over every project: the chats that wait on you, failed or finished since you looked, and on Home the
-// ones that run. Home and an empty chat draw this one view. It listens to the store and the sidebar and reads nothing.
+// What needs you, over every project: the chats that wait on you, failed or finished since you looked, and the
+// ones that run. Only Home draws it. It listens to the store and the sidebar and reads nothing.
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -9,16 +9,20 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use crate::sidebar::{RowState, Sidebar};
-use crate::store::{Changed, Store};
-use rules::{Line, List, Place, place};
+use crate::sidebar::{Page, RowState, Sidebar};
+use crate::store::{Changed, Chats, Store};
+use rules::{Line, List};
+
+// The order is taken once, so it waits for both the open and the saved chats.
+fn at_home(sidebar: &Sidebar, chats: &Chats) -> bool {
+    sidebar.page == Page::Home && sidebar.read && chats.listed
+}
 
 pub struct Needs {
     store: Entity<Store>,
     sidebar: Entity<Sidebar>,
-    place: Option<Place>,
+    home: bool,
     calls: List,
-    // Only on Home.
     running: List,
     _subs: [Subscription; 2],
 }
@@ -30,7 +34,7 @@ impl Needs {
                 // It notifies for the page, the live chats and the marks and list of the saved ones.
                 cx.observe(&sidebar, |n, _, cx| n.follow(cx)),
                 cx.subscribe(&store, |n, store, changed: &Changed, cx| {
-                    let moved = || place(n.sidebar.read(cx).page, &store.read(cx).chats) != n.place;
+                    let moved = || at_home(n.sidebar.read(cx), &store.read(cx).chats) != n.home;
                     if changed.runs || moved() {
                         n.follow(cx);
                     }
@@ -38,7 +42,7 @@ impl Needs {
             ],
             store,
             sidebar,
-            place: None,
+            home: false,
             calls: List::default(),
             running: List::default(),
         }
@@ -50,20 +54,16 @@ impl Needs {
 
     fn follow(&mut self, cx: &mut Context<Self>) {
         let (sidebar, chats) = (self.sidebar.read(cx), &self.store.read(cx).chats);
-        // The order is taken once, so it waits for both the open and the saved chats.
-        let place = place(sidebar.page, chats).filter(|_| sidebar.read && chats.listed);
+        let home = at_home(sidebar, chats);
         let mut lines: Vec<Line> = Vec::new();
-        if place.is_some() {
+        if home {
             let rows = sidebar.needs_you(cx);
             lines.extend(rows.iter().map(|(r, state)| Line::of(r, *state, &chats.builds)));
         }
-        let (mut running, calls): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| l.state == RowState::Running);
-        if place != Some(Place::Home) {
-            running.clear();
-        }
+        let (running, calls): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| l.state == RowState::Running);
         let shown = self.shows();
-        if place != self.place {
-            self.place = place;
+        if home != self.home {
+            self.home = home;
             self.calls = List::default();
             self.running = List::default();
         }

@@ -46,7 +46,6 @@ use waiting::{TakenBack, Waiting};
 
 use crate::hub::Hub;
 use crate::hub::setup::Setup;
-use crate::needs::Needs;
 use crate::net::SavedSession;
 use crate::protocol::ClientMessage;
 use crate::shell::frames;
@@ -105,13 +104,7 @@ pub struct Transcript {
 }
 
 impl Transcript {
-    pub fn new(
-        store: Entity<Store>,
-        drafts: Entity<Drafts>,
-        _needs: Entity<Needs>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
         let host = cx.weak_entity();
@@ -386,8 +379,6 @@ impl Transcript {
                 cx.notify();
             });
         }
-        let empty = self.empty(cx);
-        self.setup.update(cx, |s, cx| s.set_empty_chat(empty, cx));
         self.land(cx);
         cx.notify();
     }
