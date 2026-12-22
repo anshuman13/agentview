@@ -30,7 +30,7 @@ impl Default for Prefs {
             code_font_size: 13,
             tab_size: 2,
             insert_spaces: true,
-            word_wrap: false,
+            word_wrap: true,
             mac: String::new(),
         }
     }

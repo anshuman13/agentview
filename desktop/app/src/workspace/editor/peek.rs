@@ -4,8 +4,6 @@ use crate::theme::kit::Tip as _;
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{EditorState, GutterColumn, InputHitArea, Spacer, SpacerProvider};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -173,12 +171,10 @@ impl Editor {
             ChangeKind::Delete => ("Deleted lines", c.err),
             ChangeKind::Modify => ("Changed lines", c.modified),
         };
-        let action = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
-            Button::new(id)
-                .label(label)
-                .ghost()
-                .xsmall()
-                .tooltip(tip)
+        let action = |id: &'static str, icon: &'static str, tip: &'static str, a: BlockAction| {
+            kit::icon_button(id, icon, &c)
+                .size(px(22.))
+                .tip(tip)
                 .on_click(cx.listener(move |e, _, window, cx| {
                     e.focused = g;
                     if let Some(k) = e.peek.as_ref().map(|p| p.block) {
@@ -227,16 +223,16 @@ impl Editor {
                             .text_color(c.fg_muted)
                             .child(format!("{label}, {} of {count}", peek.block + 1)),
                     )
-                    .child(action("peek-stage", "Stage", "Stage this change", BlockAction::Stage))
+                    .child(action("peek-stage", "add", "Stage this change", BlockAction::Stage))
                     .child(action(
                         "peek-unstage",
-                        "Unstage",
+                        "remove",
                         "Unstage this change",
                         BlockAction::Unstage,
                     ))
                     .child(action(
                         "peek-revert",
-                        "Revert",
+                        "discard",
                         "Revert this change in the editor",
                         BlockAction::Revert,
                     ))

@@ -2,8 +2,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::rules::{
-    Cell, DiffKind, Mark, StatTone, acting_rows, diff_kinds, file_diff, inline_changed, inline_rows, is_unified_diff,
-    revert_block, split_changed, split_diff, split_rows, stat_change,
+    Cell, DiffKind, Line, Mark, StatTone, acting_rows, diff_kinds, file_diff, folded, inline_changed, inline_rows,
+    is_unified_diff, revert_block, split_changed, split_diff, split_rows, stat_change,
 };
 
 fn fixture<T: for<'de> Deserialize<'de>>(name: &str) -> T {
@@ -192,4 +192,22 @@ fn a_long_file_shows_only_its_changes() {
             .collect();
         assert_eq!(changes, c.expected, "{}", c.name);
     }
+}
+
+#[test]
+fn unchanged_lines_fold_away_from_the_changes() {
+    let old: Vec<String> = (0..30).map(|i| i.to_string()).collect();
+    let mut new = old.clone();
+    new[10] = "ten".into();
+    let rows = inline_rows(&old.join("\n"), &new.join("\n"));
+    let lines = folded(&rows, inline_changed, |_| false);
+    assert_eq!(lines[0], Line::Fold(0..7));
+    assert_eq!(lines[1..9], [7, 8, 9, 10, 11, 12, 13, 14].map(Line::Row));
+    assert_eq!(lines[9..], [Line::Fold(15..31)]);
+    assert_eq!(
+        folded(&rows, inline_changed, |at| at == 0)[..8],
+        [0, 1, 2, 3, 4, 5, 6, 7].map(Line::Row)
+    );
+    let same = inline_rows("a\nb", "a\nb");
+    assert_eq!(folded(&same, inline_changed, |_| false), [Line::Row(0), Line::Row(1)]);
 }

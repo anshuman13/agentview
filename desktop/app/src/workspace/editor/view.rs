@@ -11,7 +11,7 @@ use gpui_kit::component::text::{TextView, TextViewStyle};
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
-use super::{CONTEXT, Editor, GoBack, GoForward, Problem, csv, is_doc};
+use super::{CONTEXT, Editor, GoBack, GoForward, Problem, code_lang, csv, grammar, is_doc};
 use crate::diff::{DiffMode, diff_view};
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
@@ -205,13 +205,8 @@ impl Editor {
         // An image or binary file has no lines to compare.
         let plain = self.docs.get(path).is_some_and(|d| d.binary || d.picture);
         let in_diff = tabs.diff.is_some() && g == self.focused && !plain;
-        let block = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
-            Button::new((id, g))
-                .label(label)
-                .ghost()
-                .xsmall()
-                .tooltip(tip)
-                .on_click(cx.listener(move |e, _, window, cx| e.block_action(a, window, cx)))
+        let block = |id: &'static str, name: &'static str, tip: &'static str, a: BlockAction| {
+            toggle(id, name, false, tip).on_click(cx.listener(move |e, _, window, cx| e.block_action(a, window, cx)))
         };
         let p1 = path.to_owned();
         div()
@@ -251,19 +246,19 @@ impl Editor {
                     .when(in_diff, |d| {
                         d.child(block(
                             "stage-block",
-                            "Stage",
+                            "add",
                             "Stage this change block",
                             BlockAction::Stage,
                         ))
                         .child(block(
                             "unstage-block",
-                            "Unstage",
+                            "remove",
                             "Unstage this change block",
                             BlockAction::Unstage,
                         ))
                         .child(block(
                             "revert-block",
-                            "Revert",
+                            "discard",
                             "Revert this change block in the editor",
                             BlockAction::Revert,
                         ))
@@ -448,10 +443,11 @@ impl Editor {
                     .child(kit::failed(format!("Could not open the file: {why}"), Some(retry), &c))
                     .into_any_element()
             }
-            Some((_, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => diff_view(
+            Some((p, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => diff_view(
                 ("diff", g),
                 &d.head,
                 &d.text(cx),
+                grammar(code_lang(p)),
                 self.groups[g].diff.unwrap(),
                 &self.diff_panes[g],
                 (g == self.focused).then_some(self.diff_at[g]),

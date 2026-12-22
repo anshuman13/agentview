@@ -359,3 +359,47 @@ pub fn acting_rows<T>(rows: &[T], changed: impl Fn(&T) -> bool, at: Option<usize
     let len = rows[start..].iter().take_while(|r| changed(r)).count();
     start..start + len
 }
+
+// Unchanged lines kept on each side of a change, and the fewest worth folding.
+const CONTEXT: usize = 3;
+const FOLD_MIN: usize = 4;
+
+// One line of a diff view: a row, or the unchanged rows folded behind one line.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Line {
+    Row(usize),
+    Fold(std::ops::Range<usize>),
+}
+
+// The view's lines: the changes with a few lines around them, the rest folded unless `open` has the fold's first row.
+// A file without changes shows whole.
+pub fn folded<T>(rows: &[T], changed: impl Fn(&T) -> bool, open: impl Fn(usize) -> bool) -> Vec<Line> {
+    if !rows.iter().any(&changed) {
+        return (0..rows.len()).map(Line::Row).collect();
+    }
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < rows.len() {
+        if changed(&rows[i]) {
+            out.push(Line::Row(i));
+            i += 1;
+            continue;
+        }
+        let end = rows[i..].iter().position(&changed).map_or(rows.len(), |n| i + n);
+        let from = if i == 0 { 0 } else { (i + CONTEXT).min(end) };
+        let to = if end == rows.len() {
+            end
+        } else {
+            end.saturating_sub(CONTEXT).max(from)
+        };
+        if to - from < FOLD_MIN || open(from) {
+            out.extend((i..end).map(Line::Row));
+        } else {
+            out.extend((i..from).map(Line::Row));
+            out.push(Line::Fold(from..to));
+            out.extend((to..end).map(Line::Row));
+        }
+        i = end;
+    }
+    out
+}

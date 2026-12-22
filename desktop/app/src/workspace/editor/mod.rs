@@ -761,7 +761,7 @@ impl Editor {
     }
 
     // The files of both groups in tab order, each once, with whether it has unsaved text.
-    pub fn open_files(&self) -> Vec<(String, bool)> {
+    fn open_files(&self) -> Vec<(String, bool)> {
         let mut out: Vec<(String, bool)> = vec![];
         for f in self.groups.iter().flat_map(|g| &g.files) {
             if !out.iter().any(|(p, _)| p == f) {
@@ -769,16 +769,6 @@ impl Editor {
             }
         }
         out
-    }
-
-    // Closes the file in every group, asking first over unsaved text.
-    pub fn close_everywhere(&mut self, path: &str, cx: &mut Context<Self>) {
-        for g in (0..self.groups.len()).rev() {
-            if self.groups.get(g).is_some_and(|t| t.files.iter().any(|f| f == path)) {
-                self.focused = g;
-                self.close(path, cx);
-            }
-        }
     }
 
     // Follows a file or folder the explorer moved: its tabs, and unsaved text, go on under the new path.
@@ -1079,9 +1069,7 @@ impl Editor {
             Some(at) => blocks.iter().rev().copied().find(|&b| b < at).unwrap_or(last),
         };
         self.diff_at[g] = Some(row);
-        self.diff_panes[g]
-            .scroll
-            .scroll_to_item(row.saturating_sub(3), ScrollStrategy::Top);
+        self.diff_panes[g].show(row);
         cx.notify();
     }
 

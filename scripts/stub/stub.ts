@@ -345,6 +345,19 @@ const longFileText = (changed: boolean) =>
       : `  rows.push(${i}); // store ${1000 + i}`,
   ).join('\n') + '\n';
 const longFile = () => ({ content: longFileText(true), original: longFileText(false) });
+// A small file with two changes far apart, one on a line longer than the pane.
+const loginText = (changed: boolean) => {
+  const lines = Array.from({ length: 70 }, (_, i) =>
+    i % 8 === 0 ? '' : `export const step${i} = (n: number) => n + ${i}; // step ${i}`,
+  );
+  lines[0] = "import { find } from './users';";
+  lines[31] = `const ttl = ${changed ? 3600 : 0};`;
+  if (changed) lines.splice(32, 0, 'const user = find(id);');
+  lines.push(
+    `const message = '${changed ? 'Your session has ended, so sign in again to go on where you left off' : 'Signed out'}. Nothing you wrote is lost: drafts stay on this device for thirty days.';`,
+  );
+  return `${lines.join('\n')}\n`;
+};
 const longScrollback = () =>
   Array.from({ length: 3000 }, (_, i) =>
     i % 50 === 0
@@ -1077,6 +1090,11 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/travel': () => travel(),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
+  '/api/dir': (u) =>
+    u.searchParams.get('path')
+      ? [{ name: 'login.ts', dir: false, hidden: false }]
+      : [{ name: 'src', dir: true, hidden: false }],
+  '/api/file': () => ({ content: loginText(true), original: loginText(false), mtime: 1 }),
   '/api/git/status': () => ({
     branch: 'fix-login',
     ahead: 2,

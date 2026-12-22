@@ -40,7 +40,7 @@ files and for Markdown files in any work folder, never inside credential folders
 - **Text**: tree-sitter highlighting, ⌘F find and ⌥⌘F replace, ⌃G Go to Line, and completions and hover for TypeScript
   and Python
 - **Diff**: the Diff button at the end of a group's tab strip, or ⌥⌘D, steps the file through the editor, an inline diff
-  and a split diff against HEAD (read-only, `desktop/app/src/diff/`). F7 and ⇧F7 jump between changes, also right after a click in Source Control, and Stage, Unstage
+  and a split diff against HEAD (read-only, `desktop/app/src/diff/`). It is coloured as code, starts at the first change, and folds unchanged lines behind a line that opens them. F7 and ⇧F7 jump between changes, also right after a click in Source Control, and Stage, Unstage
   and Revert act on the block F7 last moved to, the first before that; an accent bar at its left edge marks it. Revert edits the text as one undo step
   (`editor/blocks.rs`). An image or binary file has no diff
 - **Markdown** opens rendered or as source, a **CSV** file as a table or text (`editor/csv.rs`), and a spec with its
@@ -53,7 +53,7 @@ files and for Markdown files in any work folder, never inside credential folders
 
 ## Explorer
 
-The tree has the folder's files with coloured icons and git marks, Open editors, Outline and Timeline.
+The tree has the folder's files with coloured icons and git marks, Outline and Timeline.
 
 - New File, New Folder, Rename (F2; editing the path moves the file) and Delete (a second click confirms). Open tabs
   follow a moved file or folder with their unsaved text, and a deleted file's tabs close unless they hold unsaved text
@@ -65,7 +65,7 @@ The tree has the folder's files with coloured icons and git marks, Open editors,
 
 ## Search across files
 
-⇧⌘F has case, whole word and regex toggles, a replace field, and files to include and exclude. Globs are comma separated:
+⇧⌘F opens Search in the side panel, with case, whole word and regex toggles, a replace field, and files to include and exclude. Globs are comma separated:
 a bare name or pattern matches at any depth, one with a slash from the folder root, and each also matches everything
 under it (`globSpecs` in `server/src/workspace/search.ts`).
 
@@ -113,7 +113,7 @@ hierarchy, inlay hints and semantic tokens. A save overwrites the file and keeps
 
 ## Settings
 
-Settings > Editor has the code font size, tab size, insert spaces and word wrap, kept in `gpui-settings.json`.
+Settings > Editor has the code font size, tab size, insert spaces and word wrap (on unless you turn it off; diffs follow it), kept in `gpui-settings.json`.
 
 ## Not in the desktop app
 
