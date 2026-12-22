@@ -1,26 +1,46 @@
-// What an empty chat shows above the box: what needs you, then the setup rows that are not ok. It goes with the first
-// message.
+// An empty chat: the project's name over the box and a few texts to start from under it, in the middle of the page.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::hub::setup::Setup;
-use crate::needs::Needs;
-use crate::theme::tokens;
+use super::Composer;
+use crate::theme::{Colors, kit, tokens};
 
-pub fn start(needs: &Entity<Needs>, setup: &Entity<Setup>, window: &Window, cx: &App) -> Option<Stateful<Div>> {
-    let needs = needs.read(cx).shows().then(|| needs.clone());
-    let setup = setup.read(cx).shows().then(|| setup.clone());
-    if needs.is_none() && setup.is_none() {
-        return None;
-    }
-    let rows = div().flex().flex_col().gap(tokens::SPACE_16);
+static TEXTS: [&str; 3] = [
+    "Explain how this project works",
+    "What changed in the last week?",
+    "Review my uncommitted changes",
+];
+
+pub fn name(cwd: Option<&str>, c: &Colors) -> Option<Div> {
+    let name = cwd?.trim_end_matches('/').rsplit('/').next()?;
     Some(
         div()
-            .id("chat-start")
-            .flex_none()
-            .max_h(window.viewport_size().height / 2.)
-            .overflow_y_scroll()
             .px(tokens::SPACE_16)
-            .child(rows.children(needs).children(setup)),
+            .pb(tokens::SPACE_8)
+            .text_center()
+            .truncate()
+            .text_size(tokens::TEXT_TITLE)
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(c.fg_strong)
+            .child(name.to_owned()),
     )
+}
+
+// A click puts the text in the box. They keep their room once something is typed, so the box stays where it is.
+pub fn texts(composer: &Entity<Composer>, c: &Colors, cx: &App) -> Div {
+    let typed = !composer.read(cx).text(cx).is_empty();
+    let chips = TEXTS.iter().enumerate().map(|(i, text)| {
+        let composer = composer.clone();
+        kit::chip(("start", i), *text, false, c)
+            .on_click(move |_, window, cx| composer.update(cx, |b, cx| b.take_back(text, window, cx)))
+    });
+    div()
+        .flex()
+        .flex_wrap()
+        .justify_center()
+        .gap(tokens::SPACE_8)
+        .px(tokens::SPACE_16)
+        .pt(tokens::SPACE_4)
+        .when(typed, |d| d.invisible())
+        .children(chips)
 }

@@ -589,7 +589,8 @@ impl Composer {
         });
     }
 
-    // A waiting message was taken back: its text goes in the box, unless something was typed there since.
+    // A waiting message was taken back, or a text to start from picked: it goes in the box, unless something was typed
+    // there since.
     pub fn take_back(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         if self.text(cx).trim().is_empty() {
             self.put(text.to_owned(), window, cx);

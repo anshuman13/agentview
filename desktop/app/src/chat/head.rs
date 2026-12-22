@@ -8,6 +8,7 @@ use super::timeline::{icon, icon_button};
 use crate::net::SavedSession;
 use crate::protocol::SessionInfo;
 use crate::store::Store;
+use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, tokens};
 
 // Web's COMPACT_AT: the context fill counts against 80% of the window, or this when the agent reports none.
@@ -271,7 +272,7 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
     let chats = &store.read(cx).chats;
     let me = chats.live.iter().find(|l| l.id == chats.session.id);
     let title = me
-        .map(|l| l.title.clone())
+        .map(|l| l.title.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|t| !t.is_empty())
         .unwrap_or_else(|| "New chat".into());
     let from = started_from(
@@ -304,17 +305,15 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
             d.child(icon_button("chat-back", "arrow-left", c.fg, c).on_click(open(session)))
         })
         .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .text_size(tokens::TEXT_TITLE)
-                .font_weight(FontWeight::MEDIUM)
-                .line_height(px(24.))
-                .text_color(c.fg_strong)
-                .child(title),
+            div().id("chat-title").flex_1().min_w_0().tip(title.clone()).child(
+                div()
+                    .truncate()
+                    .text_size(tokens::TEXT_BODY)
+                    .font_weight(FontWeight::MEDIUM)
+                    .line_height(px(20.))
+                    .text_color(c.fg_strong)
+                    .child(title),
+            ),
         );
     div()
         .flex()

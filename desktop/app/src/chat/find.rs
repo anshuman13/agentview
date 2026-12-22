@@ -72,6 +72,9 @@ impl Find {
 impl Transcript {
     // Opens the bar, or takes the keys back to an open one with its query selected.
     pub fn open_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.empty(cx) {
+            return;
+        }
         let input = match &self.find {
             Some(find) => find.input.clone(),
             None => {

@@ -62,8 +62,7 @@ pub struct Transcript {
     scroller: Entity<MessageScrollerState>,
     pub composer: Entity<Composer>,
     box_: Fitted<Composer>,
-    // Drawn while the chat is empty, and by Home.
-    needs: Entity<Needs>,
+    // Drawn by Home.
     pub setup: Entity<Setup>,
     working: Entity<Working>,
     build: Entity<Build>,
@@ -109,7 +108,7 @@ impl Transcript {
     pub fn new(
         store: Entity<Store>,
         drafts: Entity<Drafts>,
-        needs: Entity<Needs>,
+        _needs: Entity<Needs>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -122,16 +121,6 @@ impl Transcript {
         let running = cx.new(|cx| Running::new(store.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
         let subs = vec![
-            cx.observe(&needs, |t, _, cx| {
-                if t.empty(cx) {
-                    cx.notify();
-                }
-            }),
-            cx.observe(&setup, |t, _, cx| {
-                if t.empty(cx) {
-                    cx.notify();
-                }
-            }),
             // They come and go with the build, the work and the messages.
             cx.observe(&build, |t, build, cx| {
                 let open = build.read(cx).is_open();
@@ -166,7 +155,6 @@ impl Transcript {
             scroller,
             box_: Fitted::new(composer.clone(), cx),
             composer,
-            needs,
             setup,
             room: px(0.),
             wide: px(0.),
@@ -225,18 +213,6 @@ impl Transcript {
 
     pub fn build_state(&self, cx: &App) -> serde_json::Value {
         self.build.read(cx).bridge_state(cx)
-    // A new question takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
-    fn hand_keys(&self, went: bool, choice: Option<FocusHandle>, window: &mut Window, cx: &mut Context<Self>) {
-        const TYPING: [&str; 3] = ["Input", "Terminal", "PopupMenu"];
-        let stack = window.context_stack();
-        let typing = stack.iter().any(|c| TYPING.iter().any(|t| c.contains(t)));
-        match choice {
-            Some(choice) if went || !typing || self.composer.read(cx).idle(window, cx) => choice.focus(window, cx),
-            _ if went => self.composer.update(cx, |b, cx| b.focus(window, cx)),
-            _ => {}
-        }
-    }
-
     }
 
     // The cards of the open questions.
@@ -247,6 +223,18 @@ impl Transcript {
     fn leave_out_helpers(&self, cx: &mut Context<Self>) {
         let ids = self.build.read(cx).helper_ids(cx);
         self.running.view.update(cx, |r, cx| r.leave_out(ids, cx));
+    }
+
+    // A new question takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
+    fn hand_keys(&self, went: bool, choice: Option<FocusHandle>, window: &mut Window, cx: &mut Context<Self>) {
+        const TYPING: [&str; 3] = ["Input", "Terminal", "PopupMenu"];
+        let stack = window.context_stack();
+        let typing = stack.iter().any(|c| TYPING.iter().any(|t| c.contains(t)));
+        match choice {
+            Some(choice) if went || !typing || self.composer.read(cx).idle(window, cx) => choice.focus(window, cx),
+            _ if went => self.composer.update(cx, |b, cx| b.focus(window, cx)),
+            _ => {}
+        }
     }
 
     // Brings the chat back when its build's list has its place.
@@ -467,7 +455,7 @@ impl Transcript {
             .on_click(move |_, _, cx| store.update(cx, |s, cx| s.load_earlier(cx)));
         div()
             .px(tokens::SPACE_16)
-            .pb(tokens::SPACE_8)
+            .py(tokens::SPACE_8)
             .child(kit::failed(why.to_owned(), Some(retry), &c))
     }
 }
@@ -607,38 +595,37 @@ impl Render for Transcript {
         .scrollbar(scrollbar)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
-        let start = self
-            .empty(cx)
-            .then(|| start::start(&self.needs, &self.setup, window, cx))
-            .flatten();
         let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
         let learned = learned.map(|l| l.element(self.wide));
         let working = self.shown.0.then(|| self.working.clone());
-        let chat = div()
+        let empty = self.empty(cx);
+        let session = &self.store.read(cx).chats.session;
+        let name = empty.then(|| start::name(session.cwd.as_deref(), &c)).flatten();
+        let texts = empty.then(|| start::texts(&self.composer, &c, cx));
+        let foot = div()
             .flex()
             .flex_col()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .child(head::header(&self.store, &self.saved, &c, cx))
-            .children(self.find_bar(&c, cx))
-            .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_none()
-                    .w(self.wide)
-                    .mx_auto()
-                    .children(working)
-                    .children(learned)
-                    .children(line)
-                    .children(asks)
-                    .children(start)
-                    .children(running)
-                    .children(waiting)
-                    .child(self.box_.element(self.wide)),
-            );
+            .flex_none()
+            .w(self.wide)
+            .mx_auto()
+            .children(name)
+            .children(working)
+            .children(learned)
+            .children(line)
+            .children(asks)
+            .children(running)
+            .children(waiting)
+            .child(self.box_.element(self.wide))
+            .children(texts);
+        let chat = div().flex().flex_col().flex_1().min_w_0().h_full();
+        let chat = if empty {
+            chat.justify_center().child(foot)
+        } else {
+            chat.child(head::header(&self.store, &self.saved, &c, cx))
+                .children(self.find_bar(&c, cx))
+                .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
+                .child(foot)
+        };
         div().flex().size_full().bg(c.surf_bg).child(chat).children(beside)
     }
 }

@@ -45,9 +45,10 @@ Redacted blocks arrive empty and Codex chats send none.
   until it is there, and the lines you opened still open. A chat left at its end opens at its end (`place.rs`)
 - **A failed turn** ends with what happened ("<Provider> stopped: ...", or the text alone when it names the agent) and Retry,
   which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`retry.rs`)
-- **Empty chat** (`start.rs`): the Needs you list and the Setup rows of [Home](hub.md#home), above the box, until you send
-  the first message. With nothing to show the page stays empty
-- **Header**: the title, and for a chat started from another one a back arrow with "Started from <title>"
+- **Empty chat** (`start.rs`): the box in the middle of the page, the project's name over it and three texts to start from
+  under it, and nothing else. A click on a text puts it in the box; they hide once something is typed
+- **Header**: the title on one line, in full in its tooltip, and for a chat started from another one a back arrow with
+  "Started from <title>"
 - **Permission card** (`ask.rs`): the command, or each input of any other tool (`asked` in `pending.rs`), up to 8 lines and
   then Show all; a plan scrolls. The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan.
   Deny and Keep planning open a field for the reason; Enter in it or a second click sends the answer, with or without one
