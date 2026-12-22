@@ -176,7 +176,6 @@ pub fn section(label: impl Into<SharedString>, c: &Colors) -> Div {
         .items_center()
         .gap(tokens::SPACE_8)
         .min_h(px(24.))
-        .px(tokens::SPACE_4)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .child(
