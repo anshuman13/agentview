@@ -215,13 +215,17 @@ export type ProviderUsage = UsageSource & {
 
 // in: signed in. lost: a login chats have used is refused or gone. none: never set up.
 // name starts a sentence; run is the CLI's own login, null when the provider has none. paste: the CLI reads a code from
-// stdin. done runs after a good login.
+// stdin. done runs after a good login. account: for a provider with several accounts, the name of this one's slot and who
+// it is signed in as, null when that is not known.
 export type ProviderLogin = {
   id: string;
   name: string;
   state: 'in' | 'lost' | 'none';
-  run: { cmd: string[]; env?: Record<string, string>; paste: boolean; done: () => void } | null;
+  run: { cmd: string[]; env?: Record<string, string | undefined>; paste: boolean; done: () => void } | null;
+  account?: { slot: string; who: Who | null };
 };
+
+export type Who = { signedIn: boolean; email?: string; org?: string; orgId?: string };
 
 export type ProviderStrategy = {
   driver(cwd: string, resume?: string, fork?: boolean, unattended?: boolean, account?: Account): DriverFactory;

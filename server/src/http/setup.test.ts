@@ -54,12 +54,10 @@ describe('Claude sign-in', () => {
     expect(signInState('alt')).toBe('in');
   });
 
-  it('is back at once after signing in again', () => {
+  it('is back at once after signing in again', async () => {
     noteSignIn('alt', refusal);
     noteSignIn('alt2', refusal);
-    claudeLogins()
-      .find((l) => l.id === 'claude:alt')
-      ?.run?.done();
+    (await claudeLogins()).find((l) => l.id === 'claude:alt')?.run?.done();
     expect([signInState('alt'), signInState('alt2')]).toEqual(['in', 'lost']);
   });
 

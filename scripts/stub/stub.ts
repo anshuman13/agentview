@@ -10,7 +10,8 @@
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
 // for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
 // POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
-// "wrong" fails and any other signs in, and Codex is done once POST /stub/signin says so.
+// "wrong" fails and any other signs in: a Claude slot then holds sam@<slot>.example, or Personal's account after the code
+// "same". Codex is done once POST /stub/signin says so.
 // Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
@@ -35,6 +36,8 @@ import { PyServer, pyQuery } from '../../server/src/workspace/language/pyright';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/finance/travel';
 import type { SetupRow, SignIn } from '../../shared/workspace/setup';
+import type { ProviderLogin, Who } from '../../server/src/agent/types';
+import { claudeAccounts, sameAccountRow } from '../../server/src/http/claudeAccounts';
 import {
   MACRO,
   SECTOR_ETFS,
@@ -1038,6 +1041,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/sessions/seen': () => ({}),
   '/api/setup': (): SetupRow[] => [
     { id: 'claude:main', state: 'ok', text: 'The Personal Claude account is signed in' },
+    ...[sameAccountRow(claudeLogins())].filter((r) => r !== null),
     { id: 'folder', state: 'ok', text: 'A project folder is set up' },
     { id: 'hub', state: 'ok', text: 'The hub answers' },
     { id: 'phone', state: 'ok', text: 'The phone app has connected' },
@@ -1048,6 +1052,7 @@ const GET: Record<string, (u: URL) => unknown> = {
       action: { label: 'Reconnect', kind: 'connectors', value: 'alt' },
     },
   ],
+  '/api/setup/accounts': () => ({ mac: 'Stub-Mac', accounts: claudeAccounts(claudeLogins()) }),
   '/api/travel': () => travel(),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
@@ -1319,10 +1324,36 @@ function realPy(req: Request) {
     .then((b) => pyQuery(server, b.path, b.text, b.op, b.pos, b.name, b.others, b.entry, b.end, b.item).then(json));
 }
 
+const SLOTS: Record<string, string> = { 'claude:main': 'Personal', 'claude:alt': 'Work', 'claude:alt2': 'Enterprise' };
+const PERSONAL: Who = { signedIn: true, email: 'sam@example.com', org: "Sam's organisation", orgId: 'org-main' };
+const who: Record<string, Who> = {
+  'claude:main': PERSONAL,
+  'claude:alt': { signedIn: true, email: 'sam@work.example', org: 'Example Ltd', orgId: 'org-alt' },
+};
+const claudeLogins = (): ProviderLogin[] =>
+  Object.entries(SLOTS).map(([id, slot]) => ({
+    id,
+    name: `The ${slot} Claude account`,
+    state: who[id] ? 'in' : 'none',
+    run: null,
+    account: { slot, who: who[id] ?? null },
+  }));
+
 let signIn: SignIn | null = null;
+function takeCode(code: string): SignIn | null {
+  if (!signIn) return null;
+  if (code === 'wrong') return { ...signIn, state: 'failed', error: 'Invalid code' };
+  const { id, slot } = signIn;
+  if (slot) {
+    const name = slot.toLowerCase();
+    const own = { signedIn: true, email: `sam@${name}.example`, org: `${slot} Ltd`, orgId: `org-${name}` };
+    who[id] = code === 'same' ? PERSONAL : own;
+  }
+  return { ...signIn, state: 'done' };
+}
 const newSignIn = (id: string): SignIn => {
   const paste = id !== 'codex';
-  const page = { id, state: 'waiting' as const, paste, url: 'https://example.com/sign-in' };
+  const page = { id, slot: SLOTS[id], state: 'waiting' as const, paste, url: 'https://example.com/sign-in' };
   return paste ? page : { ...page, userCode: 'ABCD-12345' };
 };
 // By method and path, with the body of the request.
@@ -1330,8 +1361,7 @@ const SIGN_IN: Record<string, (sent: { id: string; code: string }) => SignIn | n
   'GET /api/signin': () => signIn,
   'DELETE /api/signin': () => null,
   'POST /api/signin': ({ id }) => newSignIn(id),
-  'POST /api/signin/code': ({ code }) =>
-    signIn && (code === 'wrong' ? { ...signIn, state: 'failed', error: 'Invalid code' } : { ...signIn, state: 'done' }),
+  'POST /api/signin/code': ({ code }) => takeCode(code),
   'POST /stub/signin': () => signIn && { ...signIn, state: 'done' },
 };
 function signInReply(req: Request, u: URL, body: string) {

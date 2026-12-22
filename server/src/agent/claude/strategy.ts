@@ -59,7 +59,7 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
       await Promise.all(loggedInAccounts().map((a) => verifyLimit(a)));
     },
     accounts: openrouter ? () => [] : () => loggedInAccounts(),
-    logins: async () => (openrouter ? [] : claudeLogins()),
+    logins: async () => (openrouter ? [] : await claudeLogins()),
     rememberAccount: (id, a) => rememberAccount(id, a),
     usage: openrouter
       ? { keys: async () => [], sample: async () => null, chatKey: () => 'openrouter' }

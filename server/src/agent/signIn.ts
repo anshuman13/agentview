@@ -40,7 +40,7 @@ const lastLine = (output: string) =>
     .filter((l) => l && !l.includes('https://'))
     .at(-1);
 
-function open(id: string, run: NonNullable<ProviderLogin['run']>): Attempt {
+function open(id: string, run: NonNullable<ProviderLogin['run']>, slot?: string): Attempt {
   const proc = Bun.spawn(run.cmd, {
     // The app opens the link, so the CLI must not open a browser on this Mac.
     // biome-ignore lint/style/noProcessEnv: the CLI inherits the server's environment
@@ -50,7 +50,7 @@ function open(id: string, run: NonNullable<ProviderLogin['run']>): Attempt {
     stderr: 'pipe',
     timeout: OPEN_MS,
   });
-  const view: SignIn = { id, state: 'waiting', paste: run.paste };
+  const view: SignIn = { id, state: 'waiting', paste: run.paste, ...(slot && { slot }) };
   let output = '';
   let errors = '';
   let linked = () => {
@@ -92,11 +92,11 @@ function open(id: string, run: NonNullable<ProviderLogin['run']>): Attempt {
 export const signInView = (id: string) => attempts.get(id)?.view ?? null;
 
 // Starts the CLI's own login and answers once its link is known. One that still waits is used again.
-export async function startSignIn({ id, run }: ProviderLogin, linkMs = LINK_MS): Promise<SignIn> {
+export async function startSignIn({ id, run, account }: ProviderLogin, linkMs = LINK_MS): Promise<SignIn> {
   if (!run) throw new Error(`${id} has no sign-in`);
   let a = attempts.get(id);
   if (a?.view.state !== 'waiting') {
-    a = open(id, run);
+    a = open(id, run, account?.slot);
     attempts.set(id, a);
   }
   await within(a.ready, linkMs);

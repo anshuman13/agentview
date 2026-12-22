@@ -5,7 +5,8 @@ import { STATE_DIR } from '../../config.js';
 import { log } from '../../log.js';
 import { accountLabels } from '../../settings.js';
 import type { ProviderLogin } from '../types.js';
-import { accountUsed, configDir, signedIn } from './accounts.js';
+import { accountUsed, signedIn } from './accounts.js';
+import { accountEnv, whoIs } from './who.js';
 
 // When each account's sign-in was refused. The agent host writes it; the API server reads it and clears
 // an account that signed in again.
@@ -14,28 +15,30 @@ type Refused = Partial<Record<Account, number>>;
 
 const refused = (): Refused => readJsonSync<Refused | null>(FILE, null) ?? {};
 
-export function signInState(a: Account): ProviderLogin['state'] {
+export function signInState(a: Account, isIn = signedIn(a)): ProviderLogin['state'] {
   if (refused()[a] !== undefined) return 'lost';
-  if (signedIn(a)) return 'in';
+  if (isIn) return 'in';
   return accountUsed(a) ? 'lost' : 'none';
 }
 
-export function claudeLogins(): ProviderLogin[] {
+export function claudeLogins(): Promise<ProviderLogin[]> {
   const labels = accountLabels();
-  return (Object.keys(ACCOUNT_LABEL) as Account[]).map((a) => {
-    const dir = configDir(a);
+  const login = async (a: Account): Promise<ProviderLogin> => {
+    const who = await whoIs(a);
     return {
       id: `claude:${a}`,
       name: `The ${labels[a]} Claude account`,
-      state: signInState(a),
+      state: signInState(a, who?.signedIn),
       run: {
         cmd: ['claude', 'auth', 'login', '--claudeai'],
-        ...(dir && { env: { CLAUDE_CONFIG_DIR: dir } }),
+        env: accountEnv(a),
         paste: true,
         done: () => clearRefused(a),
       },
+      account: { slot: labels[a], who },
     };
-  });
+  };
+  return Promise.all((Object.keys(ACCOUNT_LABEL) as Account[]).map(login));
 }
 
 function clearRefused(a: Account) {

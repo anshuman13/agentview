@@ -3,13 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { PROFILE_ACCOUNT } from '../../../shared/protocol.js';
 import type { ScanHealth } from '../../../shared/hub/types.js';
 import { neverStore } from '../../../shared/wiki/neverStore.js';
-import type { SetupAction, SetupRow } from '../../../shared/workspace/setup.js';
+import type { ClaudeAccounts, SetupAction, SetupRow } from '../../../shared/workspace/setup.js';
 import { provider, providerIds } from '../agent/registry.js';
 import type { ProviderLogin } from '../agent/types.js';
 import { hubConfigured, hubRunsHere, hubScans } from '../integrations/assistant.js';
 import { notePhone, phoneSeen } from '../presence.js';
 import { homeRelative, shellPath } from '../settings.js';
 import { workspaceDirs } from '../workspace/files.js';
+import { claudeAccounts, sameAccountRow } from './claudeAccounts.js';
+import { macLabel } from './macs.js';
 
 export type Setup = {
   logins: ProviderLogin[];
@@ -123,6 +125,7 @@ const phoneRow = (seen: boolean): SetupRow =>
 
 export const setupRows = (s: Setup): SetupRow[] => [
   ...providerRows(s.logins),
+  ...[sameAccountRow(s.logins)].filter((r) => r !== null),
   folderRow(s.folder),
   hubRow(s.hub),
   phoneRow(s.phone),
@@ -158,6 +161,11 @@ async function readPhone(elsewhere: () => Promise<boolean>) {
 const readLogins = async () => (await Promise.all(providerIds().map((id) => provider(id).logins()))).flat();
 
 export const loginOf = async (id: string) => (await readLogins()).find((l) => l.id === id && l.run);
+
+export const readClaudeAccounts = async (): Promise<ClaudeAccounts> => ({
+  mac: macLabel(),
+  accounts: claudeAccounts(await provider('claude').logins()),
+});
 
 export async function readSetup(phoneElsewhere: () => Promise<boolean>): Promise<SetupRow[]> {
   const roots = workspaceDirs();
