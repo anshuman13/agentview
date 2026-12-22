@@ -390,10 +390,22 @@ impl Settings {
 
     fn tools(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
-        let open = kit::button("st-mcp", "Open", &c)
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(Go(Page::Mcp))))
-            .into_any_element();
-        vec![setting("mcp", "MCP servers", "Tools the agents can call", open, &c)]
+        [
+            ("mcp", "MCP servers", "Tools the agents can call", Page::Mcp),
+            (
+                "design",
+                "Design system",
+                "Guidelines, colours and components",
+                Page::Design,
+            ),
+        ]
+        .map(|(id, label, meta, page)| {
+            let open = kit::button(SharedString::from(format!("st-{id}")), "Open", &c)
+                .on_click(cx.listener(move |_, _, _, cx| cx.emit(Go(page))))
+                .into_any_element();
+            setting(id, label, meta, open, &c)
+        })
+        .into()
     }
 }
 

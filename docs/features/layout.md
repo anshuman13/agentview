@@ -11,14 +11,15 @@ bottom, and the terminal opens over it.
 - **Activity bar**: the sidebar toggle, then Codex, Explorer, Source control, GitHub pull requests, Sessions and
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the part
   above Settings scrolls. No page is a web view; only the Sketches preview is
-- **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning; Search hub, Slack summary and
-  Design system under More. Up and Down move through the pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`)
-- **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New session here, Start a
+- **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
+  pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's last row, the Slack summary from
+  its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four
+- **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New chat here (⌘N), Start a
   chat in a folder (the macOS folder panel), and a Bin fold with Restore. A dot shows that a chat needs you, failed,
   finished or runs, and an unseen failed or finished one has a stronger title. A running one lists its agents (or its
   status) and a build's "7 of 18 done" under the title. The builds a chat started fold under it; those that run, wait on
   you or have news show even when folded. A folded project shows the most urgent state inside it, a failure you have seen
-  last. Up and Down move over the listed rows, Enter opens. The footer has Settings and Help, which opens the palette
+  last. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
 - **Row menu** (right-click a chat in Sessions, `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or
   leaving the field saves, Escape keeps the old name) and Archive, which shows Undo until it is closed. A chat that runs or
   waits on you, or that started one that does, cannot be archived. Archive takes the builds a chat started with it; on such
@@ -207,7 +208,7 @@ swipes through the changed files with Keep and Revert, where Revert restores the
 
 **Desktop** (`desktop/app/src/settings/`): Appearance (Theme System, Light or Dark), Editor (code font size, tab size,
 insert spaces, word wrap), Models (OpenRouter key, model search, favourites and default, Codex status, the New chats
-provider), Macs (pick the server Mac; the app restarts on it), Tools (opens MCP servers) and About (version, Mac name).
+provider), Macs (pick the server Mac; the app restarts on it), Tools (opens MCP servers and Design system) and About (version, Mac name).
 Saved in `gpui-settings.json` in the app data folder.
 
 **Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).

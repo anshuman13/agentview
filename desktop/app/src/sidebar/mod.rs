@@ -171,7 +171,7 @@ const PAGE_ICONS: [(&str, Page); 6] = [
     ("settings-gear", Page::Settings),
 ];
 // The Codex view's rows by section.
-const CODEX: [(&str, &[(&str, Page)]); 3] = [
+const CODEX: [(&str, &[(&str, Page)]); 2] = [
     (
         "",
         &[
@@ -182,14 +182,6 @@ const CODEX: [(&str, &[(&str, Page)]); 3] = [
         ],
     ),
     ("Planning", &[("project", Page::Board), ("history", Page::Jobs)]),
-    (
-        "More",
-        &[
-            ("search", Page::HubSearch),
-            ("comment-discussion", Page::Summary),
-            ("symbol-color", Page::Design),
-        ],
-    ),
 ];
 
 fn title(page: Page) -> &'static str {
@@ -568,10 +560,6 @@ impl Sidebar {
             .gap(tokens::SPACE_4)
             .h(tokens::H_HEADER)
             .px(tokens::SPACE_8)
-            .child(
-                button("foot-settings", "settings-gear")
-                    .on_click(cx.listener(|s, _, _, cx| s.open_page(Page::Settings, cx))),
-            )
             .child(
                 button("foot-help", "question")
                     .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::shell::OpenPalette), cx)),
