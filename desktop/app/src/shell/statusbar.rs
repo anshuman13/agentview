@@ -9,6 +9,7 @@ use serde_json::Value;
 use super::frames;
 use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
+use crate::chat::{head, timeline};
 use crate::hub::setup::ShowSettings;
 use crate::net::{Api, server};
 use crate::ops::data::{UsageLatest, UsageReport};
@@ -106,7 +107,7 @@ pub struct StatusBar {
     sidebar: Entity<Sidebar>,
     pub update: Entity<AppUpdate>,
     usage: Option<UsageReport>,
-    // Repaints the prompt cache countdown each second while it runs.
+    // Repaints the turn clock and the prompt cache countdown each second while one runs.
     tick: Option<Ticking>,
     _poll: Entity<Every>,
     _subs: Vec<Subscription>,
@@ -150,7 +151,8 @@ impl StatusBar {
     }
 
     fn follow_cache(&mut self, cx: &mut Context<Self>) {
-        let live = self.cache(cx).is_some_and(|(_, live)| live);
+        let running = self.store.read(cx).chats.session.running == Some(true);
+        let live = running || self.cache(cx).is_some_and(|(_, live)| live);
         if live != self.tick.is_some() {
             self.tick = live.then(|| wake::ticking(cx, |s, cx| s.follow_cache(cx)));
         }
@@ -218,14 +220,18 @@ impl Render for StatusBar {
             ("Idle".into(), Tone::Idle)
         };
         let state_icon = match tone {
-            Tone::Running => "loading",
+            Tone::Running => "circle-filled",
             Tone::Needs => "bell",
             Tone::Failed => "error",
             Tone::Warn => "debug-pause",
             Tone::Idle => "check",
         };
-        // Static: an endless spin makes GPUI repaint the whole window every frame while a chat runs.
-        let state_icon = Self::icon(state_icon, c.fg_muted).size(px(16.)).into_any_element();
+        // An endless spin makes GPUI repaint the whole window every frame, and a still spinner looks stuck: the turn's
+        // clock shows that it runs.
+        let clock = head::turn(session)
+            .filter(|_| store.linked && session.running == Some(true))
+            .map(|(at, _)| timeline::meter(now_ms() - at, 0));
+        let state_icon = Self::icon(state_icon, if tone == Tone::Running { c.ok } else { c.fg_muted });
         let (running, waiting) = run_counts(&store.chats.live);
         let active = if session.provider.as_deref() == Some("codex") {
             Some("codex".to_string())
@@ -329,7 +335,7 @@ impl Render for StatusBar {
                     .child(project)
                     .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.show_sessions(cx)))),
             )
-            .child(Self::item("turn", &c).child(state_icon).child(text))
+            .child(Self::item("turn", &c).child(state_icon).child(text).children(clock))
             .child(div().flex_1())
             .children(update)
             .children(runs)

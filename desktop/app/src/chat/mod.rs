@@ -7,7 +7,7 @@ mod composer;
 mod find;
 mod fitted;
 mod fold;
-mod head;
+pub(crate) mod head;
 mod history;
 mod learned;
 mod pending;
@@ -19,7 +19,7 @@ mod rows;
 mod running;
 mod start;
 mod suggest;
-mod timeline;
+pub(crate) mod timeline;
 mod voice;
 mod waiting;
 
