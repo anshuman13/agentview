@@ -2,10 +2,10 @@
 // events in at the top. Under it, over the box: what the agent asks, what runs and what waits.
 mod above;
 mod ask;
+mod build;
 mod composer;
 mod find;
 mod fitted;
-mod flow;
 mod fold;
 mod head;
 mod history;
@@ -34,10 +34,10 @@ use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerStat
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use ask::Asks;
+use ask::{AskCard, Asks};
+use build::{Build, BuildLine, Room};
 use find::Find;
 use fitted::Fitted;
-use flow::Flow;
 use learned::LearnedLine;
 use place::{Place, Seek};
 use row::RowView;
@@ -66,13 +66,16 @@ pub struct Transcript {
     needs: Entity<Needs>,
     pub setup: Entity<Setup>,
     working: Entity<Working>,
-    flow: Fitted<Flow>,
+    build: Entity<Build>,
+    build_line: Fitted<BuildLine>,
     running: Fitted<Running>,
     waiting: Fitted<Waiting>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
-    // The width the shell gives the chat, which the heights of its rows and box belong to.
+    // The width the shell gives the chat and its build's list, and what of it the chat has: the heights of its rows and
+    // box belong to that.
     pub room: Pixels,
+    wide: Pixels,
     rows: Vec<Row>,
     // The rows drawn so far, by key.
     views: HashMap<String, Fitted<RowView>>,
@@ -112,7 +115,9 @@ impl Transcript {
     ) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
-        let flow = cx.new(|cx| Flow::new(store.clone(), cx));
+        let host = cx.weak_entity();
+        let build = cx.new(|cx| Build::new(store.clone(), host, cx));
+        let build_line = cx.new(|cx| BuildLine::new(build.clone(), cx));
         let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
         let running = cx.new(|cx| Running::new(store.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
@@ -128,7 +133,14 @@ impl Transcript {
                 }
             }),
             // They come and go with the build, the work and the messages.
-            cx.observe(&flow, |_, _, cx| cx.notify()),
+            cx.observe(&build, |t, build, cx| {
+                let open = build.read(cx).is_open();
+                t.composer.update(cx, |b, cx| b.answers_aside(open, cx));
+                t.leave_out_helpers(cx);
+                cx.notify();
+            }),
+            cx.subscribe(&build, |t, _, _: &build::Read, cx| t.leave_out_helpers(cx)),
+            cx.observe(&build_line, |_, _, cx| cx.notify()),
             cx.observe(&running, |_, _, cx| cx.notify()),
             cx.observe(&waiting, |_, _, cx| cx.notify()),
             cx.subscribe_in(&waiting, window, |t, _, back: &TakenBack, window, cx| {
@@ -145,7 +157,8 @@ impl Transcript {
         ];
         let mut t = Self {
             working: cx.new(|cx| Working::new(store.clone(), cx)),
-            flow: Fitted::new(flow, cx),
+            build,
+            build_line: Fitted::new(build_line, cx),
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
             learned: None,
@@ -156,6 +169,7 @@ impl Transcript {
             needs,
             setup,
             room: px(0.),
+            wide: px(0.),
             rows: Vec::new(),
             views: HashMap::new(),
             chat: String::new(),
@@ -198,18 +212,38 @@ impl Transcript {
 
     pub fn above_state(&self, cx: &App) -> serde_json::Value {
         serde_json::json!({
+            "build": self.build_line.view.read(cx).bridge_state(),
             "running": self.running.view.read(cx).bridge_state(),
             "waiting": self.waiting.view.read(cx).bridge_state(),
         })
     }
 
     #[cfg(test)]
-    pub fn flow(&self) -> Entity<Flow> {
-        self.flow.view.clone()
+    pub fn build(&self) -> Entity<Build> {
+        self.build.clone()
     }
 
-    pub fn flow_state(&self, cx: &App) -> serde_json::Value {
-        self.flow.view.read(cx).bridge_state(cx)
+    pub fn build_state(&self, cx: &App) -> serde_json::Value {
+        self.build.read(cx).bridge_state(cx)
+    }
+
+    // The cards of the open questions.
+    fn cards(&self) -> Vec<Entity<AskCard>> {
+        self.asks.cards().collect()
+    }
+
+    fn leave_out_helpers(&self, cx: &mut Context<Self>) {
+        let ids = self.build.read(cx).helper_ids(cx);
+        self.running.view.update(cx, |r, cx| r.leave_out(ids, cx));
+    }
+
+    // Brings the chat back when its build's list has its place.
+    pub fn uncover(&self, cx: &mut Context<Self>) {
+        self.build.update(cx, |b, cx| {
+            if b.instead && b.is_open() {
+                b.toggle(cx);
+            }
+        });
     }
 
     fn follow(&mut self, changed: &Changed, cx: &mut Context<Self>) {
@@ -268,7 +302,7 @@ impl Transcript {
             let view = cx.new(|cx| RowView::new(list, row, &event, cx));
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
         }
-        self.views[&row.key].element(self.room)
+        self.views[&row.key].element(self.wide)
     }
 
     // Brings the list in line with the held events: a new chat starts over, the same chat splices. The rows of the
@@ -492,24 +526,33 @@ impl Render for Transcript {
             .collect();
         let store = self.store.clone();
         self.asks.keep(asked, &store, window, cx);
+        let open = self.build.read(cx).is_open();
+        let fit = build::fit(open, f32::from(self.room));
+        self.build.update(cx, |b, _| b.instead = fit == Room::Instead);
+        // Drawn again only when it changes itself.
+        let list = |w: DefiniteLength| {
+            self.build
+                .clone()
+                .cached(StyleRefinement::default().w(w).h_full().flex_none())
+        };
+        if fit == Room::Instead {
+            return div().flex().size_full().child(list(relative(1.)));
+        }
+        let beside = (fit == Room::Beside).then(|| list(px(build::PANEL_W).into()));
+        self.wide = self.room - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
+        let line = self.build_line.view.read(cx).shows();
+        let line = line.then(|| self.build_line.element(self.wide));
         let asks = self
             .asks
             .cards()
+            // With the list open they are answered there.
+            .filter(|_| !open)
             .map(|card| div().flex_none().px(tokens::SPACE_24).pb(tokens::SPACE_8).child(card));
         let asks: Vec<Div> = asks.collect();
         let running = self.running.view.read(cx).shows();
-        let running = running.then(|| self.running.element(self.room));
+        let running = running.then(|| self.running.element(self.wide));
         let waiting = self.waiting.view.read(cx).shows();
-        let waiting = waiting.then(|| self.waiting.element(self.room));
-        let tall = window.viewport_size().height * flow::SHARE;
-        if self
-            .flow
-            .view
-            .update(cx, |f, _| std::mem::replace(&mut f.tall, tall) != tall)
-        {
-            self.flow.refit();
-        }
-        let flow = self.flow.view.read(cx).shows().then(|| self.flow.element(self.room));
+        let waiting = waiting.then(|| self.waiting.element(self.wide));
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
         if store.chats.earlier > 0
@@ -535,24 +578,26 @@ impl Render for Transcript {
             .then(|| start::start(&self.needs, &self.setup, window, cx))
             .flatten();
         let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
-        let learned = learned.map(|l| l.element(self.room));
+        let learned = learned.map(|l| l.element(self.wide));
         let working = self.shown.0.then(|| self.working.clone());
-        div()
+        let chat = div()
             .flex()
             .flex_col()
-            .size_full()
-            .bg(c.surf_bg)
+            .flex_1()
+            .min_w_0()
+            .h_full()
             .child(head::header(&self.store, &self.saved, &c, cx))
-            .children(flow)
             .children(self.find_bar(&c, cx))
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)
             .children(learned)
+            .children(line)
             .children(asks)
             .children(start)
             .children(running)
             .children(waiting)
-            .child(self.box_.element(self.room))
+            .child(self.box_.element(self.wide));
+        div().flex().size_full().bg(c.surf_bg).child(chat).children(beside)
     }
 }
 

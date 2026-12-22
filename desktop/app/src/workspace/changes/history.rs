@@ -200,10 +200,20 @@ impl History {
     // What the commit changed against its first parent, with `file` open.
     pub fn show_commit(&mut self, c: &GraphCommit, file: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         let parent = c.parents.first().map_or(EMPTY_TREE, String::as_str).to_owned();
-        let hash = c.hash.clone();
-        self.a.update(cx, |s, cx| s.set_value(parent.clone(), window, cx));
-        self.b.update(cx, |s, cx| s.set_value(hash.clone(), window, cx));
-        self.run_compare(parent, hash, false, file, cx);
+        self.show_range(parent, c.hash.clone(), file, window, cx);
+    }
+
+    pub fn show_range(
+        &mut self,
+        from: String,
+        to: String,
+        file: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.a.update(cx, |s, cx| s.set_value(from.clone(), window, cx));
+        self.b.update(cx, |s, cx| s.set_value(to.clone(), window, cx));
+        self.run_compare(from, to, false, file, cx);
     }
 
     fn pick_file(&mut self, path: String, cx: &mut Context<Self>) {

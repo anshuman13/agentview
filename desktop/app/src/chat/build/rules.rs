@@ -1,0 +1,577 @@
+// What the build's list and the line above the box say, and whether the list fits beside the chat. The server decides
+// which tasks are worked on (`shared/build/flow.ts`); nothing here changes that.
+use crate::chat::rows::{Kind, Row, rows, step_label};
+use crate::protocol::{BuildFlow, BuildRun, ChatEvent, FlowState, FlowStep, FlowTask};
+
+pub const PANEL_W: f32 = 340.;
+// The least width the chat keeps beside the list.
+const CHAT_MIN: f32 = 480.;
+// The tasks a lane shows, and the finished ones, before "N more".
+const LANE_SHOWN: usize = 2;
+pub const DONE_SHOWN: usize = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Room {
+    Closed,
+    Beside,
+    // Too narrow for both: the list takes the chat's place.
+    Instead,
+}
+
+pub fn fit(open: bool, room: f32) -> Room {
+    match open {
+        false => Room::Closed,
+        true if room >= PANEL_W + CHAT_MIN => Room::Beside,
+        true => Room::Instead,
+    }
+}
+
+// The flow's tasks in the order the list shows them.
+#[derive(Debug, Default, PartialEq)]
+pub struct Lists<'a> {
+    pub needs: Vec<&'a FlowTask>,
+    // Whoever works on them, then those that wait to be merged or tested.
+    pub active: Vec<&'a FlowTask>,
+    // By lane, what can run side by side. The lanes that start last come last.
+    pub next: Vec<(&'a str, Vec<&'a FlowTask>)>,
+    pub aside: Vec<&'a FlowTask>,
+    // The newest first.
+    pub done: Vec<&'a FlowTask>,
+}
+
+pub fn lists(flow: &BuildFlow) -> Lists<'_> {
+    let mut l = Lists::default();
+    let (last, first): (Vec<_>, Vec<_>) = flow.lanes.iter().partition(|l| l.alone);
+    for lane in first.into_iter().chain(last) {
+        let mut waits = Vec::new();
+        for t in &lane.tasks {
+            match t.state {
+                _ if t.needs => l.needs.push(t),
+                FlowState::Working | FlowState::Started | FlowState::Built => l.active.push(t),
+                FlowState::Waiting => waits.push(t),
+                FlowState::Blocked => l.aside.push(t),
+                FlowState::Merged => l.done.push(t),
+            }
+        }
+        if !waits.is_empty() {
+            l.next
+                .push((if lane.alone { "After the others" } else { &lane.title }, waits));
+        }
+    }
+    l.active.sort_by_key(|t| (rank(t), t.n));
+    l.done.sort_by_key(|t| std::cmp::Reverse(t.n));
+    l
+}
+
+// The main agent, then the helpers by number, then the tasks without a live agent.
+fn rank(t: &FlowTask) -> u32 {
+    match (t.state, t.agent.as_deref()) {
+        (FlowState::Working, Some(a)) => a.strip_prefix("Helper ").and_then(|n| n.parse().ok()).unwrap_or(0),
+        _ => u32::MAX,
+    }
+}
+
+// How many of `n` rows show before "N more", which never stands for a single row.
+pub fn shown(n: usize, most: usize) -> usize {
+    if n > most + 1 { most } else { n }
+}
+
+pub fn lane_shown(n: usize) -> usize {
+    shown(n, LANE_SHOWN)
+}
+
+pub fn working(l: &Lists) -> usize {
+    l.active.iter().filter(|t| t.state == FlowState::Working).count()
+}
+
+// The line under a task's title. `latest` is what its agent does now.
+pub fn line(t: &FlowTask, latest: Option<&str>, running: bool) -> String {
+    match t.state {
+        FlowState::Working => {
+            let agent = t.agent.as_deref().unwrap_or("Agent");
+            let doing = t.round.as_ref().map(|r| r.replace(": ", ", "));
+            let doing = doing.or_else(|| latest.filter(|l| !l.is_empty()).map(str::to_owned));
+            format!("{agent} · {}", doing.unwrap_or_else(|| step(t.step).to_owned()))
+        }
+        FlowState::Started if running => "Helper done, waiting to merge".into(),
+        FlowState::Started => "Started, no agent on it now".into(),
+        FlowState::Built => "Built, next to test".into(),
+        FlowState::Blocked => t.why.clone().unwrap_or_default(),
+        FlowState::Merged => match (t.commits.len(), &t.no_commit) {
+            (0, Some(why)) => format!("No commit: {why}"),
+            (0, None) => String::new(),
+            (1, _) => "1 commit".into(),
+            (n, _) => format!("{n} commits"),
+        },
+        FlowState::Waiting => String::new(),
+    }
+}
+
+fn step(s: Option<FlowStep>) -> &'static str {
+    match s {
+        Some(FlowStep::Build) => "Building",
+        Some(FlowStep::Test) => "Testing",
+        Some(FlowStep::Evaluate) => "Evaluating",
+        Some(FlowStep::Merge) => "Merging",
+        None => "Working",
+    }
+}
+
+// What the main agent does when it is on no task.
+pub fn phase(run: &BuildRun) -> Option<&'static str> {
+    if run.state != "running" {
+        return None;
+    }
+    match run.phase.as_deref() {
+        Some("check") => Some("Final check and review"),
+        Some("more") => Some("Looking for more work"),
+        Some("recap") => Some("Writing the recap"),
+        _ => None,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Act {
+    // Goes on, with the button's label.
+    Resume(&'static str),
+    Review,
+}
+
+// The row over the list while the build does not simply run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Notice {
+    pub title: String,
+    pub sub: String,
+    pub act: Option<Act>,
+    // The act is what the build waits for.
+    pub primary: bool,
+    pub spec: bool,
+    // It waits for you.
+    pub needs: bool,
+}
+
+// `asks`: a question waits in the chat, and its answer lets the build go on.
+pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
+    let tally = tally(flow);
+    let resume = |title: String, sub: String| Notice {
+        title,
+        sub,
+        act: Some(Act::Resume("Resume")),
+        primary: true,
+        spec: false,
+        needs: false,
+    };
+    if run.state == "done" {
+        return Some(finished(run, flow, &tally));
+    }
+    if run.state == "running" {
+        return run.pausing.then(|| Notice {
+            primary: false,
+            ..resume("Pausing after this task".into(), String::new())
+        });
+    }
+    if asks {
+        return None;
+    }
+    let at = run.next_at.map(clock).unwrap_or_default();
+    let blocked = flow.lanes.iter().flat_map(|l| &l.tasks).find(|t| t.needs);
+    let quiet = |title: String, sub: String, label: &'static str| Notice {
+        act: Some(Act::Resume(label)),
+        primary: false,
+        ..resume(title, sub)
+    };
+    Some(match run.why.as_str() {
+        w if w.starts_with("Approve the spec") => Notice {
+            act: Some(Act::Resume("Build all")),
+            spec: true,
+            needs: true,
+            ..resume(
+                format!("Ready to build · {}", plural(flow.total as usize, "task")),
+                "Nothing starts before you say so.".into(),
+            )
+        },
+        w if w.starts_with("Waiting for the 5-hour reset") => quiet(
+            format!("Paused · continues at {at}"),
+            format!("{tally}. Goes on by itself."),
+            "Resume now",
+        ),
+        w if w.starts_with("Retrying") => {
+            let why = w.split_once(", ").map(|(_, why)| format!("{}. ", capital(why)));
+            let nth = ["First", "Second", "Third"][(run.retries.clamp(1, 3) - 1) as usize];
+            quiet(
+                format!("Tries again at {at}"),
+                format!("{}{nth} try of 3.", why.unwrap_or_default()),
+                "Try now",
+            )
+        }
+        "Paused by you" => resume("Paused by you".into(), format!("{tally}.")),
+        w => {
+            let title = match blocked {
+                Some(t) if w == "Needs you: a task is blocked" => format!("Task {} is blocked", t.n),
+                _ => capital(w.strip_prefix("Needs you: ").unwrap_or(w)),
+            };
+            let why = blocked.and_then(|t| t.why.clone()).filter(|y| !w.ends_with(y.as_str()));
+            Notice {
+                spec: true,
+                needs: true,
+                ..resume(title, why.unwrap_or_default())
+            }
+        }
+    })
+}
+
+fn tally(flow: &BuildFlow) -> String {
+    format!("{} of {} done", flow.merged, flow.total)
+}
+
+fn finished(run: &BuildRun, flow: &BuildFlow, tally: &str) -> Notice {
+    let ended = match run.why.as_str() {
+        "you stopped it" => Some("Stopped by you".to_owned()),
+        // "Weekly usage reached 95%: 3 of 5 done, 2 not done, not checked"
+        why => why
+            .split_once(": ")
+            .filter(|(_, rest)| rest.starts_with(|c: char| c.is_ascii_digit()))
+            .map(|(early, _)| early.to_owned()),
+    };
+    let check = run.check.as_ref().and_then(|c| match c.result.as_str() {
+        "passed" => Some("checks pass"),
+        "failed" => Some("checks failed"),
+        _ => None,
+    });
+    let title = [ended.as_deref(), Some(tally), check]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    let aside = lists(flow).aside;
+    let aside = match aside.as_slice() {
+        [] => String::new(),
+        [t] => match &t.why {
+            Some(why) => format!("1 task set aside: {}. ", why.trim_end_matches('.')),
+            None => "1 task set aside. ".into(),
+        },
+        many => format!("{} tasks set aside. ", many.len()),
+    };
+    let made = flow.lanes.iter().flat_map(|l| &l.tasks).flat_map(|t| &t.commits);
+    let made: std::collections::HashSet<&str> = made.map(|c| c.hash.as_str()).collect();
+    let commits = match made.len() {
+        0 => String::new(),
+        n => format!("{}.", plural(n, "commit")),
+    };
+    Notice {
+        title,
+        sub: format!("{aside}{commits}").trim_end().to_owned(),
+        act: run.base.is_some().then_some(Act::Review),
+        primary: true,
+        spec: false,
+        needs: false,
+    }
+}
+
+pub fn plural(n: usize, one: &str) -> String {
+    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map_or_else(String::new, |f| format!("{}{}", f.to_uppercase(), c.as_str()))
+}
+
+fn clock(ms: i64) -> String {
+    let at = jiff::Timestamp::from_millisecond(ms).unwrap_or_default();
+    at.to_zoned(jiff::tz::TimeZone::system()).strftime("%H:%M").to_string()
+}
+
+// The line above the box while the list is closed, after "Build 22 of 35".
+pub fn strip(run: &BuildRun, flow: &BuildFlow, asks: bool) -> String {
+    if asks {
+        return "Build asks".into();
+    }
+    if let Some(n) = notice(run, flow, asks) {
+        // The line starts with the count already.
+        let tally = tally(flow);
+        let parts: Vec<&str> = n.title.split(" · ").filter(|p| *p != tally).collect();
+        return if parts.is_empty() {
+            "Done".into()
+        } else {
+            capital(&parts.join(" · "))
+        };
+    }
+    let l = lists(flow);
+    let on = l.active.iter().filter(|t| t.state == FlowState::Working);
+    let titles: Vec<&str> = on.map(|t| t.text.as_str()).collect();
+    match (titles.as_slice(), phase(run)) {
+        ([], Some(phase)) => phase.into(),
+        ([], None) => String::new(),
+        (some, _) => format!("{} working · {}", some.len(), some.join(", ")),
+    }
+}
+
+// Whether the agent a chat started is a build's helper on task `n`: its description names the task.
+pub fn names_task(description: &str, n: Option<u32>) -> bool {
+    let Some(rest) = description.get(..5).filter(|p| p.eq_ignore_ascii_case("task ")) else {
+        return false;
+    };
+    let digits: String = description[rest.len()..]
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().is_ok_and(|d: u32| n.is_none_or(|n| n == d))
+}
+
+// One row of a helper's work.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Work {
+    Steps {
+        key: String,
+        words: String,
+        failed: usize,
+        steps: Vec<String>,
+    },
+    Text {
+        key: String,
+        text: String,
+    },
+}
+
+// A helper's own events, which the chat's transcript leaves out, as its texts and folded runs of steps.
+pub fn work(events: &[ChatEvent], helper: &str, live: bool, cwd: &str) -> Vec<Work> {
+    let own: Vec<ChatEvent> = events.iter().filter_map(|e| of_helper(e, helper)).collect();
+    let step = |key: &String| {
+        own.iter().find_map(|e| match e {
+            ChatEvent::ToolUse {
+                id,
+                name,
+                input,
+                summary,
+                ..
+            } if id == key => {
+                let (tool, object) = step_label(name, input, summary, cwd);
+                Some(format!("{tool}  {object}"))
+            }
+            _ => None,
+        })
+    };
+    let work = |r: &Row| match (&r.fold, own.get(r.event)) {
+        (Some(f), _) => Some(Work::Steps {
+            key: r.key.clone(),
+            words: f.words.clone(),
+            failed: f.failed,
+            steps: f.hidden.iter().filter_map(step).collect(),
+        }),
+        (None, Some(ChatEvent::Assistant { text, .. })) if matches!(r.kind, Kind::Note | Kind::Reply) => {
+            Some(Work::Text {
+                key: r.key.clone(),
+                text: text.clone(),
+            })
+        }
+        _ => None,
+    };
+    rows(&own, live, &std::collections::HashSet::new())
+        .iter()
+        .filter_map(work)
+        .collect()
+}
+
+// The helper's newest step, "Edit src/a.rs".
+pub fn last_step(events: &[ChatEvent], helper: &str, cwd: &str) -> Option<String> {
+    events.iter().rev().find_map(|e| match e {
+        ChatEvent::ToolUse {
+            name, input, summary, ..
+        } if parent(e) == Some(helper) => {
+            let (tool, object) = step_label(name, input, summary, cwd);
+            Some(format!("{tool} {object}").trim_end().to_owned())
+        }
+        _ => None,
+    })
+}
+
+pub fn parent(e: &ChatEvent) -> Option<&str> {
+    match e {
+        ChatEvent::Assistant { parent, .. }
+        | ChatEvent::ToolUse { parent, .. }
+        | ChatEvent::ToolResult { parent, .. } => parent.as_deref(),
+        _ => None,
+    }
+}
+
+fn of_helper(e: &ChatEvent, helper: &str) -> Option<ChatEvent> {
+    if parent(e) != Some(helper) {
+        return None;
+    }
+    let mut own = e.clone();
+    if let ChatEvent::Assistant { parent, .. }
+    | ChatEvent::ToolUse { parent, .. }
+    | ChatEvent::ToolResult { parent, .. } = &mut own
+    {
+        *parent = None;
+    }
+    Some(own)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+    use serde_json::{Value, json};
+
+    fn flow(name: &str) -> BuildFlow {
+        #[derive(Deserialize)]
+        struct Case {
+            name: String,
+            want: BuildFlow,
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/build-flow.json");
+        let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        cases.into_iter().find(|c| c.name == name).expect(name).want
+    }
+
+    fn run(v: Value) -> BuildRun {
+        serde_json::from_value(v).unwrap()
+    }
+
+    fn told(v: Value, f: &BuildFlow) -> (String, String) {
+        let n = notice(&run(v), f, false).unwrap();
+        (n.title, n.sub)
+    }
+
+    fn ns(ts: &[&FlowTask]) -> Vec<u32> {
+        ts.iter().map(|t| t.n).collect()
+    }
+
+    const LANES: &str = "lanes, a helper sent back, one waiting for its test";
+
+    #[test]
+    fn the_list_is_beside_the_chat_only_while_the_chat_keeps_its_width() {
+        assert_eq!(fit(false, 2000.), Room::Closed);
+        assert_eq!(fit(true, 820.), Room::Beside);
+        assert_eq!(fit(true, 819.), Room::Instead);
+        // Beside the editor the chat has at most 574.
+        assert_eq!(fit(true, 574.), Room::Instead);
+    }
+
+    #[test]
+    fn active_tasks_come_first_and_the_rest_by_lane() {
+        let f = flow(LANES);
+        let l = lists(&f);
+        assert_eq!(ns(&l.active), [3, 5, 6]);
+        assert_eq!(working(&l), 2);
+        let next: Vec<_> = l.next.iter().map(|(lane, ts)| (*lane, ns(ts))).collect();
+        assert_eq!(next, [("Chat", vec![4]), ("After the others", vec![7])]);
+        assert_eq!(ns(&l.done), [2, 1]);
+    }
+
+    #[test]
+    fn a_task_says_who_works_on_it_and_what_they_do() {
+        let f = flow(LANES);
+        let l = lists(&f);
+        assert_eq!(
+            line(l.active[0], Some("Running the tests"), true),
+            "Main agent · Running the tests"
+        );
+        assert_eq!(line(l.active[0], None, true), "Main agent · Evaluating");
+        // A failed check says more than the latest step.
+        assert_eq!(
+            line(l.active[1], Some("Editing a.rs"), true),
+            "Helper 1 · Round 2 of 3, 2 of 9 checks failed"
+        );
+        let mut started = l.active[2].clone();
+        started.state = FlowState::Started;
+        assert_eq!(line(&started, None, true), "Helper done, waiting to merge");
+        assert_eq!(line(&started, None, false), "Started, no agent on it now");
+        let shown = flow("a merged task shows its commits, or why there are none");
+        let lines: Vec<_> = lists(&shown).done.iter().map(|t| line(t, None, true)).collect();
+        assert_eq!(lines, ["No commit: It only measures.", "2 commits", ""]);
+    }
+
+    #[test]
+    fn a_pause_says_why_and_when_it_ends() {
+        let f = flow(LANES);
+        let paused = |why: &str, more: Value| {
+            let mut v = json!({ "state": "paused", "why": why });
+            v.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            told(v, &f)
+        };
+        let at = clock(1_800_000_000_000);
+        let next = json!({ "nextAt": 1_800_000_000_000_i64, "retries": 2 });
+        assert_eq!(
+            paused("Approve the spec: Build all", json!({})).0,
+            "Ready to build · 7 tasks"
+        );
+        assert_eq!(
+            paused("Waiting for the 5-hour reset at 18:01", next.clone()),
+            (
+                format!("Paused · continues at {at}"),
+                "2 of 7 done. Goes on by itself.".into()
+            )
+        );
+        assert_eq!(
+            paused("Retrying at 16:20, connection failed", next),
+            (
+                format!("Tries again at {at}"),
+                "Connection failed. Second try of 3.".into()
+            )
+        );
+        assert_eq!(paused("Paused by you", json!({})).1, "2 of 7 done.");
+        assert_eq!(notice(&run(json!({ "state": "running" })), &f, false), None);
+        // An answer lets the build go on, so Resume would only be in its way.
+        let stuck = run(json!({ "state": "paused", "why": "waiting for your approval" }));
+        assert_eq!(notice(&stuck, &f, true), None);
+        assert_eq!(strip(&stuck, &f, true), "Build asks");
+        let blocked = flow("a blocked task needs you and says what was asked");
+        let v = json!({ "state": "paused", "why": "Needs you: a task is blocked" });
+        assert_eq!(told(v, &blocked), ("Task 2 is blocked".into(), "Which colour?".into()));
+    }
+
+    #[test]
+    fn the_end_counts_tasks_and_commits() {
+        let f = flow("a merged task shows its commits, or why there are none");
+        let tally = format!("{} of {} done", f.merged, f.total);
+        let v = json!({ "state": "done", "why": "3 of 3 done, checks passed", "check": { "result": "passed" } });
+        assert_eq!(strip(&run(v.clone()), &f, false), "Checks pass");
+        assert_eq!(told(v, &f), (format!("{tally} · checks pass"), "2 commits.".into()));
+        let v = json!({ "state": "done", "why": "you stopped it" });
+        assert_eq!(told(v, &f).0, format!("Stopped by you · {tally}"));
+        let v = json!({ "state": "done", "why": "Weekly usage reached 95%: 3 of 5 done, not checked" });
+        assert_eq!(told(v, &f).0, format!("Weekly usage reached 95% · {tally}"));
+    }
+
+    #[test]
+    fn n_more_never_stands_for_one_row() {
+        assert_eq!([1, 2, 3, 4, 5].map(lane_shown), [1, 2, 3, 2, 2]);
+    }
+
+    #[test]
+    fn a_helper_is_known_by_its_task() {
+        assert!(names_task("Task 9: Header", Some(9)));
+        assert!(!names_task("Task 19: Header", Some(9)));
+        assert!(!names_task("Find the callers", None));
+        assert!(!names_task("Taské", None));
+    }
+
+    #[test]
+    fn a_helpers_work_is_its_own_events_only() {
+        let events: Vec<ChatEvent> = serde_json::from_value(json!([
+            { "kind": "assistant", "id": "m", "text": "Main", "at": 1 },
+            { "kind": "tool_use", "id": "t1", "name": "Bash", "input": { "command": "ls" }, "at": 2, "parent": "h1" },
+            { "kind": "tool_result", "id": "r1", "toolUseId": "t1", "at": 3, "parent": "h1" },
+            { "kind": "assistant", "id": "o", "text": "Other", "at": 4, "parent": "h2" },
+            { "kind": "assistant", "id": "a", "text": "It draws.", "at": 5, "parent": "h1" },
+        ]))
+        .unwrap();
+        let steps = Work::Steps {
+            key: "work:t1".into(),
+            words: "Ran 1 command".into(),
+            failed: 0,
+            steps: vec!["Bash  Listed files".into()],
+        };
+        let text = Work::Text {
+            key: "a".into(),
+            text: "It draws.".into(),
+        };
+        assert_eq!(work(&events, "h1", true, "/repo"), [steps, text]);
+        assert_eq!(last_step(&events, "h1", "/repo").as_deref(), Some("Bash Listed files"));
+        assert_eq!(last_step(&events, "h2", "/repo"), None);
+    }
+}

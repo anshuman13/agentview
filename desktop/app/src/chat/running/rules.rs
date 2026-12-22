@@ -2,6 +2,7 @@
 // `RunningLogic.kt` runs the same cases (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`).
 use serde::Deserialize;
 
+use crate::chat::head;
 use crate::protocol::{AgentEvent, ChatEvent, LiveChat, PendingRequest, SpawnedBuild};
 use crate::store::Chats;
 
@@ -331,24 +332,23 @@ fn sessions(chats: &Chats) -> Vec<&str> {
     .collect()
 }
 
+pub fn agents(chats: &Chats) -> Vec<LiveAgent> {
+    let live = chats.live.iter().find(|c| c.id == chats.session.id);
+    read(live.and_then(|c| c.rest.get("agentList")))
+}
+
 // Everything that runs in the open chat, what needs you first.
 pub fn work(chats: &Chats, builds: &[SpawnedBuild]) -> Vec<Item> {
     let session = &chats.session;
     let mine = sessions(chats);
-    let can_stop = session
-        .rest
-        .get("capabilities")
-        .and_then(|c| c.get("stopTask"))
-        .and_then(serde_json::Value::as_bool)
-        .unwrap_or(true);
-    let live = chats.live.iter().find(|c| c.id == session.id);
+    let can_stop = head::can(session, "stopTask");
     let own = |id: &str| {
         chats.events.iter().rev().find_map(|e| match e {
             ChatEvent::Agent(a) if a.tool_use_id == id => Some(a.as_ref()),
             _ => None,
         })
     };
-    let agents: Vec<LiveAgent> = read(live.and_then(|c| c.rest.get("agentList")));
+    let agents = agents(chats);
     let agents = agents.iter().map(|l| agent_item(l, own(&l.id), can_stop));
     let open = builds.iter().filter(|b| b.state != "done" && b.state != "stopped");
     let sides = chats.live.iter().filter(|c| {

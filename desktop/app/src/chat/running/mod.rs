@@ -1,6 +1,6 @@
 // The line above the box for what runs in this chat: agents, builds, side chats and commands. One thing shows as its row;
 // several are counted and open as a list, what needs you first. A child's request is answered in its row.
-mod rules;
+pub(super) mod rules;
 mod view;
 
 use std::collections::HashSet;
@@ -28,6 +28,8 @@ pub struct Running {
     unread: bool,
     read: Option<Task<()>>,
     work: Vec<Item>,
+    // The agents the build's line stands for.
+    taken: HashSet<String>,
     open: bool,
     // The commands whose output shows.
     details: HashSet<String>,
@@ -60,6 +62,7 @@ impl Running {
             unread: false,
             read: None,
             work: Vec::new(),
+            taken: HashSet::new(),
             open: false,
             details: HashSet::new(),
             used: HashSet::new(),
@@ -103,8 +106,16 @@ impl Running {
         self.gather(cx);
     }
 
+    pub fn leave_out(&mut self, taken: HashSet<String>, cx: &mut Context<Self>) {
+        if self.taken != taken {
+            self.taken = taken;
+            self.gather(cx);
+        }
+    }
+
     fn gather(&mut self, cx: &mut Context<Self>) {
-        let work = rules::work(&self.store.read(cx).chats, &self.builds);
+        let mut work = rules::work(&self.store.read(cx).chats, &self.builds);
+        work.retain(|i| !self.taken.contains(&i.id));
         if work == self.work {
             return;
         }

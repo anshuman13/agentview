@@ -71,6 +71,15 @@ pub struct ShowFile {
 
 impl EventEmitter<ShowFile> for Store {}
 
+// The changes of the open chat's folder from one commit to another, on the Changes page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShowRange {
+    pub from: String,
+    pub to: String,
+}
+
+impl EventEmitter<ShowRange> for Store {}
+
 impl Store {
     // Opens the event stream for `chat` and applies its messages on the foreground thread.
     pub fn connect(api: Api, chat: &str, cx: &mut App) -> Entity<Self> {
@@ -246,6 +255,10 @@ impl Store {
     // Shows a file as when the chat's agent opens it.
     pub fn show_file(&self, path: String, cx: &mut Context<Self>) {
         cx.emit(ShowFile { path, line: None });
+    }
+
+    pub fn show_range(&self, from: String, to: String, cx: &mut Context<Self>) {
+        cx.emit(ShowRange { from, to });
     }
 
     // `post` for a chat that may no longer be the open one.

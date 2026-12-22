@@ -17,6 +17,24 @@ pub struct BuildRun {
     // When the spec file last changed.
     pub spec_at: Option<f64>,
     pub set_helpers: Option<u32>,
+    pub cwd: String,
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+    // When a pause that ends by itself does.
+    pub next_at: Option<i64>,
+    // The waits since the last turn that went well.
+    pub retries: u32,
+    // It pauses after this task.
+    pub pausing: bool,
+    // The commit it started from.
+    pub base: Option<String>,
+    pub check: Option<BuildCheck>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BuildCheck {
+    // passed, failed or none.
+    pub result: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -47,6 +65,9 @@ pub struct FlowTask {
     pub text: String,
     pub state: FlowState,
     pub agent: Option<String>,
+    // The tool call of the helper that works on it.
+    #[serde(rename = "agentId")]
+    pub agent_id: Option<String>,
     // Only when the spec names it.
     pub step: Option<FlowStep>,
     // "Round 2 of 3: 2 of 9 checks failed".
@@ -73,6 +94,9 @@ pub struct TaskCommit {
 pub struct FlowLane {
     // Empty for a spec without headings.
     pub title: String,
+    // Starts when the other lanes are done.
+    #[serde(default)]
+    pub alone: bool,
     pub tasks: Vec<FlowTask>,
 }
 
@@ -81,9 +105,6 @@ pub struct BuildFlow {
     pub lanes: Vec<FlowLane>,
     pub merged: u32,
     pub total: u32,
-    pub agents: u32,
-    pub testing: Vec<String>,
-    pub next: Vec<String>,
 }
 
 // One build this chat started, as GET /api/chat/spawned gives it.

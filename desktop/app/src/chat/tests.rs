@@ -282,7 +282,7 @@ fn header_and_composer_read_the_session_as_web() {
     assert_eq!(super::timeline::meter(59_600, 0), "1m 0s");
     assert_eq!(super::timeline::meter(550_000, 32_400), "9m 10s · 32k tokens");
     assert_eq!(super::timeline::meter(5_000, 1_500), "5s · 1.5k tokens");
-    assert!(super::composer::placeholder("Claude", false, false, true).starts_with("Claude reads this"));
+    assert!(super::composer::placeholder("Claude", None, false, true).starts_with("Claude reads this"));
 }
 
 #[test]

@@ -7,7 +7,7 @@ pub mod terminal;
 
 use gpui_kit::*;
 
-use crate::store::{Changed, ShowFile, Store};
+use crate::store::{Changed, ShowFile, ShowRange, Store};
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory, Wrote};
 use editor::{Editor, GitChanged};
@@ -236,6 +236,20 @@ impl Workspace {
         self.editor
             .update(cx, |e, cx| e.show(&file.path, file.line, window, cx));
         cx.emit(Opened);
+    }
+
+    // The history graph with what changed between two commits.
+    pub fn show_range(&mut self, range: &ShowRange, window: &mut Window, cx: &mut Context<Self>) {
+        self.follow_chat(cx);
+        self.show_pane(Pane::Changes, cx);
+        let opens = !std::mem::replace(&mut self.show_history, true);
+        self.history.update(cx, |h, cx| {
+            if opens {
+                h.reload(cx);
+            }
+            h.show_range(range.from.clone(), range.to.clone(), None, window, cx);
+        });
+        cx.notify();
     }
 
     pub fn show_switcher(&mut self, window: &mut Window, cx: &mut Context<Self>) {

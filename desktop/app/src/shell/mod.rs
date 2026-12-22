@@ -49,7 +49,7 @@ use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
-use crate::store::{Changed, Drafts, ShowFile, Store};
+use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
@@ -315,6 +315,10 @@ impl Shell {
             cx.subscribe(&store, |s, _, _: &Changed, _| s.frames.ask(Cause::Store)),
             cx.subscribe_in(&store, window, |s, _, file: &ShowFile, window, cx| {
                 s.show_file(file, window, cx)
+            }),
+            cx.subscribe_in(&store, window, |s, _, range: &ShowRange, window, cx| {
+                s.workspace.update(cx, |w, cx| w.show_range(range, window, cx));
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Changes, cx));
             }),
             cx.intercept_keystrokes({
                 let frames = frames.clone();
@@ -738,6 +742,7 @@ impl Shell {
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
+        self.transcript.update(cx, |t, cx| t.uncover(cx));
         let composer = self.transcript.read(cx).composer.clone();
         composer.update(cx, |c, cx| c.focus(window, cx));
     }
@@ -761,12 +766,16 @@ impl Shell {
             return;
         }
         self.close_overlay(window, cx);
-        self.transcript.update(cx, |t, cx| t.open_find(window, cx));
+        self.transcript.update(cx, |t, cx| {
+            t.uncover(cx);
+            t.open_find(window, cx);
+        });
     }
 
     // New sketch: the chat's composer starts the command.
     fn new_sketch(&mut self, _: &sketches::NewSketch, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
+        self.transcript.update(cx, |t, cx| t.uncover(cx));
         let composer = self.transcript.read(cx).composer.clone();
         composer.update(cx, |c, cx| c.start_command("/sketch ", window, cx));
     }
@@ -889,7 +898,7 @@ impl Shell {
             "settings": self.settings.read(cx).bridge_state(cx),
             "ask": self.ask.read(cx).bridge_state(cx),
         });
-        state["flow"] = self.transcript.read(cx).flow_state(cx);
+        state["build"] = self.transcript.read(cx).build_state(cx);
         state["needs"] = self.needs.read(cx).bridge_state();
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
         state["above"] = self.transcript.read(cx).above_state(cx);

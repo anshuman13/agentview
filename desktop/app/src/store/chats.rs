@@ -160,10 +160,9 @@ impl Chats {
         self.find(id).map(|i| &self.events[i])
     }
 
-    // The chat's newest build, once its spec is past approval.
+    // The chat's newest build, once its spec is written.
     pub fn build(&self, chat: &str) -> Option<&BuildRun> {
-        let run = self.builds.iter().rfind(|r| r.chat_id == chat)?;
-        (run.phase.as_deref() != Some("spec")).then_some(run)
+        self.builds.iter().rfind(|r| r.chat_id == chat)
     }
 
     // The live chats in sidebar order.

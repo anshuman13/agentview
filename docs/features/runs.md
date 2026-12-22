@@ -67,7 +67,7 @@ resumes a minute after the reset.
 task brief asks the agent to end the spec line with its step, " (in progress: build)", then test, evaluate and merge,
 " (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)"; a step nobody wrote is left out. A helper
 belongs to the task its description names ("Task 9: ..."). `specAt` on the run changes when a tool changed the spec, so
-clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop card and the phone's build page show them. A new helper count or stop time does not count as your answer to a blocked build.
+clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop's build list and the phone's build page show them. A new helper count or stop time does not count as your answer to a blocked build.
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
@@ -92,11 +92,16 @@ in the chat itself shows what it does now in the header, "Task n of N · <task> 
 again the line says "Retrying at 02:14, connection failed", and at the end it says "Final check and review".
 
 The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
-and answer there. Once the spec is approved, a panel over the build chat's transcript (`desktop/app/src/chat/flow/`) shows
-the flow: a line with the merged count, the agents, what is tested now and what is next, then one row of task cards per
-lane, a lane that needs you first, each at its first task that is not merged. A card says who works on it, its reported steps and round, or why it
-is blocked, with Resume when no question waits in the chat. The line folds the lanes away. "Helpers: N" with minus and plus
-(0 to 5) sends one `/build helpers N` a second after the last click. The MCP tool `approve_build` works from the calling chat on either client: every paused build it
+and answer there. A build chat has a line above its box, "Build 22 of 35 · 3 working · 2h 4m", with Show and, when the
+build waits for you or for a time, its one button (`desktop/app/src/chat/build/`). Show opens the build's list beside the chat if the chat
+keeps 480 px, else in its place, and the line shrinks to "Build 22 of 35 · Hide". On top is what needs you, with the
+question or permission to answer; it shows above the box only while the list is closed. Then come all tasks somebody works
+on ("Main agent", "Helper 2 · Editing view.rs", "Helper done, waiting to merge"), Next by lane, the tasks set aside and
+Done, folded. A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
+changes. A click on a task opens it in the same panel: its helper's work with Stop helper, which also works while the
+build is paused (a pause does not stop the helpers), or the commits of a finished one, each opening in Changes. The ···
+menu has Open spec, Pause after this task and the number of helpers (None to 5), sent as `/build helpers N` at once.
+The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
 On the phone a chat's run heads its Running sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,

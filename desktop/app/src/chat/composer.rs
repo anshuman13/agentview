@@ -86,6 +86,8 @@ pub struct Composer {
     key: String,
     input: Entity<TextareaState>,
     hint: String,
+    // An open question is answered in the build's list, not above the box.
+    aside: bool,
     voice: Option<Voice>,
     note: Option<String>,
     suggest: Suggest,
@@ -96,6 +98,13 @@ pub struct Composer {
 }
 
 impl Composer {
+    pub fn answers_aside(&mut self, aside: bool, cx: &mut Context<Self>) {
+        if self.aside != aside {
+            self.aside = aside;
+            cx.notify();
+        }
+    }
+
     pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
@@ -133,6 +142,7 @@ impl Composer {
             key: String::new(),
             input,
             hint: String::new(),
+            aside: false,
             voice: None,
             note: None,
             suggest: Suggest::default(),
@@ -775,7 +785,7 @@ impl Render for Composer {
         let session = &chats.session;
         let hint = placeholder(
             provider_label(session.provider.as_deref()),
-            !chats.pending.is_empty(),
+            (!chats.pending.is_empty()).then_some(self.aside),
             session.compacting == Some(true),
             running,
         );
@@ -963,9 +973,11 @@ pub fn mime_for(name: &str) -> &'static str {
 }
 
 // The empty field's hint, as shared `composerPlaceholder` words it on the desktop.
-pub fn placeholder(label: &str, waiting: bool, compacting: bool, running: bool) -> String {
-    if waiting {
-        "Answer above · ⌘Enter stops and sends".into()
+// `waiting` is whether an open question is answered in the build's list.
+pub fn placeholder(label: &str, waiting: Option<bool>, compacting: bool, running: bool) -> String {
+    if let Some(aside) = waiting {
+        let place = if aside { "in the build list" } else { "above" };
+        format!("Answer {place} · ⌘Enter stops and sends")
     } else if compacting {
         "Sends when compacting is done".into()
     } else if running {

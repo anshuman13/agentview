@@ -306,38 +306,75 @@ fn tab_goes_from_the_text_to_each_control(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn the_build_flow_draws_only_for_its_build(cx: &mut TestAppContext) {
+fn the_build_draws_only_for_what_it_shows(cx: &mut TestAppContext) {
     let mut b = Bench::new(cx);
+    let started = jiff::Timestamp::now().as_millisecond() - 3_600_000;
     let runs = |progress: &str| {
         json!({ "type": "runs", "runs": [{
             "id": "r1", "kind": "build", "chatId": "c1", "state": "running", "why": "", "phase": "task",
-            "spec": "a.md", "specAt": 1.5, "progress": progress,
+            "spec": "a.md", "specAt": 1.5, "startedAt": started, "progress": progress,
         }] })
     };
     b.say(&runs("0 of 1"));
-    let flow = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).flow());
+    let build = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).build());
     let took = |b: &mut Bench, merged: u32| {
         let got = json!({
             "lanes": [{ "title": "", "tasks": [{ "n": 1, "text": "One", "state": "waiting" }] }],
-            "merged": merged, "total": 1, "agents": 0, "testing": [], "next": [],
+            "merged": merged, "total": 1,
         });
-        flow.update(b.cx, |f, cx| f.took(Ok(serde_json::from_value(got).unwrap()), cx));
+        build.update(b.cx, |f, cx| f.took(Ok(serde_json::from_value(got).unwrap()), cx));
         b.pass(500);
-        b.drew().1["flow"].as_u64().unwrap_or(0)
+        b.drew().1
     };
-    assert!(took(&mut b, 0) > 0);
-    // The frame after a change draws it once more, into the cache.
+    // Closed, only its line above the box draws.
+    let drew = took(&mut b, 0);
+    assert!(
+        drew["build line"].as_u64() > Some(0) && drew["build"].is_null(),
+        "{drew}"
+    );
+    build.update(b.cx, |f, cx| f.toggle(cx));
     b.say(&append(HELD, " More."));
     b.pass(1000);
-    b.drew();
-    assert_eq!(took(&mut b, 0), 0);
+    assert!(b.drew().1["build"].as_u64() > Some(0));
+    // Open at rest: the ticks and what the chat says do not draw it.
     b.say(&runs("0 of 1"));
     b.say(&append(HELD + 6, " More."));
     b.say(&json!({ "type": "session", "session": { "id": "c1", "context": 5 } }));
     b.pass(3000);
     let (_, drew) = b.drew();
-    assert!(drew["flow"].is_null(), "{drew}");
-    assert!(took(&mut b, 1) > 0);
+    assert!(drew["build"].is_null() && drew["build line"].is_null(), "{drew}");
+    let drew = took(&mut b, 1);
+    assert!(drew["build"].as_u64() > Some(0), "{drew}");
+}
+
+#[gpui_kit::test]
+fn a_question_of_a_build_is_answered_in_one_place(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    b.say(&json!({ "type": "runs", "runs": [{
+        "id": "r1", "kind": "build", "chatId": "c1", "state": "paused", "why": "waiting for your approval",
+        "phase": "task", "spec": "a.md",
+    }] }));
+    b.say(&json!({ "type": "pending", "request": {
+        "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run a command", "input": { "command": "ls" },
+    } }));
+    let build = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).build());
+    let got = json!({
+        "lanes": [{ "title": "", "tasks": [{ "n": 1, "text": "One", "state": "blocked", "needs": true }] }],
+        "merged": 0, "total": 1,
+    });
+    build.update(b.cx, |f, cx| f.took(Ok(serde_json::from_value(got).unwrap()), cx));
+    b.pass(500);
+    // The left edge of Allow, which only one place draws: the chat's column or the list right of it.
+    let allow = |b: &mut Bench| b.cx.debug_bounds("ask-Allow").map(|r| f32::from(r.left()));
+    let closed = allow(&mut b).expect("in the chat");
+    build.update(b.cx, |f, cx| f.toggle(cx));
+    b.pass(500);
+    let open = allow(&mut b).expect("in the list");
+    assert!(open > closed, "{open} {closed}");
+    let task = b.cx.debug_bounds("build-task-1").expect("listed").center();
+    b.cx.simulate_click(task, gpui_kit::Modifiers::default());
+    b.pass(500);
+    assert_eq!(allow(&mut b), Some(open), "on a task's page too");
 }
 
 #[gpui_kit::test]
