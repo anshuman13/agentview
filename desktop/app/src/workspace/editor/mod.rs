@@ -1,5 +1,6 @@
 // The code editor: one or two groups of tabs over gpui-component's code editor, one buffer per file shared by both
 // groups, saves through `/api/file` with the read's mtime, and the unsaved text kept across restarts (hot exit).
+mod assist;
 mod blocks;
 mod brackets;
 mod csv;
@@ -7,6 +8,8 @@ mod drafts;
 pub(crate) mod gutter;
 mod language;
 mod marks;
+mod nav;
+mod peek;
 mod rules;
 mod spec;
 mod syntax;
@@ -48,7 +51,11 @@ actions!(
         FormatDocument,
         ToggleDiff,
         NextChange,
-        PreviousChange
+        PreviousChange,
+        NextEdit,
+        PreviousEdit,
+        GoBack,
+        GoForward
     ]
 );
 
@@ -78,6 +85,12 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-alt-d", ToggleDiff, Some(CONTEXT)),
         KeyBinding::new("f7", NextChange, Some(CONTEXT)),
         KeyBinding::new("shift-f7", PreviousChange, Some(CONTEXT)),
+        KeyBinding::new("alt-f5", NextEdit, Some(CONTEXT)),
+        KeyBinding::new("shift-alt-f5", PreviousEdit, Some(CONTEXT)),
+        KeyBinding::new("ctrl--", GoBack, Some(CONTEXT)),
+        // Shift makes the key "_" on the layouts that have it there.
+        KeyBinding::new("ctrl-shift--", GoForward, Some(CONTEXT)),
+        KeyBinding::new("ctrl-_", GoForward, Some(CONTEXT)),
         // The editor's own find takes ⌘F; replace moves to ⌥⌘F as on web, so ⇧⌘F stays search across files.
         KeyBinding::new("cmd-alt-f", Replace, Some("Input")),
         KeyBinding::new("cmd-shift-f", FindInFiles, Some("Input")),
@@ -113,7 +126,8 @@ struct Doc {
     to_disk: Vec<Option<usize>>,
     marks: [Option<GutterDecorationCollection>; 2],
     brackets: [Option<TextDecorationCollection>; 2],
-    marked: usize,
+    // The changes against HEAD the bars mark.
+    ranges: Vec<gutter::ChangeRange>,
     // Each view's caret line, so a move to another line shows that line's blame.
     lines: [usize; 2],
     mark: Option<Task<()>>,
@@ -169,6 +183,9 @@ pub struct Editor {
     diff_at: [Option<usize>; 2],
     // The last block stage, unstage or format outcome, shown beside the view toggles.
     git_note: Option<String>,
+    nav: nav::Nav,
+    peek: Option<peek::Peek>,
+    assist: assist::Assist,
     // Each group's tab strip scrolls to the shown tab when another one shows.
     strip: [ScrollHandle; 2],
     strip_shown: [Option<String>; 2],
@@ -202,6 +219,9 @@ impl Editor {
             diff_panes: Default::default(),
             diff_at: [None; 2],
             git_note: None,
+            nav: Default::default(),
+            peek: None,
+            assist: Default::default(),
             _sub: sub,
         }
     }
@@ -212,6 +232,9 @@ impl Editor {
             self.keep(cx);
         }
         self.chat = chat.to_owned();
+        self.peek = None;
+        self.assist = Default::default();
+        self.nav = Default::default();
         self.docs.clear();
         self.closing.clear();
         self.focused = 0;
@@ -498,7 +521,7 @@ impl Editor {
             };
             if let Some((line, col)) = doc.go_to.take() {
                 self.take_focus = false;
-                view.update(cx, |s, cx| reveal(s, line, col, window, cx));
+                view.update(cx, |s, cx| reveal(s, line, col, 3, window, cx));
             } else if std::mem::take(&mut self.take_focus) {
                 // The code view is not drawn behind a diff, so it would lose the keys.
                 if self.groups[g].diff.is_none() && self.groups[g].shows_source(&path) {
@@ -551,14 +574,16 @@ impl Editor {
         let k3 = key.clone();
         let subs = vec![
             cx.subscribe_in(&view, window, move |e, v, ev: &InputEditsEvent, window, cx| {
+                e.typed(&key, v, ev, window, cx);
                 e.mirror(&key, v, ev, window, cx)
             }),
-            cx.subscribe(&view, move |e, _, ev: &InputEvent, cx| match ev {
+            cx.subscribe(&view, move |e, v, ev: &InputEvent, cx| match ev {
                 InputEvent::Change => e.changed(&k2, cx),
                 InputEvent::Focus if e.focused != group => {
                     e.focused = group;
                     cx.notify();
                 }
+                InputEvent::Blur => e.close_assist(&v, cx),
                 _ => {}
             }),
             cx.observe(&view, move |e, v, cx| e.caret_moved(&k3, group, &v, cx)),
@@ -616,6 +641,7 @@ impl Editor {
             cx.notify();
         }
         self.schedule_keep(cx);
+        self.close_peek(cx);
         self.mark(path, cx);
         self.color_brackets(path, cx);
         if has_language(path) {
@@ -747,6 +773,8 @@ impl Editor {
 
     // Follows a file or folder the explorer moved: its tabs, and unsaved text, go on under the new path.
     pub fn moved(&mut self, from: &str, to: &str, cx: &mut Context<Self>) {
+        self.close_peek(cx);
+        self.nav.moved(from, to);
         let paths: Vec<(String, String)> = self
             .docs
             .keys()
@@ -866,6 +894,7 @@ impl Editor {
 
     // Closes the file in the focused group, or in the other one when only that shows it.
     fn drop_tab(&mut self, path: &str, cx: &mut Context<Self>) {
+        self.close_peek(cx);
         self.closing.retain(|p| p != path);
         let shows = |t: &Tabs| t.files.iter().any(|f| f == path);
         let g = match self.groups.iter().position(shows) {
@@ -934,7 +963,7 @@ impl Editor {
         };
         let lines = view.read(cx).text().lines_len();
         match parse_go_to(&text, lines) {
-            Some((line, col)) => view.update(cx, |s, cx| reveal(s, line, col, window, cx)),
+            Some((line, col)) => view.update(cx, |s, cx| reveal(s, line, col, 3, window, cx)),
             None => view.update(cx, |s, cx| s.focus(window, cx)),
         }
         cx.notify();
@@ -1071,24 +1100,36 @@ impl Editor {
             }),
             "goTo": self.go_to_open,
             "blame": self.blame_label(self.focused, cx),
-            "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),
+            "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.ranges.len()),
             "diff": self.groups.iter().map(|t| t.diff.map(DiffMode::label)).collect::<Vec<_>>(),
             "changeRow": self.diff_at,
             "gitNote": self.git_note,
+            "peek": self.peek_state(),
+            "assist": self.assist_state(),
+            "back": self.nav.back.len(),
+            "forward": self.nav.forward.len(),
             "closing": self.closing,
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }
 }
 
-// Puts the caret on a line and, when that line is off screen or at an edge, scrolls it a third of the way down.
-fn reveal(s: &mut EditorState, line: usize, col: usize, window: &mut Window, cx: &mut Context<EditorState>) {
+// Puts the caret on a line and, when that line is off screen or has fewer than `below` rows under it, scrolls it a third
+// of the way down.
+fn reveal(
+    s: &mut EditorState,
+    line: usize,
+    col: usize,
+    below: usize,
+    window: &mut Window,
+    cx: &mut Context<EditorState>,
+) {
     s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx);
     let (Some(rows), Some(lh)) = (s.visible_row_range(), s.line_height()) else {
         return;
     };
     let row = line - 1;
-    if row >= rows.start + 3 && row + 3 < rows.end {
+    if row >= rows.start + 3 && row + below < rows.end {
         return;
     }
     let top = row.saturating_sub(rows.len() / 3);

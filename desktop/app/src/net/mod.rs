@@ -20,7 +20,9 @@ pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile
 pub use git::{
     BlameCommit, BlameHunk, Compared, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit, GraphPage,
 };
-pub use language::{TsCompletion, TsDiagnostic, TsInfo, TsReply, TsSpan, TsSymbol, has_language};
+pub use language::{
+    TsCompletion, TsDetails, TsDiagnostic, TsEdit, TsInfo, TsReply, TsSignature, TsSpan, TsSymbol, has_language,
+};
 pub use sessions::SavedSession;
 pub use sse::{BACKOFF_SECONDS, SseItem, SseParser, backoff_ms};
 pub use stream::{EventStream, StreamEvent};

@@ -16,6 +16,76 @@ pub struct TsCompletion {
     pub insert: Option<String>,
     #[serde(default)]
     pub snippet: bool,
+    // Where an auto-import comes from: tsserver's name for it, and the one an import would use.
+    pub source: Option<String>,
+    pub module: Option<String>,
+    pub data: Option<Value>,
+    // Taking it also edits the file, to add its import.
+    #[serde(default)]
+    pub action: bool,
+}
+
+impl TsCompletion {
+    // What the server needs back to find the entry's details.
+    pub fn entry(&self) -> Value {
+        let mut entry = json!({ "name": self.name });
+        if let Some(source) = &self.source {
+            entry["source"] = json!(source);
+        }
+        if let Some(data) = &self.data {
+            entry["data"] = data.clone();
+        }
+        entry
+    }
+}
+
+// An edit at UTF-16 offsets of the sent text.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TsEdit {
+    pub from: usize,
+    pub to: usize,
+    pub insert: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TsDetails {
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub docs: String,
+    #[serde(default)]
+    pub edits: Vec<TsEdit>,
+}
+
+// A call's signature, the parameter the caret is in at UTF-16 `from` to `to` of its text, and the docs of both.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TsSignature {
+    pub text: String,
+    #[serde(default)]
+    from: usize,
+    #[serde(default)]
+    to: usize,
+    #[serde(default)]
+    pub param: String,
+    #[serde(default)]
+    pub docs: String,
+}
+
+impl TsSignature {
+    // The bytes of the parameter the caret is in.
+    pub fn active(&self) -> Option<std::ops::Range<usize>> {
+        let byte = |units: usize| {
+            let mut at = 0;
+            let mut chars = self.text.char_indices();
+            chars.find_map(|(i, c)| {
+                let here = at >= units;
+                at += c.len_utf16();
+                here.then_some(i)
+            })
+        };
+        (self.from < self.to)
+            .then(|| byte(self.from).unwrap_or(self.text.len())..byte(self.to).unwrap_or(self.text.len()))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -58,6 +128,8 @@ pub struct TsReply {
     pub spans: Option<Vec<TsSpan>>,
     pub diagnostics: Option<Vec<TsDiagnostic>>,
     pub symbols: Option<Vec<TsSymbol>>,
+    pub details: Option<TsDetails>,
+    pub signature: Option<TsSignature>,
     pub error: Option<String>,
 }
 
@@ -92,7 +164,23 @@ impl Api {
     }
 
     pub fn ts(&self, chat: &str, path: &str, text: &str, op: &str, pos: usize) -> NetResult<TsReply> {
-        let body = json!({ "path": path, "text": text, "op": op, "pos": pos });
+        self.ts_send(chat, json!({ "path": path, "text": text, "op": op, "pos": pos }))
+    }
+
+    // A completion's text, docs and import edits; `text` and `pos` are the ones its list was read for.
+    pub fn ts_details(
+        &self,
+        chat: &str,
+        path: &str,
+        text: &str,
+        pos: usize,
+        entry: Value,
+    ) -> NetResult<Option<TsDetails>> {
+        let body = json!({ "path": path, "text": text, "op": "completionDetails", "pos": pos, "entry": entry });
+        Ok(self.ts_send(chat, body)?.details)
+    }
+
+    fn ts_send(&self, chat: &str, body: Value) -> NetResult<TsReply> {
         let reply: TsReply = serde_json::from_str(&self.post_json(chat, "/api/ts", body)?)?;
         match reply.error {
             Some(e) => Err(e.into()),

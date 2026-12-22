@@ -18,6 +18,12 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
 - A failed save keeps the text and the unsaved mark and shows one line with Retry; a file that could not be read keeps its
   unsaved text for the next good read
 
+## Go Back and Go Forward
+
+⌃- and ⌃⇧-, or a mouse's back and forward buttons, step through the last 50 places the caret left: another file shown,
+or a jump of more than 10 lines that was not an edit. A new place drops the forward list, places follow a moved file or
+folder, and another chat starts empty (`nav.rs`).
+
 ## Saving
 
 ⌘S writes through `PUT /api/file` with the `mtime` the text was read at. When the file changed on disk since, the server
@@ -35,7 +41,9 @@ files and for Markdown files in any work folder, never inside credential folders
   (`editor/blocks.rs`). An image or binary file has no diff
 - **Markdown** opens rendered or as source, a **CSV** file as a table or text (`editor/csv.rs`), and a spec with its
   Tasks header ([layout.md](layout.md#specs)). Images show as pictures
-- **Change bars** in the gutter mark added lines green, changed ones blue and deleted ones red (`gutter.rs`)
+- **Change bars** in the gutter mark added lines green, changed ones blue and deleted ones red (`gutter.rs`). A click on
+  a bar opens a peek under the change with its lines at HEAD and Stage, Unstage, Revert, previous and next; Escape or an
+  edit closes it. ⌥F5 and ⇧⌥F5 go to the next and previous change from the caret, and move an open peek along (`peek.rs`)
 - **Blame**: a strip under each group shows who last changed the caret's line ("you, 3d · subject", or "Not committed
   yet")
 
@@ -77,6 +85,13 @@ seconds is stopped, and a file no formatter fits answers `{error: 'none', none: 
 For TypeScript, JavaScript and Python files the editor has completions, hover, diagnostics (500 ms after an edit) and go
 to definition with ⌘-click, all through `POST /api/ts {path, text, op, pos, others}` (`editor/language.rs`).
 
+- **Completions** open while a word is typed or after a dot. ↑ and ↓ pick, Enter, Tab or a click takes, Escape closes. The
+  picked name's type and docs show beside the list, and a name from another file shows where it comes from. Taking that
+  one adds its import, in the same undo step when its details were already read. The list is the app's own (`assist.rs`),
+  since gpui-component's cannot load details for the picked row
+- **Signature help** opens over the caret after `(` or `,` with the current parameter in blue, follows the caret, and closes
+  outside the call or with Escape
+
 **tsserver** (`server/src/workspace/language/tsserver.ts`): one per project folder, the folder's own TypeScript or else
 AgentView's, with `--max-old-space-size=3072` under the `node` on PATH, else under Bun, which ignores the flag. It starts
 on first use and stops after 10 idle minutes; at most 3 run at once, and a fourth stops the least recently used
@@ -89,8 +104,8 @@ error. The project folder is the nearest one with `pyrightconfig.json`, `pyproje
 the repo root. Folders with over 500 Python files get no auto-imports from unopened files, since workspace mode holds
 about 1 MB per file.
 
-`/api/ts` also answers more than the desktop app asks for: references, rename, quick fixes, organize imports, signature
-help, call hierarchy, inlay hints and semantic tokens. A save overwrites the file and keeps no copy of the old text.
+`/api/ts` also answers more than the desktop app asks for: references, rename, quick fixes, organize imports, call
+hierarchy, inlay hints and semantic tokens. A save overwrites the file and keeps no copy of the old text.
 
 ## Settings
 
@@ -98,9 +113,8 @@ Settings > Editor has the code font size, tab size, insert spaces and word wrap,
 
 ## Not in the desktop app
 
-Following the agent's edits and opening files from its cards, comparing two files or with the saved text, a peek on a
-change, Add to chat from a selection, rename symbol, references, quick fixes, signature help, auto-imports, snippets,
-sticky scroll, a minimap, local history, auto save, format on save, Go Back and Forward, changing encoding, line endings
+Following the agent's edits and opening files from its cards, comparing two files or with the saved text, Add to chat from a selection, rename symbol, references, quick fixes, snippets,
+sticky scroll, a minimap, local history, auto save, format on save, changing encoding, line endings
 or keys. [keyboard.md](keyboard.md) lists the keys it has.
 
 ## On the phone

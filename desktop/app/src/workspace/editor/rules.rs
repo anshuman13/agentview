@@ -201,6 +201,20 @@ impl Tabs {
     }
 }
 
+// The one span where two texts differ: its bytes in `old`, and what replaces them.
+pub fn changed_span<'a>(old: &str, new: &'a str) -> (std::ops::Range<usize>, &'a str) {
+    let same = |(a, b): &(char, char)| a == b;
+    let head: usize = (old.chars().zip(new.chars()))
+        .take_while(same)
+        .map(|(c, _)| c.len_utf8())
+        .sum();
+    let tail: usize = (old[head..].chars().rev().zip(new[head..].chars().rev()))
+        .take_while(same)
+        .map(|(c, _)| c.len_utf8())
+        .sum();
+    (head..old.len() - tail, &new[head..new.len() - tail])
+}
+
 // A Markdown file, which opens rendered.
 pub fn is_doc(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();

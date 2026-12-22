@@ -4,7 +4,7 @@
 use gpui_kit::component::input::RopeExt;
 use gpui_kit::*;
 
-use super::Editor;
+use super::{Editor, changed_span};
 use crate::diff::{DiffMode, acting_block, index_block, revert_block, stage_block, staged_block};
 
 // The index changed, so Source Control reads the status again.
@@ -34,22 +34,28 @@ impl Editor {
     }
 
     pub(super) fn block_action(&mut self, action: BlockAction, window: &mut Window, cx: &mut Context<Self>) {
+        self.act_on_block(self.block_index(cx), action, window, cx);
+    }
+
+    // Stages, unstages or reverts the shown file's k-th change against HEAD.
+    pub(super) fn act_on_block(&mut self, k: usize, action: BlockAction, window: &mut Window, cx: &mut Context<Self>) {
         let Some(path) = self.shown().map(str::to_owned) else {
             return;
         };
         let Some(doc) = self.docs.get(&path) else {
             return;
         };
-        let k = self.block_index(cx);
         let (head, work) = (doc.head.clone(), doc.text(cx));
         if action == BlockAction::Revert {
             let reverted = revert_block(&head, &work, k);
             if let Some(view) = self.focused_view()
                 && reverted != work
             {
+                let (range, new) = changed_span(&work, &reverted);
                 view.update(cx, |s, cx| {
-                    let end = s.text().offset_to_offset_utf16(s.text().len());
-                    EntityInputHandler::replace_text_in_range(s, Some(0..end), &reverted, window, cx);
+                    let at = |n| s.text().offset_to_offset_utf16(n);
+                    let range = at(range.start)..at(range.end);
+                    EntityInputHandler::replace_text_in_range(s, Some(range), new, window, cx);
                 });
             }
             return;

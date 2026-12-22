@@ -2,7 +2,7 @@
 // Go to Line input.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Editor as CodeEditor, GutterStyle, Input};
+use gpui_kit::component::input::{Editor as CodeEditor, EditorState, GutterStyle, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -11,7 +11,7 @@ use gpui_kit::component::tooltip::Tooltip;
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
-use super::{CONTEXT, Editor, Problem, csv, is_doc};
+use super::{CONTEXT, Editor, GoBack, GoForward, Problem, csv, is_doc};
 use crate::diff::{DiffMode, diff_view};
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
@@ -403,6 +403,33 @@ impl Editor {
             .into_any_element()
     }
 
+    // The code view with what lies over it: the change peek, the completion list and the signature.
+    fn code(&self, g: usize, view: &Entity<EditorState>, cx: &mut Context<Self>) -> AnyElement {
+        let pressed = view.clone();
+        div()
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .capture_any_mouse_down(cx.listener(move |e, ev: &MouseDownEvent, window, cx| {
+                if ev.button == MouseButton::Left && e.press_gutter(g, &pressed, ev.position, window, cx) {
+                    cx.stop_propagation();
+                }
+            }))
+            .child(
+                CodeEditor::new(view)
+                    .bordered(false)
+                    .h_full()
+                    .font_family(tokens::FONT_CODE)
+                    .text_size(crate::settings::prefs::code_size())
+                    .line_height(px(18.))
+                    .pl(px(18.))
+                    .gutter_style(GutterStyle::default().with_gap(px(0.))),
+            )
+            .children(self.peek_layer(g, view, cx))
+            .children(self.assist_layers(view, cx))
+            .into_any_element()
+    }
+
     fn group(&self, g: usize, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let body = match self.groups[g].shown().map(|p| (p, self.docs.get(p))) {
@@ -452,15 +479,7 @@ impl Editor {
                 table(g, p, &d.text(cx), &c)
             }
             Some((p, Some(d))) if d.loaded && !self.groups[g].shows_source(p) => self.rendered(p, d.text(cx), cx),
-            Some((_, Some(d))) if d.views[g].is_some() => CodeEditor::new(d.views[g].as_ref().unwrap())
-                .bordered(false)
-                .h_full()
-                .font_family(tokens::FONT_CODE)
-                .text_size(crate::settings::prefs::code_size())
-                .line_height(px(18.))
-                .pl(px(18.))
-                .gutter_style(GutterStyle::default().with_gap(px(0.)))
-                .into_any_element(),
+            Some((_, Some(d))) if d.views[g].is_some() => self.code(g, d.views[g].as_ref().unwrap(), cx),
             Some(_) => div()
                 .p(tokens::SPACE_16)
                 .text_color(c.fg_muted)
@@ -602,6 +621,7 @@ impl Editor {
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.show_views(window, cx);
+        self.follow_caret(cx);
         self.show_markdown(cx);
         for (g, tabs) in self.groups.iter().enumerate() {
             if self.strip_shown[g].as_deref() != tabs.shown() {
@@ -637,7 +657,7 @@ impl Render for Editor {
                         .child(Input::new(&self.go_to)),
                 )
         });
-        div()
+        Self::assist_keys(div(), cx)
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .relative()
@@ -652,6 +672,18 @@ impl Render for Editor {
             .on_action(cx.listener(Self::on_toggle_diff))
             .on_action(cx.listener(Self::on_next_change))
             .on_action(cx.listener(Self::on_previous_change))
+            .on_action(cx.listener(Self::on_next_edit))
+            .on_action(cx.listener(Self::on_previous_edit))
+            .on_action(cx.listener(Self::on_go_back))
+            .on_action(cx.listener(Self::on_go_forward))
+            .on_mouse_up(
+                MouseButton::Navigate(NavigationDirection::Back),
+                cx.listener(|e, _, window, cx| e.on_go_back(&GoBack, window, cx)),
+            )
+            .on_mouse_up(
+                MouseButton::Navigate(NavigationDirection::Forward),
+                cx.listener(|e, _, window, cx| e.on_go_forward(&GoForward, window, cx)),
+            )
             .children(self.close_prompt(cx))
             .child(div().flex().flex_1().min_h_0().children(groups))
             .children(go_to)

@@ -117,17 +117,21 @@ fn completion_replaces_the_typed_word_and_skips_snippet_bodies() {
         sort: "11".into(),
         insert: insert.map(str::to_owned),
         snippet,
+        source: None,
+        module: None,
+        data: None,
+        action: false,
     };
     let edit = |item: lsp_types::CompletionItem| match item.text_edit {
         Some(CompletionTextEdit::Edit(e)) => (e.range, e.new_text),
         _ => panic!("no edit"),
     };
     assert_eq!(
-        edit(completion_item(&c(Some("this.foo"), false), range)),
+        edit(completion_item(&c(Some("this.foo"), false), range, vec![])),
         (range, "this.foo".into())
     );
     assert_eq!(
-        edit(completion_item(&c(Some("foo($1)"), true), range)),
+        edit(completion_item(&c(Some("foo($1)"), true), range, vec![])),
         (range, "foo".into())
     );
 }
@@ -138,15 +142,11 @@ fn completions_keep_the_names_that_fit_the_typed_word() {
     use crate::net::TsCompletion;
     let names = |typed: &str| -> Vec<String> {
         let items = ["add", "AbortSignal", "iterator", "total", "toString"]
-            .map(|name| TsCompletion {
-                name: name.into(),
-                kind: String::new(),
-                sort: String::new(),
-                insert: None,
-                snippet: false,
-            })
-            .to_vec();
-        matching(items, typed).into_iter().map(|c| c.name).collect()
+            .map(|name| serde_json::from_value::<TsCompletion>(serde_json::json!({ "name": name })).unwrap());
+        matching(&items, typed)
+            .into_iter()
+            .map(|i| items[i].name.clone())
+            .collect()
     };
     assert_eq!(names("tota"), ["total"]);
     assert_eq!(names("to"), ["total", "toString", "iterator"]);
@@ -171,10 +171,22 @@ fn tabs_follow_a_moved_file_or_folder() {
 }
 
 mod gutter_rules {
-    use super::super::gutter::{ChangeKind, UNCOMMITTED, age, change_ranges, disk_lines, inline_label, line_hash};
+    use super::super::gutter::{
+        ChangeKind, UNCOMMITTED, age, change_ranges, disk_lines, inline_label, line_hash, old_lines, step_change,
+    };
     use crate::net::{BlameCommit, BlameHunk, GitBlame};
 
     const BASE: &str = "a\nb\nc\nd\ne";
+
+    #[test]
+    fn a_step_goes_around_and_a_change_has_its_own_old_lines() {
+        let text = "x\na\nb\nd\nE";
+        let r = change_ranges(BASE, text);
+        assert_eq!([0, 1, 5].map(|l| step_change(&r, l, true)), [Some(0), Some(1), Some(0)]);
+        assert_eq!([5, 1].map(|l| step_change(&r, l, false)), [Some(1), Some(2)]);
+        assert_eq!(step_change(&[], 1, true), None);
+        assert_eq!([0, 1, 2].map(|k| old_lines(BASE, text, k).join(",")), ["", "c", "e"]);
+    }
 
     #[test]
     fn change_ranges_mark_adds_deletes_and_modifies() {
@@ -282,4 +294,12 @@ fn a_draft_survives_a_read_that_failed() {
     assert!(doc(false, None).unsaved());
     assert!(doc(true, Some("Not connected to the server")).unsaved());
     assert!(!doc(true, None).unsaved());
+}
+
+#[test]
+fn a_changed_span_leaves_out_what_both_texts_share() {
+    use super::changed_span;
+    assert_eq!(changed_span("a\nbé\nc", "a\nbè\nc"), (3..5, "è"));
+    assert_eq!(changed_span("aa", "aaa"), (2..2, "a"));
+    assert_eq!(changed_span("ab", "ab"), (2..2, ""));
 }

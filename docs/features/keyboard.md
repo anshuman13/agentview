@@ -42,7 +42,10 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | ⌥⇧F | Format the document |
 | ⌘-click | Go to definition |
 | ⌥⌘D | Toggle the diff |
-| F7 / ⇧F7 | Next or previous change |
+| F7 / ⇧F7 | Next or previous change in the diff |
+| ⌥F5 / ⇧⌥F5 | Next or previous change in the text |
+| ⌃- / ⌃⇧- | Go Back, Go Forward |
+| ↑ / ↓, Enter or Tab, Escape | Pick, take or close a completion |
 
 ## Terminal
 

@@ -67,6 +67,34 @@ pub fn change_ranges(original: &str, content: &str) -> Vec<ChangeRange> {
     out
 }
 
+// The next change after a 1-based line, or the previous one before it, around the ends.
+pub fn step_change(ranges: &[ChangeRange], line: usize, forward: bool) -> Option<usize> {
+    let last = ranges.len().checked_sub(1)?;
+    Some(if forward {
+        ranges.iter().position(|r| r.from > line).unwrap_or(0)
+    } else {
+        ranges.iter().rposition(|r| r.to < line).unwrap_or(last)
+    })
+}
+
+// The HEAD lines of the k-th change.
+pub fn old_lines(original: &str, content: &str, k: usize) -> Vec<String> {
+    let mut block = 0;
+    let mut open = false;
+    let mut out = Vec::new();
+    for (mark, line) in file_diff(original, content) {
+        if mark == Mark::Same {
+            block += usize::from(std::mem::take(&mut open));
+            continue;
+        }
+        open = true;
+        if block == k && mark == Mark::Del {
+            out.push(line.to_owned());
+        }
+    }
+    out
+}
+
 // For each line of `content`, its 1-based line in `disk`, or None for a line not on disk.
 pub fn disk_lines(disk: &str, content: &str) -> Vec<Option<usize>> {
     let mut out = Vec::new();

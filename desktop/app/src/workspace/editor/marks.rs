@@ -74,12 +74,16 @@ impl Editor {
                     return;
                 }
                 doc.to_disk = to_disk;
-                doc.marked = ranges.len();
                 for (view, marks) in doc.views.iter().zip(&doc.marks) {
                     if let (Some(v), Some(m)) = (view, marks) {
                         let decs = decorations(v.read(cx), &ranges, cx);
                         m.set(decs, cx);
                     }
+                }
+                // The peek's change may be another one now.
+                if doc.ranges != ranges {
+                    doc.ranges = ranges;
+                    e.close_peek(cx);
                 }
                 cx.notify();
             });
@@ -87,6 +91,7 @@ impl Editor {
     }
 
     pub(super) fn caret_moved(&mut self, path: &str, group: usize, view: &Entity<EditorState>, cx: &mut Context<Self>) {
+        self.assist_moved(view, cx);
         let line = view.read(cx).cursor_position().line as usize;
         if let Some(doc) = self.docs.get_mut(path)
             && doc.lines[group] != line

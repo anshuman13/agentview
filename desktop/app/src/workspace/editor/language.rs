@@ -1,17 +1,12 @@
-// Completions, hover, go to definition and diagnostics through the server's `/api/ts` (tsserver or pyright, picked
+// Hover, go to definition, diagnostics and the rules of the completion list (assist.rs) through the server's `/api/ts` (tsserver or pyright, picked
 // by the server from the path), so no language server runs in the app.
 use std::rc::Rc;
 
-use gpui_kit::component::input::{
-    CompletionProvider, DefinitionProvider, EditorState, HoverProvider, Position, Rope, RopeExt,
-};
+use gpui_kit::component::input::{DefinitionProvider, EditorState, HoverProvider, Position, Rope, RopeExt};
 use gpui_kit::*;
-use lsp_types::{
-    CompletionContext, CompletionItem, CompletionItemKind, CompletionResponse, CompletionTextEdit, Hover,
-    HoverContents, LocationLink, MarkupContent, MarkupKind, Range, TextEdit, Uri,
-};
+use lsp_types::{CompletionItem, Hover, HoverContents, LocationLink, MarkupContent, MarkupKind, Range, TextEdit, Uri};
 
-use crate::net::{Api, TsCompletion, TsDiagnostic, TsInfo, TsSpan};
+use crate::net::{Api, TsCompletion, TsDiagnostic, TsSpan};
 
 // Opens a file at a 1-based line and column.
 pub type OpenAt = Rc<dyn Fn(&str, usize, usize, &mut Window, &mut App)>;
@@ -42,29 +37,6 @@ impl Lang {
     }
 }
 
-impl CompletionProvider for Lang {
-    fn completions(
-        &self,
-        text: &Rope,
-        offset: usize,
-        _: CompletionContext,
-        _: &mut Window,
-        cx: &mut App,
-    ) -> Task<Result<CompletionResponse>> {
-        let start = word_start(&text.slice(..offset).to_string());
-        let range = Range::new(text.offset_to_position(start), text.offset_to_position(offset));
-        let typed = text.slice(start..offset).to_string();
-        self.ask(text, offset, "completions", cx, move |r| {
-            let items = matching(r.completions.unwrap_or_default(), &typed);
-            CompletionResponse::Array(items.iter().map(|c| completion_item(c, range)).collect())
-        })
-    }
-
-    fn is_completion_trigger(&self, _: usize, new_text: &str, _: &mut App) -> bool {
-        new_text == "." || new_text.chars().next().is_some_and(is_word)
-    }
-}
-
 impl HoverProvider for Lang {
     fn hover(&self, text: &Rope, offset: usize, _: &mut Window, cx: &mut App) -> Task<Result<Option<Hover>>> {
         let lang = lang_id(&self.path);
@@ -72,7 +44,7 @@ impl HoverProvider for Lang {
             r.info.filter(|i| !i.text.is_empty()).map(|i| Hover {
                 contents: HoverContents::Markup(MarkupContent {
                     kind: MarkupKind::Markdown,
-                    value: hover_markdown(&i, lang),
+                    value: hover_markdown(&i.text, &i.docs, lang),
                 }),
                 range: None,
             })
@@ -93,7 +65,6 @@ pub fn attach(state: &mut EditorState, lang: Lang, open: OpenAt) {
     let own = lang.path.clone();
     let lang = Rc::new(lang);
     let lsp = state.lsp_mut();
-    lsp.completion_provider = Some(lang.clone());
     lsp.hover_provider = Some(lang.clone());
     lsp.definition_provider = Some(lang);
     // A definition in another file opens it; one in this file falls through to the editor's own caret move.
@@ -124,7 +95,7 @@ pub fn show_diagnostics(state: &mut EditorState, diags: &[TsDiagnostic], cx: &mu
     cx.notify();
 }
 
-fn is_word(c: char) -> bool {
+pub fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || c == '$'
 }
 
@@ -181,9 +152,9 @@ fn lsp_diagnostic(text: &Rope, d: &TsDiagnostic) -> lsp_types::Diagnostic {
     }
 }
 
-// The completions that fit the typed word, since the server answers with every name in scope and the menu shows what
-// it is given: names that start with it first, then those that hold its letters in order.
-pub fn matching(items: Vec<TsCompletion>, typed: &str) -> Vec<TsCompletion> {
+// The completions that fit the typed word, since the server answers with every name in scope: the index of each name
+// that starts with it first, then of those that hold its letters in order.
+pub fn matching(items: &[TsCompletion], typed: &str) -> Vec<usize> {
     let typed = typed.to_lowercase();
     let rank = |name: &str| {
         let name = name.to_lowercase();
@@ -193,15 +164,15 @@ pub fn matching(items: Vec<TsCompletion>, typed: &str) -> Vec<TsCompletion> {
         let mut letters = name.chars();
         typed.chars().all(|t| letters.any(|l| l == t)).then_some(1)
     };
-    let mut ranked: Vec<(i32, TsCompletion)> = items
-        .into_iter()
-        .filter_map(|c| rank(&c.name).map(|r| (r, c)))
+    let mut ranked: Vec<(i32, usize)> = (items.iter().enumerate())
+        .filter_map(|(i, c)| rank(&c.name).map(|r| (r, i)))
         .collect();
-    ranked.sort_by_key(|(r, _)| *r);
-    ranked.into_iter().map(|(_, c)| c).collect()
+    ranked.sort_unstable();
+    ranked.into_iter().map(|(_, i)| i).collect()
 }
 
-pub fn completion_item(c: &TsCompletion, range: Range) -> CompletionItem {
+// The name in place of `range`, with the edits that add its import.
+pub fn completion_item(c: &TsCompletion, range: Range, import: Vec<TextEdit>) -> CompletionItem {
     // Snippet bodies carry VS Code placeholders the editor does not expand, so a snippet inserts its name.
     let new_text = c
         .insert
@@ -210,35 +181,13 @@ pub fn completion_item(c: &TsCompletion, range: Range) -> CompletionItem {
         .unwrap_or_else(|| c.name.clone());
     CompletionItem {
         label: c.name.clone(),
-        kind: Some(completion_kind(&c.kind)),
-        sort_text: Some(c.sort.clone()),
-        filter_text: Some(c.name.clone()),
-        text_edit: Some(CompletionTextEdit::Edit(TextEdit { range, new_text })),
+        text_edit: Some(TextEdit::new(range, new_text).into()),
+        additional_text_edits: Some(import),
         ..Default::default()
     }
 }
 
-// tsserver's ScriptElementKind and pyright's completion kinds, as the editor's icons.
-fn completion_kind(kind: &str) -> CompletionItemKind {
-    match kind {
-        "method" | "construct" => CompletionItemKind::METHOD,
-        "function" | "local function" => CompletionItemKind::FUNCTION,
-        "property" | "getter" | "setter" | "field" => CompletionItemKind::FIELD,
-        "class" | "local class" => CompletionItemKind::CLASS,
-        "interface" => CompletionItemKind::INTERFACE,
-        "type" | "type parameter" | "alias" => CompletionItemKind::TYPE_PARAMETER,
-        "enum" => CompletionItemKind::ENUM,
-        "enum member" => CompletionItemKind::ENUM_MEMBER,
-        "module" | "external module name" | "directory" => CompletionItemKind::MODULE,
-        "keyword" => CompletionItemKind::KEYWORD,
-        "const" | "constant" => CompletionItemKind::CONSTANT,
-        "var" | "let" | "local var" | "parameter" | "variable" => CompletionItemKind::VARIABLE,
-        "script" | "file" => CompletionItemKind::FILE,
-        _ => CompletionItemKind::TEXT,
-    }
-}
-
-fn lang_id(path: &str) -> &'static str {
+pub fn lang_id(path: &str) -> &'static str {
     if path.ends_with(".py") || path.ends_with(".pyi") {
         "python"
     } else {
@@ -246,12 +195,12 @@ fn lang_id(path: &str) -> &'static str {
     }
 }
 
-pub fn hover_markdown(info: &TsInfo, lang: &str) -> String {
-    let code = format!("```{lang}\n{}\n```", info.text);
-    if info.docs.is_empty() {
+pub fn hover_markdown(text: &str, docs: &str, lang: &str) -> String {
+    let code = format!("```{lang}\n{text}\n```");
+    if docs.is_empty() {
         code
     } else {
-        format!("{code}\n\n{}", info.docs)
+        format!("{code}\n\n{docs}")
     }
 }
 
