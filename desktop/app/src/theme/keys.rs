@@ -28,6 +28,8 @@ struct Rows {
     // The focused row is to scroll into view at the next frame, in this page.
     due: Cell<bool>,
     scroll: RefCell<Option<ScrollHandle>>,
+    // The row the arrows stood on last, by page context.
+    left: RefCell<HashMap<&'static str, FocusHandle>>,
 }
 
 impl Global for Rows {}
@@ -44,7 +46,7 @@ fn is_row(handle: &FocusHandle) -> bool {
     handle.tab_index == ORDER && handle.tab_stop
 }
 
-fn step(down: bool, scroll: Option<&ScrollHandle>, window: &mut Window, cx: &mut App) {
+fn step(down: bool, context: &'static str, scroll: Option<&ScrollHandle>, window: &mut Window, cx: &mut App) {
     let from = window.focused(cx);
     let on_row = from.as_ref().is_some_and(is_row);
     // Up in the search field or on the page itself leads nowhere.
@@ -62,6 +64,7 @@ fn step(down: bool, scroll: Option<&ScrollHandle>, window: &mut Window, cx: &mut
             if let Some(rows) = cx.try_global::<Rows>() {
                 rows.due.set(true);
                 rows.scroll.replace(scroll.cloned());
+                rows.left.borrow_mut().extend(now.map(|row| (context, row)));
             }
             return;
         }
@@ -83,8 +86,18 @@ pub fn over<E: InteractiveElement>(page: E, context: &'static str, scroll: Optio
     keys.add(CONTEXT);
     let (next, prev) = (scroll.cloned(), scroll.cloned());
     page.key_context(keys)
-        .on_action(move |_: &NextRow, window, cx| step(true, next.as_ref(), window, cx))
-        .on_action(move |_: &PrevRow, window, cx| step(false, prev.as_ref(), window, cx))
+        .on_action(move |_: &NextRow, window, cx| step(true, context, next.as_ref(), window, cx))
+        .on_action(move |_: &PrevRow, window, cx| step(false, context, prev.as_ref(), window, cx))
+}
+
+// Back on a page: the keys go to the row they left. When that row is gone the shell gives them to the page.
+pub fn again(context: &'static str, window: &mut Window, cx: &mut App) {
+    let row = cx
+        .try_global::<Rows>()
+        .and_then(|r| r.left.borrow().get(context).cloned());
+    if let Some(row) = row {
+        row.focus(window, cx);
+    }
 }
 
 // Puts the focus in a page's search field, when the page shows it.

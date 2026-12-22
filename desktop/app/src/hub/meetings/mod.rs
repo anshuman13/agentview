@@ -451,6 +451,10 @@ impl Meetings {
 
     pub fn go(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         self.save_typed(cx);
+        // The list marks the meeting on the way back, also one that another page opened.
+        if let (View::Meeting(k), Mode::List) = (&view, self.mode) {
+            self.cursor = Some(k.clone());
+        }
         if self.view != view {
             self.back.push(std::mem::replace(&mut self.view, view));
         }

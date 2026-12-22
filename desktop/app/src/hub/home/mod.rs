@@ -37,7 +37,7 @@ use today::{Today, all_day, brief_now, due_of, propose, span_of, today};
 
 actions!(home, [TickTask]);
 
-const CONTEXT: &str = "Home";
+pub const CONTEXT: &str = "Home";
 const SEEN_FILE: &str = "gpui-home.json";
 const NO_TIME: &str = "No time left for it";
 const TIME_W: Pixels = px(44.);

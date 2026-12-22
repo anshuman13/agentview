@@ -75,6 +75,8 @@ In code: `desktop/app/src/shell/history.rs` holds the trail, `swipe.rs` the gest
 A page has `place`, which names its open item and scroll position, and `go_to`, which shows them again or answers false.
 Something new that scrolls sideways goes through `kit::sideways`.
 
+On the way back to Home, the meetings list and Search hub, the row you opened is marked again, so the arrows go on from it.
+
 ## Phone
 
 - **Tabs**: Codex, Chat, Sessions and More, which opens the More sheet. The Chat tab counts the requests that wait in the

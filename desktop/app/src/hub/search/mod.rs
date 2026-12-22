@@ -82,6 +82,8 @@ pub struct HubSearch {
     scope: &'static str,
     shown: usize,
     cursor: Option<usize>,
+    // The hit that was opened, for the way back.
+    left: Option<usize>,
     reveal: Reveal,
     recent: Entity<Recents>,
     heard: Entity<Heard>,
@@ -112,6 +114,7 @@ impl HubSearch {
             scope: "all",
             shown: SCOPE_PAGE,
             cursor: None,
+            left: None,
             reveal: Reveal::default(),
             recent,
             heard,
@@ -142,6 +145,7 @@ impl HubSearch {
         let q = self.query(cx);
         self.shown = SCOPE_PAGE;
         self.cursor = None;
+        self.left = None;
         if q.trim().is_empty() {
             self.scope = "all";
         }
@@ -278,6 +282,7 @@ impl HubSearch {
 
     pub fn set_scope(&mut self, scope: &'static str, cx: &mut Context<Self>) {
         self.scope = scope;
+        self.left = None;
         self.shown = SCOPE_PAGE;
         self.cursor = None;
         cx.notify();
@@ -351,6 +356,7 @@ impl HubSearch {
             }
         };
         let q = self.query(cx);
+        self.left = self.cursor;
         self.recent.update(cx, |r, cx| r.searched(&q, cx));
         cx.emit(Open {
             kind,
@@ -360,13 +366,14 @@ impl HubSearch {
         });
     }
 
-    // Where it is scrolled to, for Back and Forward.
+    // Where it is scrolled to, for Back and Forward, which also mark the opened hit again.
     pub fn place(&self) -> Spot {
         Spot::new(&[], Top::of(&self.reveal.scroll))
     }
 
     pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
         spot.top.put(&self.reveal.scroll);
+        self.cursor = self.left;
         cx.notify();
         true
     }

@@ -5,7 +5,9 @@ use gpui_kit::*;
 use super::history::{Place, Spot};
 use super::swipe::Swipe;
 use super::{Back, Forward, Shell};
+use crate::hub::home;
 use crate::sidebar::Page;
+use crate::theme::keys;
 
 impl Shell {
     // What shows now; none while a chat, a file or the trips are on their way.
@@ -135,6 +137,9 @@ impl Shell {
             // Some pages start at their top when they open.
             if here {
                 self.go_to(to, window, cx);
+            }
+            if to.page == Page::Home {
+                keys::again(home::CONTEXT, window, cx);
             }
         }
         cx.notify();
