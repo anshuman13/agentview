@@ -16,7 +16,8 @@ Sizes and type are edited apart, because the two apps have different densities. 
 
 `shared/design/colours.json` holds every colour token of both apps. `bun scripts/tokens.ts` writes them to
 `desktop/app/src/theme/colours.rs` and the phone's `ui/colors/Colors.kt`; commit all three. The apps do not read those two files yet:
-until they do, a colour changes in the JSON and in the app's own list (`tokens.rs`; `tokens.css` or `NATIVE_COLORS`).
+until they do, a colour changes in the JSON and in the app's own list (`tokens.rs`; `tokens.css` or `NATIVE_COLORS`), and a
+test fails when they differ.
 
 - `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
   `{ "desktop": ..., "phone": ... }` where the apps still differ.
@@ -25,6 +26,9 @@ until they do, a colour changes in the JSON and in the app's own list (`tokens.r
   own colour). A pair is checked in each app that has both roles.
 - `apart`: the roles whose meanings must not be confused, with the lowest OKLab distance between two of them, and the lowest with
   protanopia and deuteranopia.
+
+`scripts/tokens.test.ts` runs in `bun run check`. It fails when a generated file is out of date, and when a pair misses its
+minimum. What today's colours do not reach is listed there as `KNOWN` with its value; that list only shrinks.
 
 ## Guidelines
 
