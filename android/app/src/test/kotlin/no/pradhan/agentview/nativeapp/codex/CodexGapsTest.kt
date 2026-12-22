@@ -90,6 +90,7 @@ private class FakeRemote : AssistantRemote {
     val calls = mutableListOf<String>()
     var reply = """{"status":"sent","url":null}"""
     var fail: String? = null
+    override suspend fun autopilot(patch: String?): String = "{}"
     override suspend fun replyHistory(who: String): String {
         calls.add(
             "history:$who"

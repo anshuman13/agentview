@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -303,8 +304,8 @@ const val ROW_TITLE_LINES = 2
 // title only where a tap on the row shows it all (wiki claims; tasks, chats and meetings at ROW_TITLE_LINES).
 // The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
 // width. fitState drops the minimum. dense keeps a row with a meta line at the height of a one-line row (Codex Home).
-// A long press opens the menu unless onLongClick is set. With toggle the whole row
-// is a switch with the Switch at its end; TalkBack reads it as one item.
+// A long press opens the menu unless onLongClick is set. With toggle the whole row is a switch with the Switch at its
+// end; TalkBack reads it as one item. With onClick too, only the Switch toggles.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListRow(
@@ -333,7 +334,7 @@ fun ListRow(
     val menuOpen = remember { mutableStateOf(false) }
     val longClick = onLongClick ?: menu?.let { { menuOpen.value = true } }
     val click = when {
-        toggle != null -> Modifier.toggleable(
+        toggle != null && onClick == null -> Modifier.toggleable(
             toggle.checked,
             enabled = toggle.enabled,
             role = Role.Switch,
@@ -430,7 +431,8 @@ fun ListRow(
             Box(band, contentAlignment = Alignment.Center) {
                 Switch(
                     toggle.checked,
-                    null,
+                    toggle.onChange.takeIf { onClick != null },
+                    Modifier.semantics { if (onClick != null) contentDescription = title.toString() },
                     enabled = toggle.enabled,
                     colors = SwitchDefaults.colors(
                         disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),

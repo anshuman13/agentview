@@ -57,7 +57,10 @@ FAQ the drafts can lean on.
 | assist (daily) | me, one tap | nothing; every draft waits for Send or Skip |
 | away (vacation) | the hub | tier A answers and tier B holding notes; tier C only pushes me |
 
-No client has a page for these settings; the phone's was removed. They are read and changed through the hub: `GET
+The phone's Routines page has "Reply for me in Slack" under Watching: a switch for `enabled` and one line with the mode and the
+last check ("Drafts only · Checked 14:20"). A tap opens a sheet with what it covers, the last asks and, only when Auto send is
+on, a switch to turn that off. A switch saves its one key on a tap (`codex/jobs/SlackRepliesLogic.kt`); nothing else on the
+phone writes them, and no client has the other settings. They are read and changed through the hub: `GET
 /autopilot`, and `POST /autopilot` with only the keys to change, which the server passes on as `/api/assistant/autopilot`.
 `{"enabled": false}` turns replying off. The keys are `enabled`, `auto_send` (off by default), `away` (`from`, `to`,
 `backup`, `note`; sent as a whole), `escalate` and `manager` (the people it never answers), `channels` and `dms` (what it covers), `model`

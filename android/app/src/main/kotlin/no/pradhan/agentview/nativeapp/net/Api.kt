@@ -198,6 +198,10 @@ class Api(
         body: String
     ): String = call(url("/api/assistant/parse").post(body.toRequestBody(json)), quick).decodeToString()
 
+    override suspend fun autopilot(patch: String?): String = call(
+        url("/api/assistant/autopilot").let { if (patch == null) it else it.post(patch.toRequestBody(json)) }
+    ).decodeToString()
+
     override suspend fun replyHistory(
         who: String
     ): String = call(url("/api/assistant/history?who=${enc(who)}")).decodeToString()

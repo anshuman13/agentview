@@ -283,5 +283,5 @@ fun Fab(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = M
 }
 
 // A switch row (ListRow toggle): the whole row toggles and reads title, meta and state as one item; the switch only
-// shows it.
+// shows it, unless the row has a tap of its own.
 class Toggle(val checked: Boolean, val enabled: Boolean = true, val onChange: (Boolean) -> Unit)

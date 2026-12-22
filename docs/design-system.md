@@ -315,7 +315,8 @@ never import material3.
 - `AvIcon`: a codicon or line icon at a fixed size that ignores the font scale
 
 **Rows**
-- `ListRow`: title and meta that wrap, a leading icon and one trailing slot
+- `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
+  `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
 - `ChoiceRow`: a row of a pick-one list, a check on the current choice
 - `KeyValueList`: facts about one thing, one row each

@@ -47,6 +47,7 @@ fun sentMessage(status: String) = when (status) {
 
 // The hub calls Codex needs; Api implements them and tests fake them.
 interface AssistantRemote {
+    suspend fun autopilot(patch: String?): String
     suspend fun replyHistory(who: String): String
     suspend fun sendReply(id: String, edited: Boolean, text: String?): String
     suspend fun skipAsk(id: String)

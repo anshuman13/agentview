@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -264,6 +265,7 @@ fun JobsListPage(
     profile: String?,
     now: Long,
     actions: TaskActions,
+    onTask: (Row) -> Unit,
     onOpen: (Row) -> Unit
 ) {
     var making by rememberSaveable { mutableStateOf<RoutineForm?>(null) }
@@ -294,6 +296,8 @@ fun JobsListPage(
         } else {
             item { JobList(hub, st, jobs, profile == null, now, actions, onOpen) }
         }
+        item { SectionHeader("Watching") }
+        item { SlackRow(hub, st.items, now, onTask) }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
     making?.let { NewRoutineSheet(hub, actions, profile ?: WORK, it) { making = null } }

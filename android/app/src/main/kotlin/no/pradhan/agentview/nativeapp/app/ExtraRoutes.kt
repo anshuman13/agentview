@@ -181,7 +181,7 @@ fun ExtraContent(
                 )
             }
         }
-        route == "jobs" -> JobsListPage(hub, st, profile, now, actions) { push("job:${it.key}") }
+        route == "jobs" -> JobsListPage(hub, st, profile, now, actions, onTask) { push("job:${it.key}") }
         else -> {
             val j = st.jobs.firstOrNull { it.key == key && !it.deleted }
             if (j == null) {

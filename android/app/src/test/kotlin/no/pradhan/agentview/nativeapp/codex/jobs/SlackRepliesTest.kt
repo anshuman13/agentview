@@ -1,0 +1,151 @@
+package no.pradhan.agentview.nativeapp.codex.jobs
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.codex.AssistantRemote
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.WORK
+import no.pradhan.agentview.nativeapp.codex.codexZone
+import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.Writes
+import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+private const val ON = """{"config":{"enabled":true,"auto_send":true},"mode":"assist","covered":["help"]}"""
+private const val OFF = """{"config":{"enabled":false},"mode":"off"}"""
+
+private fun at(day: Int, hour: Int, minute: Int = 0) =
+    LocalDateTime.of(2026, 12, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+private class FakeHub(var body: String) : AssistantRemote {
+    val patches = mutableListOf<String?>()
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun autopilot(patch: String?): String {
+        patches.add(patch)
+        val answer = body
+        if (patch == null) gate?.await()
+        if (answer.isEmpty()) throw ApiError("The hub is off")
+        return answer
+    }
+
+    override suspend fun replyHistory(who: String) = ""
+    override suspend fun sendReply(id: String, edited: Boolean, text: String?) = ""
+    override suspend fun skipAsk(id: String) = Unit
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SlackRepliesTest {
+    @Before fun zone() { codexZone = ZoneId.of("UTC") }
+
+    private fun TestScope.replies(hub: FakeHub, readOnly: Boolean = false) =
+        SlackReplies(hub, Writes(this, { readOnly }, {}))
+
+    @Test fun loadingKeepsTheHubsValueAndWritesNothing() = runTest {
+        val hub = FakeHub(ON)
+        val slack = replies(hub)
+        slack.load()
+        slack.load()
+        assertEquals(true, slack.state?.config?.enabled)
+        assertEquals(listOf<String?>(null, null), hub.patches)
+    }
+
+    @Test fun aTapSavesOnlyItsOwnKey() = runTest {
+        val hub = FakeHub(ON)
+        val slack = replies(hub)
+        slack.load()
+        hub.body = OFF
+        slack.setEnabled(false)
+        advanceUntilIdle()
+        slack.setAutoSend(false)
+        advanceUntilIdle()
+        assertEquals(listOf(null, """{"enabled":false}""", """{"auto_send":false}"""), hub.patches)
+        assertEquals(false, slack.state?.config?.enabled)
+    }
+
+    @Test fun aFailedOrRefusedSaveKeepsTheValue() = runTest {
+        val hub = FakeHub(ON)
+        val slack = replies(hub)
+        slack.load()
+        hub.body = ""
+        slack.setEnabled(false)
+        advanceUntilIdle()
+        assertEquals(true, slack.state?.config?.enabled)
+        assertEquals(false, slack.saving)
+
+        val still = FakeHub(ON)
+        val readOnly = replies(still, readOnly = true)
+        readOnly.load()
+        readOnly.setEnabled(false)
+        advanceUntilIdle()
+        assertEquals(listOf<String?>(null), still.patches)
+        assertEquals(true, readOnly.state?.config?.enabled)
+    }
+
+    @Test fun aLoadBesideASaveIsDropped() = runTest {
+        val hub = FakeHub(ON)
+        val slack = replies(hub)
+        slack.load()
+        val gate = CompletableDeferred<Unit>()
+        hub.gate = gate
+        launch { slack.load() }
+        testScheduler.runCurrent()
+        hub.body = OFF
+        slack.setEnabled(false)
+        testScheduler.runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false, slack.state?.config?.enabled)
+    }
+
+    @Test fun withoutAnAnswerThereIsNoValue() = runTest {
+        val slack = replies(FakeHub(""))
+        slack.load()
+        assertNull(slack.state)
+        assertEquals("The hub is off", slack.error)
+    }
+
+    @Test fun theLineHasTheModeAndTheLastCheck() {
+        val now = at(22, 15)
+        val on = SlackState(SlackConfig(enabled = true), "assist", scan = SlackCheck(ok = at(22, 14, 20)))
+        assertEquals("Drafts only · Checked 14:20", slackLine(on, now))
+        assertEquals("Off", slackLine(on.copy(config = SlackConfig()), now))
+        assertEquals("Drafts only · Not checked yet", slackLine(on.copy(scan = null), now))
+        val failed = SlackCheck(ok = at(22, 14), failed = at(22, 14, 40))
+        assertEquals("Drafts only · Check failed 14:40", slackLine(on.copy(scan = failed), now))
+        val away = SlackConfig(enabled = true, autoSend = true, away = SlackAway("2026-12-24", "2026-12-28"))
+        assertEquals(
+            "Drafts only until ${slackWhen(at(24, 12), at(30, 0))} · Checked 14:20",
+            slackLine(on.copy(config = away), now)
+        )
+        assertEquals(
+            "Away until ${slackWhen(at(28, 12), at(30, 0))} · Checked 14:20",
+            slackLine(on.copy(config = away, mode = "away"), now)
+        )
+    }
+
+    @Test fun aHeldAskShowsHowItsTaskEnded() {
+        fun task(status: String) = Row(
+            "items",
+            "a",
+            WORK,
+            f = mapOf("source" to JsonPrimitive("slack"), "status" to JsonPrimitive(status))
+        )
+        val held = SlackAsk("a", status = "held")
+        assertEquals("Held" to BadgeTone.Waiting, askBadge(held, listOf(task("open"))))
+        assertEquals("Done" to BadgeTone.Done, askBadge(held, listOf(task("done"))))
+        assertEquals("Skipped" to BadgeTone.Quiet, askBadge(held, listOf(task("dismissed"))))
+        assertEquals("Sent" to BadgeTone.Done, askBadge(SlackAsk("a", status = "sent"), listOf(task("done"))))
+    }
+}
