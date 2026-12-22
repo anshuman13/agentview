@@ -1,0 +1,292 @@
+// The states of a build on the stub's open chat, for POST /stub/build. The flow comes from the server's own rule, so a
+// state shows what a real spec, run and list of agents would.
+import { buildFlow } from '../../shared/build/flow';
+import type { ChatRun, LiveAgent, PendingRequest } from '../../shared/protocol';
+
+const MIN = 60_000;
+const LANES: [string, string[]][] = [
+  [
+    'Start',
+    [
+      'Read the old screens',
+      'Colours in one file',
+      'Icons in one file',
+      'Sizes and type',
+      'Buttons',
+      'Fields',
+      'Menus',
+      'Dialogs',
+      'Lists',
+      'Cards',
+      'Tabs',
+      'Empty pages',
+      'Error lines',
+      'Toasts',
+      'Headers',
+      'Sidebar',
+      'Status bar',
+      'Shortcuts',
+      'Light theme',
+      'Grey page icons',
+      'The new palette',
+      'Sent message shows at once',
+    ],
+  ],
+  [
+    'Desktop',
+    [
+      'Finished turns fold, no size jump',
+      'Retry, and a chat opens where you left it',
+      'The line above the box',
+      'Seen marks in Sessions',
+      'What needs you on Home',
+      'Keys and one search',
+      'Setup rows on Home',
+      'Memory page and what a chat learned',
+    ],
+  ],
+  ['Phone', ['Seen from the server', 'Waiting messages', 'Memory page on the phone']],
+  ['Last, alone', ['Measure', 'Docs and final checks']],
+];
+
+// The spec with the first `done` tasks ticked and a marker behind the tasks that have one.
+function spec(done: number, doing: Record<number, string>, aside: Record<number, string> = {}) {
+  let n = 0;
+  const line = (text: string) => {
+    n += 1;
+    if (aside[n]) return `- [~] ${text} (skipped: ${aside[n]})`;
+    return n <= done ? `- [x] ${text}` : `- [ ] ${text}${doing[n] ? ` (in progress: ${doing[n]})` : ''}`;
+  };
+  return `# New look\n\n## Tasks\n${LANES.map(([lane, tasks]) => `\n### ${lane}\n\n${tasks.map(line).join('\n')}\n`).join('')}`;
+}
+
+const DOING = { 23: 'test', 29: 'build', 30: 'build', 33: 'build' };
+const BASH: PendingRequest = {
+  id: 'ask-bash',
+  kind: 'permission',
+  toolName: 'Bash',
+  title: 'Run a command',
+  input: { command: 'bun install' },
+  canAlwaysAllow: true,
+};
+const QUESTION: PendingRequest = {
+  id: 'ask-colour',
+  kind: 'question',
+  questions: [
+    {
+      question: 'Which colour marks a running chat?',
+      header: 'Colour',
+      options: [
+        { label: 'Cyan', description: 'As on the phone' },
+        { label: 'Grey', description: 'Quiet' },
+      ],
+    },
+  ],
+};
+
+type State = {
+  md?: string;
+  run?: Partial<ChatRun>;
+  // The tasks with a live helper.
+  helpers?: number[];
+  asks?: PendingRequest;
+  running?: boolean;
+};
+
+const at = (ms: number) => new Date(Date.now() + ms).toTimeString().slice(0, 5);
+const paused = (why: string, more: Partial<ChatRun> = {}): Partial<ChatRun> => ({ state: 'paused', why, ...more });
+const stopped = { 23: 'test', 30: 'build' };
+
+export const BUILD_STATES: Record<string, () => State> = {
+  working: () => ({ helpers: [30, 33] }),
+  permission: () => ({ helpers: [30, 33], asks: BASH }),
+  question: () => ({ helpers: [30, 33], asks: QUESTION }),
+  round: () => ({ md: spec(22, { ...DOING, 23: 'test, round 2, 2 of 9 failed' }), helpers: [30, 33] }),
+  approval: () => ({
+    md: spec(0, {}),
+    run: paused('Approve the spec: Build all', { phase: 'spec', needsYou: true }),
+    running: false,
+  }),
+  limit: () => ({
+    md: spec(22, stopped),
+    run: paused(`Waiting for the 5-hour reset at ${at(98 * MIN)}`, { nextAt: Date.now() + 99 * MIN }),
+    running: false,
+  }),
+  retry: () => ({
+    md: spec(22, stopped),
+    run: paused(`Retrying at ${at(5 * MIN)}, connection failed`, { nextAt: Date.now() + 5 * MIN, retries: 2 }),
+    running: false,
+  }),
+  blocked: () => ({
+    md: spec(26, { 27: 'build' }),
+    run: paused('Needs you: a task is blocked', {
+      needsYou: true,
+      rounds: [{ round: 1, at: Date.now(), outcome: 'blocked', line: 'The hub does not answer on its test port.' }],
+    } as Partial<ChatRun>),
+    running: false,
+  }),
+  // The helpers go on.
+  paused: () => ({ run: paused('Paused by you'), helpers: [30, 33], running: false }),
+  check: () => ({ md: spec(35, {}), run: { phase: 'check', why: 'Final check and review' } }),
+  done: () => ({
+    md: spec(35, {}, { 27: 'needs a sign-in' }),
+    run: {
+      state: 'done',
+      phase: 'recap',
+      why: '34 of 35 done, 1 skipped, checks passed',
+      endedAt: Date.now(),
+      check: { result: 'passed', findings: [], fixes: 0 },
+      base: 'abc1234',
+    },
+    running: false,
+  }),
+};
+
+const hash = (n: number) => (0x1a2b3c4 + n * 7919).toString(16).slice(0, 7);
+const TASKS = LANES.flatMap(([, tasks]) => tasks);
+const proofs = TASKS.map((task, i) => ({
+  task,
+  commits: Array.from({ length: i % 3 === 1 ? 1 : 2 }, (_, k) => ({
+    hash: hash(i * 2 + k),
+    subject: k ? `Test ${task.toLowerCase()}` : task,
+  })),
+}));
+
+const NOW: Record<number, string> = { 30: 'Editing memory/view.rs', 33: 'Taking screenshots', 29: 'Done' };
+
+// What a helper did, in its own events.
+function work(n: number, since: number) {
+  const id = `helper${n}`;
+  const live = NOW[n] !== 'Done';
+  const step = (key: string, name: string, input: object, after: number) => [
+    { id: `${id}-${key}`, kind: 'tool_use', name, input, summary: '', at: since + after, parent: id },
+    {
+      id: `${id}-${key}r`,
+      kind: 'tool_result',
+      toolUseId: `${id}-${key}`,
+      text: 'ok',
+      isError: false,
+      at: since + after,
+      parent: id,
+    },
+  ];
+  const says = (key: string, text: string, after: number) => ({
+    id: `${id}-${key}`,
+    kind: 'assistant',
+    text,
+    streaming: false,
+    at: since + after,
+    parent: id,
+  });
+  const agent = {
+    id: `${id}-agent`,
+    kind: 'agent',
+    toolUseId: id,
+    description: `Task ${n}: ${TASKS[n - 1]}`,
+    subagentType: 'general-purpose',
+    model: null,
+    background: true,
+    prompt: '',
+    status: live ? 'running' : 'done',
+    startedAt: since,
+    endedAt: live ? null : since + 9 * MIN,
+    progress: live ? NOW[n] : null,
+    usage: null,
+    at: since,
+  };
+  return [
+    agent,
+    ...Array.from({ length: 14 }, (_, i) =>
+      step(`read${i}`, 'Read', { file_path: `/repo/src/part${i}.rs` }, 1000 + i),
+    ).flat(),
+    says('a1', 'The page lists what reaches new chats first, then what needs your OK.', 2 * MIN),
+    ...Array.from({ length: 5 }, (_, i) =>
+      step(`edit${i}`, 'Edit', { file_path: `/repo/src/part${i}.rs` }, 3 * MIN + i),
+    ).flat(),
+    ...Array.from({ length: 3 }, (_, i) =>
+      step(`run${i}`, 'Bash', { command: 'cargo test', description: 'Run the tests' }, 4 * MIN + i),
+    ).flat(),
+    says('a2', 'The list draws. Undo works on a saved memory. Next I check the light theme.', 8 * MIN),
+  ];
+}
+
+const DEV_SERVER = {
+  toolUseId: 'dev',
+  label: 'Dev server',
+  startedAt: Date.now() - 120 * MIN,
+  endedAt: null,
+  command: 'bun dev',
+  output: 'ready on :3000',
+};
+const START = Date.now() - 124 * MIN;
+
+// The flow the route answers with, and the messages that bring the window to the state. `chats` is the live list.
+export function buildState(name: string, chats: { id: string }[], session: object) {
+  const { md = spec(22, DOING), run: more = {}, helpers = [], asks, running = true } = BUILD_STATES[name]();
+  const run = {
+    id: 'b1',
+    kind: 'build',
+    sessionId: 's1',
+    chatId: 'c1',
+    title: 'Build: new-look',
+    what: 'new-look',
+    startedAt: START,
+    endedAt: null,
+    state: 'running',
+    why: '',
+    round: 22,
+    max: 99,
+    nextAt: null,
+    rounds: [],
+    needsYou: false,
+    spec: '.agentview/specs/new-look.md',
+    specAt: Date.now(),
+    phase: 'task',
+    setHelpers: 2,
+    progress: '22 of 35',
+    task: TASKS[22],
+    proofs,
+    ...more,
+  } as unknown as ChatRun;
+  const agents: LiveAgent[] = helpers.map((n, i) => ({
+    id: `helper${n}`,
+    description: `Task ${n}: ${TASKS[n - 1]}`,
+    type: 'general-purpose',
+    startedAt: Date.now() - 18 * MIN + i,
+  }));
+  const turn = running ? { startedAt: Date.now() - 6 * MIN, tokens: 1200 } : null;
+  const shown = helpers.length ? [29, ...helpers] : [];
+  return {
+    flow: buildFlow(md, run, agents, Boolean(asks)),
+    messages: [
+      { type: 'session', session: { ...session, running, turn, shells: [DEV_SERVER] } },
+      ...shown.flatMap((n) => work(n, Date.now() - 18 * MIN)).map((event) => ({ type: 'event', event })),
+      ...[BASH, QUESTION].filter((p) => p !== asks).map((p) => ({ type: 'resolved', id: p.id })),
+      ...(asks ? [{ type: 'pending', request: asks }] : []),
+      {
+        type: 'live',
+        chats: chats.map((c) =>
+          c.id === 'c1'
+            ? {
+                ...c,
+                title: 'New look',
+                running,
+                pending: asks ? 1 : 0,
+                agents: agents.length,
+                agentList: agents,
+                now: { text: 'Running the tests', at: Date.now() },
+              }
+            : c,
+        ),
+      },
+      { type: 'runs', runs: [run] },
+    ],
+  };
+}
+
+// The state a command from the window leads to, none when it changes nothing.
+export function buildAfter(cmd: { type?: string; op?: string }) {
+  if (cmd.type === 'permission' || cmd.type === 'answer') return 'working';
+  if (cmd.type === 'run') return cmd.op === 'resume' ? 'working' : 'paused';
+  return cmd.type === 'interrupt' ? 'paused' : null;
+}

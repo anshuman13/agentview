@@ -176,7 +176,8 @@ step, a letter in its search field, a press of its Show more and, with `--hub=<s
 The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp+tools sketches+all pulls+pull`), the repository
 pages the sandbox (`changes+diff explorer+many editor+big`).
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
-chats run; streaming sends 20 appends a second. `POST /stub/send` passes server messages (one or a list, as JSON) to the
+chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
+`permission`, `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the
 windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.
 `POST /stub/fail?path=/api/fs/*&status=500&method=POST` refuses the matching requests with the body as the error text (a path
 that ends in `*` is a prefix; status and method can be left out), and `DELETE /stub/fail[?path=]` ends that. For a server that is gone, stop the

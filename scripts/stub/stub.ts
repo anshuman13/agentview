@@ -12,6 +12,8 @@
 // POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
 // "wrong" fails and any other signs in: a Claude slot then holds sam@<slot>.example, or Personal's account after the code
 // "same". Codex is done once POST /stub/signin says so.
+// POST /stub/build with a state of build.ts (working, permission, question, round, approval, limit, retry, blocked, paused,
+// check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
 // Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
@@ -27,6 +29,7 @@ import spawned from './fixtures/spawned.json';
 import { outline } from '../../shared/chat/outline';
 import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
+import { BUILD_STATES, buildAfter, buildState } from './build';
 import { largeGet } from './large';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -100,7 +103,8 @@ function stateOf(id: string | null, long: boolean) {
 }
 
 function initMessages(id: string | null, long = false) {
-  const base = Date.now() - 60_000;
+  // A build began before what its helpers did.
+  const base = Date.now() - (build ? 125 * 60_000 : 60_000);
   const state = stateOf(id, long);
   // No cache when idle: its countdown draws once a second, which the idle measurements must not count.
   const cache = { at: base, ttlMs: 3_600_000, readTokens: 1, writeTokens: 2 };
@@ -178,6 +182,22 @@ function scripted() {
   ];
 }
 
+let build = '';
+function scriptBuild(name: string) {
+  if (!BUILD_STATES[name]) return json({ error: `body: ${Object.keys(BUILD_STATES).join(', ')}` }, 400);
+  build = name;
+  const { flow, messages } = buildState(name, live, chat.session);
+  canned.set('/api/chat/build-flow', flow);
+  // The builds the chat started itself.
+  canned.set('/api/chat/spawned', []);
+  for (const m of messages) send(m);
+  return json({ ok: true, watching: watching.size });
+}
+function buildCommand(body: string) {
+  const next = build && buildAfter(JSON.parse(body || '{}'));
+  if (next) setTimeout(() => scriptBuild(next), 50);
+}
+
 // 20 appends a second to one reply; every 400 the reply ends and a new one starts, so its length stays real.
 function stream() {
   const word = 'The session cookie is set after the password check. ';
@@ -214,6 +234,7 @@ function events(id: string | null, long = false) {
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
       if (id && id !== 'c1') return;
       for (const m of scripted()) c.enqueue(frame(m));
+      for (const m of build ? buildState(build, live, chat.session).messages : []) c.enqueue(frame(m));
       open = c;
       watching.add(c);
     },
@@ -1235,21 +1256,27 @@ function view(body: string) {
   const viewed = /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1];
   if (viewed) send(initMessages(viewed)[0]);
 }
+function command(body: string) {
+  view(body);
+  buildCommand(body);
+}
+function sendAll(messages: Parameters<typeof send>[0][]) {
+  for (const m of messages) send(m);
+  return json({ ok: true, watching: watching.size });
+}
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
   if (u.pathname === '/stub/chat') return scriptChat(body);
-  if (u.pathname === '/stub/send') {
-    for (const m of [JSON.parse(body)].flat()) send(m);
-    return json({ ok: true, watching: watching.size });
-  }
+  if (u.pathname === '/stub/build') return scriptBuild(body.trim());
+  if (u.pathname === '/stub/send') return sendAll([JSON.parse(body)].flat());
   if (u.pathname === '/stub/hold' || u.pathname === '/stub/get') return keep(u, JSON.parse(body));
   if (u.pathname === '/stub/fail') return setFail(req, u, body);
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
   const fail = failFor(req.method, u.pathname);
   if (fail) return json({ error: fail.error }, fail.status);
-  if (u.pathname === '/api/cmd') view(body);
+  if (u.pathname === '/api/cmd') command(body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   return signInReply(req, u, body) ?? answer(req);
 }
