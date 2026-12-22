@@ -5,13 +5,13 @@ use gpui_kit::{Pixels, px};
 
 pub use super::colours::{Colors, dark, light};
 
-pub const TEXT_META: Pixels = px(11.);
-pub const TEXT_SMALL: Pixels = px(12.);
-pub const TEXT_BODY: Pixels = px(13.);
+pub const TEXT_META: Pixels = px(12.);
+pub const TEXT_SMALL: Pixels = px(13.);
+pub const TEXT_BODY: Pixels = px(14.);
 pub const TEXT_TITLE: Pixels = px(16.);
-pub const TEXT_READING: Pixels = px(15.);
-pub const TEXT_HEADLINE: Pixels = px(15.);
-pub const TEXT_LARGE_TITLE: Pixels = px(26.);
+pub const TEXT_READING: Pixels = px(14.);
+pub const TEXT_HEADLINE: Pixels = px(16.);
+pub const TEXT_LARGE_TITLE: Pixels = px(28.);
 pub const CODE: Pixels = px(13.);
 pub const FONT_UI: &str = "Inter";
 pub const FONT_CODE: &str = ".SF NS Mono";
@@ -24,15 +24,15 @@ pub const SPACE_12: Pixels = px(12.);
 pub const SPACE_16: Pixels = px(16.);
 pub const SPACE_24: Pixels = px(24.);
 
-pub const H_TREE: Pixels = px(22.);
+pub const H_TREE: Pixels = px(24.);
 pub const H_NAV: Pixels = px(28.);
-pub const H_CONTROL: Pixels = px(26.);
+pub const H_CONTROL: Pixels = px(28.);
 pub const H_HEADER: Pixels = px(35.);
 pub const ROW_H: Pixels = px(40.);
 
-pub const R_CONTROL: Pixels = px(4.);
-pub const R_MENU: Pixels = px(6.);
-pub const R_DIALOG: Pixels = px(8.);
+pub const R_CONTROL: Pixels = px(8.);
+pub const R_MENU: Pixels = px(8.);
+pub const R_DIALOG: Pixels = px(12.);
 pub const R_CARD: Pixels = px(12.);
 pub const R_COMPOSER: Pixels = px(16.);
 

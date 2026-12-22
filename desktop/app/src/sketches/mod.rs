@@ -374,7 +374,7 @@ impl Sketches {
                     .text_ellipsis()
                     .whitespace_nowrap()
                     .text_size(tokens::TEXT_HEADLINE)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(sketch_title(&file.name).to_string()),
             )
@@ -403,7 +403,7 @@ impl Sketches {
                             .py(px(28.))
                             .child(
                                 div()
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .text_color(c.fg_strong)
                                     .child("Could not load the sketch"),
                             )

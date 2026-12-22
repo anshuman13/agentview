@@ -55,7 +55,7 @@ fn plural(n: usize, one: &str) -> String {
 fn title(s: String, c: &Colors) -> Div {
     div()
         .text_size(tokens::TEXT_LARGE_TITLE)
-        .font_weight(FontWeight::BOLD)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(c.fg_strong)
         .child(s)
 }

@@ -2,7 +2,7 @@
 // size, user bubbles on the right and the working line under a turn.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::text::{TextView, TextViewState};
+use gpui_kit::component::text::{TextView, TextViewState, TextViewStyle};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -45,7 +45,11 @@ pub fn markdown(id: &str, text: &str) -> TextView {
 }
 
 fn dressed(text: TextView) -> TextView {
-    text.selectable(true).code_block_actions(|block, _, _| {
+    let plain = TextViewStyle::default().inline_code(HighlightStyle {
+        background_color: Some(transparent_black()),
+        ..Default::default()
+    });
+    text.style(plain).selectable(true).code_block_actions(|block, _, _| {
         let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
         let cmd = block.code().trim().to_owned();
         div().when(run, |d| {
@@ -237,7 +241,7 @@ pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     div().py(tokens::SPACE_8).child(
         div()
             .text_size(tokens::TEXT_READING)
-            .line_height(px(21.))
+            .line_height(px(22.))
             .text_color(c.fg)
             .child(dressed(TextView::new(state))),
     )
@@ -280,11 +284,10 @@ pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> Any
         .max_w(relative(0.8))
         .px(tokens::SPACE_16)
         .py(px(10.))
-        .rounded(px(20.))
-        .rounded_br(px(6.))
+        .rounded(px(12.))
         .bg(c.field)
         .text_size(tokens::TEXT_READING)
-        .line_height(px(21.))
+        .line_height(px(22.))
         .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
         .child(div().whitespace_normal().child(text.to_owned()))
         .children(said.map(|s| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(s)));
@@ -296,8 +299,8 @@ pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> Any
         .into_any_element()
 }
 
-// "Working · 9m 10s · 32k tokens" under a running turn, its dots in the timeline's dot column.
-pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
+// "Working · 9m 10s · 32k tokens" under a running turn, or that it compacts, its dots in the timeline's dot column.
+pub fn working(what: &'static str, started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
     let meter = started.map(|s| format!("· {}", meter(now - s, tokens_out)));
     let dot = || div().size(px(4.)).rounded_full().bg(c.agent);
     div()
@@ -317,7 +320,7 @@ pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> A
                 .child(dot())
                 .child(dot()),
         )
-        .child(div().ml(tokens::SPACE_4).text_color(c.fg_strong).child("Working"))
+        .child(div().ml(tokens::SPACE_4).text_color(c.fg_strong).child(what))
         .children(meter.map(|m| div().text_color(c.fg_muted).child(m)))
         .into_any_element()
 }

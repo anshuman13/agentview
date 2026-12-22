@@ -199,12 +199,12 @@ impl Render for AskBar {
         let profile = self.profile(cx);
         let mut chips: Vec<AnyElement> = Vec::new();
         if typed {
-            let label = if mode == Mode::Ask { "Ask Claude" } else { "Task" };
+            let label = if mode == Mode::Ask { "Ask the agent" } else { "Task" };
             let flip = if mode == Mode::Ask { Mode::Task } else { Mode::Ask };
             let other = if profile == "work" { "personal" } else { "work" };
             chips.push(
                 kit::chip("ask-mode", label, false, &c)
-                    .tip("A task or a question for Claude")
+                    .tip("A task or a question for the agent")
                     .on_click(cx.listener(move |a, _, _, cx| {
                         a.mode = Some(flip);
                         cx.notify();

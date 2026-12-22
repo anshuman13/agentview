@@ -131,7 +131,7 @@ impl UsagePage {
                             .child(div().flex_1().text_color(c.fg_strong).child(r.label))
                             .child(
                                 div()
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .text_color(c.fg_strong)
                                     .child(format!("{}%", r.pct)),
                             ),
@@ -277,11 +277,7 @@ impl Render for UsagePage {
         match (&a, &self.error, &self.report) {
             (_, Some(_), None) => col = col.child(title).children(failed),
             (_, None, None) => col = col.child(title).child(kit::empty("Loading usage…", &c)),
-            (None, _, Some(_)) => {
-                col = col
-                    .child(title)
-                    .child(kit::empty("No Claude accounts or Codex are signed in", &c))
-            }
+            (None, _, Some(_)) => col = col.child(title).child(kit::empty("No accounts are signed in", &c)),
             (Some(a), _, Some(_)) => {
                 if self.tokens_open {
                     let back = kit::action("usage-back", "Usage", "arrow-left", &c)

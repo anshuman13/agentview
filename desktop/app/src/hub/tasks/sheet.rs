@@ -310,7 +310,7 @@ impl Render for Sheet {
             div()
                 .pt(tokens::SPACE_12)
                 .text_size(tokens::TEXT_SMALL)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_muted)
                 .child(t)
         };
@@ -349,7 +349,7 @@ impl Render for Sheet {
                         div()
                             .flex_1()
                             .text_size(tokens::TEXT_SMALL)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(c.accent)
                             .child(match status.as_str() {
                                 "suggested" => "To review".to_string(),
@@ -370,7 +370,7 @@ impl Render for Sheet {
             .child(
                 div()
                     .text_size(tokens::TEXT_HEADLINE)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(Input::new(&self.title.input).appearance(false)),
             )
             .children(title_line)

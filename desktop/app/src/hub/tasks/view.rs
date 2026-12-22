@@ -519,12 +519,12 @@ impl Tasks {
                 .py(tokens::SPACE_8)
                 .rounded(px(9.))
                 .cursor_pointer()
-                .when(today, |d| d.bg(c.accent_soft))
+                .when(today, |d| d.bg(c.list_selected))
                 .when(!today, |d| d.hover(|d| d.bg(c.card_hover)))
                 .child(
                     div()
                         .text_size(tokens::TEXT_SMALL)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(if today { c.accent } else { c.fg })
                         .child(label),
                 )
@@ -617,7 +617,7 @@ impl Tasks {
                     div()
                         .pb(tokens::SPACE_4)
                         .text_size(tokens::TEXT_SMALL)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(if i == 0 { c.accent } else { c.fg_muted })
                         .child(label),
                 )
@@ -691,7 +691,7 @@ impl Tasks {
             .child(
                 div()
                     .flex_1()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(format!("{n} selected")),
             )
             .child(act("bulk-done", "Done", Bulk::Done))

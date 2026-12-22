@@ -172,7 +172,7 @@ impl Pulls {
             .hover(|d| d.bg(c.list_hover))
             .child(
                 div()
-                    .h(px(18.))
+                    .h(px(22.))
                     .flex()
                     .items_center()
                     .child(parts::icon(check, px(14.), check_color)),
@@ -191,7 +191,7 @@ impl Pulls {
                             .child(meta),
                     ),
             )
-            .children(state.map(|(text, warn)| chip(text, if warn { c.warn } else { c.fg_muted }, c)))
+            .children(state.map(|(text, warn)| chip(text, if warn { c.warn } else { c.fg_muted }, c).mt(px(2.))))
             .children(chat.map(|(id, title)| {
                 parts::act(SharedString::from(format!("gh-chat-{key}-{n}")), "comment", c)
                     .tip(format!("Open the chat that created this pull request: {title}"))
@@ -401,7 +401,7 @@ impl Render for Pulls {
                         .overflow_hidden()
                         .text_ellipsis()
                         .whitespace_nowrap()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .child(p.title.clone()),
                 ),
             None => parts::title("GitHub pull requests", &c),

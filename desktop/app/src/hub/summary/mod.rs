@@ -172,7 +172,7 @@ impl Summary {
             .child(kit::icon("sparkle", px(15.), c.accent))
             .child(
                 div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child("Sonnet"),
             )
@@ -291,7 +291,7 @@ fn avatar(name: &str, kind: &str, c: &Colors) -> Div {
         .bg(tone.opacity(0.1))
         .text_color(tone)
         .text_size(tokens::TEXT_SMALL)
-        .font_weight(FontWeight::SEMIBOLD)
+        .font_weight(FontWeight::MEDIUM)
         .child(label)
 }
 

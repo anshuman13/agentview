@@ -265,7 +265,7 @@ impl Design {
                     let row = kit::row(SharedString::from(format!("ds-ov-{slug}")), &c)
                         .child(kit::lines(p.name, Some(p.summary.into()), &c))
                         .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                        .when(at, |d| d.bg(c.accent_soft))
+                        .when(at, |d| d.bg(c.list_selected))
                         .on_click(cx.listener(move |d, _, _, cx| d.open(slug, cx)));
                     if at { self.reveal.mark(row) } else { row }.into_any_element()
                 })
@@ -326,8 +326,8 @@ impl Design {
             .overflow_hidden()
             .whitespace_nowrap()
             .cursor_pointer()
-            .text_color(if on { c.accent } else { c.fg })
-            .when(on, |d| d.bg(c.accent_soft).font_weight(FontWeight::MEDIUM))
+            .text_color(if on { c.fg_strong } else { c.fg })
+            .when(on, |d| d.bg(c.list_selected).font_weight(FontWeight::MEDIUM))
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
             .child(name)
             .on_click(cx.listener(move |d, _, _, cx| d.open(slug, cx)));

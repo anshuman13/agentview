@@ -180,7 +180,7 @@ pub fn stat_tile(
             div()
                 .text_size(px(20.))
                 .line_height(px(26.))
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(value_color)
                 .child(value),
         )
@@ -432,7 +432,7 @@ pub fn head_row(
             d.cursor_pointer().hover(move |d| d.text_color(strong))
         })
         .children(open.map(|o| kit::icon(if o { "chevron-down" } else { "chevron-right" }, px(12.), c.fg_muted)))
-        .child(div().font_weight(FontWeight::SEMIBOLD).child(label.to_string()))
+        .child(div().font_weight(FontWeight::MEDIUM).child(label.to_string()))
         .children(count.map(|n| kit::pill(n, c.fg_muted)))
         .child(div().flex_1())
         .children(meta.map(|m| {
@@ -486,10 +486,12 @@ impl Finance {
         let menu = self.menu.then(|| {
             page::menu(
                 [
-                    page::menu_item("fn-ask", "sparkle", "Ask Claude", &c).on_click(cx.listener(move |f, _, _, cx| {
-                        close(f);
-                        f.ask(cx)
-                    })),
+                    page::menu_item("fn-ask", "sparkle", "Ask the agent", &c).on_click(cx.listener(
+                        move |f, _, _, cx| {
+                            close(f);
+                            f.ask(cx)
+                        },
+                    )),
                     page::menu_item("fn-sync", "sync", if syncing { "Syncing…" } else { "Sync now" }, &c).on_click(
                         cx.listener(move |f, _, _, cx| {
                             close(f);

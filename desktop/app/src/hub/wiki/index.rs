@@ -337,14 +337,15 @@ impl Wiki {
             .gap(tokens::SPACE_12)
             .p(px(14.))
             .rounded(tokens::R_CARD)
-            .bg(c.accent_soft)
+            .border_1()
+            .border_color(c.border_card)
             .cursor_pointer()
             .child(kit::tile("lightbulb-sparkle", c.accent))
             .child(kit::lines(
                 div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(format!("{} to review", plural(n, "claim"))),
-                Some("Proposed by Claude from your chats and meetings".into()),
+                Some("Proposed from your chats and meetings".into()),
                 &c,
             ))
             .child(kit::primary("wiki-review-go", "Review", "check", &c))

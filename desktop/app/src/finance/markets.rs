@@ -66,7 +66,7 @@ fn no_data(rows: &[&WorldRow], c: &Colors) -> Option<Div> {
             .iter()
             .map(|r| format!("{} ({})", r.name, no_data_text(&r.status, r.reason.as_deref())))
             .collect();
-        note(format!("No data: {}", list.join(", ")), c)
+        note(format!("No data: {}", list.join(", ")), c).px(tokens::SPACE_8)
     })
 }
 
@@ -181,7 +181,7 @@ impl Finance {
             )
             .child(
                 div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(last_text(r)),
             )
@@ -206,7 +206,7 @@ impl Finance {
                 line = line.child(self.macro_cell(r, cx));
             }
             if pair.len() == 1 {
-                line = line.child(div().flex_1());
+                line = line.child(div().flex_1().px(tokens::SPACE_8));
             }
             lines.push(line);
         }
@@ -310,7 +310,7 @@ impl Finance {
                 .when(sym, |d| {
                     d.child(
                         div()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .whitespace_nowrap()
                             .child(r.symbol.clone()),
                     )

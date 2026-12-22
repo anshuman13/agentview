@@ -63,7 +63,7 @@ pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors
                 div()
                     .text_size(tokens::TEXT_LARGE_TITLE)
                     .line_height(px(32.))
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(title.into()),
             )
@@ -88,7 +88,7 @@ pub fn section(label: impl Into<SharedString>, c: &Colors) -> Div {
             div()
                 .flex_1()
                 .min_w_0()
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .overflow_hidden()
                 .text_ellipsis()
                 .whitespace_nowrap()
@@ -462,7 +462,6 @@ pub fn field(c: &Colors) -> Div {
     div()
         .flex()
         .items_center()
-        .gap(tokens::SPACE_8)
         .h(px(36.))
         .px(tokens::SPACE_12)
         .rounded(px(10.))
@@ -512,14 +511,20 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .flex()
         .flex_none()
         .items_center()
-        .w(px(34.))
-        .h(px(20.))
+        .w(px(32.))
+        .h(px(18.))
         .p(px(2.))
         .rounded_full()
         .cursor_pointer()
-        .bg(if on { c.accent } else { c.control })
+        .bg(if on { c.accent } else { c.border_card })
         .when(on, |d| d.justify_end())
-        .child(div().size(px(16.)).rounded_full().bg(c.on_primary).shadow_sm())
+        .child(
+            div()
+                .size(px(14.))
+                .rounded_full()
+                .bg(if on { c.on_primary } else { c.control })
+                .shadow_sm(),
+        )
 }
 
 // A segmented control: a recessed track holding `seg_item`s.

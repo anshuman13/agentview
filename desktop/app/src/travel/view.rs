@@ -103,7 +103,7 @@ impl Travel {
         let item = |id: &'static str, icon: &str, label: &str| page::menu_item(id, icon, label.to_string(), &c);
         let id = t.id.clone();
         let items = vec![
-            item("tv-ask", "sparkle", "Ask Claude").on_click(cx.listener(move |t, _, _, cx| {
+            item("tv-ask", "sparkle", "Ask the agent").on_click(cx.listener(move |t, _, _, cx| {
                 close(t);
                 t.ask(cx);
             })),
@@ -185,7 +185,7 @@ impl Travel {
             .child(
                 div()
                     .text_size(tokens::TEXT_HEADLINE)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(title),
             )
@@ -233,7 +233,7 @@ impl Travel {
                     .child(
                         div()
                             .text_size(tokens::TEXT_HEADLINE)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(c.fg_strong)
                             .overflow_hidden()
                             .text_ellipsis()
@@ -320,7 +320,7 @@ impl Travel {
                     .px(tokens::SPACE_4)
                     .cursor_pointer()
                     .text_size(tokens::TEXT_SMALL)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_muted)
                     .hover(|d| d.text_color(c.fg_strong))
                     .child(kit::icon(
@@ -370,7 +370,6 @@ impl Travel {
                     .px(kit::ROW_PAD)
                     .pt(tokens::SPACE_8)
                     .when(n == last, |d| d.pb(tokens::SPACE_4))
-                    .when(picked, |d| d.bg(c.accent_soft))
                     .child(
                         div()
                             .w(px(52.))
@@ -513,7 +512,7 @@ impl Travel {
         let c = Theme::of(cx).c;
         if receipts.is_empty() {
             return kit::empty(
-                "No receipts yet. Add them in the phone app; Claude fills in the amount.",
+                "No receipts yet. Add them in the phone app; the amount is filled in for you.",
                 &c,
             );
         }

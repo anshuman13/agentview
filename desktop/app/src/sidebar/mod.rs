@@ -709,10 +709,10 @@ impl Sidebar {
     }
 
     fn activity(&self, id: &str, icon: &str, on: bool, c: &crate::theme::Colors) -> Stateful<Div> {
-        // These glyphs fill their box; the others leave a margin and show 21px of 24.
+        // These glyphs fill their box; the others leave a margin and show 16px of 18.
         let size = match icon {
-            "files" | "git-branch" | "source-control" | "github" | "settings-gear" => px(21.),
-            _ => px(24.),
+            "files" | "git-branch" | "source-control" | "github" | "settings-gear" => px(16.),
+            _ => px(18.),
         };
         div()
             .id(SharedString::from(format!("act-{id}")))
@@ -721,14 +721,35 @@ impl Sidebar {
             .items_center()
             .justify_center()
             .w_full()
-            .h(px(48.))
+            .h(px(40.))
             .flex_none()
             .cursor_pointer()
-            .child(Self::icon(icon, size, if on { c.fg } else { c.fg_muted }))
+            .group("activity")
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .size(px(30.))
+                    .rounded(tokens::R_CONTROL)
+                    .border_1()
+                    .border_color(if on { c.border_strong } else { transparent_black() })
+                    .when(on, |d| d.bg(c.list_selected))
+                    .when(!on, |d| d.group_hover("activity", |d| d.bg(c.list_hover)))
+                    .child(Self::icon(icon, size, if on { c.fg } else { c.fg_muted })),
+            )
             .when(on, |d| {
-                d.child(div().absolute().left_0().top_0().bottom_0().w(tokens::SPACE_2).bg(c.fg))
+                d.child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .top(px(10.))
+                        .w(px(3.))
+                        .h(px(20.))
+                        .rounded_r(px(3.))
+                        .bg(c.fg),
+                )
             })
-            .when(!on, |d| d.hover(|d| d.text_color(c.fg)))
     }
 
     fn divider(c: &crate::theme::Colors) -> Div {
@@ -890,7 +911,7 @@ impl Sidebar {
             div()
                 .id(SharedString::from(format!("fold-{id}")))
                 .w(px(16.))
-                .h(px(20.))
+                .h(px(22.))
                 .flex()
                 .items_center()
                 .flex_none()
@@ -914,7 +935,7 @@ impl Sidebar {
         .child(
             div()
                 .w(px(16.))
-                .h(px(20.))
+                .h(px(22.))
                 .flex()
                 .items_center()
                 .flex_none()
@@ -950,7 +971,8 @@ impl Sidebar {
         .child(
             div()
                 .flex_none()
-                .h(px(20.))
+                .h(px(22.))
+                .pr(tokens::SPACE_4)
                 .flex()
                 .items_center()
                 .text_size(tokens::TEXT_META)
@@ -1019,12 +1041,7 @@ impl Sidebar {
                         px(16.),
                         c.fg_muted,
                     ))
-                    .child(
-                        div()
-                            .flex_1()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(g.name.to_owned()),
-                    )
+                    .child(div().flex_1().font_weight(FontWeight::MEDIUM).child(g.name.to_owned()))
                     .children(hidden.map(|s| Self::dot(s, &c)))
                     .child(
                         div().invisible().group_hover(group, |s| s.visible()).child(

@@ -470,7 +470,7 @@ impl Render for Settings {
                     .child(
                         div()
                             .text_size(tokens::TEXT_HEADLINE)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(c.fg_strong)
                             .child(self.group),
                     ),

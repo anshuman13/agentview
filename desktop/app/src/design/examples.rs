@@ -86,7 +86,7 @@ fn loud_row(c: &Colors) -> Div {
             kit::still_row("loud")
                 .bg(c.primary)
                 .text_color(c.on_primary)
-                .font_weight(FontWeight::BOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .child(kit::icon("calendar", px(18.), c.on_primary))
                 .child(div().flex_1().child("WEEKLY REVIEW"))
                 .child(kit::pill("Fri 10:00", c.on_primary))
@@ -183,7 +183,7 @@ fn sheet(c: &Colors) -> Div {
         .child(
             div()
                 .text_color(c.fg_strong)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .child("New task"),
         )
         .child(kit::field(c).child(div().text_color(c.fg).child(TASKS[1])))

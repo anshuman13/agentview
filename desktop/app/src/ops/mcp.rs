@@ -299,6 +299,7 @@ impl McpPage {
             .border_color(c.primary)
             .text_color(c.on_primary)
             .small()
+            .h(px(28.))
             .rounded(px(14.))
             .child(icon("chevron-down", px(14.), c.on_primary))
             .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {

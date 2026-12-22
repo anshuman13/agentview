@@ -85,7 +85,7 @@ impl Build {
         let title = |text: &'static str| {
             div()
                 .flex_none()
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_strong)
                 .child(text)
         };
@@ -400,7 +400,7 @@ impl Build {
             .pb(tokens::SPACE_4)
             .child(
                 div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(n.title),
             )
@@ -449,7 +449,7 @@ pub(super) fn dot(color: Hsla) -> Div {
 pub(super) fn mark_ask(c: &Colors) -> Div {
     div()
         .text_size(tokens::TEXT_SMALL)
-        .font_weight(FontWeight::BOLD)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(c.accent)
         .child("?")
 }

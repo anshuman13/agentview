@@ -142,7 +142,7 @@ impl Build {
             .pb(tokens::SPACE_4)
             .child(
                 div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(format!("{} {}", t.n, t.text)),
             )

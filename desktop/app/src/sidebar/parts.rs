@@ -67,7 +67,7 @@ pub fn title(text: &'static str, c: &Colors) -> Div {
             div()
                 .flex_none()
                 .text_size(tokens::TEXT_TITLE)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg)
                 .child(text),
         )
@@ -102,7 +102,7 @@ pub fn section(id: impl Into<ElementId>, label: &str, open: Option<bool>, c: &Co
         .pl(if open.is_some() { px(3.) } else { INSET })
         .pr(INSET)
         .text_size(tokens::TEXT_META)
-        .font_weight(FontWeight::BOLD)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(c.fg)
         .when_some(open, |d, o| {
             d.cursor_pointer()

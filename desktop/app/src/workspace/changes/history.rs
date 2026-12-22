@@ -483,7 +483,7 @@ impl Render for History {
                     .border_color(c.border)
                     .child(
                         div()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(c.fg_strong)
                             .child("History"),
                     )
@@ -495,7 +495,7 @@ impl Render for History {
                             .xsmall()
                             .ghost()
                             .selected(self.three)
-                            .when(self.three, |b| b.bg(c.accent_soft).text_color(c.accent))
+                            .when(self.three, |b| b.bg(c.list_selected).text_color(c.accent))
                             .tooltip("Compare from the refs' merge base (three dots)")
                             .on_click(cx.listener(|h, _, _, cx| {
                                 h.three = !h.three;

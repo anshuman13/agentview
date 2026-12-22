@@ -278,7 +278,7 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
                 .text_ellipsis()
                 .whitespace_nowrap()
                 .text_size(tokens::TEXT_TITLE)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .line_height(px(24.))
                 .text_color(c.fg_strong)
                 .child(title),

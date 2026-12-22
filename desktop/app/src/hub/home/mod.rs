@@ -222,7 +222,7 @@ fn link_button(id: &'static str, label: String, icon_name: &'static str, c: &Col
         .cursor_pointer()
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.accent)
-        .hover(|d| d.bg(c.accent_soft))
+        .hover(|d| d.bg(c.list_hover))
         .child(kit::icon(icon_name, px(13.), c.accent))
         .child(label)
 }
@@ -442,14 +442,15 @@ impl Home {
                 .gap(tokens::SPACE_12)
                 .p(px(16.))
                 .rounded(tokens::R_CARD)
-                .bg(c.accent_soft)
+                .border_1()
+                .border_color(c.border_card)
                 .cursor_pointer()
                 .hover(|d| d.opacity(0.9))
                 .child(kit::tile("sparkle", c.accent))
                 .child(kit::lines(
                     div()
                         .text_size(tokens::TEXT_HEADLINE)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .child("Morning brief"),
                     Some(t.headline.clone()),
                     &c,
@@ -513,7 +514,7 @@ impl Home {
                     .child(
                         div()
                             .text_size(tokens::TEXT_HEADLINE)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(c.fg_strong)
                             .child(if both {
                                 format!("{profile} · {headline}")
@@ -590,7 +591,7 @@ impl Render for Home {
             .child(
                 div()
                     .text_size(tokens::TEXT_META)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.accent)
                     .child(date),
             )

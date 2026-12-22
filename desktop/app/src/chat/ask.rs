@@ -220,7 +220,9 @@ impl AskCard {
                 .debug_selector(|| format!("ask-{}", o.label))
                 // Selected, so the hover colours do not hide the pick.
                 .selected(on)
-                .when(on, |b| b.bg(c.accent_soft).border_color(c.accent).text_color(c.accent))
+                .when(on, |b| {
+                    b.bg(c.list_selected).border_color(c.accent).text_color(c.accent)
+                })
                 .when(!o.description.is_empty(), |b| b.tooltip(o.description.clone()))
                 .on_click(cx.listener(move |a, _, _, cx| a.choose(q, &label, cx)))
         });

@@ -70,7 +70,7 @@ impl Finance {
                 ),
             )
             .child(kit::title_bar(title.to_string(), sub, &c).children(ask.map(|text| {
-                kit::button("fn-stock-ask", "Ask Claude", &c).on_click(cx.listener(move |_, _, _, cx| {
+                kit::button("fn-stock-ask", "Ask the agent", &c).on_click(cx.listener(move |_, _, _, cx| {
                     cx.emit(AskChat {
                         text: text.clone(),
                         profile: "personal".into(),

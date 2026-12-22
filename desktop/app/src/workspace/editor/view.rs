@@ -46,7 +46,7 @@ fn table(g: usize, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> 
             .flex()
             .border_b_1()
             .border_color(c.border)
-            .when(i == 0, |d| d.font_weight(FontWeight::SEMIBOLD))
+            .when(i == 0, |d| d.font_weight(FontWeight::MEDIUM))
             .children((0..cols).map(|k| {
                 div()
                     .w(px(160.))
@@ -364,7 +364,7 @@ impl Editor {
                         div()
                             .flex_1()
                             .text_size(tokens::TEXT_META)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .child("TASKS"),
                     )
                     .child(

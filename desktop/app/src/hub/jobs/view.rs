@@ -337,7 +337,7 @@ impl Jobs {
                             .child(
                                 div()
                                     .text_size(tokens::TEXT_LARGE_TITLE)
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(Input::new(&self.name.input).appearance(false)),
                             )
                             .children(self.line(Part::Name, j, cx))

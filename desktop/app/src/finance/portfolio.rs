@@ -662,7 +662,7 @@ impl Finance {
             let head = div()
                 .px(tokens::SPACE_4)
                 .text_size(tokens::TEXT_HEADLINE)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_strong)
                 .child(title.to_string());
             let s = summary(&d);

@@ -297,7 +297,7 @@ impl Board {
             .child(
                 div()
                     .text_size(tokens::TEXT_SMALL)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(column_label(col)),
             )
@@ -408,7 +408,7 @@ impl Board {
                     .gap(tokens::SPACE_8)
                     .px(px(36.))
                     .text_size(tokens::TEXT_HEADLINE)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(kit::icon("repo", px(15.), c.fg_muted))
                     .child(name)
@@ -529,7 +529,7 @@ impl Board {
                         div()
                             .flex_1()
                             .text_size(tokens::TEXT_SMALL)
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(c.fg_muted)
                             .child("Card"),
                     )
@@ -541,7 +541,7 @@ impl Board {
             .child(
                 div()
                     .text_size(tokens::TEXT_HEADLINE)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(Input::new(&self.title.input).appearance(false)),
             )
             .children(title_line)
@@ -600,7 +600,7 @@ impl Render for Board {
                 .child(
                     div()
                         .text_size(tokens::TEXT_HEADLINE)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(c.fg_strong)
                         .child("No cards yet"),
                 )
