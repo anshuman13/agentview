@@ -87,7 +87,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
 - Background shells are listed above the composer with their label, time, Stop and last 40 output lines
-  (`BackgroundShellsLogic.kt`, `shared/fixtures/shell-rows.json`)
+  (`BackgroundShellsLogic.kt`, `shared/fixtures/shell-rows.json`). On the phone the list
+  scrolls after four rows, and a tap on the Running heading folds it to one line in every chat until it is opened again
 - The latest to-do list shows as a card above the composer until all items are done and the turn has ended
 - A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
