@@ -41,8 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 // App structure for feature packages: the scaffold, the side rail, the swipe row, pull to refresh and the divider,
@@ -106,9 +108,11 @@ private fun swipeSide(v: SwipeToDismissBoxValue) = when (v) {
     SwipeToDismissBoxValue.Settled -> null
 }
 
-// A row with a swipe action on each side; the row springs back after the action runs with a confirm haptic.
-// background draws behind the row for the side being swiped (SwipeLabel).
-@OptIn(ExperimentalMaterial3Api::class)
+// How far a row is dragged before letting go runs its action.
+private val SWIPE_AT = 96.dp
+
+// A row with a swipe action on each side; letting go past SWIPE_AT runs it once, with a confirm haptic, and the row
+// springs back. background draws behind the row for the side being swiped (SwipeLabel).
 @Composable
 fun SwipeRow(
     onStart: (() -> Unit)?,
@@ -116,25 +120,20 @@ fun SwipeRow(
     background: @Composable (SwipeSide) -> Unit,
     content: @Composable () -> Unit
 ) {
-    val start by rememberUpdatedState(onStart)
-    val end by rememberUpdatedState(onEnd)
     val haptic = LocalHapticFeedback.current
-    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
-        val act = when (v) { SwipeToDismissBoxValue.StartToEnd -> start
-            SwipeToDismissBoxValue.EndToStart -> end
-            else -> null }
-        act?.let {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            it()
-        }
-        false
-    })
-    SwipeToDismissBox(
-        state = swipe,
-        enableDismissFromStartToEnd = onStart != null,
-        enableDismissFromEndToStart = onEnd != null,
-        backgroundContent = { swipeSide(swipe.dismissDirection)?.let { background(it) } },
-        content = { content() },
+    val far = with(LocalDensity.current) { SWIPE_AT.toPx() }
+    DragSwipeRow(
+        onRelease = { dx ->
+            val act = if (dx >= far) onStart else if (dx <= -far) onEnd else null
+            act?.let {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                it()
+            }
+        },
+        background = { side, _ -> background(side) },
+        start = onStart != null,
+        end = onEnd != null,
+        content = content
     )
 }
 
@@ -157,6 +156,8 @@ fun DragSwipeRow(
     onRelease: (Float) -> Unit,
     modifier: Modifier = Modifier,
     background: @Composable (SwipeSide, Float) -> Unit,
+    start: Boolean = true,
+    end: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val release by rememberUpdatedState(onRelease)
@@ -176,6 +177,8 @@ fun DragSwipeRow(
                 release(released)
             }
         },
+        enableDismissFromStartToEnd = start,
+        enableDismissFromEndToStart = end,
         onDismiss = { scope.launch { state.reset() } },
         backgroundContent = {
             swipeSide(state.dismissDirection)?.let { background(it, if (pressed) state.requireOffset() else released) }
