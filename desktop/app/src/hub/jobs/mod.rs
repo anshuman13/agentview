@@ -234,7 +234,10 @@ impl Jobs {
 
     pub fn rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.renaming = true;
-        self.name.input.update(cx, |i, cx| i.focus(window, cx));
+        self.name.input.update(cx, |i, cx| {
+            i.focus(window, cx);
+            i.select_all(window, cx);
+        });
         cx.notify();
     }
 
