@@ -53,6 +53,7 @@ import androidx.compose.material3.Switch as M3Switch
 
 private const val CHOICE_SM_SCALE = 0.8f
 private const val DISABLED_ALPHA = 0.5f
+private const val DISABLED_TRACK = 0.38f
 
 private const val CARET_BAND = 120f
 
@@ -362,6 +363,15 @@ fun Checkbox(
     )
 }
 
+// A switch that is on is filled with ink, like the main button.
+@Composable
+internal fun switchColors() = SwitchDefaults.colors(
+    checkedThumbColor = av.onPrimary,
+    checkedTrackColor = av.primary,
+    disabledCheckedThumbColor = av.onPrimary,
+    disabledCheckedTrackColor = av.primary.copy(alpha = DISABLED_TRACK)
+)
+
 // Switch (web): an on/off that applies at once; label first, the track at the end, the row reads as one switch.
 @Composable
 fun Switch(
@@ -386,10 +396,7 @@ fun Switch(
         checked,
         null,
         enabled = enabled,
-        colors = SwitchDefaults.colors(
-            disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-            disabledCheckedThumbColor = av.onPrimary
-        )
+        colors = switchColors()
     )
 }
 

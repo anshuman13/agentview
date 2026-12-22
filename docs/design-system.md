@@ -297,8 +297,8 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | onSurfaceVariant | `fgMuted`, `metaFg` | secondary text |
 | outline | `fgFaint` / `borderStrong` | icons, disabled, check rings; never text |
 | outlineVariant | `border` / `borderCard` | hairlines |
-| primary | `accent`, `accentText`, `link` | links, the open tab, the picked day, switches that are on |
-| primary fill | `primary` | primary button, ticked checkbox, meters |
+| primary | `accent`, `accentText`, `link` | links, the open tab, the picked day |
+| primary fill | `primary` | primary button, switches that are on, ticked checkbox, meters |
 | onPrimary | `onPrimary` | text on the fill and on `accent` |
 | primaryContainer | `primaryContainer` | the current search match |
 | onPrimaryContainer | `onPrimaryContainer` | FAB glyph |
@@ -333,7 +333,7 @@ Rules:
 - Accent is only for the primary action, links and selection, never for status.
 - A status colour always appears with an icon or a word. There is no decorative colour.
 - Profile hues are only 8dp dots beside the profile word.
-- A switch that is on is `accent`, not green. Running is `agent`: dots, `WorkArc`, the Running badge and the timeline.
+- A switch that is on is filled with ink (`primary`), like the main button. Running is `agent`: dots, `WorkArc`, the Running badge and the timeline.
 - Page and area icons are `fgMuted`, on a `sunken` tile where they have one. No page has a colour of its own.
 - Row fills (`hover`, `selected`) are solid.
 - The terminal draws `ansi0` to `ansi15` on `containerLow`, with normal and bright apart, and default text in `fg`.
@@ -362,7 +362,8 @@ never import material3.
 **Frame and layout**
 - `AgentViewTheme`: the Material theme and `av` colours for light, dark or the system setting; wraps every screen
 - `PageHeader`: title, optional subtitle and at most two icons
-- `CloseHeader`: the header of a page over the whole screen: a cross, a short muted text in the middle and one action
+- `CloseHeader`: the header of a page over the whole screen: a cross, a short muted text in the middle and one action;
+  with `title` the text names the page and starts beside the cross
 - `SectionHeader`: a group's label and count in the callout style, wraps; `caps = true` gives the uppercase label
 - `Group`, `Card`, `Panel`: grouped rows on a tone, a plain card, and a grey card with a hairline ring
 - `CardGrid`: cards in as many columns as fit
@@ -407,7 +408,6 @@ never import material3.
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
 - `InlineField`: text edited where it stands on a page, with no box around it
-- `ThemePicker`: the colour mode as three previews of a chat, System half light and half dark
 - `FieldLabel`: a muted label over a group of controls in a sheet
 - `Tabs`: two to five views of one place
 

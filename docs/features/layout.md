@@ -218,19 +218,19 @@ insert spaces, word wrap), Models (the Claude accounts of the connected Mac, Ope
 provider), Macs (pick the server Mac; the app restarts on it), Tools (opens MCP servers and Design system) and About (version, Mac name).
 Saved in `gpui-settings.json` in the app data folder.
 
-**Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).
+**Phone** (`app/SettingsUi.kt`): one page where every row shows its value, in four groups. A row with a few choices opens
+them in a menu in place.
 
-- Appearance has the colour mode as three previews (System, Light, Dark), the transcript's Text size (Small, Medium,
-  Large, on top of Android's font size), the Transcript view (Normal, Thinking, Verbose) of chats without their own,
-  Transcript width, which only changes tablets and landscape, Wrap long lines in code (code blocks, tool input, diffs
-  and opened files) and the Code font size
-- Models has the Claude accounts of the connected Mac with their sign-in ([models.md](models.md#personal-and-work-claude-accounts)),
-  the OpenRouter settings and the provider for new chats
-- Notifications has a switch per kind and quiet hours ([workspace.md](workspace.md)), and opens Android's page for sounds
-- Privacy has Feature analytics (off by default; turning it off asks first and deletes the counts). Counts are per
-  feature per day, kept on the Mac for 90 days and never sent anywhere
-- About has the installed version. Feature use, under it, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page
-  leaves the More sheet. Older counts from the removed web app show as "web"
+- **Agents**: Accounts with how many are signed in, New chats use, and OpenRouter, On or Off
+  ([models.md](models.md#personal-and-work-claude-accounts))
+- **This phone**: Theme, Text and code, Notifications ([workspace.md](workspace.md)) and Quiet hours. Text and code has the
+  transcript's Text size (on top of Android's font size), the Transcript view of chats without their own, Code size and Wrap
+  long lines. Transcript width is there only on a screen wide enough for two panes
+- **Connection**: the Mac in use ([macs.md](../macs.md#macs))
+- **About**: the version, and Count which features I use (off by default; turning it off asks first and deletes the counts).
+  Counts are per feature per day, kept on the Mac for 90 days and never sent anywhere. Feature use, under it once something is
+  counted or hidden, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page leaves the
+  More sheet. Older counts from the removed web app show as "web"
 
 ## Copy a file path
 

@@ -16,7 +16,13 @@ the call is refused with a hint to poll the real condition or use `run_in_backgr
 shows the current level next to the model.
 
 **OpenRouter** runs new interactive chats in AgentView once you save a key and default under Settings > Models.
-Search by ID, refresh the catalog, enter a manual ID or save favorites. The phone's new chat sheet shows billing, tool support and context for the selected ID. Confirm the model for this chat before Start.
+On the desktop: search by ID, refresh the catalog, enter a manual ID or save favorites.
+On the phone, Settings > OpenRouter asks for the key and nothing else until one is saved. Then it lists models by name with
+their maker and "paid" or "free": the one new chats use, the starred ones and the first model in OpenRouter's list of each of
+five well-known makers (`chat/RouterLogic.kt`). A tap uses a model. One that is not free first shows its price for a million
+tokens, or that the price is not known, and waits for Use it. A long press opens the model's sheet with its ID, context, price
+and Star. Models for delayed jobs (`:batch`) show only when the search text has "batch". Replace key and Remove key are in the
+page's menu. The new chat sheet and the Chat settings of an OpenRouter chat have the same lists for that chat only.
 Messages during a turn queue. Attachments, rewind, MCP management and unattended jobs are unavailable.
 Builds run on tool-capable models: each task edits files, ticks its box and commits tracked changes after your
 approval. The agent cannot run checks or create files. A model without tools is refused before the build starts.
@@ -62,11 +68,17 @@ allowed domains).
 account, next to the personal one in `~/.claude`. Each shares settings, skills, plugins and chat history with `~/.claude` and keeps its own
 login. Run the script before the first sign-in, then sign in under Settings > Models.
 
-Settings > Models, on the desktop and the phone, lists the Claude accounts of the Mac the app is connected to, which it names. Each
+Settings > Models on the desktop lists the Claude accounts of the Mac the app is connected to, which it names. Each
 shows the email and organisation it is signed in with, and Sign in, or Switch account when it is signed in. The link is
 opened by hand, with Open page or Copy link, in the browser or private window that has that account, and the page's code is pasted
 in the row, which then shows the account it got. Two that hold the same email and organisation both say "Same account as Work", and Home
-has a Setup row for it. The list is read when the page opens and after a sign-in (`GET /api/setup/accounts`). Emails are
+has a Setup row for it.
+
+On the phone, Settings > Accounts has a row per account with its email and how much of the week it has used, then ChatGPT and
+OpenRouter. The organisation is in the row only when two accounts share an email. Only an account that is not signed in has a
+button; a tap on another one shows its limits and Sign in as someone else. A sign-in is a page of its own ([hub.md](hub.md)).
+
+The list is read when the page opens and after a sign-in (`GET /api/setup/accounts`). Emails are
 shown in the apps only, never logged.
 
 A new chat under the `personalRoot` folder starts on

@@ -65,12 +65,16 @@ its newer value for a field that was not typed in, and shows the line under a fi
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
   Settings > Models. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
   command
-- **Sign in** for Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
+- **Sign in** on the desktop: Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
   it is already signed in to, so nothing opens on its own. The page then shows a code to paste in the row. For Codex its
-  page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window or the phone app becomes active again,
+  page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window becomes active again,
   or on Check. Cancel ends it, a failure says why with Try again; one the server no longer knows says "This sign-in is
   over". Settings > Models has the same sign-in for each Claude account
-  ([models.md](models.md#personal-and-work-claude-accounts)) and, on the desktop, for Codex
+  ([models.md](models.md#personal-and-work-claude-accounts)) and for Codex
+- **Sign in** on the phone (`codex/setup/SignInPage.kt`) is a page with one step at a time, from Settings > Accounts or a setup
+  row. The sign-in page opens in the browser at once, and Copy link is for another browser or a private window. For Claude,
+  Paste code takes the code from the clipboard and sends it; a link or a sentence is not sent. For ChatGPT the page shows the
+  code to type and asks the server when the app comes back. The code is in no saved state, log or error
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
 - **Phone**: what needs you, then the day (`codex/overview/HomeLists.kt`). The title is the date. A part without rows

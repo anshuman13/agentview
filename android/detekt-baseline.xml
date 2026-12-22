@@ -309,7 +309,6 @@
     <ID>CyclomaticComplexMethod:WorldLogic.kt$fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:CodexStore.kt$CodexStore$val (version, changes, hasMore, refused, health, held, from) = parse(body)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:SharedCasesTest.kt$SharedCasesTest$(y, m, d, h)</ID>
-    <ID>Filename:MacsLogic.kt$no.pradhan.agentview.nativeapp.app.MacsLogic.kt</ID>
     <ID>ForEachOnRange:Charts.kt$-3..3</ID>
     <ID>InvalidPackageDeclaration:IconGen.kt$package no.pradhan.agentview.tokens</ID>
     <ID>InvalidPackageDeclaration:TokenGen.kt$package no.pradhan.agentview.tokens</ID>
@@ -545,7 +544,6 @@
     <ID>MatchingDeclarationName:DocBlocksUi.kt$DocEditState</ID>
     <ID>MatchingDeclarationName:DocEdit.kt$DocBlock</ID>
     <ID>MatchingDeclarationName:HubWorkspace.kt$SeenMark</ID>
-    <ID>MatchingDeclarationName:MacsLogic.kt$MacOption</ID>
     <ID>MatchingDeclarationName:MessageSearch.kt$MessageHit</ID>
     <ID>MatchingDeclarationName:MoreUi.kt$CodexOps</ID>
     <ID>MatchingDeclarationName:NewChatUi.kt$RepoChoice</ID>

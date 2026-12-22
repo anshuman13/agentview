@@ -7,14 +7,21 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.net.URLEncoder
 
-// Each kind is one Android channel and one switch in Settings, in the order they show there. An id never changes:
-// Android keeps the user's sound and on or off under it.
-enum class NoticeKind(val channel: String, val label: String, val line: String) {
-    Finished("finished", "Finished chats", "When a chat is done while the app is not open"),
-    Approval("approvals", "Questions and permissions", "When a chat waits for your answer"),
-    Failed("failed", "Failed chats", "When a chat stops on an error"),
-    Builds("builds", "Builds", "When a build ends or needs you"),
-    Routines("routines", "Routines", "When a routine that works in a repo ends or needs you"),
+// Each kind is one Android channel and one switch in Settings, in the order they show there. Builds and routines use
+// the same three. An id never changes: Android keeps the user's sound and on or off under it.
+enum class NoticeKind(val channel: String, val label: String) {
+    Approval("approvals", "Needs you"),
+    Finished("finished", "Finished"),
+    Failed("failed", "Failed"),
+}
+
+// The channels builds and routines had for themselves in older versions, each for an end and for a stop that needs you.
+val RUN_CHANNELS = setOf("builds", "routines")
+
+// The kinds that stay on when those channels go: a kind with any of its old channels on.
+fun kindsOf(channelsOn: Set<String>): Set<NoticeKind> {
+    val runs = channelsOn.any { it in RUN_CHANNELS }
+    return NoticeKind.entries.filter { it.channel in channelsOn || (runs && it != NoticeKind.Failed) }.toSet()
 }
 
 enum class NoticeAsk { None, Permission, Question }
@@ -30,8 +37,8 @@ data class Notice(
     val detail: String = "",
     val sub: String = "",
     val options: List<String> = emptyList(),
-    // A run that stopped for you: it keeps its sound in quiet hours.
-    val needsYou: Boolean = false,
+    // Of a build or a routine: it says it all, so nothing is looked up in the chat and there is no Reply.
+    val run: Boolean = false,
     // The build waits for an answer about its design, so a tap opens that.
     val design: Boolean = false
 )
@@ -77,8 +84,6 @@ fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = empty
 private const val STOPPED_BY_YOU = "you stopped it"
 private const val RUN_DONE = "done"
 
-fun runKind(r: ChatRun) = if (r.kind == "job") NoticeKind.Routines else NoticeKind.Builds
-
 private fun runWord(r: ChatRun) = if (r.kind == "job") "Routine" else "Build"
 
 private fun hasEnded(before: ChatRun, r: ChatRun) =
@@ -92,7 +97,8 @@ fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Not
     val needs = r.needsYou && !before.needsYou && !told
     if (!ended && !needs) return null
     val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
-    val n = Notice(runKind(r), r.chatId, title, r.title, needsYou = needs, design = needs && asksDesign(r))
+    val kind = if (needs) NoticeKind.Approval else NoticeKind.Finished
+    val n = Notice(kind, r.chatId, title, r.title, run = true, design = needs && asksDesign(r))
     return if (r.why.isEmpty()) n else n.copy(body = r.why, sub = r.title)
 }
 
@@ -118,11 +124,9 @@ fun quietWindow(pref: String?): Pair<Int, Int>? {
     return start to end
 }
 
-private val QUIET_KINDS = setOf(NoticeKind.Finished, NoticeKind.Builds, NoticeKind.Routines)
-
 // In quiet hours what only reports an end is silent; what failed or waits for you keeps its sound.
 fun silentNotice(n: Notice, minuteOfDay: Int, window: Pair<Int, Int>?): Boolean {
-    if (window == null || n.needsYou || n.kind !in QUIET_KINDS) return false
+    if (window == null || n.kind != NoticeKind.Finished) return false
     val (start, end) = window
     return if (start <= end) minuteOfDay in start until end else minuteOfDay >= start || minuteOfDay < end
 }

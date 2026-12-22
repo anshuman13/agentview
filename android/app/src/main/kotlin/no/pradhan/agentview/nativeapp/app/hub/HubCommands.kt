@@ -291,8 +291,10 @@ fun Hub.rewind(id: String) = post(rewindCmd(id), store.wanted)
 
 fun Hub.stopTask(toolUseId: String) = post(stopTaskCmd(toolUseId), store.wanted)
 
+// OpenRouter's models are for one chat: new chats use the one picked in Settings.
 fun Hub.setModel(model: String) {
-    setLastModel(modelGroup(store.state.value.session?.provider, providers.value), model)
+    val group = modelGroup(store.state.value.session?.provider, providers.value)
+    if (group != "openrouter") setLastModel(group, model)
     post(setModelCmd(model), store.wanted)
 }
 

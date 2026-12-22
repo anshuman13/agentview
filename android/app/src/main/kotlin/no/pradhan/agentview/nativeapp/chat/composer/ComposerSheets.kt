@@ -22,8 +22,11 @@ import no.pradhan.agentview.nativeapp.app.hub.setEffort
 import no.pradhan.agentview.nativeapp.app.hub.setModel
 import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
 import no.pradhan.agentview.nativeapp.chat.CONTEXT_HIGH
+import no.pradhan.agentview.nativeapp.chat.RouterPicker
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.effortChoices
+import no.pradhan.agentview.nativeapp.chat.idOf
+import no.pradhan.agentview.nativeapp.chat.modelName
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
 import no.pradhan.agentview.nativeapp.net.Capabilities
@@ -51,9 +54,11 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
+private const val ROUTER_RUNTIME = "openrouter-native"
+
 internal class Choice(val value: String, val label: String, val detail: String = "")
 
-internal enum class Picker { Settings, Effort, Account, Style, View, Context, Connectors, Folders }
+internal enum class Picker { Settings, Effort, Account, Style, View, Model, Context, Connectors, Folders }
 
 // The rows of Chat settings that are about the chat itself.
 internal class ChatActions(
@@ -104,6 +109,12 @@ internal fun ComposerSheets(
             hub.chatView(),
             { hub.setChatTranscriptView(hub.store.wanted, it) }
         ) { onSheet(null) }
+        Picker.Model -> Sheet({ onSheet(null) }, "Model", padded = false, onBack = { onSheet(Picker.Settings) }) {
+            RouterPicker(hub, session?.model?.let(::idOf), {
+                hub.setModel(it)
+                onSheet(null)
+            })
+        }
         Picker.Account -> AccountSheet(hub, session) { onSheet(null) }
         null -> {}
     }
@@ -226,10 +237,27 @@ private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, chat: ChatActions
         NameRow(chat) { onSheet(null) }
         ContextRow(session) { onSheet(Picker.Context) }
         // A chat whose folder is gone runs no more.
-        if (session?.readOnly != true) RunSettings(hub, session, onSheet)
+        if (session?.readOnly != true) {
+            RouterRow(session) { onSheet(Picker.Model) }
+            RunSettings(hub, session, onSheet)
+        }
         ReadingRows(hub, session, onSheet)
         if (session?.readOnly != true) FolderRow(session) { onSheet(Picker.Folders) }
         ChatRows(chat) { onSheet(null) }
+    }
+}
+
+// A chat of OpenRouter picks from its whole catalogue, for itself only.
+@Composable
+private fun RouterRow(session: SessionInfo?, onClick: () -> Unit) {
+    if (session?.runtime != ROUTER_RUNTIME) return
+    Group {
+        ListRow(
+            "Model",
+            session.model?.let { modelName(idOf(it)) },
+            onClick = onClick,
+            trailing = { Chevron() }
+        )
     }
 }
 

@@ -31,23 +31,17 @@ class NotifierTest {
         assertEquals(all, Notifier(app).kindsOn())
         val ids = NoticeKind.entries.associate { it.name to it.channel }
         assertEquals(
-            mapOf(
-                "Finished" to "finished",
-                "Approval" to "approvals",
-                "Failed" to "failed",
-                "Builds" to "builds",
-                "Routines" to "routines"
-            ),
+            mapOf("Approval" to "approvals", "Finished" to "finished", "Failed" to "failed"),
             ids
         )
         ids.values.forEach { assertTrue(it, manager.getNotificationChannel(it) != null) }
     }
 
     @Test fun offTakesTheChannelAwayAndSurvivesARestart() {
-        assertTrue(Notifier(app).turn(NoticeKind.Builds, false))
-        assertNull(manager.getNotificationChannel("builds"))
-        assertEquals(all - NoticeKind.Builds, Notifier(app).kindsOn())
-        assertTrue(Notifier(app).turn(NoticeKind.Builds, true))
+        assertTrue(Notifier(app).turn(NoticeKind.Finished, false))
+        assertNull(manager.getNotificationChannel("finished"))
+        assertEquals(all - NoticeKind.Finished, Notifier(app).kindsOn())
+        assertTrue(Notifier(app).turn(NoticeKind.Finished, true))
         assertEquals(all, Notifier(app).kindsOn())
     }
 
@@ -59,6 +53,27 @@ class NotifierTest {
         assertEquals(all - NoticeKind.Failed, notifier.kindsOn())
         assertFalse(notifier.turn(NoticeKind.Failed, true))
         assertEquals(all - NoticeKind.Failed, notifier.kindsOn())
+    }
+
+    @Test fun aKindIsOnWhenAnyOfItsOldChannelsWas() {
+        assertEquals(all, kindsOf(setOf("approvals", "finished", "failed", "builds", "routines")))
+        assertEquals(setOf(NoticeKind.Approval, NoticeKind.Finished), kindsOf(setOf("routines")))
+        assertEquals(setOf(NoticeKind.Failed), kindsOf(setOf("failed")))
+        assertEquals(emptySet<NoticeKind>(), kindsOf(emptySet()))
+    }
+
+    @Test fun theChannelsOfBuildsAndRoutinesGoOnce() {
+        val prefs = app.getSharedPreferences("agentview", Context.MODE_PRIVATE)
+        prefs.edit().putStringSet("noticesOff", setOf("finished", "failed", "builds")).commit()
+        manager.createNotificationChannel(
+            NotificationChannel("routines", "Routines", NotificationManager.IMPORTANCE_DEFAULT)
+        )
+        // Routines were on, so what ends or needs the user still tells; nothing of theirs told of a failure.
+        val notifier = Notifier(app)
+        assertEquals(setOf(NoticeKind.Approval, NoticeKind.Finished), notifier.kindsOn())
+        assertNull(manager.getNotificationChannel("routines"))
+        notifier.turn(NoticeKind.Finished, false)
+        assertEquals(setOf(NoticeKind.Approval), Notifier(app).kindsOn())
     }
 
     @Test fun theOldOffSwitchTurnsEveryKindOff() {

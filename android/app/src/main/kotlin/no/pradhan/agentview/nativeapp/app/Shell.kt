@@ -120,7 +120,7 @@ internal fun icon(t: Tab): String = when (t) {
     Tab.Sessions -> "comment-discussion"
 }
 
-private const val RAIL_MIN_DP = 600
+internal const val RAIL_MIN_DP = 600
 
 // Material window size class: two panes from 840dp.
 private const val EXPANDED_MIN_DP = 840

@@ -91,7 +91,6 @@ fun NewChatSheet(
                 start,
                 Modifier.padding(end = Tokens.sp6),
                 variant = ButtonVariant.Filled,
-                enabled = group != "openrouter" || router != null,
                 size = ButtonSize.Sm
             )
         }
@@ -166,7 +165,7 @@ fun NewChatSheet(
         }
         val shown = remember(models, model) { newestModels(models, model) }
         if (group == "openrouter") {
-            RouterPicker(hub) { router = it }
+            RouterPicker(hub, router?.let(::idOf), { router = it })
         } else if (shown.isNotEmpty()) {
             val checked = checkedModel(shown, model)
             SectionHeader("Model")

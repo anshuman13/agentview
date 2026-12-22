@@ -32,7 +32,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -430,10 +429,7 @@ fun ListRow(
                     toggle.onChange.takeIf { onClick != null },
                     Modifier.semantics { if (onClick != null) contentDescription = title.toString() },
                     enabled = toggle.enabled,
-                    colors = SwitchDefaults.colors(
-                        disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-                        disabledCheckedThumbColor = av.onPrimary
-                    )
+                    colors = switchColors()
                 )
             }
         }
