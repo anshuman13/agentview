@@ -135,9 +135,10 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves
   the draft alone. In the side chat, Use in main chat puts its reply in the main composer
 - **Chats sheet**: the other open chats, also under Other chats in the chat's menu: needs you (the longest wait first),
-  finished since you looked, then running, with progress ("7 of 18 done") and what each does now. The first chat that asks
-  something shows its permission, plan or question to answer there, and the next one takes its place after the answer.
-  Answer on another row shows that one instead, a tap on a row opens the chat, and New chat is at the top (`chat/chats/`)
+  failed and finished since you looked, then running, with progress ("7 of 18 done") and what each does now. The first
+  chat that asks something shows its permission, plan or question to answer there, and the next one takes its place
+  after the answer. Answer on another row shows that one instead, a tap on a row opens the chat, and New chat is at the
+  top (`chat/chats/`)
 - A swipe left on the chat title goes to the next of these chats, right to the previous one, also from the low line shown
   while reading. It passes each chat once before it starts over (`stepChat` in `ChatsLogic.kt`)
 - A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there.

@@ -148,7 +148,7 @@ class ChatStore(
             }
             is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged,
             is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled,
-            is ServerMessage.AppUpdate, is ServerMessage.Other -> {
+            is ServerMessage.AppUpdate, is ServerMessage.Seen, is ServerMessage.Other -> {
             }
         }
     }

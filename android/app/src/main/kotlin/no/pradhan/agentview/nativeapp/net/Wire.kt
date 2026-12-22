@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.net
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
 
 // Rows the server sends that several features read (shared/protocol.ts).
@@ -25,6 +26,11 @@ data class SavedSession(
     val members: List<String>? = null,
     val buildMembers: List<String>? = null,
     val missing: Boolean = false,
+    // The marks of the chat's row (the server's rowMark); an open chat's own ones win.
+    val unseen: Boolean = false,
+    val failed: Boolean = false,
+    // The builds the chat started, each as a row of its own (groupChats).
+    @Transient val folded: List<SavedSession> = emptyList(),
 )
 
 @Serializable

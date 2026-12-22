@@ -8,9 +8,8 @@
   {
     "name": "done chats and attention count in chats",
     "viewing": "a",
-    "seen": { "s1": 10 },
     "attention": 2,
-    "chats": [{ "id": "b", "sessionId": "s1", "lastActive": 20 }, { "id": "c", "sessionId": "s2", "lastActive": 20 }],
+    "chats": [{ "id": "b", "unseen": true }, { "id": "c", "lastActive": 20 }],
     "expected": { "chats": 3, "waiting": 0, "running": 0, "agents": 0, "mcp": { "connected": 0, "total": 0, "needsYou": 0 } }
   },
   {

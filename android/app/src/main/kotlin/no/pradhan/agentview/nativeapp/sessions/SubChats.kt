@@ -21,7 +21,8 @@ data class ParentRow(
     val lastModified: Long,
     val members: List<String>,
     val builds: Int = 0,
-    val buildMembers: List<String> = emptyList()
+    val buildMembers: List<String> = emptyList(),
+    val buildRows: List<SavedSession> = emptyList()
 )
 
 data class HitRow(val hit: MessageHit, val session: String, val sub: String?)
@@ -87,7 +88,8 @@ fun groupSessions(saved: List<SavedSession>, open: List<OpenSession> = emptyList
             last,
             g.members,
             bs.size,
-            bs.flatMap { it.members }
+            bs.flatMap { it.members },
+            bs.map { it.root.copy(lastModified = it.lastModified, members = it.members) }
         )
     }.sortedByDescending { it.lastModified }
 }

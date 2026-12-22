@@ -163,7 +163,7 @@ private fun rememberMessageHits(hub: Hub, filter: String): List<MessageHit> {
 // All, Needs you, Running and Done, each with the number of rows it opens.
 @Composable
 private fun StatusChips(chats: List<ChatItem>, rows: ChatRows, filters: SessionsFilters) {
-    val states = remember(chats, rows) { chats.map { it.ownState(rows.saved, rows.seen, rows.live) } }
+    val states = remember(chats, rows) { chats.map { it.ownState(rows.saved, rows.every) } }
     ChipRow {
         StatusFilter.entries.forEach { f ->
             Chip("${f.label} ${states.count(f::matches)}", { filters.status = f }, on = filters.status == f)
@@ -172,7 +172,7 @@ private fun StatusChips(chats: List<ChatItem>, rows: ChatRows, filters: Sessions
 }
 
 private fun ChatRows.matching(chats: List<ChatItem>, status: StatusFilter) =
-    chats.filter { status.matches(it.ownState(saved, seen, live)) }
+    chats.filter { status.matches(it.ownState(saved, every)) }
 
 // Slack's mark all read, in the page's menu.
 @Composable
@@ -189,7 +189,7 @@ private fun RepoSessions(repo: RepoGroup, rows: ChatRows, filters: SessionsFilte
     val status = filters.status
     val chats = remember(repo) { repo.items().map { it.copy(repo = null) } }
     val items = remember(chats, rows, status) { rows.matching(chats, status) }
-    val done = remember(repo, rows) { doneChats(repo.open, repo.recent, rows.seen, rows.saved) }
+    val done = remember(repo.key, rows) { finishedIn(rows.every, rows.ws) { it == repo.key } }
     BackHandler { filters.closeRepo() }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -228,10 +228,7 @@ private fun rememberSessionsData(rows: ChatRows, filter: String, segment: String
             projectGroups(groups, pins, rows.saved, held)
         )
     }
-    val done = remember(live, ws, segment) {
-        val mine = groupByRepo(live, ws).filter { segmentOf(it.key) == segment }
-        doneChats(mine.flatMap { it.open }, mine.flatMap { it.recent }, rows.seen, rows.saved)
-    }
+    val done = remember(rows.every, segment) { finishedIn(rows.every, ws) { segmentOf(it) == segment } }
     return SessionsData(sections, done)
 }
 

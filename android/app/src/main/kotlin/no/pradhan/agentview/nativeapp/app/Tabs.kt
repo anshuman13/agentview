@@ -43,6 +43,9 @@ fun shownMore(items: List<MoreItem>, deploy: Boolean, hidden: Collection<String>
     (it.route != "deploy" || deploy) && shownFeature(featureOf(it.route), hidden)
 }
 
+// The pages with a transcript: the Chat tab, and Sessions where a wide screen has both.
+fun showsChat(route: String?, twoPane: Boolean) = route == Tab.Chat.route || (twoPane && route == Tab.Sessions.route)
+
 fun routeFor(link: DeepLink): String? = when {
     link.codexRoute?.let(::isMemoryRoute) == true -> "more/memory"
     link.action == Shortcut.ADD_TASK || link.codexRoute != null -> Tab.Codex.route

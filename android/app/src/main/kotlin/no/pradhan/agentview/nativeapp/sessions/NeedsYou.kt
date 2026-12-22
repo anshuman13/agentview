@@ -1,0 +1,73 @@
+package no.pradhan.agentview.nativeapp.sessions
+
+import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.ServerMessage
+
+// shared/chat/needsYou.ts: what a chat says in every list and the order of what needs you. The cases are in
+// shared/fixtures/needs-you.json. The states are in the order of the list.
+enum class ChatState { Needs, Failed, Done, Running }
+
+fun LiveChat.needsState(): ChatState? {
+    val build = run?.takeIf { it.kind == "build" }?.state
+    return when {
+        waits -> ChatState.Needs
+        failed -> ChatState.Failed
+        running || agents > 0 || build == "running" -> ChatState.Running.takeIf { !stalled }
+        // A paused build that does not need you goes on by itself, so it has not finished.
+        unseen && build != "paused" -> ChatState.Done
+        else -> null
+    }
+}
+
+// The state the list has for it: a failed chat you have seen is left out.
+fun LiveChat.listState() = needsState()?.takeIf { it != ChatState.Failed || unseen }
+
+data class NeedsRow(val chat: LiveChat, val state: ChatState)
+
+// The longest wait first, then the newest failed and finished ones, then running by title, so its rows do not move.
+fun needsYou(chats: List<LiveChat>): List<NeedsRow> {
+    val within = Comparator<NeedsRow> { a, b ->
+        when (a.state) {
+            ChatState.Needs -> a.chat.lastActive.compareTo(b.chat.lastActive)
+            ChatState.Running -> a.chat.title.compareTo(b.chat.title)
+            else -> b.chat.lastActive.compareTo(a.chat.lastActive)
+        }
+    }
+    return chats.mapNotNull { c -> c.listState()?.let { NeedsRow(c, it) } }
+        .sortedWith(compareBy<NeedsRow> { it.state }.then(within).thenBy { it.chat.id })
+}
+
+// A closed chat as the lists read it: only its marks are left. Its id is its row's session.
+private fun SavedSession.closed() = LiveChat(
+    sessionId,
+    title,
+    cwd,
+    lastActive = lastModified,
+    last = summary,
+    sessionId = sessionId,
+    spawnedBy = spawnedBy,
+    failed = failed,
+    unseen = unseen
+)
+
+// Every chat and build once: the open ones, whose own marks win, then the closed ones that have a mark.
+fun everyChat(live: List<LiveChat>, saved: List<SavedSession>): List<LiveChat> {
+    val open = live.flatMapTo(HashSet()) { listOfNotNull(it.sessionId, it.firstSession) }
+    return live + saved.flatMap { listOf(it) + it.folded }
+        .filter { s -> (s.unseen || s.failed) && s.ownIds().none { it in open } }
+        .map { it.closed() }
+}
+
+// The finished chats of the folders you have not seen, for Mark all read.
+fun finishedIn(chats: List<LiveChat>, ws: Workspace, inFolder: (String) -> Boolean): List<String> = chats.filter {
+    it.needsState() == ChatState.Done && inFolder(folderKey(it.cwd, ws.repos, ws.trees))
+}.mapNotNull { it.sessionId }
+
+fun List<SavedSession>.withMark(m: ServerMessage.Seen): List<SavedSession> = map { s ->
+    when {
+        s.sessionId == m.sessionId -> s.copy(unseen = m.unseen, failed = m.failed)
+        s.folded.any { it.sessionId == m.sessionId } -> s.copy(folded = s.folded.withMark(m))
+        else -> s
+    }
+}

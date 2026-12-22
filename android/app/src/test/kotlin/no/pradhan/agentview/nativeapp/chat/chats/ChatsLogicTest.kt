@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.LiveTodos
+import no.pradhan.agentview.nativeapp.sessions.needsYou
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -12,8 +13,8 @@ import org.junit.Test
 class ChatsLogicTest {
     private fun asks(id: String, at: Long) = LiveChat(id, running = true, pending = 1, lastActive = at)
     private fun runs(id: String, at: Long = 0) = LiveChat(id, title = id, running = true, lastActive = at)
-    private fun done(id: String, at: Long) = LiveChat(id, sessionId = id, lastActive = at)
-    private fun ids(chats: List<LiveChat>, seen: Map<String, Long> = emptyMap()) = openChats(chats, seen).map { it.id }
+    private fun done(id: String, at: Long) = LiveChat(id, lastActive = at, unseen = true)
+    private fun ids(chats: List<LiveChat>) = needsYou(chats).map { it.id }
 
     @Test fun needsYouThenFinishedThenRunning() {
         val chats = listOf(
@@ -21,14 +22,13 @@ class ChatsLogicTest {
             runs("run-a", 80),
             done("old", 40),
             done("new", 50),
-            done("read", 10),
+            LiveChat("read", lastActive = 10),
             LiveChat("idle"),
             asks("later", 70),
             asks("first", 60),
             LiveChat("build", run = LiveRun("r", needsYou = true), lastActive = 65)
         )
-        val seen = mapOf("old" to 20L, "new" to 20L, "read" to 20L)
-        assertEquals(listOf("first", "build", "later", "new", "old", "run-a", "run-b"), ids(chats, seen))
+        assertEquals(listOf("first", "build", "later", "new", "old", "run-a", "run-b"), ids(chats))
     }
 
     @Test fun afterAnAnswerTheNextWaitingChatIsOnTop() {
@@ -37,7 +37,7 @@ class ChatsLogicTest {
     }
 
     @Test fun aRunningRowSaysItsProgressAndWhatItDoes() {
-        fun line(c: LiveChat) = openChats(listOf(c), emptyMap()).single().line()
+        fun line(c: LiveChat) = needsYou(listOf(c)).single().line()
         val build = runs("b").copy(
             run = LiveRun("r", progress = "7 of 18"),
             agentList = listOf(LiveAgent("1", "Draw the table"), LiveAgent("2", "Sort the rows"))

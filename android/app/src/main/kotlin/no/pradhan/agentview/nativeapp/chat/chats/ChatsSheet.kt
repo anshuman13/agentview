@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
-import no.pradhan.agentview.nativeapp.app.ChatGroup
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
@@ -24,6 +23,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.PendingAsk
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.ChatState
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.sessions.RowAge
 import no.pradhan.agentview.nativeapp.sessions.row
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -43,7 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 // The other open chats. The first one that asks something shows its card, so answering clears the queue from the top.
 @Composable
-internal fun ChatsSheet(hub: Hub, rows: List<OpenChat>, cwd: String, onDismiss: () -> Unit) {
+internal fun ChatsSheet(hub: Hub, rows: List<NeedsRow>, cwd: String, onDismiss: () -> Unit) {
     var newChat by remember { mutableStateOf(false) }
     if (newChat) {
         NewChatFromHeader(hub, cwd, onDismiss)
@@ -61,12 +61,12 @@ internal fun ChatsSheet(hub: Hub, rows: List<OpenChat>, cwd: String, onDismiss: 
 }
 
 @Composable
-private fun ColumnScope.ChatGroups(hub: Hub, rows: List<OpenChat>, onOpen: (String) -> Unit) {
+private fun ColumnScope.ChatGroups(hub: Hub, rows: List<NeedsRow>, onOpen: (String) -> Unit) {
     var picked by remember { mutableStateOf<String?>(null) }
     val asking = rows.filter { !hub.readOnly && it.chat.request != null }.map { it.id }
     val answering = picked?.takeIf { it in asking } ?: asking.firstOrNull()
-    for ((group, list) in rows.groupBy { it.group }) {
-        SectionHeader(group.label, list.size.toString(), color = group.color)
+    for ((state, list) in rows.groupBy { it.state }) {
+        SectionHeader(state.group, list.size.toString(), color = if (state == ChatState.Needs) av.warn else av.fgMuted)
         Group {
             for (r in list) key(r.id) {
                 val open = { onOpen(r.id) }
@@ -79,36 +79,28 @@ private fun ColumnScope.ChatGroups(hub: Hub, rows: List<OpenChat>, onOpen: (Stri
 
 @Composable
 private fun ChatRow(
-    r: OpenChat,
+    r: NeedsRow,
     onOpen: () -> Unit,
     onAnswer: (() -> Unit)? = null,
     withLine: Boolean = true
 ) = ListRow(
     r.chat.title.ifBlank { UNTITLED },
     r.line().takeIf { withLine },
-    leading = { StateIcon(r.group.state.row()) },
+    leading = { StateIcon(r.state.row()) },
     leadMin = Tokens.sp4,
     clamp = ROW_TITLE_LINES,
     trailing = {
         if (onAnswer != null) {
             Button("Answer", onAnswer, size = ButtonSize.Sm)
-        } else if (r.group != ChatGroup.Running) {
+        } else if (r.state != ChatState.Running) {
             RowAge(r.chat.lastActive)
         }
     },
     onClick = onOpen
 )
 
-private val ChatGroup.state get() = when (this) {
-    ChatGroup.Needs -> ChatState.Needs
-    ChatGroup.Done -> ChatState.Done
-    ChatGroup.Running -> ChatState.Running
-}
-
-private val ChatGroup.color @Composable get() = if (this == ChatGroup.Needs) av.warn else av.fgMuted
-
 @Composable
-private fun Asking(hub: Hub, r: OpenChat, onOpen: () -> Unit) {
+private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
     val asked = remember(r.chat.request) { r.chat.asked }
     Column {
         ChatRow(r, onOpen, withLine = asked == null)

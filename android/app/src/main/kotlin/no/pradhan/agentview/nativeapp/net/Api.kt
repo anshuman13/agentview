@@ -6,7 +6,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -139,10 +138,6 @@ class Api(
     suspend fun repos() = list("/api/repos", Repo.serializer())
     suspend fun worktrees() = list("/api/worktrees", Worktree.serializer())
     suspend fun pins() = list("/api/sessions/pins", String.serializer())
-    suspend fun seen(): Map<String, Long> = protocolJson.decodeFromString(
-        MapSerializer(String.serializer(), Long.serializer()),
-        call(url("/api/sessions/seen")).decodeToString()
-    )
 
     suspend fun resolvedQuestions() = list("/api/questions/resolved", String.serializer())
     suspend fun resolveQuestion(

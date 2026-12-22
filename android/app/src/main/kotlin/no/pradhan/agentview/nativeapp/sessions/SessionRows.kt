@@ -137,7 +137,7 @@ class ChatRows(
     private val scope: CoroutineScope,
     private val opening: MutableState<String?>,
 ) {
-    val seen get() = ws.seen
+    val every = everyChat(live, ws.saved)
 
     private fun actions(sessionId: String?, title: String, liveChat: LiveChat?, state: ChatState? = null): RowActions {
         val busy = liveChat?.let { it.running || it.pending > 0 } == true
@@ -183,9 +183,9 @@ class ChatRows(
     @Composable
     fun LiveRow(c: LiveChat) {
         val s = c.sessionId?.let { saved[it] }
-        val live = buildsState(live, s?.buildMembers, s?.ownIds().orEmpty())
+        val live = buildsState(every, s?.buildMembers, s?.ownIds().orEmpty())
         val builds = rememberChatBuilds(hub, s?.sessionId, s?.buildMembers, live)
-        val state = chatState(c, s, seen, live)
+        val state = chatState(c, s, live)
         val id = saved.rowId(c.sessionId)
         var open by remember(c.id) { mutableStateOf(false) }
         // Claude.app's hover card on a waiting row, as a sheet: the row menu's Answer replies in place.
@@ -220,14 +220,14 @@ class ChatRows(
 
     @Composable
     fun SavedRow(s: SavedSession) {
-        val live = buildsState(live, s.buildMembers, s.ownIds())
+        val live = buildsState(every, s.buildMembers, s.ownIds())
         val builds = rememberChatBuilds(hub, s.sessionId, s.buildMembers, live)
         var open by remember(s.sessionId) { mutableStateOf(false) }
         Column {
             ChatRow(
                 title = (if (opening.value == s.sessionId) "Opening… " else "") + s.title.ifBlank { "Untitled" },
                 at = s.lastModified,
-                state = chatState(null, s, seen, live),
+                state = chatState(null, s, live),
                 selected = false,
                 actions = actions(s.sessionId, s.title, null),
                 fold = Fold(builds, open) { open = !open },

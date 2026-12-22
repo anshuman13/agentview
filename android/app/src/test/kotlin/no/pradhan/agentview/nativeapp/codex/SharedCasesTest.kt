@@ -29,8 +29,6 @@ import no.pradhan.agentview.nativeapp.app.barState
 import no.pradhan.agentview.nativeapp.app.chatNotice
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.featureRows
-import no.pradhan.agentview.nativeapp.app.hub.SeenMark
-import no.pradhan.agentview.nativeapp.app.hub.mergeSeen
 import no.pradhan.agentview.nativeapp.app.shownFeature
 import no.pradhan.agentview.nativeapp.app.splitText
 import no.pradhan.agentview.nativeapp.chat.START_MODES
@@ -1235,24 +1233,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun mergeSeenCases() {
-        for (c in cases("merge-seen")) {
-            val server = c.getValue("server").jsonObject.mapValues { it.value.jsonPrimitive.long }
-            val marks = c.getValue(
-                "marks"
-            ).jsonArray.map { it.jsonObject }.map {
-                SeenMark(
-                    it.str("id"),
-                    it.getValue("value").jsonPrimitive.long,
-                    it.getValue("at").jsonPrimitive.long,
-                    it.getValue("sent").jsonPrimitive.boolean
-                )
-            }
-            val expected = c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.long }
-            assertEquals(c.str("name"), expected, mergeSeen(server, marks, c.getValue("startedAt").jsonPrimitive.long))
-        }
-    }
-
     @Test fun findStartCases() {
         for (c in cases("find-start")) {
             val events = c.getValue("events").jsonArray.map { it.decode<ChatEvent>() }
@@ -1368,8 +1348,7 @@ class SharedCasesTest {
 
     @Test fun appCounts() {
         for (c in cases("counts")) {
-            val seen = c.nullable("seen")?.jsonObject?.mapValues { it.value.jsonPrimitive.long } ?: emptyMap()
-            val chats = c.getValue("chats").jsonArray.map { countChat(it.decode<LiveChat>(), seen) }
+            val chats = c.getValue("chats").jsonArray.map { countChat(it.decode<LiveChat>()) }
             val mcp = c.nullable("mcp")?.jsonArray?.map {
                 McpServer(it.jsonObject.str("name"), it.jsonObject.str("status"))
             } ?: emptyList()

@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.sessions.ChatState
-import no.pradhan.agentview.nativeapp.sessions.chatState
+import no.pradhan.agentview.nativeapp.sessions.needsState
 
 // Every badge number in the app, from the chats and the MCP servers.
 data class CountChat(val id: String, val state: ChatState?, val tone: ChatTone, val runNeeds: Boolean, val agents: Int)
@@ -21,9 +21,9 @@ data class AppCounts(
     val mcp: McpCounts = McpCounts()
 )
 
-fun countChat(c: LiveChat, seen: Map<String, Long>) = CountChat(
+fun countChat(c: LiveChat) = CountChat(
     c.id,
-    chatState(c, null, seen),
+    c.needsState(),
     statusLine(c, null).tone,
     c.run?.needsYou == true,
     c.agentList.size
@@ -60,14 +60,4 @@ fun appCounts(
             servers.count { it.status in MCP_BAD }
         ),
     )
-}
-
-enum class ChatGroup(val label: String) { Needs("Needs you"), Done("Finished since you looked"), Running("Running") }
-
-// The group of an open chat in the Chats sheet, by the same tests as the counts; null for one that is idle.
-fun chatGroup(c: CountChat) = when {
-    c.waits -> ChatGroup.Needs
-    c.tone == ChatTone.Running -> ChatGroup.Running
-    c.state == ChatState.Done -> ChatGroup.Done
-    else -> null
 }

@@ -20,12 +20,13 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import kotlin.math.abs
 
 // Opens the next or previous open chat; false when there is none. rows is read when the swipe ends.
 @Composable
-internal fun rememberChatStep(hub: Hub, shown: String, rows: List<OpenChat>): (Boolean) -> Boolean {
+internal fun rememberChatStep(hub: Hub, shown: String, rows: List<NeedsRow>): (Boolean) -> Boolean {
     var trail by remember { mutableStateOf(ChatTrail()) }
     val chat by rememberUpdatedState(shown)
     val list by rememberUpdatedState(rows)

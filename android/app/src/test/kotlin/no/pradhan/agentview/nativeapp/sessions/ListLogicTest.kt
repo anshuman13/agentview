@@ -18,9 +18,8 @@ class ListLogicTest {
         LiveChat("r", cwd = "/w/shop", lastActive = 8, sessionId = "r", run = LiveRun("x", needsYou = true))
     private val live = listOf(build, stopped, LiveChat("w", cwd = "/w/shop", running = true, sessionId = "w"))
     private val ws = Workspace(
-        saved = listOf(saved("parent", 5, listOf("b")), saved("old", 3), saved("pin", 2)),
-        pins = listOf("pin"),
-        seen = mapOf("old" to 1L)
+        saved = listOf(saved("parent", 5, listOf("b")), saved("old", 3).copy(unseen = true), saved("pin", 2)),
+        pins = listOf("pin")
     )
     private val byId = rowsById(ws.saved)
     private val list = SessionSections(
@@ -30,7 +29,7 @@ class ListLogicTest {
     )
 
     private fun rows(f: StatusFilter) =
-        list.chats.filter { f.matches(it.ownState(byId, ws.seen, live)) }.map { it.heldKey }
+        list.chats.filter { f.matches(it.ownState(byId, everyChat(live, ws.saved))) }.map { it.heldKey }
 
     @Test fun chipsCountEachChatOnce() {
         assertEquals(listOf("b", "r", "pin", "parent", "old", "w"), rows(StatusFilter.All))

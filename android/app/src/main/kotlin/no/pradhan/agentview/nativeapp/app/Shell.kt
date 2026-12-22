@@ -430,6 +430,7 @@ fun App(hub: Hub) {
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val width = LocalConfiguration.current.screenWidthDp
     val rail = width >= RAIL_MIN_DP
+    LaunchedEffect(route, width) { hub.shell.chatShows.value = showsChat(route, isExpanded(width)) }
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
     val composing by hub.shell.composing.collectAsStateWithLifecycle()
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)

@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.sessions
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.Worktree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,14 +81,15 @@ class FoldersTest {
     }
 
     @Test
-    fun chatStatesComeFromLiveAndSeenTimes() {
-        assertEquals(ChatState.Needs, chatState(live("a", "/", pending = 1), null, emptyMap()))
-        assertEquals(ChatState.Failed, chatState(LiveChat("a", failed = true), null, emptyMap()))
-        assertEquals(ChatState.Running, chatState(live("a", "/", running = true), null, emptyMap()))
-        assertNull(chatState(LiveChat("a", running = true, stalled = true), null, emptyMap()))
-        assertEquals(ChatState.Done, chatState(null, saved("s", "/", at = 10), mapOf("s" to 5L)))
-        assertNull(chatState(null, saved("s", "/", at = 10), mapOf("s" to 15L)))
-        assertNull(chatState(null, saved("s", "/", at = 10), emptyMap()))
+    fun chatStatesComeFromTheOpenChatElseItsRow() {
+        assertEquals(ChatState.Needs, chatState(live("a", "/", pending = 1), null))
+        assertEquals(ChatState.Failed, chatState(LiveChat("a", failed = true), null))
+        assertEquals(ChatState.Running, chatState(live("a", "/", running = true), null))
+        assertNull(chatState(LiveChat("a", running = true, stalled = true), null))
+        val unseen = saved("s", "/", at = 10).copy(unseen = true)
+        assertEquals(ChatState.Done, chatState(null, unseen))
+        assertNull(chatState(LiveChat("a", sessionId = "s"), unseen))
+        assertNull(chatState(null, saved("s", "/", at = 10)))
     }
 
     @Test
@@ -138,22 +140,11 @@ class FoldersTest {
         assertEquals(listOf("k1"), rowPins(ws))
         assertEquals("c", pinnedRows(listOf(open), ws, "").single().live?.id)
         assertEquals(setOf("k1", "k2"), mutedIds(setOf("k1"), ws.saved))
-        val row = ws.saved[0]
-        assertEquals(ChatState.Done, chatState(null, row, mapOf("k2" to 5L)))
-        assertNull(chatState(null, row, mapOf("k1" to 5L, "k2" to 35L)))
-        assertEquals(ChatState.Done, chatState(null, row, mapOf("k1" to 0L, "k2" to 35L)))
-        assertEquals(
-            listOf("k1"),
-            doneChats(listOf(open.copy(pending = 0)), emptyList(), mapOf("k1" to 0L), rowsById(ws.saved))
-        )
-    }
-
-    @Test
-    fun doneChatsCountsALiveChatByItsSavedCopy() {
-        val quiet = live("h", "/w", active = 1)
-        val copy = saved("h", "/w", at = 10)
-        assertEquals(emptyList<String>(), doneChats(listOf(quiet), emptyList(), mapOf("h" to 5L), emptyMap()))
-        assertEquals(listOf("h"), doneChats(listOf(quiet), emptyList(), mapOf("h" to 5L), mapOf("h" to copy)))
+        val marked = ws.saved.withMark(ServerMessage.Seen("k1", unseen = true, failed = false))
+        assertEquals(ChatState.Done, chatState(null, marked[0]))
+        // The open chat on the sub-chat stands for the row.
+        assertEquals(listOf("c"), everyChat(listOf(open), marked).map { it.id })
+        assertEquals(listOf("k1"), finishedIn(everyChat(emptyList(), marked), ws) { it == "/w/agentview" })
     }
 
     @Test
@@ -202,10 +193,14 @@ class FoldersTest {
         assertEquals("p", buildOfLive(rows)(fresh.copy(spawnedBy = "b1")))
         assertEquals(ChatState.Running, buildsState(listOf(fresh), p.buildMembers, p.ownIds()))
         assertNull(buildsState(listOf(fresh.copy(spawnedBy = "x")), p.buildMembers, p.ownIds()))
-        assertEquals(ChatState.Needs, chatState(null, p, emptyMap(), ChatState.Needs))
-        assertEquals(ChatState.Running, chatState(live("p", "/w/shop"), p, emptyMap(), ChatState.Running))
-        assertNull(chatState(null, p, mapOf("p" to 5L, "b1" to 40L)))
-        assertEquals(ChatState.Done, chatState(null, p, mapOf("p" to 5L)))
+        assertEquals(ChatState.Needs, chatState(null, p, ChatState.Needs))
+        assertEquals(ChatState.Running, chatState(live("p", "/w/shop"), p, ChatState.Running))
+        // The build has a mark of its own, which its row and the row of the chat that started it show.
+        val marked = rows.withMark(ServerMessage.Seen("b", unseen = true, failed = false))
+        val every = everyChat(emptyList(), marked)
+        assertEquals(listOf("b" to 30L), every.map { it.id to it.lastActive })
+        assertEquals(ChatState.Done, buildsState(every, p.buildMembers, p.ownIds()))
+        assertEquals(emptyList<LiveChat>(), everyChat(listOf(live("b1", "/w/shop")), marked).filter { it.unseen })
     }
 
     @Test

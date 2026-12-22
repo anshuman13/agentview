@@ -16,52 +16,14 @@ import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.groupChats
-import no.pradhan.agentview.nativeapp.sessions.rowId
-import no.pradhan.agentview.nativeapp.sessions.rowsById
+import no.pradhan.agentview.nativeapp.sessions.withMark
 import no.pradhan.agentview.nativeapp.sessions.withRestored
-import no.pradhan.agentview.nativeapp.ui.plural
-
-class SeenMark(val id: String, val value: Long, val at: Long, val sent: Boolean)
-
-// The server's seen times with each local mark applied that its POST has not confirmed, or
-// that was made once the load began.
-fun mergeSeen(server: Map<String, Long>, marks: List<SeenMark>, startedAt: Long): Map<String, Long> =
-    server + marks.filter { !it.sent || it.at >= startedAt }.associate { it.id to it.value }
-
-private fun Hub.postMark(m: SeenMark) {
-    if (readOnly) return
-    viewModelScope.launch {
-        if (attempt {
-                api.markSeen(m.id, unread = m.value == 0L)
-            }.isSuccess && seenMarks[m.id] === m
-        ) {
-            seenMarks[m.id] = SeenMark(m.id, m.value, m.at, true)
-        }
-    }
-}
-
-private fun Hub.mark(sessionId: String, value: Long) {
-    val m = SeenMark(sessionId, value, System.currentTimeMillis(), false)
-    seenMarks[sessionId] = m
-    workspace.value = workspace.value.let { it.copy(seen = it.seen + (sessionId to value)) }
-    postMark(m)
-}
 
 fun Hub.refreshWorkspace(force: Boolean = false): Job? {
     val now = System.currentTimeMillis()
     if (!force && now - workspaceAt < WORKSPACE_MIN_AGE_MS) return null
     workspaceAt = now
-    seenMarks.values.filter { !it.sent }.forEach { m ->
-        SeenMark(
-            m.id,
-            m.value,
-            now,
-            false
-        ).also {
-            seenMarks[m.id] = it
-            postMark(it)
-        }
-    }
+    newMarks.clear()
     return viewModelScope.launch {
         val from = origin.value
         attempt {
@@ -71,13 +33,11 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
                 val repos = async { attempt { api.repos() }.getOrDefault(was.repos) }
                 val trees = async { attempt { api.worktrees() }.getOrDefault(was.trees) }
                 val pins = async { attempt { api.pins() }.getOrDefault(was.pins) }
-                val seen = async { attempt { api.seen() }.getOrDefault(was.seen) }
-                Workspace(repos.await(), trees.await(), saved.await(), pins.await(), seen.await())
+                Workspace(repos.await(), trees.await(), saved.await(), pins.await())
             }
         }.onSuccess {
             if (from == origin.value) {
-                workspace.value = it.copy(seen = mergeSeen(it.seen, seenMarks.values.toList(), now))
-                seenMarks.values.removeAll { m -> m.sent && m.at < now }
+                workspace.value = it.copy(saved = newMarks.values.fold(it.saved) { rows, m -> rows.withMark(m) })
             }
         }.onFailure { workspaceAt = 0 }
         if (from == origin.value) viewModelScope.launch { syncResolved() }
@@ -94,22 +54,6 @@ fun Hub.refreshMcpGroups() {
         }.onSuccess { mcpGroups.value = it }
     }
 }
-
-// Marks the id and, for a sub-chat, its root row too, so opening it clears Mark as unread on the root.
-internal fun Hub.markSeen(sessionId: String?) {
-    if (sessionId == null) return
-    val now = System.currentTimeMillis()
-    mark(sessionId, now)
-    rowsById(workspace.value.saved).rowId(sessionId)?.takeIf { it != sessionId }?.let { mark(it, now) }
-}
-
-fun Hub.markRead(sessionIds: List<String>) {
-    sessionIds.forEach(::markSeen)
-    undoable.tryEmit(Undoable("Marked ${plural(sessionIds.size, "chat")} as read") { sessionIds.forEach(::markUnread) })
-}
-
-// Seen time 0, so the chat shows Done until it is opened again.
-fun Hub.markUnread(sessionId: String) = mark(sessionId, 0L)
 
 fun Hub.loadEarlier() {
     val s = store.state.value

@@ -85,10 +85,12 @@ The rules both clients or the server apply:
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
   you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
   to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
-  The phone still compares times itself, and the desktop app does not report or show it yet
+  A chat is seen when its transcript is on screen: the phone reports the chat on its Chat tab while the app is in front,
+  when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app does not report or show it yet
 - **What needs you**, in order: needs you (longest wait first), failed and unseen, finished and unseen (newest first),
   running (by title). A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
-  `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`; neither app uses it yet
+  `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's Home, Chats sheet and row states
+  run it (`sessions/NeedsYou.kt`); the desktop does not use it yet
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
 - **Search** finds chats by every word of the query across title, saved title, first prompt, summary, branch and repo
@@ -120,7 +122,8 @@ On the phone:
   starts folded; an open one shows its 5 newest chats (8 when it is the only project), then Show all N, which opens the project's page with the same
   chips. Account usage ends the list
 - A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
-  each build row shows "3 of 18" while it runs
+  each build row shows "3 of 18" while it runs. The row shows the most urgent state of the chat and those builds, so a
+  finished build you have not opened marks it Done
 - The row menu (long press) has Resume for a stalled chat, Retry for a failed one, Answer for one that needs you, Pin,
   Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and left
   to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode

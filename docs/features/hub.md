@@ -62,7 +62,9 @@ its newer value for a field that was not typed in, and shows the line under a fi
   row menus or Undo
 - **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with
   nothing at all Home shows one line
-  - **Chats waiting on you**: up to 3, by Sessions' own rule and order, with what each asks. A tap opens the chat
+  - **Needs you**: up to 3 chats and builds, open or closed, that need you, failed or finished since you looked, in the
+    order of [What needs you](layout.md#chat-lists), with what each asks or last said, or Failed. A tap opens the chat,
+    "N more in Sessions" the list. Running chats are only counted in the status line
   - **Asks from people**: the 5 newest open Slack and mail asks without a date, those of one person together, then "N
     more in Tasks". The circle or a swipe right is Done, a swipe left Not mine. Reply opens the task when it has a draft
     to send in Slack, else the thread. A snoozed ask moves to its day

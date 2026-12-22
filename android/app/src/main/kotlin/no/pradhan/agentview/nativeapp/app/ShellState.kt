@@ -8,6 +8,8 @@ data class SpecLink(val path: String, val chat: String)
 
 // Screen flags the shell and the screens share: the bottom bar's visibility and the sheets the shell opens.
 class ShellState {
+    // The page shows the open chat's transcript (showsChat).
+    val chatShows = MutableStateFlow(false)
     val navHidden = MutableStateFlow(false)
     val composing = MutableStateFlow(false)
     val addTask = MutableStateFlow(false)

@@ -6,13 +6,17 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.sessions.ChatState
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
+import no.pradhan.agentview.nativeapp.sessions.needsYou
 
-// Which rows Home shows, and in what order: chats that wait on you, asks from people, Today, then tasks without a date.
+// Which rows Home shows, and in what order: chats that need you or finished, asks from people, Today, then tasks
+// without a date.
 
 const val CHATS_SHOWN = 3
 const val ASKS_SHOWN = 5
 const val UNDATED_SHOWN = 5
-private const val CHAT_ASK_MAX = 60
+private const val CHAT_TEXT_MAX = 60
 
 // The rows shown and how many more there are.
 class Cut<T>(val rows: List<T>, val more: Int)
@@ -52,11 +56,21 @@ fun replyLink(r: Row): String? {
     return if (drafted) null else safeHref(r.sourceUrl)
 }
 
-// What a waiting chat asks, on one line, else why its run waits.
-fun chatWaitText(c: LiveChat): String {
-    val said = (c.ask ?: c.run?.why).orEmpty()
-    val ask = said.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: return "Needs you"
-    return if (ask.length > CHAT_ASK_MAX) ask.take(CHAT_ASK_MAX).trimEnd() + "..." else ask
+// The chats Home starts with. Running ones are only counted, in the status line.
+fun homeChats(chats: List<LiveChat>): Cut<NeedsRow> =
+    cut(needsYou(chats).filter { it.state != ChatState.Running }, CHATS_SHOWN)
+
+// What the chat asks or why its run waits, or what it last said, on one line.
+fun homeChatText(r: NeedsRow): String {
+    val c = r.chat
+    val (said, plain) = when (r.state) {
+        ChatState.Needs -> (c.ask ?: c.run?.why) to "Needs you"
+        // Its last reply is from before the failure.
+        ChatState.Failed -> null to "Failed"
+        else -> c.last to "Finished"
+    }
+    val line = said.orEmpty().lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: return plain
+    return if (line.length > CHAT_TEXT_MAX) line.take(CHAT_TEXT_MAX).trimEnd() + "..." else line
 }
 
 fun calendarsText(n: Int) = if (n == 1) "1 calendar not syncing" else "$n calendars not syncing"

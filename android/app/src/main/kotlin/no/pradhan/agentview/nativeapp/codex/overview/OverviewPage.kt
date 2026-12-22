@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -38,7 +41,8 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.sessions.waitingRows
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
+import no.pradhan.agentview.nativeapp.sessions.everyChat
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -79,10 +83,10 @@ private fun rememberHomeData(st: CodexState, profile: String?, now: Long, brief:
 }
 
 @Composable
-private fun rememberWaitingChats(hub: Hub): List<LiveChat> {
+private fun rememberHomeChats(hub: Hub): Cut<NeedsRow> {
     val live by hub.store.state.select { it.live }
     val ws by hub.workspace.collectAsStateWithLifecycle()
-    return remember(live, ws) { waitingRows(live, ws, "") }
+    return remember(live, ws.saved) { homeChats(everyChat(live, ws.saved)) }
 }
 
 private const val MORNING_READ = "morning:read"
@@ -95,8 +99,8 @@ class HomeLinks(
     val onRoute: (String) -> Unit
 )
 
-// Home is the inbox: chats that wait on you, asks from people, today with the unread morning brief first, then the
-// tasks without a date. Everything scrolls, the status line too.
+// Home is the inbox: chats that need you or finished, asks from people, today with the unread morning brief first, then
+// the tasks without a date. Everything scrolls, the status line too.
 @Composable
 fun OverviewPage(
     hub: Hub,
@@ -111,7 +115,9 @@ fun OverviewPage(
     val unread = mornings.filter { it.key !in read }
     var reading by remember { mutableStateOf<List<Row>?>(null) }
     val d = rememberHomeData(st, profile, now, unread.isNotEmpty())
-    val chats = rememberWaitingChats(hub)
+    val chats = rememberHomeChats(hub)
+    val scope = rememberCoroutineScope()
+    val open = { c: LiveChat -> scope.openChat(hub, c) }
     val brief = unread.firstOrNull()?.let { b ->
         BriefRow(liveBrief(st, b, now).headline) {
             reading = unread
@@ -121,11 +127,11 @@ fun OverviewPage(
     }
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "status") { StatusLine(hub, st, now, { links.onTasks(null) }, links.onRoute) }
-        waitingSection(hub, chats, now)
+        chatSection(chats, now, open) { hub.link.value = DeepLink(view = "sessions") }
         askSection(d.asks, now, actions, links)
         todaySection(d, now, actions, brief, links)
         undatedSection(d.undated, now, actions, links)
-        if (chats.isEmpty() && d.empty) {
+        if (chats.rows.isEmpty() && d.empty) {
             item(key = "nothing") { EmptyState("Nothing needs you") }
         }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp20)) }
@@ -133,15 +139,24 @@ fun OverviewPage(
     reading?.let { MorningSheet(st, it, profile, now) { reading = null } }
 }
 
-private fun LazyListScope.waitingSection(hub: Hub, chats: List<LiveChat>, now: Long) {
-    if (chats.isEmpty()) return
-    val shown = cut(chats, CHATS_SHOWN)
-    item(key = "chats") {
-        SectionHeader("Chats waiting on you", if (shown.more > 0) chats.size.toString() else null)
+private fun CoroutineScope.openChat(hub: Hub, c: LiveChat) {
+    if (hub.store.state.value.live.any { it.id == c.id }) {
+        hub.link.value = DeepLink(chat = c.id)
+    } else {
+        launch { if (hub.openSaved(c.id)) hub.link.value = DeepLink(view = "agents") }
     }
-    items(shown.rows, key = { "chat:${it.id}" }) { c ->
-        WaitingChatRow(c, now) { hub.link.value = DeepLink(chat = c.id) }
-    }
+}
+
+private fun LazyListScope.chatSection(
+    chats: Cut<NeedsRow>,
+    now: Long,
+    onOpen: (LiveChat) -> Unit,
+    onMore: () -> Unit
+) {
+    if (chats.rows.isEmpty()) return
+    item(key = "chats") { SectionHeader("Needs you") }
+    items(chats.rows, key = { "chat:${it.chat.id}" }) { r -> HomeChatRow(r, now) { onOpen(r.chat) } }
+    if (chats.more > 0) item(key = "chats:more") { MoreLine("${chats.more} more in Sessions", onMore) }
 }
 
 private fun LazyListScope.askSection(asks: Cut<Row>, now: Long, actions: TaskActions, links: HomeLinks) {

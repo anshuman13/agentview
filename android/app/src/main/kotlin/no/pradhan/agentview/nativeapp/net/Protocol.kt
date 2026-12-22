@@ -154,6 +154,8 @@ data class LiveChat(
     val lastActive: Long = 0,
     val last: String? = null,
     val failed: Boolean = false,
+    // Its last turn ended after you last had it on screen, or you marked it as unread.
+    val unseen: Boolean = false,
     val sessionId: String? = null,
     val firstSession: String? = null,
     val spawnedBy: String? = null,
@@ -167,6 +169,7 @@ data class LiveChat(
     val prChecks: String? = null,
     val todos: LiveTodos? = null,
     val run: LiveRun? = null,
+    val agents: Int = 0,
     val agentList: List<LiveAgent> = emptyList(),
     val now: LiveNow? = null,
 )
@@ -193,7 +196,7 @@ data class LiveTodos(val done: Int = 0, val total: Int = 0)
 // shared/protocol.ts LiveChat.run: the run a chat is on, as the live list carries it.
 @Serializable
 data class LiveRun(
-    val id: String,
+    val id: String = "",
     val kind: String = "job",
     val state: String = "running",
     val why: String? = null,
@@ -488,6 +491,9 @@ sealed interface ServerMessage {
     data class Event(val event: ChatEvent) : ServerMessage
     data class Append(val id: String, val offset: Int, val text: String) : ServerMessage
     data class Live(val chats: List<LiveChat>) : ServerMessage
+
+    // The marks of a chat's row in the saved list, sent when they change.
+    data class Seen(val sessionId: String, val unseen: Boolean, val failed: Boolean) : ServerMessage
     data class Runs(val runs: List<ChatRun>) : ServerMessage
     data class Findings(val review: ReviewFindings) : ServerMessage
     data class FileChanged(val path: String) : ServerMessage
@@ -504,7 +510,7 @@ sealed interface ServerMessage {
 
 // ServerMessage types the phone reads as Other on purpose.
 // shared/protocolParity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
-internal val IGNORED = setOf("attention", "status", "open_file", "seen")
+internal val IGNORED = setOf("attention", "status", "open_file")
 
 fun parseMessage(data: String): ServerMessage {
     val o = protocolJson.parseToJsonElement(data).jsonObject
@@ -547,6 +553,7 @@ fun parseMessage(data: String): ServerMessage {
         "live" -> ServerMessage.Live(
             o["chats"]!!.let { protocolJson.decodeFromJsonElement(ListSerializer(LiveChat.serializer()), it) },
         )
+        "seen" -> ServerMessage.Seen(o["sessionId"]!!.jsonPrimitive.content, o.flag("unseen"), o.flag("failed"))
         "runs" -> ServerMessage.Runs(
             protocolJson.decodeFromJsonElement(ListSerializer(ChatRun.serializer()), o["runs"]!!)
         )

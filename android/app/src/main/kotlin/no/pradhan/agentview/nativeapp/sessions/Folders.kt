@@ -25,7 +25,8 @@ fun groupChats(
             members = r.members,
             buildMembers = r.buildMembers.ifEmpty {
                 null
-            }
+            },
+            folded = r.buildRows
         )
     } else {
         r.root
@@ -59,19 +60,14 @@ fun unlistedBuild(live: List<LiveChat>, saved: List<SavedSession>) = live.any { 
     }
 }
 
-fun buildsState(live: List<LiveChat>, ids: List<String>?, own: List<String> = emptyList()): ChatState? {
-    if (ids.isNullOrEmpty() && live.none { it.spawnedBy != null }) return null
+// The most urgent state of the builds a chat started, from every chat (everyChat).
+fun buildsState(chats: List<LiveChat>, ids: List<String>?, own: List<String> = emptyList()): ChatState? {
+    if (ids.isNullOrEmpty() && chats.none { it.spawnedBy != null }) return null
     val all = ids.orEmpty() + own
-    val mine = live.filter {
+    return chats.filter {
         (ids != null && (it.sessionId in ids || it.firstSession in ids)) ||
             (it.spawnedBy != null && it.spawnedBy in all)
-    }
-    return if (mine.any {
-            it.pending > 0
-        }
-    ) {
-        ChatState.Needs
-    } else if (mine.any { it.running && !it.stalled }) ChatState.Running else null
+    }.mapNotNull { it.listState() }.minOrNull()
 }
 
 // Each chat row by its root id and every member id, so an open chat on a sub-chat finds its row.
@@ -108,8 +104,7 @@ data class Workspace(
     val repos: List<Repo> = emptyList(),
     val trees: List<Worktree> = emptyList(),
     val saved: List<SavedSession> = emptyList(),
-    val pins: List<String> = emptyList(),
-    val seen: Map<String, Long> = emptyMap()
+    val pins: List<String> = emptyList()
 )
 
 const val BIN_MS = 7 * 24 * 60 * 60 * 1000L
@@ -161,22 +156,15 @@ fun chatBranch(saved: String?, repo: String?): String? {
     return b.takeIf { !isDefaultBranch(it) }
 }
 
-enum class ChatState { Needs, Failed, Running, Done }
-
-fun chatState(live: LiveChat?, saved: SavedSession?, seen: Map<String, Long>, builds: ChatState? = null): ChatState? {
-    if ((live?.pending ?: 0) > 0 || builds == ChatState.Needs) return ChatState.Needs
-    if (live?.failed == true) return ChatState.Failed
-    if (live?.running == true && !live.stalled) return ChatState.Running
-    if (builds == ChatState.Running) return ChatState.Running
-    if (live?.running == true) return null
-    // A chat with sub-chats or builds reads the latest mark of its root and members; Mark as unread zeroes the root's.
-    val id = if (saved?.members != null) saved.sessionId else live?.sessionId ?: saved?.sessionId ?: return null
-    val at = maxOf(live?.lastActive ?: 0, saved?.lastModified ?: 0)
-    val marks = (listOf(id, live?.sessionId) + saved?.members.orEmpty() + saved?.buildMembers.orEmpty()).mapNotNull {
-        it?.let(seen::get)
+// The state of a chat's row: its own, or that of a build it started when that is more urgent.
+fun chatState(live: LiveChat?, saved: SavedSession?, builds: ChatState? = null): ChatState? {
+    val own = when {
+        live != null -> live.needsState()
+        saved?.failed == true -> ChatState.Failed
+        saved?.unseen == true -> ChatState.Done
+        else -> null
     }
-    val s = if (seen[id] == 0L) 0L else marks.maxOrNull() ?: return null
-    return if (at > s) ChatState.Done else null
+    return listOfNotNull(own, builds).minOrNull()
 }
 
 // The line under a repo in a picker: its root folder and branch (web RepoPicker).
@@ -341,13 +329,9 @@ data class ChatItem(val live: LiveChat?, val saved: SavedSession?, val repo: Str
     val heldKey get() = live?.heldKey ?: saved!!.sessionId
 }
 
-fun ChatItem.state(
-    saved: Map<String, SavedSession>,
-    seen: Map<String, Long>,
-    live: List<LiveChat> = emptyList()
-): ChatState? {
+fun ChatItem.state(saved: Map<String, SavedSession>, chats: List<LiveChat> = emptyList()): ChatState? {
     val s = this.live?.sessionId?.let { saved[it] } ?: this.saved
-    return chatState(this.live, s, seen, buildsState(live, s?.buildMembers, s?.ownIds().orEmpty()))
+    return chatState(live, s, buildsState(chats, s?.buildMembers, s?.ownIds().orEmpty()))
 }
 
 fun ChatItem.stalled() = live?.stalled == true
@@ -410,18 +394,6 @@ fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveC
             (words.isEmpty() || chatMatches(words, c.title, s, folderName(folderKey(c.cwd, ws.repos, ws.trees))))
     }.sortedWith(byUrgency)
 }
-
-fun doneChats(
-    live: List<LiveChat>,
-    saved: List<SavedSession>,
-    seen: Map<String, Long>,
-    savedById: Map<String, SavedSession>
-) =
-    live.mapNotNull { c ->
-        val s = c.sessionId?.let(savedById::get)
-        if (chatState(c, s, seen) == ChatState.Done) s?.sessionId ?: c.sessionId else null
-    } +
-        saved.filter { chatState(null, it, seen) == ChatState.Done }.map { it.sessionId }
 
 fun since(t: Long, now: Long = System.currentTimeMillis()): String {
     val m = maxOf(0L, (now - t) / MINUTE_MS)

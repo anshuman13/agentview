@@ -116,9 +116,9 @@ internal fun rememberRunningWork(hub: Hub, live: LiveChat, session: SessionInfo?
     val sides = remember(live, chats, ws.saved) { Families(ws.saved, chats).sidesOf(live) }
     val shells = session?.shells.orEmpty()
     val running = session?.running ?: live.running
-    return remember(live, running, view.agents, view.checklist, shells, builds, runs, sides, chats, ws.seen) {
+    return remember(live, running, view.agents, view.checklist, shells, builds, runs, sides, chats) {
         runningWork(
-            RunningFacts(live, running, view.agents, shells, builds, runs, view.checklist, sides, chats, ws.seen)
+            RunningFacts(live, running, view.agents, shells, builds, runs, view.checklist, sides, chats)
         )
     }
 }

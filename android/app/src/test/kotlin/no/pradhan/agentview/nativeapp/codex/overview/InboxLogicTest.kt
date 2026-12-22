@@ -6,6 +6,9 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.toJson
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
+import no.pradhan.agentview.nativeapp.sessions.ChatState
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
+import no.pradhan.agentview.nativeapp.sessions.needsYouCases
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -82,21 +85,32 @@ class InboxLogicTest {
         assertEquals("Ada Lovelace" to "", askPerson(mail) to askPlace(mail))
     }
 
-    @Test fun aWaitingChatSaysWhatItAsksOnOneShortLine() {
-        assertEquals("Run the tests?", chatWaitText(LiveChat("c", ask = "\nRun the tests?\nbun test")))
-        assertEquals("Out of budget", chatWaitText(LiveChat("c", run = LiveRun("r", why = "Out of budget"))))
-        assertEquals("Needs you", chatWaitText(LiveChat("c", pending = 1)))
-        assertEquals("a".repeat(60) + "...", chatWaitText(LiveChat("c", ask = "a".repeat(80))))
+    @Test fun aChatSaysWhatItAsksOrDidOnOneShortLine() {
+        fun text(c: LiveChat, state: ChatState = ChatState.Needs) = homeChatText(NeedsRow(c, state))
+        assertEquals("Run the tests?", text(LiveChat("c", ask = "\nRun the tests?\nbun test")))
+        assertEquals("Out of budget", text(LiveChat("c", run = LiveRun("r", why = "Out of budget"))))
+        assertEquals("Needs you", text(LiveChat("c", pending = 1)))
+        assertEquals("a".repeat(60) + "...", text(LiveChat("c", ask = "a".repeat(80))))
+        assertEquals("The tests pass", text(LiveChat("c", last = "The tests pass\nAll of them"), ChatState.Done))
+        assertEquals("Finished", text(LiveChat("c"), ChatState.Done))
+        assertEquals("Failed", text(LiveChat("c", last = "The tests pass"), ChatState.Failed))
     }
 
-    @Test fun failingCalendarsAreCountedAndComeFirstInStatus() {
+    @Test fun homeStartsWithTheChatsOfTheSharedRule() {
+        for (c in needsYouCases()) {
+            val want = c.expected.filter { it.second != ChatState.Running }
+            val got = homeChats(c.chats)
+            assertEquals(c.name, want.take(CHATS_SHOWN), got.rows.map { it.chat.id to it.state })
+            assertEquals(c.name, maxOf(0, want.size - CHATS_SHOWN), got.more)
+        }
+    }
+
+    @Test fun failingCalendarsComeFirstInStatus() {
         val scans = listOf(
             SyncScan("slack", ok = 2),
             SyncScan("calendar:work", ok = 1, error = "expired", failed = 2),
             SyncScan("calendar:personal", ok = 1, error = "expired", failed = 2),
         )
-        assertEquals("2 calendars not syncing", calendarsText(failedCalendars(scans).size))
-        assertEquals("1 calendar not syncing", calendarsText(1))
         assertEquals(listOf("calendar:work", "calendar:personal", "slack"), shownScans(scans).map { it.scan })
     }
 }

@@ -21,14 +21,14 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
-import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.sessions.folderName
+import no.pradhan.agentview.nativeapp.sessions.row
 import no.pradhan.agentview.nativeapp.sessions.rowAge
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.RowState
 import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeRow
@@ -41,11 +41,11 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rowFill
 
 @Composable
-internal fun WaitingChatRow(c: LiveChat, now: Long, onOpen: () -> Unit) = ListRow(
-    c.title.ifBlank { UNTITLED },
-    listOf(chatWaitText(c), folderName(c.cwd), rowAge(c.lastActive, now)).filter { it.isNotEmpty() }
+internal fun HomeChatRow(r: NeedsRow, now: Long, onOpen: () -> Unit) = ListRow(
+    r.chat.title.ifBlank { UNTITLED },
+    listOf(homeChatText(r), folderName(r.chat.cwd), rowAge(r.chat.lastActive, now)).filter { it.isNotEmpty() }
         .joinToString(" · "),
-    leading = { StateIcon(RowState.Needs) },
+    leading = { StateIcon(r.state.row()) },
     clamp = ROW_TITLE_LINES,
     dense = true,
     onClick = onOpen

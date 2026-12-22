@@ -94,6 +94,7 @@ import no.pradhan.agentview.nativeapp.workspace.appendPrompt
 import java.io.File
 import java.time.ZonedDateTime
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 const val DEFAULT_ORIGIN = "http://localhost:7777"
 const val WORKSPACE_MIN_AGE_MS = 30_000L
@@ -330,7 +331,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         }
 
     internal var workspaceAt = 0L
-    internal val seenMarks = mutableMapOf<String, SeenMark>()
+
+    // The marks that came while the saved list was being read, as its answer may be older.
+    internal val newMarks = ConcurrentHashMap<String, ServerMessage.Seen>()
 
     internal val reconnectRefresh = ReconnectRefresh()
 
@@ -398,12 +401,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                         it.session?.mcp.orEmpty()
                     )
                 }.distinctUntilChanged()
-                combine(
-                    chats,
-                    workspace.map { it.seen }.distinctUntilChanged(),
-                    mcpGroups
-                ) { (live, shownId, mcp), seen, groups ->
-                    appCounts(live.map { countChat(it, seen) }, shownId, 0, mcp, groups)
+                combine(chats, mcpGroups) { (live, shownId, mcp), groups ->
+                    appCounts(live.map(::countChat), shownId, 0, mcp, groups)
                 }.collect { counts.value = it }
             }
             combine(
@@ -423,6 +422,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         watchRunning()
         watchPaused()
         watchChannels()
+        watchSeen()
     }
 
     val muted = MutableStateFlow(prefs.getStringSet("muted", null)?.toSet() ?: emptySet())
@@ -436,11 +436,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
         if (m is ServerMessage.Restarting) restart.value = m
+        if (m is ServerMessage.Seen) setMark(m)
         if (m is ServerMessage.AppUpdate) checkUpdate(force = true)
         if (m is ServerMessage.RestartCancelled) {
             restart.value = null
             notify(m.text)
         }
+        val open = store.state.value.live
         withFixture(m, fixtureChat, store.wanted)?.let(store::handle)
         store.state.value.session?.let { s ->
             val group = modelGroup(s.provider, providers.value)
@@ -457,11 +459,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             liveLoaded.value = true
             // A build chat that just started: the saved list is read again until it holds the chat.
             val retryDue = System.currentTimeMillis() - workspaceAt >= BUILD_RETRY_MS
-            if (unlistedBuild(m.chats, workspace.value.saved) && retryDue) {
-                refreshWorkspace(
-                    force = true
-                )
-            }
+            // A chat that closed is only in the saved list from now on, with its marks and its last time.
+            val closed = open.any { c -> c.sessionId != null && m.chats.none { it.id == c.id } }
+            if (closed || (unlistedBuild(m.chats, workspace.value.saved) && retryDue)) refreshWorkspace(force = true)
             val flushDue = System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS
             if (outbox.items.value.isNotEmpty() && flushDue) flushOutbox()
         }
@@ -550,7 +550,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     fun open(id: String) {
         saved[CHAT_KEY] = id
         showChat(store, id)
-        markSeen(store.state.value.live.firstOrNull { it.id == id }?.sessionId)
         if (_connected.value) post(viewCmd(id), id, viewing = true)
     }
 
@@ -567,7 +566,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             notify(READ_ONLY_OPEN)
             return false
         }
-        markSeen(sessionId)
         return switchTo(openSessionCmd(sessionId)) != null
     }
 
@@ -585,7 +583,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             return null
         }
         saved[CHAT_KEY] = s.shownId
-        markSeen(s.session?.sessionId)
         return s.shownId
     }
 

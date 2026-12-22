@@ -79,11 +79,11 @@ class RunningLogicTest {
             LiveChat("c", "Find slow lists", sessionId = "s-c", sideOf = "s-me", running = true)
         )
         val sides = Families(emptyList(), chats + me).sidesOf(me)
-        val work = runningWork(RunningFacts(me, sides = sides, chats = chats, seen = mapOf("s-a" to 20L)))
+        val work = runningWork(RunningFacts(me, sides = sides, chats = chats))
         assertEquals(listOf("c" to "Working", "a" to "Answered"), work.sides.map { it.id to it.state })
         assertEquals("1 side chat", work.here)
         assertEquals("1 chat running", work.elsewhere)
-        val unread = runningWork(RunningFacts(me, sides = sides, chats = chats, seen = mapOf("s-a" to 5L)))
+        val unread = runningWork(RunningFacts(me, sides = sides.map { it.copy(unseen = it.id == "a") }, chats = chats))
         assertEquals("2 side chats", unread.here)
     }
 

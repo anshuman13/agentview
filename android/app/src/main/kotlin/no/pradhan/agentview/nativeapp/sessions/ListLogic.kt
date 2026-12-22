@@ -19,14 +19,10 @@ enum class StatusFilter(val label: String) {
 }
 
 // A chat's own state. One that is only marked because a build it started waits keeps its own: the build has a row.
-fun ChatItem.ownState(
-    saved: Map<String, SavedSession>,
-    seen: Map<String, Long>,
-    live: List<LiveChat> = emptyList()
-): ChatState? {
-    if (this.live?.waits == true) return ChatState.Needs
-    val full = state(saved, seen, live)
-    return if (full == ChatState.Needs) state(saved, seen) else full
+fun ChatItem.ownState(saved: Map<String, SavedSession>, chats: List<LiveChat> = emptyList()): ChatState? {
+    if (live?.waits == true) return ChatState.Needs
+    val full = state(saved, chats)
+    return if (full == ChatState.Needs) state(saved) else full
 }
 
 // The parts of the Sessions list, top to bottom.

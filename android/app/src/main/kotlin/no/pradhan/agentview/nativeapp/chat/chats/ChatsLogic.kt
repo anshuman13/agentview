@@ -1,30 +1,25 @@
 package no.pradhan.agentview.nativeapp.chat.chats
 
-import no.pradhan.agentview.nativeapp.app.ChatGroup
-import no.pradhan.agentview.nativeapp.app.chatGroup
-import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.chat.runningText
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.sessions.ChatState
+import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.sessions.metaLine
 
-data class OpenChat(val chat: LiveChat, val group: ChatGroup) {
-    val id get() = chat.id
-}
+val NeedsRow.id get() = chat.id
 
-// The rows of the Chats sheet, top to bottom. The longest wait comes first, so a new question never moves the one
-// being answered. Running chats go by title, as their last activity changes all the time.
-fun openChats(chats: List<LiveChat>, seen: Map<String, Long>): List<OpenChat> {
-    val groups = chats.mapNotNull { c -> chatGroup(countChat(c, seen))?.let { OpenChat(c, it) } }.groupBy { it.group }
-    return groups[ChatGroup.Needs].orEmpty().sortedBy { it.chat.lastActive } +
-        groups[ChatGroup.Done].orEmpty().sortedByDescending { it.chat.lastActive } +
-        groups[ChatGroup.Running].orEmpty().sortedWith(compareBy({ it.chat.title }, { it.id }))
+val ChatState.group get() = when (this) {
+    ChatState.Needs -> "Needs you"
+    ChatState.Failed -> "Failed"
+    ChatState.Done -> "Finished since you looked"
+    ChatState.Running -> "Running"
 }
 
 // What the chat asks, did or does now, with its progress.
-fun OpenChat.line(): String = when (group) {
-    ChatGroup.Needs -> chat.ask ?: chat.run?.line ?: chat.run?.why.orEmpty()
-    ChatGroup.Done -> chat.last.orEmpty()
-    ChatGroup.Running -> metaLine(progress(chat), doing(chat))
+fun NeedsRow.line(): String = when (state) {
+    ChatState.Needs -> chat.ask ?: chat.run?.line ?: chat.run?.why.orEmpty()
+    ChatState.Failed, ChatState.Done -> chat.last.orEmpty()
+    ChatState.Running -> metaLine(progress(chat), doing(chat))
 }
 
 private fun progress(c: LiveChat): String? =
