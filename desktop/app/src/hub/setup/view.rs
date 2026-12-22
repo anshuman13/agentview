@@ -1,0 +1,168 @@
+use gpui_kit::component::Sizable;
+use gpui_kit::component::input::Input;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::Setup;
+use super::rules::{Kind, SetupRow, Step};
+use crate::shell::frames;
+use crate::theme::tokens::Colors;
+use crate::theme::{Theme, kit, tokens};
+
+fn said(text: impl Into<SharedString>, color: Hsla) -> Div {
+    div().text_size(tokens::TEXT_SMALL).text_color(color).child(text.into())
+}
+
+fn line() -> Div {
+    div().flex().flex_wrap().items_center().gap(tokens::SPACE_8)
+}
+
+impl Setup {
+    fn row(&self, r: &SetupRow, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
+        let name = |part: &str| ElementId::Name(format!("setup-{part}-{}", r.id).into());
+        let (mark, tone) = match r.state.as_str() {
+            "missing" => ("info", c.fg_muted),
+            _ => ("warning", c.warn),
+        };
+        let action = r.action.clone().filter(|a| a.kind != Kind::Unknown);
+        let steps = action
+            .as_ref()
+            .filter(|a| a.kind == Kind::SignIn)
+            .and_then(|a| self.steps(&a.value, c, cx));
+        let end = match action {
+            _ if self.busy.as_ref() == Some(&r.id) => Some(said("Working", c.fg_muted).into_any_element()),
+            Some(a) if steps.is_none() => {
+                let id = r.id.clone();
+                Some(
+                    kit::button(name("do"), a.label.clone(), c)
+                        .on_click(cx.listener(move |s, _, window, cx| s.act(&id, &a, window, cx)))
+                        .into_any_element(),
+                )
+            }
+            _ => None,
+        };
+        let why = self
+            .failed
+            .as_ref()
+            .filter(|f| f.0 == r.id)
+            .map(|f| said(f.1.clone(), c.err));
+        let under = (steps.is_some() || why.is_some()).then(|| {
+            div()
+                .pl(kit::LEAD_INSET)
+                .pr(kit::ROW_PAD)
+                .pb(tokens::SPACE_12)
+                .children(why)
+                .children(steps)
+        });
+        div()
+            .id(name("row"))
+            .flex()
+            .flex_col()
+            .child(
+                kit::still_row(name("line"))
+                    .child(kit::icon(mark, px(16.), tone))
+                    .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(r.text.clone()))
+                    .children(end),
+            )
+            .children(under)
+            .into_any_element()
+    }
+
+    // The open sign-in of login `id`: what to do on its page, and the field for its code.
+    pub fn steps(&self, id: &str, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let signing = self.signing.as_ref().filter(|s| s.id == id)?;
+        let cancel = |label: &'static str| {
+            kit::button("signin-cancel", label, c).on_click(cx.listener(|s, _, _, cx| s.cancel(cx)))
+        };
+        let again = |url: &str| {
+            let url = url.to_owned();
+            kit::button("signin-open", "Open page", c).on_click(move |_, _, cx| cx.open_url(&url))
+        };
+        let out = div().flex().flex_col().gap(tokens::SPACE_8);
+        Some(match &signing.step {
+            Step::Starting => out.child(
+                line()
+                    .child(said("Getting the sign-in page", c.fg_muted))
+                    .child(cancel("Cancel")),
+            ),
+            Step::Paste { url } => out
+                .child(said(
+                    "Sign in on the page that opened, then paste the code it shows",
+                    c.fg_muted,
+                ))
+                .child(
+                    line()
+                        .child(div().flex_1().min_w(px(180.)).child(Input::new(&self.code).small()))
+                        .child(
+                            kit::primary("signin-send", "Send code", "check", c)
+                                .on_click(cx.listener(|s, _, _, cx| s.send_code(cx))),
+                        )
+                        .child(again(url))
+                        .child(cancel("Cancel")),
+                ),
+            Step::Type { url, code } => {
+                let copied = code.clone();
+                out.child(said(
+                    if signing.not_yet {
+                        "Not signed in yet. Type this code on the page, then check again"
+                    } else {
+                        "Type this code on the page that opened, then come back here"
+                    },
+                    c.fg_muted,
+                ))
+                .child(
+                    line()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(120.))
+                                .font_family(tokens::FONT_CODE)
+                                .text_size(tokens::TEXT_HEADLINE)
+                                .text_color(c.fg_strong)
+                                .child(code.clone()),
+                        )
+                        .child(kit::button("signin-copy", "Copy", c).on_click(move |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+                        }))
+                        .child(again(url))
+                        .child(
+                            kit::button("signin-check", "Check", c)
+                                .on_click(cx.listener(|s, _, _, cx| s.check_sign_in(true, cx))),
+                        )
+                        .child(cancel("Cancel")),
+                )
+            }
+            Step::Checking => out.child(
+                line()
+                    .child(said("Checking the code", c.fg_muted))
+                    .child(cancel("Cancel")),
+            ),
+            Step::Done => out.child(said("Signed in", c.ok)),
+            Step::Failed(why) => {
+                let id = id.to_owned();
+                out.child(said(why.clone(), c.err)).child(
+                    line()
+                        .child(
+                            kit::button("signin-retry", "Try again", c)
+                                .on_click(cx.listener(move |s, _, window, cx| s.sign_in(&id, window, cx))),
+                        )
+                        .child(cancel("Close")),
+                )
+            }
+        })
+    }
+}
+
+impl Render for Setup {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        frames::drew("setup", cx);
+        let c = Theme::of(cx).c;
+        let rows: Vec<AnyElement> = self.rows.clone().iter().map(|r| self.row(r, &c, cx)).collect();
+        div().when(!rows.is_empty(), |d| {
+            d.child(kit::group(
+                kit::section("Setup", &c),
+                kit::list(rows, kit::LEAD_INSET, &c),
+            ))
+        })
+    }
+}

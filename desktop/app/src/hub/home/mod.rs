@@ -17,6 +17,7 @@ use serde_json::{Map, json};
 
 use super::plan::Span;
 use super::rows::{key, meeting_title, shown_title};
+use super::setup::Setup;
 use super::tasks::actions;
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
@@ -40,13 +41,14 @@ pub struct OpenTask(pub Row);
 
 pub struct Home {
     hub: Entity<Hub>,
+    setup: Entity<Setup>,
     seen_path: PathBuf,
     // Morning briefs opened here, by profile:id; their Today row leaves for good.
     seen: Vec<String>,
     reading: Vec<Row>,
     plan: Option<Vec<(String, Span)>>,
     note: Option<String>,
-    _sub: Subscription,
+    _subs: [Subscription; 2],
     _tick: Entity<Every>,
 }
 
@@ -55,7 +57,7 @@ impl EventEmitter<OpenMeeting> for Home {}
 impl EventEmitter<OpenTask> for Home {}
 
 impl Home {
-    pub fn new(hub: Entity<Hub>, dir: PathBuf, cx: &mut Context<Self>) -> Self {
+    pub fn new(hub: Entity<Hub>, setup: Entity<Setup>, dir: PathBuf, cx: &mut Context<Self>) -> Self {
         let seen_path = dir.join(SEEN_FILE);
         let seen = std::fs::read_to_string(&seen_path)
             .ok()
@@ -66,8 +68,12 @@ impl Home {
             cx.notify()
         });
         Self {
-            _sub: cx.observe(&hub, |_, _, cx| cx.notify()),
+            _subs: [
+                cx.observe(&hub, |_, _, cx| cx.notify()),
+                cx.observe(&setup, |_, _, cx| cx.notify()),
+            ],
             hub,
+            setup,
             seen_path,
             seen,
             reading: Vec::new(),
@@ -604,6 +610,7 @@ impl Render for Home {
             "home",
             kit::column()
                 .child(top)
+                .children(self.setup.read(cx).shows().then(|| self.setup.clone()))
                 .children(self.brief_card(&t, cx))
                 .children(self.morning_card(now, cx))
                 .children(self.plan_card(&t, cx))

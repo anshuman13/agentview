@@ -15,6 +15,7 @@ pub mod plan;
 pub mod reveal;
 pub mod rows;
 pub mod search;
+pub mod setup;
 pub mod summary;
 pub mod tasks;
 pub mod time;

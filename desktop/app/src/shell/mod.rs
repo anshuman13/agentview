@@ -32,6 +32,7 @@ use crate::hub::meetings::{self, Meetings};
 use crate::hub::search::recent::Recents;
 use crate::hub::search::rules::Kind;
 use crate::hub::search::{self, HubSearch};
+use crate::hub::setup::ShowMacs;
 use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, Wiki};
@@ -250,7 +251,8 @@ impl Shell {
         let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
-        let home = cx.new(|cx| Home::new(hub.clone(), dir.clone(), cx));
+        let setup = transcript.read(cx).setup.clone();
+        let home = cx.new(|cx| Home::new(hub.clone(), setup.clone(), dir.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
@@ -297,6 +299,10 @@ impl Shell {
             cx.subscribe(&settings, |s, _, go: &Go, cx| {
                 let page = go.0;
                 s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
+            }),
+            cx.subscribe_in(&setup, window, |s, _, _: &ShowMacs, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Settings, cx));
+                s.settings.update(cx, |p, cx| p.open("Macs", window, cx));
             }),
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
@@ -808,6 +814,7 @@ impl Shell {
             "ask": self.ask.read(cx).bridge_state(cx),
         });
         state["flow"] = self.transcript.read(cx).flow_state(cx);
+        state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);

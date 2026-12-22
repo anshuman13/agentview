@@ -10,6 +10,7 @@ mod pending;
 mod review;
 mod row;
 mod rows;
+mod start;
 mod suggest;
 mod timeline;
 mod voice;
@@ -31,6 +32,7 @@ use fitted::Fitted;
 use flow::Flow;
 use row::RowView;
 
+use crate::hub::setup::Setup;
 use crate::net::SavedSession;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
@@ -46,6 +48,8 @@ pub struct Transcript {
     scroller: Entity<MessageScrollerState>,
     pub composer: Entity<Composer>,
     box_: Fitted<Composer>,
+    // Drawn while the chat is empty, and by Home.
+    pub setup: Entity<Setup>,
     working: Entity<Working>,
     flow: Fitted<Flow>,
     // The width the shell gives the chat, which the heights of its rows and box belong to.
@@ -73,7 +77,13 @@ impl Transcript {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
         let flow = cx.new(|cx| Flow::new(store.clone(), cx));
+        let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
         let subs = vec![
+            cx.observe(&setup, |t, _, cx| {
+                if t.empty(cx) {
+                    cx.notify();
+                }
+            }),
             // It comes and goes with the build.
             cx.observe(&flow, |_, _, cx| cx.notify()),
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
@@ -90,6 +100,7 @@ impl Transcript {
             scroller,
             box_: Fitted::new(composer.clone(), cx),
             composer,
+            setup,
             room: px(0.),
             rows: Vec::new(),
             views: HashMap::new(),
@@ -104,6 +115,12 @@ impl Transcript {
         };
         t.sync(&Changed::default(), cx);
         t
+    }
+
+    // The open chat has no messages yet.
+    fn empty(&self, cx: &App) -> bool {
+        let chats = &self.store.read(cx).chats;
+        chats.settled && chats.events.is_empty() && !self.shown.0
     }
 
     pub fn row_count(&self) -> usize {
@@ -260,6 +277,8 @@ impl Transcript {
                 cx.notify();
             });
         }
+        let empty = self.empty(cx);
+        self.setup.update(cx, |s, cx| s.set_empty_chat(empty, cx));
         cx.notify();
     }
 
@@ -532,6 +551,7 @@ impl Render for Transcript {
         .scrollbar(scrollbar)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
+        let start = self.empty(cx).then(|| start::start(&self.setup, window, cx)).flatten();
         let working = self.shown.0.then(|| self.working.clone());
         div()
             .flex()
@@ -544,6 +564,7 @@ impl Render for Transcript {
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)
             .children(self.pending(cx))
+            .children(start)
             .child(self.box_.element(self.room))
     }
 }

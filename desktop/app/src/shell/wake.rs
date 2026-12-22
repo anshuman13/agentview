@@ -129,6 +129,22 @@ pub fn on_sight<T: 'static>(cx: &mut Context<T>, f: impl Fn(&mut T, &mut Context
     })
 }
 
+// Runs `f` when the window becomes the active one, shows another page or stops being active: the page in front, or None.
+pub fn on_front<T: 'static>(
+    cx: &mut Context<T>,
+    f: impl Fn(&mut T, Option<Page>, &mut Context<T>) + 'static,
+) -> Subscription {
+    let place = place(cx);
+    let was = std::cell::Cell::new(None);
+    cx.observe(&place, move |t, place, cx| {
+        let p = place.read(cx);
+        let now = p.active.then_some(p.page);
+        if was.replace(now) != now {
+            f(t, now, cx);
+        }
+    })
+}
+
 pub struct Every {
     period: Duration,
     scope: Scope,

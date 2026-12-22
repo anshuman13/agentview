@@ -7,6 +7,7 @@ mod language;
 mod ops;
 mod sessions;
 mod settings;
+mod setup;
 mod sse;
 mod stream;
 mod terms;

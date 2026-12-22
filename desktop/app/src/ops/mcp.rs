@@ -26,7 +26,7 @@ const SERVER_ROW_H: Pixels = px(55.);
 actions!(mcp, [Back]);
 
 const CONTEXT: &str = "Mcp";
-const CONNECTORS_URL: &str = "https://claude.ai/customize/connectors";
+pub const CONNECTORS_URL: &str = "https://claude.ai/customize/connectors";
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);

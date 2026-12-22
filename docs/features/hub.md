@@ -50,6 +50,14 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
+- **Setup** (desktop, `desktop/app/src/hub/setup/`): what AgentView still needs, above Today and above the box of an empty
+  chat: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is
+  read when Home or an empty chat opens and when the window becomes the active one, at most once a minute, and again after
+  Try again, Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's
+  terminal, Show address opens Settings > Macs
+- **Sign in** opens the provider's page. Claude's page shows a code to paste in the row; Codex's page asks for the code the row
+  shows, and the row asks the server if it went through when the window becomes active again, or on Check. Cancel ends it, a
+  failure says why with Try again
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
 - **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with
