@@ -387,6 +387,9 @@ fun RepoGroup.items() = open.map { ChatItem(it, null, name) } + recent.map { Cha
 // Rows a project group shows before "Show all N" (S2: the 5 newest).
 const val GROUP_SHOWN = 5
 
+// The same when there is one project, so the first screen is full.
+const val ONLY_GROUP_SHOWN = 8
+
 // A project group's chats, newest first: open ones and saved ones, without pinned, sectioned or pending chats (they
 // sit in their own lists); held keeps each row in place while its state changes (web RepoGroupView).
 fun groupItems(g: RepoGroup, pins: Set<String>, saved: Map<String, SavedSession>, held: HeldOrder?): List<ChatItem> =

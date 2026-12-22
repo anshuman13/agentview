@@ -100,7 +100,7 @@ On the phone:
   stopped for you. Work or Personal is picked in the header's menu and shows after the title
 - Below them is a Resume row (the chat touched last), left out when that chat is already the first row, then every
   project with chats as a group, the most recently active first. A group with no open chat and none in the last 2 days
-  starts folded; an open one shows its 5 newest chats, then Show all N, which opens the project's page with the same
+  starts folded; an open one shows its 5 newest chats (8 when it is the only project), then Show all N, which opens the project's page with the same
   chips. Account usage ends the list
 - A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
   each build row shows "3 of 18" while it runs

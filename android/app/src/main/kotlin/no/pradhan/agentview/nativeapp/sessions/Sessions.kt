@@ -386,17 +386,19 @@ private fun LazyListScope.projects(
     onAll: (RepoGroup) -> Unit,
     onNewChat: (RepoChoice) -> Unit
 ) {
+    val shown = if (list.projects.size == 1) ONLY_GROUP_SHOWN else GROUP_SHOWN
     for ((g, items) in list.projects) {
-        projectGroup(rows, projectView(g, items, folds.open(g), folds.searching), { folds.flip(g) }, { onAll(g) }) {
+        val view = projectView(g, items, folds.open(g), if (folds.searching) items.size else shown)
+        projectGroup(rows, view, { folds.flip(g) }, { onAll(g) }) {
             onNewChat(RepoChoice(g.key, g.name))
         }
     }
 }
 
-private fun projectView(g: RepoGroup, items: List<ChatItem>, open: Boolean, all: Boolean) = ProjectView(
+private fun projectView(g: RepoGroup, items: List<ChatItem>, open: Boolean, max: Int) = ProjectView(
     g,
     open,
-    if (!open) emptyList() else if (all) items else items.take(GROUP_SHOWN),
+    if (open) items.take(max) else emptyList(),
     items.size
 )
 

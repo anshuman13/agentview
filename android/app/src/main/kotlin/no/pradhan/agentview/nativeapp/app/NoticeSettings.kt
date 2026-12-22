@@ -102,8 +102,8 @@ internal fun ChoiceSetting(
 ) {
     var open by remember { mutableStateOf(false) }
     ListRow(label, hint, onClick = { open = true }, trailing = {
+        Chevron(choices.firstOrNull { it.first == current }?.second)
         Box {
-            Chevron(choices.firstOrNull { it.first == current }?.second)
             Menu(open, { open = false }) {
                 choices.forEach { (value, text) ->
                     MenuItem(text, "", {
