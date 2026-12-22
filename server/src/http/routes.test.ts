@@ -217,6 +217,13 @@ describe('routes', () => {
     expect(unnamed.json).not.toEqual(gone);
   });
 
+  it('POST /api/ts takes a completion entry without data', async () => {
+    const entry = { name: 'x' };
+    const body = JSON.stringify({ path: 'a.txt', text: '', op: 'completionDetails', pos: 0, entry });
+    // Past the body check, which answers 400; the chat's folder does not exist.
+    expect((await call('POST', '/api/ts?chat=c1', body)).code).not.toBe(400);
+  });
+
   describe('POST /api/jobs/start', () => {
     const start = (deps: Partial<RouteDeps> = {}, repo = '/tmp/none') =>
       call(

@@ -314,7 +314,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
         name: z.string().min(1).optional(),
         pos: z.number().int().min(0).optional(),
         end: z.number().int().min(0).optional(),
-        entry: z.object({ name: z.string(), source: z.string().optional(), data: z.unknown() }).optional(),
+        entry: z.object({ name: z.string(), source: z.string().optional(), data: z.unknown().optional() }).optional(),
         others: z
           .array(z.object({ path: z.string(), text: z.string() }))
           .max(200)
