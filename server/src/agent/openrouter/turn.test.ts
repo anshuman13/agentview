@@ -9,6 +9,7 @@ import { waitFor } from '../../../../testing.js';
 import { AgentSession } from '../../session/session.js';
 import { nativeDriver } from './driver.js';
 import { nativeSettings } from './settings.js';
+import { REPLY_RULES, STATUS_RULES } from '../tools/status.js';
 import { limits, type RouterTools, type Message } from './turn.js';
 
 const key = 'fake-openrouter-sentinel';
@@ -16,6 +17,8 @@ const selection = { id: 'sample/chat:free', billing: 'free' };
 const data = [{ id: selection.id, pricing: { prompt: '0', completion: '0' }, supported_parameters: ['tools'] }];
 const replies: Response[] = [];
 const requests: { model: string; messages: Message[]; tools?: unknown }[] = [];
+// The system message of each request, apart from the chat's own messages.
+const systems: unknown[] = [];
 const calls: string[] = [];
 const tools: RouterTools = {
   schemas: [{ type: 'function', function: { name: 'read', parameters: {} } }],
@@ -32,7 +35,9 @@ function script() {
         expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
         expect(init?.redirect).toBe('error');
         expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${key}`);
-        requests.push(JSON.parse(String(init?.body)));
+        const { messages, ...body } = JSON.parse(String(init?.body));
+        systems.push(messages[0]);
+        requests.push({ ...body, messages: messages.slice(1) });
         const response = replies.shift();
         if (!response) throw new Error(key);
         return response;
@@ -49,7 +54,7 @@ beforeEach(async () => {
 afterEach(async () => {
   api.mockRestore();
   await nativeSettings.save({ key: null, selection: null });
-  replies.length = requests.length = calls.length = 0;
+  replies.length = requests.length = systems.length = calls.length = 0;
 });
 function frame(delta: unknown, finish_reason?: string) {
   return `data: ${JSON.stringify({ choices: [{ delta, finish_reason }] })}\r\n\r\n`;
@@ -103,6 +108,7 @@ test('interleaved calls finish in index order, denial returns once and steering 
   expect(results[0].costUsd).toBeNull();
   expect(calls).toEqual(['a', 'b']);
   expect(requests.map((r) => r.model)).toEqual(Array(4).fill(selection.id));
+  expect(systems).toEqual(Array(4).fill({ role: 'system', content: `${STATUS_RULES} ${REPLY_RULES}` }));
   expect(requests[0]).toMatchObject({ provider: { allow_fallbacks: false, max_price: { prompt: 0, completion: 0 } } });
   expect(requests[1].messages.slice(-2)).toMatchObject([
     { tool_call_id: 'a', content: 'ok' },
@@ -131,6 +137,7 @@ test('manual requests omit tools and cannot run calls or bypass a spend cap', as
   replies.push(batch());
   expect(await finish(chat())).toMatchObject([{ isError: true }]);
   expect(requests[0].tools).toBeUndefined();
+  expect(systems).toEqual([{ role: 'system', content: REPLY_RULES }]);
   expect(await finish(chat({ usd: 1 }))).toMatchObject([{ isError: true }]);
   expect(requests).toHaveLength(1);
   expect(calls).toEqual([]);
@@ -165,14 +172,14 @@ test('timeout and interrupt cancel the reader or backoff and release queued work
 });
 
 test('reported zero cost survives the token boundary and over-budget usage fails', async () => {
-  for (const input of [499, 500]) {
+  for (const input of [4999, 5000]) {
     const usage = { prompt_tokens: input, completion_tokens: 1, cost: 0 };
     replies.push(
       new Response(`${frame({ content: 'ok' }, 'stop')}data: ${JSON.stringify({ choices: [], usage })}\n\n${done}`),
     );
   }
-  expect(await finish(chat({ tokens: 500 }))).toMatchObject([{ costUsd: 0, tokens: { input: 499, output: 1 } }]);
-  expect(await finish(chat({ tokens: 500 }))).toMatchObject([{ isError: true }]);
+  expect(await finish(chat({ tokens: 5000 }))).toMatchObject([{ costUsd: 0, tokens: { input: 4999, output: 1 } }]);
+  expect(await finish(chat({ tokens: 5000 }))).toMatchObject([{ isError: true }]);
 });
 
 test('interrupt during a tool stops the batch and closes the started call', async () => {
@@ -266,7 +273,9 @@ test('small windows compact completed exchanges, preserve instructions and rejec
   const first = chat();
   await finish(first);
   const id = first.state.session.sessionId ?? '';
-  const s = new AgentSession('/tmp', (host) => nativeDriver(host, undefined, { ...limits, tokens: 800 }, id), id);
+  // Room for the system message, a fifth of the window being kept for the reply, plus a small chat.
+  const tokens = Math.ceil(1.25 * (REPLY_RULES.length + 60)) + 800;
+  const s = new AgentSession('/tmp', (host) => nativeDriver(host, undefined, { ...limits, tokens }, id), id);
   await s.loadHistory();
   s.sendPrompt('second');
   await waitFor(() => expect(s.state.session.running).toBe(false));

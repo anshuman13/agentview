@@ -379,6 +379,8 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
   each request. It retries only HTTP 429, twice per turn. A turn stops at 5 minutes, 12 steps, 2 identical calls,
   128,000 text bytes or 64,000 tokens, and each request reserves up to 4,096 output tokens. An active spend cap admits
   only verified free routes. A message sent mid-turn waits in the session queue.
+- Instructions: each request starts with a system message, the reply rule all providers share plus the status rules when
+  the model has tools (`agent/tools/status.ts`). It counts toward the limits and is not saved in the journal.
 - Journal: keeps the searchable events apart from the model context. Compaction keeps the user's instructions, the
   end of the last finished reply and the current tool batch. An interrupted turn reopens with a recovery message; an
   unresolved tool call blocks further requests and forks until the user checks the workspace and runs `/clear`.

@@ -4,6 +4,7 @@ import type { RouterChoice } from '../../../../shared/workspace/openrouter.js';
 import type { AgentHost } from '../types.js';
 import { LiveText } from '../liveText.js';
 import { passingFailure } from '../passing.js';
+import { REPLY_RULES, STATUS_RULES } from '../tools/status.js';
 import { completion, requestModel } from './settings.js';
 import { type RouterCall, stream, TurnError } from './stream.js';
 
@@ -13,6 +14,7 @@ export type Message = {
   tool_calls?: RouterCall[];
   tool_call_id?: string;
 };
+type System = { role: 'system'; content: string };
 export type RouterTools = {
   prepare?: (signal: AbortSignal) => Promise<void>;
   schemas: { type: 'function'; function: { name: string; parameters: Record<string, unknown> } }[];
@@ -28,7 +30,13 @@ export const limits = {
   usd: null as number | null,
 };
 
-export function size(messages: Message[], schemas?: RouterTools['schemas']) {
+// Sent first with every request and never saved in the journal. A model without tools has no status to report.
+const instructions = (tools: boolean): System => ({
+  role: 'system',
+  content: tools ? `${STATUS_RULES} ${REPLY_RULES}` : REPLY_RULES,
+});
+
+export function size(messages: (Message | System)[], schemas?: RouterTools['schemas']) {
   return Buffer.byteLength(JSON.stringify([messages, schemas])) + 32 * messages.length;
 }
 
@@ -153,13 +161,15 @@ export async function runTurn(
   function fit(context: number | null, schemas?: RouterTools['schemas']) {
     const window = Math.min(context ?? remaining, remaining);
     const reserve = Math.min(4096, Math.max(1, Math.floor(window / 5)));
-    if (size(messages, schemas) + reserve > window) compact(messages, '', true);
-    const prompt = size(messages, schemas);
+    const system = instructions(Boolean(schemas));
+    if (size([system, ...messages], schemas) + reserve > window) compact(messages, '', true);
+    const sent = [system, ...messages];
+    const prompt = size(sent, schemas);
     if (prompt + reserve > window) throw new TurnError('Token limit reached. Shorten the prompt or use /clear.');
     host.setSession({ contextWindow: context, context: prompt });
     const max = Math.min(4096, window - prompt);
 
-    return { prompt, max };
+    return { sent, prompt, max };
   }
   async function request(id: string, add: (part: string) => void) {
     signal.throwIfAborted();
@@ -170,11 +180,11 @@ export async function runTurn(
     if (model.tools) await tools?.prepare?.(signal);
     signal.throwIfAborted();
     const schemas = model.tools && tools?.schemas.length ? tools.schemas : undefined;
-    const { prompt, max } = fit(model.context, schemas);
+    const { sent, prompt, max } = fit(model.context, schemas);
     const response = await completion(
       JSON.stringify({
         model: model.id,
-        messages,
+        messages: sent,
         stream: true,
         max_tokens: max,
         tools: schemas,

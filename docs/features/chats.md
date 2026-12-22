@@ -9,10 +9,13 @@ the ones under [Desktop](#desktop).
 
 ## Status and progress
 
-Claude reports progress through a `set_status` tool added to every chat: current step, finished parts, next steps and
-notes. Each finished task is one call with `done`: one plain sentence saying what changed, never a process step like
-"Read the code". `important` is only for risks, blockers and surprises, and the final reply is one or two short
-sentences. Subagents get the same rule; their calls carry the agent id and never change the chat's status line.
+Claude reports progress through a `set_status` tool added to every chat: current step, finished parts and next
+steps. Each finished task is one call with `done`: one plain sentence saying what changed, never a process step like
+"Read the code". Subagents get the same rule; their calls carry the agent id and never change the chat's status line.
+
+The final reply follows one rule for Claude, Codex and OpenRouter (`REPLY_RULES` in `server/src/agent/tools/status.ts`):
+the outcome first, in one sentence that makes sense alone, then only what helps, usually under 80 words and longer when
+the user asks for detail. Subagents and lean build tasks keep their own shorter report rules.
 
 The server keeps the running turn's start and streamed output tokens in the session's `turn` field (other providers than
 Claude have the time only). Both clients show them under the transcript with the elapsed time.
@@ -26,7 +29,7 @@ Redacted blocks arrive empty and Codex chats send none.
   them, and the reply. A step line is the tool's name, what it did and the number of output lines; a click opens its
   input and output. `set_status` calls, thinking, and subagents' own steps are left out. The rules are `rows` and
   `step_label` in `rows.rs`
-- A running turn shows a verb with its time and tokens ("Stewing... 6s · 280 tokens"). A reply has its time and Copy. A
+- A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"). A reply has its time and Copy. A
   shell block has Run, which types it into the terminal, as `!command` in the composer does
 - Scrolled up, Jump to latest returns to the end; older messages load at the top. When a page of
   them fails, a line over the first message says why; only its Retry asks again

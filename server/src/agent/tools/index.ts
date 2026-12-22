@@ -7,7 +7,7 @@ import { findingsTool } from './findings.js';
 import { OPEN_FILE_RULES, openFileTool } from './openFile.js';
 import { PHONE_ALARM_RULES, phoneAlarmTool } from './phoneAlarm.js';
 import { runCodeTool } from './runCode.js';
-import { STATUS_RULES, statusTool } from './status.js';
+import { REPLY_RULES, STATUS_RULES, statusTool } from './status.js';
 import type { Tool, ToolCtx } from './tool.js';
 import { TRAVEL_RULES, travelTool } from './travel.js';
 import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
@@ -37,7 +37,7 @@ export const ASK_TOOLS = ['run_code'];
 
 // The chat runs in AgentView, so advice for the claude terminal does not apply.
 const HOST_RULES = [
-  "This chat runs inside AgentView, the user's own IDE-like app on this Mac, reached from a browser and an Android phone app; it is not a terminal and the user cannot see this Mac's screen.",
+  "This chat runs on this Mac inside AgentView, the user's own IDE-like app, used from a desktop app and an Android phone app; it is not a terminal and the user cannot see this Mac's screen.",
   'AgentView shows the chat beside an editor pane (files with their diff against HEAD, Markdown rendered), an Explorer, Source Control and a terminal.',
   'The editor follows the files you change while your turn runs. A file path in inline code in your reply also opens there when clicked.',
   'Never tell the user to run claude --continue, start a new terminal session or restart Claude Code.',
@@ -48,6 +48,7 @@ export const TOOL_INSTRUCTIONS = [
   HOST_RULES,
   OPEN_FILE_RULES,
   STATUS_RULES,
+  REPLY_RULES,
   WIKI_RULES,
   DATA_RULES,
   BUILD_RULES,

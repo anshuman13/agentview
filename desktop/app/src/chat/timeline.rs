@@ -18,17 +18,6 @@ pub const ORANGE: u32 = 0xff9d5c;
 const LINE_H: Pixels = px(30.);
 const DOT: f32 = 7.;
 const NOTE_PAD: f32 = 8.;
-// The verbs the working line takes, one per turn.
-const VERBS: [&str; 8] = [
-    "Stewing",
-    "Pondering",
-    "Brewing",
-    "Mulling",
-    "Tinkering",
-    "Simmering",
-    "Churning",
-    "Noodling",
-];
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)
@@ -298,10 +287,9 @@ pub fn user(
         .into_any_element()
 }
 
-// "Brewing... 9m 10s · 32k tokens" under a running turn, its dots in the timeline's dot column.
+// "Working · 9m 10s · 32k tokens" under a running turn, its dots in the timeline's dot column.
 pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
-    let verb = VERBS[(started.unwrap_or(0) / 1000).rem_euclid(VERBS.len() as i64) as usize];
-    let meter = started.map(|s| meter(now - s, tokens_out)).unwrap_or_default();
+    let meter = started.map(|s| format!("· {}", meter(now - s, tokens_out)));
     let dot = || div().size(px(4.)).rounded_full().bg(rgb(ORANGE));
     div()
         .flex()
@@ -320,13 +308,8 @@ pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> A
                 .child(dot())
                 .child(dot()),
         )
-        .child(
-            div()
-                .ml(tokens::SPACE_4)
-                .text_color(c.fg_strong)
-                .child(format!("{verb}...")),
-        )
-        .child(div().text_color(c.fg_muted).child(meter))
+        .child(div().ml(tokens::SPACE_4).text_color(c.fg_strong).child("Working"))
+        .children(meter.map(|m| div().text_color(c.fg_muted).child(m)))
         .into_any_element()
 }
 
