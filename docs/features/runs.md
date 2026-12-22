@@ -12,7 +12,7 @@ stopped it or the chat is open. A pending approval marks the run paused until th
 
 While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob, Grep and Agent, no user or project settings, the repo's AGENTS.md (or CLAUDE.md) appended to the prompt and only `set_status` from AgentView's tools, so each task starts at about 12k tokens instead of 53k.
 
-`/build [auto] [until HH:MM] <request or spec path>` is a build run in its own chat (`shared/build/build.ts`, `session/build/build.ts`):
+`/build [auto] [until HH:MM] [helpers N] <request or spec path>` is a build run in its own chat (`shared/build/build.ts`, `session/build/build.ts`):
 a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
 the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
 that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`. Without
@@ -26,8 +26,9 @@ stalled twice". Task briefs ask for that time limit too. Build all on a spec's T
 MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
-minutes of usage samples, split over the build chat and the helpers the last brief allowed), and `helperCount` allows
-0 to 3 helpers so the projected pct at the reset stays near 90%: the agent then takes that many independent open tasks
+minutes of usage samples, split over the build chat and the helpers the last brief allowed), and allows 1 helper
+when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (0 to 5, also a field of `start_build`) sets your own number instead,
+and `/build helpers N` alone changes it for a running build from its next task; it is used until the 5-hour window is at 90%. The agent takes that many independent open tasks
 at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
 resumes a minute after the reset.
 

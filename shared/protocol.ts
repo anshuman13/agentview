@@ -335,6 +335,8 @@ export type ChatRun = {
   task?: string;
   // Helper agents the last task brief allowed, besides the build chat.
   helpers?: number;
+  // The number of helpers you set for the build; without it a task gets at most 1.
+  setHelpers?: number;
 };
 
 export type McpProp = {

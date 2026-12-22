@@ -35,6 +35,7 @@ type NewRun = Pick<ChatRun, 'kind' | 'sessionId' | 'chatId' | 'title' | 'what' |
       | 'until'
       | 'auto'
       | 'phase'
+      | 'setHelpers'
     >
   >;
 
@@ -179,6 +180,7 @@ export class Runs {
         | 'task'
         | 'until'
         | 'helpers'
+        | 'setHelpers'
       >
     >,
   ) {

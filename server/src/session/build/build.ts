@@ -28,6 +28,7 @@ import {
 import type { ChatRun, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { SPEC_DIRS, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
+import { plural } from '../../../../shared/util.js';
 import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
 import { after } from '../wakeups.js';
@@ -66,7 +67,7 @@ export class BuildLoop {
     s.pushEvent({ id, kind: 'user', text, at: Date.now() });
     if (args === 'usage') return s.system(BUILD_USAGE);
     const existing = this.run;
-    if (args.until && !args.spec && !args.request) return this.keepGoing(args.until);
+    if (!args.spec && !args.request) return this.change(args);
     if (s.state.session.running) return s.system('Wait for this turn to end, then start the build');
     // Build all on the spec a run is waiting on approves it.
     if (existing && args.spec && existing.spec === args.spec && existing.why === APPROVE) return this.resume();
@@ -95,6 +96,7 @@ export class BuildLoop {
       spec: args.spec ?? undefined,
       until,
       auto: args.auto,
+      setHelpers: args.helpers,
       phase: args.spec ? 'task' : 'spec',
     });
     s.system(`Build started${args.auto ? ', no approval' : ''}${until ? `, keeps going until ${hhmm(until)}` : ''}`);
@@ -102,13 +104,18 @@ export class BuildLoop {
     else this.send(buildSpecPrompt(args.request));
   }
 
-  private keepGoing(at: string) {
+  private change({ until: at, helpers }: BuildArgs) {
     const s = this.s;
     const existing = this.run;
     if (!existing) return s.system(BUILD_USAGE);
+    if (helpers !== undefined) {
+      s.runs.update(existing.id, { setHelpers: helpers });
+      s.system(`The build's next tasks may use ${plural(helpers, 'helper')}`);
+    }
+    if (!at) return;
     const until = untilAt(at);
     s.runs.update(existing.id, { until });
-    return s.system(`Build keeps going until ${hhmm(until)}`);
+    s.system(`Build keeps going until ${hhmm(until)}`);
   }
 
   async record(outcome: RoundOutcome, failed: boolean, interrupted = false) {
@@ -347,6 +354,7 @@ export class BuildLoop {
       perAgent,
       weekPct: usage.week?.pct ?? null,
       label,
+      helpers: run.setHelpers,
     };
   }
 

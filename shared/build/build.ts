@@ -2,11 +2,11 @@ import { isSpecPath, specPrompt } from './specTasks.js';
 
 export const BUILD_COMMAND = {
   name: 'build',
-  description: 'Build a request or spec task by task: [auto] [until HH:MM] <request or spec path>',
+  description: 'Build a request or spec task by task: [auto] [until HH:MM] [helpers N] <request or spec path>',
 };
 
 export const BUILD_USAGE =
-  'Usage: /build [auto] [until HH:MM] <request or .agentview/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build.';
+  'Usage: /build [auto] [until HH:MM] [helpers N] <request or .agentview/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build, and /build helpers N alone sets how many helper agents its next tasks may use (0 to 5, 1 unless you set it).';
 
 export const BUILD_CAP_PCT = 95;
 // Helpers are picked so the 5-hour pct projects to this at the reset: about 95%, less a margin for swings in the rate.
@@ -14,34 +14,43 @@ export const HELPER_TARGET_PCT = 90;
 // Points per minute one agent is assumed to burn before there are samples to measure it.
 export const DEFAULT_AGENT_RATE = 1;
 export const MAX_HELPERS = 3;
+// Helpers a build may use unless you set another number, and the most you can set.
+export const BUILD_HELPERS = 1;
+export const MAX_SET_HELPERS = 5;
 
-export type BuildArgs = { auto: boolean; until: string | null; spec: string | null; request: string };
+export type BuildArgs = { auto: boolean; until: string | null; spec: string | null; request: string; helpers?: number };
 
 export function parseBuild(text: string): BuildArgs | 'usage' | null {
   const m = /^\/build(?:\s+([\s\S]*))?$/.exec(text.trim());
   if (!m) return null;
-  const { auto, until, rest } = leadingFlags((m[1] ?? '').trim());
-  if (!rest) return until && !auto ? { auto, until, spec: null, request: '' } : 'usage';
+  const { rest, ...flags } = leadingFlags((m[1] ?? '').trim());
+  const changes = flags.until !== null || flags.helpers !== undefined;
+  if (!rest) return changes && !flags.auto ? { ...flags, spec: null, request: '' } : 'usage';
   const spec = !/\s/.test(rest) && isSpecPath(rest) ? rest : null;
-  return { auto, until, spec, request: spec ? '' : rest };
+  return { ...flags, spec, request: spec ? '' : rest };
 }
 
 function leadingFlags(text: string) {
   let rest = text;
   let auto = false;
   let until: string | null = null;
+  let helpers: number | undefined;
   for (;;) {
     const a = /^auto\b\s*/i.exec(rest);
     const u = /^until\s+(\d{1,2}):(\d{2})\b\s*/i.exec(rest);
+    const h = /^helpers\s+(\d)(?=\s|$)\s*/i.exec(rest);
     if (a) {
       auto = true;
       rest = rest.slice(a[0].length);
     } else if (u && +u[1] < 24 && +u[2] < 60) {
       until = `${u[1].padStart(2, '0')}:${u[2]}`;
       rest = rest.slice(u[0].length);
+    } else if (h && +h[1] <= MAX_SET_HELPERS) {
+      helpers = +h[1];
+      rest = rest.slice(h[0].length);
     } else break;
   }
-  return { auto, until, rest };
+  return { auto, until, ...(helpers !== undefined && { helpers }), rest };
 }
 
 export function untilAt(hhmm: string, now = Date.now()) {
@@ -79,6 +88,8 @@ export type BuildUsage = {
   weekPct: number | null;
   solo?: boolean;
   label?: string;
+  // The number of helpers you set for this build.
+  helpers?: number;
 };
 
 export function helperCount(o: { pct: number; mins: number | null; perAgent: number | null; weekPct: number | null }) {
@@ -115,8 +126,15 @@ export function helperAdvice(
 
 const minsTo = (u: BuildUsage, now: number) => (u.resetsAt === null ? null : Math.max(0, (u.resetsAt - now) / 60_000));
 
+// Your number goes before the projection, but not past the point where the plan limit itself is close.
+function setHelpers(u: BuildUsage) {
+  if (u.helpers === undefined) return null;
+  const full = u.pct >= HELPER_TARGET_PCT || (u.weekPct !== null && u.weekPct >= BUILD_CAP_PCT);
+  return full ? 0 : u.helpers;
+}
+
 export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) =>
-  u && !u.solo ? helperCount({ ...u, mins: minsTo(u, now) }) : 0;
+  u && !u.solo ? (setHelpers(u) ?? Math.min(BUILD_HELPERS, helperCount({ ...u, mins: minsTo(u, now) }))) : 0;
 
 function usageBrief(u: BuildUsage, now: number) {
   const mins = minsTo(u, now);

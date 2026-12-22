@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  buildHelpers,
   buildSpecPrompt,
   burnRate,
   helperAdvice,
@@ -32,6 +33,15 @@ describe('parseBuild', () => {
       spec: '.claude/specs/scan.md',
       request: '',
     });
+    expect(parseBuild('/build helpers 3')).toEqual({
+      auto: false,
+      until: null,
+      helpers: 3,
+      spec: null,
+      request: '',
+    });
+    expect(parseBuild('/build helpers 0 until 9:00 fix bugs')).toMatchObject({ helpers: 0, until: '09:00' });
+    expect(parseBuild('/build helpers 9 fix bugs')).toMatchObject({ request: 'helpers 9 fix bugs' });
     expect(parseBuild('/build')).toBe('usage');
     expect(parseBuild('/builder x')).toBeNull();
     expect(parseBuild('build it')).toBeNull();
@@ -153,6 +163,23 @@ describe('helperCount', () => {
   });
 });
 
+describe('buildHelpers', () => {
+  const now = new Date(2026, 10, 27, 12, 0).getTime();
+  const usage = { pct: 20, resetsAt: now + 30 * 60_000, perAgent: 0.3, weekPct: 20 };
+
+  it('allows 1 helper unless you set a number', () => {
+    expect(buildHelpers(usage, now)).toBe(1);
+    expect(buildHelpers({ ...usage, helpers: 3 }, now)).toBe(3);
+    expect(buildHelpers({ ...usage, helpers: 0 }, now)).toBe(0);
+  });
+
+  it('uses your number over the projection, but none near the limits', () => {
+    expect(buildHelpers({ ...usage, pct: 65, perAgent: 2, helpers: 3 }, now)).toBe(3);
+    expect(buildHelpers({ ...usage, pct: 90, helpers: 3 }, now)).toBe(0);
+    expect(buildHelpers({ ...usage, weekPct: 95, helpers: 3 }, now)).toBe(0);
+  });
+});
+
 describe('taskBrief', () => {
   const now = new Date(2026, 10, 27, 12, 0).getTime();
   const at = (h: number, min: number) => new Date(2026, 10, 27, h, min).getTime();
@@ -168,7 +195,7 @@ describe('taskBrief', () => {
     );
     expect(brief).toStartWith('Build run, task 1 of 4. Read .claude/specs/x.md');
     expect(brief).toContain(
-      '5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: start up to 3 helpers.',
+      '5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: start up to 1 helper.',
     );
     expect(brief).toContain('isolation "worktree"');
   });
