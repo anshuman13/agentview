@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use super::{Kind, Picks, Row, answers, line_count, pick, plan, rows, sends_on_click, step_label};
 use crate::protocol::{ChatEvent, PendingOption, PendingQuestion};
 use serde_json::json;
@@ -34,10 +36,10 @@ fn rows_join_results_and_skip_subagent_events() {
         ev(json!({ "kind": "assistant", "id": "a1", "text": "", "at": 5 })),
         ev(json!({ "kind": "assistant", "id": "a2", "text": "done", "at": 6 })),
     ];
-    let rows = rows(&events, false);
-    assert_eq!(keys(&rows), ["u1", "t1", "a2"]);
-    assert_eq!(rows[1].result, Some(2));
-    assert_eq!(rows[1].ver & 3, 3);
+    let rows = rows(&events, false, &HashSet::from(["work:u1".into()]));
+    assert_eq!(keys(&rows), ["u1", "work:u1", "t1", "a2"]);
+    assert_eq!(rows[2].result, Some(2));
+    assert_eq!(rows[2].ver & 3, 3);
 }
 
 #[test]
@@ -48,6 +50,7 @@ fn streaming_text_changes_the_version() {
                 json!({ "kind": "assistant", "id": "a", "text": text, "streaming": streaming, "at": 1 }),
             )],
             false,
+            &HashSet::new(),
         )
     };
     assert_ne!(a("he", true)[0].ver, a("hel", true)[0].ver);
@@ -56,7 +59,13 @@ fn streaming_text_changes_the_version() {
 
 #[test]
 fn plan_splices_appends_prepends_trims_and_changes() {
-    let r = |ids: &[&str]| rows(&ids.iter().map(|id| user(id)).collect::<Vec<_>>(), false);
+    let r = |ids: &[&str]| {
+        rows(
+            &ids.iter().map(|id| user(id)).collect::<Vec<_>>(),
+            false,
+            &HashSet::new(),
+        )
+    };
     let old = r(&["b", "c", "d"]);
     assert_eq!(apply(&old, &r(&["b", "c", "d", "e"])), ["b", "c", "d", "e"]);
     assert_eq!(apply(&old, &r(&["a", "b", "c", "d"])), ["a", "b", "c", "d"]);
@@ -64,7 +73,11 @@ fn plan_splices_appends_prepends_trims_and_changes() {
     assert_eq!(apply(&old, &r(&["b", "c"])), ["b", "c"]);
     assert_eq!(plan(&old, &old), Some(vec![]));
     assert_eq!(plan(&old, &r(&["x", "y"])), None);
-    assert_eq!(plan(&old, &r(&["b", "x", "d"])), None);
+    assert_eq!(plan(&old, &r(&["b", "x", "d"])), Some(vec![(1..2, 1)]));
+    assert_eq!(
+        apply(&r(&["a", "x", "y", "b"]), &r(&["a", "z", "b", "c"])),
+        ["a", "z", "b", "c"]
+    );
     assert_eq!(plan(&[], &old), None);
 
     let mut changed = old.clone();
@@ -76,7 +89,7 @@ fn plan_splices_appends_prepends_trims_and_changes() {
 fn an_event_before_a_message_on_its_way_keeps_the_list() {
     let row = |id: &str, sending: bool| Row {
         sending,
-        ..rows(&[user(id)], false).remove(0)
+        ..rows(&[user(id)], false, &HashSet::new()).remove(0)
     };
     let old = [row("a", false), row("m", true)];
     let with = [row("a", false), row("b", false), row("m", true)];
@@ -187,15 +200,16 @@ fn text_before_a_step_is_a_note_and_the_last_text_the_reply() {
         user("u2"),
         ev(json!({ "kind": "assistant", "id": "a3", "text": "Still going", "at": 8 })),
     ];
-    let done = rows(&events, false);
-    assert_eq!(keys(&done), ["u1", "a1", "t1", "a2", "u2", "a3"]);
+    let open = HashSet::from(["work:u1".into()]);
+    let done = rows(&events, false, &open);
+    assert_eq!(keys(&done), ["u1", "work:u1", "a1", "t1", "a2", "u2", "a3"]);
     let kinds: Vec<Kind> = done.iter().map(|r| r.kind).collect();
     use Kind::*;
-    assert_eq!(kinds, [Plain, Note, Step, Reply, Plain, Reply]);
-    assert!(done[1].first && !done[1].last && done[2].last);
-    let live = rows(&events, true);
-    assert_eq!(live[5].kind, Note);
-    assert_ne!(live[5].ver, done[5].ver);
+    assert_eq!(kinds, [Plain, Fold, Note, Step, Reply, Plain, Reply]);
+    assert!(done[3].first && done[3].last);
+    let live = rows(&events, true, &open);
+    assert_eq!(live[6].kind, Note);
+    assert_ne!(live[6].ver, done[6].ver);
 }
 
 #[test]

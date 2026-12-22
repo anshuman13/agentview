@@ -25,10 +25,12 @@ Redacted blocks arrive empty and Codex chats send none.
 
 ## Desktop
 
-- **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, a timeline of tool steps with Claude's text between
-  them, and the reply. A step line is the tool's name, what it did and the number of output lines; a click opens its
-  input and output. `set_status` calls, thinking, and subagents' own steps are left out. The rules are `rows` and
-  `step_label` in `rows.rs`
+- **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, its work and the reply. An older turn's work is
+  one line ("Edited 7 files, ran 10 commands · 1 failed · 9m"); a click opens it in place to its finished tasks, notes and
+  steps. The newest turn keeps Claude's text and folds each run of steps the same way, naming the step that runs. A step
+  line is the tool's name, what it did and the number of output lines; a click opens its input and output. Find opens the
+  line its match is in. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
+  The rules are in `fold.rs` and `rows.rs`
 - A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"). A reply has its time and Copy. A
   shell block has Run, which types it into the terminal, as `!command` in the composer does
 - Scrolled up, Jump to latest returns to the end; older messages load at the top. When a page of

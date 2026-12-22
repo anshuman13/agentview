@@ -4,7 +4,7 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rows::{Kind, step_label};
+use super::rows::{Kind, Row, step_label};
 use super::{Transcript, head, note, review, timeline};
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
@@ -21,9 +21,11 @@ pub struct RowView {
 }
 
 impl RowView {
-    pub fn new(list: WeakEntity<Transcript>, key: String, event: &ChatEvent, cx: &mut Context<Self>) -> Self {
+    pub fn new(list: WeakEntity<Transcript>, row: &Row, event: &ChatEvent, cx: &mut Context<Self>) -> Self {
         let text = match event {
-            ChatEvent::Assistant { text, .. } => Some(cx.new(|cx| TextViewState::markdown(text, cx))),
+            ChatEvent::Assistant { text, .. } if row.fold.is_none() => {
+                Some(cx.new(|cx| TextViewState::markdown(text, cx)))
+            }
             _ => None,
         };
         let sub = text
@@ -31,7 +33,7 @@ impl RowView {
             .map(|text| cx.observe(text, |r: &mut Self, _, cx| r.parsed(cx)));
         Self {
             list,
-            key,
+            key: row.key.clone(),
             text,
             grew: false,
             _sub: sub,
@@ -73,7 +75,22 @@ impl Render for RowView {
         let result = row.result.and_then(|i| events.get(i));
         let session = &store.chats.session;
         let label = head::provider_label(session.provider.as_deref());
+        let named = |name: &str, input, summary: &str| {
+            step_label(name, input, summary, session.cwd.as_deref().unwrap_or_default())
+        };
         let body = match event {
+            _ if let Some(fold) = &row.fold => {
+                let doing = fold.doing.and_then(|i| match events.get(i)? {
+                    ChatEvent::ToolUse {
+                        name, summary, input, ..
+                    } => {
+                        let (tool, object) = named(name, input, summary);
+                        Some(if object.is_empty() { tool } else { object })
+                    }
+                    _ => None,
+                });
+                timeline::fold(&this, &row.key, fold, doing, &c)
+            }
             ChatEvent::User {
                 id,
                 text,
@@ -83,15 +100,14 @@ impl Render for RowView {
                 ..
             } => timeline::user(&this, id, text, queued.then_some(*removable), *sending, label, &c),
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
-                Some(state) if row.kind == Kind::Note => timeline::note(row, state, &c),
+                Some(state) if row.kind == Kind::Note => timeline::note(state).into_any_element(),
                 Some(state) => timeline::reply(id, state, text, *at, &c),
                 None => div().into_any_element(),
             },
             ChatEvent::ToolUse {
                 name, summary, input, ..
             } => {
-                let cwd = session.cwd.as_deref().unwrap_or_default();
-                let label = step_label(name, input, summary, cwd);
+                let label = named(name, input, summary);
                 let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
                 timeline::step(&this, row, open, label, result, input, &c)
             }
@@ -128,8 +144,8 @@ impl Render for RowView {
             | ChatEvent::Other => div().into_any_element(),
         };
         let gap = match event {
+            _ if row.fold.is_some() || row.kind.timeline() => px(0.),
             ChatEvent::User { .. } => px(0.),
-            _ if row.kind.timeline() => px(0.),
             _ => tokens::SPACE_4,
         };
         let hit = t.find.as_ref().is_some_and(|f| f.hit.as_ref() == Some(&self.key));

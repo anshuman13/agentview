@@ -1,15 +1,17 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
+use super::fold::{Fold, folded};
 use crate::protocol::ChatEvent;
 
-// How a row reads: a tool step or Claude's text between steps sits on the turn's timeline, the turn's last text is
-// the reply, the rest stand alone.
+// How a row reads: a tool step sits on the turn's timeline, a fold stands for a run of them, the turn's last text is the
+// reply and its other text notes, which read the same. The rest stand alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Kind {
     #[default]
     Plain,
     Step,
+    Fold,
     Note,
     Reply,
 }
@@ -25,13 +27,15 @@ pub struct Row {
     pub kind: Kind,
     pub first: bool,
     pub last: bool,
-    // A prompt still on its way. These come last, and events may come in before them.
+    // A prompt still on its way.
     pub sending: bool,
+    // The line of a `Kind::Fold`.
+    pub fold: Option<Box<Fold>>,
 }
 
 impl Kind {
     pub fn timeline(self) -> bool {
-        matches!(self, Kind::Step | Kind::Note)
+        self == Kind::Step
     }
 }
 
@@ -54,14 +58,15 @@ fn text_ver(text: &str, streaming: bool) -> u64 {
     ((text.len() as u64) << 1) | u64::from(streaming)
 }
 
-// Tools the web leaves off the timeline.
-fn hidden_tool(name: &str) -> bool {
-    name.ends_with("__set_status")
+// Tools whose steps never get a row, as on the phone (`isNoise`).
+pub fn hidden_tool(name: &str) -> bool {
+    name == "ToolSearch" || name == "TodoWrite" || name.ends_with("__set_status")
 }
 
 // The rows for the held events: subagent events, tool results, thinking, status lines and agent progress stay out (a result
-// joins its call's row). `live` says the last turn still runs, so its text is all notes.
-pub fn rows(events: &[ChatEvent], live: bool) -> Vec<Row> {
+// joins its call's row), and steps fold. `live` says the last turn still runs, so its text is all notes; `open` holds the
+// keys of the open folds.
+pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row> {
     let mut results = HashMap::new();
     for (i, e) in events.iter().enumerate() {
         if let ChatEvent::ToolResult { tool_use_id, .. } = e {
@@ -119,18 +124,10 @@ pub fn rows(events: &[ChatEvent], live: bool) -> Vec<Row> {
             first: false,
             last: false,
             sending: e.sending(),
+            fold: None,
         });
     }
-    // Text with a step after it in its turn, or anywhere in a running last turn, is a note.
-    let mut step_after = live;
-    for r in out.iter_mut().rev() {
-        match (r.kind, &events[r.event]) {
-            (_, e @ ChatEvent::User { .. }) if !e.sending() => step_after = false,
-            (Kind::Step, _) => step_after = true,
-            (Kind::Reply, _) if step_after => r.kind = Kind::Note,
-            _ => {}
-        }
-    }
+    let mut out = folded(out, events, live, open);
     let on: Vec<bool> = out.iter().map(|r| r.kind.timeline()).collect();
     for (i, r) in out.iter_mut().enumerate() {
         if on[i] {
@@ -142,37 +139,32 @@ pub fn rows(events: &[ChatEvent], live: bool) -> Vec<Row> {
     out
 }
 
-// The list splices, applied in order, that turn `old` rows into `new`; None when the lists share no run of rows
-// and the list starts over.
+// The list splices, applied in order, that turn `old` rows into `new`; None when the lists share no row and the list
+// starts over. Rows that stay keep their place on screen.
 pub fn plan(old: &[Row], new: &[Row]) -> Option<Vec<(Range<usize>, usize)>> {
-    let (first_old, first_new) = (old.first()?, new.first()?);
-    let (a, b) = match old.iter().position(|r| r.key == first_new.key) {
-        Some(a) => (a, 0),
-        None => (0, new.iter().position(|r| r.key == first_old.key)?),
-    };
-    let settled = old.iter().rposition(|r| !r.sending).map_or(0, |i| i + 1);
-    let overlap = settled.saturating_sub(a).min(new.len() - b);
-    if (0..overlap).any(|i| old[a + i].key != new[b + i].key) {
+    let at: HashMap<&str, usize> = new.iter().enumerate().map(|(i, r)| (r.key.as_str(), i)).collect();
+    let mut kept: Vec<(usize, usize)> = Vec::new();
+    for (i, r) in old.iter().enumerate() {
+        if let Some(&j) = at.get(r.key.as_str())
+            && kept.last().is_none_or(|k| j > k.1)
+        {
+            kept.push((i, j));
+        }
+    }
+    if kept.is_empty() {
         return None;
     }
     let mut ops = Vec::new();
-    if a > 0 {
-        ops.push((0..a, 0));
-    }
-    if b > 0 {
-        ops.push((0..0, b));
-    }
-    for i in 0..overlap {
-        if old[a + i].ver != new[b + i].ver {
-            ops.push((b + i..b + i + 1, 1));
+    // The first rows of both lists not gone through yet.
+    let (mut from, mut to) = (0, 0);
+    for (i, j) in kept.into_iter().chain([(old.len(), new.len())]) {
+        if i > from || j > to {
+            ops.push((to..to + (i - from), j - to));
         }
-    }
-    let (held, kept) = (b + old.len() - a, b + overlap);
-    if held > kept {
-        ops.push((kept..held, 0));
-    }
-    if new.len() > kept {
-        ops.push((kept..kept, new.len() - kept));
+        if i < old.len() && old[i].ver != new[j].ver {
+            ops.push((j..j + 1, 1));
+        }
+        (from, to) = (i + 1, j + 1);
     }
     Some(ops)
 }

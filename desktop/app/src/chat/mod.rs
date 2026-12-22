@@ -4,6 +4,7 @@ mod composer;
 mod find;
 mod fitted;
 mod flow;
+mod fold;
 mod head;
 mod history;
 mod pending;
@@ -60,8 +61,12 @@ pub struct Transcript {
     chat: String,
     // What the rows show of the session: whether it runs, its agent and its folder.
     shown: (bool, Option<String>, Option<String>),
-    // Tool and thinking rows shown open.
+    // Steps and folds shown open.
     open: HashSet<String>,
+    // The row whose opening stopped the list from following its end.
+    held: Option<String>,
+    // A row opened or closed: whether the list is at its end is known once it has laid out.
+    resized: bool,
     // Options picked per pending question request.
     picks: HashMap<String, Picks>,
     // The line for older events that did not load, over the first row.
@@ -107,6 +112,8 @@ impl Transcript {
             chat: String::new(),
             shown: (false, None, None),
             open: HashSet::new(),
+            held: None,
+            resized: false,
             picks: HashMap::new(),
             unpaged: None,
             find: None,
@@ -189,8 +196,8 @@ impl Transcript {
             let Some(event) = store.read(cx).chats.events.get(row.event).cloned() else {
                 return div().into_any_element();
             };
-            let (list, key) = (cx.weak_entity(), row.key.clone());
-            let view = cx.new(|cx| RowView::new(list, key, &event, cx));
+            let list = cx.weak_entity();
+            let view = cx.new(|cx| RowView::new(list, row, &event, cx));
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
         }
         self.views[&row.key].element(self.room)
@@ -208,7 +215,7 @@ impl Transcript {
         let session = &store.chats.session;
         let running = session.running == Some(true);
         let shown = (running, session.provider.clone(), session.cwd.clone());
-        let new = rows(&store.chats.events, running);
+        let new = rows(&store.chats.events, running, &self.open);
         let unpaged = store.unpaged().map(str::to_owned);
         let ops = if chat == self.chat {
             plan(&self.rows, &new)
@@ -226,6 +233,7 @@ impl Transcript {
         });
         if chat != self.chat {
             self.open.clear();
+            self.held = None;
             self.picks.clear();
             self.views.clear();
             self.find = None;
@@ -283,12 +291,53 @@ impl Transcript {
     }
 
     fn toggle(&mut self, key: &str, cx: &mut Context<Self>) {
-        if !self.open.remove(key) {
+        let opens = !self.open.remove(key);
+        if opens {
             self.open.insert(key.to_owned());
         }
-        self.measure(key, cx);
-        if let Some(row) = self.views.get(key) {
-            row.view.update(cx, |_, cx| cx.notify());
+        self.in_place(key, opens, cx, |t, cx| {
+            t.measure(key, cx);
+            if let Some(row) = t.views.get(key) {
+                row.view.update(cx, |_, cx| cx.notify());
+            }
+        });
+    }
+
+    fn toggle_fold(&mut self, key: &str, cx: &mut Context<Self>) {
+        let Some(fold) = self.rows.iter().find(|r| r.key == key).and_then(|r| r.fold.as_ref()) else {
+            return;
+        };
+        let opens = !fold.open;
+        // A run opened while the turn was the newest holds its fold open.
+        for id in &fold.hidden {
+            self.open.remove(&fold::fold_key(id));
+        }
+        self.open.remove(key);
+        if opens {
+            self.open.insert(key.to_owned());
+        }
+        self.in_place(key, opens, cx, |t, cx| t.sync(&Changed::default(), cx));
+    }
+
+    // Opens or closes a row without moving it: a list at its end would push it up. Closing it follows the end again.
+    fn in_place(
+        &mut self,
+        key: &str,
+        opens: bool,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Self, &mut Context<Self>),
+    ) {
+        let scroller = self.scroller.read(cx);
+        let (top, follows) = (scroller.logical_scroll_top(), scroller.is_following_tail());
+        change(self, cx);
+        self.resized = true;
+        cx.notify();
+        if opens && follows {
+            self.held = Some(key.to_owned());
+            self.scroller.update(cx, |s, cx| s.scroll_to_offset(top, cx));
+        } else if !opens && self.held.as_deref() == Some(key) {
+            self.held = None;
+            self.scroller.update(cx, |s, cx| s.scroll_to_end(cx));
         }
     }
 
@@ -521,6 +570,9 @@ impl Render for Working {
 
 impl Render for Transcript {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if std::mem::take(&mut self.resized) {
+            cx.on_next_frame(window, |t, _, cx| t.scroller.update(cx, |_, cx| cx.notify()));
+        }
         let c = Theme::of(cx).c;
         let tall = window.viewport_size().height * flow::SHARE;
         if self

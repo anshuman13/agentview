@@ -1,11 +1,12 @@
-// The transcript's rows as web's timeline draws them: tool steps with a state dot on a rail, Claude's text between
-// steps as notes, the turn's reply at reading size, user bubbles on the right and the working line under a turn.
+// The transcript's rows: runs of steps folded to a line, open steps with a state dot on a rail, Claude's text at reading
+// size, user bubbles on the right and the working line under a turn.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::text::{TextView, TextViewState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::fold::{Fold, duration};
 use super::{Row, Transcript};
 use crate::protocol::{ChatEvent, ClientMessage, Sending};
 use crate::shell::RunInTerminal;
@@ -15,7 +16,6 @@ use crate::workspace::terminal::rules::runs_in_terminal;
 // A timeline line's height (--h-tree + --space-8) and the dot's size.
 const LINE_H: Pixels = px(30.);
 const DOT: f32 = 7.;
-const NOTE_PAD: f32 = 8.;
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)
@@ -61,9 +61,9 @@ fn dressed(text: TextView) -> TextView {
     })
 }
 
-// The rail and dot every timeline row draws in its 19px gutter; `top` is the dot's line top within the row.
-fn gutter(row: &Row, dot: Hsla, top: f32, c: &Colors) -> impl Iterator<Item = AnyElement> {
-    let center = top + f32::from(LINE_H) / 2.;
+// The rail and dot every step draws in its 19px gutter.
+fn gutter(row: &Row, dot: Hsla, c: &Colors) -> impl Iterator<Item = AnyElement> {
+    let center = f32::from(LINE_H) / 2.;
     let rail = div().absolute().left(px((DOT - 1.) / 2.)).w(px(1.)).bg(c.border);
     let rail = match (row.first, row.last) {
         (true, true) => None,
@@ -159,7 +159,7 @@ pub fn step(
     div()
         .relative()
         .pl(px(DOT + 12.))
-        .children(gutter(row, dot, 0., c))
+        .children(gutter(row, dot, c))
         .child(line)
         .when(open, |d| {
             d.children(input.map(|i| code_block(&i, c.fg_muted, c)))
@@ -169,36 +169,65 @@ pub fn step(
         .into_any_element()
 }
 
-pub fn note(row: &Row, text: &Entity<TextViewState>, c: &Colors) -> AnyElement {
+// A run of steps as one line in words; open, the tasks the turn finished show under it and then its rows.
+pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, doing: Option<String>, c: &Colors) -> AnyElement {
+    let part = |text: String, color: Hsla| div().flex_none().text_color(color).child(format!("· {text}"));
+    let time = duration(fold.ms);
+    let (entity, id) = (this.clone(), key.to_owned());
     div()
-        .relative()
-        .pl(px(DOT + 12.))
-        .py(px(NOTE_PAD))
-        .children(gutter(row, c.fg_muted, NOTE_PAD, c))
         .child(
             div()
+                .id(ElementId::Name(format!("fold-{key}").into()))
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
                 .min_h(LINE_H)
-                .pt(px(5.))
-                .text_color(c.fg_strong)
-                .line_height(px(20.))
-                .child(dressed(TextView::new(text))),
+                .cursor_pointer()
+                .text_color(c.fg_muted)
+                .hover(|d| d.text_color(c.fg_strong))
+                .child(div().flex_none().child(fold.words.clone()))
+                .when(fold.failed > 0, |d| {
+                    d.child(part(format!("{} failed", fold.failed), c.err))
+                })
+                .when(!time.is_empty(), |d| d.child(part(time, c.fg_muted)))
+                .children(doing.map(|t| div().min_w_0().truncate().child(format!("· {t}"))))
+                .child(icon(
+                    if fold.open { "chevron-down" } else { "chevron-right" },
+                    px(14.),
+                    c.fg_muted,
+                ))
+                .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle_fold(&id, cx))),
         )
+        .when(fold.open, |d| {
+            d.children(fold.done.iter().map(|title| {
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(tokens::SPACE_6)
+                    .pb(tokens::SPACE_4)
+                    .line_height(px(18.))
+                    .text_color(c.fg_muted)
+                    .child(div().pt(px(2.)).child(icon("check", px(14.), c.ok)))
+                    .child(div().flex_1().min_w_0().child(title.clone()))
+            }))
+        })
         .into_any_element()
+}
+
+// Claude's text in a turn. The turn's reply reads the same, with its copy button and time under it.
+pub fn note(state: &Entity<TextViewState>) -> Div {
+    div().py(tokens::SPACE_8).child(
+        div()
+            .text_size(tokens::TEXT_READING)
+            .line_height(px(21.))
+            .child(dressed(TextView::new(state))),
+    )
 }
 
 pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &Colors) -> AnyElement {
     let copy = text.to_owned();
-    div()
-        .flex()
-        .flex_col()
-        .pt(tokens::SPACE_8)
+    note(state)
         .pb(tokens::SPACE_24)
-        .child(
-            div()
-                .text_size(tokens::TEXT_READING)
-                .line_height(px(21.))
-                .child(dressed(TextView::new(state))),
-        )
         .child(
             div()
                 .flex()

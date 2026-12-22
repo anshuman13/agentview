@@ -151,6 +151,14 @@ impl Transcript {
                 }
             }
         }
+        // A hit in a closed fold opens it.
+        let folded = hit.as_ref().and_then(|hit| {
+            let holds = |r: &&super::Row| r.fold.as_ref().is_some_and(|f| !f.open && f.hidden.contains(hit));
+            self.rows.iter().find(holds).map(|r| r.key.clone())
+        });
+        if let Some(key) = folded {
+            self.toggle_fold(&key, cx);
+        }
         if let Some(ix) = hit.and_then(|hit| self.rows.iter().position(|r| r.key == hit)) {
             self.scroller.update(cx, |s, cx| s.scroll_to_item(ix, cx));
         }
