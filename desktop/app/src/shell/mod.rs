@@ -138,6 +138,8 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
         KeyBinding::new("cmd-f", FindInChat, None),
+        // A binding for the whole window outranks an earlier one for a field, so the code editor's comes after it.
+        KeyBinding::new("cmd-f", gpui_kit::component::input::Search, Some("CodeEditor > Input")),
         KeyBinding::new("cmd-j", ToggleTerminal, None),
         KeyBinding::new("cmd-shift-p", OpenPalette, None),
         KeyBinding::new("f1", OpenPalette, None),
