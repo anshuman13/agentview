@@ -52,7 +52,7 @@ impl Board {
     fn head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let shown = self.shown(cx);
-        let (v, n) = (&shown.view, shown.cards.len());
+        let v = &shown.view;
         let mut repos: Vec<String> = shown.cards.iter().filter_map(|c| c.repo.clone()).collect();
         repos.sort();
         repos.dedup();
@@ -132,15 +132,10 @@ impl Board {
             .flex_col()
             .gap(tokens::SPACE_16)
             .px(px(32.))
-            .pt(px(36.))
+            .pt(tokens::SPACE_24)
             .pb(tokens::SPACE_16)
             .child(
-                kit::title_bar(
-                    "Board",
-                    Some(format!("{n} {}", if n == 1 { "card" } else { "cards" })),
-                    &c,
-                )
-                .child(
+                kit::title_bar("Board", None, &c).child(
                     kit::primary("board-new", "Add card", "add", &c)
                         .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
                 ),
@@ -644,24 +639,7 @@ impl Render for Board {
         let rail = self.rail(cx);
         let close = cx.listener(|b, undo: &bool, _, cx| b.close_note(*undo, cx));
         let note = self.note.el("board-note", close, &c);
-        div()
-            .id("board")
-            .key_context(CONTEXT)
-            .track_focus(&self.focus)
-            .on_action(cx.listener(|b, _: &super::Up, _, cx| b.step(0, -1, cx)))
-            .on_action(cx.listener(|b, _: &super::Down, _, cx| b.step(0, 1, cx)))
-            .on_action(cx.listener(|b, _: &super::Left, _, cx| b.step(-1, 0, cx)))
-            .on_action(cx.listener(|b, _: &super::Right, _, cx| b.step(1, 0, cx)))
-            .on_action(cx.listener(|b, _: &super::MoveUp, _, cx| b.shift(0, -1, cx)))
-            .on_action(cx.listener(|b, _: &super::MoveDown, _, cx| b.shift(0, 1, cx)))
-            .on_action(cx.listener(|b, _: &super::MoveLeft, _, cx| b.shift(-1, 0, cx)))
-            .on_action(cx.listener(|b, _: &super::MoveRight, _, cx| b.shift(1, 0, cx)))
-            .on_action(cx.listener(|b, _: &super::Open, window, cx| {
-                if let Some(id) = b.cursor.clone() {
-                    b.open(&id, window, cx);
-                }
-            }))
-            .on_action(cx.listener(Self::back))
+        let page = div()
             .flex()
             .size_full()
             .when(!alone, |d| {
@@ -685,7 +663,26 @@ impl Render for Board {
                         .children(hidden_line),
                 )
             })
-            .children(sheet)
-            .children(note)
+            .children(sheet);
+        div()
+            .id("board")
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|b, _: &super::Up, _, cx| b.step(0, -1, cx)))
+            .on_action(cx.listener(|b, _: &super::Down, _, cx| b.step(0, 1, cx)))
+            .on_action(cx.listener(|b, _: &super::Left, _, cx| b.step(-1, 0, cx)))
+            .on_action(cx.listener(|b, _: &super::Right, _, cx| b.step(1, 0, cx)))
+            .on_action(cx.listener(|b, _: &super::MoveUp, _, cx| b.shift(0, -1, cx)))
+            .on_action(cx.listener(|b, _: &super::MoveDown, _, cx| b.shift(0, 1, cx)))
+            .on_action(cx.listener(|b, _: &super::MoveLeft, _, cx| b.shift(-1, 0, cx)))
+            .on_action(cx.listener(|b, _: &super::MoveRight, _, cx| b.shift(1, 0, cx)))
+            .on_action(cx.listener(|b, _: &super::Open, window, cx| {
+                if let Some(id) = b.cursor.clone() {
+                    b.open(&id, window, cx);
+                }
+            }))
+            .on_action(cx.listener(Self::back))
+            .size_full()
+            .child(kit::noted(page, note))
     }
 }

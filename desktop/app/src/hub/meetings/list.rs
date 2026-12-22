@@ -1,4 +1,4 @@
-// How the Meetings page draws: the list with its search field, chips and topics, and the shared header, row and section
+// How the Meetings page draws: the list with its search field, filter and topics, and the shared header, row and section
 // pieces the meeting, series and person views use.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -11,7 +11,7 @@ use super::modes::Mode;
 use super::rules::{MEETING_CHIPS, fold_label, has_recording, is_live_now, meeting_meta, starts};
 use super::{ListRow, Meetings, View, topics};
 use crate::hub::long::{card_row, in_column};
-use crate::hub::menu;
+use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::match_hits;
@@ -73,8 +73,14 @@ pub fn back_bar(label: &'static str, cx: &mut Context<Meetings>) -> Div {
     )
 }
 
+// Back over a page's title, for its held header.
+pub fn titled(back: Div, title: Div) -> Div {
+    div().flex().flex_col().gap(tokens::SPACE_8).child(back).child(title)
+}
+
 #[derive(Clone, Copy)]
 enum Item {
+    Topics,
     Label(usize),
     Row(usize, usize),
     // The parts of a topic's history: a label, a line and Show all.
@@ -195,7 +201,7 @@ impl Meetings {
             .on_click(cx.listener(move |p, _, _, cx| p.toggle_fold(fold_key.clone(), cx)))
     }
 
-    // The tracked topics with how much is new on each, and the field or button that adds one.
+    // The tracked topics with how much is new on each, and the field that adds one.
     fn topics_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let list = &self.topics.list;
@@ -230,33 +236,38 @@ impl Meetings {
                     )
             })
             .collect();
-        let add = if self.tracking {
+        let add = self.tracking.then(|| {
             kit::field(&c)
                 .w(px(220.))
                 .child(div().flex_1().child(Input::new(&self.topic).appearance(false)))
-                .into_any_element()
-        } else {
-            kit::action("track-topic", "Track a topic", "add", &c)
-                .on_click(cx.listener(|p, _, window, cx| p.track(window, cx)))
-                .into_any_element()
-        };
+        });
         div()
             .flex()
             .flex_wrap()
             .items_center()
             .gap(tokens::SPACE_6)
             .children(chips)
-            .child(add)
+            .children(add)
     }
 
-    fn chips_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
+    // What narrows the list, and the way to follow a topic.
+    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let me = cx.entity();
         let chips = MEETING_CHIPS.iter().map(|chip| {
-            let on = self.chips.contains(chip);
-            kit::chip(SharedString::from(format!("chip-{chip}")), *chip, on, &c)
-                .on_click(cx.listener(move |p, _, _, cx| p.toggle_chip(chip, cx)))
+            let me = me.clone();
+            Entry::toggle(*chip, self.chips.contains(chip), move |_, cx| {
+                me.update(cx, |p, cx| p.toggle_chip(chip, cx));
+            })
         });
-        div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
+        let mut entries: Vec<Entry> = chips.collect();
+        entries.push(Entry::new("Track a topic", "add", move |window, cx| {
+            me.update(cx, |p, cx| {
+                if !p.tracking {
+                    p.track(window, cx);
+                }
+            });
+        }));
+        menu::filter("meetings-filter", entries)
     }
 
     fn list_head(&self, cx: &mut Context<Self>) -> Div {
@@ -267,12 +278,13 @@ impl Meetings {
             .gap(tokens::SPACE_12)
             .child(self.title_el(cx))
             .child(
-                kit::field(&c)
-                    .child(kit::icon("search", px(14.), c.fg_muted))
-                    .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .child(kit::search(&self.search, &c))
+                    .child(self.filter_el(cx)),
             )
-            .child(self.chips_el(cx))
-            .child(self.topics_el(cx))
             .children(self.heard.read(cx).failed.clone().map(|e| {
                 let again = |p: &mut Self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>| {
                     p.heard.update(cx, crate::hub::heard::Heard::again);
@@ -303,6 +315,10 @@ impl Meetings {
         let sections = self.rows(cx);
         let past = self.history(cx);
         let mut items: Vec<(Item, String, Option<FocusHandle>)> = vec![];
+        if self.tracking || !self.topics.list.is_empty() {
+            let field = self.tracking.then(|| self.topic.focus_handle(cx));
+            items.push((Item::Topics, "topics".into(), field));
+        }
         for (i, b) in past.iter().enumerate() {
             let shown = self.shown_of(b);
             items.push((Item::Past(i), format!("past:{}", b.label), None));
@@ -313,9 +329,7 @@ impl Meetings {
         }
         let mut cursor = None;
         for (i, (label, rows)) in sections.iter().enumerate() {
-            // The label without its count, which changes with the rows.
-            let name = label.split(" (").next().unwrap_or(label);
-            items.push((Item::Label(i), format!("label:{name}"), None));
+            items.push((Item::Label(i), format!("label:{label}"), None));
             for (j, r) in rows.iter().enumerate() {
                 let k = r.key();
                 if self.cursor.as_ref() == Some(&k) {
@@ -334,8 +348,10 @@ impl Meetings {
         self.list.set(rows, cursor);
         self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
-            let gap = px(28.);
+            // The first group stands right under the header.
+            let gap = if i == 0 { tokens::SPACE_4 } else { px(28.) };
             let el = match items[i] {
+                Item::Topics => in_column(p.topics_el(cx), tokens::SPACE_4),
                 Item::Label(i) => in_column(p.label_el(&sections[i].0, cx), gap),
                 Item::Row(i, j) => {
                     let (label, rows) = &sections[i];
@@ -380,10 +396,9 @@ impl Render for Meetings {
             View::Meeting(k) => match self.find(&k, cx) {
                 Some(m) => self.page_list(m, cx).into_any_element(),
                 None => {
-                    let gone = div()
-                        .child(back_bar(self.back_label(), cx))
-                        .child(muted("This meeting is gone", &c));
-                    kit::page("meeting-gone", kit::column().child(gone)).into_any_element()
+                    let gone = muted("This meeting is gone", &c);
+                    let page = kit::page("meeting-gone", kit::body().child(gone));
+                    kit::held(back_bar(self.back_label(), cx), page).into_any_element()
                 }
             },
             View::Series { profile, title } => self.series_list(profile, title, cx).into_any_element(),
@@ -411,7 +426,6 @@ impl Render for Meetings {
             .relative()
             .size_full()
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
-            .child(scroll)
-            .children(note)
+            .child(kit::noted(scroll, note))
     }
 }

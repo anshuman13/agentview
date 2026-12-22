@@ -12,7 +12,6 @@ use super::groups::{Folder, file_hit, name_of};
 use super::rules::{can_undo, chat_title, is_said, reach_line};
 use super::{Memory, OpenSession, Place};
 use crate::hub::long::{card_row, in_column};
-use crate::hub::meetings::list::muted;
 use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
 use crate::hub::rows::key;
@@ -41,7 +40,7 @@ enum Item {
     Draft,
     Reach,
     Empty,
-    Section(&'static str, usize),
+    Section(&'static str),
     Claim(Group, usize),
     Folder(usize),
     Folders,
@@ -155,7 +154,7 @@ impl Memory {
         let row = |p: &'static str| {
             let (icon, title) = chats_of(p);
             let line = reach_line(self.facts(cx), &[p]).unwrap_or_else(|| "Nothing remembered yet".into());
-            kit::row(SharedString::from(format!("memory-reach-{p}")), &c)
+            kit::stop(kit::row(SharedString::from(format!("memory-reach-{p}")), &c), &c, cx)
                 .py(tokens::SPACE_12)
                 .child(kit::icon(icon, px(16.), c.fg_muted))
                 .child(kit::lines(title, Some(line), &c))
@@ -435,19 +434,23 @@ impl Memory {
         if !hits.is_empty() {
             meta = hits.join(", ");
         }
-        kit::row(SharedString::from(format!("memory-folder-{path}")), &c)
-            .child(kit::icon("folder", px(15.), c.fg_muted))
-            .child(kit::lines(name_of(&path).to_string(), Some(meta), &c))
-            .child(kit::meta(path.clone(), c.fg_muted))
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-            .on_click(cx.listener(move |m, _, window, cx| m.go(Place::Folder(path.clone()), window, cx)))
+        kit::stop(
+            kit::row(SharedString::from(format!("memory-folder-{path}")), &c),
+            &c,
+            cx,
+        )
+        .child(kit::icon("folder", px(15.), c.fg_muted))
+        .child(kit::lines(name_of(&path).to_string(), Some(meta), &c))
+        .child(kit::meta(path.clone(), c.fg_muted))
+        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+        .on_click(cx.listener(move |m, _, window, cx| m.go(Place::Folder(path.clone()), window, cx)))
     }
 
     // Projects while there are none to show: still loading, or why they did not load.
     fn folders_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let Some(why) = self.folders.error.clone() else {
-            return muted("Loading folders…", &c);
+            return kit::loading("memory-folders", 3);
         };
         let retry = kit::button("memory-retry", "Retry", &c).on_click(cx.listener(|m, _, _, cx| m.load(cx)));
         kit::failed(why, Some(retry), &c)
@@ -484,7 +487,7 @@ impl Memory {
             if rows.is_empty() {
                 return;
             }
-            items.push((Item::Section(title, rows.len()), title.into(), None));
+            items.push((Item::Section(title), title.into(), None));
             for (i, f) in rows.iter().enumerate() {
                 let k = key(f);
                 let focus = field(&k);
@@ -507,7 +510,7 @@ impl Memory {
         }
         let folders = &self.folders;
         if over && !q.is_empty() && !g.projects.is_empty() {
-            items.push((Item::Section("Projects", g.projects.len()), "Projects".into(), None));
+            items.push((Item::Section("Projects"), "Projects".into(), None));
             let rows = g.projects.iter().enumerate();
             items.extend(rows.map(|(i, f)| (Item::Folder(i), format!("folder:{}", f.path), None)));
         }
@@ -531,10 +534,7 @@ impl Memory {
                 Item::Draft => in_column(m.draft_el(cx), tokens::SPACE_16),
                 Item::Reach => in_column(m.reach_el(cx), tokens::SPACE_16),
                 Item::Empty => in_column(m.empty_el(&q, &c), tokens::SPACE_16),
-                Item::Section(title, n) => {
-                    let n = (n > 0).then(|| kit::pill(n.to_string(), c.fg_muted));
-                    in_column(kit::section(title, &c).children(n), GAP)
-                }
+                Item::Section(title) => in_column(kit::section(title, &c), GAP),
                 Item::Claim(group, i) => {
                     let rows = match group {
                         Group::Waiting => &g.waiting,

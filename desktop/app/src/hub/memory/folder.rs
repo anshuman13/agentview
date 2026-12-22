@@ -17,7 +17,7 @@ use crate::net::{Forgotten, MemoryFile};
 use crate::shell::history::{PageScroll, Top};
 use crate::sidebar::is_personal;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 actions!(memory_folder, [Back]);
 
@@ -355,7 +355,7 @@ impl FolderPage {
             let tone = if m.name == "Conflicts" { c.warn } else { c.fg_muted };
             kit::pill(m.name, tone)
         });
-        kit::row(SharedString::from(format!("memory-file-{path}")), &c)
+        kit::stop(kit::row(SharedString::from(format!("memory-file-{path}")), &c), &c, cx)
             .child(kit::icon(if f.rules { "law" } else { "file" }, px(15.), c.fg_muted))
             .child(kit::lines(f.name.clone(), Some(meta.join(" · ")), &c))
             .children(mark)
@@ -383,9 +383,8 @@ impl FolderPage {
             .into_iter()
             .filter(|(_, files)| !files.is_empty())
             .map(|(title, files)| {
-                let n = kit::pill(files.len().to_string(), c.fg_muted);
                 let rows = files.into_iter().map(|f| self.row_el(f, cx)).collect();
-                kit::group(kit::section(title, &c).child(n), kit::list(rows, px(41.), &c))
+                kit::group(kit::section(title, &c), kit::list(rows, px(41.), &c))
             })
             .collect()
     }
@@ -518,7 +517,8 @@ impl Render for FolderPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let file = self.shown().cloned();
-        let mut column = kit::column().child(self.head_el(file.as_ref(), cx));
+        let head = self.head_el(file.as_ref(), cx);
+        let mut column = kit::body();
         if let Some(why) = self.error.clone() {
             let retry = kit::button("memory-files-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx)));
             column = column.child(kit::failed(why, Some(retry), &c));
@@ -526,22 +526,20 @@ impl Render for FolderPage {
         column = match (&file, &self.files) {
             (Some(f), _) => column.child(self.file_el(f, cx)),
             (None, Some(files)) => column.children(self.files_el(files, cx)),
-            (None, None) if self.error.is_none() => column.child(muted("Loading files…", &c)),
+            (None, None) if self.error.is_none() => column.child(kit::loading("memory-files", 4)),
             _ => column,
         };
         // The folder and each file open at their top.
         let name = self.file.as_ref().unwrap_or(&self.folder);
         let id = SharedString::from(format!("memory-at-{name}"));
         let scroll = self.scroll.show(name, self.files.is_some());
-        div()
-            .id("memory-folder")
-            .key_context(CONTEXT)
+        let page = kit::held(head, kit::page(id, column).track_scroll(scroll));
+        keys::over(div().id("memory-folder"), CONTEXT, Some(scroll))
             .track_focus(&self.focus)
             .on_action(cx.listener(|p, _: &Back, window, cx| p.back(window, cx)))
             .on_action(cx.listener(|p, _: &Escape, window, cx| p.back(window, cx)))
             .relative()
             .size_full()
-            .child(kit::page(id, column).track_scroll(scroll))
-            .children(self.note_el(&c, cx))
+            .child(kit::noted(page, self.note_el(&c, cx)))
     }
 }

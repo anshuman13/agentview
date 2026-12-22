@@ -17,7 +17,7 @@ use crate::hub::meetings::list::{header, line, muted};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, shown_title};
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 fn pill(label: String, color: Hsla) -> Div {
     kit::pill(label, color)
@@ -88,7 +88,7 @@ impl Jobs {
             _ => c.border_strong,
         };
         let run_id = SharedString::from(format!("job-run-{k}"));
-        kit::row(SharedString::from(format!("job-{k}")), &c)
+        kit::stop(kit::row(SharedString::from(format!("job-{k}")), &c), &c, cx)
             .child(
                 div()
                     .flex()
@@ -233,10 +233,7 @@ impl Jobs {
             .into_iter()
             .cloned()
             .collect();
-        let mut sec = card_sec(
-            header("Runs", &c).child(kit::pill(runs.len().to_string(), c.fg_muted)),
-            &c,
-        );
+        let mut sec = card_sec(header("Runs", &c), &c);
         if runs.is_empty() {
             return sec.child(muted("No runs yet", &c));
         }
@@ -281,42 +278,20 @@ impl Jobs {
         sec
     }
 
-    fn page_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
+    // Back, then the name, which is a field, with the switch and Run now.
+    fn page_head(&self, j: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let hub = self.hub.read(cx);
-        let (runs, paused) = (hub.rows("runs"), &hub.paused);
-        let state = job_state(j, runs, now, paused);
-        let prompt = self.prompt.text(cx);
-        let can_run = can_run_now(j, &prompt, runs, now);
+        let runs = hub.rows("runs");
+        let state = job_state(j, runs, now, &hub.paused);
+        let can_run = can_run_now(j, &self.prompt.text(cx), runs, now);
         let on = num(j, "enabled") != 0;
-        let quiet = num(j, "quiet") != 0;
-        let repo = text(j, "repo").to_string();
-        let account = account_label(job_account(j));
-        let where_line = if repo.is_empty() {
-            format!(
-                "Runs on {account}{}. It reads, adds tasks, can push you a notification, and sends you its reply.",
-                if picked_account(j).is_some() {
-                    ""
-                } else {
-                    ", the profile's account"
-                }
-            )
-        } else {
-            format!(
-                "Runs in a new worktree of {} on the hub's Mac. Nothing is pushed until you approve it.",
-                crate::hub::board::rules::repo_name(&repo)
-            )
-        };
-        let tasks: Vec<(String, bool)> = tasks_of(hub.rows("items"), j)
-            .iter()
-            .map(|t| (shown_title(t), text(t, "status") == "done"))
-            .collect();
-        let (run, flip, del, q) = (j.clone(), j.clone(), j.clone(), j.clone());
+        let (run, flip, del) = (j.clone(), j.clone(), j.clone());
         div()
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_16)
+            .gap(tokens::SPACE_8)
             .child(
                 div().flex().child(
                     kit::action("job-back", "Routines", "arrow-left", &c)
@@ -373,6 +348,38 @@ impl Jobs {
                         kit::primary_off("job-page-run", "Run now", "play", &c)
                     }),
             )
+    }
+
+    fn page_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let hub = self.hub.read(cx);
+        let quiet = num(j, "quiet") != 0;
+        let repo = text(j, "repo").to_string();
+        let account = account_label(job_account(j));
+        let where_line = if repo.is_empty() {
+            format!(
+                "Runs on {account}{}. It reads, adds tasks, can push you a notification, and sends you its reply.",
+                if picked_account(j).is_some() {
+                    ""
+                } else {
+                    ", the profile's account"
+                }
+            )
+        } else {
+            format!(
+                "Runs in a new worktree of {} on the hub's Mac. Nothing is pushed until you approve it.",
+                crate::hub::board::rules::repo_name(&repo)
+            )
+        };
+        let tasks: Vec<(String, bool)> = tasks_of(hub.rows("items"), j)
+            .iter()
+            .map(|t| (shown_title(t), text(t, "status") == "done"))
+            .collect();
+        let q = j.clone();
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
             .child(self.when_el(j, cx))
             .child(
                 card_sec(header("Prompt", &c), &c)
@@ -393,18 +400,16 @@ impl Jobs {
             .child(self.runs_el(j, cx))
             .when(!tasks.is_empty(), |d| {
                 d.child(
-                    card_sec(
-                        header("Tasks it added", &c).child(kit::pill(tasks.len().to_string(), c.fg_muted)),
-                        &c,
-                    )
-                    .children(tasks.into_iter().enumerate().map(|(i, (t, done))| {
-                        line(
-                            SharedString::from(format!("job-task-{i}")),
-                            t,
-                            done.then(|| "Done".to_string()),
-                            &c,
-                        )
-                    })),
+                    card_sec(header("Tasks it added", &c), &c).children(tasks.into_iter().enumerate().map(
+                        |(i, (t, done))| {
+                            line(
+                                SharedString::from(format!("job-task-{i}")),
+                                t,
+                                done.then(|| "Done".to_string()),
+                                &c,
+                            )
+                        },
+                    )),
                 )
             })
     }
@@ -414,12 +419,11 @@ impl Render for Jobs {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.job(cx) {
-            Some(j) => kit::page(
-                "job-page",
-                kit::column().gap(tokens::SPACE_12).child(self.page_el(&j, cx)),
-            )
-            .track_scroll(self.page.show(self.open.as_deref().unwrap_or_default(), true))
-            .into_any_element(),
+            Some(j) => {
+                let page = kit::page("job-page", kit::body().child(self.page_el(&j, cx)))
+                    .track_scroll(self.page.show(self.open.as_deref().unwrap_or_default(), true));
+                kit::held(self.page_head(&j, cx), page).into_any_element()
+            }
             None => kit::held(self.head_el(cx), self.list_el(cx)).into_any_element(),
         };
         let note = self.note.clone().map(|n| {
@@ -433,14 +437,11 @@ impl Render for Jobs {
             }));
             kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
-        div()
-            .id("jobs")
-            .key_context(CONTEXT)
+        keys::over(div().id("jobs"), CONTEXT, None)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
             .size_full()
-            .child(body)
-            .children(note)
+            .child(kit::noted(body, note))
     }
 }

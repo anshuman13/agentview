@@ -25,7 +25,7 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 // Rows of a topic's block until Show all.
-const SHOWN: usize = 8;
+const SHOWN: usize = kit::FOLD;
 // Who a decision can be raised with from the log.
 const RAISE_TO: usize = 6;
 
@@ -120,8 +120,6 @@ pub struct Block {
     pub lines: Vec<Line>,
     // How many lines show until Show all.
     pub cap: usize,
-    // Whether the label counts the lines.
-    counted: bool,
 }
 
 impl Block {
@@ -130,20 +128,6 @@ impl Block {
             label: label.into(),
             lines: lines.into_iter().collect(),
             cap,
-            counted: true,
-        }
-    }
-
-    pub fn uncounted(mut self) -> Self {
-        self.counted = false;
-        self
-    }
-
-    fn head(&self) -> String {
-        if self.counted {
-            format!("{} ({})", self.label, self.lines.len())
-        } else {
-            self.label.clone()
         }
     }
 }
@@ -353,7 +337,7 @@ impl Meetings {
             })
             .collect();
         let all = (shown < b.lines.len()).then(|| self.all_el(b, &c, cx).rounded(tokens::R_DIALOG));
-        Some(div().child(header(b.head(), &c)).children(rows).children(all))
+        Some(div().child(header(b.label.clone(), &c)).children(rows).children(all))
     }
 
     // A line as a row of its block's card in a long list.
@@ -383,7 +367,7 @@ impl Meetings {
     }
 
     pub(super) fn card_label(&self, b: &Block, cx: &App) -> Div {
-        in_column(header(b.head(), &Theme::of(cx).c), px(28.))
+        in_column(header(b.label.clone(), &Theme::of(cx).c), px(28.))
     }
 
     pub(super) fn title_el(&self, cx: &mut Context<Self>) -> Div {

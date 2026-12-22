@@ -27,7 +27,7 @@ use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 use rules::{TASK_SECTIONS, TodayEntry, label, morning_lines, plural, task_rows};
 use today::{Today, brief_now, propose, today};
 
@@ -43,6 +43,7 @@ pub struct OpenMeeting(pub String);
 pub struct OpenTask(pub Row);
 
 pub struct Home {
+    pub focus: FocusHandle,
     hub: Entity<Hub>,
     needs: Entity<Needs>,
     setup: Entity<Setup>,
@@ -79,6 +80,7 @@ impl Home {
             cx.notify()
         });
         Self {
+            focus: cx.focus_handle(),
             _subs: [
                 cx.observe(&hub, |_, _, cx| cx.notify()),
                 cx.observe(&needs, |_, _, cx| cx.notify()),
@@ -255,7 +257,7 @@ impl Home {
         let c = Theme::of(cx).c;
         let el =
             match e {
-                TodayEntry::Fold { keys } => kit::row(("fold", i), &c)
+                TodayEntry::Fold { keys } => kit::stop(kit::row(("fold", i), &c), &c, cx)
                     .child(kit::tile("warning", c.err))
                     .child(kit::lines(
                         format!("{} overdue", keys.len()),
@@ -281,7 +283,7 @@ impl Home {
                         || format!("{} - {}", clock(starts), clock(ends)),
                         |n| format!("Starts in {n} min"),
                     );
-                    kit::row(("meeting", i), &c)
+                    kit::stop(kit::row(("meeting", i), &c), &c, cx)
                         .child(time_col(clock(starts), &c))
                         .child(div().flex_none().w(px(3.)).h(px(30.)).rounded_full().bg(if live {
                             c.ok
@@ -316,7 +318,7 @@ impl Home {
                         .cloned()
                         .or_else(|| at_time(r.get("at")).map(|a| when(a, now)));
                     let (done, open) = (r.clone(), r.clone());
-                    kit::row(("task", i), &c)
+                    kit::stop(kit::row(("task", i), &c), &c, cx)
                         .child(
                             div()
                                 .id(("done", i))
@@ -631,7 +633,10 @@ impl Render for Home {
                 .child(self.today_list(&t, now, cx))
                 .children(slack),
         );
-        let page = page.track_scroll(&self.scroll);
-        div().size_full().child(kit::held(top, page)).children(note)
+        let page = kit::held(top, page.track_scroll(&self.scroll));
+        keys::over(div().id("home-page"), "Home", Some(&self.scroll))
+            .track_focus(&self.focus)
+            .size_full()
+            .child(kit::noted(page, note))
     }
 }

@@ -21,10 +21,9 @@ use super::wiki::index::ago;
 use super::{Hub, now_ms};
 use crate::shell::history::{Spot, Top};
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 use report::{RANGES, STATUSES, brief_head, build_report, chats_in};
 
-const FIRST: usize = 5;
 const BRIEF_LINES: usize = 8;
 const KINDS: [(&str, &str); 3] = [("dm", "DMs"), ("mention", "Mentions"), ("channel", "Channels")];
 
@@ -234,7 +233,7 @@ impl Summary {
         let n = rows.len();
         let mut els: Vec<AnyElement> = rows
             .into_iter()
-            .take(if all { n } else { FIRST })
+            .take(if all { n } else { kit::FOLD })
             .enumerate()
             .map(|(i, r)| {
                 let at = num(r, "last_at");
@@ -247,34 +246,27 @@ impl Summary {
                 let url = (url.starts_with("https://") || url.starts_with("http://")).then(|| url.to_string());
                 let id = SharedString::from(format!("sm-chat-{kind}-{i}"));
                 match url {
-                    Some(url) => kit::row(id, &c).on_click(move |_, _, cx| cx.open_url(&url)),
+                    Some(url) => kit::stop(kit::row(id, &c), &c, cx).on_click(move |_, _, cx| cx.open_url(&url)),
                     None => kit::still_row(id),
                 }
                 .child(avatar(&name, kind, &c))
                 .child(kit::lines(name, Some(preview), &c))
-                .when(at > 0, |d| d.child(kit::meta(ago(at), c.fg_muted)))
+                .when(at > 0, |d| d.child(kit::end(ago(at), c.fg_muted)))
                 .into_any_element()
             })
             .collect();
-        if n > FIRST && !all {
+        if n > kit::FOLD && !all {
             els.push(
-                kit::more_row(
-                    SharedString::from(format!("sm-all-{kind}")),
-                    format!("Show all {n}"),
-                    &c,
-                )
-                .pl(px(56.))
-                .on_click(cx.listener(move |s, _, _, cx| {
-                    s.open_kinds.insert(kind);
-                    cx.notify();
-                }))
-                .into_any_element(),
+                kit::show_all(SharedString::from(format!("sm-all-{kind}")), n, &c)
+                    .pl(px(56.))
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        s.open_kinds.insert(kind);
+                        cx.notify();
+                    }))
+                    .into_any_element(),
             );
         }
-        kit::group(
-            kit::section(label.to_string(), &c).child(kit::pill(n.to_string(), c.fg_muted)),
-            kit::list(els, px(56.), &c),
-        )
+        kit::group(kit::section(label.to_string(), &c), kit::list(els, px(56.), &c))
     }
 }
 
@@ -350,7 +342,6 @@ impl Render for Summary {
         }
         for g in report.groups {
             let done = g.name == "Completed";
-            let n = g.lines.len();
             let rows = g
                 .lines
                 .into_iter()
@@ -363,16 +354,16 @@ impl Render for Summary {
                         said: None,
                     };
                     let late = !done && l.at < now;
-                    kit::row(SharedString::from(format!("sm-{}-{i}", g.name)), &c)
+                    kit::stop(kit::row(SharedString::from(format!("sm-{}-{i}", g.name)), &c), &c, cx)
                         .child(kit::check(done, &c))
                         .child(kit::lines(l.text, None, &c))
-                        .child(kit::meta(day(l.at, now), if late { c.err } else { c.fg_muted }))
+                        .child(kit::end(day(l.at, now), if late { c.err } else { c.fg_muted }))
                         .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
                         .into_any_element()
                 })
                 .collect();
             col = col.child(kit::group(
-                kit::section(g.name, &c).child(kit::pill(n.to_string(), c.fg_muted)),
+                kit::section(g.name, &c),
                 kit::list(rows, kit::LEAD_INSET, &c),
             ));
         }
@@ -399,14 +390,10 @@ impl Render for Summary {
             };
             col = col.child(kit::empty(line, &c));
         }
-        div()
-            .id("summary")
+        let page = kit::held(head, kit::page("summary-body", col).track_scroll(&self.scroll));
+        keys::over(div().id("summary"), "Summary", Some(&self.scroll))
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::held(
-                head,
-                kit::page("summary-body", col).track_scroll(&self.scroll),
-            ))
-            .children(self.note_el(cx))
+            .child(kit::noted(page, self.note_el(cx)))
     }
 }

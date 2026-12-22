@@ -22,7 +22,7 @@ impl Summary {
         let c = Theme::of(cx).c;
         let asks = self.asks(cx);
         let row = || {
-            kit::row("sm-asks", &c)
+            kit::stop(kit::row("sm-asks", &c), &c, cx)
                 .child(kit::icon("comment-discussion", px(16.), c.fg_muted))
                 .child(kit::lines(
                     format!("{asks} from Slack to review"),
@@ -51,7 +51,7 @@ impl Summary {
         let c = Theme::of(cx).c;
         let brief = self.brief(cx).filter(|b| !text(b, "text").trim().is_empty());
         let brief = brief.map(|b| {
-            kit::row("sm-home-brief", &c)
+            kit::stop(kit::row("sm-home-brief", &c), &c, cx)
                 .debug_selector(|| "home-slack-brief".into())
                 .child(kit::icon("sparkle", px(16.), c.fg_muted))
                 .child(

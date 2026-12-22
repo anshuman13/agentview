@@ -1,5 +1,5 @@
 // How the hub Search page draws: the field, filter or scope chips, the start lists or the hit groups.
-use gpui_kit::component::input::{Escape, Input};
+use gpui_kit::component::input::Escape;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -142,7 +142,7 @@ impl HubSearch {
             if g.group.total == 0 {
                 continue;
             }
-            let head = kit::section(g.label, &c).child(kit::pill(g.group.total.to_string(), c.fg_muted));
+            let head = kit::section(g.label, &c);
             let left = g.group.total - g.group.hits.len();
             let mut rows = Vec::new();
             for h in g.group.hits {
@@ -187,49 +187,34 @@ impl Render for HubSearch {
             let groups = self.groups(cx);
             self.results_el(groups, cx)
         };
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .child(kit::title_bar("Search", None, &c))
+            .child(kit::search(&self.field, &c));
+        let failed = self.heard.read(cx).failed.clone().filter(|_| !blank).map(|e| {
+            let retry = kit::button("sr-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.ask_again(cx)));
+            kit::failed(format!("Transcripts were not searched: {e}"), Some(retry), &c)
+        });
+        let body = kit::body().gap(px(20.)).children(failed).children(els);
         div()
             .id("hub-search")
-            .flex()
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
             .size_full()
-            .justify_center()
             .on_action(cx.listener(|s, _: &Escape, window, cx| {
                 if !s.query(cx).is_empty() {
                     s.set_query(String::new(), window, cx);
                 }
             }))
-            .child(
-                div()
-                    .id("hub-search-list")
-                    .key_context(CONTEXT)
-                    .track_focus(&self.focus)
-                    .size_full()
-                    .overflow_y_scroll()
-                    .restrict_scroll_to_axis()
-                    .track_scroll(&self.reveal.scroll)
-                    .on_action(cx.listener(Self::next_key))
-                    .on_action(cx.listener(Self::prev_key))
-                    .on_action(cx.listener(Self::open_key))
-                    .on_action(cx.listener(Self::field_key))
-                    .child(
-                        kit::column()
-                            .gap(px(20.))
-                            .child(kit::title_bar(
-                                "Search",
-                                Some("Tasks, meetings, transcripts, Library and routines".into()),
-                                &c,
-                            ))
-                            .child(
-                                kit::field(&c)
-                                    .child(kit::icon("search", px(16.), c.fg_muted))
-                                    .child(div().flex_1().child(Input::new(&self.field).appearance(false))),
-                            )
-                            .children(self.heard.read(cx).failed.clone().filter(|_| !blank).map(|e| {
-                                let retry = kit::button("sr-retry", "Retry", &c)
-                                    .on_click(cx.listener(|s, _, _, cx| s.ask_again(cx)));
-                                kit::failed(format!("Transcripts were not searched: {e}"), Some(retry), &c)
-                            }))
-                            .children(els),
-                    ),
-            )
+            .on_action(cx.listener(Self::next_key))
+            .on_action(cx.listener(Self::prev_key))
+            .on_action(cx.listener(Self::open_key))
+            .on_action(cx.listener(Self::field_key))
+            .child(kit::held(
+                head,
+                kit::page("hub-search-list", body).track_scroll(&self.reveal.scroll),
+            ))
     }
 }

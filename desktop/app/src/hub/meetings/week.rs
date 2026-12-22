@@ -28,7 +28,7 @@ use crate::theme::{Theme, kit, tokens};
 const STUCK_ROLLS: i64 = 3;
 const STUCK_DAYS: i64 = 30;
 // Rows of Done and Still open until Show all.
-const SHOWN: usize = 8;
+const SHOWN: usize = kit::FOLD;
 
 const DONE: &str = "Done";
 const DECIDED: &str = "Decided";

@@ -56,7 +56,7 @@ use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::editor::Placed;
 use crate::workspace::files::Moved;
@@ -150,6 +150,8 @@ fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
         KeyBinding::new("cmd-f", FindInChat, None),
+        // On a page whose rows the arrows walk over; the pages with a cursor of their own bind it themselves.
+        KeyBinding::new("/", FindInChat, Some("Rows && !Input")),
         // A binding for the whole window outranks an earlier one for a field, so the code editor's comes after it.
         KeyBinding::new("cmd-f", gpui_kit::component::input::Search, Some("CodeEditor > Input")),
         KeyBinding::new("cmd-j", ToggleTerminal, None),
@@ -194,6 +196,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     sketches::init(cx);
     crate::design::init(cx);
     crate::theme::fonts::load(cx);
+    keys::init(cx);
     crate::workspace::editor::init(cx);
     cx.bind_keys(bindings());
     cx.set_menus(menus());
@@ -454,7 +457,11 @@ impl Shell {
                 s.sketches.update(cx, |k, cx| k.set_shown(on, window, cx));
             }),
             // Keys and menu actions follow the focus: with it on nothing no shortcut reaches the shell.
-            cx.on_focus_lost(window, |s, window, cx| s.focus.focus(window, cx)),
+            cx.on_focus_lost(window, |s, window, cx| {
+                // A row that opened its item is gone: the page itself hears the arrows and Escape then.
+                let to = s.page_focus(cx).unwrap_or_else(|| s.focus.clone());
+                to.focus(window, cx);
+            }),
             cx.observe_window_visibility(window, |_, _, window, cx| wake::window(window, cx)),
             cx.observe_window_activation(window, |_, window, cx| wake::window(window, cx)),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
@@ -567,6 +574,14 @@ impl Shell {
                 s.pane = Some(view);
                 cx.notify();
             });
+        }
+        self.ask.update(cx, |a, cx| a.on_page(page, cx));
+        if page == Page::Home {
+            self.home.read(cx).focus.clone().focus(window, cx);
+        }
+        if page == Page::Search {
+            let search = self.workspace.read(cx).search.clone();
+            search.update(cx, |s, cx| s.focus(window, cx));
         }
         if page == Page::Tasks {
             self.tasks.read(cx).focus.clone().focus(window, cx);
@@ -827,7 +842,10 @@ impl Shell {
         let room = window.viewport_size().width - self.sidebar.read(cx).width();
         let beside = self.page.is_workspace() && beside_width(f32::from(room)).is_some();
         if !self.chat_alone(cx) && !beside {
-            cx.propagate();
+            self.close_overlay(window, cx);
+            if !self.find_on_page(window, cx) {
+                cx.propagate();
+            }
             return;
         }
         self.close_overlay(window, cx);
@@ -835,6 +853,57 @@ impl Shell {
             t.uncover(cx);
             t.open_find(window, cx);
         });
+    }
+
+    // Puts the focus in the shown page's search; false when it has none.
+    fn find_on_page(&self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        // These pages go to the view that has the search first.
+        let own: Option<(FocusHandle, Box<dyn Action>)> = match self.page {
+            Page::Tasks => Some((self.tasks.read(cx).focus.clone(), Box::new(tasks::SearchTasks))),
+            Page::Meetings => Some((self.meetings.read(cx).focus.clone(), Box::new(meetings::SearchMeetings))),
+            Page::Design => Some((self.design.read(cx).focus.clone(), Box::new(crate::design::FocusSearch))),
+            _ => None,
+        };
+        if let Some((page, find)) = own {
+            window.defer(cx, move |window, cx| page.dispatch_action(find.as_ref(), window, cx));
+            return true;
+        }
+        let field = match self.page {
+            Page::Wiki => self.wiki.read(cx).search.clone(),
+            Page::Memory => self.memory.read(cx).search.clone(),
+            Page::HubSearch => self.hub_search.read(cx).field.clone(),
+            Page::Finance => self.finance.read(cx).txn_text.clone(),
+            Page::Mcp => self.mcp.read(cx).query.clone(),
+            Page::Sketches => self.sketches.read(cx).query.clone(),
+            _ => return false,
+        };
+        keys::find(&field, window, cx)
+    }
+
+    // What hears the keys on a page of rows; none on the chat and the workspace.
+    fn page_focus(&self, cx: &App) -> Option<FocusHandle> {
+        let focus = match self.page {
+            Page::Home => &self.home.read(cx).focus,
+            Page::Tasks => &self.tasks.read(cx).focus,
+            Page::Meetings => &self.meetings.read(cx).focus,
+            Page::Wiki => &self.wiki.read(cx).focus,
+            Page::Memory => return Some(self.memory.read(cx).takes_keys(cx)),
+            Page::Board => &self.board.read(cx).focus,
+            Page::Jobs => &self.jobs.read(cx).focus,
+            Page::HubSearch => &self.hub_search.read(cx).focus,
+            Page::Summary => &self.summary.read(cx).focus,
+            Page::Finance => &self.finance.read(cx).focus,
+            Page::Travel => &self.travel.read(cx).focus,
+            Page::Deploy => &self.deploy.read(cx).focus,
+            Page::GitHub => &self.pulls.read(cx).focus,
+            Page::Mcp => &self.mcp.read(cx).focus,
+            Page::Usage => &self.usage.read(cx).focus,
+            Page::Settings => &self.settings.read(cx).focus,
+            Page::Design => &self.design.read(cx).focus,
+            Page::Sketches => &self.sketches.read(cx).focus,
+            Page::Chat | Page::Files | Page::Search | Page::Changes => return None,
+        };
+        Some(focus.clone())
     }
 
     // The chat has the whole page: its own, or a workspace page with nothing open.

@@ -26,6 +26,7 @@ use super::undo::Change;
 use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
 use crate::shell::history::Spot;
+use crate::theme::{keys, kit};
 use claims::state;
 use desk::{Desk, Word};
 use index::{Hits, Library};
@@ -36,8 +37,7 @@ use rules::{page_of, page_title};
 actions!(wiki, [Back]);
 
 const CONTEXT: &str = "Wiki";
-// Above the head of a page or Review, and above each of its parts.
-const TOP: Pixels = px(28.);
+// Above each part of a page and of Review.
 const GAP: Pixels = px(20.);
 
 pub fn init(cx: &mut App) {
@@ -74,7 +74,7 @@ pub struct Wiki {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
     pub view: View,
-    search: Entity<InputState>,
+    pub search: Entity<InputState>,
     new_page: Field<InputState>,
     adding: bool,
     sheet: Option<Sheet>,
@@ -554,14 +554,11 @@ impl Render for Wiki {
         };
         // Review keeps it above its bar for the picked claims.
         let note = (self.view != View::Review).then(|| self.note_el(cx)).flatten();
-        div()
-            .id("wiki")
-            .key_context(CONTEXT)
+        keys::over(div().id("wiki"), CONTEXT, None)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|w, _: &gpui_kit::component::input::Escape, window, cx| w.escape(window, cx)))
             .size_full()
-            .child(body)
-            .children(note)
+            .child(kit::noted(body, note))
     }
 }

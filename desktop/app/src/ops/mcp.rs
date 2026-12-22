@@ -46,7 +46,7 @@ pub struct McpPage {
     pub filter: Filter,
     pub open: Option<String>,
     pub note: Option<String>,
-    query: Entity<InputState>,
+    pub query: Entity<InputState>,
     // The list keeps its place while a server is open over it.
     scroll: ScrollHandle,
     detail_scroll: ScrollHandle,

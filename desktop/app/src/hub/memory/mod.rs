@@ -26,7 +26,7 @@ use super::wiki::rules::{memory_claim, restated_claim};
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::Spot;
-use crate::theme::kit;
+use crate::theme::{keys, kit};
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
 pub use nav::Nav;
@@ -67,7 +67,7 @@ type Shown = ((u64, i64), u64, Option<&'static str>, String);
 pub struct Memory {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
-    search: Entity<InputState>,
+    pub search: Entity<InputState>,
     draft: Field<TextareaState>,
     drafting: bool,
     desk: Desk,
@@ -178,10 +178,15 @@ impl Memory {
     // The page takes the keys, or the folder open on it.
     pub fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.load(cx);
-        if self.folder.read(cx).is_open() {
-            self.folder.read(cx).focus.clone().focus(window, cx);
+        self.takes_keys(cx).focus(window, cx);
+    }
+
+    pub fn takes_keys(&self, cx: &App) -> FocusHandle {
+        let folder = self.folder.read(cx);
+        if folder.is_open() {
+            folder.focus.clone()
         } else {
-            self.focus.focus(window, cx);
+            self.focus.clone()
         }
     }
 
@@ -448,16 +453,16 @@ impl Render for Memory {
         if self.folder.read(cx).is_open() {
             return div().size_full().child(self.folder.clone()).into_any_element();
         }
-        div()
-            .id("memory")
-            .key_context(CONTEXT)
+        keys::over(div().id("memory"), CONTEXT, None)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|m, _: &gpui_kit::component::input::Escape, window, cx| m.escape(window, cx)))
             .relative()
             .size_full()
-            .child(kit::held(self.head_el(cx), self.list_el(cx)))
-            .children(self.note_el(cx))
+            .child(kit::noted(
+                kit::held(self.head_el(cx), self.list_el(cx)),
+                self.note_el(cx),
+            ))
             .into_any_element()
     }
 }

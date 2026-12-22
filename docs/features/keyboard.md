@@ -59,13 +59,14 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | ⌘C / ⌘V | Copy the selection, paste |
 | ⇧PageUp / ⇧PageDown | Scroll |
 
-## Hub pages
+## Pages
 
 | Key | Page | Action |
 | --- | --- | --- |
-| j / k or ↑ / ↓ | Tasks, Meetings, Search hub, Design system (arrows only) | Move between rows |
-| Enter | Tasks, Meetings, Search hub, Board, Design system | Open the row or card |
-| / | Tasks, Meetings, Search hub, Design system | Focus the search field |
+| ↑ / ↓ | Every page with rows | Move between the rows; from the search field ↓ goes to the first one |
+| j / k | Tasks, Meetings, Search hub | The same |
+| Enter | Every page with rows, Board | Open the row or card |
+| ⌘F or / | Tasks, Meetings, Library, Memory, Search hub, Finance's transactions, MCP servers, Sketches, Design system | Focus the search field |
 | Space | Tasks | Open the task |
 | x | Tasks | Done, or back to open |
 | s | Tasks | Snooze |
@@ -77,6 +78,9 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | Escape | All pages with a detail | Close a field or sheet, then go back |
 
 Escape also goes back on Pull requests, MCP servers, Finance, Travel, Sketches and Design system.
+
+A page takes the keys when it opens. On a line chart in Finance, once it has the focus with Tab, ← and → move the pointed
+day, with ⇧ a week, and Escape lets go of it.
 
 ## Screen readers on the phone
 

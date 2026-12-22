@@ -14,7 +14,7 @@ fn name(part: &str, row: &str) -> SharedString {
 
 impl Needs {
     // What it is, over the project and what it asks or last said.
-    fn call(l: &Line, c: &Colors) -> Stateful<Div> {
+    fn call(l: &Line, c: &Colors, cx: &App) -> Stateful<Div> {
         let (icon, tone) = match l.state {
             RowState::Needs => ("bell", c.accent),
             RowState::Failed => ("error", c.err),
@@ -22,13 +22,13 @@ impl Needs {
         };
         let parts = [l.project.as_str(), l.text.as_str()];
         let parts: Vec<&str> = parts.into_iter().filter(|p| !p.is_empty()).collect();
-        kit::row(name("row", &l.row), c)
+        kit::stop(kit::row(name("row", &l.row), c), c, cx)
             .child(kit::icon(icon, px(16.), tone))
             .child(kit::lines(l.title.clone(), Some(parts.join(" · ")), c))
     }
 
     // One line: what it is, what it works on, how far it is.
-    fn run(l: &Line, c: &Colors) -> Stateful<Div> {
+    fn run(l: &Line, c: &Colors, cx: &App) -> Stateful<Div> {
         let dot = div().size(px(7.)).rounded_full().bg(c.agent);
         let small = |t: &str| {
             div()
@@ -36,7 +36,7 @@ impl Needs {
                 .text_color(c.fg_muted)
                 .child(t.to_owned())
         };
-        kit::row(name("row", &l.row), c)
+        kit::stop(kit::row(name("row", &l.row), c), c, cx)
             .min_h(tokens::ROW_H)
             .child(div().flex().flex_none().w(px(16.)).justify_center().child(dot))
             .child(
@@ -55,8 +55,8 @@ impl Needs {
         let draw = |l: &Line| {
             let id = l.row.clone();
             let row = match l.state {
-                RowState::Running => Self::run(l, c),
-                _ => Self::call(l, c),
+                RowState::Running => Self::run(l, c, cx),
+                _ => Self::call(l, c, cx),
             };
             row.debug_selector(|| name("row", &id).to_string())
                 .on_click(cx.listener(move |n, _, _, cx| n.open(&id, cx)))

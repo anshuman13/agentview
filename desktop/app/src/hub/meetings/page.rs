@@ -12,7 +12,7 @@ use hubstore::sync::{Row, text};
 
 use super::acts::with_menu;
 use super::deeds::{points_for, said_line};
-use super::list::{back_bar, header, line, muted};
+use super::list::{back_bar, header, line, muted, titled};
 use super::rules::{
     Prior, Question, State, action_count, actions_of, countdown, display_name, first_name, is_event, is_solo, links_of,
     list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta, people_of, pins_of,
@@ -288,8 +288,8 @@ impl Meetings {
         }
     }
 
-    // The meeting as a list: all above the transcript in one row, then the transcript's lines.
-    pub fn page_list(&mut self, m: Row, cx: &mut Context<Self>) -> List {
+    // The meeting under its held title as a list: all above the transcript in one row, then the transcript's lines.
+    pub fn page_list(&mut self, m: Row, cx: &mut Context<Self>) -> Div {
         let notes = self.notes.input.focus_handle(cx);
         let mut rows = vec![("page".to_string(), Some(notes))];
         let state = meeting_state(&m, now_ms());
@@ -310,10 +310,11 @@ impl Meetings {
         rows.extend((0..lines).map(|i| (format!("line:{i}"), None)));
         let n = rows.len();
         self.page.set(rows, at.flatten());
-        self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
+        let head = self.head_el(&m, cx);
+        let list = self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
             let el = match i {
-                0 => in_column(p.page_el(&m, cx), px(36.)),
+                0 => in_column(p.page_el(&m, cx), tokens::SPACE_4),
                 1 => {
                     let head = p.transcript_head(&m, cx).into_any_element();
                     in_column(card_row(head, true, n == 2, None, &c), tokens::SPACE_16)
@@ -340,35 +341,20 @@ impl Meetings {
                 }
             };
             el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
-        }))
+        }));
+        kit::held(head, list)
     }
 
-    // Everything of the meeting but its transcript.
-    fn page_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
+    // Back, the title with the time, and what can be done with the whole meeting.
+    fn head_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
-        let items = self.items(cx);
-        let all = actions_of(items, m);
-        let mine = my_actions(&all);
-        let review: Vec<Row> = all
-            .iter()
-            .filter(|r| text(r, "status") == "suggested")
-            .cloned()
-            .collect();
-        let pins = pins_of(&all);
-        let count = action_count(items, m);
         let state = meeting_state(m, now);
         let event = is_event(m);
-        let meta = page_meta(m, event, now);
-        let decisions = list_of(text(m, "decisions"));
-        let people = people_of(m);
-        let others = others_of(m);
-        let series = self.is_series(m, cx);
-        let raise_to = self.raise_to(m, None, cx);
         let link = Some(text(m, "calendar_url").to_string()).filter(|u| u.starts_with("https://"));
-        let md = to_markdown(m, &all);
+        let md = to_markdown(m, &actions_of(self.items(cx), m));
         let sub = [
-            Some(meta.clone()).filter(|m| !m.is_empty()),
+            Some(page_meta(m, event, now)).filter(|m| !m.is_empty()),
             (state != State::Done).then(|| countdown(m, now)).flatten(),
         ]
         .into_iter()
@@ -395,12 +381,31 @@ impl Meetings {
                     .xsmall()
                     .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Meeting", cx))),
             );
-        let mut page = div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
-            .child(back_bar(self.back_label(), cx))
-            .child(div().pb(tokens::SPACE_8).child(head));
+        titled(back_bar(self.back_label(), cx), head)
+    }
+
+    // Everything of the meeting but its title and transcript.
+    fn page_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let now = now_ms();
+        let items = self.items(cx);
+        let all = actions_of(items, m);
+        let mine = my_actions(&all);
+        let review: Vec<Row> = all
+            .iter()
+            .filter(|r| text(r, "status") == "suggested")
+            .cloned()
+            .collect();
+        let pins = pins_of(&all);
+        let count = action_count(items, m);
+        let state = meeting_state(m, now);
+        let event = is_event(m);
+        let decisions = list_of(text(m, "decisions"));
+        let people = people_of(m);
+        let others = others_of(m);
+        let series = self.is_series(m, cx);
+        let raise_to = self.raise_to(m, None, cx);
+        let mut page = div().flex().flex_col().gap(tokens::SPACE_16);
         let links = links_of(m);
         if !links.is_empty() {
             let rows = links.into_iter().enumerate().map(|(i, (title, url))| {
@@ -435,7 +440,7 @@ impl Meetings {
         }
         if !review.is_empty() {
             let rows: Vec<_> = review.iter().map(|r| self.review_row(r, m, cx)).collect();
-            page = page.child(section(format!("To review ({})", review.len()), &c).children(rows));
+            page = page.child(section("To review", &c).children(rows));
         }
         let summary = text(m, "summary").trim().to_string();
         page = page.child(if summary.is_empty() {
@@ -485,7 +490,7 @@ impl Meetings {
                         }))
                 })
                 .collect();
-            page = page.child(section(format!("People ({})", people.len()), &c).children(rows));
+            page = page.child(section("People", &c).children(rows));
         }
         if series {
             let to = m.clone();

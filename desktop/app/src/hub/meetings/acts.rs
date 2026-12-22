@@ -303,12 +303,8 @@ impl Meetings {
     // The points that wait for this person, and the field that adds one.
     pub(super) fn raise_el(&self, shown: &str, points: &[Row], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut label = format!("Raise with {}", first_name(shown));
-        if !points.is_empty() {
-            label = format!("{label} ({})", points.len());
-        }
         div()
-            .child(header(label, &c))
+            .child(header(format!("Raise with {}", first_name(shown)), &c))
             .children(self.point_rows(points, true, cx))
             .child(add_line("comment", &self.point.input, &c))
     }

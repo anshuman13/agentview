@@ -9,7 +9,7 @@ use hubstore::sync::{Row, text};
 use super::claims::{chat_of, proposal_source};
 use super::index::{plural, small};
 use super::rules::{self, REJECT_REASONS};
-use super::{GAP, TOP, View, Wiki};
+use super::{GAP, View, Wiki};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::header;
 use crate::hub::rows::key;
@@ -17,8 +17,6 @@ use crate::theme::{Theme, kit, tokens};
 
 #[derive(Clone, Copy)]
 enum Item {
-    Head,
-    Filters,
     Empty,
     Section(usize),
     Claim(usize, usize),
@@ -176,14 +174,12 @@ impl Wiki {
     fn review_section(&self, s: &rules::ReviewSection, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let list: Vec<String> = s.claims.iter().map(key).collect();
-        header(s.title.clone(), &c)
-            .child(kit::pill(s.claims.len().to_string(), c.fg_muted))
-            .child(
-                small(format!("pick-{}", s.key), "Pick all").on_click(cx.listener(move |w, _, _, cx| {
-                    w.picked.extend(list.iter().cloned());
-                    cx.notify();
-                })),
-            )
+        header(s.title.clone(), &c).child(small(format!("pick-{}", s.key), "Pick all").on_click(cx.listener(
+            move |w, _, _, cx| {
+                w.picked.extend(list.iter().cloned());
+                cx.notify();
+            },
+        )))
     }
 
     pub fn review_el(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -191,7 +187,7 @@ impl Wiki {
             rules::review_list(self.rows("pages", cx), self.rows("facts", cx), &self.filter)
         });
         let n = v.filters.first().map_or(0, |f| f.count);
-        let mut items = vec![(Item::Head, "head".to_string()), (Item::Filters, "filters".into())];
+        let mut items: Vec<(Item, String)> = vec![];
         if n == 0 {
             items.push((Item::Empty, "empty".into()));
         }
@@ -200,12 +196,11 @@ impl Wiki {
             items.extend(s.claims.iter().enumerate().map(|(j, f)| (Item::Claim(i, j), key(f))));
         }
         let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k)| (i, (k, None))).unzip();
+        let filters = (v.filters.len() > 2).then(|| self.filters_el(&v, cx));
         self.list.set(rows, None);
         let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let c = Theme::of(cx).c;
             let el = match items[i] {
-                Item::Head => in_column(w.review_head(n, cx), TOP),
-                Item::Filters => in_column(w.filters_el(&v, cx), GAP),
                 Item::Empty => in_column(kit::empty("Nothing to review", &c), GAP),
                 Item::Section(i) => in_column(w.review_section(&v.sections[i], cx), GAP),
                 Item::Claim(i, j) => {
@@ -220,6 +215,8 @@ impl Wiki {
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         };
         let list = self.list.view(cx.processor(row));
+        // One group needs no filter.
+        let head = self.review_head(n, cx).children(filters);
         let bar = self.bar_el(cx).map(|bar| in_column(bar, px(0.)));
         div()
             .flex()
@@ -227,11 +224,9 @@ impl Wiki {
             .size_full()
             .child(
                 div()
-                    .relative()
                     .flex_1()
                     .min_h_0()
-                    .child(list)
-                    .children(self.note_el(cx)),
+                    .child(kit::noted(kit::held(head, list), self.note_el(cx))),
             )
             .children(bar)
             .into_any_element()

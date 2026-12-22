@@ -27,7 +27,7 @@ use crate::workspace::editor::gutter::age;
 use crate::workspace::files::char_ranges;
 
 const CLAIMS_SHOWN: usize = 50;
-const LOOK_CAP: usize = 3;
+const LOOK_CAP: usize = kit::FOLD;
 
 pub fn small(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button {
     Button::new(ElementId::Name(id.into()))
@@ -151,7 +151,6 @@ impl Wiki {
         let lib = self.library(cx);
         let archived = lib.archived;
         let waiting = lib.waiting > 0;
-        let count: usize = lib.sections.iter().map(|s| s.1.len()).sum();
         let sheet = |w: &Self, s: Sheet, label: &'static str, icon: &'static str, cx: &mut Context<Self>| {
             let on = w.sheet == Some(s);
             kit::action(format!("wiki-sheet-{label}"), label, icon, &c)
@@ -170,7 +169,7 @@ impl Wiki {
             .flex_col()
             .gap(tokens::SPACE_12)
             .child(
-                kit::title_bar("Library", Some(plural(count, "page")), &c)
+                kit::title_bar("Library", None, &c)
                     .child(sheet(self, Sheet::Feed, "Feed", "history", cx))
                     .child(sheet(self, Sheet::Ask, "Ask", "sparkle", cx))
                     .when(archived, |d| {
@@ -186,11 +185,7 @@ impl Wiki {
                         .on_click(cx.listener(|w, _, window, cx| w.start_adding(window, cx))),
                     ),
             )
-            .child(
-                kit::field(&c)
-                    .child(kit::icon("search", px(14.), c.fg_muted))
-                    .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
-            )
+            .child(kit::search(&self.search, &c))
     }
 
     fn sheet_el(&self, s: Sheet, cx: &mut Context<Self>) -> Div {
@@ -211,7 +206,7 @@ impl Wiki {
             }
             Sheet::Feed => {
                 let entries = rules::feed(&facts);
-                out = out.child(header(format!("Recently updated ({})", entries.len()), &c));
+                out = out.child(header("Recently updated", &c));
                 if entries.is_empty() {
                     out = out.child(muted("No claims yet", &c));
                 }
@@ -306,7 +301,8 @@ impl Wiki {
             .map(|f| {
                 let body = text(f, "text").to_string();
                 let (meta, claim) = (page_of(f).map_or_else(|| "Memory".to_string(), title), f.clone());
-                hit_row(format!("claim-hit-{}", key(f)), "note", lit(&body, plain, &c), meta, &c)
+                let row = hit_row(format!("claim-hit-{}", key(f)), "note", lit(&body, plain, &c), meta, &c);
+                kit::stop(row, &c, cx)
                     .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
                     .into_any_element()
             })
@@ -321,16 +317,12 @@ impl Wiki {
                 .into_any_element(),
             );
         }
-        kit::group(
-            kit::section("Claims", &c).child(kit::pill(hits.claims_n.to_string(), c.fg_muted)),
-            kit::list(rows, px(41.), &c),
-        )
+        kit::group(kit::section("Claims", &c), kit::list(rows, px(41.), &c))
     }
 
     fn to_review(&self, n: usize, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        div()
-            .id("wiki-to-review")
+        kit::stop(div().id("wiki-to-review"), &c, cx)
             .flex()
             .items_center()
             .gap(tokens::SPACE_12)
@@ -354,7 +346,7 @@ impl Wiki {
     fn overview_el(&self, o: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let id = text(o, "id").to_string();
-        let row = kit::row("wiki-overview", &c)
+        let row = kit::stop(kit::row("wiki-overview", &c), &c, cx)
             .child(kit::tile("home", c.accent))
             .child(kit::lines(page_title(o), Some(text(o, "summary").to_string()), &c))
             .child(kit::icon("chevron-right", px(14.), c.fg_muted))
@@ -384,18 +376,14 @@ impl Wiki {
     }
 
     // Needs a look: stale claims to confirm and claims a later decision may have changed.
-    fn look_head(&self, n: usize, cx: &mut Context<Self>) -> Div {
+    fn look_head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        kit::section("Needs a look", &c)
-            .child(kit::pill(n.to_string(), c.warn))
-            .child(
-                small("wiki-look", if self.look_open { "Hide" } else { "Show" }).on_click(cx.listener(
-                    |w, _, _, cx| {
-                        w.look_open = !w.look_open;
-                        cx.notify();
-                    },
-                )),
-            )
+        kit::section("Needs a look", &c).child(
+            small("wiki-look", if self.look_open { "Hide" } else { "Show" }).on_click(cx.listener(|w, _, _, cx| {
+                w.look_open = !w.look_open;
+                cx.notify();
+            })),
+        )
     }
 
     fn claim_page(&self, f: &Row, cx: &App) -> String {
@@ -521,15 +509,16 @@ impl Wiki {
         let drift_rows = drift_shown + usize::from(drift_shown < lib.drift.len());
         let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let c = Theme::of(cx).c;
-            let gap = px(24.);
-            let card = |row: Stateful<Div>, i: usize, n: usize, inset| {
+            // The first part stands right under the header.
+            let gap = if i == 0 { tokens::SPACE_4 } else { px(24.) };
+            let card = |row: Stateful<Div>, i: usize, n: usize, inset: Pixels, cx: &App| {
                 let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
+                let row = kit::stop(row, &c, cx);
                 in_column(
                     card_row(row.into_any_element(), i == 0, i + 1 == n, Some(inset), &c),
                     above,
                 )
             };
-            let label = |name: String, n: usize| kit::section(name, &c).child(kit::pill(n.to_string(), c.fg_muted));
             let el = match items[i] {
                 Item::Sheet(s) => in_column(w.sheet_el(s, cx), gap),
                 Item::NewPage => {
@@ -539,27 +528,24 @@ impl Wiki {
                 Item::ToReview => in_column(w.to_review(lib.waiting, cx), gap),
                 Item::Overview => in_column(div().children(lib.overview.as_ref().map(|o| w.overview_el(o, cx))), gap),
                 Item::NoPages => in_column(kit::empty("No pages yet", &c), gap),
-                Item::Section(i) => {
-                    let (name, pages) = &lib.sections[i];
-                    in_column(label(name.clone(), pages.len()), gap)
-                }
+                Item::Section(i) => in_column(kit::section(lib.sections[i].0.clone(), &c), gap),
                 Item::Page(i, j) => {
                     let pages = &lib.sections[i].1;
-                    card(w.page_row(&pages[j], cx), j, pages.len(), px(54.))
+                    card(w.page_row(&pages[j], cx), j, pages.len(), px(54.), cx)
                 }
-                Item::Look => in_column(w.look_head(lib.stale.len() + lib.drift.len(), cx), gap),
-                Item::Stale(i) => card(w.stale_row(&lib.stale[i], cx), i, stale_rows, px(41.)),
+                Item::Look => in_column(w.look_head(cx), gap),
+                Item::Stale(i) => card(w.stale_row(&lib.stale[i], cx), i, stale_rows, px(41.), cx),
                 Item::AllStale => {
                     let more = kit::more_row("wiki-all-stale", format!("Show all {} stale", lib.stale.len()), &c);
                     let more = more.on_click(cx.listener(|w, _, _, cx| {
                         w.all_stale = true;
                         cx.notify();
                     }));
-                    card(more, stale_shown, stale_rows, px(41.))
+                    card(more, stale_shown, stale_rows, px(41.), cx)
                 }
                 Item::Drift(i) => {
                     let (f, d) = &lib.drift[i];
-                    card(w.drift_row(f, d, cx), i, drift_rows, px(41.))
+                    card(w.drift_row(f, d, cx), i, drift_rows, px(41.), cx)
                 }
                 Item::AllDrift => {
                     let label = format!("Show all {} maybe changed", lib.drift.len());
@@ -567,11 +553,11 @@ impl Wiki {
                         w.all_drift = true;
                         cx.notify();
                     }));
-                    card(more, drift_shown, drift_rows, px(41.))
+                    card(more, drift_shown, drift_rows, px(41.), cx)
                 }
                 Item::NoHits => in_column(kit::empty(format!("Nothing in the Library matches “{q}”"), &c), gap),
-                Item::HitPages => in_column(label("Pages".into(), hits.pages.len()), gap),
-                Item::HitPage(i) => card(w.hit_page(&hits.pages[i], &plain, cx), i, hits.pages.len(), px(41.)),
+                Item::HitPages => in_column(kit::section("Pages", &c), gap),
+                Item::HitPage(i) => card(w.hit_page(&hits.pages[i], &plain, cx), i, hits.pages.len(), px(41.), cx),
                 Item::HitClaims => in_column(w.hit_claims(&hits, &plain, cx), gap),
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()

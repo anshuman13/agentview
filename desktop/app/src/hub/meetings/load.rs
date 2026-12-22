@@ -31,7 +31,7 @@ const WEEKS: i64 = 8;
 const LIST_WEEKS: i64 = 4;
 const PEOPLE: usize = 5;
 // Series until Show all.
-const SHOWN: usize = 8;
+const SHOWN: usize = kit::FOLD;
 const CHART_H: f32 = 96.;
 const METER_W: Pixels = px(96.);
 const HOURS_W: Pixels = px(48.);

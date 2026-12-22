@@ -10,9 +10,9 @@ use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 
 use super::claims::state;
-use super::index::{plural, small};
+use super::index::small;
 use super::rules::{self, Claim, Group, Mentions, page_of, page_title};
-use super::{GAP, TOP, Wiki};
+use super::{GAP, Wiki};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{header, muted};
 use crate::hub::now_ms;
@@ -34,7 +34,6 @@ pub struct PageData {
 
 #[derive(Clone, Copy)]
 enum Item {
-    Head,
     Draft,
     Ask,
     Summary,
@@ -248,7 +247,7 @@ impl Wiki {
     fn pending_el(&self, pending: &[Row], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let (a, r) = (pending.to_vec(), pending.to_vec());
-        header(format!("{} proposed", plural(pending.len(), "claim")), &c)
+        header("Proposed claims", &c)
             .child(
                 small("wiki-reject-all", "Reject all")
                     .on_click(cx.listener(move |w, _, _, cx| w.act(cx, |d, cx| d.reject(&r, None, cx)))),
@@ -271,14 +270,12 @@ impl Wiki {
             )
         };
         let Some(page) = self.page(id, cx) else {
-            let gone = div()
-                .child(div().px(tokens::SPACE_4).child(back(cx)))
-                .child(muted("This page is gone", &c));
-            return in_column(gone, TOP).into_any_element();
+            let gone = kit::body().child(muted("This page is gone", &c));
+            return kit::held(back(cx), gone).into_any_element();
         };
         let data = self.page_data(id, &page, cx);
         let summary = text(&page, "summary").to_string();
-        let mut items = vec![(Item::Head, "head".to_string(), None)];
+        let mut items: Vec<(Item, String, Option<FocusHandle>)> = vec![];
         if self.drafting {
             items.push((Item::Draft, "draft".into(), Some(self.draft.input.focus_handle(cx))));
         }
@@ -318,6 +315,12 @@ impl Wiki {
         let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k, f)| (i, (k, f))).unzip();
         self.list.set(rows, None);
         let title = page_title(&page);
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .child(back(cx))
+            .child(self.page_head(&page, cx));
         let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let claim_row = |claims: &[Claim], i: usize, cx: &mut Context<Self>| {
                 let (first, last) = (i == 0, i + 1 == claims.len());
@@ -326,15 +329,6 @@ impl Wiki {
                 in_column(card_row(el.into_any_element(), first, last, Some(px(14.)), &c), above)
             };
             let el = match items[i] {
-                Item::Head => {
-                    let head = div()
-                        .flex()
-                        .flex_col()
-                        .gap(tokens::SPACE_8)
-                        .child(back(cx))
-                        .child(w.page_head(&page, cx));
-                    in_column(head, TOP)
-                }
                 Item::Draft => {
                     let icon = kit::icon("add", px(14.), c.fg_muted);
                     in_column(w.field_el(icon, &w.draft.input, &c), GAP)
@@ -355,12 +349,11 @@ impl Wiki {
                 Item::Pending => in_column(w.pending_el(&data.pending, cx), GAP),
                 Item::Heading(g) => {
                     let g = &data.groups[g];
-                    let n = kit::pill(g.claims.len().to_string(), c.fg_muted);
-                    in_column(kit::section(g.heading.clone(), &c).child(n), GAP)
+                    in_column(kit::section(g.heading.clone(), &c), GAP)
                 }
                 Item::Claim(g, i) => claim_row(&data.groups[g].claims, i, cx),
                 Item::OlderHead => in_column(
-                    header(format!("Older ({})", data.older.len()), &c).child(
+                    header("Older", &c).child(
                         small("wiki-older", if w.older_open { "Hide" } else { "Show" }).on_click(cx.listener(
                             |w, _, _, cx| {
                                 w.older_open = !w.older_open;
@@ -375,6 +368,7 @@ impl Wiki {
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         };
-        self.list.view(cx.processor(row)).into_any_element()
+        let list = self.list.view(cx.processor(row));
+        kit::held(head, list).into_any_element()
     }
 }

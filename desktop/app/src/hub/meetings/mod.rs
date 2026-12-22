@@ -376,7 +376,7 @@ impl Meetings {
             } else {
                 Vec::new()
             };
-            out.push((format!("Earlier ({})", days.earlier.len()), rows));
+            out.push(("Earlier".to_string(), rows));
         }
         out
     }

@@ -44,7 +44,7 @@ pub struct Sketches {
     pub focus: FocusHandle,
     list: Option<Vec<SketchFile>>,
     error: Option<String>,
-    query: Entity<InputState>,
+    pub query: Entity<InputState>,
     rename: Entity<InputState>,
     all: bool,
     open: Option<SketchFile>,
