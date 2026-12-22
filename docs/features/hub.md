@@ -210,7 +210,7 @@ on a person opens their page.
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and ends with the
   Library claims that name them (`person-inbox.json`)
 
-It has no Unassigned and Not mine lists.
+It has no Unassigned and Not mine lists, and a person's page has no pinned texts or Copy as Markdown.
 
 **Phone**, in addition:
 
