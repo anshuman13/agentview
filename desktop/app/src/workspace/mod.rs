@@ -11,7 +11,7 @@ use gpui_kit::*;
 use crate::shell::history::Spot;
 use crate::store::{Changed, ShowFile, ShowRange, Store};
 use changes::history::{CloseHistory, History};
-use changes::{Changes, OpenDiff, ShowHistory, Wrote};
+use changes::{Changes, OpenDiff, ShowHistory, StepDiff, Wrote};
 use editor::{Editor, GitChanged};
 use files::{Explorer, Moved, OpenFile, PreviewFile, Search, ShowCommit, Switcher, search::FilesChanged};
 use std::path::PathBuf;
@@ -91,8 +91,11 @@ impl Workspace {
             }),
             cx.subscribe_in(&changes, window, |w, _, ev: &OpenDiff, window, cx| {
                 w.show_history = false;
-                w.editor.update(cx, |e, cx| e.open_diff(&ev.0, window, cx));
+                w.editor.update(cx, |e, cx| e.open_diff(&ev.path, !ev.stay, window, cx));
                 cx.notify();
+            }),
+            cx.subscribe(&changes, |w, _, ev: &StepDiff, cx| {
+                w.editor.update(cx, |e, cx| e.step_change(ev.0, cx));
             }),
             cx.subscribe_in(&changes, window, |w, _, ev: &OpenFile, window, cx| {
                 w.show_history = false;

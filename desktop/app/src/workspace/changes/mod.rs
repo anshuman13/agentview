@@ -1,6 +1,7 @@
 // Source Control: the chat folder's branch with Fetch, Pull and Push, the commit box, and the staged and unstaged
 // files with stage, unstage and discard in the side pane, and the history graph with compare between refs in the
 // main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
+// With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it and Space stages.
 pub mod history;
 mod lanes;
 mod rules;
@@ -10,11 +11,35 @@ use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::*;
 use serde_json::json;
 
+use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
+use crate::hub::reveal::Reveal;
 use crate::net::{Api, GitFile, GitStatus};
 
-// Asks to show a changed file as a diff.
-pub struct OpenDiff(pub String);
+actions!(source_control, [NextFile, PrevFile, ShowDiff, StageFile]);
+
+const CONTEXT: &str = "SourceControl";
+// The message box is inside the pane, so its keys are left to it.
+const LIST_ONLY: &str = "SourceControl && !Input";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("down", NextFile, Some(LIST_ONLY)),
+        KeyBinding::new("up", PrevFile, Some(LIST_ONLY)),
+        KeyBinding::new("enter", ShowDiff, Some(LIST_ONLY)),
+        KeyBinding::new("space", StageFile, Some(LIST_ONLY)),
+        KeyBinding::new("f7", NextChange, Some(LIST_ONLY)),
+        KeyBinding::new("shift-f7", PreviousChange, Some(LIST_ONLY)),
+    ]);
+}
+
+// Asks to show a changed file as a diff. With `stay` the list keeps the keys.
+pub struct OpenDiff {
+    pub path: String,
+    pub stay: bool,
+}
+// Asks the shown diff to step to its next change, or the previous one.
+pub struct StepDiff(pub bool);
 // Asks to show the history graph in the main area.
 pub struct ShowHistory;
 
@@ -36,6 +61,8 @@ struct Ask {
 pub struct Wrote;
 
 pub struct Changes {
+    pub focus: FocusHandle,
+    reveal: Reveal,
     api: Api,
     chat: String,
     pub status: Option<GitStatus>,
@@ -52,7 +79,7 @@ pub struct Changes {
     // Staged Changes and Changes folds, and how many rows each shows.
     open: [bool; 2],
     ask: Option<Ask>,
-    // The row whose diff was opened last, as (staged, path).
+    // The row the keys act on, also the one whose diff was opened last, as (staged, path).
     selected: Option<(bool, String)>,
     // A commit went through, so the next render empties the message.
     committed: bool,
@@ -66,6 +93,7 @@ pub struct Changes {
 }
 
 impl EventEmitter<OpenDiff> for Changes {}
+impl EventEmitter<StepDiff> for Changes {}
 impl EventEmitter<ShowHistory> for Changes {}
 impl EventEmitter<Wrote> for Changes {}
 impl EventEmitter<OpenFile> for Changes {}
@@ -83,6 +111,8 @@ impl Changes {
             _ => {}
         });
         Self {
+            focus: cx.focus_handle(),
+            reveal: Reveal::default(),
             api,
             chat: String::new(),
             status: None,
@@ -323,6 +353,51 @@ impl Changes {
             .collect()
     }
 
+    // The rows in screen order, without those of a folded list.
+    fn rows(&self) -> Vec<(bool, String)> {
+        let shown = [true, false]
+            .into_iter()
+            .filter(|staged| self.open[usize::from(!staged)]);
+        shown
+            .flat_map(|staged| self.files(staged).into_iter().map(move |f| (staged, f.path.clone())))
+            .collect()
+    }
+
+    fn step(&mut self, by: isize, cx: &mut Context<Self>) {
+        let rows = self.rows();
+        let at = self.selected.as_ref().and_then(|s| rows.iter().position(|r| r == s));
+        let Some(next) = rules::step_to(rows.len(), at, by) else {
+            return;
+        };
+        self.selected = Some(rows[next].clone());
+        self.reveal.ask();
+        cx.notify();
+    }
+
+    // The row the keys act on, while it is still in the list.
+    fn picked(&self) -> Option<(bool, String)> {
+        self.selected.clone().filter(|s| self.rows().contains(s))
+    }
+
+    fn show_diff(&mut self, _: &ShowDiff, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, path)) = self.picked() {
+            cx.emit(OpenDiff { path, stay: true });
+        }
+    }
+
+    // Stages or unstages the row and goes on to the next one of its list.
+    fn stage_file(&mut self, _: &StageFile, _: &mut Window, cx: &mut Context<Self>) {
+        let Some((staged, path)) = self.picked().filter(|_| self.busy.is_none()) else {
+            return;
+        };
+        let list = self.files(staged);
+        let at = list.iter().position(|f| f.path == path).unwrap_or(0);
+        let next = list.get(at + 1).or_else(|| list.get(at.checked_sub(1)?));
+        self.selected = Some(next.map_or((!staged, path.clone()), |f| (staged, f.path.clone())));
+        self.reveal.ask();
+        self.stage(vec![path], !staged, cx);
+    }
+
     // Why the status could not be read.
     fn unread(&self) -> Option<String> {
         self.unread.as_ref().map(|e| format!("Could not read the changes: {e}"))
@@ -334,6 +409,7 @@ impl Changes {
             "branch": self.status.as_ref().map(|s| &s.branch),
             "staged": paths(true),
             "unstaged": paths(false),
+            "selected": self.selected,
             "error": self.error.clone().or_else(|| self.unread()),
             "busy": self.busy,
             "amend": self.amend,

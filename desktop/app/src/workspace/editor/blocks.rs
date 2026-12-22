@@ -20,13 +20,16 @@ pub enum BlockAction {
 }
 
 impl Editor {
-    // Shows the file in the focused group as an inline diff against HEAD.
-    pub fn open_diff(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+    // Shows the file in the focused group as an inline diff against HEAD, which takes the keys with `keys`.
+    pub fn open_diff(&mut self, path: &str, keys: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.open(path, None, window, cx);
         let g = self.focused;
         self.groups[g].diff = Some(DiffMode::Inline);
         self.diff_at[g] = None;
-        window.focus(&self.focus, cx);
+        self.take_focus = keys;
+        if keys {
+            window.focus(&self.focus, cx);
+        }
     }
 
     fn block_index(&self, cx: &App) -> usize {

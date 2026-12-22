@@ -79,6 +79,9 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | w | Tasks | Week view |
 | ↑ / ↓, ← / → | Tasks, the week | Move within a day, go to the next day with tasks |
 | ⌥← / ⌥→ | Tasks, the week | Move the task a day |
+| ↑ / ↓, Enter | Source control | Move over the changed files, show the diff; the list keeps the keys |
+| Space | Source control | Stage or unstage the file and go on to the next |
+| F7 / ⇧F7 | Source control | Next or previous change in the shown diff |
 | Arrows | Board | Move between cards |
 | ⌥ and an arrow | Board | Move the card |
 | Escape | All pages with a detail | Close a field or sheet, then go back |

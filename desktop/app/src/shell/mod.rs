@@ -204,6 +204,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     crate::theme::fonts::load(cx);
     keys::init(cx);
     crate::workspace::editor::init(cx);
+    crate::workspace::changes::init(cx);
     cx.bind_keys(bindings());
     cx.set_menus(menus());
     cx.on_action(|_: &Quit, cx| cx.quit());
@@ -603,6 +604,9 @@ impl Shell {
             let search = self.workspace.read(cx).search.clone();
             search.update(cx, |s, cx| s.focus(window, cx));
         }
+        if page == Page::Changes {
+            self.workspace.read(cx).changes.read(cx).focus.clone().focus(window, cx);
+        }
         if page == Page::Tasks {
             self.tasks.read(cx).focus.clone().focus(window, cx);
         }
@@ -926,7 +930,7 @@ impl Shell {
         keys::find(&field, window, cx)
     }
 
-    // What hears the keys on a page of rows; none on the chat and the workspace.
+    // What hears the keys on a page of rows; none on the chat and in the editor.
     fn page_focus(&self, cx: &App) -> Option<FocusHandle> {
         let focus = match self.page {
             Page::Home => &self.home.read(cx).focus,
@@ -948,7 +952,8 @@ impl Shell {
             Page::Settings => &self.settings.read(cx).focus,
             Page::Design => &self.design.read(cx).focus,
             Page::Sketches => &self.sketches.read(cx).focus,
-            Page::Chat | Page::Files | Page::Search | Page::Changes => return None,
+            Page::Changes => &self.workspace.read(cx).changes.read(cx).focus,
+            Page::Chat | Page::Files | Page::Search => return None,
         };
         Some(focus.clone())
     }

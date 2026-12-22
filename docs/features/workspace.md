@@ -19,7 +19,8 @@ Chats start only inside these folders or Paseo worktrees.
 The desktop page (`desktop/app/src/workspace/changes/`) has the staged and unstaged lists, the commit box and the history.
 The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 
-- **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). A row
+- **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). The page
+  opens with the keys on the list: ↑ and ↓ move, Enter shows the diff and Space stages ([keyboard.md](keyboard.md)). A row
   and its group have Stage, Unstage and Discard, which asks first, and the row menu has Open Changes, Open File, the copy
   items and, for untracked files, Add to .gitignore
 - **A row** has the file's icon, name, folder and state letter. The folder is short, as in `src/…/session`; files of one

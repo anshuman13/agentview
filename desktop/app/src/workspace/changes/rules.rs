@@ -133,6 +133,12 @@ pub fn discard_ask(files: &[GitFile]) -> (String, &'static str) {
     (title, if removes { "Discard and Delete" } else { "Discard" })
 }
 
+// The row the arrows lead to from `at`: the first one without a row, and never past the ends.
+pub fn step_to(n: usize, at: Option<usize>, by: isize) -> Option<usize> {
+    let last = n.checked_sub(1)?;
+    Some(at.map_or(0, |i| i.saturating_add_signed(by).min(last)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

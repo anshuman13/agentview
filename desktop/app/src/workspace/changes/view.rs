@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rules::{self, SUBJECT_MAX};
-use super::{Changes, OpenDiff, ShowHistory};
+use super::{CONTEXT, Changes, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
 use crate::net::GitFile;
 use crate::sidebar::parts;
 use crate::theme::dialog::Dialog;
@@ -384,15 +384,24 @@ impl Changes {
             );
         }
         let rows: Vec<GitFile> = files.into_iter().cloned().collect();
-        let row = cx.processor(move |ch, n: usize, _, cx| {
+        let row = cx.processor(move |ch, n: usize, window, cx| {
             let c = Theme::of(cx).c;
-            ch.row(staged, n, &rows[n], &c, cx).into_any_element()
+            let keys = ch.focus.is_focused(window);
+            ch.row(staged, n, &rows[n], keys, &c, cx).into_any_element()
         });
         out.push(rows_in_view(all.len(), tokens::H_TREE, row).into_any_element());
         out
     }
 
-    fn row(&self, staged: bool, n: usize, f: &GitFile, c: &Colors, cx: &mut Context<Self>) -> impl IntoElement {
+    fn row(
+        &self,
+        staged: bool,
+        n: usize,
+        f: &GitFile,
+        keys: bool,
+        c: &Colors,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let idle = self.busy.is_none();
         let letter = rules::letter(f);
         let tint = tone(&letter, c);
@@ -405,6 +414,7 @@ impl Changes {
             .selected
             .as_ref()
             .is_some_and(|(s, p)| *s == staged && *p == f.path);
+        let mark = if keys { c.list_focus_selected } else { c.list_selected };
         let path = f.path.clone();
         let deleted = letter == "D";
         let hover_acts = {
@@ -417,7 +427,7 @@ impl Changes {
                 .h_full()
                 .flex()
                 .items_center()
-                .bg(if on { c.list_selected } else { c.list_hover })
+                .bg(if on { mark } else { c.list_hover })
                 .invisible()
                 .group_hover(group.clone(), |s| s.visible())
                 .when(!deleted, |d| {
@@ -445,7 +455,11 @@ impl Changes {
                 })
                 .child(
                     act((key, n * 3 + 2), if staged { "remove" } else { "add" }, idle, c)
-                        .tip(if staged { "Unstage Changes" } else { "Stage Changes" })
+                        .tip(if staged {
+                            "Unstage Changes (Space)"
+                        } else {
+                            "Stage Changes (Space)"
+                        })
                         .on_click(cx.listener(move |ch, _, _, cx| {
                             cx.stop_propagation();
                             ch.stage(vec![flip.clone()], !staged, cx)
@@ -466,7 +480,7 @@ impl Changes {
             .pr(tokens::SPACE_8)
             .whitespace_nowrap()
             .cursor_pointer()
-            .when(on, |d| d.bg(c.list_selected))
+            .when(on, |d| self.reveal.mark(d.bg(mark)))
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
             .child(file_icon::icon(name, false, false))
             .child(
@@ -518,7 +532,10 @@ impl Changes {
             .tip(format!("{} • {}", f.path, rules::status_name(&letter)))
             .on_click(cx.listener(move |ch, _, _, cx| {
                 ch.selected = Some((staged, path.clone()));
-                cx.emit(OpenDiff(path.clone()));
+                cx.emit(OpenDiff {
+                    path: path.clone(),
+                    stay: false,
+                });
                 cx.notify();
             }))
             .context_menu(move |m, _, _| {
@@ -533,7 +550,7 @@ impl Changes {
                 let m = m
                     .item(item("Open Changes", |ch, staged, p, cx| {
                         ch.selected = Some((staged, p.clone()));
-                        cx.emit(OpenDiff(p))
+                        cx.emit(OpenDiff { path: p, stay: false })
                     }))
                     .item(item("Open File", |_, _, p, cx| {
                         cx.emit(OpenFile { path: p, line: None })
@@ -578,6 +595,14 @@ impl Render for Changes {
             self.amend || !self.text(cx).trim().is_empty() || self.status.as_ref().is_some_and(|s| !s.files.is_empty());
         let empty = self.status.as_ref().is_some_and(|s| s.files.is_empty());
         div()
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|ch, _: &super::NextFile, _, cx| ch.step(1, cx)))
+            .on_action(cx.listener(|ch, _: &super::PrevFile, _, cx| ch.step(-1, cx)))
+            .on_action(cx.listener(Self::show_diff))
+            .on_action(cx.listener(Self::stage_file))
+            .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
+            .on_action(cx.listener(|_, _: &PreviousChange, _, cx| cx.emit(StepDiff(false))))
             .flex()
             .flex_col()
             .size_full()
@@ -600,6 +625,7 @@ impl Render for Changes {
                     .pt(tokens::SPACE_12)
                     .pb(tokens::SPACE_8)
                     .overflow_y_scroll()
+                    .track_scroll(&self.reveal.scroll)
                     .restrict_scroll_to_axis()
                     .children(staged)
                     .children(changes)
