@@ -1,6 +1,7 @@
 // A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
 // `keys` types with GPUI key events, `click`, `hover`, `scroll` and `drag` act at a point, `window` minimises, hides or
 // shows it, `shot` saves the window as a PNG, `frames` counts the draws since the last call and what asked for them.
+// `click back` and `click forward` press the mouse's side buttons and `swipe` moves two fingers sideways on a trackpad.
 // In a test copy only, `clipboard` fills its clipboard and `pick` answers its next file panel (`shell::system`).
 // `open` goes to a page or chat, `click` and `hover` also take a label that shows (`shell::words`), `theme` sets light or
 // dark without saving it, `settle` answers once the window is at rest (`shell::settle`) and `sheet` puts pictures on one.
@@ -8,7 +9,7 @@
 
 use super::system;
 use super::words::sheet::{self, Sheet};
-use gpui_kit::{ClipboardItem, Keystroke, Modifiers};
+use gpui_kit::{ClipboardItem, Keystroke, Modifiers, NavigationDirection};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -35,7 +36,11 @@ pub enum Route {
     Settle,
     Sheet(Sheet),
     Hover(f32, f32),
-    Scroll(f32, f32, f32),
+    // x, y, down and to the right.
+    Scroll([f32; 4]),
+    // A mouse's side button, in the middle of the window.
+    Side(NavigationDirection),
+    Swipe(Swipe),
     Drag([f32; 4]),
     Window(WindowTo),
     Shot(String),
@@ -95,6 +100,36 @@ fn label(body: &str, hover: bool) -> Option<Label> {
     })
 }
 
+// Two fingers on a trackpad: to the right is back. In the middle of the window without a point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Swipe {
+    pub to: NavigationDirection,
+    pub at: Option<(f32, f32)>,
+}
+
+fn direction(word: &str) -> Option<NavigationDirection> {
+    match word {
+        "back" => Some(NavigationDirection::Back),
+        "forward" => Some(NavigationDirection::Forward),
+        _ => None,
+    }
+}
+
+fn swipe(body: &str) -> Option<Swipe> {
+    let body = body.trim();
+    let (word, point) = body.split_once(' ').unwrap_or((body, ""));
+    let to = direction(word)?;
+    if point.is_empty() {
+        return Some(Swipe { to, at: None });
+    }
+    numbers(point).map(|[x, y]| Swipe { to, at: Some((x, y)) })
+}
+
+// `x y dy` with a sideways part when there is a fourth number.
+fn scroll(body: &str) -> Option<[f32; 4]> {
+    numbers(body).or_else(|| numbers(body).map(|[x, y, dy]| [x, y, dy, 0.]))
+}
+
 pub fn click(body: &str) -> Result<Click, String> {
     let mut words = body.split_whitespace();
     let mut num = || words.next().and_then(|w| w.parse::<f32>().ok());
@@ -110,7 +145,8 @@ pub fn click(body: &str) -> Result<Click, String> {
     })
 }
 
-// Exactly `N` finite numbers: `hover x y`, and `scroll x y dy`, where a positive dy shows what is further down.
+// Exactly `N` finite numbers: `hover x y`, and `scroll x y dy dx`, where a positive dy shows what is further
+// down and a positive dx what is further right.
 pub fn numbers<const N: usize>(body: &str) -> Option<[f32; N]> {
     let all: Option<Vec<f32>> = body
         .split_whitespace()
@@ -201,19 +237,25 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
                 );
             }
         },
-        "/click" => match (click(body), label(body, false)) {
-            (Ok(c), _) => Route::Click(c),
-            (_, Some(l)) => Route::Label(l),
-            (Err(e), None) => return (400, e),
+        // Without quotes: `"back"` is a label.
+        "/click" => match (direction(body.trim()), click(body), label(body, false)) {
+            (Some(to), _, _) => Route::Side(to),
+            (_, Ok(c), _) => Route::Click(c),
+            (_, _, Some(l)) => Route::Label(l),
+            (_, Err(e), None) => return (400, e),
+        },
+        "/swipe" => match swipe(body) {
+            Some(s) => Route::Swipe(s),
+            None => return (400, "body: back or forward, then x y or nothing".to_string()),
         },
         "/hover" => match (numbers(body), label(body, true)) {
             (Some([x, y]), _) => Route::Hover(x, y),
             (None, Some(l)) => Route::Label(l),
             (None, None) => return (400, "body: x y, or a label".to_string()),
         },
-        "/scroll" => match numbers(body) {
-            Some([x, y, dy]) => Route::Scroll(x, y, dy),
-            None => return (400, "body: x y dy".to_string()),
+        "/scroll" => match scroll(body) {
+            Some(by) => Route::Scroll(by),
+            None => return (400, "body: x y dy [dx]".to_string()),
         },
         "/drag" => match numbers(body) {
             Some(points) => Route::Drag(points),
@@ -241,7 +283,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
         _ => {
             return (
                 404,
-                "use /state, /open, /keys, /click, /hover, /scroll, /drag, /theme, /settle, /window, /shot, /sheet, /frames, /clipboard or /pick"
+                "use /state, /open, /keys, /click, /hover, /scroll, /swipe, /drag, /theme, /settle, /window, /shot, /sheet, /frames, /clipboard or /pick"
                     .to_string(),
             );
         }
@@ -339,5 +381,18 @@ mod tests {
         assert_eq!(of("\"a.rs\" double"), Some(("a.rs".into(), false, 2)));
         assert_eq!(of("\"\""), None);
         assert_eq!(of(" "), None);
+    }
+
+    #[test]
+    fn a_swipe_and_a_scroll_take_what_is_left_out() {
+        let back = NavigationDirection::Back;
+        assert_eq!(swipe("back"), Some(Swipe { to: back, at: None }));
+        let at = Some((10., 20.));
+        assert_eq!(swipe("back 10 20"), Some(Swipe { to: back, at }));
+        assert_eq!(swipe("back 10"), None);
+        assert_eq!(swipe("left"), None);
+        assert_eq!(scroll("1 2 3"), Some([1., 2., 3., 0.]));
+        assert_eq!(scroll("1 2 3 4"), Some([1., 2., 3., 4.]));
+        assert_eq!(scroll("1 2"), None);
     }
 }

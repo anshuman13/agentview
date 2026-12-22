@@ -11,5 +11,7 @@ test('a click takes a point or a label', () => {
   expect(bodyOf('click', ['Fix the bug', 'right'])).toBe('"Fix the bug" right');
   expect(bodyOf('click', ['Stop', 'helper'])).toBe('"Stop helper"');
   expect(bodyOf('hover', ['right'])).toBe('"right"');
+  expect(bodyOf('click', ['back'])).toBe('back');
+  expect(bodyOf('click', ['Back'])).toBe('"Back"');
   expect(() => bodyOf('press', [])).toThrow('unknown word press');
 });

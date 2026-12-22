@@ -7,6 +7,8 @@ export function words(text: string): string[] {
 
 const isNumber = (s: string | undefined) => s !== undefined && s !== '' && Number.isFinite(Number(s));
 
+const isSideButton = (args: string[]) => args.length === 1 && (args[0] === 'back' || args[0] === 'forward');
+
 // `120 340 right` as it is; a label in quotes, so that the flags after it are not part of it.
 function target(args: string[]): string {
   if (isNumber(args[0]) && isNumber(args[1])) return args.join(' ');
@@ -27,9 +29,10 @@ const BODIES: Record<string, (args: string[]) => string> = {
   open: joined,
   theme: joined,
   keys: lines,
-  click: target,
+  click: (args) => (isSideButton(args) ? joined(args) : target(args)),
   hover: target,
   scroll: joined,
+  swipe: joined,
   drag: joined,
   window: joined,
   shot: (args) => args[0] ?? '',

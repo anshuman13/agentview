@@ -56,7 +56,7 @@ use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
-use bridge::{Click, Label, Request, Route, WindowTo};
+use bridge::{Click, Label, Request, Route, Swipe, WindowTo};
 use frame::Rect;
 use frames::{Cause, Frames};
 use quick::QuickEntry;
@@ -957,6 +957,65 @@ fn move_mouse(x: f32, y: f32, window: &mut Window, cx: &mut App) -> Point<Pixels
     position
 }
 
+fn press_mouse(button: MouseButton, position: Point<Pixels>, click_count: usize, window: &mut Window, cx: &mut App) {
+    let modifiers = Modifiers::default();
+    window.dispatch_event(
+        PlatformInput::MouseDown(MouseDownEvent {
+            button,
+            position,
+            modifiers,
+            click_count,
+            first_mouse: false,
+        }),
+        cx,
+    );
+    window.dispatch_event(
+        PlatformInput::MouseUp(MouseUpEvent {
+            button,
+            position,
+            modifiers,
+            click_count,
+        }),
+        cx,
+    );
+}
+
+fn middle(window: &Window) -> (f32, f32) {
+    let size = window.viewport_size();
+    (f32::from(size.width) / 2., f32::from(size.height) / 2.)
+}
+
+// What a trackpad sends for two fingers: Started and Ended without a distance, and the pixels in between.
+fn swipe(s: Swipe, window: &mut Window, cx: &mut App) -> (u16, String) {
+    const STEPS: u8 = 10;
+    const STEP: f32 = 24.;
+    let (dx, word) = match s.to {
+        NavigationDirection::Back => (STEP, "back"),
+        NavigationDirection::Forward => (-STEP, "forward"),
+    };
+    let (x, y) = s.at.unwrap_or_else(|| middle(window));
+    let position = move_mouse(x, y, window, cx);
+    let mut send = |touch_phase, dx: f32| {
+        window.dispatch_event(
+            PlatformInput::Scroll(ScrollEvent {
+                position,
+                delta: ScrollDelta::Pixels(point(px(dx), px(0.))),
+                touch_phase,
+                ..Default::default()
+            }),
+            cx,
+        );
+        window.draw(cx).clear(cx);
+    };
+    send(TouchPhase::Started, 0.);
+    for _ in 0..STEPS {
+        send(TouchPhase::Moved, dx);
+    }
+    send(TouchPhase::Ended, 0.);
+    window.refresh();
+    (200, format!("swiped {word} at {x} {y}"))
+}
+
 // Presses at `from`, moves to `to` in steps with a frame after each, so a drag starts and its targets see it, and lets go.
 fn drag(from: Point<Pixels>, to: Point<Pixels>, window: &mut Window, cx: &mut App) {
     const STEPS: u8 = 8;
@@ -1022,17 +1081,23 @@ fn press(handle: AnyWindowHandle, k: &Keystroke, cx: &mut AsyncApp) -> Result<()
     Ok(())
 }
 
-// Answers once the window is at rest. A hidden window gets no frames from macOS, so each look draws one.
+// Answers once the window is at rest. A hidden window gets no frames from macOS, so each look draws one. It asks the hub
+// for its rows first, so a picture shows those of now.
 async fn settled(root: &Entity<Root>, handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(u16, String)> {
     let start = Instant::now();
     let mut settle = Settle::default();
+    handle.update(cx, |_, _, cx| {
+        let hub = root.read(cx).shell.read(cx).hub.clone();
+        hub.update(cx, |h, cx| h.sync(cx));
+    })?;
     loop {
         let seen = handle.update(cx, |_, window, cx| {
             let frame = window.simulate_next_frame(cx) > 0;
             window.draw(cx).clear(cx);
+            let shell = root.read(cx).shell.read(cx);
             Seen {
-                linked: root.read(cx).shell.read(cx).store.read(cx).linked,
-                requests: in_flight(),
+                linked: shell.store.read(cx).linked,
+                requests: in_flight() + usize::from(shell.hub.read(cx).syncing),
                 frame,
                 layout: words::layout(window),
             }
@@ -1116,49 +1181,43 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
         },
         Route::Click(c) => {
             let button = if c.right { MouseButton::Right } else { MouseButton::Left };
-            let modifiers = Modifiers::default();
             let position = move_mouse(c.x, c.y, window, cx);
             for n in 1..=c.count {
-                window.dispatch_event(
-                    PlatformInput::MouseDown(MouseDownEvent {
-                        button,
-                        position,
-                        modifiers,
-                        click_count: n,
-                        first_mouse: false,
-                    }),
-                    cx,
-                );
-                window.dispatch_event(
-                    PlatformInput::MouseUp(MouseUpEvent {
-                        button,
-                        position,
-                        modifiers,
-                        click_count: n,
-                    }),
-                    cx,
-                );
+                press_mouse(button, position, n, window, cx);
             }
             window.refresh();
             (200, format!("clicked {} {}", c.x, c.y))
         }
+        Route::Side(to) => {
+            let (x, y) = middle(window);
+            let position = move_mouse(x, y, window, cx);
+            press_mouse(MouseButton::Navigate(to), position, 1, window, cx);
+            window.refresh();
+            (200, format!("pressed the {to:?} button").to_lowercase())
+        }
+        Route::Swipe(s) => swipe(s, window, cx),
         Route::Hover(x, y) => {
             move_mouse(x, y, window, cx);
             window.refresh();
             (200, format!("hovered {x} {y}"))
         }
-        Route::Scroll(x, y, dy) => {
+        Route::Scroll([x, y, dy, dx]) => {
             let position = move_mouse(x, y, window, cx);
             window.dispatch_event(
                 PlatformInput::Scroll(ScrollEvent {
                     position,
-                    delta: ScrollDelta::Pixels(point(px(0.), px(-dy))),
+                    delta: ScrollDelta::Pixels(point(px(-dx), px(-dy))),
                     ..Default::default()
                 }),
                 cx,
             );
             window.refresh();
-            (200, format!("scrolled {dy} at {x} {y}"))
+            let sideways = if dx == 0. {
+                String::new()
+            } else {
+                format!(" and {dx} sideways")
+            };
+            (200, format!("scrolled {dy}{sideways} at {x} {y}"))
         }
         Route::Drag([x1, y1, x2, y2]) => {
             drag(point(px(x1), px(y1)), point(px(x2), px(y2)), window, cx);

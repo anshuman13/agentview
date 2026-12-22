@@ -164,13 +164,16 @@ window points (a 2x shot's pixels halved), `frames` gives every
 window draw since its last call (count, seconds covered, seconds since the last input, the draws the store, a clock, a page or
 something else asked for, `drew` with how often the chat rows, message box, sidebar, title bar, status bar and working line rendered, and p50, p95 and max in ms of the last 600; a fade counts for the page it is on), and `shot /abs/path.png` saves GPUI's last rendered frame without
 the sketch preview's pixels. `hover 120 340`
-moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up). `drag 120 340 120 500` drags between two points, and
+moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up); a
+fourth number goes to the right, as in `scroll 120 340 0 300`. `click back` and `click forward` press the mouse's side buttons 4 and 5 (a button named Back is
+`click Back`), and `swipe back` or `swipe forward` moves two fingers 240 points on a trackpad, to the right for back: Started,
+ten Moved and Ended. Both act in the middle of the window; `swipe back 700 400` at a point. `drag 120 340 120 500` drags between two points, and
 `window minimise`, `window hide`, `window show` and `window size 800 600` do that to the window (`state.window` has `active` and `visible`; `show`
 takes the focus). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
 `open usage` or `open <chat id>` goes to a page or chat, `theme light` or `theme dark` changes the theme without saving it,
-and `settle` answers once the server is linked, no request is on its way and no text moves, after 5 s at most, and says
+and `settle` asks the hub for its rows, answers once the server is linked, no request is on its way and no text moves, after 5 s at most, and says
 what it waited for: use it in place of a sleep. In a test copy `click` and `hover` also take a label: `click "Next"`,
 `click "Fix the login bug" right`. It is looked up in what the window shows: a whole text or tooltip first, then the
 start of one, then words in one, then an icon's file name (`ellipsis`), which finds the ··· buttons. The answer says what
