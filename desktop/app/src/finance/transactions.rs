@@ -4,8 +4,9 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::{FinanceData, Txn};
-use super::rules::{TXN_TYPES, filter_txns};
-use super::table::number;
+use super::edit::empty_with;
+use super::rules::{EXCHANGE, TXN_TYPES, is_exchange, no_trades, shown_txns};
+use super::table::{ROW_H, number};
 use super::view::{nb, qty, section, signed_nok};
 use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
@@ -13,7 +14,6 @@ use crate::hub::time;
 use crate::theme::in_view::list_in_view;
 use crate::theme::{Theme, kit, tokens};
 
-const ROW_H: Pixels = px(52.);
 const KIND_W: Pixels = px(76.);
 // The page is this one list, so it shows more of it than a group does.
 const FIRST: usize = 25;
@@ -69,10 +69,15 @@ fn details(t: &Txn, account: Option<String>) -> String {
 impl Finance {
     pub(super) fn transactions_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
+        let older = no_trades(&d.txns, now_ms()).map(|text| {
+            let add = kit::primary("fn-statement-add", "Add statement", "add", &c)
+                .on_click(cx.listener(|f, _, _, cx| f.add_statement(cx)));
+            empty_with(text, add, &c)
+        });
         if d.txns.is_empty() {
-            return kit::empty("No transactions", &c).into_any_element();
+            return div().children(older).into_any_element();
         }
-        let rows = filter_txns(&d.txns, &self.txn);
+        let rows = shown_txns(&d.txns, &self.txn);
         // What was searched for is shown in full.
         let least = if self.all_rows || self.txn.is_set() {
             rows.len()
@@ -82,7 +87,7 @@ impl Finance {
         let days = by_day(&rows, least);
         let shown: usize = days.iter().map(Vec::len).sum();
         let more = (shown < rows.len()).then(|| self.all_row(rows.len(), cx).rounded(tokens::R_CONTROL));
-        let none = rows.is_empty().then(|| kit::empty("No transactions match", &c));
+        let none = (rows.is_empty() && self.txn.is_set()).then(|| kit::empty("No transactions match", &c));
         let mut list = div().flex().flex_col().gap(tokens::SPACE_16);
         for day in days {
             let head = section(heading(&day[0].date), None, &c);
@@ -100,6 +105,7 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
+            .children(older)
             .child(find)
             .children(none)
             .child(list)
@@ -111,9 +117,16 @@ impl Finance {
     fn txn_filter(&self, d: &FinanceData, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let me = cx.entity();
         let mut entries: Vec<Entry> = vec![];
-        for kind in TXN_TYPES {
+        for kind in TXN_TYPES.into_iter().chain([EXCHANGE]) {
             let on = self.txn.kind == kind;
-            if !on && !d.txns.iter().any(|t| t.kind == kind) {
+            let has = |t: &Txn| {
+                if is_exchange(t) {
+                    kind == EXCHANGE
+                } else {
+                    t.kind == kind
+                }
+            };
+            if !on && !d.txns.iter().any(has) {
                 continue;
             }
             let me = me.clone();
@@ -148,6 +161,7 @@ impl Finance {
             Some(_) => number(signed_nok(t.amount_nok), c.fg_strong, None, &c),
             None => number(local, c.fg_strong, None, &c),
         };
+        let kind = if is_exchange(t) { EXCHANGE } else { t.kind.as_str() };
         let row = div()
             .id(SharedString::from(format!("fn-txn-{}", t.key)))
             .flex()
@@ -155,7 +169,7 @@ impl Finance {
             .gap(tokens::SPACE_12)
             .h(ROW_H)
             .px(kit::ROW_PAD)
-            .child(div().flex_none().w(KIND_W).text_color(c.fg_muted).child(word(&t.kind)))
+            .child(div().flex_none().w(KIND_W).text_color(c.fg_muted).child(word(kind)))
             .child(kit::lines(
                 name.cloned().unwrap_or_else(|| "-".into()),
                 Some(details(t, account.map(|a| a.name.clone()))),
@@ -171,6 +185,7 @@ mod tests {
     // Over the test macro that gpui_kit exports.
     use core::prelude::v1::test;
 
+    use super::super::rules::{TxnFilter, last_txn};
     use super::*;
 
     fn txn(date: &str, key: &str) -> Txn {
@@ -202,6 +217,45 @@ mod tests {
         assert_eq!(keys(3), ["ab", "cd"]);
         assert_eq!(keys(5), ["ab", "cd", "e"]);
         assert!(keys(0).is_empty());
+    }
+
+    #[test]
+    fn an_exchange_is_no_transaction_of_yours() {
+        let of = |date: &str, kind: &str, symbol: &str| Txn {
+            kind: kind.into(),
+            symbol: symbol.into(),
+            ..txn(date, date)
+        };
+        let mut all = vec![
+            of("2025-11-28", "other", "USD.NOK"),
+            of("2026-11-14", "dividend", "EXC"),
+            of("2026-12-15", "other", "EUR.NOK"),
+            // A symbol with a dot, and a row of another kind without one.
+            of("2026-10-02", "other", "NOVO.B"),
+        ];
+        let now = time::parse("2026-12-22T12:00:00").unwrap();
+        let shown = |kind: &str| -> Vec<String> {
+            let f = TxnFilter {
+                kind: kind.into(),
+                ..Default::default()
+            };
+            shown_txns(&all, &f).iter().map(|t| t.date.clone()).collect()
+        };
+        assert_eq!(shown(""), ["2026-11-14", "2026-10-02"]);
+        assert_eq!(shown("other"), ["2026-10-02"]);
+        assert_eq!(shown(EXCHANGE), ["2026-12-15", "2025-11-28"]);
+        assert_eq!(last_txn(&all), Some("2026-11-14"));
+        assert_eq!(last_txn(&all[..1]), None);
+        assert_eq!(
+            no_trades(&all, now).as_deref(),
+            Some("No buys or sells since 28 Nov 2025. Older ones come from an IB statement")
+        );
+        assert_eq!(
+            no_trades(&[], now).as_deref(),
+            Some("No buys or sells yet. Older ones come from an IB statement")
+        );
+        all.push(of("2026-12-01", "sell", "EXC"));
+        assert_eq!(no_trades(&all, now), None);
     }
 
     #[test]

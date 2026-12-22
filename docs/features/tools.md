@@ -61,29 +61,32 @@ shows "-". The VIX page shows the term structure.
 **Portfolio** starts with the total in NOK, its change over the period and Today, then the value line with the periods 1M,
 3M, YTD, 1Y and All. A period longer than the data shows all there is and says "since 3 Mar". The percentage is IB's
 time-weighted return where it covers the period, else the plain change, in which deposits count as gain; its tooltip says
-which. Today counts the holdings that have a price. "Line to 19 Dec" beside the period means the line ends before today and
+which. Today counts the holdings that have a price, and names its day when the prices are older. Under it is the gain
+since purchase, over the holdings with a known cost. "Line to 19 Dec" beside the period means the line ends before today and
 more than 1% from the total. Compare puts S&P 500 (SPY) or Nasdaq 100 (QQQ) beside the portfolio, both in percent from the
 first day they share.
 
 Under the chart are the holdings, the largest first: click a heading to sort by it, again to turn the order around, and a
-holding to open its stock page. A narrow window leaves out the 3-month line and Gain. With two accounts a filter stands
+holding to open its stock page. The tooltip of a value in another currency has the price in that currency. A narrow window leaves out the 3-month line and Gain. With two accounts a filter stands
 above the table. From four holdings on, Allocation splits the value by holding, sector (when at least half of it has one),
 currency or account; with fewer, one line names the currencies. Below that are Returns, Transactions with filters, Dividends
-and fees, and Accounts, which is marked only when a sync failed or is late.
+and fees, and Accounts, which is marked only when one is late without a failed sync.
 
 Returns shows the portfolio, S&P 500 (SPY) and Nasdaq 100 (QQQ) in percent from the same first day; the portfolio line uses
 IB's time-weighted returns where they cover the range, so deposits are not gains. Under it are what was realised this year
 and in all years (sells against the average cost, fees included), the unrealised gain, the largest drop of the period and
-the tax estimate: net unrealised gain (at least 0) x 0.22 x 1.72, which ignores ASK and the shielding deduction. Gain per
+the tax estimate: net unrealised gain (at least 0) x 0.22 x 1.72, which ignores ASK and the shielding deduction. A number that
+is not known, such as a realised gain without any sell, is left out and never shown as 0. Gain per
 holding has losses to the left and gains to the right of one line; folded, it keeps the seven largest of both together.
 Point at a chart, or click it and use Left and Right (with Shift a week), to read a day's value above it.
 
 Transactions has a card per day, the newest first, with 25 rows or a little more before Show all, since no day is cut. The
 search looks in names and symbols, and the filter button holds one type and one account; what they find shows in full. A
-row opens the page of a stock you hold or watch.
+row opens the page of a stock you hold or watch. Currency exchanges show only with the filter Exchange, and do not count as the
+latest transaction. Without a buy or sell the page says since which day none is known, with Add statement.
 
-Dividends and fees has a bar per year for the last six, with the year's dividends over it; point at a year for its tax, fees
-and interest. Under it is what every holding paid in all years.
+Dividends and fees has a bar per year for the last six, with the year's dividends over it and "-" where none are known; point at a
+year for its tax, fees and interest. The daily sync has no dividends: without a statement the page says so and lists the fees. Under it is what every holding paid in all years.
 
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add. On the
 desktop its headings sort like those of the holdings, From high being the distance from the 52-week high; a narrow window
@@ -99,7 +102,7 @@ Claude prompts.
 **Overview** is the desktop's first tab. It starts with net worth and its change, the line from the stored days up to today
 with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investments and Pension. Their rows give the amount,
 share and change over the period, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
-part without data says "Add", which opens its page with the form. Investments leads to the Portfolio tab, and Income says where to
+part without data says "Add" and is left out of the line, which starts on the first day that has all the others. "Add" opens its page with the form. Investments leads to the Portfolio tab, and Income says where to
 add payslips.
 
 Under them come at most three facts, and nothing when there is none (`worth_a_look` in `personal_rules.rs`), in this order:

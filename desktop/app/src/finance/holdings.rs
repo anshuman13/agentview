@@ -7,8 +7,9 @@ use super::data::FinanceData;
 use super::market::sparkline;
 use super::rules::{HoldingRow, holding_rows, jround};
 use super::table::{self, Column, Sort, number, table};
-use super::view::{link, nb, note, pct1, qty, share, tone};
+use super::view::{link, nb, note, pct1, price, qty, share, tone};
 use crate::theme::chart::spark;
+use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
 
 const COLUMNS: [Column; 5] = [
@@ -128,22 +129,28 @@ impl Finance {
             div().into_any_element()
         };
         let day = self.day_pct(&r.symbol);
-        let gain = r.gain_pct.map(|p| format!("{}%", signed(p)));
         let (value, part) = match r.value_nok {
             Some(v) => (whole(v), r.weight.map(|w| share(Some(w)))),
             None => (format!("{} {}", qty(r.value_local), r.currency), None),
         };
+        // The value is in NOK, so a share quoted in another currency says its price there.
+        let foreign = (r.currency != "NOK" && r.quantity != 0.0)
+            .then(|| format!("Price {} {}", price(Some(r.value_local / r.quantity)), r.currency));
+        let value = div()
+            .id("fn-holding-value")
+            .child(number(value, c.fg_strong, part, &c))
+            .when_some(foreign, |d, text| d.tip(text));
         let cells = vec![
             kit::lines(title(r).to_string(), Some(under.to_string()), &c).into_any_element(),
             line,
             number(day.map_or("-".into(), pct1), tone(day, &c), None, &c),
             number(
-                gain.unwrap_or_else(|| "-".into()),
+                r.gain_pct.map_or("-".into(), pct1),
                 tone(r.gain_pct, &c),
                 r.gain_nok.map(signed),
                 &c,
             ),
-            number(value, c.fg_strong, part, &c),
+            value.into_any_element(),
         ];
         let frame = div().id(SharedString::from(format!("fn-holding-{}-{}", r.account_id, r.symbol)));
         let symbol = r.symbol.clone();

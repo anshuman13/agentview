@@ -697,7 +697,7 @@ impl Finance {
 }
 
 // The one line of a page without data, with the page's button.
-pub(super) fn empty_with(text: &'static str, button: Stateful<Div>, c: &Colors) -> Div {
+pub(super) fn empty_with(text: impl Into<SharedString>, button: Stateful<Div>, c: &Colors) -> Div {
     kit::card(c).child(
         div()
             .flex()
@@ -709,7 +709,7 @@ pub(super) fn empty_with(text: &'static str, button: Stateful<Div>, c: &Colors) 
             .px(kit::ROW_PAD)
             .py(tokens::SPACE_8)
             .text_color(c.fg_muted)
-            .child(text)
+            .child(text.into())
             .child(button),
     )
 }

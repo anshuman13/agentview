@@ -8,9 +8,10 @@ use serde::Serialize;
 
 use super::allocation::by_holding;
 use super::data::{BudgetLine, FinanceData, MarketData, Mortgage, Payslip, PersonalData, WorthDay};
-use super::rules::{IB_NOT_CONNECTED, add_days, current_holdings, jround};
+use super::market::market_failure;
+use super::rules::{accounts_failure, add_days, current_holdings, jround};
 use super::view::{nb, share};
-use crate::hub::time::{day_text, local, stamp};
+use crate::hub::time::{day_text, local};
 
 fn round1(n: f64) -> f64 {
     jround(n * 10.0) / 10.0
@@ -148,6 +149,8 @@ pub struct Worth {
 
 impl Worth {
     pub fn of(d: &PersonalData, investments: Option<f64>) -> Self {
+        // The sum of holdings without a value in NOK is 0 too.
+        let investments = investments.filter(|n| *n != 0.0);
         Self {
             home: mortgage_split(&d.mortgage).equity,
             cash: (!d.cash.is_empty()).then(|| d.cash.iter().map(|a| a.balance).sum()),
@@ -161,20 +164,37 @@ impl Worth {
     }
 }
 
-// The stored days in order, with today as it is now.
+// The stored days in order, with today as it is now. A part without data is stored as 0, which would draw a jump on the
+// day it got its first number. So a part that is not known today is left out of every day, and the line starts on the
+// first day that has all the others.
 pub fn worth_days(stored: &[WorthDay], now: Worth, today: &str) -> Vec<WorthDay> {
+    if now.is_empty() {
+        return vec![];
+    }
     let mut days: Vec<WorthDay> = stored.iter().filter(|d| d.day.as_str() < today).cloned().collect();
     days.sort_by(|a, b| a.day.cmp(&b.day));
-    if !now.is_empty() {
-        days.push(WorthDay {
-            day: today.into(),
-            equity: now.home.unwrap_or(0.0),
-            cash: now.cash.unwrap_or(0.0),
-            investments: now.investments.unwrap_or(0.0),
-            pension: now.pension.unwrap_or(0.0),
-        });
+    days.push(WorthDay {
+        day: today.into(),
+        equity: now.home.unwrap_or(0.0),
+        cash: now.cash.unwrap_or(0.0),
+        investments: now.investments.unwrap_or(0.0),
+        pension: now.pension.unwrap_or(0.0),
+    });
+    let mut start = 0;
+    let parts: [(Option<f64>, fn(&mut WorthDay) -> &mut f64); 4] = [
+        (now.home, |d| &mut d.equity),
+        (now.cash, |d| &mut d.cash),
+        (now.investments, |d| &mut d.investments),
+        (now.pension, |d| &mut d.pension),
+    ];
+    for (known, of) in parts {
+        if known.is_some() {
+            start = start.max(days.iter_mut().position(|d| *of(d) != 0.0).unwrap_or(0));
+        } else {
+            days.iter_mut().for_each(|d| *of(d) = 0.0);
+        }
     }
-    days
+    days.split_off(start)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -385,30 +405,18 @@ pub fn worth_a_look(k: &Known, now: i64) -> Vec<Look> {
     .collect()
 }
 
+// Each opens the page that says it too.
 fn failed_sync(k: &Known, now: i64) -> Option<Look> {
-    let since = |what: String, numbers: &str, at: i64| match at {
-        0 => what,
-        at => format!("{what}. {numbers} from {}", stamp(at, now)),
+    let accounts = k.portfolio.and_then(|p| accounts_failure(&p.accounts, now));
+    let market = || market_failure(k.market?, now);
+    let look = |text, view| Look {
+        text,
+        to: To::Page(view, ""),
     };
-    let accounts = k.portfolio.map_or(&[][..], |p| p.accounts.as_slice());
-    let failed = accounts.iter().filter_map(|a| Some((a, a.last_error.as_ref()?)));
-    if let Some((a, e)) = failed.min_by_key(|(a, _)| a.updated_at) {
-        let what = if e.message == IB_NOT_CONNECTED {
-            "IB is not connected".to_string()
-        } else {
-            format!("{} did not sync", a.name)
-        };
-        return Some(Look {
-            text: since(what, "Numbers", a.updated_at),
-            to: To::Page("portfolio", "accounts"),
-        });
+    match accounts {
+        Some(f) => Some(look(f.text, "portfolio")),
+        None => market().map(|f| look(f.text, "watchlist")),
     }
-    let sync = &k.market?.sync;
-    sync.last_error.as_ref()?;
-    Some(Look {
-        text: since("The market did not sync".into(), "Prices", sync.last_run),
-        to: To::Page("watchlist", ""),
-    })
 }
 
 struct Balance<'a> {
@@ -509,6 +517,7 @@ fn earnings_soon(k: &Known, today: &str, now: i64) -> Option<Look> {
 #[cfg(test)]
 mod tests {
     use super::super::data::{Account, CashAccount, Earnings, Holding, SyncError};
+    use super::super::rules::IB_NOT_CONNECTED;
     use super::*;
     use crate::hub::time::parse;
 
@@ -632,6 +641,39 @@ mod tests {
         assert!(worth_days(&[], Worth::default(), "2026-12-22").is_empty());
     }
 
+    #[test]
+    fn a_part_without_data_draws_no_jump() {
+        let day = |day: &str, cash: f64, pension: f64| WorthDay {
+            day: day.into(),
+            cash,
+            pension,
+            ..Default::default()
+        };
+        let stored = [
+            day("2026-12-18", 20.0, 0.0),
+            day("2026-12-19", 21.0, 500.0),
+            // Spent, which is a real 0.
+            day("2026-12-20", 0.0, 500.0),
+        ];
+        let today = "2026-12-22";
+        let mut now = Worth {
+            cash: Some(30.0),
+            pension: Some(510.0),
+            ..Default::default()
+        };
+        let days = worth_days(&stored, now, today);
+        assert_eq!(days, [stored[1].clone(), stored[2].clone(), day(today, 30.0, 510.0)]);
+        // Not known any more.
+        now.pension = None;
+        let totals: Vec<f64> = worth_days(&stored, now, today).iter().map(WorthDay::total).collect();
+        assert_eq!(totals, [20.0, 21.0, 0.0, 30.0]);
+        // Its first number is from today, or it is really 0.
+        now.pension = Some(510.0);
+        assert_eq!(worth_days(&stored[..1], now, today).len(), 1);
+        now.pension = Some(0.0);
+        assert_eq!(worth_days(&stored[..1], now, today).len(), 2);
+    }
+
     // Everything there is to say at once, on 22 Dec 2026.
     fn all() -> (PersonalData, FinanceData, MarketData, i64) {
         let at = |s: &str| parse(s).unwrap();
@@ -700,8 +742,8 @@ mod tests {
         let mut k = all();
         let is = |text: &str, to: To| (text.to_string(), to);
         let failed = is(
-            "IB is not connected. Numbers from 21 Dec 22:41",
-            To::Page("portfolio", "accounts"),
+            "IB is not connected. Prices from 21 Dec 22:41",
+            To::Page("portfolio", ""),
         );
         let old = is("Savings last updated 2 Nov", To::Page("overview", "cash"));
         let future = is(

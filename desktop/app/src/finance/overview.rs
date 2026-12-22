@@ -108,14 +108,17 @@ pub(super) fn legend(parts: impl IntoIterator<Item = (&'static str, f64, Hsla)>,
 
 // Income, outgoings and what is left, over the bar of where the income goes.
 pub(super) fn month_el(d: &PersonalData, b: &BudgetSummary, c: &Colors) -> Div {
-    let short = b.surplus.filter(|s| *s < 0.0);
-    let saved = b.savings_rate_pct.filter(|_| short.is_none());
+    // Without a line or a loan nobody knows what goes out, so nothing is said to be left either.
+    let spent = !b.lines.is_empty();
+    let left = b.surplus.filter(|_| spent);
+    let short = left.filter(|s| *s < 0.0);
+    let saved = b.savings_rate_pct.filter(|_| spent && short.is_none());
     let items = [
         ("Income", b.income.map(whole), c.fg_strong),
-        ("Out", Some(whole(b.outgoings)), c.fg_strong),
+        ("Out", spent.then(|| whole(b.outgoings)), c.fg_strong),
         (
             "Left",
-            b.surplus.map(whole),
+            left.map(whole),
             if short.is_some() { c.loss } else { c.fg_strong },
         ),
         ("Saved", saved.map(|n| format!("{}%", nb(n, 0, 1))), c.fg_strong),
@@ -144,8 +147,10 @@ pub(super) fn month_el(d: &PersonalData, b: &BudgetSummary, c: &Colors) -> Div {
         .flex_col()
         .gap(tokens::SPACE_8)
         .child(div().flex().flex_wrap().gap_x(tokens::SPACE_24).children(numbers))
-        .child(split_bar(parts.map(|(_, n, color)| (n, color))))
-        .child(legend(parts, c))
+        .when(spent, |d| {
+            d.child(split_bar(parts.map(|(_, n, color)| (n, color))))
+                .child(legend(parts, c))
+        })
 }
 
 fn chevron(c: &Colors) -> Svg {
@@ -295,9 +300,11 @@ impl Finance {
         let head = values.read(day).map(|r| {
             let change = (total.len() > 1).then(|| (signed_nok(Some(r.change)), tone(Some(r.change), &c)));
             let first = total.first().map(|b| b.day.as_str());
-            let words = r
-                .day
-                .map_or_else(|| period_words(self.worth_range, first), chart::day_text);
+            let words = match r.day {
+                Some(day) => chart::day_text(day),
+                None if total.len() > 1 => period_words(self.worth_range, first),
+                None => String::new(),
+            };
             chart::head(nok(Some(r.value)), change, words, &c)
         });
         let picker = self.seg(
@@ -354,21 +361,23 @@ impl Finance {
                 }
             })
             .collect();
-        let line = head.is_some().then(|| {
+        // One day is no line yet.
+        let line = (total.len() > 1).then(|| {
             div()
                 .flex()
                 .flex_col()
                 .gap(tokens::SPACE_16)
                 .child(chart::chart("fn-worth", &self.chart, vec![values], |n| nb(n, 0, 2)))
                 .child(picker)
-                .child(bar)
         });
+        let bar = head.is_some().then_some(bar);
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
             .children(head)
             .children(line)
+            .children(bar)
             .child(kit::list(rows, kit::ROW_PAD, &c))
     }
 
@@ -426,14 +435,17 @@ impl Finance {
     fn income_row(&self, d: &PersonalData, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let newest = income_totals(d).into_iter().next();
-        let meta = newest
+        // A year without its net says nothing here; its page has the gross.
+        let net = newest.as_ref().and_then(|y| Some((y.year, y.known_net()?)));
+        let meta = net
             .as_ref()
-            .map(|y| div().child(format!("net in {}", y.year)).into_any_element());
-        let mut end = match &newest {
-            Some(y) => {
-                let change = net_change(&d.payslips, y.year);
-                trail(None, Some(nok(y.known_net())), change.map(pct1), change, &c)
+            .map(|y| div().child(format!("net in {}", y.0)).into_any_element());
+        let mut end = match net {
+            Some((year, net)) => {
+                let change = net_change(&d.payslips, year);
+                trail(None, Some(nok(Some(net))), change.map(pct1), change, &c)
             }
+            None if newest.is_some() => vec![],
             None => vec![add(&c).into_any_element()],
         };
         end.push(chevron(&c).into_any_element());

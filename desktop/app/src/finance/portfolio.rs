@@ -5,14 +5,17 @@ use gpui_kit::*;
 
 use super::data::{Account, Bar, FinanceData};
 use super::edit::empty_with;
-use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
-use super::rules::{Share, dividends_and_fees, staleness, summary, sync_error_hint};
+use super::market::{Line, PERIODS, Period, cut, realised_in, rebased, today_change};
+use super::rules::{
+    Share, YearTotals, accounts_failure, dividends_and_fees, last_txn, since_purchase, staleness, summary,
+    sync_error_hint,
+};
 use super::view::{
     Group, Row, error_line, link, list_row, nb, nok, note, pct1, period_words, signed_nok, tone, value_row, when,
 };
 use super::{Finance, page};
 use crate::hub::now_ms;
-use crate::hub::time::day_text;
+use crate::hub::time::{day, day_text, local};
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
@@ -45,25 +48,21 @@ fn line_to(total: f64, last: Option<&Bar>, today: &str) -> Option<String> {
     Some(format!("line to {}", day_text(&last.day, now_ms())))
 }
 
-fn today_el(t: &Today, c: &Colors) -> Stateful<Div> {
-    let pct = t.pct.map_or(String::new(), |p| format!("  {}", pct1(p)));
+// "Today +1 240 NOK  +0,4%", beside the total.
+fn change_el(id: &'static str, label: String, nok: f64, pct: Option<f64>, tip: String, c: &Colors) -> Stateful<Div> {
+    let pct = pct.map_or(String::new(), |p| format!("  {}", pct1(p)));
     div()
-        .id("fn-today")
+        .id(id)
         .flex()
         .gap(tokens::SPACE_8)
         .whitespace_nowrap()
-        .child(div().text_color(c.fg_muted).child("Today"))
+        .child(div().text_color(c.fg_muted).child(label))
         .child(
             div()
-                .text_color(tone(Some(t.change_nok), c))
-                .child(format!("{}{pct}", signed_nok(Some(t.change_nok)))),
+                .text_color(tone(Some(nok), c))
+                .child(format!("{}{pct}", signed_nok(Some(nok)))),
         )
-        .tip(format!(
-            "{} of {} holdings have a price, the newest from {}",
-            t.known,
-            t.held,
-            when(t.at)
-        ))
+        .tip(tip)
 }
 
 impl Finance {
@@ -83,7 +82,8 @@ impl Finance {
         Some(rebased(&lines, "All", today)).filter(|lines| lines.iter().all(|l| l.points.len() > 1))
     }
 
-    fn overview_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
+    // The total and its line; None while neither a value nor a line is known.
+    fn overview_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let today = today();
         let s = summary(d);
@@ -94,13 +94,16 @@ impl Finance {
             p = p.since(lines[0].points.first().map(|b| b.day.as_str()));
         }
         let many = p.values.len() > 1;
+        // An account without shares, or without their value in NOK, has only what the sync says it is worth.
+        let valued = (!s.by_account.is_empty()).then_some(s.total_nok);
+        let total = valued.or(p.values.last().map(|b| b.close))?;
         let values = series("", c.chart1, &p.values);
         let returns = series("", c.chart1, &p.line.points);
-        let day = self.chart.read(cx).day();
-        let read = values.read(day);
+        let at = self.chart.read(cx).day();
+        let read = values.read(at);
         let pointed = read.filter(|r| r.day.is_some());
         let change = read.filter(|_| many).map(|r| {
-            let pct = returns.read(day).and_then(|r| r.pct);
+            let pct = returns.read(at).and_then(|r| r.pct);
             let text = pct.map_or(String::new(), |p| format!("{}  ", pct1(p)));
             // A deposit can lift the kroner while the return falls.
             let color = match pct {
@@ -111,9 +114,10 @@ impl Finance {
         });
         let words = match pointed.and_then(|r| r.day) {
             Some(day) => chart::day_text(day),
+            None if !many => String::new(),
             None => {
                 let period = period_words(self.range, p.values.first().map(|b| b.day.as_str()));
-                match line_to(s.total_nok, p.values.last(), &today) {
+                match line_to(total, p.values.last(), &today) {
                     Some(end) => format!("{period}, {end}"),
                     None => period,
                 }
@@ -136,19 +140,41 @@ impl Finance {
         let head = div()
             .id("fn-total")
             .child(chart::head(
-                nok(Some(pointed.map_or(s.total_nok, |r| r.value))),
+                nok(Some(pointed.map_or(total, |r| r.value))),
                 change,
                 words,
                 &c,
             ))
             .when(!tip.is_empty(), |d| d.tip(tip.join(". ")));
-        let now = self
-            .market
-            .data
-            .as_ref()
-            .and_then(|m| today_change(d, &m.quotes))
-            .map(|t| today_el(&t, &c));
+        let quotes = self.market.data.as_ref().map(|m| &m.quotes);
+        let now = quotes.and_then(|q| today_change(d, q)).map(|t| {
+            // Prices of another day name it.
+            let label = if local(t.at).date().to_string() == today {
+                "Today".to_string()
+            } else {
+                day(t.at, now_ms())
+            };
+            let tip = format!(
+                "{} of {} holdings have a price, the newest from {}",
+                t.known,
+                t.held,
+                when(t.at)
+            );
+            change_el("fn-today", label, t.change_nok, t.pct, tip, &c)
+        });
+        let bought = since_purchase(d).map(|b| {
+            let tip = format!("{} of {} holdings have a purchase cost", b.known, b.held);
+            change_el("fn-bought", "Since purchase".into(), b.gain_nok, b.pct, tip, &c)
+        });
+        let changes = div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(tokens::SPACE_2)
+            .children(now)
+            .children(bought);
         let plot = match &against {
+            _ if !many => None,
             Some(lines) => {
                 let percent = |l: &Line| -> Vec<Bar> {
                     let bar = |b: &Bar| Bar {
@@ -162,10 +188,11 @@ impl Finance {
                     series("Portfolio", c.chart1, &percent(&lines[0])),
                     series(name, c.chart2, &percent(&lines[1])),
                 ];
-                chart::chart("fn-value", &self.chart, both, pct1).percent()
+                Some(chart::chart("fn-value", &self.chart, both, pct1).percent())
             }
-            None => chart::chart("fn-value", &self.chart, vec![values], |n| nb(n, 0, 2)),
+            None => Some(chart::chart("fn-value", &self.chart, vec![values], |n| nb(n, 0, 2))),
         };
+        let none = (!many).then(|| note("No earlier values for this period", &c).p_0());
         let picker = self.seg(
             "fn-range",
             &periods(),
@@ -184,13 +211,25 @@ impl Finance {
                 .justify_between()
                 .gap(tokens::SPACE_8)
         };
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
-            .child(ends().child(head).children(now))
-            .child(plot)
-            .child(ends().child(picker).children(self.compare_el(against.as_deref(), cx)))
+        // Without a stored day no period has a line.
+        let under = (!d.snapshots.is_empty()).then(|| {
+            let compare = if many {
+                self.compare_el(against.as_deref(), cx)
+            } else {
+                None
+            };
+            ends().child(picker).children(compare)
+        });
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(tokens::SPACE_16)
+                .child(ends().child(head).child(changes))
+                .children(plot)
+                .children(none)
+                .children(under),
+        )
     }
 
     // The button that puts an index beside the portfolio; it carries the index's name and change once chosen.
@@ -253,15 +292,12 @@ impl Finance {
     fn more_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let year = today().chars().take(4).collect::<String>();
-        let failed = d.accounts.iter().filter(|a| a.last_error.is_some()).count();
-        let late = |a: &&Account| staleness(a.updated_at, now_ms()).stale;
+        // One that failed is in the line at the top.
+        let late = |a: &&Account| a.last_error.is_none() && staleness(a.updated_at, now_ms()).stale;
         let late = d.accounts.iter().filter(late).count();
-        let accounts = if failed > 0 {
-            Some((format!("{failed} sync failed"), c.err))
-        } else {
-            (late > 0).then(|| (format!("{late} not updated for over 3 days"), c.warn))
-        };
-        let dividends = dividends_and_fees(d).years.into_iter().find(|y| y.year == year);
+        let accounts = (late > 0).then(|| (format!("{late} not updated for over 3 days"), c.warn));
+        let paid = |y: &YearTotals| y.year == year && y.dividends_nok != 0.0;
+        let dividends = dividends_and_fees(d).years.into_iter().find(paid);
         let of_year = |what: &str| format!("{what} in {year}");
         let number = |page: &str| match page {
             "returns" => {
@@ -269,7 +305,7 @@ impl Finance {
                 Some((of_year("realised"), signed_nok(Some(gain)), tone(Some(gain), &c)))
             }
             "transactions" => {
-                let last = d.txns.iter().map(|t| &t.date).max()?;
+                let last = last_txn(&d.txns)?;
                 Some(("latest".into(), day_text(last, now_ms()), c.fg_strong))
             }
             "dividends" => {
@@ -305,7 +341,7 @@ impl Finance {
         kit::list(rows, kit::ROW_PAD, &c)
     }
 
-    fn account_row(&self, a: &Account, s: Option<&Share>, c: &Colors) -> Div {
+    fn account_row(&self, a: &Account, s: Option<&Share>, held: bool, c: &Colors) -> Div {
         let st = staleness(a.updated_at, now_ms());
         let label = if a.name == a.id {
             a.id.clone()
@@ -317,7 +353,11 @@ impl Finance {
             Row {
                 label,
                 meta: format!("{} · {}", st.text, a.source),
-                value: s.map_or("No holdings".into(), |s| nok(Some(s.value_nok))),
+                value: match s {
+                    Some(s) => nok(Some(s.value_nok)),
+                    None if held => "No value in NOK".into(),
+                    None => "No holdings".into(),
+                },
                 change: None,
                 tone: None,
             },
@@ -331,11 +371,13 @@ impl Finance {
             } else {
                 format!(". {hint}")
             };
-            error_line(format!("Sync failed {}: {}{hint}", when(e.at), e.message), c)
+            error_line(format!("Last tried {}: {}{hint}", when(e.at), e.message), c)
         });
         div()
             .child(row)
-            .when(st.stale, |d| d.child(note("Not updated for over 3 days", c)))
+            .when(st.stale && failed.is_none(), |d| {
+                d.child(note("Not updated for over 3 days", c))
+            })
             .children(failed)
     }
 
@@ -379,11 +421,10 @@ impl Finance {
                 .child(head)
                 .child(match page {
                     "accounts" => Group::default()
-                        .children(
-                            d.accounts
-                                .iter()
-                                .map(|a| self.account_row(a, s.by_account.iter().find(|x| x.key == a.id), &c)),
-                        )
+                        .children(d.accounts.iter().map(|a| {
+                            let held = d.holdings.iter().any(|h| h.account_id == a.id);
+                            self.account_row(a, s.by_account.iter().find(|x| x.key == a.id), held, &c)
+                        }))
                         .into_any_element(),
                     "returns" => self.returns_el(&d, cx),
                     "transactions" => self.transactions_el(&d, cx),
@@ -394,7 +435,8 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(px(28.))
-            .child(self.overview_el(&d, cx))
+            .children(accounts_failure(&d.accounts, now_ms()).map(|f| self.sync_failed_el(f, cx)))
+            .children(self.overview_el(&d, cx))
             .child(self.holdings_el(&d, cx))
             .children(self.allocation_el(&d, cx))
             .child(self.more_el(&d, cx))

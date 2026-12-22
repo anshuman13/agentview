@@ -119,11 +119,15 @@ impl Finance {
                 .children(share.map(|s| div().text_color(c.fg_muted).child(s)))
         });
         let worth = kit::card(&c)
-            .child(stats([
-                stat("Equity", nok(split.equity), None, None, &c),
-                stat("Loan", nok(m.balance), None, as_of(m.as_of.as_ref()), &c),
-                stat("Value", nok(m.property_value), None, as_of(m.value_as_of.as_ref()), &c),
-            ]))
+            .child(stats(
+                [
+                    ("Equity", split.equity, None),
+                    ("Loan", m.balance, as_of(m.as_of.as_ref())),
+                    ("Value", m.property_value, as_of(m.value_as_of.as_ref())),
+                ]
+                .into_iter()
+                .filter_map(|(label, n, day)| Some(stat(label, nok(Some(n?)), None, day, &c))),
+            ))
             .children(owned);
         let payment = split.payment.zip(split.interest).zip(split.principal);
         let payment = payment.map(|((payment, interest), principal)| {

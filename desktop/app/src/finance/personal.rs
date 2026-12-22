@@ -8,7 +8,7 @@ use super::edit::Edit;
 use super::holdings::whole;
 use super::overview::month_el;
 use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
-use super::table::{self, Column, Sort, number, table};
+use super::table::{self, Column, ROW_H, Sort, number, table};
 use super::view::{link, nb, nok, note, pct1, section, share, tone};
 use crate::hub::now_ms;
 use crate::hub::time::day_text;
@@ -41,7 +41,7 @@ fn line(id: String, name: &str, under: Option<String>, end: AnyElement, c: &Colo
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .min_h(kit::ROW_MIN)
+        .min_h(ROW_H)
         .px(kit::ROW_PAD)
         .py(tokens::SPACE_6)
         .child(kit::lines(name.to_string(), under, c))
@@ -176,9 +176,12 @@ impl Finance {
             None => format!("net in {}", newest.year),
         };
         let change = change.map(|n| (pct1(n), tone(Some(n), &c)));
-        let head = chart::head(nok(newest.known_net()), change, words, &c);
+        let head = newest
+            .known_net()
+            .map(|net| chart::head(nok(Some(net)), change, words, &c));
         let months = last_months(&d.payslips, MONTHS);
-        let bars = (!months.is_empty()).then(|| {
+        let paid = |p: &Payslip| p.gross.is_some() || p.net.is_some();
+        let bars = months.iter().any(|(_, p)| p.is_some_and(paid)).then(|| {
             let key = |label: &'static str, color: Hsla| {
                 div()
                     .flex()
@@ -204,7 +207,7 @@ impl Finance {
             n,
             move |i, _, _| year_row(&years[i], &c),
         );
-        page().child(head).children(bars).child(per_year).into_any_element()
+        page().children(head).children(bars).child(per_year).into_any_element()
     }
 
     pub(super) fn budget_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {

@@ -377,7 +377,8 @@ impl Finance {
             .flex_col()
             .gap(tokens::SPACE_16)
             .child(ends().children(head).children(now))
-            .child(plot)
+            .children(many.then_some(plot))
+            .children((!many).then(|| note("No price history for this period", &c).p_0()))
             .child(ends().items_center().child(picker).children(log))
     }
 

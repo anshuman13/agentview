@@ -8,7 +8,7 @@ use super::market::{
 };
 use super::portfolio::{INDEXES, periods, today};
 use super::rules::{holding_rows, trade_gap};
-use super::view::{nb, nok, note, pct1, section, signed_nok, stat, stats, tone};
+use super::view::{nok, note, pct1, section, signed_nok, stat, stats, tone};
 use super::{Finance, page};
 use crate::hub::now_ms;
 use crate::hub::time::day_text;
@@ -16,10 +16,6 @@ use crate::hub::wiki::index::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
-
-fn drop_pct(n: Option<f64>) -> String {
-    n.map_or("-".into(), |n| format!("{}%", nb(n, 0, 1)))
-}
 
 // The `n` holdings that gained or lost most, still from the best to the worst.
 fn largest(mut bars: Vec<GainBar>, n: usize) -> Vec<GainBar> {
@@ -31,13 +27,13 @@ fn largest(mut bars: Vec<GainBar>, n: usize) -> Vec<GainBar> {
 
 // Where 0 lies between the lowest and the highest of some values, and how long a bar of 1 is, in parts of the width.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct Zero {
+struct Zero {
     at: f64,
     one: f64,
 }
 
 impl Zero {
-    pub(super) fn of(values: impl IntoIterator<Item = f64>) -> Self {
+    fn of(values: impl IntoIterator<Item = f64>) -> Self {
         let (lo, hi) = values
             .into_iter()
             .fold((0.0_f64, 0.0_f64), |(lo, hi), v| (lo.min(v), hi.max(v)));
@@ -52,7 +48,7 @@ impl Zero {
     }
 
     // A row's bar: a gain to the right of the line and a loss to its left.
-    pub(super) fn bar(self, value: f64, c: &Colors) -> Div {
+    fn bar(self, value: f64, c: &Colors) -> Div {
         let line = div()
             .absolute()
             .top_0()
@@ -83,7 +79,7 @@ impl Finance {
             .flex_col()
             .gap(px(28.))
             .child(self.lines_el(&p, &today, cx))
-            .child(self.gains_el(d, &p, &today, cx))
+            .children(self.gains_el(d, &p, &today, cx))
             .children(self.gain_bars_el(d, cx))
             .into_any_element()
     }
@@ -103,11 +99,10 @@ impl Finance {
         let lines = rebased(&all, "All", today);
         let missing: Vec<&str> = lines
             .iter()
-            .skip(1)
-            .filter(|l| l.points.is_empty())
+            .filter(|l| l.points.len() < 2)
             .map(|l| l.key.as_str())
             .collect();
-        let series = lines
+        let series: Vec<Series> = lines
             .iter()
             .zip([c.chart1, c.chart2, c.chart3])
             .filter(|(l, _)| l.points.len() > 1)
@@ -116,6 +111,7 @@ impl Finance {
                 Series::new(l.key.clone(), color, points)
             })
             .collect();
+        let own = lines[0].points.len() > 1;
         let source = if p.is_twr() {
             "Time-weighted return, deposits excluded"
         } else {
@@ -135,16 +131,17 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .child(chart::chart("fn-returns", &self.chart, series, pct1).percent())
-            .child(note(source, &c).p_0())
+            .children((!series.is_empty()).then(|| chart::chart("fn-returns", &self.chart, series, pct1).percent()))
+            .when(own, |d| d.child(note(source, &c).p_0()))
             .when(!missing.is_empty(), |d| {
-                d.child(note(format!("No price history for {} yet", missing.join(" and ")), &c).p_0())
+                d.child(note(format!("No history for {} yet", missing.join(" and ")), &c).p_0())
             });
         kit::group(section("Return", Some(picker.into_any_element()), &c), body)
     }
 
-    // What was realised, what is not yet, the largest drop of the period and the tax on it all.
-    fn gains_el(&self, d: &FinanceData, p: &Period, today: &str, cx: &mut Context<Self>) -> Div {
+    // What was realised, what is not yet, the largest drop of the period and the tax on it all. A number that is not
+    // known is left out, since 0 would read as no gain.
+    fn gains_el(&self, d: &FinanceData, p: &Period, today: &str, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let rows = holding_rows(d, "value");
         let gains: Vec<Option<f64>> = rows.iter().map(|r| r.gain_nok).collect();
@@ -159,21 +156,24 @@ impl Finance {
         let all = realised_gain(&d.txns);
         let year = today.get(..4).unwrap_or_default();
         // The number of the row that opens this page.
+        let some_sold = !all.rows.is_empty();
         let realised = match realised_in(&d.txns, year) {
-            Some(gain) => stat(
+            Some(gain) => Some(stat(
                 &format!("Realised in {year}"),
                 signed_nok(Some(gain)),
                 Some(gain),
                 Some(format!("{} in all years", signed_nok(Some(all.total_nok)))),
                 &c,
-            ),
-            None => stat(
-                "Realised, all years",
-                signed_nok(Some(all.total_nok)),
-                Some(all.total_nok),
-                None,
-                &c,
-            ),
+            )),
+            None => some_sold.then(|| {
+                stat(
+                    "Realised, all years",
+                    signed_nok(Some(all.total_nok)),
+                    Some(all.total_nok),
+                    None,
+                    &c,
+                )
+            }),
         };
         let gap = rows.iter().find_map(|r| trade_gap(d, &r.symbol));
         let left_out = match (gap, all.skipped) {
@@ -183,38 +183,46 @@ impl Finance {
             )),
             (None, 0) => None,
             (None, n) => Some(format!(
-                "Realised leaves out {} without a known cost",
+                "Realised gain leaves out {} without a known cost",
                 plural(n, "sell")
             )),
         };
-        let numbers = stats([
+        let held = gains.iter().any(Option::is_some);
+        let numbers: Vec<Div> = [
             realised,
-            stat(
-                "Unrealised",
-                signed_nok(Some(unrealised)),
-                Some(unrealised),
-                Some("Current holdings".into()),
-                &c,
-            ),
-            stat("From peak", drop_pct(drop.current_pct), drop.current_pct, None, &c),
-            stat(
-                &format!("Largest drop, {}", self.range),
-                drop_pct(drop.max_pct),
-                drop.max_pct,
-                days,
-                &c,
-            ),
-            stat(
-                "Tax estimate",
-                nok(Some(tax.tax_nok)),
-                None,
-                Some("22% × 1,72 of unrealised gain, without ASK and shielding".into()),
-                &c,
-            ),
-        ]);
-        kit::card(&c)
-            .child(numbers)
-            .children(left_out.map(|text| note(text, &c).pt_0().pb(tokens::SPACE_12).px(tokens::SPACE_16)))
+            held.then(|| {
+                stat(
+                    "Unrealised",
+                    signed_nok(Some(unrealised)),
+                    Some(unrealised),
+                    Some("Current holdings".into()),
+                    &c,
+                )
+            }),
+            drop.current_pct.map(|n| stat("From peak", pct1(n), Some(n), None, &c)),
+            drop.max_pct
+                .map(|n| stat(&format!("Largest drop, {}", self.range), pct1(n), Some(n), days, &c)),
+            held.then(|| {
+                stat(
+                    "Tax estimate",
+                    nok(Some(tax.tax_nok)),
+                    None,
+                    Some("22% × 1,72 of unrealised gain, without ASK and shielding".into()),
+                    &c,
+                )
+            }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if numbers.is_empty() {
+            return left_out.map(|text| kit::card(&c).child(note(text, &c)));
+        }
+        Some(
+            kit::card(&c)
+                .child(stats(numbers))
+                .children(left_out.map(|text| note(text, &c).pt_0().pb(tokens::SPACE_12).px(tokens::SPACE_16))),
+        )
     }
 
     fn gain_bars_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Option<Div> {
@@ -235,7 +243,7 @@ impl Finance {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_12)
-                .h(px(32.))
+                .h(tokens::ROW_H)
                 .px(kit::ROW_PAD)
                 .child(kit::cut(name.clone()).flex_none().w(px(160.)).text_color(c.fg_strong))
                 .child(zero.bar(b.gain_nok, &c))
