@@ -10,7 +10,6 @@ use super::rules::{VIEWS, jround};
 use super::{CONTEXT, Finance};
 use crate::hub::now_ms;
 use crate::hub::time::{day_text, local, stamp};
-use crate::theme::in_view::card_rows;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 
@@ -286,20 +285,6 @@ impl Group {
 
     pub fn children(self, es: impl IntoIterator<Item = impl IntoElement>) -> Self {
         es.into_iter().fold(self, Group::child)
-    }
-
-    // `n` value rows, built only while in view.
-    pub fn rows(
-        self,
-        n: usize,
-        c: &Colors,
-        draw: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
-    ) -> Self {
-        if n == 0 {
-            return self;
-        }
-        let first = self.blocks.last().is_none_or(|b| b.1.is_empty());
-        self.child(card_rows(n, VALUE_ROW_H, kit::ROW_PAD, first, c, draw))
     }
 }
 

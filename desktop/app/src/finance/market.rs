@@ -214,6 +214,63 @@ pub fn trade_markers(txns: &[Txn], symbol: &str, range: &str, today: &str) -> Ve
         .collect()
 }
 
+// A trade on a chart's line: the buys or the sells of one of its days, at their average price.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Trade {
+    pub day: String,
+    pub buy: bool,
+    pub quantity: f64,
+    pub price: f64,
+}
+
+// The trades of the days `bars` cover, oldest day first. A day without a close, as in weekly history, counts for the
+// next one, and a day after the last close for that one, up to a week.
+pub fn trades_on(bars: &[Bar], trades: &[TradeMarker]) -> Vec<Trade> {
+    let mut out: Vec<Trade> = vec![];
+    let (Some(first), Some(last)) = (bars.first(), bars.last()) else {
+        return out;
+    };
+    let end = add_days(&last.day, 7);
+    for t in trades.iter().filter(|t| t.day >= first.day && t.day <= end) {
+        let at = bars.partition_point(|b| b.day < t.day);
+        let day = &bars.get(at).unwrap_or(last).day;
+        let buy = t.kind == "buy";
+        match out.iter_mut().find(|o| o.day == *day && o.buy == buy) {
+            Some(o) => {
+                let paid = o.price * o.quantity + t.price * t.quantity;
+                o.quantity += t.quantity;
+                if o.quantity > 0.0 {
+                    o.price = paid / o.quantity;
+                }
+            }
+            None => out.push(Trade {
+                day: day.clone(),
+                buy,
+                quantity: t.quantity,
+                price: t.price,
+            }),
+        }
+    }
+    out
+}
+
+// What a held share cost on average in its own currency, over all accounts. None when they hold it in two currencies.
+pub fn average_cost(data: &FinanceData, symbol: &str) -> Option<f64> {
+    let held: Vec<_> = current_holdings(data)
+        .into_iter()
+        .filter(|h| h.symbol == symbol && h.quantity != 0.0)
+        .collect();
+    let one = held.iter().all(|h| h.currency == held[0].currency);
+    let cost: f64 = held.iter().map(|h| h.cost_local).sum();
+    let quantity: f64 = held.iter().map(|h| h.quantity).sum();
+    (one && cost != 0.0 && quantity != 0.0).then(|| cost / quantity)
+}
+
+// Where `last` lies between the low and the high of a year, from 0 to 1.
+pub fn range_part(low: f64, high: f64, last: f64) -> Option<f32> {
+    (high > low).then(|| ((last - low) / (high - low)).clamp(0.0, 1.0) as f32)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Position {
@@ -246,7 +303,8 @@ fn sum_all(xs: impl Iterator<Item = Option<f64>>) -> Option<f64> {
     xs.sum()
 }
 
-fn distance(last: Option<f64>, r: Option<f64>) -> Option<f64> {
+// How far the price is from its high or low, in percent of that.
+pub fn distance(last: Option<f64>, r: Option<f64>) -> Option<f64> {
     match (last, r) {
         (Some(l), Some(r)) if r != 0.0 => Some(round2((l - r) / r * 100.0)),
         _ => None,

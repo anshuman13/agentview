@@ -46,8 +46,12 @@ an instrument with neither is named under "No data" with the reason, never with 
 shares outstanding times last times the USD rate. The headings of the companies' table sort it.
 
 **An instrument** opens its own page with a price chart, key numbers, and for stocks and ETFs your buys and sells, earnings
-and options (the regular monthly expiry nearest 91 days out). A change that starts before the stored history shows "-".
-The VIX page shows the term structure.
+and options (the regular monthly expiry nearest 91 days out). On the desktop it starts with the price, the change since the
+last close (named by its day when the price is not from today) and the period's change. Pointing at a triangle names the
+trade, "Bought 10 at 128,40"; several buys between two closes are one, at their average price. 5Y and 10Y have a Log button.
+Below stand My position while you hold it, the key numbers with the 52-week range as a bar, earnings, and options, folded.
+A number that is not known is left out on the desktop, as is a change that starts before the stored history; the phone
+shows "-". The VIX page shows the term structure.
 
 **Portfolio** starts with the total in NOK, its change over the period and Today, then the value line with the periods 1M,
 3M, YTD, 1Y and All. A period longer than the data shows all there is and says "since 3 Mar". The percentage is IB's
@@ -86,10 +90,10 @@ that one call and never stored. A re-import replaces a month unless it was edite
 Claude prompts.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
-stock without prices at most 6 times, and keeps the eye, tab, region and folds in
+stock without prices at most 6 times, and keeps the eye, tab, region, Log and folds in
 `gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry; a first load
-that fails shows the same line. Search and adding to the watchlist, statement upload, editing My finances, refreshing options and the
-log scale are on the phone only. There a search runs an IB contract search on the mini, up to 2 minutes, and a hit's page
+that fails shows the same line. Search and adding to the watchlist, statement upload, editing My finances, and refreshing options
+are on the phone only. There a search runs an IB contract search on the mini, up to 2 minutes, and a hit's page
 opens while its history loads.
 
 ### Syncs

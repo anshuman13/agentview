@@ -83,6 +83,9 @@ struct Prefs {
     companies_open: bool,
     movers_open: bool,
     sectors_open: bool,
+    options_open: bool,
+    // The log scale of a stock's long periods.
+    log: bool,
 }
 
 pub struct Finance {
@@ -225,6 +228,8 @@ impl Finance {
             "companies" => self.prefs.companies_open,
             "movers" => self.prefs.movers_open,
             "sectors" => self.prefs.sectors_open,
+            "options" => self.prefs.options_open,
+            "log" => self.prefs.log,
             _ => self.prefs.companies_table,
         }
     }
@@ -235,6 +240,8 @@ impl Finance {
             "companies" => &mut p.companies_open,
             "movers" => &mut p.movers_open,
             "sectors" => &mut p.sectors_open,
+            "options" => &mut p.options_open,
+            "log" => &mut p.log,
             _ => &mut p.companies_table,
         };
         *f = !*f;

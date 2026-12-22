@@ -775,9 +775,9 @@ const quoteOf = (w: Watch, at: number) => ({
   ytdPct: w.ytdPct,
   high52: Math.round(w.last * 112) / 100,
   low52: Math.round(w.last * 74) / 100,
-  divYield: w.symbol === 'NVDA' ? null : 0.6,
-  hv: 24.5,
-  iv: w.symbol === 'ASML' ? null : 27.1,
+  divYield: w.symbol === 'NVDA' || w.symbol === 'NVO' ? null : 0.6,
+  hv: w.symbol === 'NVO' ? null : 24.5,
+  iv: w.symbol === 'ASML' || w.symbol === 'NVO' ? null : 27.1,
 });
 
 function marketPage() {
@@ -801,7 +801,7 @@ function marketPage() {
 }
 
 // Any watchlist symbol or the searched AMD: 2 years of closes, an earnings preview and an options snapshot.
-// NVO has an earnings check with no IB insights; ASML has no quote IV, so its Sunday options snapshot gives the IV; AAPL's quote is after hours.
+// NVO has an earnings check with no IB insights, and no dividend, volatility or options; ASML has no quote IV, so its Sunday options snapshot gives the IV; AAPL's quote is after hours.
 function stockPage(symbol: string | null) {
   const w = [...WATCH, SEARCHED].find((x) => x.symbol === symbol?.toUpperCase());
   if (!w) return null;
@@ -830,14 +830,17 @@ function stockPage(symbol: string | null) {
             at: ymd(at),
             checkedAt: at,
           },
-    options: {
-      symbol: w.symbol,
-      expiry: ymd(Date.now() + 91 * 86_400_000),
-      strike: Math.round(w.last / 5) * 5,
-      call: side(12.1, 0.52, w.last + 12.3),
-      put: side(10.4, -0.48, w.last - 10.6),
-      at: closed ? lastSunday() : at,
-    },
+    options:
+      w.symbol === 'NVO'
+        ? null
+        : {
+            symbol: w.symbol,
+            expiry: ymd(Date.now() + 91 * 86_400_000),
+            strike: Math.round(w.last / 5) * 5,
+            call: side(12.1, 0.52, w.last + 12.3),
+            put: side(10.4, -0.48, w.last - 10.6),
+            at: closed ? lastSunday() : at,
+          },
     watched: w !== SEARCHED,
   };
 }
@@ -959,6 +962,25 @@ const olderDividends = (now: number) =>
     ];
   });
 
+// Buys of Equinor before the sell in the fixture and after it, so a held stock has both on its line.
+const heldBuys = (now: number) =>
+  [
+    { key: 'EQNR1', back: 200, quantity: 120, price: 262.5 },
+    { key: 'EQNR2', back: 24, quantity: 30, price: 268.4 },
+  ].map(({ key, back, quantity, price }) => ({
+    ...finance.txns[0],
+    key,
+    date: ymd(now - back * 86_400_000),
+    symbol: 'EQNR',
+    name: 'Equinor ASA',
+    quantity,
+    price,
+    amount: -quantity * price,
+    fee: 15,
+    currency: 'NOK',
+    amountNok: -quantity * price,
+  }));
+
 // The value of both accounts on every weekday of the last 400 days: up over the year, down over the last month, with
 // 20 000 paid in on the way. It ends at what the holdings are worth.
 function snapshotsOf(now: number) {
@@ -993,7 +1015,7 @@ function financePage() {
   return {
     ...finance,
     accounts,
-    txns: [...finance.txns, ...olderBuys(now), ...olderDividends(now)],
+    txns: [...finance.txns, ...heldBuys(now), ...olderBuys(now), ...olderDividends(now)],
     holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })),
     snapshots: snapshotsOf(now),
     syncing: false,

@@ -245,6 +245,81 @@ fn market_numbers_and_watchlist() {
 }
 
 #[test]
+fn trades_stand_on_the_days_of_the_line() {
+    let bar = |day: &str| Bar {
+        day: day.into(),
+        close: 100.0,
+    };
+    let trade = |day: &str, kind: &str, quantity, price| market::TradeMarker {
+        day: day.into(),
+        kind: kind.into(),
+        quantity,
+        price,
+        account_id: "U1".into(),
+    };
+    let bars = [bar("2026-12-04"), bar("2026-12-11"), bar("2026-12-18")];
+    let trades = [
+        trade("2026-12-01", "buy", 1.0, 90.0),
+        trade("2026-12-08", "buy", 10.0, 100.0),
+        trade("2026-12-11", "buy", 30.0, 120.0),
+        trade("2026-12-11", "sell", 5.0, 125.0),
+        trade("2026-12-21", "sell", 2.0, 130.0),
+        trade("2026-12-28", "buy", 3.0, 140.0),
+    ];
+    let got = market::trades_on(&bars, &trades);
+    let got: Vec<_> = got
+        .iter()
+        .map(|t| (t.day.as_str(), t.buy, t.quantity, t.price))
+        .collect();
+    // The two buys of one week are one, at their average price.
+    let want = [
+        ("2026-12-11", true, 40.0, 115.0),
+        ("2026-12-11", false, 5.0, 125.0),
+        ("2026-12-18", false, 2.0, 130.0),
+    ];
+    assert_eq!(got, want);
+    assert!(market::trades_on(&[], &trades).is_empty());
+}
+
+#[test]
+fn the_distance_from_the_high_and_the_place_in_the_year() {
+    assert_eq!(market::distance(Some(180.0), Some(200.0)), Some(-10.0));
+    assert_eq!(market::distance(Some(180.0), Some(0.0)), None);
+    assert_eq!(market::distance(None, Some(200.0)), None);
+    assert_eq!(market::range_part(100.0, 200.0, 125.0), Some(0.25));
+    // A price newer than the year's numbers.
+    assert_eq!(market::range_part(100.0, 200.0, 210.0), Some(1.0));
+    assert_eq!(market::range_part(100.0, 100.0, 100.0), None);
+}
+
+#[test]
+fn the_average_cost_is_over_all_accounts() {
+    let held = |account: &str, symbol: &str, currency: &str, quantity, cost_local| Holding {
+        account_id: account.into(),
+        symbol: symbol.into(),
+        currency: currency.into(),
+        quantity,
+        cost_local,
+        day: "2026-12-22".into(),
+        ..Default::default()
+    };
+    let data = FinanceData {
+        holdings: vec![
+            held("A", "ONE", "NOK", 10.0, 1000.0),
+            held("B", "ONE", "NOK", 30.0, 5000.0),
+            held("A", "TWO", "USD", 10.0, 1000.0),
+            held("B", "TWO", "EUR", 10.0, 1000.0),
+            held("A", "FREE", "NOK", 10.0, 0.0),
+        ],
+        ..Default::default()
+    };
+    assert_eq!(market::average_cost(&data, "ONE"), Some(150.0));
+    assert_eq!(market::average_cost(&data, "TWO"), None);
+    assert_eq!(market::average_cost(&data, "FREE"), None);
+    assert_eq!(market::average_cost(&data, "NONE"), None);
+}
+
+#[test]
 fn market_returns() {
     let m = fixture("market");
     for c in cases(&m["namedHoldings"]) {

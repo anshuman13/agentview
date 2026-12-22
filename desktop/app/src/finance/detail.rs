@@ -1,66 +1,286 @@
-// A stock (price line with trade marks, key numbers, earnings, options) or another instrument (price line and key
-// numbers from its world row), over the view it was opened from.
+// A stock (its price with your trades on the line, your position, key numbers, earnings, options) or another instrument
+// (its price and key numbers from its world row), over the view it was opened from. A number that is not known is left
+// out with its label.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
-use super::data::{Bar, InstrumentPage, StockPage};
+use super::data::{Bar, Earnings, InstrumentPage, OptionSnap, StockPage};
 use super::market::{
-    AskInput, STOCK_PERIODS, STRESS_NOTE, chart_closes, cut, key_numbers, period_from, quote_session, stock_ask,
-    trade_markers, vix_term,
+    AskInput, STOCK_PERIODS, STRESS_NOTE, Trade, TradeMarker, average_cost, chart_closes, cut, distance, key_numbers,
+    period_from, quote_session, range_part, stock_ask, trade_markers, trades_on, vix_term,
 };
+use super::portfolio::today;
 use super::rules::{add_days, holding_rows, trade_gap};
+use super::table::{self, Column, Sort, number, table};
 use super::view::{
-    Row, card_group, chart_color, error_line, nb, nok, note, pct, pct1, period_words, price, qty, section, value_row,
-    when,
+    Group, Row, card_group, chart_color, error_line, head_row, nb, nok, note, pct1, period_words, price, qty, section,
+    share, signed_nok, tone, value_row, when,
 };
 use super::world::no_data_text;
 use crate::hub::now_ms;
-use crate::hub::time::day_text;
+use crate::hub::time::{day, day_text, local};
 use crate::hub::wiki::AskChat;
 use crate::theme::chart::{self, Series};
+use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-fn plain_pct(n: Option<f64>) -> String {
-    n.map_or("-".into(), |n| format!("{}%", nb(n, 2, 2)))
+const OPTIONS: [Column; 3] = [
+    Column::first("", ""),
+    Column::new("Call", "", px(96.)),
+    Column::new("Put", "", px(96.)),
+];
+
+// What the price line and the numbers above it are drawn from.
+struct Price<'a> {
+    bars: &'a [Bar],
+    trades: &'a [TradeMarker],
+    last: Option<f64>,
+    // When `last` is from, and whether that was after the close.
+    at: Option<i64>,
+    late: bool,
+    day_abs: Option<f64>,
+    day_pct: Option<f64>,
+    // " USD" after a price; a rate has a percent sign instead.
+    unit: String,
+    rate: bool,
 }
 
-fn kv(label: &str, value: String, sub: Option<String>, value_tone: Option<f64>, c: &Colors) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .min_h(px(40.))
-        .px(kit::ROW_PAD)
-        .child(
+impl Price<'_> {
+    fn text(&self, n: f64) -> String {
+        if self.rate {
+            format!("{}%", nb(n, 2, 2))
+        } else {
+            format!("{}{}", price(Some(n)), self.unit)
+        }
+    }
+
+    // "+1,2%  +3,40", with as many decimals as the price has.
+    fn change(&self, pct: Option<f64>, abs: Option<f64>) -> Option<String> {
+        let small = !self.rate && self.last.is_some_and(|l| l.abs() < 10.0);
+        let places = if small { 4 } else { 2 };
+        let abs = abs.map(|n| format!("{}{}", if n > 0.0 { "+" } else { "" }, nb(n, places, places)));
+        let parts: Vec<String> = [pct.map(pct1), abs].into_iter().flatten().collect();
+        (!parts.is_empty()).then(|| parts.join("  "))
+    }
+}
+
+fn trade_text(t: &Trade) -> String {
+    let did = if t.buy { "Bought" } else { "Sold" };
+    format!("{did} {} at {}", qty(t.quantity), price(Some(t.price)))
+}
+
+// The day's change, named by its day when the price is not from today.
+fn day_el(p: &Price, today: &str, c: &Colors) -> Option<Stateful<Div>> {
+    let from =
+        p.at.map(|at| format!("Price from {}{}", when(at), if p.late { ", after hours" } else { "" }));
+    let el = div().id("fn-day").flex().gap(tokens::SPACE_8).whitespace_nowrap();
+    let Some(change) = p.change(p.day_pct, p.day_abs) else {
+        return Some(el.text_color(c.fg_muted).child(from?));
+    };
+    let label = match p.at {
+        Some(at) if local(at).date().to_string() == today => "Today".to_string(),
+        Some(at) => day(at, now_ms()),
+        None => "Day".to_string(),
+    };
+    let el = el
+        .child(div().text_color(c.fg_muted).child(label))
+        .child(div().text_color(tone(p.day_pct.or(p.day_abs), c)).child(change));
+    Some(match from {
+        Some(from) => el.tip(from),
+        None => el,
+    })
+}
+
+struct Fact {
+    label: &'static str,
+    value: String,
+    tone: Option<f64>,
+}
+
+fn fact(label: &'static str, value: Option<String>) -> Option<Fact> {
+    let value = value?;
+    Some(Fact {
+        label,
+        value,
+        tone: None,
+    })
+}
+
+fn change_fact(label: &'static str, pct: Option<f64>) -> Option<Fact> {
+    Some(Fact {
+        tone: pct,
+        ..fact(label, pct.map(pct1))?
+    })
+}
+
+// The known ones of `facts` in two columns, each with its label at the left and its value at the right.
+fn facts(facts: impl IntoIterator<Item = Option<Fact>>, c: &Colors) -> Vec<Div> {
+    let known: Vec<Fact> = facts.into_iter().flatten().collect();
+    let half = |f: Option<&Fact>| {
+        let half = div()
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .justify_between()
+            .gap(tokens::SPACE_8);
+        let Some(f) = f else { return half };
+        let color = if f.tone.is_some() { tone(f.tone, c) } else { c.fg_strong };
+        half.child(div().text_color(c.fg_muted).child(f.label)).child(
             div()
                 .flex_none()
-                .w(px(200.))
-                .text_color(c.fg_muted)
-                .child(label.to_string()),
+                .whitespace_nowrap()
+                .text_color(color)
+                .child(f.value.clone()),
         )
-        .child(
+    };
+    known
+        .chunks(2)
+        .map(|two| {
             div()
-                .min_w_0()
-                .text_color(if value_tone.is_some() {
-                    super::view::tone(value_tone, c)
-                } else {
-                    c.fg_strong
-                })
-                .child(value),
-        )
-        .children(sub.map(|s| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(s)))
+                .flex()
+                .gap(px(40.))
+                .min_h(px(40.))
+                .px(kit::ROW_PAD)
+                .child(half(two.first()))
+                .child(half(two.get(1)))
+        })
+        .collect()
 }
 
-fn today() -> String {
-    crate::hub::time::local(now_ms()).date().to_string()
+// The low and the high of a year as a bar, with a marker where the price is now.
+fn year_el(p: &Price, low: Option<f64>, high: Option<f64>, c: &Colors) -> Option<Stateful<Div>> {
+    let (low, high) = (low?, high?);
+    let marker = p.last.and_then(|last| range_part(low, high, last)).map(|part| {
+        div()
+            .absolute()
+            .left(relative(part))
+            .ml(px(-4.))
+            .top(px(-2.))
+            .size(px(8.))
+            .rounded_full()
+            .bg(c.fg)
+    });
+    let from = |end: f64, name: &str| distance(p.last, Some(end)).map(|n| format!("{} from the {name}", pct1(n)));
+    let tip: Vec<String> = [from(high, "high"), from(low, "low")].into_iter().flatten().collect();
+    let end = |n: f64| {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_color(c.fg_strong)
+            .child(p.text(n))
+    };
+    let el = div()
+        .id("fn-year")
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .min_h(px(40.))
+        .px(kit::ROW_PAD)
+        .child(div().flex_none().text_color(c.fg_muted).child("52-week range"))
+        .child(end(low))
+        .child(
+            div()
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .h(px(4.))
+                .rounded_full()
+                .bg(c.chart_grid)
+                .children(marker),
+        )
+        .child(end(high));
+    Some(if tip.is_empty() { el } else { el.tip(tip.join(", ")) })
+}
+
+fn key_group(year: Option<Stateful<Div>>, rows: Vec<Div>, c: &Colors) -> Option<Group> {
+    let any = year.is_some() || !rows.is_empty();
+    any.then(|| {
+        card_group([section("Key numbers", None, c)])
+            .children(year)
+            .children(rows)
+    })
+}
+
+fn earnings_el(e: &Earnings, today: &str, c: &Colors) -> Option<Group> {
+    let next = e.next_date.as_deref().filter(|d| *d >= today);
+    let next = facts([fact("Next report", next.map(|d| day_text(d, now_ms())))], c);
+    let summary = (!e.summary.is_empty()).then(|| {
+        let kind = match e.kind.as_deref() {
+            Some("recap") => "Recap",
+            Some("preview") => "Preview",
+            _ => "Insight",
+        };
+        let of = e.at.as_ref().map(|d| day_text(d, now_ms()));
+        let head: Vec<String> = [Some(kind.to_string()), of].into_iter().flatten().collect();
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_4)
+            .px(kit::ROW_PAD)
+            .py(tokens::SPACE_12)
+            .child(
+                div()
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(head.join(" · ")),
+            )
+            .child(e.summary.clone())
+    });
+    let any = !next.is_empty() || summary.is_some();
+    any.then(|| {
+        card_group([section("Earnings", None, c)])
+            .children(next)
+            .children(summary)
+    })
+}
+
+// A call and a put side by side, a row for each number at least one of them has.
+fn options_table(o: &OptionSnap) -> table::Table {
+    let two = |n: f64| nb(n, 2, 2);
+    let three = |n: f64| nb(n, 2, 3);
+    let percent = |n: f64| format!("{}%", nb(n, 2, 2));
+    let row = |label: &'static str, call: Option<f64>, put: Option<f64>, text: &dyn Fn(f64) -> String| {
+        let known = call.is_some() || put.is_some();
+        known.then(|| (label, [call, put].map(|n| n.map(text).unwrap_or_default())))
+    };
+    let (call, put) = (&o.call, &o.put);
+    let rows: Vec<(&'static str, [String; 2])> = [
+        row("Bid", call.bid, put.bid, &two),
+        row("Ask", call.ask, put.ask, &two),
+        row("Break-even", call.break_even, put.break_even, &two),
+        row("Implied volatility", call.iv, put.iv, &percent),
+        row("Delta", call.delta, put.delta, &three),
+        row("Theta", call.theta, put.theta, &three),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    table(
+        "fn-options",
+        &OPTIONS,
+        Sort::down(""),
+        |_, _, _| {},
+        rows.len(),
+        move |i, _, cx| {
+            let c = Theme::of(cx).c;
+            let (label, sides) = &rows[i];
+            let label = div().text_color(c.fg_muted).child(*label).into_any_element();
+            let sides = sides.iter().map(|text| number(text.clone(), c.fg_strong, None, &c));
+            table::Row {
+                frame: div().id(("fn-option", i)),
+                cells: std::iter::once(label).chain(sides).collect(),
+            }
+        },
+    )
 }
 
 impl Finance {
-    fn top_el(&self, title: &str, name: Option<String>, ask: Option<String>, cx: &mut Context<Self>) -> Div {
+    fn top_el(&self, title: &str, sub: Option<String>, ask: Option<String>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let sub = name.filter(|n| n != title);
+        let sub = sub.filter(|s| s != title);
         div()
             .flex()
             .flex_col()
@@ -83,20 +303,55 @@ impl Finance {
             })))
     }
 
-    fn price_el(
-        &self,
-        bars: &[Bar],
-        marks: Vec<(String, bool)>,
-        cur: &str,
-        foot: Option<String>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn price_el(&self, p: &Price, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let points = cut(bars, period_from(self.stock_range, &today()).as_deref());
-        let ranges: Vec<(&'static str, &'static str)> = STOCK_PERIODS.iter().map(|p| (*p, *p)).collect();
+        let today = today();
+        let points = cut(p.bars, period_from(self.stock_range, &today).as_deref());
+        let trades = trades_on(&points, p.trades);
+        let many = points.len() > 1;
+        let change = many.then(|| points[points.len() - 1].close - points[0].close);
+        let line = Series::new(
+            "",
+            chart_color(change, &c),
+            points.iter().map(|b| (b.day.clone(), b.close)),
+        );
+        let read = line.read(self.chart.read(cx).day());
+        let pointed = read.and_then(|r| r.day);
+        let value = match pointed {
+            Some(_) => read.map(|r| r.value),
+            None => p.last.or(read.map(|r| r.value)),
+        };
+        let words = match pointed {
+            Some(day) => {
+                let on = add_days("1970-01-01", day);
+                let done = trades.iter().filter(|t| t.day == on).map(trade_text);
+                std::iter::once(chart::day_text(day))
+                    .chain(done)
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            }
+            None if many => period_words(self.stock_range, points.first().map(|b| b.day.as_str())),
+            None => String::new(),
+        };
+        let head = value.map(|v| {
+            let change = read
+                .filter(|_| many)
+                .and_then(|r| Some((p.change(r.pct, Some(r.change))?, tone(Some(r.change), &c))));
+            chart::head(p.text(v), change, words, &c)
+        });
+        // Beside a day of the past it would read as that day's.
+        let now = if pointed.is_none() { day_el(p, &today, &c) } else { None };
+        let long = matches!(self.stock_range, "5Y" | "10Y") && !p.rate;
+        let on_log = self.fold("log");
+        let plot = chart::chart("fn-price", &self.chart, vec![line], |n| {
+            nb(n, 0, if n.abs() < 10.0 { 4 } else { 2 })
+        })
+        .marks(trades.iter().map(|t| (t.day.clone(), t.buy)))
+        .log(long && on_log);
+        let periods: Vec<(&'static str, &'static str)> = STOCK_PERIODS.iter().map(|p| (*p, *p)).collect();
         let picker = self.seg(
             "fn-srange",
-            &ranges,
+            &periods,
             self.stock_range,
             |f, v, cx| {
                 f.stock_range = v;
@@ -104,271 +359,203 @@ impl Finance {
             },
             cx,
         );
-        let many = points.len() > 1;
-        let words = period_words(self.stock_range, points.first().map(|p| p.day.as_str()));
-        let change = many.then(|| points[points.len() - 1].close - points[0].close);
-        let line = Series::new(
-            "",
-            chart_color(change, &c),
-            points.into_iter().map(|p| (p.day, p.close)),
-        );
-        let head = line.read(self.chart.read(cx).day()).map(|r| {
-            let sign = if r.change > 0.0 { "+" } else { "" };
-            let change = format!(
-                "{sign}{}{cur}{}",
-                nb(r.change, 2, 2),
-                r.pct.map_or(String::new(), |p| format!("  {}", pct1(p)))
-            );
-            chart::head(
-                format!("{}{cur}", price(Some(r.value))),
-                many.then(|| (change, super::view::tone(Some(r.change), &c))),
-                r.day.map_or(words, chart::day_text),
-                &c,
-            )
+        let log = long.then(|| {
+            kit::chip("fn-log", "Log", on_log, &c)
+                .tip("Equal heights are equal percentages")
+                .on_click(cx.listener(|f, _, _, cx| f.toggle("log", cx)))
         });
-        let traded = !marks.is_empty();
-        let plot = chart::chart("fn-price", &self.chart, vec![line], |n| {
-            nb(n, 0, if n.abs() < 10.0 { 4 } else { 2 })
-        })
-        .marks(marks);
-        let small = |text: String| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(text);
-        let body = div()
+        let ends = || {
+            div()
+                .flex()
+                .flex_wrap()
+                .items_end()
+                .justify_between()
+                .gap(tokens::SPACE_8)
+        };
+        div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .children(head)
+            .child(ends().children(head).children(now))
             .child(plot)
-            .child(picker)
-            .when(traded, |d| {
-                d.child(small("Triangles: up for a buy, down for a sell".into()))
+            .child(ends().items_center().child(picker).children(log))
+    }
+
+    fn options_el(&self, o: &OptionSnap, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let open = self.fold("options");
+        let of = format!("{}, strike {}", day_text(&o.expiry, now_ms()), price(Some(o.strike)));
+        let head = head_row(
+            "fn-options-head",
+            "Options",
+            Some(div().child(of).into_any_element()),
+            Some(open),
+            &c,
+        )
+        .on_click(cx.listener(|f, _, _, cx| f.toggle("options", cx)));
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_4)
+            .child(head)
+            .when(open, |d| {
+                d.child(options_table(o))
+                    .child(note(format!("As of {}", when(o.at)), &c))
             })
-            .children(foot.map(small));
-        body.into_any_element()
     }
 
     fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> (Div, Div) {
         let c = Theme::of(cx).c;
+        let today = today();
         let mine = self.mine();
         let data = self.data.data.as_ref().map(|d| self.named(d)).unwrap_or_default();
-        let symbol = s.entry.symbol.clone();
+        let symbol = s.entry.symbol.as_str();
         let held = if mine { holding_rows(&data, "value") } else { vec![] };
-        let k = key_numbers(&symbol, s.quote.as_ref(), &held, s.options.as_ref());
-        let txns = if mine { data.txns.clone() } else { vec![] };
+        let k = key_numbers(symbol, s.quote.as_ref(), &held, s.options.as_ref());
+        let txns = if mine { data.txns.as_slice() } else { &[] };
         let ask = stock_ask(
             &AskInput {
-                symbol: &symbol,
+                symbol,
                 name: &s.entry.name,
                 currency: &s.entry.currency,
                 hidden: !mine,
             },
             &k,
-            &txns,
+            txns,
             s.earnings.as_ref(),
             s.options.as_ref(),
         );
-        let cur = if s.entry.currency.is_empty() {
-            String::new()
-        } else {
-            format!(" {}", s.entry.currency)
-        };
-        let bars = chart_closes(&s.bars, s.quote.as_ref(), &s.entry.currency);
-        let from = period_from(self.stock_range, &today()).unwrap_or_default();
-        let marks = trade_markers(&txns, &symbol, "10Y", &today())
-            .into_iter()
-            .filter(|m| m.day >= from)
-            .map(|m| (m.day, m.kind == "buy"))
-            .collect();
-        let gap = if mine { trade_gap(&data, &symbol) } else { None };
-        let last_sub = k.at.filter(|a| *a > 0).map(|at| {
-            let after = quote_session(at, &s.entry.currency) == "after hours";
-            format!("{}{}", when(at), if after { ", after hours" } else { "" })
-        });
-        let range52 = match (k.low52, k.high52) {
-            (Some(l), Some(h)) => format!("{} - {}", price(Some(l)), price(Some(h))),
-            _ => "-".into(),
-        };
-        let from = k
-            .from_high_pct
-            .map(|h| format!("{} from high, {} from low", pct(Some(h)), pct(k.from_low_pct)));
-        let day = format!(
-            "{}{}",
-            k.day_abs.map_or("-".into(), |d| format!(
-                "{}{}",
-                if d > 0.0 { "+" } else { "" },
-                nb(d, 2, 2)
-            )),
-            k.day_pct.map_or(String::new(), |p| format!(" ({})", pct(Some(p))))
-        );
-        let vol = if k.iv_from_options {
-            "Volatility, 30 days / from options"
-        } else {
-            "Volatility, 30 days / implied"
-        };
-        let position = k.position.as_ref().map(|p| {
-            let gain = p.gain_nok.map(|g| {
-                let pc = p.gain_pct.map_or(String::new(), |x| format!(" ({})", pct(Some(x))));
-                format!("{}{}{pc}", if g > 0.0 { "+" } else { "" }, nok(Some(g)))
-            });
-            let parts = [
-                Some(
-                    p.value_nok
-                        .map_or(format!("{} shares", qty(p.quantity)), |v| nok(Some(v))),
-                ),
-                p.value_nok.map(|_| format!("{} shares", qty(p.quantity))),
-                gain,
-            ];
-            parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
-        });
-        let earnings = match &s.earnings {
-            Some(e) if !e.summary.is_empty() => {
-                let kind = match e.kind.as_deref() {
-                    Some("recap") => "Recap",
-                    Some("preview") => "Preview",
-                    _ => "Insight",
-                };
-                let head = [Some(kind.to_string()), e.at.as_ref().map(|d| day_text(d, now_ms()))]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join(" · ");
-                div()
-                    .child(note(head, &c))
-                    .child(div().px(kit::ROW_PAD).pb(tokens::SPACE_12).child(e.summary.clone()))
+        let unit = |currency: &str| {
+            if currency.is_empty() {
+                String::new()
+            } else {
+                format!(" {currency}")
             }
-            Some(_) => note("IB has no earnings insights for this company", &c),
-            None => note("No earnings insight", &c),
         };
-        let next = s.earnings.as_ref().and_then(|e| e.next_date.clone());
-        let options = s.options.as_ref().map(|o| {
-            let side = |label: &str, sd: &super::data::OptionSide| {
-                let f = |v: Option<f64>| v.map_or("-".into(), |v| price(Some(v)));
-                kv(
-                    label,
-                    format!(
-                        "bid {} · ask {} · IV {} · delta {} · theta {} · break-even {}",
-                        f(sd.bid),
-                        f(sd.ask),
-                        plain_pct(sd.iv),
-                        f(sd.delta),
-                        f(sd.theta),
-                        f(sd.break_even)
-                    ),
-                    None,
-                    None,
-                    &c,
-                )
-            };
-            card_group([
-                section("Options", None, &c),
-                note(
-                    format!(
-                        "Expiry {}, strike {}, as of {}",
-                        day_text(&o.expiry, now_ms()),
-                        price(Some(o.strike)),
-                        when(o.at)
-                    ),
-                    &c,
-                ),
-                side("Call", &o.call),
-                side("Put", &o.put),
-            ])
+        let at = k.at.filter(|a| *a > 0);
+        let p = Price {
+            bars: &chart_closes(&s.bars, s.quote.as_ref(), &s.entry.currency),
+            trades: &trade_markers(txns, symbol, "10Y", &today),
+            last: k.last,
+            at,
+            late: at.is_some_and(|at| quote_session(at, &s.entry.currency) == "after hours"),
+            day_abs: k.day_abs,
+            day_pct: k.day_pct,
+            unit: unit(&s.entry.currency),
+            rate: false,
+        };
+        let position = k.position.as_ref().filter(|p| p.quantity != 0.0).map(|own| {
+            let rows = || held.iter().filter(move |h| h.symbol == symbol);
+            let part: f64 = rows().filter_map(|h| h.weight).sum();
+            let paid_in = rows().next().map_or(String::new(), |h| unit(&h.currency));
+            let gain = own.gain_nok.map(|g| {
+                let parts = [own.gain_pct.map(pct1), Some(signed_nok(Some(g)))];
+                parts.into_iter().flatten().collect::<Vec<_>>().join("  ")
+            });
+            let gain = fact("Gain", gain).map(|f| Fact {
+                tone: own.gain_nok,
+                ..f
+            });
+            let cost = average_cost(&data, symbol).map(|a| format!("{}{paid_in}", price(Some(a))));
+            card_group([section("My position", None, &c)]).children(facts(
+                [
+                    fact("Value", own.value_nok.map(|v| nok(Some(v)))),
+                    gain,
+                    fact("Quantity", Some(qty(own.quantity))),
+                    fact("Average cost", cost),
+                    fact("Share of portfolio", (part > 0.0).then(|| share(Some(part)))),
+                ],
+                &c,
+            ))
         });
-        let top = self.top_el(&symbol, Some(s.entry.name.clone()), Some(ask), cx);
+        let gap = if mine { trade_gap(&data, symbol) } else { None };
+        let gap = gap.map(|d| {
+            note(
+                format!(
+                    "Trades before {} are not in the IB sync; upload an IB activity statement to add them",
+                    day_text(&d, now_ms())
+                ),
+                &c,
+            )
+        });
+        let percent = |n: Option<f64>| n.map(|n| format!("{}%", nb(n, 2, 2)));
+        let implied = if k.iv_from_options {
+            "Volatility from options"
+        } else {
+            "Implied volatility"
+        };
+        let numbers = facts(
+            [
+                fact("Dividend yield", percent(k.div_yield)),
+                fact("Volatility, 30 days", percent(k.hv)),
+                fact(implied, percent(k.iv)),
+            ],
+            &c,
+        );
+        let name = if s.entry.name.is_empty() { symbol } else { &s.entry.name };
+        let top = self.top_el(name, Some(symbol.to_string()), Some(ask), cx);
         let body = div()
             .flex()
             .flex_col()
             .gap(px(28.))
-            .child(self.price_el(&bars, marks, &cur, None, cx))
-            .children(gap.map(|d| {
-                note(
-                    format!(
-                        "Trades before {} are not in the IB sync; upload an IB activity statement to add them",
-                        day_text(&d, now_ms())
-                    ),
-                    &c,
-                )
-            }))
-            .child(card_group([
-                section("Key numbers", None, &c),
-                kv("Last", format!("{}{cur}", price(k.last)), last_sub, None, &c),
-                kv("Day", day, None, k.day_abs, &c),
-                kv("YTD", pct(k.ytd_pct), None, k.ytd_pct, &c),
-                kv("52-week range", range52, from, None, &c),
-                kv("Dividend yield", plain_pct(k.div_yield), None, None, &c),
-                kv(
-                    vol,
-                    format!("{} / {}", plain_pct(k.hv), plain_pct(k.iv)),
-                    None,
-                    None,
-                    &c,
-                ),
-            ]))
-            .children(position.map(|p| {
-                kit::list(
-                    vec![kv("My position", p, None, None, &c).into_any_element()],
-                    kit::ROW_PAD,
-                    &c,
-                )
-            }))
-            .child(
-                card_group([section("Earnings", None, &c)])
-                    .children(next.map(|d| kv("Next date", day_text(&d, now_ms()), None, None, &c)))
-                    .child(earnings),
-            )
-            .children(options);
+            .child(self.price_el(&p, cx))
+            .children(position)
+            .children(gap)
+            .children(key_group(year_el(&p, k.low52, k.high52, &c), numbers, &c))
+            .children(s.earnings.as_ref().and_then(|e| earnings_el(e, &today, &c)))
+            .children(s.options.as_ref().map(|o| self.options_el(o, cx)));
         (top, body)
     }
 
     fn instrument_el(&self, p: &InstrumentPage, cx: &mut Context<Self>) -> (Div, Div) {
         let c = Theme::of(cx).c;
         let r = p.row.as_ref();
-        let title = r.map_or(p.key.clone(), |r| r.symbol.clone());
+        let opened = p.opened.as_ref().and_then(|o| o["name"].as_str().map(str::to_string));
         let name = r
             .map(|r| r.name.clone())
-            .or_else(|| p.opened.as_ref().and_then(|o| o["name"].as_str().map(str::to_string)));
-        let top = self.top_el(&title, name, None, cx);
+            .or(opened)
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| p.key.clone());
+        let symbol = r.map_or(p.key.clone(), |r| r.symbol.clone());
+        let (via, label) = r.map_or((None, None), |r| (r.via.clone(), r.label.clone()));
+        let sub: Vec<String> = [Some(symbol).filter(|s| *s != name), via, label]
+            .into_iter()
+            .flatten()
+            .collect();
+        let top = self.top_el(&name, Some(sub.join(" · ")), None, cx);
         if p.status != "ok" {
-            let text = if p.status == "unavailable" {
-                no_data_text(&p.status, p.reason.as_deref())
+            let body = if p.status == "unavailable" {
+                note(no_data_text(&p.status, p.reason.as_deref()), &c)
             } else if p.loading {
-                "Loading history…"
+                kit::loading("fn-history-loading", 6)
             } else {
-                "Not synced yet"
+                note("Not synced yet", &c)
             };
-            return (top, note(text, &c));
+            return (top, body);
         }
-        let rate = r.is_some_and(|r| r.kind == "rate");
-        let value = |v: Option<f64>| match v {
-            Some(v) if rate => format!("{}%", nb(v, 2, 2)),
-            v => price(v),
-        };
         let today = today();
         let last = r.and_then(|r| r.last).or_else(|| p.quote.as_ref().and_then(|q| q.last));
-        let year: Vec<f64> = p
-            .bars
-            .iter()
-            .filter(|b| b.day > add_days(&today, -365))
-            .map(|b| b.close)
-            .chain(last)
-            .collect();
-        let (lo, hi) = (
-            year.iter().copied().reduce(f64::min),
-            year.iter().copied().reduce(f64::max),
-        );
-        let tags = r
-            .map(|r| {
-                [r.via.clone(), r.label.clone()]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join(" · ")
-            })
-            .unwrap_or_default();
+        let year = || {
+            let from = add_days(&today, -365);
+            let closes = p.bars.iter().filter(move |b| b.day > from).map(|b| b.close);
+            closes.chain(last)
+        };
+        let (low, high) = (year().reduce(f64::min), year().reduce(f64::max));
         let ch = r.map(|r| r.changes.clone()).unwrap_or_default();
-        let at = r
-            .and_then(|r| r.at)
-            .or_else(|| p.quote.as_ref().map(|q| q.at))
-            .filter(|a| *a > 0);
+        let price_of = Price {
+            bars: &p.bars,
+            trades: &[],
+            last,
+            at: r
+                .and_then(|r| r.at)
+                .or_else(|| p.quote.as_ref().map(|q| q.at))
+                .filter(|a| *a > 0),
+            late: false,
+            day_abs: r.and_then(|r| r.day_abs),
+            day_pct: ch.day,
+            unit: String::new(),
+            rate: r.is_some_and(|r| r.kind == "rate"),
+        };
         let vix = (p.key.starts_with("VIX") && !p.key.starts_with("VIX9"))
             .then_some(self.market.data.as_ref())
             .flatten()
@@ -398,41 +585,39 @@ impl Finance {
                     .when(t.stress, |d| d.child(error_line(STRESS_NOTE, &c)))
                     .children(rows)
             });
+        let changes = facts(
+            [
+                change_fact("1M", ch.m1),
+                change_fact("YTD", ch.ytd),
+                change_fact("1Y", ch.y1),
+                change_fact("5Y", ch.y5),
+                change_fact("10Y", ch.y10),
+            ],
+            &c,
+        );
         let body = div()
             .flex()
             .flex_col()
             .gap(px(28.))
-            .when(!tags.is_empty(), |d| d.child(note(tags, &c)))
+            .child(self.price_el(&price_of, cx))
             .children(vix)
-            .child(
-                self.price_el(
-                    &p.bars,
-                    vec![],
-                    "",
-                    p.history_from
-                        .as_ref()
-                        .map(|h| format!("History from {}", day_text(h, now_ms()))),
-                    cx,
-                ),
-            )
-            .child(card_group([
-                section("Key numbers", None, &c),
-                kv("Last", value(last), at.map(when), None, &c),
-                kv("Day", pct(ch.day), None, ch.day, &c),
-                kv("1M", pct(ch.m1), None, ch.m1, &c),
-                kv("YTD", pct(ch.ytd), None, ch.ytd, &c),
-                kv("1Y", pct(ch.y1), None, ch.y1, &c),
-                kv("5Y", pct(ch.y5), None, ch.y5, &c),
-                kv("10Y", pct(ch.y10), None, ch.y10, &c),
-                kv(
-                    "52-week range",
-                    format!("{} - {}", value(lo), value(hi)),
-                    None,
-                    None,
-                    &c,
-                ),
-            ]));
+            .children(key_group(year_el(&price_of, low, high, &c), changes, &c));
         (top, body)
+    }
+
+    // The name and the symbol of what is still loading, from the list it was opened from.
+    fn known(&self, key: &str) -> Option<(String, String)> {
+        let watched = self.market.data.as_ref().and_then(|m| {
+            let w = m.watchlist.iter().find(|w| w.symbol == key)?;
+            Some((w.name.clone(), w.symbol.clone()))
+        });
+        let world = || {
+            let w = self.world.data.as_ref()?;
+            let sections = w.regions.iter().chain([&w.macro_, &w.companies, &w.sectors]);
+            let r = sections.flat_map(|s| &s.rows).find(|r| r.key == key)?;
+            Some((r.name.clone(), r.symbol.clone()))
+        };
+        watched.or_else(world).filter(|(name, _)| !name.is_empty())
     }
 
     // The held header with Back and the name, and what scrolls under it.
@@ -452,7 +637,8 @@ impl Finance {
                 None => self.instrument.error.clone(),
             }
         };
-        let top = self.top_el(&key, None, None, cx);
+        let (name, symbol) = self.known(&key).unwrap_or_else(|| (key.clone(), key.clone()));
+        let top = self.top_el(&name, Some(symbol), None, cx);
         let body = match err {
             Some(e) => self.failed(format!("Could not load {key}: {e}"), cx),
             None => kit::loading("fn-detail-loading", 6),
