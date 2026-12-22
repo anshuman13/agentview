@@ -62,6 +62,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.notify
@@ -332,7 +333,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
                 onOpenAgent = openAgent
             )
         }
-        (MORE_TOOLS + MORE_PAGES).forEach { m ->
+        (MORE_MAIN + MORE_TOOLS + MORE_OTHER).forEach { m ->
             composable("more/${m.route}") {
                 ReadingWidth(
                     m.route
@@ -361,39 +362,27 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (String) -> Unit) {
+private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (MoreItem) -> Unit) {
     Sheet(onDismiss = onDismiss, title = "More", padded = false) {
-        val icon = { name: String, key: String ->
-            @Composable {
-                AvIcon(
-                    name,
-                    null,
-                    Tokens.iconMd,
-                    tint = areaHue(key, av) ?: av.fgMuted
-                )
-            }
-        }
-        SectionHeader("Workspace")
-        Group {
-            moreTools(hidden).forEachIndexed { i, tool ->
-                if (i > 0) Hairline(lead = true)
-                ListRow(tool.label, leading = icon(tool.icon, tool.route), onClick = { go("more/${tool.route}") })
-            }
-        }
-        SectionHeader("Tools")
-        Group {
-            morePages(
-                deploy,
-                hidden
-            ).forEach {
-                ListRow(
-                    it.label,
-                    leading = icon(it.icon, it.route),
-                    onClick = { go("more/${it.route}") }
-                )
-                Hairline(lead = true)
-            }
-            ListRow("Mac address", leading = icon("device-desktop", ""), onClick = { go(ORIGIN_ROUTE) })
+        MoreGroup(shownMore(MORE_MAIN, deploy, hidden), go)
+        MoreGroup(shownMore(MORE_TOOLS, deploy, hidden), go)
+        val other = shownMore(MORE_OTHER, deploy, hidden)
+        if (other.isNotEmpty()) SectionHeader("Other")
+        MoreGroup(other, go)
+    }
+}
+
+@Composable
+private fun MoreGroup(items: List<MoreItem>, go: (MoreItem) -> Unit) {
+    if (items.isEmpty()) return
+    Group {
+        items.forEachIndexed { i, m ->
+            if (i > 0) Hairline(lead = true)
+            ListRow(
+                m.label,
+                leading = { AvIcon(m.icon, null, Tokens.iconMd, tint = areaHue(m.route, av) ?: av.fgMuted) },
+                onClick = { go(m) }
+            )
         }
     }
 }
@@ -407,6 +396,8 @@ fun App(hub: Hub) {
     val shared by hub.shared.collectAsStateWithLifecycle()
     var more by rememberSaveable { mutableStateOf(false) }
     AppEffects(hub, nav, snack)
+    // A link opens its page under the sheet, so the sheet goes.
+    LaunchedEffect(Unit) { hub.link.filterNotNull().collect { more = false } }
     val banner = rememberOfflineBanner(connected)
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val width = LocalConfiguration.current.screenWidthDp
@@ -470,11 +461,10 @@ fun App(hub: Hub) {
             hub.deploy.collectAsStateWithLifecycle().value,
             hub.hiddenFeatures.collectAsStateWithLifecycle().value,
             { more = false }
-        ) { r ->
+        ) { m ->
             more = false
-            val id = r.removePrefix("more/")
-            hub.track(if (MORE_TOOLS.any { it.route == id }) "more:$id" else "page:$id")
-            nav.openMore(r)
+            hub.track(featureOf(m.route))
+            nav.openMore("more/${m.route}")
         }
     }
 }

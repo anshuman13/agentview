@@ -91,6 +91,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                     SETTINGS_GROUPS.filter { it != "Models" || providers.size > 1 }.forEach {
                         SettingsRow(it, onClick = { group = it })
                     }
+                    SettingsRow("Mac address", hint = origin, onClick = onOrigin)
                 }
                 if (group == "Appearance") {
                     Column {
@@ -229,7 +230,6 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                                 }
                             })
                         }
-                        ListRow("Mac address", origin, onClick = onOrigin, trailing = { Chevron() })
                     }
                 }
                 if (group == "Privacy") {

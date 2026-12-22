@@ -8,20 +8,24 @@ enum class Tab(val route: String, val label: String) {
 
 class MoreItem(val route: String, val label: String, val icon: String)
 
+// The More sheet: what is opened most, then the workspace tools, then the rest under Other. A tool is hidden and
+// counted as "more:<route>", a page as "page:<route>" (FeatureUseLogic.kt).
+val MORE_MAIN = listOf(
+    MoreItem("settings", "Settings", "settings-gear"),
+    MoreItem("usage", "Usage", "graph"),
+    MoreItem("finance", "Finance", "graph-line"),
+    MoreItem("mcp", "MCP servers", "plug"),
+)
 val MORE_TOOLS = listOf(
     MoreItem("files", "Files", "files"),
     MoreItem("terminal", "Terminal", "terminal"),
     MoreItem("changes", "Source control", "source-control"),
     MoreItem("github", "Pull requests", "git-pull-request"),
 )
-val MORE_PAGES = listOf(
-    MoreItem("sketches", "Sketches", "paintcan"),
+val MORE_OTHER = listOf(
     MoreItem("travel", "Travel", "briefcase"),
-    MoreItem("finance", "Finance", "graph-line"),
-    MoreItem("usage", "Usage", "graph"),
+    MoreItem("sketches", "Sketches", "paintcan"),
     MoreItem("deploy", "Deploy", "rocket"),
-    MoreItem("mcp", "MCP servers", "plug"),
-    MoreItem("settings", "Settings", "settings-gear"),
 )
 
 // The pages the shell keeps to a reading width; Codex caps its own content so its Add task button stays at the screen
@@ -30,11 +34,13 @@ private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel
 
 fun cappedRoute(route: String) = route in CAPPED_ROUTES
 
-fun morePages(deploy: Boolean, hidden: Collection<String>) = MORE_PAGES.filter {
-    (it.route != "deploy" || deploy) && shownFeature("page:${it.route}", hidden)
-}
+private val TOOL_ROUTES = MORE_TOOLS.map { it.route }.toSet()
 
-fun moreTools(hidden: Collection<String>) = MORE_TOOLS.filter { shownFeature("more:${it.route}", hidden) }
+fun featureOf(route: String) = if (route in TOOL_ROUTES) "more:$route" else "page:$route"
+
+fun shownMore(items: List<MoreItem>, deploy: Boolean, hidden: Collection<String>) = items.filter {
+    (it.route != "deploy" || deploy) && shownFeature(featureOf(it.route), hidden)
+}
 
 fun routeFor(link: DeepLink): String? = when {
     link.action == Shortcut.ADD_TASK || link.codexRoute != null -> Tab.Codex.route

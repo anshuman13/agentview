@@ -35,8 +35,8 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
   its side. The Chat tab shows a count of what waits on you; Codex, Sessions (chats elsewhere that are Done or need
   you) and Agents (agents running in the chat on screen) show a dot. Every badge reads one count store (`appCounts` in
   `CountsLogic.kt`, `shared/fixtures/counts.json`)
-- **More sheet**: Files, Terminal, Source control and Pull requests, then Sketches, Travel, Finance, Usage, Deploy, MCP
-  servers and Settings, and the Mac address
+- **More sheet**: Settings, Usage, Finance and MCP servers, then Files, Terminal, Source control and Pull requests, then
+  Travel, Sketches and Deploy under Other. A link that opens a page closes the sheet
 - **Bottom bar**: the tab bar is a floating pill with a filled pill on the selected tab. The composer is a pill row: +,
   the text, and a mic while empty, Send with text or Stop while running. While you compose the tab bar slides away
   until the field is left empty; a draft keeps it hidden (`BottomBarLogic.kt`)
@@ -182,7 +182,7 @@ insert spaces, word wrap), Models (OpenRouter key, model search, favourites and 
 provider), Macs (pick the server Mac; the app restarts on it), Tools (opens MCP servers) and About (version, Mac name).
 Saved in `gpui-settings.json` in the app data folder.
 
-**Phone**: a list of groups, each with its own page.
+**Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).
 
 - Appearance has the theme, the Transcript view (Normal, Thinking, Verbose), Transcript width, which only changes tablets
   and landscape, and the Code font size

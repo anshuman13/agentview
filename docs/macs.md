@@ -2,7 +2,7 @@
 
 ## Phone
 
-The phone app takes the Mac's address under More > Mac address and works over NetBird. It listens on one event stream
+The phone app takes the Mac's address under Settings > Mac address and works over NetBird. It listens on one event stream
 from the Mac and resumes it from the last event it saw after a drop.
 
 Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Codex task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
@@ -94,7 +94,7 @@ and the outbox is sent on every connect.
 
 ## Macs
 
-The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under More > Mac address.
+The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under Settings > Mac address.
 The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:
 the desktop app restarts on it, the phone reconnects. The list comes from the Mac in use; on the desktop a This computer row
 stays when that Mac stops answering, and the phone shows the error with Retry and an address field that also takes a NetBird
