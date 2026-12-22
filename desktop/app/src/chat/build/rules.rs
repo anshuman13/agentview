@@ -316,12 +316,12 @@ pub fn strip(run: &BuildRun, flow: &BuildFlow) -> String {
     if let Some(n) = notice(run, flow, false) {
         // The line starts with the count already.
         let tally = tally(flow);
-        let parts: Vec<&str> = n.title.split(" · ").filter(|p| *p != tally).collect();
-        return if parts.is_empty() {
-            "Done".into()
-        } else {
-            capital(&parts.join(" · "))
-        };
+        let mut parts: Vec<&str> = n.title.split(" · ").filter(|p| *p != tally).collect();
+        // An end with a reason has that first.
+        if n.title.starts_with(&tally) {
+            parts.insert(0, "Done");
+        }
+        return capital(&parts.join(" · "));
     }
     let l = lists(flow);
     let on = l.active.iter().filter(|t| t.state == FlowState::Working);
@@ -578,9 +578,12 @@ mod tests {
         let f = flow("a merged task shows its commits, or why there are none");
         let tally = format!("{} of {} done", f.merged, f.total);
         let v = json!({ "state": "done", "why": "3 of 3 done, checks passed", "check": { "result": "passed" } });
-        assert_eq!(strip(&run(v.clone()), &f), "Checks pass");
+        assert_eq!(strip(&run(v.clone()), &f), "Done · checks pass");
         assert_eq!(told(v, &f), (format!("{tally} · checks pass"), "2 commits.".into()));
+        let v = json!({ "state": "done", "why": "3 of 3 done" });
+        assert_eq!(strip(&run(v), &f), "Done");
         let v = json!({ "state": "done", "why": "you stopped it" });
+        assert_eq!(strip(&run(v.clone()), &f), "Stopped by you");
         assert_eq!(told(v, &f).0, format!("Stopped by you · {tally}"));
         let v = json!({ "state": "done", "why": "Weekly usage reached 95%: 3 of 5 done, not checked" });
         assert_eq!(told(v, &f).0, format!("Weekly usage reached 95% · {tally}"));
