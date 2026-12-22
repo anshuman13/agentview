@@ -28,7 +28,7 @@ export class Prompts {
   }
 
   async retryLast() {
-    const last = this.s.state.events.filter((e): e is UserEvent => e.kind === 'user').at(-1);
+    const last = this.s.state.events.filter((e): e is UserEvent => e.kind === 'user' && !e.queued).at(-1);
     if (!last?.text.trim() || last.text.trim().startsWith('/') || this.s.state.session.running)
       throw new Error('Nothing to retry');
     return this.prompt(last.text);

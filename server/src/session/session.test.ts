@@ -559,6 +559,15 @@ describe('waiting messages are kept', () => {
     expect(interrupt).toHaveBeenCalledWith({ cancelQueued: true });
   });
 
+  it('Retry after a failed turn sends its prompt, not a message that waits', async () => {
+    const { s, result, send } = started();
+    await s.prompt('A');
+    result('r1', 'error_max_turns');
+    send.mockClear();
+    await s.retryLast();
+    expect(send.mock.calls.map((c) => c[0])).toEqual(['task']);
+  });
+
   it('a usage limit with a second account goes on there, then sends both', async () => {
     const { s, result, sent } = started();
     Object.assign(s.driver, { limitHit: () => 'alt', accounts: () => ['main', 'alt'] });
