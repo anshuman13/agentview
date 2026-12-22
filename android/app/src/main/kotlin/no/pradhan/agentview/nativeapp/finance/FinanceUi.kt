@@ -248,15 +248,15 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
             hue = av.cFinance
         ) {
             IconBtn("search", "Search", { searching = true })
-            IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
-            IconBtn("refresh", "Refresh", {
-                reload()
-                reloadMarket()
-                reloadWorld()
-                reloadPersonal()
-            })
             MoreButton { close ->
                 val world = worldLoad.data
+                MenuItem("Refresh", "refresh", {
+                    close()
+                    reload()
+                    reloadMarket()
+                    reloadWorld()
+                    reloadPersonal()
+                })
                 if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) {
                     MenuItem(
                         "Ask Claude",
