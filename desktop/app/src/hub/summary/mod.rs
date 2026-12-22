@@ -15,13 +15,13 @@ use super::home::Go;
 use super::rows::deleted;
 use super::search::Open;
 use super::search::rules::{Kind, day_label};
-use super::time::{clock, day_start};
+use super::time::clock;
 use super::wiki::index::ago;
 use super::{Hub, now_ms};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
-use report::{RANGES, STATUSES, brief_head, build_report};
+use report::{RANGES, STATUSES, brief_head, build_report, chats_in};
 
 const FIRST: usize = 5;
 const BRIEF_LINES: usize = 8;
@@ -76,22 +76,7 @@ impl Summary {
     }
 
     fn chats(&self, cx: &App) -> Vec<Row> {
-        let now = now_ms();
-        let since = if self.range == "today" {
-            day_start(now)
-        } else {
-            now - 7 * 86_400_000
-        };
-        let mut chats: Vec<Row> = self
-            .hub
-            .read(cx)
-            .rows("chats")
-            .iter()
-            .filter(|c| !deleted(c) && !text(c, "summary").trim().is_empty() && num(c, "last_at") >= since)
-            .cloned()
-            .collect();
-        chats.sort_by_key(|c| -num(c, "last_at"));
-        chats
+        chats_in(self.hub.read(cx).rows("chats"), self.range, now_ms())
     }
 
     fn asks(&self, cx: &App) -> usize {
@@ -403,10 +388,13 @@ impl Render for Summary {
             }
         }
         if chats.is_empty() && brief.is_none() {
-            col = col.child(kit::empty(
-                "Nothing read yet. Slack is read every 15 minutes on weekdays from 07 to 19",
-                &c,
-            ));
+            let read = self.hub.read(cx).rows("chats").iter().any(|r| !deleted(r));
+            let line = if read {
+                "No Slack chats in this range"
+            } else {
+                "Nothing read yet. Slack is read every 15 minutes on weekdays from 07 to 19"
+            };
+            col = col.child(kit::empty(line, &c));
         }
         div()
             .id("summary")

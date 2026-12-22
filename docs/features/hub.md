@@ -105,7 +105,7 @@ run whose ask is still open.
 
 The page has Date (Today, This week, Last week, This month) and Status rows, Completed and Not completed tasks with a Copy
 as Markdown, the latest Slack brief from Sonnet, the Slack chats read lately and Summarize, which posts
-`/api/assistant/slack/summary`. The date changes the tasks; the chats stay at the last 7 days on the desktop
+`/api/assistant/slack/summary`. The date chooses the tasks and the chats, a chat by its last message
 (`desktop/app/src/hub/summary/`).
 
 ### Search

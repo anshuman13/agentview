@@ -1,5 +1,5 @@
 // The summary report: tasks done in a date range and open tasks due before its end, as groups and Markdown.
-use hubstore::sync::{Row, text};
+use hubstore::sync::{Row, num, text};
 use jiff::tz::TimeZone;
 
 use crate::hub::rows::{deleted, shown_title, status_time};
@@ -112,7 +112,19 @@ pub fn build_report(items: &[Row], range: &str, status: &str, now: i64) -> Repor
     }
 }
 
-// Web's `head`: the brief's first lines up to the last blank line within them, with an open code fence closed.
+// The Slack chats with a summary whose last message lies in the report's range, newest first.
+pub fn chats_in(chats: &[Row], range: &str, now: i64) -> Vec<Row> {
+    let (from, to) = span(range, now);
+    let mut out: Vec<Row> = chats
+        .iter()
+        .filter(|c| !deleted(c) && !text(c, "summary").trim().is_empty() && (from..to).contains(&num(c, "last_at")))
+        .cloned()
+        .collect();
+    out.sort_by_key(|c| -num(c, "last_at"));
+    out
+}
+
+// The brief's first lines up to the last blank line within them, with an open code fence closed.
 pub fn brief_head(lines: &[&str], max: usize) -> String {
     let blank = lines
         .iter()
@@ -175,6 +187,31 @@ mod tests {
         assert_eq!(build_report(&items, "week", "done", now).groups.len(), 1);
         assert_eq!(build_report(&items, "today", "all", now).title, "29 Oct");
         assert_eq!(build_report(&items, "month", "done", now).title, "1 Oct - 31 Oct");
+    }
+
+    #[test]
+    fn chats_follow_the_range() {
+        let now = at(29);
+        let chat = |id: &str, day: i8| row(json!({"id": id, "summary": "Said something", "last_at": at(day)}));
+        let chats = [
+            chat("month", 2),
+            chat("last", 20),
+            chat("sunday", 25),
+            chat("monday", 26),
+            chat("today", 29),
+            row(json!({"id": "unread", "summary": " ", "last_at": at(29)})),
+            row(json!({"id": "gone", "summary": "x", "last_at": at(29), "deleted": 1})),
+        ];
+        let ids = |range: &str| -> Vec<String> {
+            chats_in(&chats, range, now)
+                .iter()
+                .map(|c| text(c, "id").to_string())
+                .collect()
+        };
+        assert_eq!(ids("last"), ["sunday", "last"]);
+        assert_eq!(ids("today"), ["today"]);
+        assert_eq!(ids("week"), ["today", "monday"]);
+        assert_eq!(ids("month"), ["today", "monday", "sunday", "last", "month"]);
     }
 
     #[test]
