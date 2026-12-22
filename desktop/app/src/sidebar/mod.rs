@@ -122,14 +122,7 @@ impl Page {
     fn stands_alone(self) -> bool {
         matches!(
             self,
-            Page::Finance
-                | Page::Travel
-                | Page::Usage
-                | Page::Sketches
-                | Page::Memory
-                | Page::Settings
-                | Page::Mcp
-                | Page::Design
+            Page::Finance | Page::Travel | Page::Usage | Page::Sketches | Page::Settings | Page::Mcp | Page::Design
         )
     }
 
@@ -214,6 +207,8 @@ pub struct Sidebar {
     pub pane: Option<AnyView>,
     // The GitHub view's list, which the shell also keeps for its bridge state.
     pub pulls: Option<Entity<Pulls>>,
+    // The Memory page's own list, in place of the chats while the page shows.
+    pub memory: Option<AnyView>,
     workspace: Entity<WorkspaceView>,
     bin: Vec<Binned>,
     bin_open: bool,
@@ -371,6 +366,7 @@ impl Sidebar {
             beside: false,
             pane: None,
             pulls: None,
+            memory: None,
             workspace,
             bin: Vec::new(),
             bin_open: false,
@@ -575,7 +571,7 @@ impl Sidebar {
             self.view = View::Codex;
             self.ws_panel = false;
         }
-        if page.is_workspace() {
+        if page.is_workspace() || page == Page::Memory {
             self.ws_panel = true;
             self.shown = true;
         }
@@ -607,9 +603,14 @@ impl Sidebar {
         cx.notify();
     }
 
-    // The panel shows the workspace pane instead of a view.
+    // The panel shows the page's own list, the workspace pane or Memory's, instead of a view.
     fn pane_shown(&self) -> bool {
-        self.ws_panel && self.page.is_workspace() && self.pane.is_some()
+        let own = match self.page {
+            Page::Memory => &self.memory,
+            p if p.is_workspace() => &self.pane,
+            _ => return false,
+        };
+        self.ws_panel && own.is_some()
     }
 
     fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
@@ -862,40 +863,12 @@ impl Sidebar {
             for &(icon, page) in rows {
                 let on = self.page == page;
                 list = list.child(
-                    div()
-                        .id(SharedString::from(format!("page-{}", page.name())))
-                        .flex()
-                        .items_center()
-                        .gap(tokens::SPACE_6)
-                        .h(tokens::H_NAV)
-                        .mx(parts::ROW_INSET)
-                        .px(parts::INSET - parts::ROW_INSET)
-                        .rounded(tokens::R_ROW)
-                        .cursor_pointer()
-                        .when(on, |d| {
-                            d.bg(if focused {
-                                c.list_focus_selected
-                            } else {
-                                c.list_selected
-                            })
-                            .text_color(c.fg_strong)
-                            .font_weight(FontWeight::MEDIUM)
-                        })
-                        .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.list_hover)))
-                        .child(Self::icon(icon, px(16.), if on { c.accent } else { c.fg_muted }))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .text_ellipsis()
-                                .whitespace_nowrap()
-                                .child(title(page)),
-                        )
-                        .on_click(cx.listener(move |s, _, window, cx| {
+                    parts::nav_row(format!("page-{}", page.name()), icon, title(page), (on, focused), &c).on_click(
+                        cx.listener(move |s, _, window, cx| {
                             s.focus.focus(window, cx);
                             s.open_page(page, cx);
-                        })),
+                        }),
+                    ),
                 );
             }
         }
@@ -1259,7 +1232,12 @@ impl Render for Sidebar {
             self.opened = None;
         }
         let linked = store.linked;
-        let pane = self.pane.clone().filter(|_| self.pane_shown());
+        let own = if self.page == Page::Memory {
+            &self.memory
+        } else {
+            &self.pane
+        };
+        let pane = own.clone().filter(|_| self.pane_shown());
         let panel = self.open().then(|| {
             let own: Option<AnyView> = match self.view {
                 View::GitHub => self.pulls.clone().map(Into::into),

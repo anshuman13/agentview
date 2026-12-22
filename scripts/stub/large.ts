@@ -192,6 +192,14 @@ export function largeGet(base: Get): Get {
     '/api/travel': () => ({ trips: [longTrip(), ...list(79, trip)], receipts: list(400, receipt), home: '' }),
     '/api/gh/prs': () => list(200, pull),
     '/api/gh/pr/999': pullDetail,
+    '/api/memory/folders': () =>
+      ['agentview', 'novel-reader', 'demo-shop'].map((n, i) => ({
+        path: `/Users/me/work/${n}`,
+        files: memoryFiles(n)
+          .slice(0, 3 - i)
+          .map(({ path, name, description }) => ({ path, name, description })),
+      })),
+    '/api/memory': (u) => memoryFiles((u.searchParams.get('folder') ?? '').split('/').pop() ?? ''),
     '/api/sketches': () =>
       list(300, (i) => ({
         name: `${i}-${name(i)}.html`,
@@ -202,4 +210,58 @@ export function largeGet(base: Get): Get {
     '/api/mcp/groups': () => ({}),
     '/api/usage': (u) => ({ accounts: (of('/api/usage', u).accounts as Row[]).map(usageOf) }),
   };
+}
+
+// The hub's answer with memories of every kind the Memory page shows: waiting, pinned, saved from your words, old,
+// contested and retired.
+export function memories() {
+  const now = Date.now();
+  const said = { id: 'chat-1', title: 'Fix the login bug' };
+  const row = (id: string, days: number, text: string, more: Record<string, unknown> = {}, profile = 'work') => {
+    const at = now - days * DAY;
+    const fields = { text, at, sources: '[]', added_by: 'you', ...more };
+    return { table: 'facts', id, profile, version: 1, updated_at: at, deleted: false, fields, field_times: {} };
+  };
+  const chat = { added_by: `claude:${said.id}`, sources: JSON.stringify([{ kind: 'chat', label: said.title }]) };
+  return [
+    row('learn:1', 0, 'Runs the full test suite before every push, also for changes to docs.', {
+      ...chat,
+      state: 'proposed',
+      why: 'always run everything before you push',
+    }),
+    row('learn:2', 1, 'Prefers European hosting for new services.', { ...chat, state: 'proposed' }, 'personal'),
+    row('m1', 40, 'Keep commits small: one change each, pushed as it lands.', { pinned: now - 30 * DAY }),
+    row('said:1', 1, 'Any task that takes more than ten seconds runs in the background.', chat),
+    row('m2', 6, 'Answer the direct question first, then start, stop or change work.'),
+    row(
+      'm3',
+      12,
+      'Ask questions as plain text in the chat, so they can be answered in the normal message box, and end the message with the question when it asks for approval.',
+    ),
+    row('m4', 20, 'Deploys go out on weekdays before 15:00.', {
+      contested: JSON.stringify({ by: 'you', at: now - DAY, note: 'Fridays are off now' }),
+    }),
+    row('m5', 130, 'The staging database is reset every Monday morning.'),
+    row('m6', 3, 'Meal suggestions say where, when it is open and what it costs.', {}, 'personal'),
+    row('m7', 9, 'Books morning trains with a table seat.', {}, 'personal'),
+    row('m8', 60, 'Use the old release checklist.', { state: 'retired' }),
+  ];
+}
+
+function memoryFiles(folder: string) {
+  const file = (path: string, name: string, description: string, days: number, rules = false) => ({
+    path,
+    name,
+    description,
+    text: `# ${name}\n\n${description}\n\n- Run the checks once before a push.\n- One change per commit.\n`,
+    editable: true,
+    at: Date.now() - days * DAY,
+    rules,
+  });
+  const own = `/Users/me/.claude/projects/-Users-me-work-${folder}/memory`;
+  return [
+    file(`/Users/me/work/${folder}/AGENTS.md`, 'AGENTS.md', '', 2, true),
+    file(`${own}/releases.md`, 'Releases', 'How a release is made and who is told', 11),
+    file(`${own}/test-data.md`, 'Test data', 'Where the sample orders come from', 120),
+  ];
 }

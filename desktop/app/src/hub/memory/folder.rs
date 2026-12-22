@@ -366,7 +366,12 @@ impl FolderPage {
     fn files_el(&self, files: &[MemoryFile], cx: &mut Context<Self>) -> Vec<Div> {
         let c = Theme::of(cx).c;
         if files.is_empty() {
-            return vec![kit::empty("No rules or memory files here", &c)];
+            return vec![kit::empty_state(
+                "file",
+                "No rules or memory files",
+                "An AGENTS.md in the folder, or what an agent notes there, shows up here.",
+                &c,
+            )];
         }
         let (memory, rules): (Vec<&MemoryFile>, Vec<&MemoryFile>) =
             files.iter().partition(|f| f.path.contains("/memory/") && !f.rules);
@@ -422,17 +427,17 @@ impl FolderPage {
     fn head_el(&self, file: Option<&MemoryFile>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let name = name_of(&self.folder).to_string();
-        let (label, title, sub) = match file {
+        let (title, sub) = match file {
             Some(f) => {
                 let mut sub = vec![where_of(f, &self.folder)];
                 if f.at > 0 {
                     sub.push(format!("Changed {}", ago(f.at)));
                 }
-                (name, f.name.clone(), sub.join(" · "))
+                (f.name.clone(), sub.join(" · "))
             }
-            None => ("Memory".to_string(), name, self.folder.clone()),
+            None => (name.clone(), self.folder.clone()),
         };
-        let mut bar = kit::title_bar(title, Some(sub), &c);
+        let mut bar = kit::heading(title, sub, &c);
         if let Some(f) = file.filter(|f| f.editable && !self.editing && !self.busy) {
             if !f.rules && !is_index(&f.path) {
                 bar = bar.child(
@@ -451,17 +456,18 @@ impl FolderPage {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
-            .child(
+            // The folder itself is in the side list.
+            .children(file.map(|_| {
                 div().flex().child(
-                    kit::action("memory-back", label, "arrow-left", &c)
+                    kit::action("memory-back", name, "arrow-left", &c)
                         .ml(-tokens::SPACE_8)
                         .on_click(cx.listener(|p, _, window, cx| {
                             p.stash(cx);
                             p.editing = false;
                             p.back(window, cx);
                         })),
-                ),
-            )
+                )
+            }))
             .child(bar)
             .children(mark)
     }

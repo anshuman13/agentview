@@ -303,7 +303,11 @@ impl Shell {
         let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
         let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
-        sidebar.update(cx, |s, _| s.pulls = Some(pulls.clone()));
+        let memory_nav = cx.new(|cx| memory::Nav::new(memory.clone(), cx));
+        sidebar.update(cx, |s, _| {
+            s.pulls = Some(pulls.clone());
+            s.memory = Some(memory_nav.into());
+        });
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));

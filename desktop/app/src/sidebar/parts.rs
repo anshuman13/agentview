@@ -130,3 +130,45 @@ pub fn section(id: impl Into<ElementId>, label: &str, open: Option<bool>, c: &Co
         })
         .child(div().flex_1().min_w_0().child(label.to_uppercase()))
 }
+
+// A place to go to: an icon and its name, filled when it is open (`on`), stronger while the list has the keys.
+pub fn nav_row(
+    id: impl Into<SharedString>,
+    name: &str,
+    label: impl Into<SharedString>,
+    (on, focused): (bool, bool),
+    c: &Colors,
+) -> Stateful<Div> {
+    let hover = c.list_hover;
+    div()
+        .id(id.into())
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .h(tokens::H_NAV)
+        .mx(ROW_INSET)
+        .px(INSET - ROW_INSET)
+        .rounded(tokens::R_ROW)
+        .cursor_pointer()
+        .when(on, |d| {
+            d.bg(if focused {
+                c.list_focus_selected
+            } else {
+                c.list_selected
+            })
+            .text_color(c.fg_strong)
+            .font_weight(FontWeight::MEDIUM)
+        })
+        .when(!on, |d| d.text_color(c.fg).hover(move |d| d.bg(hover)))
+        .child(icon(name, px(16.), if on { c.accent } else { c.fg_muted }))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .child(label.into()),
+        )
+}

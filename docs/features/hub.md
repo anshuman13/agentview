@@ -323,16 +323,18 @@ and reject. In read-only mode it hides every write.
 
 ### Memory (desktop)
 
-What every new chat is told, and the rules and memory files of each folder. Under the title it says how many memories reach
-new chats (`preferences-left.json`). One search covers memories, folders and files; the filter shows both profiles or one.
+What every new chat is told, and the rules and memory files of each folder. The page has its own list in the side column
+(`nav.rs`): Overview, Work chats, Personal chats and the folders.
 
-- **Groups**, in this order, each hidden when empty (`memory-groups.json`): Needs your OK, You (pinned first, then newest),
-  Still true? (over 90 days old and not used lately), Projects, and a folded Retired
+- **Overview** says how many memories reach new chats (`preferences-left.json`), then what needs your OK and what is still
+  true? (over 90 days old and not used lately). Its search covers memories, folders and files, retired ones too
+- **Work chats and Personal chats** list their memories, pinned first, then newest (`memory-groups.json`), or the retired
+  ones. The title and search stay while the list scrolls
 - **A row** says where the memory came from, when, and its chat as a link. A suggestion has Approve and Reject, a memory
   saved from your words has Undo for 14 days, an old one Retire and Confirm. A click shows Edit, Pin, Retire and Open chat.
   All have Undo. What replaces a pinned memory is pinned too
-- **Remember** saves a memory at once, in the profile shown (Work for both), in place of one it restates
-- **Projects**: a folder opens its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
+- **Add memory** saves a memory at once in the profile shown, in place of one it restates
+- **A folder** opens with its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
   and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.
   The files are read when the folder opens and after an edit. A file an agent changed meanwhile is not written over
 - A search hit on a memory opens it here

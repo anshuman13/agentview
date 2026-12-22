@@ -98,6 +98,27 @@ pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors
     )
 }
 
+// The head of a page that has its own list beside it: what the page is, one line that says what it is for, and its
+// actions on the right with `.child`.
+pub fn heading(title: impl Into<SharedString>, sub: impl Into<SharedString>, c: &Colors) -> Div {
+    div().flex().items_center().gap(tokens::SPACE_12).child(
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap(tokens::SPACE_4)
+            .child(
+                div()
+                    .text_size(tokens::TEXT_TITLE)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .child(title.into()),
+            )
+            .child(div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(sub.into())),
+    )
+}
+
 // A section: its label row over its body, 8px apart.
 pub fn section(label: impl Into<SharedString>, c: &Colors) -> Div {
     div()
@@ -310,6 +331,37 @@ pub fn empty(text: impl Into<SharedString>, c: &Colors) -> Div {
             .text_color(c.fg_muted)
             .child(text.into()),
     )
+}
+
+// A whole page or group with nothing in it: an icon, what that means and what to do, in a dashed frame.
+pub fn empty_state(name: &str, title: impl Into<SharedString>, text: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(tokens::SPACE_6)
+        .min_h(px(176.))
+        .px(tokens::SPACE_24)
+        .rounded(tokens::R_CARD)
+        .border_1()
+        .border_dashed()
+        .border_color(c.border_strong)
+        .child(div().pb(tokens::SPACE_6).child(icon(name, px(20.), c.fg_muted)))
+        .child(
+            div()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg_strong)
+                .child(title.into()),
+        )
+        .child(
+            div()
+                .max_w(px(320.))
+                .text_center()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg)
+                .child(text.into()),
+        )
 }
 
 // What failed to load or save, in one line, with its Retry when there is one.

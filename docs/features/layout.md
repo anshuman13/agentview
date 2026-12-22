@@ -11,7 +11,7 @@ bottom, and the terminal opens over it.
 - **Activity bar**: the sidebar toggle, then Codex, Explorer, Source control, GitHub pull requests, Sessions and
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the part
   above Settings scrolls. No page is a web view; only the Sketches preview is
-- **Pages without a list** (Finance, Travel, Usage, Sketches, Memory, Settings, MCP servers, Design system) close the sidebar while
+- **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
   they show, and it comes back on the next page. A view opened from the activity bar beside them stays until you leave the page
 - **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
   pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's last row, the Slack summary from

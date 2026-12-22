@@ -30,7 +30,7 @@ import { outline } from '../../shared/chat/outline';
 import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, buildAfter, buildState } from './build';
-import { largeGet } from './large';
+import { largeGet, memories } from './large';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1417,11 +1417,13 @@ function signInReply(req: Request, u: URL, body: string) {
   return signIn ? json(signIn) : json({ error: 'No sign-in' }, 404);
 }
 
+const hubRows = process.env.STUB_LARGE === '1' ? memories() : [];
+
 function answer(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
   if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync')
-    return json({ ok: true, version: 1, changes: [] });
+    return json({ ok: true, version: 1, changes: hubRows });
   if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
   if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
   if (u.pathname === '/api/finance/instrument') {

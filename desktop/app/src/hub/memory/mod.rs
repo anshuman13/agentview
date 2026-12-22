@@ -1,14 +1,16 @@
-// The Memory page: what every chat is told (Needs your OK, You, Still true?, a folded Retired) and the folders with
-// rule or memory files. One search covers both. A folder opens in `folder.rs`; the last edit can be undone.
+// The Memory page: what every chat is told and the folders with rule or memory files, with a list of its own in the
+// side column (`nav.rs`). Overview has what waits for an answer and one search over everything, Work and Personal have
+// their memories, and a folder opens in `folder.rs`. The last edit can be undone.
 mod folder;
 pub mod groups;
 pub mod marks;
+mod nav;
 pub mod rules;
 #[cfg(test)]
 mod tests;
 mod view;
 
-use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -23,8 +25,10 @@ use super::wiki::never_store::never_store;
 use super::wiki::rules::{memory_claim, restated_claim};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::theme::kit;
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
+pub use nav::Nav;
 
 actions!(memory, [Back]);
 
@@ -48,22 +52,33 @@ struct Folders {
     error: Option<String>,
 }
 
+// What the page shows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Place {
+    Overview,
+    // The memories of `work` or `personal`.
+    Profile(&'static str),
+    Folder(String),
+}
+
 type Shown = ((u64, i64), u64, Option<&'static str>, String);
 
 pub struct Memory {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
     search: Entity<InputState>,
-    draft: Field<InputState>,
+    draft: Field<TextareaState>,
     drafting: bool,
     desk: Desk,
-    // The memory whose actions show, by row key.
+    // The memory a search or a link led to, by row key.
     cursor: Option<String>,
-    retired_open: bool,
-    // The profile shown, None for both.
-    filter: Option<&'static str>,
+    // A profile shows what was retired in place of what chats are told.
+    retired: bool,
+    place: Place,
     list: LongList,
     groups: Memo<Shown, Groups>,
+    // Everything, for the counts in the side list.
+    all: Memo<Shown, Groups>,
     folders: Folders,
     folder: Entity<FolderPage>,
     _subs: Vec<Subscription>,
@@ -73,9 +88,12 @@ impl EventEmitter<OpenSession> for Memory {}
 
 impl Memory {
     pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search memories and files"));
-        let draft =
-            cx.new(|cx| InputState::new(window, cx).placeholder("What should every chat know? (Enter to save)"));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search all memories and files"));
+        let draft = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(3, 8)
+                .placeholder("For example: Keep commits small, one change each")
+        });
         let desk = Desk::new(hub.clone(), Word::Memory, "What should every chat know?", window, cx);
         let folder = cx.new(|cx| FolderPage::new(hub.clone(), window, cx));
         let subs = vec![
@@ -90,8 +108,10 @@ impl Memory {
                 }
             }),
             cx.subscribe_in(&draft, window, |m, _, ev: &InputEvent, window, cx| match ev {
-                InputEvent::PressEnter { .. } => m.save_draft(window, cx),
+                InputEvent::PressEnter { secondary: true, .. } => m.save_draft(window, cx),
                 InputEvent::Blur => m.draft.stash(cx),
+                // Save shows whether there is something to save.
+                InputEvent::Change => cx.notify(),
                 _ => {}
             }),
             cx.subscribe_in(&desk.edit.input, window, |m, _, ev: &InputEvent, window, cx| match ev {
@@ -101,10 +121,7 @@ impl Memory {
             }),
             cx.observe(&folder, |_, _, cx| cx.notify()),
             cx.subscribe_in(&folder, window, |m, _, done: &Done, window, cx| match done {
-                Done::Left => {
-                    m.focus.focus(window, cx);
-                    cx.notify();
-                }
+                Done::Left => m.go(Place::Overview, window, cx),
                 Done::Wrote => m.load(cx),
             }),
         ];
@@ -116,10 +133,11 @@ impl Memory {
             drafting: false,
             desk,
             cursor: None,
-            retired_open: false,
-            filter: None,
+            retired: false,
+            place: Place::Overview,
             list: LongList::default(),
             groups: Memo::default(),
+            all: Memo::default(),
             folders: Folders::default(),
             folder,
             _subs: subs,
@@ -168,16 +186,55 @@ impl Memory {
 
     // Shows one memory: found by a search, or linked from elsewhere.
     pub fn open(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.stash(cx);
-        self.folder.update(cx, |f, cx| f.close(cx));
-        self.search.update(cx, |i, cx| i.set_value("", window, cx));
-        self.filter = None;
-        self.desk.close();
-        self.retired_open = self.shown(cx).retired.iter().any(|f| key(f) == k);
+        let all = self.all(cx);
+        let has = |rows: &[Row]| rows.iter().find(|f| key(f) == k).map(profile_of);
+        let retired = has(&all.retired);
+        let place = has(&all.yours).or_else(|| has(&all.stale)).or(retired);
+        self.go(place.map_or(Place::Overview, Place::Profile), window, cx);
+        self.retired = retired.is_some();
         self.cursor = Some(k.to_string());
         self.list.ask();
         self.focus.focus(window, cx);
         cx.notify();
+    }
+
+    pub fn go(&mut self, to: Place, window: &mut Window, cx: &mut Context<Self>) {
+        self.stash(cx);
+        self.desk.close();
+        self.drafting = false;
+        self.retired = false;
+        self.cursor = None;
+        let hint = if to == Place::Overview {
+            "Search all memories and files"
+        } else {
+            "Filter memories"
+        };
+        self.search.update(cx, |i, cx| {
+            i.set_value("", window, cx);
+            i.set_placeholder(hint, window, cx);
+        });
+        self.list.top();
+        if let Place::Folder(path) = &to {
+            self.folder.update(cx, |f, cx| f.open(path, window, cx));
+        } else {
+            self.folder.update(cx, |f, cx| f.close(cx));
+            self.focus.focus(window, cx);
+        }
+        self.place = to;
+        cx.notify();
+    }
+
+    fn profile(&self) -> Option<&'static str> {
+        match self.place {
+            Place::Profile(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    fn all(&self, cx: &App) -> std::rc::Rc<Groups> {
+        let k = (self.hub.read(cx).stamp(), self.folders.rev, None, String::new());
+        self.all
+            .get(k, || memory_groups(self.facts(cx), &self.folders.list, "", now_ms()))
     }
 
     // Keeps what is typed in the open fields, for when they are left and when the app quits.
@@ -197,9 +254,10 @@ impl Memory {
 
     fn shown(&self, cx: &App) -> std::rc::Rc<Groups> {
         let q = self.query(cx);
-        let k = (self.hub.read(cx).stamp(), self.folders.rev, self.filter, q.clone());
+        let only = self.profile();
+        let k = (self.hub.read(cx).stamp(), self.folders.rev, only, q.clone());
         self.groups.get(k, || {
-            let mine = |f: &&Row| self.filter.is_none_or(|p| text(f, "profile") == p);
+            let mine = |f: &&Row| only.is_none_or(|p| text(f, "profile") == p);
             let facts: Vec<Row> = self.facts(cx).iter().filter(mine).cloned().collect();
             memory_groups(&facts, &self.folders.list, &q, now_ms())
         })
@@ -240,7 +298,8 @@ impl Memory {
 
     fn start_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.drafting = true;
-        self.draft.fill("memory:claim".into(), "", window, cx);
+        let k = format!("memory:claim:{}", self.profile().unwrap_or("work"));
+        self.draft.fill(k, "", window, cx);
         self.draft.input.update(cx, |i, cx| i.focus(window, cx));
         self.list.top();
         cx.notify();
@@ -248,7 +307,12 @@ impl Memory {
 
     // Saves the draft at once, in place of a memory it restates.
     fn save_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let body = self.draft.text(cx).trim().to_string();
+        let typed = self.draft.text(cx);
+        // A memory is one line of what a chat is told.
+        let body = typed.split_whitespace().collect::<Vec<_>>().join(" ");
+        if body.is_empty() {
+            return;
+        }
         if let Some(kind) = never_store(&body) {
             self.desk.note.say(format!("Not saved: it contains {kind}"), Vec::new());
             return cx.notify();
@@ -257,7 +321,7 @@ impl Memory {
         self.drafting = false;
         self.focus.focus(window, cx);
         cx.notify();
-        let profile = self.filter.unwrap_or("work");
+        let profile = self.profile().unwrap_or("work");
         let Some(fact) = memory_claim(uuid::Uuid::new_v4().to_string(), &body, profile, now_ms()) else {
             return;
         };
@@ -277,20 +341,17 @@ impl Memory {
         self.desk.run(changes, "Saved to Memory, replacing a similar one", cx);
     }
 
-    // All, Work, Personal and around.
-    fn next_filter(&mut self, cx: &mut Context<Self>) {
-        self.filter = match self.filter {
-            None => Some("work"),
-            Some("work") => Some("personal"),
-            _ => None,
-        };
-        self.list.top();
+    fn close_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.draft.clear(window, cx);
+        self.drafting = false;
+        self.focus.focus(window, cx);
         cx.notify();
     }
 
-    fn open_folder(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.stash(cx);
-        self.folder.update(cx, |f, cx| f.open(path, window, cx));
+    fn close_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.desk.edit.clear(window, cx);
+        self.desk.close();
+        self.focus.focus(window, cx);
         cx.notify();
     }
 
@@ -322,11 +383,16 @@ impl Memory {
             "yours": texts(&g.yours),
             "stale": texts(&g.stale),
             "retired": texts(&g.retired),
-            "retiredOpen": self.retired_open,
+            "retiredOpen": self.retired,
+            "place": match &self.place {
+                Place::Overview => "overview",
+                Place::Profile(p) => p,
+                Place::Folder(path) => path,
+            },
             "projects": g.projects.iter().map(|f| json!({ "path": f.path, "files": f.files.len() })).collect::<Vec<_>>(),
             "reach": self.reach(cx),
             "query": self.query(cx),
-            "filter": self.filter,
+            "filter": self.profile(),
             "cursor": self.cursor,
             "editing": self.desk.editing,
             "drafting": self.drafting,
@@ -335,6 +401,14 @@ impl Memory {
             "error": self.folders.error,
             "folder": self.folder.read(cx).bridge_state(cx),
         })
+    }
+}
+
+fn profile_of(f: &Row) -> &'static str {
+    if text(f, "profile") == "personal" {
+        "personal"
+    } else {
+        "work"
     }
 }
 
@@ -351,7 +425,7 @@ impl Render for Memory {
             .on_action(cx.listener(|m, _: &gpui_kit::component::input::Escape, window, cx| m.escape(window, cx)))
             .relative()
             .size_full()
-            .child(self.list_el(cx))
+            .child(kit::held(self.head_el(cx), self.list_el(cx)))
             .children(self.note_el(cx))
             .into_any_element()
     }

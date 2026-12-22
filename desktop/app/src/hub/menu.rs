@@ -71,6 +71,15 @@ pub fn button(key: &str, entries: Rc<Vec<Entry>>) -> impl IntoElement {
         )
 }
 
+// A button that says what is chosen and opens the choices.
+pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -> impl IntoElement {
+    Button::new(id)
+        .label(chosen)
+        .outline()
+        .dropdown_caret(true)
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
 // `row` with the menu on a right click.
 pub fn on_right_click(key: &str, row: impl IntoElement, entries: Rc<Vec<Entry>>) -> AnyElement {
     let holder: Div = div().child(row);
