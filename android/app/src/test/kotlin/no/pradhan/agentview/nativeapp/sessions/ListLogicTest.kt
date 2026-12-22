@@ -26,7 +26,6 @@ class ListLogicTest {
     private val list = SessionSections(
         waitingRows(live, ws, ""),
         pinnedRows(live, ws, ""),
-        emptyList(),
         projectGroups(groupByRepo(live, ws), setOf("pin"), byId, null)
     )
 
@@ -45,7 +44,7 @@ class ListLogicTest {
         val first = list.first { true }
         assertTrue(ResumeChat("b", "", 9, "b", "b").isRow(first))
         assertFalse(ResumeChat("old", "", 3, null, "old").isRow(first))
-        val folded = SessionSections(emptyList(), emptyList(), emptyList(), list.projects)
+        val folded = SessionSections(emptyList(), emptyList(), list.projects)
         assertNull(folded.first { false })
         assertTrue(ResumeChat("parent", "", 5, null, "parent").isRow(folded.first { true }))
     }

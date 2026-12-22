@@ -33,7 +33,6 @@ import no.pradhan.agentview.nativeapp.app.hub.pin
 import no.pradhan.agentview.nativeapp.app.hub.rename
 import no.pradhan.agentview.nativeapp.app.hub.resume
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
-import no.pradhan.agentview.nativeapp.app.hub.section
 import no.pradhan.agentview.nativeapp.app.hub.setMuted
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RenameDialog
@@ -101,12 +100,10 @@ class SessionDialogs {
     var archiving by mutableStateOf<Pair<String, String>?>(null)
     var closing by mutableStateOf<LiveChat?>(null)
     var nesting by mutableStateOf<String?>(null)
-    var sectioning by mutableStateOf<String?>(null)
 
     @Composable
     fun Show(hub: Hub) {
         nesting?.let { id -> NestSheet(hub, id) { nesting = null } }
-        sectioning?.let { id -> SectionSheet(hub, id) { sectioning = null } }
         renaming?.let { (id, title) ->
             RenameDialog(
                 title,
@@ -152,36 +149,6 @@ private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     }
 }
 
-@Composable
-private fun SectionSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val chats by hub.workspace.collectAsStateWithLifecycle()
-    val (list, fresh) = sectionChoices(chats.saved, chats.saved.firstOrNull { it.sessionId == id }?.section, query)
-    Sheet(onDismiss, "Move to section") {
-        SearchField(query, { query = it }, "Section name")
-        list.filter { query.isBlank() || it.first.contains(query.trim(), ignoreCase = true) }.forEach { (name, n) ->
-            ListRow(
-                name,
-                AnnotatedString(n.toString()),
-                onClick = {
-                    hub.section(id, name)
-                    onDismiss()
-                }
-            )
-        }
-        fresh?.let { n ->
-            ListRow(
-                "New section \"$n\"",
-                leading = { AvIcon("add", tint = av.fgMuted) },
-                onClick = {
-                    hub.section(id, n)
-                    onDismiss()
-                }
-            )
-        }
-    }
-}
-
 class ChatRows(
     val hub: Hub,
     val onOpen: () -> Unit,
@@ -213,8 +180,6 @@ class ChatRows(
             onRename = { sessionId?.let { dialogs.renaming = it to title } },
             onNest = { sessionId?.let { dialogs.nesting = it } },
             onUnnest = sessionId?.takeIf { saved[it]?.nestedIn != null }?.let { id -> { hub.nest(id, "") } },
-            onSection = { sessionId?.let { dialogs.sectioning = it } },
-            onUnsection = sessionId?.takeIf { saved[it]?.section != null }?.let { id -> { hub.section(id, "") } },
             onClose = liveChat?.let { c -> { if (busy) dialogs.closing = c else hub.closeChat(c.id) } },
             onArchive = { sessionId?.let { dialogs.archiving = it to title } },
             canPin = sessionId != null,
@@ -356,9 +321,7 @@ class RowActions(
     val onSwipeArchive: (() -> Unit)? = null,
     val onNest: () -> Unit = {
     },
-    val onUnnest: (() -> Unit)? = null,
-    val onSection: () -> Unit = {},
-    val onUnsection: (() -> Unit)? = null
+    val onUnnest: (() -> Unit)? = null
 )
 
 internal fun boldIf(on: Boolean, title: String): CharSequence = if (on) {
@@ -502,18 +465,6 @@ internal fun ChatListRow(
             }
             actions.onUnnest?.let { u ->
                 MenuItem("Un-nest", "debug-step-out", {
-                    close()
-                    u()
-                })
-            }
-            if (actions.canPin) {
-                MenuItem("Move to section…", "list-tree", {
-                    close()
-                    actions.onSection()
-                })
-            }
-            actions.onUnsection?.let { u ->
-                MenuItem("Remove from section", "close", {
                     close()
                     u()
                 })

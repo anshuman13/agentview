@@ -390,7 +390,7 @@ const val GROUP_SHOWN = 5
 // The same when there is one project, so the first screen is full.
 const val ONLY_GROUP_SHOWN = 8
 
-// A project group's chats, newest first: open ones and saved ones, without pinned, sectioned or pending chats (they
+// A project group's chats, newest first: open ones and saved ones, without pinned or pending chats (they
 // sit in their own lists); held keeps each row in place while its state changes (web RepoGroupView).
 fun groupItems(g: RepoGroup, pins: Set<String>, saved: Map<String, SavedSession>, held: HeldOrder?): List<ChatItem> =
     (
@@ -428,45 +428,6 @@ fun pinnedRows(live: List<LiveChat>, ws: Workspace, filter: String): List<ChatIt
         val repo = folderName(folderKey(cwd, ws.repos, ws.trees))
         if (words.isNotEmpty() && !chatMatches(words, title, saved[id], repo)) null else ChatItem(c, s, repo)
     }
-}
-
-// shared/chat/sections.ts sectionName: a typed section name, trimmed and single-spaced.
-fun sectionName(name: String) = name.trim().replace(Regex("\\s+"), " ").take(SECTION_NAME_MAX)
-
-// The sections in use with their chat counts, by name.
-fun sectionList(chats: List<SavedSession>) = chats.mapNotNull {
-    it.section
-}.groupingBy { it }.eachCount().toSortedMap().map { (name, n) -> name to n }
-
-// The other sections, and a new name when the typed one is unused.
-fun sectionChoices(chats: List<SavedSession>, current: String?, typed: String): Pair<List<Pair<String, Int>>, String?> {
-    val all = sectionList(chats)
-    val name = sectionName(typed)
-    return all.filter {
-        it.first != current
-    } to name.takeIf { n -> n.isNotEmpty() && all.none { it.first.equals(n, ignoreCase = true) } }
-}
-
-// Move to section: the sectioned chats that match the filter, newest first, sections by name; pinned and nested chats
-// stay out.
-fun sectionRows(live: List<LiveChat>, ws: Workspace, filter: String): List<Pair<String, List<ChatItem>>> {
-    val words = queryWords(filter)
-    val saved = rowsById(ws.saved)
-    val pins = rowPins(ws, saved).toSet()
-    val nested = nestedRows(ws.saved).values.flatten().map { it.sessionId }.toSet()
-    return ws.saved.filter {
-        it.section != null && it.sessionId !in pins && it.sessionId !in nested
-    }.sortedByDescending { it.lastModified }.groupBy { it.section!! }.toSortedMap().map { (name, chats) ->
-        name to chats.mapNotNull { s ->
-            val c = live.sortedWith(byUrgency).firstOrNull { saved.rowId(it.sessionId) == s.sessionId }
-            val repo = folderName(folderKey(s.cwd, ws.repos, ws.trees))
-            if (words.isNotEmpty() && !chatMatches(words, s.title, s, repo)) {
-                null
-            } else {
-                ChatItem(c, if (c == null) s else null, repo)
-            }
-        }
-    }.filter { it.second.isNotEmpty() }
 }
 
 // Chats waiting on the user that match the filter, most urgent first.
@@ -523,4 +484,3 @@ internal const val MINUTE_MS = 60_000L
 internal const val MINUTES_PER_HOUR = 60
 internal const val MINUTES_PER_DAY = 1440
 private const val NEST_DEPTH_MAX = 100
-private const val SECTION_NAME_MAX = 60

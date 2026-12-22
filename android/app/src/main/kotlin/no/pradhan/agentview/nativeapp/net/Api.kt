@@ -162,9 +162,6 @@ class Api(
         call(url("/api/sessions/rename?id=${enc(sessionId)}").post(body))
     }
 
-    suspend fun section(sessionId: String, name: String) {
-        call(url("/api/sessions/section?id=${enc(sessionId)}&name=${enc(name)}").post("".toRequestBody(json)))
-    }
     suspend fun nest(
         sessionId: String,
         parent: String

@@ -33,18 +33,16 @@ fun ChatItem.ownState(
 class SessionSections(
     val waiting: List<LiveChat>,
     val pinned: List<ChatItem>,
-    val sections: List<Pair<String, List<ChatItem>>>,
     val projects: List<Pair<RepoGroup, List<ChatItem>>>
 ) {
     // Every chat of the list once, so a chip counts exactly the rows it opens.
     val chats = (
-        waiting.map { ChatItem(it, null) } + pinned + sections.flatMap { it.second } + projects.flatMap { it.second }
+        waiting.map { ChatItem(it, null) } + pinned + projects.flatMap { it.second }
         ).distinctBy { it.heldKey }
 
     // The chat at the very top; none when that is a folded project.
     fun first(open: (RepoGroup) -> Boolean): ChatItem? = waiting.firstOrNull()?.let { ChatItem(it, null) }
         ?: pinned.firstOrNull()
-        ?: sections.firstOrNull()?.second?.firstOrNull()
         ?: projects.firstOrNull()?.takeIf { open(it.first) }?.second?.firstOrNull()
 }
 

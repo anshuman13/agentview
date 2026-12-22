@@ -37,7 +37,6 @@ const real = {
   '../session/build/subChats.js': { ...(await import('../session/build/subChats.js')) },
   '../session/build/spawned.js': { ...(await import('../session/build/spawned.js')) },
   '../session/build/nested.js': { ...(await import('../session/build/nested.js')) },
-  '../session/sections.js': { ...(await import('../session/sections.js')) },
   '../agent/claude/sessions/savedChat.js': realSavedChat,
   '../agent/claude/sessions/search.js': { ...(await import('../agent/claude/sessions/search.js')) },
   '../agent/allChats.js': { ...(await import('../agent/allChats.js')) },
@@ -89,7 +88,6 @@ vi.mock('../session/build/spawned.js', () => ({
   firstUserAfter: realSpawned.firstUserAfter,
 }));
 vi.mock('../session/build/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
-vi.mock('../session/sections.js', () => ({ listSections: async () => ({}), setSection: async () => ({}) }));
 vi.mock('../agent/claude/sessions/search.js', () => ({ searchMessages: mocks.searchMessages }));
 vi.mock('../agent/allChats.js', () => ({
   searchAll: (words: string[]) => mocks.searchMessages(words),

@@ -220,14 +220,11 @@ private fun rememberSessionsData(rows: ChatRows, filter: String, segment: String
     val groups = remember(live, ws, filter, held, segment) {
         groupByRepo(live, ws, filter, held).filter { segmentOf(it.key) == segment }
     }
-    val pins = remember(ws.pins, ws.saved) {
-        rowPins(ws, rows.saved).toSet() + ws.saved.filter { it.section != null }.map { it.sessionId }
-    }
+    val pins = remember(ws.pins, ws.saved) { rowPins(ws, rows.saved).toSet() }
     val sections = remember(groups, pins, rows.saved) {
         SessionSections(
             waitingRows(live, ws, filter),
             pinnedRows(live, ws, filter),
-            sectionRows(live, ws, filter),
             projectGroups(groups, pins, rows.saved, held)
         )
     }
@@ -429,10 +426,6 @@ private fun LazyListScope.chatSections(rows: ChatRows, list: SessionSections) {
     if (list.pinned.isNotEmpty()) {
         item(key = "pinned-head") { SectionHeader("Pinned", list.pinned.size.toString(), caps = true) }
         lazyGroup(list.pinned, { "pin-${it.key}" }) { rows.Row(it) }
-    }
-    for ((name, items) in list.sections) {
-        item(key = "sec-head-$name") { SectionHeader(name, items.size.toString(), caps = true) }
-        lazyGroup(items, { "sec-$name-${it.key}" }) { rows.Row(it) }
     }
 }
 
