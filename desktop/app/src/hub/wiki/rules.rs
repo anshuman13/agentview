@@ -246,6 +246,18 @@ pub fn recent_pages(pages: &[Row], lines: &HashMap<String, PageLine>, n: usize) 
     list.into_iter().take(n).cloned().collect()
 }
 
+// The source that every claim of a group of two or more has, which then stands once under the group.
+pub fn shared_source(claims: &[Claim]) -> Option<String> {
+    let first = source_labels(&claims.first()?.fact);
+    let same = claims.len() > 1 && claims.iter().all(|c| source_labels(&c.fact) == first);
+    (same && !first.is_empty()).then_some(first)
+}
+
+pub fn source_labels(f: &Row) -> String {
+    let labels: Vec<String> = sources_of(f).into_iter().map(|s| s.label).collect();
+    labels.join(", ")
+}
+
 // The claim that follows `at` once `gone` are decided or skipped: the next one left, and after the last one the first.
 pub fn next_claim(order: &[String], at: &str, gone: &[String]) -> Option<String> {
     let i = order.iter().position(|k| k == at).unwrap_or(0);

@@ -163,7 +163,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `failed` | the one line for what could not be loaded, with Retry; a raw reason stands behind Details, and rows already shown stay below it |
 | `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
 | `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`, Escape cancels, the focus returns |
-| `menu_item` | a menu entry with its key at the right; `hub/menu.rs` draws a line before a `danger` entry |
+| `menu_item` | a menu entry with its key at the right; `hub/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
 | `action`, `button`, `show_all`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, "Show all N" after the first `FOLD` rows of a group, any other line that shows more, and the "N more in Tasks" line under a card |
 | `search`, `field` | the page's search field, with `hub/menu.rs` `filter` at its right, and the rounded field around any input |

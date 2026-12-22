@@ -335,15 +335,19 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
 - **Index on the desktop**: the claims to review, then Recently changed (the 5 pages whose title, summary or claims were
   edited last, left out when there are no more than 5), then the sections, 7 pages each until Show all. A row shows the
   page's newest claim. A search lists claims first, with the words marked and the page's name below, 7 until Show all,
-  then pages
+  then pages; a click on a claim opens its page at that claim
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
   on a stale claim, and a search lists the archived pages it matches with Restore ("archived" lists all of them)
 - **Page**: claims by heading, with what they replaced, similar claims (`similar-claim.json`) and the tasks and meetings
-  that mention the page (`claim-mentions.json`), and a folded Older. A page with proposals has Approve all and Reject all
+  that mention the page (`claim-mentions.json`), and a folded Older. A page with proposals has Approve all and Reject all.
+  On the desktop it reads as text, each claim over its source and date; a source that all claims of a heading have stands
+  once under them. The header says when the page last changed and has Propose, with Ask and Archive in its menu
 - **Claim actions**: Approve, Reject or Replace it on a proposal; else Confirm when stale, Edit, Cite, Resolve on a contested
-  claim, Retire or Restore, each with Undo. Contest is on the desktop only.
+  claim, Retire or Restore, each with Undo. Contest is on the desktop only. There the first ones are icons that show on
+  hover and on the claim the arrow keys are at, and all are in the claim's menu (… or a right click), with Open for a
+  source that has a link
 - **Memory** never expires by age: a memory over 90 days old stays in the list, with Confirm. It has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
   a proposal for Review
 - **Review** lists every proposal for a page with filter chips per source, and leaves a proposed memory to the Memory page; picked claims are approved, or rejected with a

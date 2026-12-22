@@ -67,6 +67,7 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | j / k | Tasks, Meetings, Search hub | The same |
 | Enter | Every page with rows, Board | Open the row or card |
 | ⌘F or / | Tasks, Meetings, Library, Memory, Search hub, Finance's transactions, MCP servers, Sketches, Design system | Focus the search field |
+| ↑ / ↓, Enter | A Library page | Move over its claims, edit one or approve a proposal |
 | ↑ / ↓, Enter | Library's Review | Move over the claims, open the claim's page |
 | a / r / s | Library's Review | Approve, reject or skip, and go on to the next |
 | Space | Tasks | Open the task |

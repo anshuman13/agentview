@@ -5,8 +5,8 @@ use super::super::memory::groups::{Folder, memory_groups};
 use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
 use super::never_store::never_store;
 use super::rules::{
-    Mentions, approve_all_changes, approve_changes, drift_facts, next_claim, page_lines, recent_pages, reject_changes,
-    review_list, search_wiki, stale_facts, step_claim,
+    Claim, Mentions, approve_all_changes, approve_changes, drift_facts, next_claim, page_lines, recent_pages,
+    reject_changes, review_list, search_wiki, shared_source, stale_facts, step_claim,
 };
 
 pub fn fixture(name: &str) -> Value {
@@ -299,6 +299,29 @@ fn a_page_changes_with_its_claims_but_not_when_a_chat_reads_one() {
     let ids: Vec<&str> = recent.iter().map(|p| text(p, "id")).collect();
     assert_eq!(ids, ["shops", "import"]);
     assert!(recent_pages(&pages, &lines, 3).is_empty());
+}
+
+#[test]
+fn a_source_stands_under_a_group_only_when_all_its_claims_have_it() {
+    let claim = |label: &str| {
+        let sources = json!([{ "kind": "doc", "label": label }]).to_string();
+        Claim {
+            fact: row(json!({}), &json!({ "sources": sources })),
+            old: Vec::new(),
+        }
+    };
+    let bare = || Claim {
+        fact: Row::new(),
+        old: Vec::new(),
+    };
+    assert_eq!(
+        shared_source(&[claim("Handbook"), claim("Handbook")]).as_deref(),
+        Some("Handbook")
+    );
+    assert_eq!(shared_source(&[claim("Handbook"), claim("Help line")]), None);
+    assert_eq!(shared_source(&[claim("Handbook"), bare()]), None);
+    assert_eq!(shared_source(&[claim("Handbook")]), None);
+    assert_eq!(shared_source(&[bare(), bare()]), None);
 }
 
 #[test]

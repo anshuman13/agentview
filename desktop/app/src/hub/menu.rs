@@ -105,6 +105,15 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
 }
 
+// The rest of a page's actions, in its header.
+pub fn more(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
+    Button::new(id)
+        .icon(icon("ellipsis"))
+        .ghost()
+        .tooltip("More")
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
 // The filters of a page, at the right of its search field. It stays lit while one is on.
 pub fn filter(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
     let on = entries.iter().any(|e| e.on);

@@ -29,7 +29,7 @@ use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
 use crate::shell::history::Spot;
 use crate::theme::{keys, kit};
-use claims::state;
+use claims::{is_old, state};
 use desk::{Desk, Word};
 use index::{Hits, Library};
 use never_store::never_store;
@@ -39,8 +39,10 @@ use rules::{page_of, page_title};
 actions!(wiki, [Back, NextClaim, PrevClaim, OpenClaim, Approve, Reject, Skip]);
 
 const CONTEXT: &str = "Wiki";
-// Review has a cursor of its own over its claims.
+// A page and Review have a cursor of their own over their claims.
+const PAGE: &str = "WikiPage";
 const REVIEW: &str = "WikiReview";
+const PAGE_ONLY: &str = "WikiPage && !Input";
 const REVIEW_ONLY: &str = "WikiReview && !Input";
 // Above each part of a page and of Review.
 const GAP: Pixels = px(20.);
@@ -48,6 +50,9 @@ const GAP: Pixels = px(20.);
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("escape", Back, Some(CONTEXT)),
+        KeyBinding::new("down", NextClaim, Some(PAGE_ONLY)),
+        KeyBinding::new("up", PrevClaim, Some(PAGE_ONLY)),
+        KeyBinding::new("enter", OpenClaim, Some(PAGE_ONLY)),
         KeyBinding::new("down", NextClaim, Some(REVIEW_ONLY)),
         KeyBinding::new("up", PrevClaim, Some(REVIEW_ONLY)),
         KeyBinding::new("enter", OpenClaim, Some(REVIEW_ONLY)),
@@ -97,9 +102,8 @@ pub struct Wiki {
     draft: Field<InputState>,
     drafting: bool,
     desk: Desk,
-    // The claim whose actions show.
+    // The claim of the open page the keys act on, and that of Review, which stays while its page is open.
     cursor: Option<String>,
-    // The claim of Review the keys act on, which stays while its page is open.
     review_at: Option<String>,
     // The claim decided on last in Review, which Undo goes back to.
     decided: Option<String>,
@@ -268,7 +272,12 @@ impl Wiki {
     // The claim where it lives: on its page, or on the Memory page.
     fn open_claim(&mut self, f: &Row, window: &mut Window, cx: &mut Context<Self>) {
         match page_of(f) {
-            Some(id) => self.open(id, window, cx),
+            Some(id) => {
+                self.open(id, window, cx);
+                self.older_open = is_old(f, now_ms());
+                self.cursor = Some(key(f));
+                self.list.ask();
+            }
             None => cx.emit(OpenMemory(key(f))),
         }
     }
@@ -294,18 +303,34 @@ impl Wiki {
     }
 
     fn step(&mut self, down: bool, cx: &mut Context<Self>) {
-        let order = self.review_order(cx);
-        let at = self.review_focus(&order);
-        self.review_at = rules::step_claim(&order, at.as_deref(), down);
+        if self.view == View::Review {
+            let order = self.review_order(cx);
+            let at = self.review_focus(&order);
+            self.review_at = rules::step_claim(&order, at.as_deref(), down);
+        } else if let View::Page(id) = &self.view {
+            let order = self.page_order(id, cx);
+            self.cursor = rules::step_claim(&order, self.cursor.as_deref(), down);
+        }
         self.list.ask();
         cx.notify();
     }
 
-    // Enter opens the claim's page.
+    // Enter: in Review the claim's page, on a page its first act, which is Edit, or Approve on a proposal.
     fn open_key(&mut self, _: &OpenClaim, window: &mut Window, cx: &mut Context<Self>) {
-        let at = self.review_focus(&self.review_order(cx));
-        if let Some(f) = at.and_then(|k| self.desk.find(&k, cx)) {
+        let at = if self.view == View::Review {
+            self.review_focus(&self.review_order(cx))
+        } else {
+            self.cursor.clone()
+        };
+        let Some(f) = at.and_then(|k| self.desk.find(&k, cx)) else {
+            return;
+        };
+        if self.view == View::Review {
             self.open_from_review(&f, window, cx);
+        } else if state(&f) == Some("proposed") {
+            self.decide(std::slice::from_ref(&f), true, None, cx);
+        } else {
+            self.start_edit(&f, false, window, cx);
         }
     }
 
@@ -546,6 +571,7 @@ impl Wiki {
                         "heading": g.heading,
                         "claims": g.claims.iter().map(|c| text(&c.fact, "text")).collect::<Vec<_>>(),
                     })).collect::<Vec<_>>(),
+                    "at": self.cursor,
                     "pending": rules::proposals(facts).iter().filter(|f| page_of(f) == pid).count(),
                     "older": rules::older_claims(facts, pid, now).len(),
                     "drafting": self.drafting,
@@ -603,13 +629,17 @@ impl Render for Wiki {
         // Review keeps it above its bar.
         let note = (self.view != View::Review).then(|| self.note_el(cx)).flatten();
         let root = div().id("wiki");
-        let mut own = KeyContext::default();
-        own.add(CONTEXT);
-        own.add(REVIEW);
+        let own = |name: &'static str| {
+            let mut keys = KeyContext::default();
+            keys.add(CONTEXT);
+            keys.add(name);
+            keys
+        };
         let root = match self.view {
-            View::Index | View::Page(_) => keys::over(root, CONTEXT, None),
+            View::Index => keys::over(root, CONTEXT, None),
+            View::Page(_) => root.key_context(own(PAGE)),
             View::Review => root
-                .key_context(own)
+                .key_context(own(REVIEW))
                 .on_action(cx.listener(Self::approve_key))
                 .on_action(cx.listener(Self::reject_key))
                 .on_action(cx.listener(Self::skip_key)),
