@@ -13,6 +13,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.personalRoot
 import no.pradhan.agentview.nativeapp.ui.codeFontSize
+import no.pradhan.agentview.nativeapp.ui.codeWrap
 
 suspend fun Hub.refreshSettings() {
     val s = attempt { api.settings() }.getOrNull() ?: return
@@ -120,6 +121,11 @@ fun Hub.setCodeFont(value: Int) {
     codeFont.value = value
     codeFontSize = value
     prefs.edit().putInt("codeFont", value).apply()
+}
+
+fun Hub.setCodeWrap(on: Boolean) {
+    codeWrap = on
+    prefs.edit().putBoolean("codeWrap", on).apply()
 }
 
 fun Hub.setTheme(value: String) {

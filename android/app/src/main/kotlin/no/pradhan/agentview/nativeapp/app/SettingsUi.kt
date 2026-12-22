@@ -1,8 +1,6 @@
 package no.pradhan.agentview.nativeapp.app
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,25 +15,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.hub.DEFAULT_CODE_FONT
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.setCodeFont
 import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
-import no.pradhan.agentview.nativeapp.app.hub.setTheme
-import no.pradhan.agentview.nativeapp.app.hub.setTranscriptView
-import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
-import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
-import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
-import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES
-import no.pradhan.agentview.nativeapp.ui.Chevron
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
+import no.pradhan.agentview.nativeapp.chat.RouterPicker
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SettingsRow
@@ -50,175 +37,95 @@ private val SETTINGS_GROUPS = listOf("Appearance", "Notifications", "Models", "P
 // Settings: groups (Appearance, Notifications, Models, Privacy, About), each its own page, and the Mac address.
 @Composable
 fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
-    val theme by hub.theme.collectAsStateWithLifecycle()
-    val transcriptView by hub.transcriptView.collectAsStateWithLifecycle()
-    val transcriptWidth by hub.transcriptWidth.collectAsStateWithLifecycle()
-    val codeFont by hub.codeFont.collectAsStateWithLifecycle()
-    val origin by hub.origin.collectAsStateWithLifecycle()
-    val providers by hub.providers.collectAsStateWithLifecycle()
-    val default by hub.defaultProvider.collectAsStateWithLifecycle()
-    val analytics by hub.featureUse.collectAsStateWithLifecycle()
-    val anyHidden = hub.hiddenFeatures.collectAsStateWithLifecycle().value.isNotEmpty()
-    var dialog by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf("") }
-    val ctx = LocalContext.current
-    val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
-        ?: "Unknown"
-    val dark = when (theme) { "dark" -> true
-        "light" -> false
-        else -> isSystemInDarkTheme() }
     Column(Modifier.fillMaxSize()) {
         BackHandler(group.isNotEmpty()) { group = "" }
         PageHeader(group.ifEmpty { "Settings" }, if (group.isEmpty()) onBack else { { group = "" } })
         PageBody {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
-                if (group.isEmpty()) {
-                    SETTINGS_GROUPS.filter { it != "Models" || providers.size > 1 }.forEach {
-                        SettingsRow(it, onClick = { group = it })
-                    }
-                    SettingsRow("Mac address", hint = origin, onClick = onOrigin)
-                }
-                if (group == "Appearance") {
-                    Column {
-                        val menu = remember { mutableStateOf(false) }
-                        val themeLabel = (if (dark) "Dark" else "Light") + if (theme.isEmpty()) " (system)" else ""
-                        ListRow("Theme", themeLabel, onClick = {
-                            menu.value = true
-                        }, trailing = {
-                            Box {
-                                Chevron()
-                                Menu(menu.value, { menu.value = false }) {
-                                    listOf(
-                                        Triple("", "System", "device-mobile"),
-                                        Triple("light", "Light", "lightbulb"),
-                                        Triple("dark", "Dark", "color-mode")
-                                    ).forEach { (v, label, icon) ->
-                                        MenuItem(label, icon, {
-                                            menu.value = false
-                                            hub.setTheme(v)
-                                        }, checked = theme == v)
-                                    }
-                                }
-                            }
-                        })
-                    }
-                    SectionHeader("Transcript view", color = av.fg)
-                    Column {
-                        TRANSCRIPT_VIEWS.forEach { (v, label) ->
-                            ChoiceRow(
-                                label,
-                                VIEW_NOTE[v],
-                                checked = transcriptView == v,
-                                onClick = { hub.setTranscriptView(v) }
-                            )
-                        }
-                    }
-                    SectionHeader("Transcript width", color = av.fg)
-                    Column {
-                        ChoiceRow(
-                            "Narrow",
-                            "Messages keep a reading width on tablets",
-                            checked = transcriptWidth != "wide",
-                            onClick = { hub.setTranscriptWidth("narrow") }
-                        )
-                        ChoiceRow(
-                            "Wide",
-                            "Messages fill more of a tablet or landscape screen",
-                            checked = transcriptWidth == "wide",
-                            onClick = { hub.setTranscriptWidth("wide") }
-                        )
-                    }
-                    SectionHeader("Code font size", color = av.fg)
-                    Column {
-                        CODE_FONT_SIZES.forEach { size ->
-                            ChoiceRow(
-                                "$size px",
-                                if (size == DEFAULT_CODE_FONT) "Default" else null,
-                                checked = codeFont == size,
-                                onClick = { hub.setCodeFont(size) }
-                            )
-                        }
-                    }
-                }
-                if (group == "Models") {
-                    Column {
-                        var configure by remember { mutableStateOf(false) }
-                        ListRow("OpenRouter models", onClick = { configure = !configure })
-                        if (configure) no.pradhan.agentview.nativeapp.chat.RouterPicker(hub)
-                        providers.forEach { p ->
-                            ListRow(p.label, if (p.enabled) "Ready" else p.note)
-                        }
-                        val menu = remember { mutableStateOf(false) }
-                        ListRow(
-                            "New chats",
-                            providers.firstOrNull {
-                                it.id == default
-                            }?.label ?: default,
-                            onClick = { menu.value = true },
-                            trailing = {
-                                Box {
-                                    Chevron()
-                                    Menu(menu.value, { menu.value = false }) {
-                                        providers.filter { it.enabled }.forEach { p ->
-                                            MenuItem(
-                                                p.label,
-                                                "check",
-                                                {
-                                                    menu.value = false
-                                                    hub.setDefaultProvider(p.id)
-                                                },
-                                                checked = default == p.id
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-                if (group == "Notifications") NoticeSettings(hub)
-                if (group == "Privacy") {
-                    SectionHeader(
-                        "Analytics",
-                        color = av.fg,
-                        action = { IconBtn("info", "About feature analytics", { dialog = "info" }) }
-                    )
-                    Column {
-                        ListRow(
-                            "Feature analytics",
-                            if (analytics) "On" else "Off",
-                            toggle = Toggle(
-                                analytics,
-                                enabled = !hub.readOnly
-                            ) { if (it) hub.setFeatureUse(true) else dialog = "off" }
-                        )
-                    }
-                }
-                if (group == "About") {
-                    SettingsRow("Installed version", value = version)
-                    if (analytics || anyHidden) SettingsRow("Feature use", onClick = { dialog = "use" })
+                when (group) {
+                    "Appearance" -> AppearanceSettings(hub)
+                    "Notifications" -> NoticeSettings(hub)
+                    "Models" -> ModelSettings(hub)
+                    "Privacy" -> PrivacySettings(hub)
+                    "About" -> AboutSettings(hub)
+                    else -> SettingsRoot(hub, { group = it }, onOrigin)
                 }
             }
         }
     }
-    when (dialog) {
-        "off" -> ConfirmDialog(
+}
+
+@Composable
+private fun SettingsRoot(hub: Hub, onGroup: (String) -> Unit, onOrigin: () -> Unit) {
+    val origin by hub.origin.collectAsStateWithLifecycle()
+    val providers by hub.providers.collectAsStateWithLifecycle()
+    SETTINGS_GROUPS.filter { it != "Models" || providers.size > 1 }.forEach {
+        SettingsRow(it, onClick = { onGroup(it) })
+    }
+    SettingsRow("Mac address", hint = origin, onClick = onOrigin)
+}
+
+@Composable
+private fun ModelSettings(hub: Hub) {
+    val providers by hub.providers.collectAsStateWithLifecycle()
+    val default by hub.defaultProvider.collectAsStateWithLifecycle()
+    var configure by remember { mutableStateOf(false) }
+    ListRow("OpenRouter models", onClick = { configure = !configure })
+    if (configure) RouterPicker(hub)
+    providers.forEach { p -> ListRow(p.label, if (p.enabled) "Ready" else p.note) }
+    ChoiceSetting(
+        "New chats",
+        providers.filter { it.enabled || it.id == default }.map { it.id to it.label },
+        default,
+        onPick = hub::setDefaultProvider
+    )
+}
+
+@Composable
+private fun PrivacySettings(hub: Hub) {
+    val analytics by hub.featureUse.collectAsStateWithLifecycle()
+    var info by remember { mutableStateOf(false) }
+    var turnOff by remember { mutableStateOf(false) }
+    SectionHeader(
+        "Analytics",
+        color = av.fg,
+        action = { IconBtn("info", "About feature analytics", { info = true }) }
+    )
+    ListRow(
+        "Feature analytics",
+        if (analytics) "On" else "Off",
+        toggle = Toggle(analytics, enabled = !hub.readOnly) { if (it) hub.setFeatureUse(true) else turnOff = true }
+    )
+    if (turnOff) {
+        ConfirmDialog(
             "Turn off feature analytics?",
             "The counts so far are deleted.",
             "Turn off",
             {
-                dialog = ""
+                turnOff = false
                 hub.setFeatureUse(false)
             },
-            onDismiss = { dialog = "" }
+            onDismiss = { turnOff = false }
         )
-        "use" -> FeatureUseSheet(hub) { dialog = "" }
-        "info" -> Sheet({ dialog = "" }, "Feature analytics", full = false) {
-            Group {
-                ListRow(
-                    "Counts per feature per day, kept on this Mac for 90 days, never sent anywhere.",
-                )
-            }
+    }
+    if (info) {
+        Sheet({ info = false }, "Feature analytics", full = false) {
+            Group { ListRow("Counts per feature per day, kept on this Mac for 90 days, never sent anywhere.") }
         }
     }
+}
+
+@Composable
+private fun AboutSettings(hub: Hub) {
+    val analytics by hub.featureUse.collectAsStateWithLifecycle()
+    val hidden by hub.hiddenFeatures.collectAsStateWithLifecycle()
+    var use by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val version = remember(ctx) {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "Unknown"
+    }
+    SettingsRow("Installed version", value = version)
+    if (analytics || hidden.isNotEmpty()) SettingsRow("Feature use", onClick = { use = true })
+    if (use) FeatureUseSheet(hub) { use = false }
 }

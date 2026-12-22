@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.groupSlice
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -293,7 +294,7 @@ fun LazyListScope.lazyDiffFiles(
                     if (i > 0) Hairline(lead = true)
                     DiffFileRow(r.file, r.file.path == openFile, onOpenFile)
                 }
-                is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = false, scroll = scroll)
+                is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = codeWrap, scroll = scroll)
                 is PatchRow.More -> Hint("${r.n} more lines")
             }
             if (r !is PatchRow.File && rows.getOrNull(i + 1) is PatchRow.File) Spacer(Modifier.height(Tokens.sp4))
@@ -307,7 +308,7 @@ fun PatchView(patch: String, path: String) {
     val lang = langOf(path)
     val scroll = rememberScrollState()
     Column(Modifier.padding(bottom = Tokens.sp4)) {
-        lines.take(PATCH_LINES).forEach { l -> DiffCodeLine(l, lang, wrap = false, scroll = scroll) }
+        lines.take(PATCH_LINES).forEach { l -> DiffCodeLine(l, lang, wrap = codeWrap, scroll = scroll) }
         if (lines.size > PATCH_LINES) Hint("${lines.size - PATCH_LINES} more lines")
     }
 }

@@ -62,6 +62,7 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.ui.well
 import no.pradhan.agentview.nativeapp.workspace.CommentSheet
@@ -289,7 +290,7 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
             max = Tokens.scrollMid
         ).well(av).verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp2)
     ) {
-        for (l in shown) DiffCodeLine(l, lang, wrap = false, scroll = scroll, gutter = Tokens.sp8)
+        for (l in shown) DiffCodeLine(l, lang, wrap = codeWrap, scroll = scroll, gutter = Tokens.sp8)
         if (lines.size > MAX_DIFF_LINES) {
             Text(
                 "${lines.size - MAX_DIFF_LINES} more lines",

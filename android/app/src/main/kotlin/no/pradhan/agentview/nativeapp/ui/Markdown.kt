@@ -248,8 +248,10 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, ru
             colors?.invoke(text, lang) ?: AnnotatedString(text),
             style = Mono,
             color = av.fg,
-            softWrap = false,
-            modifier = Modifier.fillMaxWidth().edgeFade(scroll).horizontalScroll(scroll).padding(Tokens.sp6),
+            softWrap = codeWrap,
+            modifier = Modifier.fillMaxWidth()
+                .then(if (codeWrap) Modifier else Modifier.edgeFade(scroll).horizontalScroll(scroll))
+                .padding(Tokens.sp6),
         )
     }
 }

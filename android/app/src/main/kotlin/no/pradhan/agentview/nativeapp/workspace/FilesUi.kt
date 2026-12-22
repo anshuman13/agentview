@@ -59,6 +59,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
@@ -242,7 +243,7 @@ fun FileScreen(
     LaunchedEffect(hub, path) { hub.fileChanged.collect { if (it == path) reload() } }
     var mode by rememberSaveable(path, line) { mutableStateOf(if (diffFirst && line == null) "diff" else "file") }
     var preview by rememberSaveable(path, line) { mutableStateOf(line == null) }
-    var wrap by rememberSaveable { mutableStateOf(false) }
+    var wrap by rememberSaveable { mutableStateOf(codeWrap) }
     var changes by rememberSaveable { mutableStateOf(true) }
     val canDiff = file != null && file.original.isNotEmpty() && file.original != file.content
     val isDoc = isMarkdown(path)

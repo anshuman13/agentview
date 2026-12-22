@@ -85,7 +85,8 @@ private fun QuietHours(hub: Hub) {
         )
         if (window != null) {
             Hairline()
-            ChoiceSetting("Hours", QUIET_HOURS.map { it to it.replace("-", " to ") }, window, hub::setQuietHours)
+            val choices = QUIET_HOURS.map { it to it.replace("-", " to ") }
+            ChoiceSetting("Hours", choices, window, onPick = hub::setQuietHours)
         }
     }
 }
@@ -96,10 +97,11 @@ internal fun ChoiceSetting(
     label: String,
     choices: List<Pair<String, String>>,
     current: String,
+    hint: String? = null,
     onPick: (String) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
-    ListRow(label, onClick = { open = true }, trailing = {
+    ListRow(label, hint, onClick = { open = true }, trailing = {
         Box {
             Chevron(choices.firstOrNull { it.first == current }?.second)
             Menu(open, { open = false }) {

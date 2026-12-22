@@ -184,8 +184,9 @@ Saved in `gpui-settings.json` in the app data folder.
 
 **Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).
 
-- Appearance has the theme, the Transcript view (Normal, Thinking, Verbose), Transcript width, which only changes tablets
-  and landscape, and the Code font size
+- Appearance has the colour mode as three previews (System, Light, Dark), the Transcript view (Normal, Thinking,
+  Verbose) of chats without their own, Transcript width, which only changes tablets and landscape, Wrap long lines in
+  code (code blocks, diffs and opened files) and the Code font size
 - Models has the OpenRouter settings and the provider for new chats
 - Notifications has a switch per kind and quiet hours ([workspace.md](workspace.md)), and opens Android's page for sounds
 - Privacy has Feature analytics (off by default; turning it off asks first and deletes the counts). Counts are per

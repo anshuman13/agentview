@@ -86,6 +86,7 @@ import no.pradhan.agentview.nativeapp.sessions.state
 import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.codeFontSize
+import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.workspace.Findings
 import no.pradhan.agentview.nativeapp.workspace.appendPrompt
 import java.io.File
@@ -295,6 +296,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         )
     val transcriptWidth = MutableStateFlow(prefs.getString("transcriptWidth", null) ?: "narrow")
     val codeFont = MutableStateFlow(prefs.getInt("codeFont", DEFAULT_CODE_FONT).also { codeFontSize = it })
+
+    init { codeWrap = prefs.getBoolean("codeWrap", false) }
 
     fun leftAt(chat: String) = prefs.getLong("seen:$chat", 0L)
 

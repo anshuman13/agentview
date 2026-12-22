@@ -75,6 +75,9 @@ private const val TITLE_LINES = 2
 // Code font size from Settings > Appearance, in web px (11 to 16, default 13, which is 14 sp here).
 val CODE_FONT_SIZES = (CODE_FONT_MIN..CODE_FONT_MAX).toList()
 var codeFontSize by mutableIntStateOf(CODE_FONT_DEFAULT)
+
+// Wrap long lines in code, from the same page: code blocks and diffs wrap instead of scrolling sideways.
+var codeWrap by mutableStateOf(false)
 val Mono: TextStyle get() = TextStyle(
     fontFamily = MonoFont,
     fontSize = (codeFontSize + 1).sp,

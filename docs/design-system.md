@@ -327,6 +327,7 @@ never import material3.
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
+- `ThemePicker`: the colour mode as three previews of a chat, System half light and half dark
 - `FieldLabel`: a muted label over a group of controls in a sheet
 - `Tabs`: two to five views of one place
 
