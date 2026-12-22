@@ -63,6 +63,8 @@ Say what is not done and why instead of calling it done.
 
 ## Time
 Time matters as much as quality.
+- Law: a command that can take more than 10 seconds runs in the background, with a time limit, while you keep working.
+  This covers builds, full checks, installs, pushes, waits and work on another Mac. Never hold the chat for it.
 - A command that runs for minutes is a problem to look at: find why it is slow, narrow it, or run it in the
   background and keep working. Give anything that can hang a time limit; macOS has no `timeout` command.
 - Check early that a long run does what was asked (helpers started, right account and model, commits landing).
