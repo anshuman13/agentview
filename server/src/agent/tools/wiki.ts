@@ -18,9 +18,9 @@ import {
 import { defineTool } from './tool.js';
 
 export const WIKI_RULES = [
-  "You can add to the user's wiki and memory with mcp__agentview__wiki_propose. Nothing goes live until the user approves it.",
-  "Propose decisions, ownership, how a system works, who works on what, status and the user's preferences.",
-  "Put each claim on a topic page under a heading: find the page with wiki_search, read it with wiki_page, or name a new page with its section. Memory without a page is only for the user's own preferences.",
+  "You can add to the user's wiki with mcp__agentview__wiki_propose. Nothing goes live until the user approves it.",
+  'Propose decisions, ownership, how a system works, who works on what and status.',
+  'Put each claim on a topic page under a heading: find the page with wiki_search, read it with wiki_page, or name a new page with its section.',
   'Write claims the way a good internal wiki does: one or two specific sentences that lead with the subject and carry the detail a colleague needs, such as names, numbers, limits, ticket and PR ids and absolute dates.',
   'Bad: "The team uses a gateway for APIs." Good: "As of 3 Mar 2026 the API gateway runs in prod, deploys on merge to main and limits each user to 60 requests a minute (PLAT-412)."',
   'Date anything that can change ("As of 28 Oct 2026, ..."). Prefer several specific claims over one summary. Give each claim its sources (Slack, Linear or PR links).',
@@ -138,7 +138,7 @@ export const wikiPageTool = defineTool({
 export const wikiProposeTool = defineTool({
   name: 'wiki_propose',
   description:
-    'Propose a claim of one or two specific sentences for the user to approve. Without page it goes to memory. page is an existing page id, or a new page title together with section.',
+    'Propose a claim of one or two specific sentences for the user to approve. page is an existing page id, or a new page title together with section.',
   schema: {
     text: z.string().max(400),
     sources: z
@@ -150,7 +150,7 @@ export const wikiProposeTool = defineTool({
         }),
       )
       .default([]),
-    page: z.string().optional(),
+    page: z.string().optional().describe('Required: the wiki page the claim goes on'),
     section: z.string().optional().describe('Section for a new page'),
     heading: z.string().optional(),
     replaces: z.string().optional().describe('Id of the live claim this one supersedes'),
@@ -158,11 +158,12 @@ export const wikiProposeTool = defineTool({
     profile: PROFILE,
   },
   async handler(a, { cwd, chatId, provider }) {
+    if (!a.page?.trim()) return 'Not proposed: Memory learns what the user says by itself. Pass page for a wiki claim.';
     const profile = a.profile ?? profileOf(cwd);
     const now = Date.now();
     const { pages, facts } = await own(cwd, profile);
     const withText = facts.filter((r) => typeof r.text === 'string') as (HubRow & { text: string })[];
-    const skip = gateProposal(a.text, 'agent', !!a.page, decisionHistory(withText as unknown as FactRow[]));
+    const skip = gateProposal(a.text, 'agent', true, decisionHistory(withText as unknown as FactRow[]));
     if (skip) return `Not proposed: ${skip}. Do not propose it again.`;
     const extra = [a.page, a.section, a.heading, a.why, ...a.sources.flatMap((s) => [s.label, s.url])];
     const never = extra.map((t) => neverStore(t ?? '')).find(Boolean);
@@ -182,11 +183,9 @@ export const wikiProposeTool = defineTool({
       return `No live claim [${replaces}] to replace. Call wiki_search for its id, or leave replaces out.${similarNote}`;
     const changes: HubChange[] = [];
     const candidates = pages.map((r) => ({ id: r.id as string, title: String(r.title), state: state(r) }));
-    const found = a.page
-      ? (candidates.find((r) => r.id === a.page && r.state !== 'rejected') ?? samePage(a.page, candidates))
-      : undefined;
+    const found = candidates.find((r) => r.id === a.page && r.state !== 'rejected') ?? samePage(a.page, candidates);
     let pageId = found?.id;
-    if (a.page && !pageId) {
+    if (!pageId) {
       if (!a.section) return 'A new page needs a section. Pass section, or an existing page id from wiki_search.';
       pageId = crypto.randomUUID();
       changes.push({
@@ -205,7 +204,7 @@ export const wikiProposeTool = defineTool({
       updated_at: now,
       fields: {
         text: a.text,
-        page_id: pageId ?? null,
+        page_id: pageId,
         heading: a.heading ?? null,
         sources: JSON.stringify(a.sources),
         at: now,
@@ -218,7 +217,7 @@ export const wikiProposeTool = defineTool({
     await hubPush(changes);
     const filed =
       found && found.id !== a.page && found.title !== a.page ? ` Filed under existing page ${found.title}.` : '';
-    return `Proposed [${id}] for the user to approve${pageId ? '' : ' in memory'}.${filed}${similarNote}`;
+    return `Proposed [${id}] for the user to approve.${filed}${similarNote}`;
   },
 });
 

@@ -80,7 +80,7 @@ export function gateProposal(text: string, source: string, onPage: boolean, hist
     own.filter((h) => h.rejected).length >= MOSTLY_SHARE * own.length
   )
     return 'Source mostly rejected';
-  if ((source === 'chat' || source === 'agent') && !onPage && NARROW.some((r) => r.test(text))) return 'Too narrow';
+  if (source === 'chat' && !onPage && NARROW.some((r) => r.test(text))) return 'Too narrow';
   const near = scored.filter((s) => s.score >= NEAR).slice(0, NEAREST);
   const rejected = near.filter((s) => s.h.rejected).length;
   if (near.length >= 3 && rejected >= 2 * (near.length - rejected)) return 'Like rejected claims';

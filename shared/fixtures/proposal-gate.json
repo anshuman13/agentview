@@ -59,7 +59,7 @@
   {
     "name": "too narrow: as they asked for",
     "history": [],
-    "text": "Write the summary in bullets as they asked for", "source": "agent", "onPage": false, "expected": "Too narrow"
+    "text": "Write the summary in bullets as they asked for", "source": "chat", "onPage": false, "expected": "Too narrow"
   },
   {
     "name": "a page decision with a ticket id passes",

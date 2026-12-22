@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'bun:test';
 import { givenPreferences, type Preference } from '../../../../shared/workspace/preferences.js';
-import { preferencesText, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
+import { preferencesText, WIKI_RULES, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
 import { hubRows } from '../../integrations/assistant.js';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing.js';
 
@@ -36,9 +36,9 @@ test('wiki_search lists current claims before old ones and marks the old block',
   expect(text.indexOf('may be out of date')).toBeLessThan(text.indexOf('[old]'));
 });
 
-const propose = (text: string, profile: 'work' | 'personal' = 'work', why?: string) =>
+const propose = (text: string, profile: 'work' | 'personal' = 'work', why?: string, page: string | undefined = 'Ops') =>
   wikiProposeTool.handler(
-    { text, sources: [], profile, why },
+    { text, sources: [], profile, why, page, section: 'Systems' },
     {
       cwd: '/tmp',
       chatId: 'c1',
@@ -73,13 +73,11 @@ test('wiki_propose names a similar live or proposed claim of the same profile an
     'Similar to [live1]: The gateway limits each user to 60 requests a minute. Pass replaces if it updates that claim.',
   );
   expect(await propose('Deploys happen every Friday afternoon')).not.toContain('Similar to');
-  expect(await propose('Brand new unrelated claim')).toMatch(
-    /^Proposed \[[^\]]+\] for the user to approve in memory\.$/,
-  );
+  expect(await propose('Brand new unrelated claim')).toMatch(/^Proposed \[[^\]]+\] for the user to approve\.$/);
   expect(pushed).toHaveLength(3);
 });
 
-test('wiki_propose saves nothing for a rejected, narrow, already proposed or live claim', async () => {
+test('wiki_propose saves nothing for a rejected, already proposed or live claim', async () => {
   const day = 86_400_000;
   const fact = (id: string, profile: string, state: string, text: string, updated_at = 1) => ({
     table: 'facts',
@@ -116,12 +114,21 @@ test('wiki_propose saves nothing for a rejected, narrow, already proposed or liv
   expect(await propose('Staging has its own login', 'work', 'It said password = hunter2')).toBe(
     'Not proposed: The page, heading, why or sources contain a password. Leave it out.',
   );
-  expect(await propose('Keep the intro short in this deck')).toBe('Not proposed: Too narrow. Do not propose it again.');
   expect(await propose('Deploys happen every Friday afternoon')).toMatch(/^Proposed /);
   expect(await propose('  billing RUNS on  the first of the month ')).toBe('Already proposed as [prop].');
   expect(await propose('Search results are cached for ten minutes')).toBe('Already live as [live].');
   expect(await propose('Search results are cached for ten minutes, per user')).toContain('Similar to [live]');
   expect(pushed).toHaveLength(2);
+});
+
+test('wiki_propose refuses a claim without a page and does not ask the hub', async () => {
+  const fetch = vi.fn(async () => json(200, {}));
+  stubGlobal('fetch', fetch);
+  expect(await propose('Always answer in short sentences', 'work', undefined, ' ')).toStartWith(
+    'Not proposed: Memory learns what the user says by itself',
+  );
+  expect(fetch).not.toHaveBeenCalled();
+  expect(WIKI_RULES).not.toMatch(/memory|preference/i);
 });
 
 type PreferenceCase<T> = { name: string; profile: string; facts: Preference[]; expected: T };
