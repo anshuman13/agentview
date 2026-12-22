@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
-import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -23,22 +22,17 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The run's head in a chat's Running sheet: Pause or Resume on a build, and Stop.
+// The run's head in a chat's Running sheet: Pause on a build that works, and Stop. What a paused build waits for is a
+// button in the sheet.
 @Composable
 fun RunActions(hub: Hub, run: ChatRun) {
-    if (run.kind == "build") {
-        val resume = { hub.runControl(run, "resume") }
-        val pause = { hub.runControl(run, "pause") }
-        if (asksDesign(run)) {
-            IconBtn("paintcan", SHOW_DESIGN, { hub.showDesign(run.chatId) })
-        } else if (run.state == "paused") {
-            IconBtn(
-                "debug-continue",
-                if (run.why == BUILD_APPROVE) "Build all" else "Resume",
-                resume,
-                enabled = !hub.readOnly
-            )
-        } else if (!run.pausing) IconBtn("debug-pause", "Pause after this task", pause, enabled = !hub.readOnly)
+    if (run.kind == "build" && run.state != "paused" && !run.pausing) {
+        IconBtn(
+            "debug-pause",
+            "Pause after this task",
+            { hub.runControl(run, "pause") },
+            enabled = !hub.readOnly
+        )
     }
     IconBtn("debug-stop", "Stop", { hub.runControl(run, "stop") }, enabled = !hub.readOnly)
 }

@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setDirs
 import no.pradhan.agentview.nativeapp.app.hub.setEffort
 import no.pradhan.agentview.nativeapp.app.hub.setModel
 import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
+import no.pradhan.agentview.nativeapp.chat.CONTEXT_HIGH
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.effortChoices
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
@@ -38,6 +40,7 @@ import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.PercentRing
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StatusDot
@@ -52,18 +55,31 @@ internal class Choice(val value: String, val label: String, val detail: String =
 
 internal enum class Picker { Settings, Effort, Account, Style, View, Context, Connectors, Folders }
 
+// The rows of Chat settings that are about the chat itself.
+internal class ChatActions(
+    val name: String,
+    // Null while the chat has no session to rename.
+    val onRename: (() -> Unit)?,
+    // The row that opens the Running sheet, "Agents \u00b7 3" or "Run", null when there is nothing to show.
+    val work: String?,
+    val onWork: () -> Unit,
+    val onTools: () -> Unit,
+    val onClose: () -> Unit
+)
+
 @Composable
 internal fun ComposerSheets(
     hub: Hub,
     session: SessionInfo?,
     sheet: Picker?,
+    chat: ChatActions,
     onSheet: (Picker?) -> Unit
 ) {
     when (sheet) {
         Picker.Context -> ContextSheet(hub, session, onSheet)
         Picker.Connectors -> ConnectorsSheet(hub, session, onSheet)
         Picker.Folders -> FoldersSheet(hub, session, onSheet)
-        Picker.Settings -> ChatSettingsSheet(hub, session, onSheet)
+        Picker.Settings -> ChatSettingsSheet(hub, session, chat, onSheet)
         Picker.Effort -> PickerSheet(
             "Select effort",
             effortChoices(
@@ -205,84 +221,140 @@ private fun AccountSheet(hub: Hub, session: SessionInfo?, onDismiss: () -> Unit)
 internal fun dirName(path: String) = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
 
 @Composable
-private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
+private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, chat: ChatActions, onSheet: (Picker?) -> Unit) {
     Sheet({ onSheet(null) }, "Chat settings", padded = false, full = false) {
+        NameRow(chat) { onSheet(null) }
         ContextRow(session) { onSheet(Picker.Context) }
-        val account = session?.account ?: "main"
-        val caps = session?.capabilities ?: Capabilities()
-        val models = session?.models.orEmpty()
-        val effort = session?.effort?.takeIf { caps.effort }
-        SectionHeader("Run")
-        val review = session?.review == true
-        val modes = menuModes(session?.provider, session?.permissionMode ?: "default", review)
-        Group {
-            modes.list.forEachIndexed { i, m ->
-                if (i > 0) Hairline()
-                ChoiceRow(m.label, m.detail, checked = m.value == modes.checked, onClick = {
-                    hub.pickMode(session?.permissionMode ?: "default", review, m.value)
-                    onSheet(null)
-                })
-            }
-        }
-        if (models.isNotEmpty()) {
-            val current = modelRow(models, session?.model)
-            var all by remember { mutableStateOf(false) }
-            val newest = newestModels(models, current)
-            Group {
-                (if (all) models else newest).forEachIndexed { i, m ->
-                    if (i > 0) Hairline()
-                    ChoiceRow(
-                        m.displayName.ifBlank {
-                            m.value
-                        },
-                        m.description,
-                        onClick = {
-                            hub.setModel(m.value)
-                            onSheet(null)
-                        },
-                        checked = m.value == current
-                    )
-                }
-                if (!all && newest.size < models.size) {
-                    Hairline()
-                    ListRow(
-                        "Older models",
-                        "${models.size - newest.size} more",
-                        onClick = { all = true },
-                        trailing = { Chevron() }
-                    )
-                }
-            }
-        }
-        val showAccount = (session?.accounts?.size ?: 0) > 1 || account != "main"
-        if (showAccount || effort != null) {
-            Group {
-                effort?.let {
-                    ListRow(
-                        "Effort",
-                        EFFORT_LABEL[it] ?: it,
-                        onClick = { onSheet(Picker.Effort) },
-                        trailing = { Chevron() }
-                    )
-                }
-                if (showAccount) {
-                    if (effort != null) Hairline()
-                    ListRow("Account", ACCOUNT_LABEL[account] ?: account, onClick = {
-                        hub.refreshUsage()
-                        onSheet(Picker.Account)
-                    }, trailing = { Chevron() })
-                }
-            }
-        }
+        // A chat whose folder is gone runs no more.
+        if (session?.readOnly != true) RunSettings(hub, session, onSheet)
         ReadingRows(hub, session, onSheet)
-        FolderRow(session) { onSheet(Picker.Folders) }
+        if (session?.readOnly != true) FolderRow(session) { onSheet(Picker.Folders) }
+        ChatRows(chat) { onSheet(null) }
+    }
+}
+
+@Composable
+private fun NameRow(chat: ChatActions, close: () -> Unit) = Group {
+    ListRow(
+        "Name",
+        chat.name,
+        onClick = chat.onRename?.let { rename ->
+            {
+                close()
+                rename()
+            }
+        },
+        trailing = if (chat.onRename == null) null else ({ Chevron() })
+    )
+}
+
+@Composable
+private fun ChatRows(chat: ChatActions, close: () -> Unit) = Group {
+    val then = { go: () -> Unit ->
+        {
+            close()
+            go()
+        }
+    }
+    chat.work?.let {
+        ListRow(it, onClick = then(chat.onWork), trailing = { Chevron() })
+        Hairline()
+    }
+    ListRow("Tools", onClick = then(chat.onTools), trailing = { Chevron() })
+    Hairline()
+    ListRow("Close chat", "Stops the agent. The chat stays in Sessions.", onClick = then(chat.onClose))
+}
+
+@Composable
+private fun ColumnScope.RunSettings(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
+    val account = session?.account ?: "main"
+    val caps = session?.capabilities ?: Capabilities()
+    val models = session?.models.orEmpty()
+    val effort = session?.effort?.takeIf { caps.effort }
+    SectionHeader("Run")
+    val review = session?.review == true
+    val modes = menuModes(session?.provider, session?.permissionMode ?: "default", review)
+    Group {
+        modes.list.forEachIndexed { i, m ->
+            if (i > 0) Hairline()
+            ChoiceRow(m.label, m.detail, checked = m.value == modes.checked, onClick = {
+                hub.pickMode(session?.permissionMode ?: "default", review, m.value)
+                onSheet(null)
+            })
+        }
+    }
+    if (models.isNotEmpty()) {
+        val current = modelRow(models, session?.model)
+        var all by remember { mutableStateOf(false) }
+        val newest = newestModels(models, current)
+        Group {
+            (if (all) models else newest).forEachIndexed { i, m ->
+                if (i > 0) Hairline()
+                ChoiceRow(
+                    m.displayName.ifBlank {
+                        m.value
+                    },
+                    m.description,
+                    onClick = {
+                        hub.setModel(m.value)
+                        onSheet(null)
+                    },
+                    checked = m.value == current
+                )
+            }
+            if (!all && newest.size < models.size) {
+                Hairline()
+                ListRow(
+                    "Older models",
+                    "${models.size - newest.size} more",
+                    onClick = { all = true },
+                    trailing = { Chevron() }
+                )
+            }
+        }
+    }
+    val showAccount = (session?.accounts?.size ?: 0) > 1 || account != "main"
+    if (showAccount || effort != null) {
+        Group {
+            effort?.let {
+                ListRow(
+                    "Effort",
+                    EFFORT_LABEL[it] ?: it,
+                    onClick = { onSheet(Picker.Effort) },
+                    trailing = { Chevron() }
+                )
+            }
+            if (showAccount) {
+                if (effort != null) Hairline()
+                ListRow("Account", ACCOUNT_LABEL[account] ?: account, onClick = {
+                    hub.refreshUsage()
+                    onSheet(Picker.Account)
+                }, trailing = { Chevron() })
+            }
+        }
     }
 }
 
 @Composable
 private fun ContextRow(session: SessionInfo?, onClick: () -> Unit) {
-    val pct = contextPercent(session?.context, session?.contextWindow) ?: return
-    Group { ListRow("Context", "$pct% used", onClick = onClick, trailing = { Chevron() }) }
+    val pct = contextPercent(session?.context, session?.contextWindow)
+    val usage = session?.usage?.takeIf(::usageHigh)
+    if (pct == null && usage == null) return
+    Group {
+        pct?.let {
+            ListRow(
+                "Context",
+                "$it% used",
+                onClick = onClick,
+                trailing = {
+                    PercentRing(it, if (it >= CONTEXT_HIGH) av.warn else av.primary)
+                    Chevron()
+                }
+            )
+        }
+        if (pct != null && usage != null) Hairline()
+        usage?.let { ListRow("Plan usage", usageText(it)) }
+    }
 }
 
 @Composable

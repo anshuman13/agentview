@@ -11,6 +11,10 @@ import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.checklistDone
 import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
 import no.pradhan.agentview.nativeapp.chat.statusLine
+import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
+import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
+import no.pradhan.agentview.nativeapp.codex.autopilot.buildStep
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -90,6 +94,7 @@ fun runningWork(f: RunningFacts): RunningWork {
     val children = f.builds.mapNotNull { it.chatId }.toSet()
     val mine = f.sides.map { it.id }.toSet() + children + f.chat.id
     val others = f.chats.filter { it.id !in mine }
+    val own = activeRun(f.runs, f.chat.id)?.takeIf { it.kind == "build" }
     val counts = appCounts(others.map(::countChat), "", 0, emptyList(), emptyMap())
     val work = RunningWork(
         agents = runningAgents(f),
@@ -100,7 +105,7 @@ fun runningWork(f: RunningFacts): RunningWork {
         todo = toDo(f)
     )
     return work.copy(
-        here = hereText(work, f.running),
+        here = own?.let(::buildStep) ?: hereText(work, f),
         elsewhere = when {
             counts.waiting == 1 -> "1 needs you"
             counts.waiting > 1 -> "${counts.waiting} need you"
@@ -108,20 +113,24 @@ fun runningWork(f: RunningFacts): RunningWork {
             else -> ""
         },
         others = needsYou(others),
-        needsHere = work.builds.any { it.needs } || work.sides.any { it.needs },
+        needsHere = work.builds.any { it.needs } || work.sides.any { it.needs } || own?.let(::waitsForYou) == true,
         needsElsewhere = counts.waiting > 0
     )
 }
 
-private fun hereText(w: RunningWork, running: Boolean): String {
+private fun waitsForYou(run: ChatRun) = run.needsYou || run.why == BUILD_APPROVE || asksDesign(run)
+
+// A build that is all that runs says its task; anything else is counted.
+private fun hereText(w: RunningWork, f: RunningFacts): String {
     val counts = listOf(
         w.agents.size to "agent",
         w.builds.size to "build",
         w.sides.count { it.open } to "side chat",
         w.shells.size to "command"
     ).filter { it.first > 0 }.joinToString(", ") { (n, noun) -> plural(n, noun) }
-    val todo = w.todo?.takeIf { running }?.let { "To do ${it.done} of ${it.total}" }.orEmpty()
-    return counts.ifEmpty { todo }
+    val todo = w.todo?.takeIf { f.running }?.let { "To do ${it.done} of ${it.total}" }.orEmpty()
+    val task = openBuilds(f.builds).singleOrNull()?.let(::taskText).orEmpty()
+    return if (counts == "1 build" && task.isNotEmpty()) "Build: ${task.lowercase()}" else counts.ifEmpty { todo }
 }
 
 private fun runningAgents(f: RunningFacts): List<RunningAgent> {

@@ -14,7 +14,7 @@
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun PairBars(rows: List&lt;PairRow&gt;, series: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CognitiveComplexMethod:Charts.kt$fun treemap(tiles: List&lt;Tile&gt;, width: Double, height: Double): List&lt;Rect&gt;</ID>
-    <ID>CognitiveComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>CognitiveComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onBack: (() -&gt; Unit)? = null)</ID>
     <ID>CognitiveComplexMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>CognitiveComplexMethod:CodexActions.kt$TaskActions$fun bulk(rows: List&lt;Row&gt;, kind: BulkKind)</ID>
     <ID>CognitiveComplexMethod:CodexDateSheet.kt$@Composable fun DateSheet( value: DuePick, now: Long, cadence: Boolean, onDone: (DuePick?) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
@@ -30,7 +30,7 @@
     <ID>CognitiveComplexMethod:Components.kt$@Composable fun SectionHeader( label: String, count: String? = null, open: Boolean? = null, onToggle: (() -&gt; Unit)? = null, color: Color = av.fgMuted, caps: Boolean = false, icon: String? = null, action: (@Composable RowScope.() -&gt; Unit)? = null )</ID>
     <ID>CognitiveComplexMethod:Components.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun ListRow( title: CharSequence, meta: CharSequence? = null, leading: (@Composable () -&gt; Unit)? = null, leadMin: Dp = Tokens.leadWidth, state: (@Composable RowScope.() -&gt; Unit)? = null, stateSlot: Boolean = state != null, fitState: Boolean = false, trailing: (@Composable RowScope.() -&gt; Unit)? = null, menu: (@Composable ColumnScope.(dismiss: () -&gt; Unit) -&gt; Unit)? = null, oneLine: Boolean = false, clamp: Int = Int.MAX_VALUE, below: (@Composable RowScope.() -&gt; Unit)? = null, strike: Boolean = false, muted: Boolean = false, selected: Boolean = false, compact: Boolean = false, dense: Boolean = false, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, toggle: Toggle? = null, )</ID>
     <ID>CognitiveComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
-    <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
+    <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun ColumnScope.RunSettings(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:Data.kt$@Composable fun Tabs(items: List&lt;TabItem&gt;, selected: String?, onSelect: (String) -&gt; Unit, modifier: Modifier = Modifier)</ID>
     <ID>CognitiveComplexMethod:DeployUi.kt$@Composable fun DeployScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
@@ -204,7 +204,7 @@
     <ID>CyclomaticComplexMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun CurveChart(points: List&lt;CurvePoint&gt;, lines: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
-    <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onBack: (() -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>CyclomaticComplexMethod:CodexActions.kt$TaskActions$fun bulk(rows: List&lt;Row&gt;, kind: BulkKind)</ID>
     <ID>CyclomaticComplexMethod:CodexDateSheet.kt$@Composable fun DateSheet( value: DuePick, now: Long, cadence: Boolean, onDone: (DuePick?) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
@@ -223,7 +223,7 @@
     <ID>CyclomaticComplexMethod:Components.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun ListRow( title: CharSequence, meta: CharSequence? = null, leading: (@Composable () -&gt; Unit)? = null, leadMin: Dp = Tokens.leadWidth, state: (@Composable RowScope.() -&gt; Unit)? = null, stateSlot: Boolean = state != null, fitState: Boolean = false, trailing: (@Composable RowScope.() -&gt; Unit)? = null, menu: (@Composable ColumnScope.(dismiss: () -&gt; Unit) -&gt; Unit)? = null, oneLine: Boolean = false, clamp: Int = Int.MAX_VALUE, below: (@Composable RowScope.() -&gt; Unit)? = null, strike: Boolean = false, muted: Boolean = false, selected: Boolean = false, compact: Boolean = false, dense: Boolean = false, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, toggle: Toggle? = null, )</ID>
     <ID>CyclomaticComplexMethod:Composer.kt$@Composable private fun rememberSuggestions(s: ComposerState, trigger: Trigger?, session: SessionInfo?): List&lt;Suggestion&gt;</ID>
     <ID>CyclomaticComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
-    <ID>CyclomaticComplexMethod:ComposerSheets.kt$@Composable private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:ComposerSheets.kt$@Composable private fun ColumnScope.RunSettings(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:DeployUi.kt$@Composable private fun EnvRow( env: DeployEnv, s: DeployStatus, now: Long, link: (String) -&gt; Unit, hub: Hub, started: (DeployJob?) -&gt; Unit, onAsk: (DeployAsk) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:DiagramLogic.kt$fun flowchartLabels(src: String): List&lt;String&gt;?</ID>
     <ID>CyclomaticComplexMethod:DocEdit.kt$fun docBlocks(text: String): List&lt;DocBlock&gt;</ID>
@@ -340,7 +340,7 @@
     <ID>LongMethod:ChangesUi.kt$@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun ChangesPager( hub: Hub, paths: List&lt;String&gt;, start: Int, reviewed: Set&lt;String&gt;, onKeep: (String) -&gt; Unit, onReverted: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
     <ID>LongMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
-    <ID>LongMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>LongMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onBack: (() -&gt; Unit)? = null)</ID>
     <ID>LongMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>LongMethod:CodexDateSheet.kt$@Composable fun DateSheet( value: DuePick, now: Long, cadence: Boolean, onDone: (DuePick?) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>LongMethod:CodexPages.kt$@Composable internal fun SearchPage( st: CodexState, profile: String?, query: String, onQuery: (String) -&gt; Unit, scope: String, onScope: (String) -&gt; Unit, onOpen: (Row) -&gt; Unit, onMeeting: (Row) -&gt; Unit, onRoute: (String) -&gt; Unit, findSaid: suspend (String, String?) -&gt; List&lt;TranscriptHit&gt;, recent: SearchRecent, onRecent: (SearchRecent) -&gt; Unit )</ID>
@@ -779,7 +779,7 @@
     <ID>ReturnCount:AlarmLogic.kt$fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan</ID>
     <ID>ReturnCount:Attach.kt$private fun shrunkJpeg(file: File): ByteArray?</ID>
     <ID>ReturnCount:ChatLogic.kt$fun turnEnd(events: List&lt;ChatEvent&gt;, label: String): String</ID>
-    <ID>ReturnCount:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>ReturnCount:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onBack: (() -&gt; Unit)? = null)</ID>
     <ID>ReturnCount:Checklist.kt$fun latestChecklist(events: List&lt;ChatEvent&gt;): List&lt;ChecklistItem&gt;?</ID>
     <ID>ReturnCount:CodeColors.kt$@Composable fun codeColors(text: String, lang: String): AnnotatedString</ID>
     <ID>ReturnCount:CodexDays.kt$fun dueText(row: Row, now: Long, inDay: Boolean = false): String?</ID>

@@ -120,7 +120,7 @@ class ChatFixture(
     }
 }
 
-class ChatHost(private val hub: Hub) {
+class ChatHost(private val hub: Hub, private val onBack: (() -> Unit)? = null) {
     var theme by mutableStateOf("light")
 
     // Without ripples: one still fading when the image is taken differs from run to run.
@@ -129,7 +129,7 @@ class ChatHost(private val hub: Hub) {
     fun Content() = AgentViewTheme(theme) {
         CompositionLocalProvider(LocalIndication provides NoRipple, LocalRippleConfiguration provides null) {
             Surface {
-                ChatScreen(hub, {})
+                ChatScreen(hub, {}, onBack)
             }
         }
     }

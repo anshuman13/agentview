@@ -18,6 +18,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
 import no.pradhan.agentview.nativeapp.chat.composer.PendingAsk
+import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.ChatState
@@ -53,7 +54,7 @@ internal fun ChatsSheet(hub: Hub, rows: List<NeedsRow>, cwd: String, onDismiss: 
         CompositionLocalProvider(LocalFlatGroups provides true) {
             ChatGroups(hub, rows) {
                 onDismiss()
-                hub.open(it)
+                hub.openOver(it)
             }
         }
     }

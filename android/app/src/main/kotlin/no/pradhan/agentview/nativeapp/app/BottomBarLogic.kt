@@ -1,16 +1,12 @@
 package no.pradhan.agentview.nativeapp.app
 
-data class BarState(val focused: Boolean = false, val dismissed: Boolean = false, val text: Boolean = false)
+const val SPEC_ROUTE = "spec"
+const val DESIGN_ROUTE = "design"
 
-enum class BarEvent { Focus, Blur, KeyboardUp, KeyboardDown, TextEmpty, TextFilled }
+private val AGENT_ROUTES = listOf("agent/", SPEC_ROUTE, DESIGN_ROUTE)
 
-fun barState(state: BarState, event: BarEvent) = when (event) {
-    BarEvent.Focus -> state.copy(focused = true, dismissed = false)
-    BarEvent.Blur -> state.copy(focused = false, dismissed = false)
-    BarEvent.KeyboardUp -> state.copy(dismissed = false)
-    BarEvent.KeyboardDown -> state.copy(dismissed = true)
-    BarEvent.TextEmpty -> state.copy(text = false)
-    BarEvent.TextFilled -> state.copy(text = true)
-}
+// The pages over a chat.
+fun isAgent(route: String?) = route != null && AGENT_ROUTES.any { route.startsWith(it) }
 
-fun barHidden(state: BarState) = state.text || (state.focused && !state.dismissed)
+// `hidden` is a page that covers the bar itself, such as Go through. A chat and the pages over it have no bar.
+fun barShown(route: String?, hidden: Boolean) = !hidden && route != CHAT_ROUTE && !isAgent(route)

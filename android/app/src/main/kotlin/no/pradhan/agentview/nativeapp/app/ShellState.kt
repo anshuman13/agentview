@@ -10,8 +10,15 @@ data class SpecLink(val path: String, val chat: String)
 class ShellState {
     // The page shows the open chat's transcript (showsChat).
     val chatShows = MutableStateFlow(false)
+
+    // A page covers the tab bar, as Go through does.
     val navHidden = MutableStateFlow(false)
-    val composing = MutableStateFlow(false)
+
+    // The transcript is scrolled down, so the bars around it make room.
+    val reading = MutableStateFlow(false)
+
+    // Where Back goes from the shown chat (ChatBack.kt).
+    val chatFrom = MutableStateFlow(ChatFrom())
     val addTask = MutableStateFlow(false)
 
     // The Codex Status sheet, opened from Home's fault line and the Lists drawer.
@@ -33,4 +40,8 @@ class ShellState {
 
     // The session of the chat the shown side chat was copied from.
     val mainOf = MutableStateFlow<String?>(null)
+
+    fun chatOpened(way: ChatWay, id: String?, before: String? = chatFrom.value.at) {
+        chatFrom.value = chatFrom.value.opened(way, id, before)
+    }
 }

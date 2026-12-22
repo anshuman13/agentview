@@ -41,15 +41,18 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
 
 ## Phone
 
-- **Tabs**: Codex, Chat, Sessions and More, which opens the More sheet. The Chat tab counts the requests that wait in the
-  chat on screen, and Sessions the other chats that are Done or need you (`appCounts` in `CountsLogic.kt`,
-  `shared/fixtures/counts.json`)
+- **Tabs**: Codex, Sessions and More, which opens the More sheet. Sessions counts the chats that are Done or need you,
+  without the one on screen (`appCounts` in `CountsLogic.kt`, `shared/fixtures/counts.json`). A chat has no tab: it opens
+  over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
+- **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, Home, Go through, another page, or the
+  chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
+  shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
+  build or side chat add no way back. A half-typed message stays
 - **More sheet**: Settings, Usage, Finance and MCP servers, then Files, Terminal, Source control and Pull requests, then
   Travel, Sketches and Deploy under Other. A link that opens a page closes the sheet
-- **Bottom bar**: the tab bar is a floating pill with a filled pill on the selected tab. Empty and without the
-  keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
-  width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines.
-  While you compose the tab bar slides away until the field is left empty; a draft keeps it hidden (`BottomBarLogic.kt`)
+- **Bottom bar**: the tab bar is flat with a hairline above it, and the selected tab has the text's own colour. A chat has
+  the composer there. Empty and without the keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
+  width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
 - **The + menu** (`AddMenu.kt`) opens over the box and leaves the keyboard open: Camera, Photos, Files, Talk, Ask on the
   side, Connectors and Permission with its current value, which is picked in the menu. Connectors lists the chat's MCP
   servers with a switch that turns one off for this chat, and Manage opens the MCP page
@@ -57,8 +60,9 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
   words appear in the text while you speak, and it listens through pauses until Stop or Send, a minute without a word or
   10 minutes. Cancel takes out only what was dictated, not what you typed meanwhile. Talk in the + menu is the same
   without Stop: Send ends it and marks the prompt as spoken
-- **Chat settings**, from the ring in the header or the chat's menu: Context, permission mode, model, effort, account,
-  output style, transcript view and Add folder. Add folder (Claude chats) lets Claude use a second folder, kept per
+- **Chat settings**, from the chat's menu or the ring in the header: the name (a tap renames), Context with its ring, the
+  plan's usage when it runs high, permission mode, model, effort, account, output style, transcript view, Add folder, the
+  Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions. Add folder (Claude chats) lets Claude use a second folder, kept per
   session in
   `~/.agentview/added-dirs.json`; each shows as a chip above the field with a close mark
 - **Page header**: Deploy, MCP Servers, Settings, Files, Source Control and Pull Requests have one header row: Back, the
@@ -93,7 +97,7 @@ The rules both clients or the server apply:
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
   you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
   to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
-  A chat is seen when its transcript is on screen. The phone reports the chat on its Chat tab while the app is in front,
+  A chat is seen when its transcript is on screen. The phone reports the chat it shows while the app is in front,
   when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app reports it in the front
   window: when the chat opens, when you come back to it with a mark on it, and when a turn ends while you watch
   (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it

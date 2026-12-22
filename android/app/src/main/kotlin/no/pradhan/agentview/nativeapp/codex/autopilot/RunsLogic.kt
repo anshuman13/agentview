@@ -47,34 +47,31 @@ fun buildLine(run: ChatRun): String {
     return "Build · $step" + (run.until?.let { " · until ${clock(it)}" } ?: "")
 }
 
-// The build chat's header line: "Task 4 of 7 · <task> · until 06:00" with the whole task line, or the step it is on.
-// While it waits to try again only "Retrying at 02:14, connection failed". Null for other runs.
-fun buildHead(run: ChatRun): String? = when {
-    run.kind != "build" -> null
-    run.state == "paused" && (endsByItself(run.why) || asksDesign(run)) -> run.why
-    else -> stepHead(run)
+// The build's part of the running line: "Build: task 4 of 7", the step it is on, or what it waits for.
+fun buildStep(run: ChatRun): String = "Build: " + when {
+    run.why == BUILD_APPROVE -> "approve the spec"
+    run.state == "paused" && (endsByItself(run.why) || asksDesign(run)) -> run.why.replaceFirstChar { it.lowercase() }
+    run.state == "paused" -> "paused"
+    else -> PHASE_STEP[run.phase.orEmpty()] ?: taskStep(run)
 }
 
-private val PHASE_HEAD = mapOf(
-    "design" to "Drawing the design",
-    "spec" to "Writing the spec",
-    "recap" to "Writing the recap",
-    "more" to "Finding more work",
-    "check" to "Final check and review",
-    "compare" to "Comparing the built screens"
+private val PHASE_STEP = mapOf(
+    "design" to "drawing the design",
+    "spec" to "writing the spec",
+    "recap" to "writing the recap",
+    "more" to "finding more work",
+    "check" to "final check and review",
+    "compare" to "comparing the built screens"
 )
 
-private fun stepHead(run: ChatRun): String =
-    (PHASE_HEAD[run.phase.orEmpty()] ?: taskHead(run)) + (run.until?.let { " · until ${clock(it)}" } ?: "")
-
-private fun taskHead(run: ChatRun): String {
+private fun taskStep(run: ChatRun): String {
     val parts = run.progress.orEmpty().split(" of ").map { it.toIntOrNull() ?: 0 }
     val done = parts[0]
     val total = parts.getOrElse(1) { 0 }
     return when {
-        total == 0 -> "Starting"
-        done >= total -> "All $total tasks done"
-        else -> listOfNotNull("Task ${done + 1} of $total", run.task?.ifEmpty { null }).joinToString(" · ")
+        total == 0 -> "starting"
+        done >= total -> "all $total tasks done"
+        else -> "task ${done + 1} of $total"
     }
 }
 

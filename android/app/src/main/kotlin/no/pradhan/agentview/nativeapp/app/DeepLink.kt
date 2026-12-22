@@ -17,7 +17,9 @@ data class DeepLink(
     val symbol: String? = null,
     val financeView: String? = null,
     // A sketch's path, from a chat only: no link from outside sets it.
-    val sketch: String? = null
+    val sketch: String? = null,
+    // Tapped outside the app: Back from its chat goes to Sessions.
+    val outside: Boolean = false
 )
 
 fun sketchLink(path: String) = DeepLink(page = "sketches", sketch = path)

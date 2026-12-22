@@ -152,8 +152,9 @@ Next is grouped by lane and Done has the newest first; both are folded unless no
 between them with the reason. A tap on a finished task shows its result and commits, on a helper's task its agent page, on the main agent's its messages.
 A paused build says why on top, or when it goes on by itself, with Resume, "Resume now" or "Try now".
 "Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed
-in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec; while it waits to try
-again the line says "Retrying at 02:14, connection failed", and at the end it says "Final check and review".
+in the chat itself shows what it does now in the running line above the box, "Build: task 3 of 9"; while it waits to try again
+the line says "Build: retrying at 02:14, connection failed", and at the end "Build: final check and review". A tap opens the
+Running sheet with Tasks and Spec.
 
 The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
 and answer there. A build chat has a line above its box, "Build 22 of 35 · 3 working · 2h 4m", with Show and, when the
@@ -168,7 +169,7 @@ The MCP tool `approve_build` works from the calling chat on either client: every
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
 On the phone a chat's run heads its Running sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,
-and Pause or Resume on a build. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
+and Pause on a build that works; a paused one has its button under the state line. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
 run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 

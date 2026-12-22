@@ -34,14 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
 import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
-import no.pradhan.agentview.nativeapp.chat.composer.usageHigh
-import no.pradhan.agentview.nativeapp.chat.composer.usageText
 import no.pradhan.agentview.nativeapp.chat.outline.promptText
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
@@ -51,8 +48,6 @@ import no.pradhan.agentview.nativeapp.ops.prStripMeta
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
@@ -63,13 +58,12 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
 // True while the reader scrolls down or types: the bars around the conversation then make room for it.
 @Composable
 internal fun rememberReading(hub: Hub): Boolean {
-    val scrolled by hub.shell.navHidden.collectAsStateWithLifecycle()
+    val scrolled by hub.shell.reading.collectAsStateWithLifecycle()
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
@@ -85,14 +79,14 @@ internal fun ChatHeader(
     panels: ChatPanels,
     cwd: String,
     facts: HeaderFacts,
-    onChats: (() -> Unit)?
+    onBack: (() -> Unit)?
 ) {
     val reading = rememberReading(hub)
     Box(Modifier.fillMaxWidth().animateContentSize(tween(Tokens.dur * 2))) {
         if (reading) {
             ReadingLine(hub, live, panels, facts.onStep)
         } else {
-            Column { FullHeader(hub, live, session, panels, cwd, facts, onChats) }
+            Column { FullHeader(hub, live, session, panels, cwd, facts, onBack) }
         }
     }
 }
@@ -116,11 +110,11 @@ private fun ReadingLine(hub: Hub, live: LiveChat, panels: ChatPanels, onStep: (B
 private const val TO_PROMPT = "Go to this prompt"
 
 private fun Hub.toPrompt(live: LiveChat, prompt: Item.User) {
-    shell.navHidden.value = false
+    shell.reading.value = false
     jumpTo(live.id, prompt.id)
 }
 
-// One line: Chats, the title over its folder and state, the context ring and the menu.
+// One line: Back, the title over its state and project, and the menu. The context ring is there only when it runs full.
 // Takes the fields it shows, not the ChatView, so a streamed token batch does not redraw the header.
 @Composable
 private fun FullHeader(
@@ -130,19 +124,23 @@ private fun FullHeader(
     panels: ChatPanels,
     cwd: String,
     facts: HeaderFacts,
-    onChats: (() -> Unit)?
+    onBack: (() -> Unit)?
 ) {
     val ws by hub.workspace.collectAsStateWithLifecycle()
     var newChat by remember { mutableStateOf(false) }
     val over = facts.over
-    if (over != null) OverLine(over, facts.what, facts.onParent, facts.onDesign) { facts.onSibling(it) }
+    if (over != null) OverLine(over, facts.what, facts.onParent, icon = "arrow-up", onOpen = facts.onSibling)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Tokens.sp2, vertical = Tokens.gapXs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onChats != null) IconBtn("menu", "Chats", onChats, tint = av.fg) else Spacer(Modifier.width(Tokens.sp6))
+        if (onBack == null) {
+            Spacer(Modifier.width(Tokens.sp6))
+        } else {
+            IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+        }
         HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts, Modifier.weight(1f))
-        contextPercent(session?.context, session?.contextWindow)?.takeIf { session?.readOnly != true }?.let { pct ->
+        contextPercent(session?.context, session?.contextWindow)?.takeIf { it >= CONTEXT_HIGH }?.let { pct ->
             ContextRing(pct) { panels.composerSheet = Picker.Settings }
         }
         MoreButton { close ->
@@ -150,43 +148,13 @@ private fun FullHeader(
                 close()
                 newChat = true
             })
-            if (onChats != null) {
-                MenuItem("Other chats", "comment-discussion", {
-                    close()
-                    panels.chats = true
-                })
-            }
-            facts.onTasks?.let { tasks ->
-                MenuItem("Tasks", "checklist", {
-                    close()
-                    tasks()
-                })
-            }
-            facts.onDesign?.takeIf { facts.over == null }?.let { design ->
-                MenuItem("Design", "paintcan", {
-                    close()
-                    design()
-                })
-            }
-            facts.pr?.let { pr ->
-                MenuItem("Pull request ${prStripMeta(pr)}", "git-pull-request", {
-                    close()
-                    facts.onPr(pr.number)
-                })
-            }
-            facts.work?.let { label ->
-                MenuItem(label, "sparkle", {
-                    close()
-                    panels.running = true
-                })
-            }
-            ChatMenuItems(hub, live, session, panels, facts.running, facts.onReview, close)
+            ChatMenuItems(panels, facts, live.sessionId ?: session?.sessionId, close)
         }
     }
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
 }
 
-// The prompt being read takes the place of the folder and state.
+// The prompt being read takes the place of the state and project.
 @Composable
 private fun HeaderTitle(
     hub: Hub,
@@ -211,7 +179,7 @@ private fun HeaderTitle(
         )
         val prompt = panels.prompt
         if (prompt == null) {
-            ChatSubtitle(place, live, session, facts.replyAt)
+            ChatSubtitle(place, live, session)
         } else {
             OneLine(
                 promptText(prompt.text),
@@ -225,17 +193,17 @@ private fun HeaderTitle(
     }
 }
 
-// How full the context is; amber from 80%. A tap opens the Context sheet.
+// How full the context is, from 80%. A tap opens Chat settings, which has it at any time.
 @Composable
 private fun ContextRing(pct: Int, onClick: () -> Unit) {
     Box(
-        Modifier.size(Tokens.touch).clip(CircleShape).clickable(onClickLabel = "Context", onClick = onClick)
+        Modifier.size(Tokens.touch).clip(CircleShape).clickable(onClickLabel = "Chat settings", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$pct% context" },
         contentAlignment = Alignment.Center
-    ) { PercentRing(pct, if (pct >= CONTEXT_HIGH) av.warn else av.primary) }
+    ) { PercentRing(pct, av.warn) }
 }
 
-private const val CONTEXT_HIGH = 80
+internal const val CONTEXT_HIGH = 80
 
 @Composable
 internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
@@ -245,62 +213,19 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
 
-// The build chat's task line under the status, one line (two beside Build all or Resume) until a tap opens it, with
-// Tasks for the checklist, Spec to read it, Design while that is worked on, and what goes on while the run is paused.
+// State and project on one line: "Working \u00b7 demo".
 @Composable
-internal fun BuildHead(
-    text: String,
-    onTasks: (() -> Unit)?,
-    onSpec: (() -> Unit)?,
-    onDesign: (() -> Unit)?,
-    resume: Pair<String, () -> Unit>?
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        val lines = if (resume == null) 1 else 2
-        OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted, lines = lines)
-        if (onTasks != null) Button("Tasks", onTasks, size = ButtonSize.Sm)
-        if (onSpec != null) Button("Spec", onSpec, size = ButtonSize.Sm)
-        if (onDesign != null) Button("Design", onDesign, size = ButtonSize.Sm)
-        resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
-    }
-}
-
-// Folder, state and its time on one line: "demo · Working 3m", and the plan's usage only when it runs high.
-@Composable
-private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, replyAt: Long?) {
+private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?) {
     val status = statusLine(live, session)
-    val since = when (status.text) {
-        "Idle" -> replyAt
-        "Working" -> session?.turn?.startedAt
-        else -> null
-    }
-    val now = rememberNow(since != null)
-    val time by remember(since, status.text) {
-        derivedStateOf {
-            when {
-                since == null -> ""
-                status.text == "Idle" -> " \u00b7 ${replyTime(since, now.value)}"
-                else -> workedMinutes(now.value - since)
-            }
-        }
-    }
     val toneColor = when (status.tone) { ChatTone.Running -> av.agent
         ChatTone.Needs -> av.needsYou
         ChatTone.Failed -> av.err
         ChatTone.Warn -> av.warn
         ChatTone.Idle -> av.fgMuted }
-    val warn = av.warn
-    val usage = session?.usage?.takeIf(::usageHigh)
     OneLine(
         buildAnnotatedString {
-            append("$place \u00b7 ")
             withStyle(SpanStyle(color = toneColor)) { append(status.text) }
-            append(time)
-            if (usage != null) withStyle(SpanStyle(color = warn)) { append(" \u00b7 ${usageText(usage)}") }
+            append(" \u00b7 $place")
         },
         style = Type.footnote,
         color = av.fgMuted,
@@ -310,39 +235,24 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, r
 }
 
 @Composable
-private fun ChatMenuItems(
-    hub: Hub,
-    live: LiveChat,
-    session: SessionInfo?,
-    panels: ChatPanels,
-    running: Boolean,
-    onReview: (() -> Unit)?,
-    close: () -> Unit
-) {
-    val sessionId = live.sessionId ?: session?.sessionId
-    MenuItem(reviewLabel(false, onReview != null), "source-control", {
-        close()
-        onReview?.invoke()
-    }, enabled = onReview != null)
+private fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, sessionId: String?, close: () -> Unit) {
     MenuItem("Find in chat", "search", {
         close()
         panels.find = true
     })
+    MenuItem(reviewLabel(false, facts.onReview != null), "source-control", {
+        close()
+        facts.onReview?.invoke()
+    }, enabled = facts.onReview != null)
+    facts.pr?.let { pr ->
+        MenuItem("Pull request ${prStripMeta(pr)}", "git-pull-request", {
+            close()
+            facts.onPr(pr.number)
+        })
+    }
     MenuItem("Chat settings", "settings-gear", {
         close()
         panels.composerSheet = Picker.Settings
-    })
-    MenuItem("Rename", "edit", {
-        close()
-        panels.dialog = "rename"
-    }, enabled = sessionId != null)
-    MenuItem("Tools\u2026", "tools", {
-        close()
-        panels.tools = true
-    })
-    MenuItem("Close chat", "close", {
-        close()
-        if (running || live.pending > 0) panels.dialog = "close" else hub.closeChat(live.id)
     })
     MenuSeparator()
     MenuItem("Archive", "archive", {

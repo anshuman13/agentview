@@ -405,8 +405,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                         it.session?.mcp.orEmpty()
                     )
                 }.distinctUntilChanged()
-                combine(chats, mcpGroups) { (live, shownId, mcp), groups ->
-                    appCounts(live.map(::countChat), shownId, 0, mcp, groups)
+                combine(chats, mcpGroups, shell.chatShows) { (live, shownId, mcp), groups, shows ->
+                    appCounts(live.map(::countChat), if (shows) shownId else "", 0, mcp, groups)
                 }.collect { counts.value = it }
             }
             combine(

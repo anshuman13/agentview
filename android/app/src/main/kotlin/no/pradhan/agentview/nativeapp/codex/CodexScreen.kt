@@ -551,11 +551,9 @@ private fun CodexSheetsHost(
             )
         }, askAbout, { chatText = it }, { id ->
             scope.launch {
-                if (hub.openSaved(
-                        id
-                    )
-                ) {
+                if (hub.openSaved(id)) {
                     nav.editKey = null
+                    hub.link.value = DeepLink(view = "agents")
                 }
             }
         }) { nav.editKey = null }

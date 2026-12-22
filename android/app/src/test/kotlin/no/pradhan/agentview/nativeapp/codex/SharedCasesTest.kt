@@ -19,12 +19,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.app.BarEvent
-import no.pradhan.agentview.nativeapp.app.BarState
 import no.pradhan.agentview.nativeapp.app.FEATURES
 import no.pradhan.agentview.nativeapp.app.appCounts
-import no.pradhan.agentview.nativeapp.app.barHidden
-import no.pradhan.agentview.nativeapp.app.barState
 import no.pradhan.agentview.nativeapp.app.chatNotice
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.featureRows
@@ -2748,16 +2744,6 @@ class SharedCasesTest {
                     c.getValue("count").jsonPrimitive.int
                 )
             )
-        }
-    }
-
-    @Test fun bottomBar() {
-        for (c in cases("bottom-bar")) {
-            val events = c.getValue(
-                "events"
-            ).jsonArray.map { e -> BarEvent.valueOf(e.jsonPrimitive.content.replaceFirstChar { it.uppercase() }) }
-            val hidden = events.runningFold(BarState(), ::barState).drop(1).map(::barHidden)
-            assertEquals(c.str("name"), c.getValue("hidden").jsonArray.map { it.jsonPrimitive.boolean }, hidden)
         }
     }
 

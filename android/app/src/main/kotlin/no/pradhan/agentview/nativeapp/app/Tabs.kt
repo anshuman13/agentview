@@ -2,9 +2,11 @@ package no.pradhan.agentview.nativeapp.app
 
 enum class Tab(val route: String, val label: String) {
     Codex("assistant", "Codex"),
-    Chat("chat", "Chat"),
     Sessions("sessions", "Sessions"),
 }
+
+// A chat opens over the page it came from. Links and saved state from when it was a tab use the same route.
+const val CHAT_ROUTE = "chat"
 
 class MoreItem(val route: String, val label: String, val icon: String)
 
@@ -43,18 +45,18 @@ fun shownMore(items: List<MoreItem>, deploy: Boolean, hidden: Collection<String>
     (it.route != "deploy" || deploy) && shownFeature(featureOf(it.route), hidden)
 }
 
-// The pages with a transcript: the Chat tab, and Sessions where a wide screen has both.
-fun showsChat(route: String?, twoPane: Boolean) = route == Tab.Chat.route || (twoPane && route == Tab.Sessions.route)
+// The pages with a transcript: a chat, and Sessions where a wide screen has both.
+fun showsChat(route: String?, twoPane: Boolean) = route == CHAT_ROUTE || (twoPane && route == Tab.Sessions.route)
 
 fun routeFor(link: DeepLink): String? = when {
     link.codexRoute?.let(::isMemoryRoute) == true -> "more/memory"
     link.action == Shortcut.ADD_TASK || link.codexRoute != null -> Tab.Codex.route
-    link.action == Shortcut.NEW_CHAT -> Tab.Chat.route
-    link.chat != null || link.session != null -> Tab.Chat.route
+    link.action == Shortcut.NEW_CHAT -> CHAT_ROUTE
+    link.chat != null || link.session != null -> CHAT_ROUTE
     link.page != null -> "more/${link.page}"
     else -> when (link.view) {
         "assistant" -> Tab.Codex.route
-        "agents" -> Tab.Chat.route
+        "agents" -> CHAT_ROUTE
         "chats", "sessions" -> Tab.Sessions.route
         "explorer" -> "more/files"
         "changes", "github" -> "more/${link.view}"

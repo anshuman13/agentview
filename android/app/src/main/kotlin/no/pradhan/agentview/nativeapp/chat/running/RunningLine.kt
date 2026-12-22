@@ -7,7 +7,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +35,6 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -64,17 +62,15 @@ internal fun Running(hub: Hub, work: RunningWork, panels: ChatPanels, withChats:
 }
 
 @Composable
-private fun RunningLine(work: RunningWork, onHere: () -> Unit, onElsewhere: (() -> Unit)?) = Column {
-    Hairline()
+private fun RunningLine(work: RunningWork, onHere: () -> Unit, onElsewhere: (() -> Unit)?) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (work.here.isEmpty()) Spacer(Modifier.weight(1f)) else Here(work, onHere, Modifier.weight(1f))
         if (onElsewhere != null) Elsewhere(work, onElsewhere)
     }
-}
 
 @Composable
 private fun Here(work: RunningWork, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val warn = av.warn
+    val needs = av.needsYou
     Box(
         modifier.heightIn(min = Tokens.touch)
             .clickable(onClickLabel = "Show what runs in this chat", onClick = onClick)
@@ -86,11 +82,11 @@ private fun Here(work: RunningWork, onClick: () -> Unit, modifier: Modifier = Mo
                 append(work.here)
                 if (work.needsHere) {
                     append(" \u00b7 ")
-                    withStyle(SpanStyle(color = warn)) { append("needs you") }
+                    withStyle(SpanStyle(color = needs)) { append("needs you") }
                 }
             },
             style = Type.footnote,
-            color = av.fg
+            color = av.fgMuted
         )
     }
 }
