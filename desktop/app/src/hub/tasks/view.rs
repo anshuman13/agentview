@@ -53,14 +53,18 @@ fn extra(r: &Row) -> Option<String> {
     }
     let checks = check_items(text(r, "text"));
     if !checks.is_empty() {
-        return Some(format!("{}/{}", checks.iter().filter(|c| c.done).count(), checks.len()));
+        return Some(format!(
+            "{} of {} steps",
+            checks.iter().filter(|c| c.done).count(),
+            checks.len()
+        ));
     }
     if text(r, "status") == "done" {
         return None;
     }
     match num(r, "priority") {
-        3 => Some("High".into()),
-        2 => Some("Medium".into()),
+        3 => Some("High priority".into()),
+        2 => Some("Medium priority".into()),
         _ => None,
     }
 }
