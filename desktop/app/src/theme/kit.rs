@@ -50,6 +50,30 @@ pub fn column() -> Div {
         .gap(px(28.))
 }
 
+// A page whose header stays while the rest scrolls: `head` in the page's column over `body`, a `page` or a long list.
+pub fn held(head: impl IntoElement, body: impl IntoElement) -> Div {
+    let head = div()
+        .flex_none()
+        .w_full()
+        .max_w(COLUMN_W)
+        .mx_auto()
+        .px(px(32.))
+        .pt(tokens::SPACE_24)
+        .pb(tokens::SPACE_16)
+        .child(head);
+    div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .child(head)
+        .child(div().flex_1().min_h_0().child(body))
+}
+
+// The column of a page under a held header.
+pub fn body() -> Div {
+    column().pt(tokens::SPACE_4)
+}
+
 // A large title over an optional muted line; actions go on the right with `.child`, or below in a narrow page.
 pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
     div().flex().flex_wrap().items_center().gap(tokens::SPACE_8).child(

@@ -600,20 +600,24 @@ impl Sketches {
             .into_any_element()
     }
 
-    fn list_el(&self, cx: &mut Context<Self>) -> Div {
+    fn head_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let list = self.list.clone();
-        let sub = list.as_ref().map(|l| match l.len() {
+        let sub = self.list.as_ref().map(|l| match l.len() {
             1 => "1 sketch".to_string(),
             n => format!("{n} sketches"),
         });
-        let head = kit::title_bar("Sketches", sub, &c).child(kit::primary("sk-new", "New sketch", "add", &c).on_click(
+        kit::title_bar("Sketches", sub, &c).child(kit::primary("sk-new", "New sketch", "add", &c).on_click(
             cx.listener(|s, _, window, cx| {
                 s.focus.focus(window, cx);
                 window.dispatch_action(Box::new(NewSketch), cx);
             }),
-        ));
-        let column = kit::column().child(head);
+        ))
+    }
+
+    fn list_el(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let list = self.list.clone();
+        let column = kit::body();
         let failed = self.error.clone().map(|e| {
             let retry = kit::button("sk-load", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.load(cx)));
             kit::failed(format!("Could not load sketches: {e}"), Some(retry), &c)
@@ -708,6 +712,10 @@ impl Render for Sketches {
             }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
-        root.child(kit::page("sketches-body", self.list_el(cx))).children(note)
+        root.child(kit::held(
+            self.head_el(cx),
+            kit::page("sketches-body", self.list_el(cx)),
+        ))
+        .children(note)
     }
 }

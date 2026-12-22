@@ -608,8 +608,7 @@ impl Render for Home {
         let slack = summary.update(cx, |s, cx| s.home_card(cx));
         let page = kit::page(
             "home",
-            kit::column()
-                .child(top)
+            kit::body()
                 .children(self.needs.read(cx).shows().then(|| self.needs.clone()))
                 .children(self.setup.read(cx).shows().then(|| self.setup.clone()))
                 .children(self.brief_card(&t, cx))
@@ -618,6 +617,6 @@ impl Render for Home {
                 .child(self.today_list(&t, now, cx))
                 .children(slack),
         );
-        div().size_full().child(page).children(note)
+        div().size_full().child(kit::held(top, page)).children(note)
     }
 }

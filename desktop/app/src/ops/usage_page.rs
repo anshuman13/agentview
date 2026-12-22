@@ -267,17 +267,17 @@ impl Render for UsagePage {
             Some(a) => Some(a.name.clone()),
             None => None,
         };
-        let title = kit::title_bar(if self.tokens_open { "Tokens" } else { "Usage" }, sub, &c);
-        let mut col = kit::column();
+        let mut head = kit::title_bar(if self.tokens_open { "Tokens" } else { "Usage" }, sub, &c);
+        let mut col = kit::body();
         let failed = self.error.clone().map(|e| {
             let retry = kit::button("usage-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx)));
             let what = if self.report.is_some() { "refresh" } else { "load" };
             kit::failed(format!("Could not {what} usage: {e}"), Some(retry), &c)
         });
         match (&a, &self.error, &self.report) {
-            (_, Some(_), None) => col = col.child(title).children(failed),
-            (_, None, None) => col = col.child(title).child(kit::empty("Loading usage…", &c)),
-            (None, _, Some(_)) => col = col.child(title).child(kit::empty("No accounts are signed in", &c)),
+            (_, Some(_), None) => col = col.children(failed),
+            (_, None, None) => col = col.child(kit::empty("Loading usage…", &c)),
+            (None, _, Some(_)) => col = col.child(kit::empty("No accounts are signed in", &c)),
             (Some(a), _, Some(_)) => {
                 if self.tokens_open {
                     let back = kit::action("usage-back", "Usage", "arrow-left", &c)
@@ -286,20 +286,16 @@ impl Render for UsagePage {
                             p.tokens_open = false;
                             cx.notify();
                         }));
-                    col = col
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap(tokens::SPACE_8)
-                                .mt(px(-20.))
-                                .child(div().flex().child(back))
-                                .child(title.children(self.picker(cx))),
-                        )
-                        .children(failed)
-                        .child(self.tokens_el(a, cx));
+                    head = div()
+                        .flex()
+                        .flex_col()
+                        .gap(tokens::SPACE_8)
+                        .child(div().flex().child(back))
+                        .child(head.children(self.picker(cx)));
+                    col = col.children(failed).child(self.tokens_el(a, cx));
                 } else {
-                    col = col.child(title.children(self.picker(cx))).children(failed);
+                    head = head.children(self.picker(cx));
+                    col = col.children(failed);
                     let tokens_row = kit::row("usage-tokens", &c)
                         .child(kit::tile("graph", c.accent))
                         .child(kit::lines(
@@ -323,13 +319,16 @@ impl Render for UsagePage {
             .id("usage-page")
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::page(
-                if self.tokens_open {
-                    "usage-tokens-page"
-                } else {
-                    "usage-page-list"
-                },
-                col,
+            .child(kit::held(
+                head,
+                kit::page(
+                    if self.tokens_open {
+                        "usage-tokens-page"
+                    } else {
+                        "usage-page-list"
+                    },
+                    col,
+                ),
             ))
     }
 }

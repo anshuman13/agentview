@@ -75,7 +75,6 @@ pub fn back_bar(label: &'static str, cx: &mut Context<Meetings>) -> Div {
 
 #[derive(Clone, Copy)]
 enum Item {
-    Head,
     Label(usize),
     Row(usize, usize),
     // The parts of a topic's history: a label, a line and Show all.
@@ -303,9 +302,7 @@ impl Meetings {
         let plain = self.plain(cx);
         let sections = self.rows(cx);
         let past = self.history(cx);
-        let field = if self.tracking { &self.topic } else { &self.search };
-        let head = if self.tracking { "head:topic" } else { "head" };
-        let mut items = vec![(Item::Head, head.to_string(), Some(field.focus_handle(cx)))];
+        let mut items: Vec<(Item, String, Option<FocusHandle>)> = vec![];
         for (i, b) in past.iter().enumerate() {
             let shown = self.shown_of(b);
             items.push((Item::Past(i), format!("past:{}", b.label), None));
@@ -339,7 +336,6 @@ impl Meetings {
             let c = Theme::of(cx).c;
             let gap = px(28.);
             let el = match items[i] {
-                Item::Head => in_column(p.list_head(cx), px(36.)),
                 Item::Label(i) => in_column(p.label_el(&sections[i].0, cx), gap),
                 Item::Row(i, j) => {
                     let (label, rows) = &sections[i];
@@ -377,8 +373,11 @@ impl Render for Meetings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.view.clone() {
-            View::List if self.mode != Mode::List => self.mode_list(cx).into_any_element(),
-            View::List => self.list_el(cx).into_any_element(),
+            View::List if self.mode != Mode::List => {
+                let sheet = self.sheet(cx);
+                kit::held(self.mode_head(&sheet, cx), self.mode_list(cx)).into_any_element()
+            }
+            View::List => kit::held(self.list_head(cx), self.list_el(cx)).into_any_element(),
             View::Meeting(k) => match self.find(&k, cx) {
                 Some(m) => self.page_list(m, cx).into_any_element(),
                 None => {

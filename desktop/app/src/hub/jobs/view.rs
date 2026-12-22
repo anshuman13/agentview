@@ -130,10 +130,19 @@ impl Jobs {
             .on_click(cx.listener(move |p, _, window, cx| p.open_job(&open, window, cx)))
     }
 
+    fn head_el(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let jobs = self.jobs(cx);
+        let active = jobs.iter().filter(|(j, _)| num(j, "enabled") != 0).count();
+        kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
+            kit::primary("job-new", "New routine", "add", &c)
+                .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
+        )
+    }
+
     fn list_el(&self, cx: &mut Context<Self>) -> List {
         let jobs = self.jobs(cx);
-        let mut rows = vec![("head".to_string(), None)];
-        rows.extend(jobs.iter().map(|(j, _)| (key(j), None)));
+        let mut rows: Vec<(String, Option<FocusHandle>)> = jobs.iter().map(|(j, _)| (key(j), None)).collect();
         if jobs.is_empty() {
             rows.push(("none".into(), None));
         }
@@ -141,21 +150,13 @@ impl Jobs {
         self.list.set(rows, None);
         self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
-            let el = if i == 0 {
-                let active = jobs.iter().filter(|(j, _)| num(j, "enabled") != 0).count();
-                let head = kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
-                    kit::primary("job-new", "New routine", "add", &c)
-                        .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
-                );
-                in_column(head, px(36.))
-            } else if let Some((j, runs)) = jobs.get(i - 1) {
+            let el = if let Some((j, runs)) = jobs.get(i) {
                 let row = p.job_row(j, runs, cx).into_any_element();
-                let above = if i == 1 { px(24.) } else { px(0.) };
-                in_column(card_row(row, i == 1, i + 1 == n, Some(px(44.)), &c), above)
+                in_column(card_row(row, i == 0, i + 1 == n, Some(px(44.)), &c), px(0.))
             } else {
                 let none =
                     "No routines yet. A routine runs a prompt on a schedule, can add tasks, and sends you the result";
-                in_column(kit::empty(none, &c), px(24.))
+                in_column(kit::empty(none, &c), px(0.))
             };
             el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
         }))
@@ -418,7 +419,7 @@ impl Render for Jobs {
                 kit::column().gap(tokens::SPACE_12).child(self.page_el(&j, cx)),
             )
             .into_any_element(),
-            None => self.list_el(cx).into_any_element(),
+            None => kit::held(self.head_el(cx), self.list_el(cx)).into_any_element(),
         };
         let note = self.note.clone().map(|n| {
             let undo = self.undo.is_some().then(|| {

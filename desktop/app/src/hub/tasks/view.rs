@@ -66,7 +66,6 @@ const SHEET_W: Pixels = px(380.);
 // One row of the page: a section or one of its tasks by position.
 #[derive(Clone, Copy, Debug)]
 enum Item {
-    Head,
     Search,
     Chips,
     Recent,
@@ -391,7 +390,7 @@ impl Tasks {
 
     // The page's rows in order, handed to the list with the row the cursor is on.
     fn items(&self, sections: &[Section], board: bool, cx: &App) -> Vec<Item> {
-        let mut items = vec![Item::Head];
+        let mut items = vec![];
         if self.searching {
             items.extend([Item::Search, Item::Chips]);
         }
@@ -451,13 +450,12 @@ impl Tasks {
         items
     }
 
-    fn item_el(&self, item: Item, sections: &[Section], open: usize, cx: &mut Context<Self>) -> Div {
+    fn item_el(&self, item: Item, sections: &[Section], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let gap = px(28.);
         let card =
             |row: Stateful<Div>, first, last| card_row(row.into_any_element(), first, last, Some(kit::LEAD_INSET), &c);
         match item {
-            Item::Head => in_column(self.head_el(open, cx), px(36.)),
             Item::Search => in_column(self.field_el("search", &self.search, cx), gap),
             Item::Chips => in_column(self.chips_el(cx), tokens::SPACE_12),
             Item::Recent => {
@@ -781,7 +779,8 @@ impl Render for Tasks {
         let items = self.items(&sections, board, cx);
         let rows = self.list.view(cx.processor(move |t, i: usize, _, cx| {
             let last = i + 1 == items.len();
-            let row = t.item_el(items[i], &sections, open, cx);
+            let row = t.item_el(items[i], &sections, cx);
+            let row = if i == 0 { row.mt(-tokens::SPACE_16) } else { row };
             row.when(last, |d| d.pb(px(48.))).into_any_element()
         }));
         let list = div()
@@ -805,7 +804,7 @@ impl Render for Tasks {
             .on_action(cx.listener(Self::search_key))
             .on_action(cx.listener(Self::week_key))
             .on_action(cx.listener(Self::cancel_key))
-            .child(rows);
+            .child(kit::held(self.head_el(open, cx), rows));
         let main = div()
             .flex()
             .flex_col()

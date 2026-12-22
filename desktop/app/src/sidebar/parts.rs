@@ -1,4 +1,6 @@
 // The pieces the sidebar views share, as web's PageHeader, SectionHeader and IconButton draw them.
+use gpui_kit::component::Sizable;
+use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -70,6 +72,24 @@ pub fn title(text: &'static str, c: &Colors) -> Div {
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg)
                 .child(text),
+        )
+}
+
+// The search field on its own row over a list, the pages' field at the height of a sidebar row.
+pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
+    kit::field(c)
+        .flex_none()
+        .h(tokens::H_NAV)
+        .mx(INSET)
+        .px(tokens::SPACE_8)
+        .gap(tokens::SPACE_2)
+        .rounded(tokens::R_CONTROL)
+        .child(icon("search", px(14.), c.fg_muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(Input::new(input).appearance(false).small()),
         )
 }
 

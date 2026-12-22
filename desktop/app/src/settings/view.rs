@@ -497,15 +497,11 @@ impl Render for Settings {
             .id("settings-page")
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::page(
-                self.group,
-                kit::column()
-                    .child(kit::title_bar(
-                        "Settings",
-                        Some("Preferences for this Mac and the server".into()),
-                        &c,
-                    ))
-                    .child(
+            .child(kit::held(
+                kit::title_bar("Settings", Some("Preferences for this Mac and the server".into()), &c),
+                kit::page(
+                    self.group,
+                    kit::body().child(
                         // In a narrow window the picked group goes below the list.
                         div()
                             .flex()
@@ -515,6 +511,7 @@ impl Render for Settings {
                             .child(list)
                             .child(pane),
                     ),
+                ),
             ))
             .children(note)
     }

@@ -337,7 +337,7 @@ impl McpPage {
         div().flex().flex_col().gap(tokens::SPACE_12).child(head).child(search)
     }
 
-    fn list_el(&self, rows: &[McpRow], cx: &mut Context<Self>) -> Div {
+    fn list_el(&self, rows: &[McpRow], cx: &mut Context<Self>) -> (Div, Div) {
         let c = Theme::of(cx).c;
         let hidden = |r: &McpRow| self.is_hidden(r);
         let query = self.query.read(cx).value().to_string();
@@ -349,25 +349,24 @@ impl McpPage {
         let counts = rules::filter_counts(&searched, &self.filter, &hidden);
         let f = rules::valid_filter(&self.filter, &counts);
         let list = rules::mcp_list(&searched, &f, &hidden);
+        let head = self.bar(&counts, &c, cx);
         let loading = rows.is_empty() && self.probed.is_none() && self.error.is_none();
-        let mut body = kit::column()
-            .child(self.bar(&counts, &c, cx))
-            .children(self.error.clone().map(|e| {
-                let retry = kit::button("mcp-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
-                kit::failed(format!("Could not check the servers: {e}"), Some(retry), &c)
-            }));
+        let mut body = kit::body().children(self.error.clone().map(|e| {
+            let retry = kit::button("mcp-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
+            kit::failed(format!("Could not check the servers: {e}"), Some(retry), &c)
+        }));
         if self.probed.is_some() && rows.is_empty() {
-            return body.child(kit::empty("No MCP servers yet", &c));
+            return (head, body.child(kit::empty("No MCP servers yet", &c)));
         }
         if rows.is_empty() && self.error.is_some() {
-            return body;
+            return (head, body);
         }
         if loading {
-            return body.child(kit::empty("Loading servers…", &c));
+            return (head, body.child(kit::empty("Loading servers…", &c)));
         }
         let narrowed = f.show != "all" || f.place != "all";
         if list.is_empty() {
-            return body.child(
+            body = body.child(
                 div()
                     .flex()
                     .items_center()
@@ -383,6 +382,7 @@ impl McpPage {
                         )
                     }),
             );
+            return (head, body);
         }
         for (title, items) in rules::mcp_sections(&list) {
             let items: Vec<McpRow> = items.into_iter().cloned().collect();
@@ -396,7 +396,7 @@ impl McpPage {
             );
             body = body.child(kit::group(kit::section(title, &c), lines));
         }
-        body
+        (head, body)
     }
 
     fn name_mark(r: &McpRow, c: &Colors) -> AnyElement {
@@ -719,15 +719,18 @@ impl Render for McpPage {
             .as_ref()
             .and_then(|k| rows.iter().find(|r| rules::row_key(r) == *k))
             .cloned();
-        let body = match &open {
+        let (head, body) = match &open {
             Some(r) => {
                 let back = kit::action("mcp-back", "MCP servers", "arrow-left", &c)
                     .ml(-tokens::SPACE_8)
                     .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx)));
-                kit::column()
+                let head = div()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::SPACE_8)
                     .child(div().flex().child(back))
-                    .child(kit::title_bar(rules::short_name(&r.name).to_string(), None, &c))
-                    .child(self.detail_el(r, cx))
+                    .child(kit::title_bar(rules::short_name(&r.name).to_string(), None, &c));
+                (head, kit::body().child(self.detail_el(r, cx)))
             }
             None => self.list_el(&rows, cx),
         };
@@ -747,18 +750,14 @@ impl Render for McpPage {
             .bg(c.surf_bg)
             .text_size(tokens::TEXT_BODY)
             .text_color(c.fg)
-            .child(
-                div()
-                    .id("mcp-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(if open.is_some() {
-                        &self.detail_scroll
-                    } else {
-                        &self.scroll
-                    })
-                    .child(body),
-            )
+            .child(kit::held(
+                head,
+                kit::page("mcp-scroll", body).track_scroll(if open.is_some() {
+                    &self.detail_scroll
+                } else {
+                    &self.scroll
+                }),
+            ))
             .children(note)
     }
 }

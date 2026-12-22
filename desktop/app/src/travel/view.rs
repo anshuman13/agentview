@@ -146,7 +146,6 @@ impl Travel {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
-            .mt(px(-20.))
             .child(
                 div().flex().child(
                     kit::action("tv-back", back_label, "arrow-left", &c)
@@ -660,16 +659,19 @@ impl Render for Travel {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .size_full()
-            .child(kit::page(
-                SharedString::from(place),
-                kit::column()
-                    .child(header)
-                    .children(stale)
-                    .children(
-                        (reading > 0).then(|| footnote(format!("Reading {}…", plural(reading, "receipt")), c.fg_muted)),
-                    )
-                    .children(sheet)
-                    .child(body),
+            .child(kit::held(
+                header,
+                kit::page(
+                    SharedString::from(place),
+                    kit::body()
+                        .children(stale)
+                        .children(
+                            (reading > 0)
+                                .then(|| footnote(format!("Reading {}…", plural(reading, "receipt")), c.fg_muted)),
+                        )
+                        .children(sheet)
+                        .child(body),
+                ),
             ))
             .children(note)
     }

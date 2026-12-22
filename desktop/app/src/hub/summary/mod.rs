@@ -301,7 +301,10 @@ impl Render for Summary {
         let now = now_ms();
         let report = build_report(self.hub.read(cx).rows("items"), self.range, self.status, now);
         let markdown = report.markdown.clone();
-        let mut col = kit::column()
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
             .child(
                 kit::title_bar("Summary", Some(report.title.clone()), &c).child(if self.busy {
                     kit::primary_off("sm-summarize", "Summarizing", "sparkle", &c)
@@ -327,6 +330,7 @@ impl Render for Summary {
                         })),
                     ),
             );
+        let mut col = kit::body();
         if report.groups.is_empty() {
             col = col.child(kit::empty("No tasks in this range", &c));
         }
@@ -385,7 +389,7 @@ impl Render for Summary {
             .id("summary")
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::page("summary-body", col))
+            .child(kit::held(head, kit::page("summary-body", col)))
             .children(self.note_el(cx))
     }
 }

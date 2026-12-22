@@ -514,13 +514,12 @@ impl Render for Deploy {
             head = head.child(kit::segmented(items, &c));
         }
         let refresh = if self.loading { "loading" } else { "refresh" };
-        let mut body = kit::column().child(
-            head.child(
-                kit::icon_button("dp-refresh", refresh, &c)
-                    .tip("Refresh")
-                    .on_click(cx.listener(|d, _, _, cx| d.load(cx))),
-            ),
+        let head = head.child(
+            kit::icon_button("dp-refresh", refresh, &c)
+                .tip("Refresh")
+                .on_click(cx.listener(|d, _, _, cx| d.load(cx))),
         );
+        let mut body = kit::body();
         if let Some(e) = &self.error {
             body = body.child(if no_app(e) {
                 kit::empty("No deploy app here. This repo has no .deploy/app.yaml", &c)
@@ -561,7 +560,7 @@ impl Render for Deploy {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::cancel))
             .size_full()
-            .child(kit::page("deploy-scroll", body))
+            .child(kit::held(head, kit::page("deploy-scroll", body)))
     }
 }
 

@@ -107,3 +107,15 @@ fn the_mac_button_opens_the_list_of_macs(cx: &mut TestAppContext) {
     assert_eq!(page(&shell, cx), "settings");
     assert_eq!(state(&shell, cx)["settings"]["group"], "Macs");
 }
+
+#[gpui_kit::test]
+fn the_side_list_closes_on_a_page_of_its_own_and_comes_back(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    let width = |cx: &mut VisualTestContext| shell.read_with(cx, |s, cx| s.sidebar.read(cx).width());
+    go(&shell, Page::Home, cx);
+    let open = width(cx);
+    go(&shell, Page::Finance, cx);
+    assert!(width(cx) < open);
+    go(&shell, Page::Tasks, cx);
+    assert_eq!(width(cx), open);
+}

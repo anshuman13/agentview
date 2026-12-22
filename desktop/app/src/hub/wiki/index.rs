@@ -80,7 +80,6 @@ fn page_tile(c: &Colors) -> Div {
 
 #[derive(Clone, Copy)]
 enum Item {
-    Head,
     Sheet(Sheet),
     NewPage,
     ToReview,
@@ -451,7 +450,7 @@ impl Wiki {
     pub fn index_el(&self, cx: &mut Context<Self>) -> AnyElement {
         let q = self.query(cx);
         let lib = self.library(cx);
-        let mut items = vec![(Item::Head, "head".to_string(), Some(self.search.focus_handle(cx)))];
+        let mut items: Vec<(Item, String, Option<FocusHandle>)> = vec![];
         // Restoring the last archived page takes the Archived button away, so its sheet goes too.
         if let Some(s) = self.sheet.filter(|s| *s != Sheet::Archived || lib.archived) {
             let focus = (s == Sheet::Ask).then(|| self.ask.input.focus_handle(cx));
@@ -532,7 +531,6 @@ impl Wiki {
             };
             let label = |name: String, n: usize| kit::section(name, &c).child(kit::pill(n.to_string(), c.fg_muted));
             let el = match items[i] {
-                Item::Head => in_column(w.head_el(cx), px(36.)),
                 Item::Sheet(s) => in_column(w.sheet_el(s, cx), gap),
                 Item::NewPage => {
                     let icon = kit::icon("add", px(14.), c.fg_muted);
@@ -578,6 +576,7 @@ impl Wiki {
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         };
-        self.list.view(cx.processor(row)).into_any_element()
+        let list = self.list.view(cx.processor(row));
+        kit::held(self.head_el(cx), list).into_any_element()
     }
 }

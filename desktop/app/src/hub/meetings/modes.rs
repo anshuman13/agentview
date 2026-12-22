@@ -427,7 +427,6 @@ fn topic_blocks(topic: &str, meetings: &[Row], facts: &[Row], now: i64) -> Vec<B
 
 #[derive(Clone, Copy)]
 enum Item {
-    Head,
     Empty,
     Label(usize),
     Line(usize, usize),
@@ -739,7 +738,7 @@ impl Meetings {
             })
     }
 
-    fn mode_head(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
+    pub(super) fn mode_head(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let copy = (!sheet.copy.is_empty()).then(|| {
             let (body, what) = (
@@ -771,7 +770,7 @@ impl Meetings {
 
     pub(super) fn mode_list(&self, cx: &mut Context<Self>) -> List {
         let sheet = self.sheet(cx);
-        let mut items = vec![(Item::Head, format!("head:{}", self.mode.label()))];
+        let mut items = vec![];
         let mut cursor = None;
         for (i, b) in sheet.blocks.iter().enumerate() {
             items.push((Item::Label(i), format!("label:{}", b.label)));
@@ -794,7 +793,6 @@ impl Meetings {
         self.list.set(rows, cursor);
         self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let el = match items[i] {
-                Item::Head => in_column(p.mode_head(&sheet, cx), px(36.)),
                 Item::Empty => in_column(kit::empty(sheet.empty.clone(), &Theme::of(cx).c), px(28.)),
                 Item::Label(b) => p.card_label(&sheet.blocks[b], cx),
                 Item::Line(b, j) => div().child(p.card_line(&sheet.blocks[b], j, cx)),

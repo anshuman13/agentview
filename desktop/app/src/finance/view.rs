@@ -580,17 +580,12 @@ impl Render for Finance {
             .flatten()
             .map(|t| format!("As of {}", when(t)))
             .or_else(|| Some("Markets, investments and your own finances".to_string()));
-        let mut col = kit::column();
-        if !detail {
-            col = col.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_16)
-                    .child(kit::title_bar("Finance", as_of, &c).children(actions))
-                    .child(views),
-            );
-        }
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
+            .child(kit::title_bar("Finance", as_of, &c).children(actions))
+            .child(views);
         div()
             .id("finance")
             .key_context(CONTEXT)
@@ -598,9 +593,12 @@ impl Render for Finance {
             .on_action(cx.listener(Self::back_key))
             .size_full()
             .child(if detail {
-                kit::page("finance-detail", col.children(stale).child(body)).track_scroll(&self.detail_scroll)
+                kit::page("finance-detail", kit::column().children(stale).child(body))
+                    .track_scroll(&self.detail_scroll)
+                    .into_any_element()
             } else {
-                kit::page("finance-scroll", col.children(stale).child(body)).track_scroll(&self.scroll)
+                let page = kit::page("finance-scroll", kit::body().children(stale).child(body));
+                kit::held(head, page.track_scroll(&self.scroll)).into_any_element()
             })
             .children(note)
     }

@@ -20,8 +20,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::menu::ContextMenuExt;
 use serde_json::{Value, json};
 
@@ -119,6 +118,21 @@ impl Page {
         }
     }
 
+    // A page with nothing in the side lists: they close while it shows, and come back after it.
+    fn stands_alone(self) -> bool {
+        matches!(
+            self,
+            Page::Finance
+                | Page::Travel
+                | Page::Usage
+                | Page::Sketches
+                | Page::Memory
+                | Page::Settings
+                | Page::Mcp
+                | Page::Design
+        )
+    }
+
     // Hub pages show the Ask bar under them.
     pub fn is_workspace(self) -> bool {
         matches!(self, Page::Files | Page::Search | Page::Changes)
@@ -194,6 +208,8 @@ pub struct Sidebar {
     pub page: Page,
     pub view: View,
     pub shown: bool,
+    // A list was opened beside a page that stands alone, until you go to another page.
+    beside: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
     pub pane: Option<AnyView>,
     // The GitHub view's list, which the shell also keeps for its bridge state.
@@ -296,7 +312,7 @@ struct ChatRow<'a> {
 
 impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
+        let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search chats"));
         let poll = wake::every(Duration::from_secs(60), Scope::Window, cx, |s, cx| s.load_saved(cx));
         let workspace = cx.new(|cx| WorkspaceView::new(store.clone(), window, cx));
         Self {
@@ -352,6 +368,7 @@ impl Sidebar {
             page: Page::Chat,
             view: View::Sessions,
             shown: true,
+            beside: false,
             pane: None,
             pulls: None,
             workspace,
@@ -413,7 +430,7 @@ impl Sidebar {
 
     // The view the side panel shows, None while it is closed or holds the workspace pane.
     pub fn panel(&self) -> Option<View> {
-        (self.shown && !self.pane_shown()).then_some(self.view)
+        (self.open() && !self.pane_shown()).then_some(self.view)
     }
 
     // The chat the main area shows or is about to show.
@@ -538,7 +555,8 @@ impl Sidebar {
 
     // The chat list beside whatever page shows.
     pub fn show_chats(&mut self, cx: &mut Context<Self>) {
-        (self.view, self.shown, self.ws_panel) = (View::Sessions, true, false);
+        (self.view, self.ws_panel) = (View::Sessions, false);
+        self.set_open(true);
         cx.notify();
     }
 
@@ -546,8 +564,11 @@ impl Sidebar {
         self.walk.clear();
         if page == Page::GitHub {
             self.ws_panel = false;
-            self.shown = false;
+            self.set_open(false);
             return self.show_view(View::GitHub, cx);
+        }
+        if self.page != page {
+            self.beside = false;
         }
         self.page = page;
         if page.is_hub() {
@@ -561,12 +582,28 @@ impl Sidebar {
         cx.notify();
     }
 
+    fn open(&self) -> bool {
+        if self.page.stands_alone() {
+            self.beside
+        } else {
+            self.shown
+        }
+    }
+
+    // Closing a list beside a page that stands alone leaves it open for the pages after it.
+    fn set_open(&mut self, on: bool) {
+        self.beside = on;
+        if on || !self.page.stands_alone() {
+            self.shown = on;
+        }
+    }
+
     pub fn width(&self) -> Pixels {
-        ACTIVITY_W + if self.shown { tokens::SIDEBAR_W } else { px(0.) }
+        ACTIVITY_W + if self.open() { tokens::SIDEBAR_W } else { px(0.) }
     }
 
     pub fn toggle(&mut self, cx: &mut Context<Self>) {
-        self.shown = !self.shown;
+        self.set_open(!self.open());
         cx.notify();
     }
 
@@ -578,11 +615,11 @@ impl Sidebar {
     fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
         let was_pane = self.pane_shown();
         self.ws_panel = false;
-        if self.shown && self.view == view && !was_pane {
-            self.shown = false;
+        if self.open() && self.view == view && !was_pane {
+            self.set_open(false);
         } else {
             self.view = view;
-            self.shown = true;
+            self.set_open(true);
             if view == View::Codex && !self.page.is_hub() {
                 self.page = Page::Home;
             }
@@ -597,7 +634,7 @@ impl Sidebar {
 
     // Opens the Sessions view, keeping it open when it already shows.
     pub fn show_sessions(&mut self, cx: &mut Context<Self>) {
-        if !(self.shown && self.view == View::Sessions && !self.pane_shown()) {
+        if !(self.open() && self.view == View::Sessions && !self.pane_shown()) {
             self.show_view(View::Sessions, cx);
         }
     }
@@ -764,11 +801,10 @@ impl Sidebar {
 
     fn activity_bar(&self, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let on_page = PAGE_ICONS.iter().any(|&(_, p)| p == self.page);
         let views = VIEWS.iter().map(|&(icon, name, target)| {
             let on = match target {
                 Target::View(View::Codex) => self.page.is_hub(),
-                Target::View(v) => !on_page && self.shown && self.view == v && !self.pane_shown(),
+                Target::View(v) => self.open() && self.view == v && !self.pane_shown(),
                 Target::Page(p) => self.shown && self.pane_shown() && self.page == p,
             };
             self.activity(name, icon, on, &c)
@@ -1126,13 +1162,7 @@ impl Sidebar {
         div()
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .px(parts::INSET)
-                    .pt(tokens::SPACE_6)
-                    .pb(tokens::SPACE_4)
-                    .child(Input::new(&self.filter).small()),
-            )
+            .child(parts::search(&self.filter, &c).mt(tokens::SPACE_8).mb(tokens::SPACE_4))
             .child(head)
             .child(list)
             .children(self.bin_el(&q, now, &c, cx))
@@ -1230,7 +1260,7 @@ impl Render for Sidebar {
         }
         let linked = store.linked;
         let pane = self.pane.clone().filter(|_| self.pane_shown());
-        let panel = self.shown.then(|| {
+        let panel = self.open().then(|| {
             let own: Option<AnyView> = match self.view {
                 View::GitHub => self.pulls.clone().map(Into::into),
                 View::Workspace => Some(self.workspace.clone().into()),

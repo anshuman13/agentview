@@ -3,8 +3,7 @@
 use crate::theme::kit::Tip as _;
 use std::time::Duration;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -57,7 +56,7 @@ fn now() -> f64 {
 
 impl WorkspaceView {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
+        let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search repos and chats"));
         let poll = wake::every(Duration::from_secs(60), Scope::Panel(View::Workspace), cx, |s, cx| {
             s.load(cx)
         });
@@ -126,8 +125,7 @@ impl WorkspaceView {
 
     fn head(&self, cwd: String, c: &Colors, cx: &mut Context<Self>) -> Div {
         parts::title("Workspace", c)
-            .gap(tokens::SPACE_6)
-            .child(div().flex_1().min_w_0().child(Input::new(&self.filter).small()))
+            .child(div().flex_1())
             .child(
                 act("ws-open", "folder-opened", c)
                     .tip("Start a chat in a folder")
@@ -462,6 +460,7 @@ impl Render for WorkspaceView {
             .flex_col()
             .size_full()
             .child(self.head(cwd, &c, cx))
+            .child(parts::search(&self.filter, &c).mb(tokens::SPACE_8))
             .child(self.switch(work_n, personal_n, &c, cx))
             .child(
                 div()

@@ -152,6 +152,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `section`, `group` | a label row over its body, 8px apart |
 | `card`, `list` | the rounded card, and a card of rows with hairline separators; `list` rounds its first and last row to the card |
 | `row`, `still_row` | a clickable row, and one without pointer or hover |
+| `held`, `body` | a page whose header stays put while the body scrolls, and that body's column |
 | `lines`, `meta` | a title over a muted line, and trailing muted text |
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
 | `check`, `toggle` | the round check of a task row, and the on/off switch |
@@ -167,7 +168,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 ### Sidebar panes
 
 Every pane (Codex, Explorer, Source Control, Pull requests, Sessions, Workspace) is built from `sidebar/parts.rs`: `title`, the
-35px title row; `section`, the uppercase header with its twistie; `count_pill`; `act` and `act_off`, the 22px muted icon
+35px title row; `search`, the search field on its own row under it; `section`, the uppercase header with its twistie; `count_pill`; `act` and `act_off`, the 22px muted icon
 button with a tooltip; and `chat_row`, the inset, rounded chat row.
 
 ### Other pages
