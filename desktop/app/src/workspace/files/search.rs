@@ -11,7 +11,8 @@ use gpui_kit::*;
 use super::{OpenFile, SearchInput, fetch, replace_lines, replaced, search_regex};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
 use crate::sidebar::parts;
-use crate::theme::{Theme, file_icon, icons, tokens};
+use crate::theme::kit::Tip as _;
+use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
 // Files were written by a replace, so a shown file reads itself again.
 pub struct FilesChanged;
@@ -32,6 +33,8 @@ pub struct Search {
     pub hits: Vec<SearchHit>,
     more: bool,
     note: Option<String>,
+    // Why the last search did not answer; the hits before it stay.
+    failed: Option<String>,
     // A replace's outcome, shown with the search that follows it.
     outcome: Option<String>,
     // A search answered for the shown query, so no hits means no results.
@@ -80,6 +83,7 @@ impl Search {
             hits: vec![],
             more: false,
             note: None,
+            failed: None,
             outcome: None,
             searched: false,
             folded: HashSet::new(),
@@ -125,6 +129,7 @@ impl Search {
             self.hits.clear();
             self.more = false;
             self.note = None;
+            self.failed = None;
             self.searched = false;
             cx.notify();
             return;
@@ -137,6 +142,7 @@ impl Search {
                 if s.run != run {
                     return;
                 }
+                s.failed = None;
                 match r {
                     Ok(r) => {
                         s.note = r.error.or(s.outcome.take());
@@ -145,7 +151,13 @@ impl Search {
                         s.more = r.more;
                     }
                     // The replace's own failures say more than the search after it.
-                    Err(e) => s.note = Some(s.outcome.take().unwrap_or_else(|| e.to_string())),
+                    Err(e) => match s.outcome.take() {
+                        Some(outcome) => s.note = Some(outcome),
+                        None => {
+                            s.note = None;
+                            s.failed = Some(format!("Could not search the files: {e}"));
+                        }
+                    },
                 }
                 cx.notify();
             },
@@ -245,15 +257,18 @@ impl Render for Search {
                 .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
                 .child(icon(name, if on { c.on_primary } else { c.fg }))
         };
-        let flag = |id: &'static str, name: &'static str, on: bool, which: u8, cx: &mut Context<Self>| {
-            tool(id, name, on).on_click(cx.listener(move |s, _, _, cx| s.toggle(which, cx)))
-        };
+        let flag =
+            |id: &'static str, name: &'static str, tip: &'static str, on: bool, which: u8, cx: &mut Context<Self>| {
+                tool(id, name, on)
+                    .tip(tip)
+                    .on_click(cx.listener(move |s, _, _, cx| s.toggle(which, cx)))
+            };
         let toggles = div()
             .flex()
             .gap(px(2.))
-            .child(flag("case", "case-sensitive", self.case, 0, cx))
-            .child(flag("word", "whole-word", self.word, 1, cx))
-            .child(flag("regex", "regex", self.regex, 2, cx));
+            .child(flag("case", "case-sensitive", "Match case", self.case, 0, cx))
+            .child(flag("word", "whole-word", "Whole word", self.word, 1, cx))
+            .child(flag("regex", "regex", "Regular expression", self.regex, 2, cx));
         let mut groups: Vec<AnyElement> = vec![];
         let mut last: Option<&str> = None;
         for (i, h) in self.hits.iter().enumerate() {
@@ -347,7 +362,7 @@ impl Render for Search {
             .collect::<std::collections::HashSet<_>>()
             .len();
         let summary = match (self.hits.len(), self.more) {
-            (0, _) => (self.searched && self.note.is_none()).then(|| "No results".to_owned()),
+            (0, _) => (self.searched && self.note.is_none() && self.failed.is_none()).then(|| "No results".to_owned()),
             (n, more) => Some(format!(
                 "{n}{} {} in {files} {}",
                 if more { "+" } else { "" },
@@ -404,14 +419,17 @@ impl Render for Search {
             .size_full()
             .gap(tokens::SPACE_4)
             .text_size(tokens::TEXT_BODY)
-            .child(parts::title("Search", &c))
+            .child(
+                parts::title("Search", &c).child(div().flex_1()).child(
+                    tool("details", "ellipsis", self.show_details)
+                        .tip("Files to include and exclude")
+                        .on_click(cx.listener(|s, _, _, cx| {
+                            s.show_details = !s.show_details;
+                            cx.notify();
+                        })),
+                ),
+            )
             .child(form)
-            .child(div().flex().justify_end().pr(tokens::SPACE_12).child(
-                tool("details", "ellipsis", self.show_details).on_click(cx.listener(|s, _, _, cx| {
-                    s.show_details = !s.show_details;
-                    cx.notify();
-                })),
-            ))
             .when(self.show_details, |d| {
                 d.child(
                     div()
@@ -441,6 +459,10 @@ impl Render for Search {
                     .clone()
                     .map(|n| div().px(tokens::SPACE_12).text_color(c.fg_muted).child(n)),
             )
+            .children(self.failed.clone().map(|e| {
+                let retry = kit::button("search-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.search(cx)));
+                kit::failed(e, Some(retry), &c).flex_none().mx(tokens::SPACE_8)
+            }))
             .children(summary.map(|s| {
                 div()
                     .px(tokens::SPACE_12)
