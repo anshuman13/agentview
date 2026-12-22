@@ -18,6 +18,7 @@ mod tests;
 mod view;
 
 pub use blocks::GitChanged;
+pub use nav::Placed;
 pub use rules::*;
 pub use syntax::highlight_theme;
 
@@ -190,6 +191,8 @@ pub struct Editor {
     // Each group's tab strip scrolls to the shown tab when another one shows.
     strip: [ScrollHandle; 2],
     strip_shown: [Option<String>; 2],
+    // Where each group's table is scrolled to.
+    wide: [ScrollHandle; 2],
     _sub: Subscription,
 }
 
@@ -212,6 +215,7 @@ impl Editor {
             closing: vec![],
             strip: Default::default(),
             strip_shown: [None, None],
+            wide: Default::default(),
             go_to,
             go_to_open: false,
             take_focus: false,

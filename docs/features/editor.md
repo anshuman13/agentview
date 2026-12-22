@@ -25,9 +25,10 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
 
 ## Go Back and Go Forward
 
-⌃- and ⌃⇧-, or a mouse's back and forward buttons, step through the last 50 places the caret left: another file shown,
-or a jump of more than 10 lines that was not an edit. A new place drops the forward list, places follow a moved file or
-folder, and another chat starts empty (`nav.rs`).
+⌃- and ⌃⇧- step through the last 50 places the caret left: another file shown, or a jump of more than 10 lines that was
+not an edit. A new place drops the forward list, places follow a moved file or folder, and another chat starts empty
+(`nav.rs`). The same places are steps of the window's [Back and Forward](layout.md#back-and-forward), which go on to the
+page before the editor.
 
 ## Saving
 

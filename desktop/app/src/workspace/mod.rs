@@ -7,6 +7,7 @@ pub mod terminal;
 
 use gpui_kit::*;
 
+use crate::shell::history::Spot;
 use crate::store::{Changed, ShowFile, ShowRange, Store};
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory, Wrote};
@@ -262,6 +263,22 @@ impl Workspace {
             h.show_range(range.from.clone(), range.to.clone(), None, window, cx);
         });
         cx.notify();
+    }
+
+    // Shows a place of the trail again: a file at its line, or the page with no file. False when that is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match spot.parts().as_slice() {
+            [] => return self.editor.read(cx).shown().is_none(),
+            ["file", path, stay] => {
+                let (line, stay) = (spot.top.row, stay.parse().unwrap_or(1));
+                self.editor
+                    .update(cx, |e, cx| e.go_to_place(path, line, stay, window, cx));
+            }
+            _ => return false,
+        }
+        self.show_history = false;
+        cx.notify();
+        true
     }
 
     pub fn show_switcher(&mut self, window: &mut Window, cx: &mut Context<Self>) {

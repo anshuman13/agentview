@@ -647,12 +647,9 @@ impl Render for Travel {
             .data
             .as_ref()
             .map_or(0, |d| d.receipts.iter().filter(|r| r.read == "pending").count());
-        // One scroll position per page, so a page opens at its top.
-        let place = format!(
-            "travel-{}-{}",
-            trip.as_ref().map_or("", |t| &t.id),
-            self.sub.unwrap_or("")
-        );
+        let part = self.part();
+        let scroll = self.scroll.show(&part, self.data.is_some());
+        let id = SharedString::from(format!("travel-{part}"));
         div()
             .id("travel")
             .key_context(CONTEXT)
@@ -662,7 +659,7 @@ impl Render for Travel {
             .child(kit::held(
                 header,
                 kit::page(
-                    SharedString::from(place),
+                    id,
                     kit::body()
                         .children(stale)
                         .children(
@@ -671,7 +668,8 @@ impl Render for Travel {
                         )
                         .children(sheet)
                         .child(body),
-                ),
+                )
+                .track_scroll(scroll),
             ))
             .children(note)
     }

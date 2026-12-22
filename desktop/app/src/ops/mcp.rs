@@ -16,6 +16,7 @@ use crate::finance::view::{error_line, note};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::ClientMessage;
+use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
 use crate::theme::in_view::list_in_view;
 use crate::theme::tokens::Colors;
@@ -214,6 +215,33 @@ impl McpPage {
             });
         })
         .detach();
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        match &self.open {
+            Some(k) => Spot::new(&["server", k], Top::of(&self.detail_scroll)),
+            None => Spot::new(&[], Top::of(&self.scroll)),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match spot.parts().as_slice() {
+            [] => {
+                self.open = None;
+                spot.top.put(&self.scroll);
+            }
+            ["server", k] if self.rows(cx).iter().any(|r| rules::row_key(r) == *k) => {
+                if self.open.as_deref() != Some(*k) {
+                    self.show((*k).to_owned(), window, cx);
+                }
+                spot.top.put(&self.detail_scroll);
+            }
+            _ => return false,
+        }
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

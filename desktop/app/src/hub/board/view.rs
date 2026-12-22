@@ -675,12 +675,10 @@ impl Render for Board {
                         .child(self.head(cx))
                         .children(rail)
                         .child(
-                            div()
-                                .id("board-scroll")
+                            kit::sideways(div().id("board-scroll"), &self.reveal.scroll)
                                 .flex_1()
                                 .min_h_0()
                                 .overflow_scroll()
-                                .track_scroll(&self.reveal.scroll)
                                 .pb(tokens::SPACE_16)
                                 .child(body),
                         )

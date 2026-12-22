@@ -3,12 +3,15 @@
 pub mod bridge;
 pub mod frame;
 pub mod frames;
+pub mod history;
 pub mod instance;
 pub mod link;
 mod quick;
 mod root;
 mod settle;
 mod statusbar;
+mod steps;
+pub mod swipe;
 pub mod system;
 mod titlebar;
 pub(crate) mod update;
@@ -53,12 +56,15 @@ use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use crate::travel::{self, Travel};
+use crate::workspace::editor::Placed;
+use crate::workspace::files::Moved;
 use crate::workspace::{Opened, Pane, Workspace};
 use bridge::{Click, Label, Request, Route, Swipe, WindowTo};
 use frame::Rect;
 use frames::{Cause, Frames};
+use history::{Place, Trail};
 use quick::QuickEntry;
 use root::Root;
 use settle::{Seen, Settle};
@@ -78,6 +84,8 @@ actions!(
         OpenSettings,
         NewChat,
         NextChat,
+        Back,
+        Forward,
         Quit
     ]
 );
@@ -127,6 +135,11 @@ pub struct Shell {
     dir: PathBuf,
     save: Option<Task<()>>,
     frames: Frames,
+    trail: Trail,
+    // The file Back or Forward shows once its chat is here.
+    going: Option<Place>,
+    // The edge that shows the swipe's arrow: true for back.
+    edge: Option<bool>,
     _subs: Vec<Subscription>,
 }
 
@@ -146,8 +159,18 @@ fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-k", OpenPalette, Some("!Terminal")),
         KeyBinding::new("cmd-n", NewChat, None),
         KeyBinding::new("cmd-shift-n", NextChat, None),
+        // They come before the code editor's outdent and indent, which Tab keeps.
+        KeyBinding::new("cmd-[", Back, None),
+        KeyBinding::new("cmd-]", Forward, None),
         KeyBinding::new("cmd-,", OpenSettings, None),
         KeyBinding::new("cmd-q", Quit, None),
+    ]
+}
+
+fn menus() -> [Menu; 2] {
+    [
+        Menu::new("AgentView").items([MenuItem::action("Quit AgentView", Quit)]),
+        Menu::new("Go").items([MenuItem::action("Back", Back), MenuItem::action("Forward", Forward)]),
     ]
 }
 
@@ -173,6 +196,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     crate::theme::fonts::load(cx);
     crate::workspace::editor::init(cx);
     cx.bind_keys(bindings());
+    cx.set_menus(menus());
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.set_global(Unsaved::open(&dir));
     let prefs = Prefs::load(&dir);
@@ -317,10 +341,17 @@ impl Shell {
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
+        let (editor, explorer) = {
+            let w = workspace.read(cx);
+            (w.editor.clone(), w.explorer.clone())
+        };
         let frames = Frames::default();
         cx.set_global(frames.clone());
         let mut subs = vec![
-            cx.subscribe(&store, |s, _, _: &Changed, _| s.frames.ask(Cause::Store)),
+            cx.subscribe_in(&store, window, |s, _, _: &Changed, window, cx| {
+                s.frames.ask(Cause::Store);
+                s.trace(window, cx);
+            }),
             cx.subscribe_in(&store, window, |s, _, file: &ShowFile, window, cx| {
                 s.show_file(file, window, cx)
             }),
@@ -332,7 +363,15 @@ impl Shell {
                 let frames = frames.clone();
                 move |_, _, _| frames.input()
             }),
-            cx.observe_in(&sidebar, window, |s, _, window, cx| s.follow_page(window, cx)),
+            cx.observe_in(&sidebar, window, |s, _, window, cx| {
+                s.follow_page(window, cx);
+                s.trace(window, cx);
+            }),
+            cx.subscribe_in(&editor, window, |s, _, _: &Placed, window, cx| s.trace(window, cx)),
+            cx.subscribe(&explorer, |s, _, ev: &Moved, cx| {
+                let chat = s.workspace.read(cx).chat();
+                s.trail.moved(chat, &ev.from, ev.to.as_deref());
+            }),
             cx.subscribe(&workspace, |s, _, _: &Opened, cx| {
                 if !matches!(s.page, Page::Files | Page::Search | Page::Changes) {
                     s.sidebar.update(cx, |b, cx| b.open_page(Page::Files, cx));
@@ -427,9 +466,12 @@ impl Shell {
                 }
             }),
         ];
-        // Each page's own redraws, for the bridge's `frames`.
+        // Each page's own redraws, for the bridge's `frames` and the trail.
         macro_rules! pages {
-            ($($page:ident),*) => { $(subs.push(cx.observe(&$page, |s, _, _| s.frames.ask(Cause::Page)));)* };
+            ($($page:ident),*) => { $(subs.push(cx.observe_in(&$page, window, |s, _, window, cx| {
+                s.frames.ask(Cause::Page);
+                s.trace(window, cx);
+            }));)* };
         }
         pages!(
             transcript, workspace, home, tasks, meetings, wiki, memory, board, jobs, hub_search, summary, finance,
@@ -475,6 +517,9 @@ impl Shell {
             dir,
             save: None,
             frames,
+            trail: Trail::default(),
+            going: None,
+            edge: None,
             _subs: subs,
         }
     }
@@ -752,6 +797,8 @@ impl Shell {
                 "settings" => self.open_settings(&OpenSettings, window, cx),
                 "newChat" => self.new_chat(&NewChat, window, cx),
                 "nextChat" => self.next_chat(&NextChat, window, cx),
+                "back" => self.travel(true, window, cx),
+                "forward" => self.travel(false, window, cx),
                 _ => {}
             }
         }
@@ -1347,6 +1394,9 @@ impl Render for Shell {
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(Self::new_chat))
             .on_action(cx.listener(Self::next_chat))
+            .on_action(cx.listener(Self::on_back))
+            .on_action(cx.listener(Self::on_forward))
+            .child(self.gestures(cx))
             // Its own element, so a click beside a control does not take the focus from the page.
             .child(div().absolute().track_focus(&self.focus))
             .child(self.titlebar.clone().cached(fixed().w_full().h(titlebar::H)))
@@ -1368,7 +1418,8 @@ impl Render for Shell {
                     .children(beside),
             )
             .child(self.statusbar.clone().cached(fixed().w_full().h(statusbar::H)))
-            .children(overlay);
+            .children(overlay)
+            .children(self.edge.map(|back| kit::swipe_arrow(back, &c)));
         self.frames.wrap(content)
     }
 }

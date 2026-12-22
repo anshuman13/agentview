@@ -18,6 +18,7 @@ use crate::held::Field;
 use crate::hub::home::Go;
 use crate::hub::setup::{Setup, SignedIn};
 use crate::net::Api;
+use crate::shell::history::{PageScroll, Spot};
 use crate::theme::Theme;
 use data::{ClaudeAccounts, Connect, Mac, PublicSettings, RouterView};
 use prefs::Prefs;
@@ -47,6 +48,7 @@ pub struct Settings {
     pub mac_label: Field<InputState>,
     pub key: Entity<InputState>,
     pub model: Entity<InputState>,
+    scroll: PageScroll,
     _subs: Vec<Subscription>,
 }
 
@@ -104,6 +106,7 @@ impl Settings {
             mac_label: Field::new(mac_label),
             key,
             model,
+            scroll: PageScroll::default(),
             _subs: subs,
         }
     }
@@ -349,6 +352,24 @@ impl Settings {
         }
         self.set_prefs(|p| p.mac = url, window, cx);
         cx.emit(UseMac);
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        Spot::new(&[self.group], self.scroll.at(self.group))
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let parts = spot.parts();
+        let Some(group) = GROUPS.into_iter().find(|g| parts == [*g]) else {
+            return false;
+        };
+        if self.group != group {
+            self.open(group, window, cx);
+        }
+        self.scroll.put(group, spot.top);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

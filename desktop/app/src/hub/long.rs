@@ -7,6 +7,7 @@ use std::rc::Rc;
 use gpui_kit::component::ElementExt;
 use gpui_kit::*;
 
+use crate::shell::history::Top;
 use crate::theme::tokens::Colors;
 use crate::theme::{kit, tokens};
 
@@ -21,6 +22,8 @@ pub struct LongList {
     keys: RefCell<Vec<String>>,
     due: Cell<bool>,
     part_due: Rc<Cell<bool>>,
+    // Where Back returns to, once the rows are in.
+    want: Cell<Option<Top>>,
 }
 
 impl Default for LongList {
@@ -30,6 +33,7 @@ impl Default for LongList {
             keys: RefCell::default(),
             due: Cell::new(false),
             part_due: Rc::default(),
+            want: Cell::default(),
         }
     }
 }
@@ -96,7 +100,25 @@ impl LongList {
     pub fn top(&self) {
         self.due.set(false);
         self.part_due.set(false);
+        self.want.set(None);
         self.state.scroll_to(ListOffset::default());
+    }
+
+    pub fn at(&self) -> Top {
+        self.want.get().unwrap_or_else(|| {
+            let top = self.state.logical_scroll_top();
+            Top {
+                row: top.item_ix,
+                y: top.offset_in_item,
+                ..Top::default()
+            }
+        })
+    }
+
+    // Shows the list from there at the next `set`, instead of from the cursor.
+    pub fn put(&self, top: Top) {
+        self.due.set(false);
+        self.want.set(Some(top));
     }
 
     // The page's rows for this frame. A row with a field brings its focus handle: it is drawn out of view too while it
@@ -128,6 +150,12 @@ impl LongList {
             && let Some(i) = cursor
         {
             self.reveal(i, seen);
+        }
+        if let Some(top) = self.want.take() {
+            self.state.scroll_to(ListOffset {
+                item_ix: top.row,
+                offset_in_item: top.y,
+            });
         }
     }
 

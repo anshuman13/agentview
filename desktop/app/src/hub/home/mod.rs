@@ -23,6 +23,7 @@ use super::tasks::actions;
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
 use crate::needs::Needs;
+use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
@@ -52,6 +53,7 @@ pub struct Home {
     reading: Vec<Row>,
     plan: Option<Vec<(String, Span)>>,
     note: Option<String>,
+    scroll: ScrollHandle,
     _subs: [Subscription; 4],
     _tick: Entity<Every>,
 }
@@ -92,6 +94,7 @@ impl Home {
             reading: Vec::new(),
             plan: None,
             note: None,
+            scroll: ScrollHandle::new(),
             _tick: tick,
         }
     }
@@ -175,6 +178,17 @@ impl Home {
 
     fn go(&mut self, page: Page, cx: &mut Context<Self>) {
         cx.emit(Go(page));
+    }
+
+    // Where it is scrolled to, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        Spot::new(&[], Top::of(&self.scroll))
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+        spot.top.put(&self.scroll);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
@@ -617,6 +631,7 @@ impl Render for Home {
                 .child(self.today_list(&t, now, cx))
                 .children(slack),
         );
+        let page = page.track_scroll(&self.scroll);
         div().size_full().child(kit::held(top, page)).children(note)
     }
 }

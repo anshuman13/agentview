@@ -19,6 +19,7 @@ use super::search::rules::{Kind, day_label};
 use super::time::clock;
 use super::wiki::index::ago;
 use super::{Hub, now_ms};
+use crate::shell::history::{Spot, Top};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use report::{RANGES, STATUSES, brief_head, build_report, chats_in};
@@ -36,6 +37,7 @@ pub struct Summary {
     all_brief: bool,
     busy: bool,
     note: Option<String>,
+    scroll: ScrollHandle,
     _sub: Subscription,
 }
 
@@ -62,6 +64,7 @@ impl Summary {
             all_brief: false,
             busy: false,
             note: None,
+            scroll: ScrollHandle::new(),
         }
     }
 
@@ -110,6 +113,17 @@ impl Summary {
             });
         })
         .detach();
+    }
+
+    // Where it is scrolled to, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        Spot::new(&[], Top::of(&self.scroll))
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+        spot.top.put(&self.scroll);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
@@ -389,7 +403,10 @@ impl Render for Summary {
             .id("summary")
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::held(head, kit::page("summary-body", col)))
+            .child(kit::held(
+                head,
+                kit::page("summary-body", col).track_scroll(&self.scroll),
+            ))
             .children(self.note_el(cx))
     }
 }

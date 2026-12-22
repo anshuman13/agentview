@@ -25,6 +25,7 @@ use super::rows::{deleted, key};
 use super::undo::Change;
 use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
+use crate::shell::history::Spot;
 use claims::state;
 use desk::{Desk, Word};
 use index::{Hits, Library};
@@ -439,6 +440,32 @@ impl Wiki {
             }
         }
         cx.notify();
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        let top = self.list.at();
+        match &self.view {
+            View::Index => Spot::new(&[], top),
+            View::Page(id) => Spot::new(&["page", id], top),
+            View::Review => Spot::new(&["review"], top),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let view = match spot.parts().as_slice() {
+            [] => View::Index,
+            ["page", id] if self.page(id, cx).is_some() => View::Page((*id).to_owned()),
+            ["review"] => View::Review,
+            _ => return false,
+        };
+        if self.view != view {
+            self.go(view, window, cx);
+        }
+        self.list.put(spot.top);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

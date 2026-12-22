@@ -21,6 +21,7 @@ use super::rows::deleted;
 use super::undo::{Change, Note};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use rules::{BoardView, CARD, COLUMNS, Card, Grid, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
@@ -423,6 +424,35 @@ impl Board {
             let card = card.clone();
             self.move_card(&card, to, index, cx);
         }
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        let top = Top::of(&self.reveal.scroll);
+        match &self.sheet {
+            Some(id) => Spot::new(&["card", id], top),
+            None => Spot::new(&[], top),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match spot.parts().as_slice() {
+            [] if self.sheet.is_some() => self.close_sheet(window, cx),
+            [] => {}
+            ["card", id] => {
+                if self.sheet.as_deref() != Some(*id) {
+                    self.open(id, window, cx);
+                }
+                if self.sheet.as_deref() != Some(*id) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+        spot.top.put(&self.reveal.scroll);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

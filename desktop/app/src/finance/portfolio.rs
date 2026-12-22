@@ -24,7 +24,7 @@ use crate::hub::wiki::index::small;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-const PAGES: [(&str, &str); 4] = [
+pub(super) const PAGES: [(&str, &str); 4] = [
     ("accounts", "Accounts"),
     ("holdings", "Holdings"),
     ("transactions", "Transactions"),

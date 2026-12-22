@@ -37,6 +37,7 @@ use super::tasks::search::parse_query;
 use super::undo::Note;
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use decisions::Decisions;
@@ -700,6 +701,53 @@ impl Meetings {
             });
         })
         .detach();
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        match &self.view {
+            View::List if self.mode == Mode::List => Spot::new(&[], self.list.at()),
+            View::List => Spot::new(&["mode", self.mode.label()], self.list.at()),
+            View::Meeting(k) => Spot::new(&["meeting", k], self.page.at()),
+            View::Series { profile, title } => Spot::new(&["series", profile, title], self.page.at()),
+            View::Person(name) => Spot::new(&["person", name], self.page.at()),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let mut mode = Mode::List;
+        let view = match spot.parts().as_slice() {
+            [] => View::List,
+            ["mode", label] => {
+                mode = Mode::ALL.into_iter().find(|m| m.label() == *label).unwrap_or(mode);
+                View::List
+            }
+            ["meeting", k] if self.find(k, cx).is_some() => View::Meeting((*k).to_owned()),
+            ["series", profile, title] => View::Series {
+                profile: (*profile).to_owned(),
+                title: (*title).to_owned(),
+            },
+            ["person", name] => View::Person((*name).to_owned()),
+            _ => return false,
+        };
+        if view == View::List && self.mode != mode {
+            self.set_mode(mode, cx);
+        }
+        if self.view != view {
+            self.save_typed(cx);
+            self.view = view;
+            self.back.clear();
+            self.enter(window, cx);
+        }
+        let list = if self.view == View::List {
+            &self.list
+        } else {
+            &self.page
+        };
+        list.put(spot.top);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

@@ -20,6 +20,7 @@ use super::heard::Heard;
 use super::now_ms;
 use super::reveal::Reveal;
 use crate::hub::tasks::search::parse_query;
+use crate::shell::history::{Spot, Top};
 use recent::Recents;
 use rules::{Data, Group, Hit, Kind, Results, SCOPE_PAGE, opened_hits, search_all, transcript_hits};
 
@@ -357,6 +358,17 @@ impl HubSearch {
             id: h.id,
             said,
         });
+    }
+
+    // Where it is scrolled to, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        Spot::new(&[], Top::of(&self.reveal.scroll))
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+        spot.top.put(&self.reveal.scroll);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

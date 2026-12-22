@@ -594,7 +594,10 @@ impl Render for Finance {
             .size_full()
             .child(if detail {
                 kit::page("finance-detail", kit::column().children(stale).child(body))
-                    .track_scroll(&self.detail_scroll)
+                    .track_scroll(self.detail_scroll.show(
+                        self.detail.as_deref().unwrap_or_default(),
+                        self.stock.data.is_some() || self.instrument.data.is_some(),
+                    ))
                     .into_any_element()
             } else {
                 let page = kit::page("finance-scroll", kit::body().children(stale).child(body));

@@ -8,6 +8,7 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 | Key | Action |
 | --- | --- |
 | ⌘K, ⇧⌘P or F1 | Command palette: pages, actions, chats, open tasks, meetings, Library pages and routines; its last row searches everything. In the terminal ⌘K clears |
+| ⌘[ / ⌘] | Back and Forward through the pages and items shown ([layout.md](layout.md#back-and-forward)) |
 | ⌘N | New chat in the open chat's folder |
 | ⇧⌘N | The next chat that needs you, then failed and finished ones; after the last it starts again |
 | ⌘P | Go to File |
@@ -46,7 +47,8 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | ⌥⌘D | Toggle the diff |
 | F7 / ⇧F7 | Next or previous change in the diff |
 | ⌥F5 / ⇧⌥F5 | Next or previous change in the text |
-| ⌃- / ⌃⇧- | Go Back, Go Forward |
+| ⌃- / ⌃⇧- | Go Back, Go Forward within the files |
+| Tab / ⇧Tab | Indent, outdent |
 | ↑ / ↓, Enter or Tab, Escape | Pick, take or close a completion |
 
 ## Terminal

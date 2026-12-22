@@ -25,6 +25,7 @@ use super::wiki::never_store::never_store;
 use super::wiki::rules::{memory_claim, restated_claim};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::history::Spot;
 use crate::theme::kit;
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
@@ -373,6 +374,36 @@ impl Memory {
         }
         self.focus.focus(window, cx);
         cx.notify();
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self, cx: &App) -> Spot {
+        match &self.place {
+            Place::Overview => Spot::new(&[], self.list.at()),
+            Place::Profile(p) => Spot::new(&["profile", p], self.list.at()),
+            Place::Folder(path) => Spot::new(&["folder", path], self.folder.read(cx).scroll.at(path)),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let to = match spot.parts().as_slice() {
+            [] => Place::Overview,
+            ["profile", p] => Place::Profile(if *p == "personal" { "personal" } else { "work" }),
+            ["folder", path] if !self.folders.loaded || self.folders.list.iter().any(|f| f.path == *path) => {
+                Place::Folder((*path).to_owned())
+            }
+            _ => return false,
+        };
+        if self.place != to {
+            self.go(to, window, cx);
+        }
+        match &self.place {
+            Place::Folder(path) => self.folder.read(cx).scroll.put(path, spot.top),
+            _ => self.list.put(spot.top),
+        }
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

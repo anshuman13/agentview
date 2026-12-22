@@ -131,6 +131,22 @@ impl Pulls {
         cx.notify();
     }
 
+    pub fn has(&self, number: u64) -> bool {
+        self.prs.iter().any(|p| p.number == number)
+    }
+
+    // Back and Forward to a pull request, or to the list for none.
+    pub fn go_to(&mut self, number: Option<u64>, cx: &mut Context<Self>) {
+        match number {
+            _ if number == self.open => {}
+            Some(n) => self.open_pr(n, cx),
+            None => {
+                self.open = None;
+                cx.notify();
+            }
+        }
+    }
+
     pub fn bridge_state(&self) -> Value {
         json!({
             "prs": self.prs.iter().map(|p| p.number).collect::<Vec<_>>(),
@@ -428,6 +444,7 @@ impl Render for Pulls {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .pb(tokens::SPACE_16)
                     .child(body),
             )

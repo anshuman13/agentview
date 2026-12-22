@@ -637,12 +637,11 @@ impl Tasks {
             .flex_col()
             .gap(tokens::SPACE_12)
             .child(
-                div()
-                    .id("task-week")
+                kit::sideways(div().id("task-week"), &self.week.scroll)
                     .flex()
                     .gap(tokens::SPACE_6)
                     .overflow_x_scroll()
-                    .track_scroll(&self.week.scroll)
+                    .restrict_scroll_to_axis()
                     .children(columns),
             )
             .child(div().flex().gap(tokens::SPACE_8).children(rest))

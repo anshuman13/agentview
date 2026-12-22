@@ -418,6 +418,7 @@ impl Render for Jobs {
                 "job-page",
                 kit::column().gap(tokens::SPACE_12).child(self.page_el(&j, cx)),
             )
+            .track_scroll(self.page.show(self.open.as_deref().unwrap_or_default(), true))
             .into_any_element(),
             None => kit::held(self.head_el(cx), self.list_el(cx)).into_any_element(),
         };

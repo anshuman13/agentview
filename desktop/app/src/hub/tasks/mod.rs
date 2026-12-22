@@ -34,6 +34,7 @@ use super::time::{at_time, local, when};
 use super::undo::{Change, Note};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use actions::{Bulk, Deed};
@@ -733,6 +734,40 @@ impl Tasks {
             changes: rows.iter().flat_map(|r| actions::remove(r).changes).collect(),
         };
         self.run(deed, cx);
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self, cx: &App) -> Spot {
+        match &self.sheet {
+            Some(s) => Spot::new(&["task", &s.read(cx).key], self.list.at()),
+            None => Spot::new(&[], self.list.at()),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match spot.parts().as_slice() {
+            [] => {
+                if let Some(old) = self.sheet.take() {
+                    old.update(cx, |s, cx| s.save(cx));
+                    self.focus.focus(window, cx);
+                }
+            }
+            ["task", k] => {
+                let row = live(self.hub.read(cx).rows("items")).find(|r| key(r) == *k);
+                let Some(row) = row.cloned() else {
+                    return false;
+                };
+                if self.sheet.as_ref().is_none_or(|s| s.read(cx).key != *k) {
+                    self.picked = None;
+                    self.open(&row, window, cx);
+                }
+            }
+            _ => return false,
+        }
+        self.list.put(spot.top);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

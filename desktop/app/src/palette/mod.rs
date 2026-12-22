@@ -89,6 +89,8 @@ pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
     }));
     out.extend([
         cmd("file", "Go to File", Some("⌘P")),
+        cmd("back", "Back", Some("⌘[")),
+        cmd("forward", "Forward", Some("⌘]")),
         cmd("findInFiles", "Search: Find in Files", Some("⇧⌘F")),
         cmd("terminal", "View: Toggle Terminal", Some("⌘J")),
         cmd("newChat", "Chat: New Chat", Some("⌘N")),
@@ -291,6 +293,7 @@ impl Render for Palette {
                     .flex()
                     .flex_col()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .children(rows),
             )
     }

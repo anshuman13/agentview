@@ -20,6 +20,7 @@ use super::memo::Memo;
 use super::rows::{deleted, key};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::history::{PageScroll, Spot, Top};
 use rules::{job_edits, job_name, parse_schedule, schedule_of};
 
 actions!(jobs, [Back]);
@@ -44,6 +45,8 @@ pub struct Jobs {
     undo: Option<(Row, Map<String, Value>)>,
     jobs: Memo<u64, Vec<(Row, Vec<Row>)>>,
     list: LongList,
+    // The open routine's page.
+    page: PageScroll,
     _subs: Vec<Subscription>,
 }
 
@@ -120,6 +123,7 @@ impl Jobs {
             undo: None,
             jobs: Memo::default(),
             list: LongList::default(),
+            page: PageScroll::default(),
             _subs: subs,
         }
     }
@@ -189,6 +193,7 @@ impl Jobs {
             .fill(format!("job:{k}:prompt"), text(j, "prompt"), window, cx);
         self.time.fill(format!("job:{k}:time"), &time_of(schedule), window, cx);
         self.custom.fill(format!("job:{k}:custom"), schedule, window, cx);
+        self.page.put(&k, Top::default());
         self.open = Some(k);
         self.focus.focus(window, cx);
         cx.notify();
@@ -344,6 +349,39 @@ impl Jobs {
             self.runs_open.insert(id);
         }
         cx.notify();
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        match &self.open {
+            Some(k) => Spot::new(&["job", k], self.page.at(k)),
+            None => Spot::new(&[], self.list.at()),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match spot.parts().as_slice() {
+            [] => {
+                if self.open.is_some() {
+                    self.back(window, cx);
+                }
+                self.list.put(spot.top);
+            }
+            ["job", k] => {
+                let job = self.rows("jobs", cx).iter().find(|j| !deleted(j) && key(j) == *k);
+                let Some(job) = job.cloned() else {
+                    return false;
+                };
+                if self.open.as_deref() != Some(*k) {
+                    self.open_job(&job, window, cx);
+                }
+                self.page.put(k, spot.top);
+            }
+            _ => return false,
+        }
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

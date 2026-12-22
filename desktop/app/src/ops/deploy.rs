@@ -15,6 +15,7 @@ use super::{card_row, chat_id, mono, short, tag};
 use crate::finance::view::{error_line, group};
 use crate::hub::wiki::index::small;
 use crate::net::{Api, NO_ANSWER, NO_SERVER};
+use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use crate::store::Store;
@@ -94,6 +95,7 @@ pub struct Deploy {
     pub job: Option<DeployJob>,
     pub ask: Option<Ask>,
     reference: Entity<InputState>,
+    scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -120,6 +122,7 @@ impl Deploy {
             refused: None,
             lost: None,
             reference,
+            scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -267,6 +270,17 @@ impl Deploy {
             });
         })
         .detach();
+    }
+
+    // Where it is scrolled to, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        Spot::new(&[], Top::of(&self.scroll))
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+        spot.top.put(&self.scroll);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self) -> Value {
@@ -560,7 +574,10 @@ impl Render for Deploy {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::cancel))
             .size_full()
-            .child(kit::held(head, kit::page("deploy-scroll", body)))
+            .child(kit::held(
+                head,
+                kit::page("deploy-scroll", body).track_scroll(&self.scroll),
+            ))
     }
 }
 

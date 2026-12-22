@@ -6,6 +6,7 @@ use gpui_kit::*;
 
 use super::icons;
 use super::tokens::{self, Colors};
+use crate::shell::swipe::Swipe;
 use crate::shell::{system, words};
 
 pub const COLUMN_W: Pixels = px(780.);
@@ -34,7 +35,42 @@ pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
 
 // The scrolling page and its centred column.
 pub fn page(id: impl Into<ElementId>, column: Div) -> Stateful<Div> {
-    div().id(id).size_full().overflow_y_scroll().child(column)
+    div()
+        .id(id)
+        .size_full()
+        .overflow_y_scroll()
+        .restrict_scroll_to_axis()
+        .child(column)
+}
+
+// Marks what scrolls sideways, so a swipe over it moves it and goes back or forward only from its end.
+pub fn sideways(el: Stateful<Div>, scroll: &ScrollHandle) -> Stateful<Div> {
+    let at = scroll.clone();
+    el.track_scroll(scroll)
+        .on_scroll(move |_, _, cx| cx.default_global::<Swipe>().over(&at))
+}
+
+// The arrow a swipe shows at the window's edge once it is far enough to go back or forward.
+pub fn swipe_arrow(back: bool, c: &Colors) -> Div {
+    let arrow = icon_still("swipe-arrow", if back { "arrow-left" } else { "arrow-right" }, c)
+        .rounded_full()
+        .bg(c.surf_bg)
+        .border_1()
+        .border_color(c.border_card);
+    div()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .flex()
+        .items_center()
+        .map(|d| {
+            if back {
+                d.left(tokens::SPACE_16)
+            } else {
+                d.right(tokens::SPACE_16)
+            }
+        })
+        .child(arrow)
 }
 
 pub fn column() -> Div {

@@ -11,8 +11,9 @@ use gpui_kit::component::text::{TextView, TextViewStyle};
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
-use super::{CONTEXT, Editor, GoBack, GoForward, Problem, code_lang, csv, grammar, is_doc};
+use super::{CONTEXT, Editor, Problem, code_lang, csv, grammar, is_doc};
 use crate::diff::{DiffMode, diff_view};
+use crate::shell::swipe::watch_editor;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
 fn name_of(path: &str) -> String {
@@ -36,7 +37,7 @@ fn notice(text: &'static str, c: &crate::theme::tokens::Colors) -> AnyElement {
 }
 
 // A CSV or TSV file as a table: dividers only, the first row as the semibold header, at most 2,000 rows.
-fn table(g: usize, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> AnyElement {
+fn table(g: usize, scroll: &ScrollHandle, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> AnyElement {
     const MAX: usize = 2_000;
     let rows = csv::parse_csv(text, csv::sniff_delimiter(text, path));
     let cols = rows.iter().map(Vec::len).max().unwrap_or(0);
@@ -59,8 +60,7 @@ fn table(g: usize, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> 
                     .child(cells.get(k).cloned().unwrap_or_default())
             }))
     };
-    div()
-        .id(("csv", g))
+    kit::sideways(div().id(("csv", g)), scroll)
         .size_full()
         .overflow_scroll()
         .p(tokens::SPACE_16)
@@ -91,13 +91,11 @@ impl Editor {
     fn tab_strip(&self, g: usize, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
         let tabs = &self.groups[g];
-        div()
-            .id(("tabs", g))
+        kit::sideways(div().id(("tabs", g)), &self.strip[g])
             .flex()
             .flex_none()
             .h(tokens::H_HEADER)
             .overflow_x_scroll()
-            .track_scroll(&self.strip[g])
             .bg(c.surf_sidebar)
             .children(tabs.files.iter().enumerate().map(|(i, path)| {
                 let shown = tabs.active == Some(i);
@@ -420,6 +418,7 @@ impl Editor {
                     .pl(px(18.))
                     .gutter_style(GutterStyle::default().with_gap(px(0.))),
             )
+            .child(watch_editor(view))
             .children(self.peek_layer(g, view, cx))
             .children(self.assist_layers(view, cx))
             .into_any_element()
@@ -475,7 +474,7 @@ impl Editor {
                 None => notice("Loading…", &c),
             },
             Some((p, Some(d))) if d.loaded && csv::is_table(p) && !self.groups[g].shows_source(p) => {
-                table(g, p, &d.text(cx), &c)
+                table(g, &self.wide[g], p, &d.text(cx), &c)
             }
             Some((p, Some(d))) if d.loaded && !self.groups[g].shows_source(p) => self.rendered(p, d.text(cx), cx),
             Some((_, Some(d))) if d.views[g].is_some() => self.code(g, d.views[g].as_ref().unwrap(), cx),
@@ -675,14 +674,6 @@ impl Render for Editor {
             .on_action(cx.listener(Self::on_previous_edit))
             .on_action(cx.listener(Self::on_go_back))
             .on_action(cx.listener(Self::on_go_forward))
-            .on_mouse_up(
-                MouseButton::Navigate(NavigationDirection::Back),
-                cx.listener(|e, _, window, cx| e.on_go_back(&GoBack, window, cx)),
-            )
-            .on_mouse_up(
-                MouseButton::Navigate(NavigationDirection::Forward),
-                cx.listener(|e, _, window, cx| e.on_go_forward(&GoForward, window, cx)),
-            )
             .children(self.close_prompt(cx))
             .child(div().flex().flex_1().min_h_0().children(groups))
             .children(go_to)

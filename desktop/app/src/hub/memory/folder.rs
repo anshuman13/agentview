@@ -14,6 +14,7 @@ use crate::hub::wiki::index::ago;
 use crate::hub::wiki::never_store::never_store;
 use crate::hub::{Hub, now_ms};
 use crate::net::{Forgotten, MemoryFile};
+use crate::shell::history::{PageScroll, Top};
 use crate::sidebar::is_personal;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -71,6 +72,7 @@ pub struct FolderPage {
     // A save, Forget or Undo is on its way.
     busy: bool,
     note: Option<Note>,
+    pub scroll: PageScroll,
     _subs: [Subscription; 2],
 }
 
@@ -106,6 +108,7 @@ impl FolderPage {
             editing: false,
             busy: false,
             note: None,
+            scroll: PageScroll::default(),
         }
     }
 
@@ -118,6 +121,7 @@ impl FolderPage {
         self.files = None;
         self.file = None;
         self.note = None;
+        self.scroll.put(folder, Top::default());
         self.focus.focus(window, cx);
         self.load(cx);
     }
@@ -525,8 +529,10 @@ impl Render for FolderPage {
             (None, None) if self.error.is_none() => column.child(muted("Loading files…", &c)),
             _ => column,
         };
-        // Each view has its own scroll place.
-        let id = SharedString::from(format!("memory-at-{}", self.file.as_ref().unwrap_or(&self.folder)));
+        // The folder and each file open at their top.
+        let name = self.file.as_ref().unwrap_or(&self.folder);
+        let id = SharedString::from(format!("memory-at-{name}"));
+        let scroll = self.scroll.show(name, self.files.is_some());
         div()
             .id("memory-folder")
             .key_context(CONTEXT)
@@ -535,7 +541,7 @@ impl Render for FolderPage {
             .on_action(cx.listener(|p, _: &Escape, window, cx| p.back(window, cx)))
             .relative()
             .size_full()
-            .child(kit::page(id, column))
+            .child(kit::page(id, column).track_scroll(scroll))
             .children(self.note_el(&c, cx))
     }
 }

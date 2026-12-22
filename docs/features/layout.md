@@ -42,6 +42,23 @@ bottom, and the terminal opens over it.
 
 Hub pages carry the Ask bar under them ([Codex](hub.md)).
 
+### Back and Forward
+
+⌘[ and ⌘], a mouse's back and forward buttons, a two-finger swipe (fingers to the right go back), the Go menu and the
+command palette step through the last 50 places the window showed. A place is a page with its open item: a chat, a
+meeting, a task sheet, a stock, a pull request, a file and its line. Typing in a search, sorting, folding and scrolling
+are no steps. A step puts the scroll back too, a new place drops what was ahead, and a place that is gone, such as a
+deleted task or a closed chat, is skipped. Links such as "← Meetings" still go to the page they name, and Escape closes
+what is open.
+
+A swipe counts from 80 px, when a round arrow shows at the window's edge, and acts when the fingers lift. What scrolls
+sideways under the pointer (the board, the week, editor tabs, a wide table, a long line) keeps the swipe unless it is
+already at that end. The Sketches preview is a web view and gets its own swipes.
+
+In code: `desktop/app/src/shell/history.rs` holds the trail, `swipe.rs` the gesture and `steps.rs` ties them to the pages.
+A page has `place`, which names its open item and scroll position, and `go_to`, which shows them again or answers false.
+Something new that scrolls sideways goes through `kit::sideways`.
+
 ## Phone
 
 - **Tabs**: Codex, Chat, Sessions and More, which opens the More sheet. The Chat tab counts the requests that wait in the

@@ -19,6 +19,7 @@ use crate::hub::now_ms;
 use crate::hub::time::local;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
+use crate::shell::history::{PageScroll, Spot};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use data::{CheckItem, Receipt, TravelData, Trip};
@@ -27,6 +28,8 @@ actions!(travel, [Back]);
 
 const CONTEXT: &str = "Travel";
 pub const FOLD: usize = 5;
+// A trip's own pages.
+const SUBS: [&str; 3] = ["Checklist", "Receipts", "Notes"];
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -69,6 +72,7 @@ pub struct Travel {
     pub home: Field<InputState>,
     pub notes: Field<TextareaState>,
     pub note: Option<String>,
+    scroll: PageScroll,
     _subs: Vec<Subscription>,
 }
 
@@ -142,6 +146,7 @@ impl Travel {
             home: Field::new(home),
             notes: Field::new(notes),
             note: None,
+            scroll: PageScroll::default(),
             _subs: subs,
         }
     }
@@ -597,6 +602,56 @@ impl Travel {
         let text = rules::summary(&t, &self.receipts_of(&t.id));
         cx.write_to_clipboard(ClipboardItem::new_string(text));
         self.say("Summary copied", cx);
+    }
+
+    // The trip and its page, each with a scroll place of its own.
+    fn part(&self) -> String {
+        let trip = self.trip().map_or("", |t| &t.id);
+        format!("{trip}/{}", self.sub.unwrap_or_default())
+    }
+
+    // What shows, for Back and Forward; none until the trips are read.
+    pub fn place(&self) -> Option<Spot> {
+        self.data.as_ref()?;
+        let top = self.scroll.at(&self.part());
+        Some(match self.trip() {
+            Some(t) => Spot::new(&["trip", &t.id, self.sub.unwrap_or_default()], top),
+            None => Spot::new(&[], top),
+        })
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let parts = spot.parts();
+        let (id, sub) = match parts.as_slice() {
+            [] => (None, None),
+            ["trip", id, sub] => (Some(*id), SUBS.into_iter().find(|s| s == sub)),
+            _ => return false,
+        };
+        if id.is_some_and(|id| !self.data.iter().any(|d| d.trips.iter().any(|t| t.id == id))) {
+            return false;
+        }
+        if self.trip().map(|t| t.id.as_str()) != id || self.sub != sub {
+            self.save_notes(cx);
+            self.stash_sheet(cx);
+            self.sheet = None;
+            self.note = None;
+            match id {
+                Some(id) => self.open_trip(id.to_owned(), window, cx),
+                None => {
+                    self.open = None;
+                    self.listed = true;
+                    self.sub = None;
+                    self.confirm = false;
+                }
+            }
+            if let Some(sub) = sub {
+                self.open_sub(sub, window, cx);
+            }
+        }
+        self.scroll.put(&self.part(), spot.top);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

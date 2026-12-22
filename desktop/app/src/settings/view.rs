@@ -511,7 +511,8 @@ impl Render for Settings {
                             .child(list)
                             .child(pane),
                     ),
-                ),
+                )
+                .track_scroll(self.scroll.show(self.group, true)),
             ))
             .children(note)
     }

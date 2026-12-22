@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use crate::hub::wiki::index::ago;
 use crate::net::Api;
 use crate::net::SketchFile;
+use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
 use crate::theme::in_view::list_in_view;
 use crate::theme::{Theme, kit, tokens};
@@ -59,6 +60,7 @@ pub struct Sketches {
     note: Option<String>,
     shown: bool,
     chat: String,
+    scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -108,6 +110,7 @@ impl Sketches {
             note: None,
             shown: false,
             chat: String::new(),
+            scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -314,6 +317,39 @@ impl Sketches {
         serde_json::from_str::<String>(&got)
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        match &self.open {
+            Some(f) => Spot::new(&["sketch", &f.path], Top::default()),
+            None => Spot::new(&[], Top::of(&self.scroll)),
+        }
+    }
+
+    // Shows that again; false when it is gone.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match spot.parts().as_slice() {
+            [] => {
+                if self.open.is_some() {
+                    self.close(window, cx);
+                }
+                spot.top.put(&self.scroll);
+            }
+            ["sketch", path] => {
+                if self.open.as_ref().is_some_and(|f| f.path == *path) {
+                    return true;
+                }
+                let file = self.list.iter().flatten().find(|f| f.path == *path);
+                let Some(file) = file.cloned() else {
+                    return false;
+                };
+                self.open_sketch(file, window, cx);
+            }
+            _ => return false,
+        }
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
@@ -714,7 +750,7 @@ impl Render for Sketches {
         });
         root.child(kit::held(
             self.head_el(cx),
-            kit::page("sketches-body", self.list_el(cx)),
+            kit::page("sketches-body", self.list_el(cx)).track_scroll(&self.scroll),
         ))
         .children(note)
     }

@@ -28,6 +28,7 @@ use serde_json::{Value, json};
 use crate::hub::now_ms;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
+use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use data::{FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
@@ -101,7 +102,7 @@ pub struct Finance {
     pub heat_w: std::rc::Rc<std::cell::Cell<f32>>,
     // The list keeps its place while a stock or instrument is open over it.
     pub scroll: ScrollHandle,
-    pub detail_scroll: ScrollHandle,
+    pub detail_scroll: PageScroll,
     _subs: Vec<Subscription>,
 }
 
@@ -148,7 +149,7 @@ impl Finance {
             menu: false,
             heat_w: Default::default(),
             scroll: ScrollHandle::new(),
-            detail_scroll: ScrollHandle::new(),
+            detail_scroll: PageScroll::default(),
             _subs: subs,
         }
     }
@@ -348,8 +349,8 @@ impl Finance {
     }
 
     pub fn open(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.detail_scroll.put(&key, Top::default());
         self.detail = Some(key);
-        self.detail_scroll.set_offset(Point::default());
         self.note = None;
         self.stock = Load::default();
         self.instrument = Load::default();
@@ -485,6 +486,45 @@ impl Finance {
             "personal" => None,
             _ => of("markets", &self.world).or_else(|| of("the watchlist", &self.market)),
         }
+    }
+
+    // What shows, for Back and Forward: the view, the Portfolio sub page and the open stock, "" for none.
+    pub fn place(&self) -> Spot {
+        let detail = self.detail.as_deref().unwrap_or_default();
+        let top = if detail.is_empty() {
+            Top::of(&self.scroll)
+        } else {
+            self.detail_scroll.at(detail)
+        };
+        Spot::new(&[self.view, self.page.unwrap_or_default(), detail], top)
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let parts = spot.parts();
+        let [view, page, detail] = parts.as_slice() else {
+            return false;
+        };
+        let Some(view) = rules::VIEWS.iter().map(|v| v.0).find(|v| v == view) else {
+            return false;
+        };
+        let page = portfolio::PAGES.iter().map(|p| p.0).find(|p| p == page);
+        if self.view != view {
+            self.set_view(view, cx);
+        }
+        if self.page != page {
+            self.open_page(page, cx);
+        }
+        if detail.is_empty() {
+            self.detail = None;
+            spot.top.put(&self.scroll);
+        } else {
+            if self.detail.as_deref() != Some(*detail) {
+                self.open((*detail).to_owned(), window, cx);
+            }
+            self.detail_scroll.put(detail, spot.top);
+        }
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self) -> Value {

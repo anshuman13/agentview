@@ -9,6 +9,7 @@ use super::usage::{self, TOKEN_KINDS};
 use crate::finance::page;
 use crate::hub::now_ms;
 use crate::net::Api;
+use crate::shell::history::{PageScroll, Spot};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -20,6 +21,7 @@ pub struct UsagePage {
     pub busy: bool,
     pub pick: String,
     pub tokens_open: bool,
+    scroll: PageScroll,
 }
 
 impl UsagePage {
@@ -32,6 +34,7 @@ impl UsagePage {
             busy: false,
             pick: String::new(),
             tokens_open: false,
+            scroll: PageScroll::default(),
         }
     }
 
@@ -61,6 +64,27 @@ impl UsagePage {
 
     fn account(&self) -> Option<&UsageAccount> {
         usage::account_of(&self.report.as_ref()?.accounts, &self.pick)
+    }
+
+    fn part(&self) -> &'static str {
+        if self.tokens_open { "tokens" } else { "" }
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        let top = self.scroll.at(self.part());
+        if self.tokens_open {
+            Spot::new(&["tokens"], top)
+        } else {
+            Spot::new(&[], top)
+        }
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.tokens_open = spot.parts() == ["tokens"];
+        self.scroll.put(self.part(), spot.top);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self) -> Value {
@@ -315,20 +339,18 @@ impl Render for UsagePage {
                 }
             }
         }
+        let id = if self.tokens_open {
+            "usage-tokens-page"
+        } else {
+            "usage-page-list"
+        };
         div()
             .id("usage-page")
             .track_focus(&self.focus)
             .size_full()
             .child(kit::held(
                 head,
-                kit::page(
-                    if self.tokens_open {
-                        "usage-tokens-page"
-                    } else {
-                        "usage-page-list"
-                    },
-                    col,
-                ),
+                kit::page(id, col).track_scroll(self.scroll.show(self.part(), self.report.is_some())),
             ))
     }
 }

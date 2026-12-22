@@ -21,6 +21,7 @@ use rules::{filter, step};
 use swatches::TOKEN_GROUPS;
 
 use crate::hub::reveal::Reveal;
+use crate::shell::history::{Spot, Top};
 
 actions!(design, [NextPage, PrevPage, OpenPage, FocusSearch, Back]);
 
@@ -188,6 +189,36 @@ impl Design {
         cx.write_to_clipboard(ClipboardItem::new_string(name.to_string()));
         self.copied = Some(name);
         cx.notify();
+    }
+
+    // What shows, for Back and Forward.
+    pub fn place(&self) -> Spot {
+        let top = Top::of(&self.scroll);
+        if self.slug.is_empty() {
+            Spot::new(&[], top)
+        } else {
+            Spot::new(&[self.slug], top)
+        }
+    }
+
+    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+        let slug = match spot.parts().as_slice() {
+            [] => "",
+            [slug] => {
+                let known = nav().into_iter().flat_map(|(_, pages)| pages).find(|p| p.slug == *slug);
+                let Some(page) = known else {
+                    return false;
+                };
+                page.slug
+            }
+            _ => return false,
+        };
+        if self.slug != slug {
+            self.open(slug, cx);
+        }
+        spot.top.put(&self.scroll);
+        cx.notify();
+        true
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

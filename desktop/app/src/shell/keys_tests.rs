@@ -119,3 +119,27 @@ fn the_side_list_closes_on_a_page_of_its_own_and_comes_back(cx: &mut TestAppCont
     go(&shell, Page::Tasks, cx);
     assert_eq!(width(cx), open);
 }
+
+#[gpui_kit::test]
+fn back_and_forward_step_through_pages_and_items(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Home, cx);
+    go(&shell, Page::Settings, cx);
+    let settings = shell.read_with(cx, |s, _| s.settings.clone());
+    cx.update(|window, cx| settings.update(cx, |p, cx| p.open("Editor", window, cx)));
+    cx.run_until_parked();
+    let mut at = |keys: &str| {
+        cx.simulate_keystrokes(keys);
+        cx.run_until_parked();
+        let s = state(&shell, cx);
+        (s["page"].clone(), s["settings"]["group"].clone())
+    };
+    assert_eq!(at("cmd-["), (json!("settings"), json!("Appearance")));
+    assert_eq!(at("cmd-[").0, "home");
+    assert_eq!(at("cmd-[").0, "chat");
+    assert_eq!(at("cmd-[").0, "chat");
+    assert_eq!(at("cmd-]").0, "home");
+    assert_eq!(at("cmd-]"), (json!("settings"), json!("Appearance")));
+    assert_eq!(at("cmd-]"), (json!("settings"), json!("Editor")));
+}
