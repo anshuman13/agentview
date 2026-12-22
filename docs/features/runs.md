@@ -77,7 +77,8 @@ a dot per task, then only the tasks being worked on, each with its agent, latest
 when one was reported. A lane that needs you is first, with the answer or Resume in the blocked task. A tap on a lane
 shows all its tasks with results and commits, a tap on a helper's task its agent page, on the main agent's its messages.
 "Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed
-in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec.
+in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec; while it waits to try
+again the line says "Retrying at 02:14, connection failed", and at the end it says "Final check and review".
 
 The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
 and answer there. Once the spec is approved, a panel over the build chat's transcript (`desktop/app/src/chat/flow/`) shows

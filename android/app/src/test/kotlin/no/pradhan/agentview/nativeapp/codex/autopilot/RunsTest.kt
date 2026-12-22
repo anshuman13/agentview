@@ -34,6 +34,17 @@ class RunsTest {
             branch = "job/x"
         )
 
+    @Test fun theBuildLineSaysWhenItTriesAgainAndWhenItChecks() {
+        val build = run("b", kind = "build").copy(progress = "3 of 7", task = "Add the footer")
+        assertEquals("Task 4 of 7 \u00b7 Add the footer", buildHead(build))
+        val retry = "Retrying at 02:14, connection failed"
+        val waits = build.copy(state = "paused", why = retry)
+        assertEquals(retry, buildHead(waits))
+        assertEquals("Paused \u00b7 $retry", runLine(waits))
+        assertEquals("Task 4 of 7 \u00b7 Add the footer", buildHead(waits.copy(why = "Paused by you")))
+        assertEquals("Final check and review", buildHead(build.copy(phase = "check", progress = "7 of 7")))
+    }
+
     @Test fun askLineIsTheSentenceOfAWaitingQuestionOrBlockedRound() {
         fun live(outcome: String?, needsYou: Boolean = true, line: String? = "Ship it?") = LiveRun(
             "r",

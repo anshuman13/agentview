@@ -45,10 +45,15 @@ fun buildLine(run: ChatRun): String {
     return "Build · $step" + (run.until?.let { " · until ${clock(it)}" } ?: "")
 }
 
-// The build chat's header line: "Task 4 of 7 · <task> · until 06:00" with the whole task line, or the step it is on;
-// null for other runs.
-fun buildHead(run: ChatRun): String? {
-    if (run.kind != "build") return null
+// The build chat's header line: "Task 4 of 7 · <task> · until 06:00" with the whole task line, or the step it is on.
+// While it waits to try again only "Retrying at 02:14, connection failed". Null for other runs.
+fun buildHead(run: ChatRun): String? = when {
+    run.kind != "build" -> null
+    run.state == "paused" && endsByItself(run.why) -> run.why
+    else -> stepHead(run)
+}
+
+private fun stepHead(run: ChatRun): String {
     val parts = run.progress.orEmpty().split(" of ").map { it.toIntOrNull() ?: 0 }
     val done = parts[0]
     val total = parts.getOrElse(1) { 0 }
@@ -56,6 +61,7 @@ fun buildHead(run: ChatRun): String? {
         "spec" -> "Writing the spec"
         "recap" -> "Writing the recap"
         "more" -> "Finding more work"
+        "check" -> "Final check and review"
         else -> when {
             total == 0 -> "Starting"
             done >= total -> "All $total tasks done"
@@ -67,6 +73,9 @@ fun buildHead(run: ChatRun): String? {
     }
     return step + (run.until?.let { " · until ${clock(it)}" } ?: "")
 }
+
+// shared/build/build.ts endsByItself: a wait for a retry or for the usage limit, with its time in words.
+private fun endsByItself(why: String) = why.startsWith("Retrying") || why.startsWith("Waiting for the 5-hour reset")
 
 // shared/build/build.ts APPROVE: a build run waiting for Build all.
 const val BUILD_APPROVE = "Approve the spec: Build all"

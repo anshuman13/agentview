@@ -240,8 +240,8 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
 
-// The build chat's task line under the status, one line until a tap opens it, with Tasks for the checklist, Spec to
-// read it and Build all or Resume while the run is paused.
+// The build chat's task line under the status, one line (two beside Build all or Resume) until a tap opens it, with
+// Tasks for the checklist, Spec to read it and Build all or Resume while the run is paused.
 @Composable
 internal fun BuildHead(
     text: String,
@@ -254,7 +254,8 @@ internal fun BuildHead(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+        val lines = if (resume == null) 1 else 2
+        OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted, lines = lines)
         if (onTasks != null) Button("Tasks", onTasks, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         if (onSpec != null) Button("Spec", onSpec, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
