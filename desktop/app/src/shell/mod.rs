@@ -406,7 +406,17 @@ impl Shell {
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
                 let view = meetings::View::Meeting(open.0.clone());
-                s.meetings.update(cx, |m, cx| m.go(view, window, cx));
+                s.meetings.update(cx, |m, cx| {
+                    m.visiting = true;
+                    m.go(view, window, cx);
+                });
+            }),
+            cx.subscribe_in(&meetings, window, |s, _, _: &meetings::StepBack, window, cx| {
+                if s.trail.has(true) {
+                    s.travel(true, window, cx);
+                } else {
+                    s.meetings.update(cx, |m, cx| m.back(window, cx));
+                }
             }),
             cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
                 s.note.say(ticked.0.said.clone(), ticked.0.changes.clone());
@@ -736,6 +746,9 @@ impl Shell {
                 .find(|r| crate::hub::rows::key(r) == k)
                 .cloned()
         };
+        if matches!(open.kind, Kind::Meeting | Kind::Decision) && self.page != Page::Meetings {
+            self.meetings.update(cx, |m, _| m.visiting = true);
+        }
         match open.kind {
             Kind::Task => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));

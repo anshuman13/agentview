@@ -89,6 +89,7 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | Arrows | Board | Move between cards |
 | ⌥ and an arrow | Board | Move the card |
 | Escape | All pages with a detail | Close a field or sheet, then go back |
+| Escape | A meeting opened from another page | Back to that page, as ⌘[ |
 
 Escape also goes back on Pull requests, MCP servers, Finance, Travel, Sketches and Design system.
 

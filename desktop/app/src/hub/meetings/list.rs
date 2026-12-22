@@ -518,7 +518,7 @@ impl Render for Meetings {
             .id("meetings")
             .relative()
             .size_full()
-            .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
+            .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.escape(window, cx)))
             .child(kit::noted(page, note))
     }
 }

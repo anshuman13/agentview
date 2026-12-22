@@ -106,6 +106,8 @@ pub struct Meetings {
     pub focus: FocusHandle,
     pub view: View,
     back: Vec<View>,
+    // Another page opened what shows: Escape then steps back as ⌘[ does, until the list shows.
+    pub visiting: bool,
     search: Entity<InputState>,
     chips: Vec<&'static str>,
     mode: Mode,
@@ -159,6 +161,10 @@ pub struct Meetings {
 
 impl EventEmitter<OpenTask> for Meetings {}
 impl EventEmitter<Open> for Meetings {}
+impl EventEmitter<StepBack> for Meetings {}
+
+// Asks the shell to go back to the place before.
+pub struct StepBack;
 
 // The hub's stamp, the query, how many transcripts have its words, the chips, the topics and the open folds.
 type Shown = (
@@ -261,6 +267,7 @@ impl Meetings {
             focus: cx.focus_handle(),
             view: View::List,
             back: Vec::new(),
+            visiting: false,
             search,
             chips: Vec::new(),
             mode: Mode::List,
@@ -462,6 +469,9 @@ impl Meetings {
     }
 
     fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.view == View::List {
+            self.visiting = false;
+        }
         self.transcript_open = false;
         self.transcript_query.update(cx, |i, cx| i.set_value("", window, cx));
         self.page.top();
@@ -551,7 +561,15 @@ impl Meetings {
     }
 
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.back(window, cx);
+        self.escape(window, cx);
+    }
+
+    fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.visiting {
+            return self.back(window, cx);
+        }
+        self.save_typed(cx);
+        cx.emit(StepBack);
     }
 
     fn step(&mut self, by: isize, cx: &mut Context<Self>) {

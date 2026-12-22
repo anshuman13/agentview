@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 use super::needs_tests::{live, saved};
 use super::open_file_tests::{go, state, window};
 use super::{OpenPalette, Shell, bindings};
+use crate::hub::home::OpenMeeting;
+use crate::hub::meetings;
 use crate::sidebar::Page;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
@@ -180,4 +182,22 @@ fn back_and_forward_step_through_pages_and_items(cx: &mut TestAppContext) {
     assert_eq!(at("cmd-]").0, "home");
     assert_eq!(at("cmd-]"), (json!("settings"), json!("Appearance")));
     assert_eq!(at("cmd-]"), (json!("settings"), json!("Editor")));
+}
+
+// It went to the list of Meetings, where the user had not been.
+#[gpui_kit::test]
+fn escape_from_a_meeting_opened_on_home_shows_home(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        meetings::init(cx);
+    });
+    go(&shell, Page::Home, cx);
+    let home = shell.read_with(cx, |s, _| s.home.clone());
+    home.update(cx, |_, cx| cx.emit(OpenMeeting("work:m1".into())));
+    cx.run_until_parked();
+    assert_eq!(page(&shell, cx), "meetings");
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(page(&shell, cx), "home");
 }
