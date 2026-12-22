@@ -75,7 +75,7 @@ internal fun TaskRow(hub: Hub, facts: BuildFacts, row: FlowRow.Task, result: Tas
 private fun taskMeta(facts: BuildFacts, t: FlowTask, result: TaskResult?, helper: RunningAgent?): String? {
     val now = rememberNow(t.state == "working")
     val lines = when (t.state) {
-        "merged" -> listOf(result?.line, result?.commit)
+        "merged" -> listOf(result?.line, proofText(t) ?: result?.commit)
         "working" -> listOf(workLine(facts, t, helper) { now.value }, t.loop)
         "built" -> listOf("Built, waits for its test")
         "blocked" -> listOf(t.why, t.loop)

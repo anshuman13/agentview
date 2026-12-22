@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.chat.commitText
 import no.pradhan.agentview.nativeapp.chat.parseBrief
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.SubChat
+import no.pradhan.agentview.nativeapp.net.SubChatCommit
 
 // shared/build/flow.ts: a build's tasks in lanes, as the server makes them from the spec, the run and the live agents.
 @Serializable
@@ -18,7 +19,10 @@ data class FlowTask(
     val step: String? = null,
     val loop: String? = null,
     val why: String? = null,
-    val needs: Boolean = false
+    val needs: Boolean = false,
+    // What a merged task has to show: its commits, or why there are none.
+    val commits: List<SubChatCommit> = emptyList(),
+    val noCommit: String? = null
 ) {
     val merged get() = state == "merged"
     val active get() = needs || state == "working" || state == "built"
@@ -95,6 +99,16 @@ private fun idleText(lane: FlowLane, flow: BuildFlow): String? {
         else -> "Next: ${next.text}"
     }
 }
+
+// The commits of a merged task one per line, or why it has none; null when the build did not note them.
+fun proofText(t: FlowTask): String? {
+    if (t.commits.isEmpty()) return t.noCommit?.let { "No commit: $it" }
+    val more = t.commits.size - COMMITS_SHOWN
+    val lines = t.commits.take(COMMITS_SHOWN).map(::commitText)
+    return (lines + listOfNotNull("and $more more".takeIf { more > 0 })).joinToString("\n")
+}
+
+private const val COMMITS_SHOWN = 3
 
 // What came of a merged task: its round's line and its commit.
 data class TaskResult(val line: String = "", val commit: String = "")

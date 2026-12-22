@@ -59,7 +59,7 @@ resumes a minute after the reset.
 task brief asks the agent to end the spec line with its step, " (in progress: build)", then test, evaluate and merge,
 " (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)"; a step nobody wrote is left out. A helper
 belongs to the task its description names ("Task 9: ..."). `specAt` on the run changes when a tool changed the spec, so
-clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop card shows them. A new helper count or stop time does not count as your answer to a blocked build.
+clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop card and the phone's build page show them. A new helper count or stop time does not count as your answer to a blocked build.
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to

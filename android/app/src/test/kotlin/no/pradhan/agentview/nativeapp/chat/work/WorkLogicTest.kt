@@ -94,6 +94,15 @@ class WorkLogicTest {
         assertEquals(listOf("Start", "Chat", 2, 3, 4), shape(flowRows(flow, setOf("Chat"))).take(5))
     }
 
+    @Test fun aMergedTaskShowsItsCommitsOrWhyThereAreNone() {
+        val tasks = flow("a merged task shows its commits, or why there are none").tasks
+        assertEquals("1a2b3c4 Add the header\n5d6e7f8 Test the header", proofText(tasks.first { it.text == "Header" }))
+        assertEquals("No commit: It only measures.", proofText(tasks.first { it.text == "Measure" }))
+        assertNull(proofText(FlowTask(1, "One", "merged")))
+        val many = FlowTask(1, "One", "merged", commits = List(5) { SubChatCommit("abcdef$it", "Step $it") })
+        assertEquals("and 2 more", proofText(many)?.lines()?.last())
+    }
+
     @Test fun aLaneThatNeedsYouIsFirst() {
         val lane = FlowLane("Codex", 0, tasks = listOf(FlowTask(2, "Two", "blocked", needs = true)))
         val flow = BuildFlow(listOf(FlowLane("Chat", 0, tasks = listOf(FlowTask(1, "One", "waiting"))), lane))
