@@ -68,7 +68,8 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | Enter | Every page with rows, Board | Open the row or card |
 | ⌘F or / | Tasks, Meetings, Library, Memory, Search hub, Finance's transactions, MCP servers, Sketches, Design system | Focus the search field |
 | Space | Tasks | Open the task |
-| x | Tasks | Done, or back to open |
+| x | Tasks | Select |
+| d | Tasks | Done, or back to open |
 | s | Tasks | Snooze |
 | Delete | Tasks | Delete |
 | n | Tasks | Add a task |

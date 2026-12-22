@@ -91,7 +91,7 @@ Text that ends in ? or starts with what, how, can and the like opens a new chat;
 (`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
 guessed profile. Typed text shows the Task or Ask the agent and Work or Personal chips, and a tap switches each; on the
-desktop an empty bar shows one recipe: Prep
+desktop an empty bar shows one recipe on Home and Tasks, none elsewhere: Prep
 next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's
 next or Wrap up my day.
 
@@ -228,7 +228,8 @@ tasks related to its title and people (`shared/fixtures/related-to-task.json`).
 
 The hub imports the calendar every half hour. The list has Today, Next 7 days and a folded Earlier. In each day, two or
 more routine meetings (in a series, with no notes, recording, summary or actions) fold into one row
-(`shared/fixtures/meeting-fold.json`). Chips narrow the past list: Mine, With actions, Not recorded and Series.
+(`shared/fixtures/meeting-fold.json`). The filter button beside the search narrows the past list: Mine, With actions,
+Not recorded and Series, and also has Track a topic.
 
 A meeting's page shows its meta, Join, My actions, To review, Summary with its pinned text, Decisions, Prep before it
 starts, My notes with the 1:1, Standup and Decision templates (`notes-templates.json`), what others took on, the people and
