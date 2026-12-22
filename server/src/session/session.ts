@@ -125,7 +125,11 @@ export class AgentSession implements AgentHost {
       pending: [],
       recentFiles: [],
     };
-    this.approvals = new Approvals(this.state, (m) => this.emit(m));
+    this.approvals = new Approvals(
+      this.state,
+      (m) => this.emit(m),
+      (req) => this.build.unanswered(req),
+    );
     this.log = new EventLog(
       this.state,
       (m) => this.emit(m),

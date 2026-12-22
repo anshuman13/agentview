@@ -37,6 +37,12 @@ export function specTasks(markdown: string): SpecTask[] {
   return tasks;
 }
 
+// The checkbox lines with their place in the spec's list, set aside tasks counted.
+export const boxes = (markdown: string) =>
+  taskLines(markdown)
+    .flatMap(({ m }) => (m ? [m] : []))
+    .map((m, i) => ({ n: i + 1, text: m[2].replace(DOING, ''), done: m[1] !== ' ' && m[1] !== '~' }));
+
 // The spec with its first unticked task set aside as [~] with the reason, so the run goes on to the next one.
 export function skipFirstTask(markdown: string, reason: string) {
   let skipped = false;

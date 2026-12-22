@@ -303,6 +303,10 @@ export type Round = {
 // One chat of a /tries run: its Claude session, and the worktree branch it works on.
 export type Try = { n: number; chatId: string; sessionId: string; branch: string; dropped?: boolean };
 
+export type TaskCommit = { hash: string; subject: string };
+// task: its text in the spec. why: the reason there is no commit.
+export type TaskProof = { task: string; commits: TaskCommit[]; why?: string };
+
 // One /tries or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
 export type ChatRun = {
   id: string;
@@ -346,6 +350,13 @@ export type ChatRun = {
   task?: string;
   // The task last sent and how many times in a row, not counting tries that were cut off.
   sent?: { task: string; times: number };
+  // The commit the open task started from, and the tasks ticked before it without a proof of their own.
+  // asked: the agent was asked once for the proof of a task it ticked.
+  work?: { head: string; known: string[]; asked?: boolean };
+  // What each ticked task has to show.
+  proofs?: TaskProof[];
+  // Requests of an unattended build nobody answered in time, so they were refused.
+  unanswered?: { what: string; task?: string; at: number }[];
   // Why the open task goes again, for its next brief.
   retry?: RetryWhy;
   // Waits for a passing failure since the last turn that went well.

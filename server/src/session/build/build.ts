@@ -10,6 +10,8 @@ import {
   PAUSED_BY_YOU,
   REPEATED,
   STALLED,
+  UNANSWERED,
+  UNANSWERED_MINUTES,
   RETRYING,
   RETRY_MINUTES,
   WAITING_RESET,
@@ -21,6 +23,7 @@ import {
   hhmm,
   moreBrief,
   nextStep,
+  proofBrief,
   recapBrief,
   taskBrief,
   untilAt,
@@ -30,7 +33,7 @@ import {
   type RetryWhy,
 } from '../../../../shared/build/build.js';
 import { buildFlow } from '../../../../shared/build/flow.js';
-import type { ChatRun, LiveAgent, RoundOutcome } from '../../../../shared/protocol.js';
+import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { SPEC_DIRS, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
 import { plural } from '../../../../shared/util.js';
@@ -38,6 +41,7 @@ import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
 import { after } from '../wakeups.js';
 import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
+import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
@@ -139,7 +143,7 @@ export class BuildLoop {
     s.system(`Build keeps going until ${hhmm(until)}`);
   }
 
-  async record(outcome: RoundOutcome, failed: boolean, interrupted = false, passing?: string) {
+  async record(outcome: RoundOutcome, failed: boolean, interrupted = false, passing?: string, reply = '') {
     const run = this.run;
     if (!run) return;
     const { runs } = this.s;
@@ -149,7 +153,7 @@ export class BuildLoop {
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
     if (run.state === 'running' && this.mustWait(run, failed, passing)) return;
-    return this.afterTurn(run, outcome, failed, interrupted);
+    return this.afterTurn(run, outcome, failed, interrupted, reply);
   }
 
   private mustWait(run: ChatRun, failed: boolean, passing?: string) {
@@ -164,7 +168,7 @@ export class BuildLoop {
     return true;
   }
 
-  private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean) {
+  private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean, reply: string) {
     const { runs } = this.s;
     // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
     if (interrupted && run.state === 'running' && run.phase === 'task' && !run.pausing) this.redo = true;
@@ -176,7 +180,7 @@ export class BuildLoop {
       runs.update(run.id, { state: 'running', why: '' });
     if (run.state !== 'running') return;
     if (run.phase === 'more') runs.update(run.id, { idle: (await this.open(run)) > 0 ? 0 : (run.idle ?? 0) + 1 });
-    return this.advance({ asked: outcome === 'blocked' || outcome === 'question', failed });
+    return this.advance({ asked: outcome === 'blocked' || outcome === 'question', failed, reply });
   }
 
   private cleared(run: ChatRun) {
@@ -321,7 +325,37 @@ export class BuildLoop {
     return this.advance(null);
   }
 
-  private async advance(turn: { asked: boolean; failed: boolean } | null) {
+  // Nobody is there to answer in an unattended build, so a request it leaves open is refused and the run goes on.
+  unanswered(req: PendingRequest) {
+    const run = this.run;
+    if (!run?.auto || run.state !== 'running') return null;
+    const what = req.kind === 'question' ? (req.questions[0]?.question ?? 'A question') : req.title;
+    const { task } = run;
+    const at = Date.now();
+    this.s.runs.update(run.id, { unanswered: [...(run.unanswered ?? []), { what, at, ...(task && { task }) }] });
+    this.s.system(`Refused, nobody answered for ${UNANSWERED_MINUTES} minutes: ${what}`);
+    return UNANSWERED;
+  }
+
+  // Saves what the tasks ticked since the last brief have to show. True when the agent was asked for what is missing.
+  private async asksProof(run: ChatRun, spec: string, reply: string) {
+    const ticked = unproven(run, await readFile(this.abs(spec), 'utf8').catch(() => ''));
+    if (!ticked.length || !run.work) return false;
+    const { cwd, runs } = this.s;
+    const { work } = run;
+    const proofs = await prove(cwd, work.head, ticked, reply);
+    const left = ticked.filter((t) => !proofs.some((p) => p.task === t.text));
+    if (left.length && work.asked) proofs.push(...(await answered(cwd, left, reply)));
+    runs.update(run.id, { proofs: [...(run.proofs ?? []), ...proofs] });
+    if (!left.length || work.asked) return false;
+    // You stopped, paused or messaged the build meanwhile: its next step asks.
+    if (this.run?.state !== 'running' || this.s.state.session.running) return true;
+    runs.update(run.id, { work: { ...work, asked: true } });
+    this.send(proofBrief(left));
+    return true;
+  }
+
+  private async advance(turn: { asked: boolean; failed: boolean; reply: string } | null) {
     const run = this.run;
     if (!run?.spec) return;
     const open = await this.open(run);
@@ -336,10 +370,11 @@ export class BuildLoop {
       weekPct: this.s.state.session.usage?.week?.pct ?? null,
       now: Date.now(),
     });
-    this.go(run, step);
+    if (step.kind !== 'pause' && (await this.asksProof(run, run.spec, turn?.reply ?? ''))) return;
+    return this.go(run, step);
   }
 
-  private go(run: ChatRun, step: BuildStep) {
+  private async go(run: ChatRun, step: BuildStep) {
     const { runs } = this.s;
     if (step.kind === 'pause') return runs.update(run.id, { state: 'paused', why: step.why, pausing: false });
     if (runs.holdSteps) {
@@ -348,7 +383,9 @@ export class BuildLoop {
     }
     if (step.kind === 'recap') {
       runs.update(run.id, { phase: 'recap', why: step.why });
-      return this.send(recapBrief(run.spec!, step.why));
+      const { proofs, unanswered } = run;
+      const files = await uncommitted(this.s.cwd);
+      return this.send(recapBrief(run.spec!, step.why, { proofs, unanswered, uncommitted: files }));
     }
     // Each task and each search for more starts from a fresh context.
     runs.update(run.id, { phase: step.kind, clearing: true });
@@ -380,7 +417,8 @@ export class BuildLoop {
 
   private async sendTask(run: ChatRun, spec: string, again: boolean, retry?: RetryWhy) {
     const file = this.abs(spec);
-    const tasks = specTasks(await readFile(file, 'utf8').catch(() => ''));
+    const text = await readFile(file, 'utf8').catch(() => '');
+    const tasks = specTasks(text);
     const n = tasks.filter((t) => t.done).length + 1;
     // Counted by the task's text: a task set aside as [~] leaves the list, so the next one has the same number.
     const task = tasks.find((t) => !t.done)?.text ?? '';
@@ -395,8 +433,9 @@ export class BuildLoop {
       this.s.runs.update(run.id, { sent: undefined });
       return this.advance(null);
     }
+    const work = await startWork(this.s.cwd, run, text, task, Boolean(before));
     const usage = this.usage(run);
-    this.s.runs.update(run.id, { helpers: buildHelpers(usage) });
+    this.s.runs.update(run.id, { helpers: buildHelpers(usage), ...work });
     const why: RetryWhy | undefined = before && !again ? (retry ?? 'unfinished') : undefined;
     this.send(taskBrief(spec, n, tasks.length, Boolean(run.auto), usage, Date.now(), why));
   }

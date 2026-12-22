@@ -555,5 +555,77 @@
       "testing": [],
       "next": []
     }
+  },
+  {
+    "name": "a merged task shows its commits, or why there are none",
+    "md": "## Tasks\n\n- [x] Before the run\n- [x] Header\n- [x] Measure\n",
+    "run": {
+      "state": "done",
+      "why": "done",
+      "phase": "recap",
+      "rounds": [],
+      "proofs": [
+        {
+          "task": "Header",
+          "commits": [
+            {
+              "hash": "1a2b3c4",
+              "subject": "Add the header"
+            },
+            {
+              "hash": "5d6e7f8",
+              "subject": "Test the header"
+            }
+          ]
+        },
+        {
+          "task": "Measure",
+          "commits": [],
+          "why": "It only measures."
+        }
+      ]
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 3,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "Before the run",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Header",
+              "state": "merged",
+              "commits": [
+                {
+                  "hash": "1a2b3c4",
+                  "subject": "Add the header"
+                },
+                {
+                  "hash": "5d6e7f8",
+                  "subject": "Test the header"
+                }
+              ]
+            },
+            {
+              "n": 3,
+              "text": "Measure",
+              "state": "merged",
+              "noCommit": "It only measures."
+            }
+          ]
+        }
+      ],
+      "merged": 3,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
   }
 ]

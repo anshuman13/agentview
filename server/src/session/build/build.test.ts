@@ -24,6 +24,11 @@ function fake(reset: number | null) {
 
 afterEach(() => vi.useRealTimers());
 
+// A brief goes out after a git call, which takes longer on a busy Mac.
+async function calls(fn: ReturnType<typeof vi.fn>, n: number) {
+  for (let i = 0; i < 400 && fn.mock.calls.length < n; i++) await new Promise((r) => setTimeout(r, 5));
+}
+
 test('a failed spec turn with no spec waits for you', async () => {
   const { loop, run } = fake(null);
   Object.assign(run, { phase: 'spec', startedAt: Date.now() + 60_000 });
@@ -255,7 +260,7 @@ test('a pending restart holds the next task and the clear, and release starts th
   expect(enqueue).toHaveBeenCalledTimes(1);
   Object.assign(s.runs, { holdSteps: false });
   loop.release();
-  await new Promise((r) => setTimeout(r, 20));
+  await calls(enqueue, 2);
   expect(enqueue.mock.calls[1][0]).toContain('Build run, task 2 of 2');
   loop.release();
   await tick();
@@ -351,7 +356,7 @@ test('an interrupted task turn sends the same task again after the steered turn,
   const settle = () => new Promise((r) => setTimeout(r, 20));
   // Stop with nothing waiting: the task goes again at once.
   await loop.record('progress', false, true);
-  await settle();
+  await calls(enqueue, 1);
   expect(enqueue).toHaveBeenCalledTimes(1);
   expect(enqueue.mock.calls[0][0]).toContain('Build run, task 1 of 2');
   // A steer: its message has the next turn, and the task follows that turn.
@@ -362,7 +367,7 @@ test('an interrupted task turn sends the same task again after the steered turn,
   expect(enqueue).not.toHaveBeenCalled();
   s.state.session.running = false;
   await loop.record('progress', false);
-  await settle();
+  await calls(enqueue, 1);
   expect(enqueue).toHaveBeenCalledTimes(1);
   expect(enqueue.mock.calls[0][0]).toContain('Build run, task 1 of 2');
   expect(run).toMatchObject({ state: 'running' });
@@ -370,7 +375,7 @@ test('an interrupted task turn sends the same task again after the steered turn,
   // Sent again more often than a repeat allows, it still does not pause as repeated.
   for (let i = 0; i < 4; i++) {
     await loop.record('progress', false, true);
-    await settle();
+    await calls(enqueue, i + 2);
   }
   expect(run.state).toBe('running');
 });

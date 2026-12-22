@@ -187,7 +187,12 @@ impl Flow {
         };
         let title = format!("{}. {}", t.n, t.text);
         let line = rules::line(t);
-        let whole = [&title, &line].map(String::as_str).join("\n").trim_end().to_owned();
+        let commits = rules::commits(t);
+        let whole = [&title, &line, &commits]
+            .map(String::as_str)
+            .join("\n")
+            .trim_end()
+            .to_owned();
         let small = || {
             div()
                 .text_size(tokens::TEXT_SMALL)

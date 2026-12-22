@@ -1,4 +1,4 @@
-import type { ChatRun, LiveAgent } from '../protocol.js';
+import type { ChatRun, LiveAgent, TaskCommit, TaskProof } from '../protocol.js';
 import { ANSWERED } from './build.js';
 import { DOING, taskLines } from './specTasks.js';
 
@@ -23,6 +23,9 @@ export type FlowTask = {
   why?: string;
   // Blocked until you answer or resume; a task set aside with [~] is blocked without it.
   needs?: boolean;
+  // What a merged task has to show, for tasks the run saw ticked: its commits, or why there are none.
+  commits?: TaskCommit[];
+  noCommit?: string;
 };
 
 export type FlowLane = {
@@ -97,7 +100,7 @@ function mainTask(lines: Line[], helped: Set<number>) {
   return at ? at.i : -1;
 }
 
-type FlowRun = Pick<ChatRun, 'state' | 'why' | 'phase'> & { rounds?: { outcome: string; line: string }[] };
+type FlowRun = Pick<ChatRun, 'state' | 'why' | 'phase' | 'proofs'> & { rounds?: { outcome: string; line: string }[] };
 
 // What a blocked task waits for: the question its last round asked, else why the run paused.
 function blockedWhy(run: FlowRun, asks: boolean) {
@@ -118,6 +121,9 @@ function setAside({ text }: Line, n: number): FlowTask {
   };
 }
 
+const shownProof = (p?: TaskProof) =>
+  p && { ...(p.commits.length && { commits: p.commits }), ...(p.why && { noCommit: p.why }) };
+
 // A build's spec, run and live agents as lanes of tasks. `asks`: the build chat waits for an answer from you.
 export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], asks = false): BuildFlow {
   const lines = readLines(markdown);
@@ -129,7 +135,7 @@ export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], a
   const tasks = lines.map((l, i): FlowTask => {
     if (l.box === '~') return setAside(l, i + 1);
     const base = { n: i + 1, text: l.text };
-    if (l.box !== ' ') return { ...base, state: 'merged' };
+    if (l.box !== ' ') return { ...base, state: 'merged', ...shownProof(run.proofs?.find((p) => p.task === l.text)) };
     const shown = { ...base, ...(l.step && { step: l.step }), ...(l.loop && { loop: l.loop }) };
     const helper = helpers.findIndex((a) => helperTask(a) === i + 1);
     if (helper >= 0) return { ...shown, state: 'working', agent: `Helper ${helper + 1}`, agentId: helpers[helper].id };

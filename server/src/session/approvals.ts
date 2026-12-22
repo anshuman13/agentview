@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
 import type { AskOptions, PermissionDecision } from '../agent/types.js';
+import { UNANSWERED_MINUTES } from '../../../shared/build/build.js';
+import { after } from './wakeups.js';
 
 type QuestionList = Extract<PendingRequest, { kind: 'question' }>['questions'];
-type Waiting = { resolve: (r: PermissionDecision) => void; input: Record<string, unknown>; suggestions?: unknown[] };
+type Waiting = {
+  resolve: (r: PermissionDecision) => void;
+  input: Record<string, unknown>;
+  suggestions?: unknown[];
+  timer: NodeJS.Timeout;
+};
 
 export function permissionTitle(toolName: string, input: Record<string, unknown>) {
   const s = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '');
@@ -43,6 +50,8 @@ export class Approvals {
   constructor(
     private state: ServerState,
     private emit: (m: ServerMessage) => void,
+    // Called when nobody answered in time: why the request is refused, or null to keep waiting.
+    private unanswered: (req: PendingRequest) => string | null = () => null,
   ) {}
 
   ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision> {
@@ -67,7 +76,12 @@ export class Approvals {
     this.emit({ type: 'pending', request: req });
 
     return new Promise<PermissionDecision>((resolve) => {
-      this.waiting.set(id, { resolve, input, suggestions: opts.suggestions });
+      const timer = after(Date.now() + UNANSWERED_MINUTES * 60_000, () => {
+        const message = this.waiting.has(id) && this.unanswered(req);
+        if (message) this.finish(id)?.resolve({ behavior: 'deny', message });
+      });
+      timer.unref();
+      this.waiting.set(id, { resolve, input, suggestions: opts.suggestions, timer });
       opts.signal.addEventListener(
         'abort',
         () => {
@@ -99,6 +113,7 @@ export class Approvals {
   private finish(id: string) {
     const w = this.waiting.get(id);
     if (!w) return;
+    clearTimeout(w.timer);
     this.waiting.delete(id);
     this.state.pending = this.state.pending.filter((p) => p.id !== id);
     this.emit({ type: 'resolved', id });

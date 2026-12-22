@@ -27,7 +27,15 @@ then 15 minutes (`RETRY_MINUTES`; `passing` on a turn's result, set by each prov
 a restart keeps the time and the count, queued messages stay behind the retry, and a message from you starts it at once. A
 fourth failure in a row, a lost sign-in or a refused request waits for you. A task that goes again after a failure, a
 usage limit, a restart, a stall, a process exit or an unticked box gets a brief that says which (`retryNote`) and asks the agent to look at uncommitted
-changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too. Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
+changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too.
+A permission or question in a build started with auto is refused after 30 minutes without an answer (`UNANSWERED_MINUTES`,
+`BuildLoop.unanswered`), never allowed: the agent is told not to do the same thing another way and to set the task aside if it needs
+the answer, the chat says what was refused, and the recap lists it (`unanswered` on the run). A build without auto keeps waiting.
+The server notes the commit a task starts from (`work` on the run). When a box is ticked, the commits made since then are saved with that
+task (`proofs`, `session/build/proof.ts`); a reply line "Task 7: <commits>" says which belong to which when several were ticked. A tick with no
+new commit gets one question: name the commit, say why none was needed, or remove the tick. Then the run goes on. The recap brief lists the
+commits per task and the uncommitted files, which never hold a run.
+ Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
 MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
@@ -42,7 +50,7 @@ resumes a minute after the reset.
 task brief asks the agent to end the spec line with its step, " (in progress: build)", then test, evaluate and merge,
 " (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)"; a step nobody wrote is left out. A helper
 belongs to the task its description names ("Task 9: ..."). `specAt` on the run changes when a tool changed the spec, so
-clients read the flow again without polling. A new helper count or stop time does not count as your answer to a blocked build.
+clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop card shows them. A new helper count or stop time does not count as your answer to a blocked build.
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to

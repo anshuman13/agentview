@@ -1,3 +1,4 @@
+import type { ChatRun } from '../protocol.js';
 import { isSpecPath, specPrompt } from './specTasks.js';
 
 export const BUILD_COMMAND = {
@@ -154,7 +155,7 @@ function usageBrief(u: BuildUsage, now: number) {
   const head = ` ${u.label ? `${u.label} ` : ''}5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
   const n = buildHelpers(u, now);
   if (!n) return `${head} work alone, without helper agents.`;
-  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes.`;
+  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
 }
 
 // The marker buildFlow reads a task's step from.
@@ -180,8 +181,33 @@ export function taskBrief(
 export const moreBrief = (spec: string, until: number) =>
   `Build run: every task in ${spec} is done and there is time until ${hhmm(until)}. Read the spec's goal and ${notesPath(spec)}, check what was built, and find more work that serves the goal: bugs, rough edges, missing pieces, next steps. Add 1 to 3 new "- [ ]" tasks at the end of the Tasks section and stop without building them. If nothing worthwhile is left, add none and say so.`;
 
-export const recapBrief = (spec: string, why: string) =>
-  `Build run finished: ${why}. Read ${spec} and ${notesPath(spec)} and write a short recap: what was built with its commits, what was skipped and why, and anything I must decide, such as whether to push. Do not change any code.`;
+// Sent once, in the context of the task, when a box was ticked and no commit was made.
+export const proofBrief = (tasks: { n: number; text: string }[]) =>
+  `Build run: you ticked ${tasks.map((t) => `task ${t.n} ("${t.text}")`).join(' and ')}, but there is no new commit to show for ${tasks.length === 1 ? 'it' : 'them'}. Reply with one line per task, "Task ${tasks[0].n}: <commit hash>" when the work is committed elsewhere, or "Task ${tasks[0].n}: <why none was needed>", such as a task that only measures. If the work is done but not committed, commit it first. If a task is not done, remove its tick. Start nothing else.`;
+
+// What the server saw during the run, so the recap does not depend on the notes.
+export type RunFacts = Pick<ChatRun, 'proofs' | 'unanswered'> & { uncommitted: string[] };
+
+function factsBrief({ proofs = [], unanswered = [], uncommitted }: RunFacts) {
+  const done = proofs.map((p) => `- ${p.task}: ${p.commits.map((c) => c.hash).join(', ') || `no commit, ${p.why}`}`);
+  const refused = unanswered.map((u) => `- ${u.what}${u.task ? ` (during: ${u.task})` : ''}`);
+  const part = (title: string, lines: string[]) => (lines.length ? `\n\n${title}\n${lines.join('\n')}` : '');
+  return (
+    part('Commits per task:', done) +
+    part(`Refused because nobody answered within ${UNANSWERED_MINUTES} minutes, list them all:`, refused) +
+    part(
+      'Uncommitted files, list them; they may belong to someone else:',
+      uncommitted.map((f) => `- ${f}`),
+    )
+  );
+}
+
+export const recapBrief = (spec: string, why: string, facts: RunFacts = { uncommitted: [] }) =>
+  `Build run finished: ${why}. Read ${spec} and ${notesPath(spec)} and write a short recap: what was built with its commits, what was skipped and why, and anything I must decide, such as whether to push. Do not change any code.${factsBrief(facts)}`;
+
+// How long a permission or question of a build without approval waits for you.
+export const UNANSWERED_MINUTES = 30;
+export const UNANSWERED = `Nobody answered within ${UNANSWERED_MINUTES} minutes, so this was refused. Do not do the same thing another way. Go on with the parts of the task that do not need it. If the task cannot be done without the answer, set it aside: change its box to [~] with the reason after the task, and add that to the notes.`;
 
 export type BuildStep =
   | { kind: 'task' }

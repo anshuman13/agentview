@@ -52,6 +52,17 @@ pub struct FlowTask {
     // Blocked until the user answers or resumes.
     #[serde(default)]
     pub needs: bool,
+    // What a merged task has to show: its commits, or why there are none.
+    #[serde(default)]
+    pub commits: Vec<TaskCommit>,
+    #[serde(rename = "noCommit")]
+    pub no_commit: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TaskCommit {
+    pub hash: String,
+    pub subject: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

@@ -13,7 +13,7 @@ pub enum Mark {
 // The muted line under a card's title, empty for a task that waits.
 pub fn line(t: &FlowTask) -> String {
     match t.state {
-        FlowState::Merged => "✓ Merged".into(),
+        FlowState::Merged => merged(t),
         FlowState::Working => {
             let agent = t.agent.as_deref().unwrap_or("Agent");
             t.step.map_or_else(|| agent.to_owned(), |s| format!("{agent} · {s:?}"))
@@ -22,6 +22,22 @@ pub fn line(t: &FlowTask) -> String {
         FlowState::Blocked => t.why.clone().unwrap_or_default(),
         FlowState::Waiting => String::new(),
     }
+}
+
+// "✓ Merged · 1a2b3c4 and 1 more", or why there is no commit.
+fn merged(t: &FlowTask) -> String {
+    match (t.commits.as_slice(), &t.no_commit) {
+        ([], None) => "✓ Merged".into(),
+        ([], Some(why)) => format!("✓ No commit: {why}"),
+        ([c], _) => format!("✓ Merged · {}", c.hash),
+        ([c, rest @ ..], _) => format!("✓ Merged · {} and {} more", c.hash, rest.len()),
+    }
+}
+
+// The commits one per line, for the card's tooltip.
+pub fn commits(t: &FlowTask) -> String {
+    let lines: Vec<String> = t.commits.iter().map(|c| format!("{} {}", c.hash, c.subject)).collect();
+    lines.join("\n")
 }
 
 // The four steps, only for a task whose step was reported.
@@ -115,6 +131,15 @@ mod tests {
         let blocked = flow("a blocked task needs you and says what was asked");
         assert_eq!(card(blocked, 2), ("Which colour?".into(), None));
         assert_eq!(summary(blocked), "1 of 3 merged");
+
+        let shown = flow("a merged task shows its commits, or why there are none");
+        assert_eq!(card(shown, 1).0, "✓ Merged");
+        assert_eq!(card(shown, 2).0, "✓ Merged · 1a2b3c4 and 1 more");
+        assert_eq!(card(shown, 3).0, "✓ No commit: It only measures.");
+        assert_eq!(
+            commits(&shown.lanes[0].tasks[1]),
+            "1a2b3c4 Add the header\n5d6e7f8 Test the header"
+        );
 
         let mut two = lanes.clone();
         two.lanes[2].tasks[0].needs = true;

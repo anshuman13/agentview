@@ -183,6 +183,9 @@ export class Runs {
         | 'sent'
         | 'retry'
         | 'retries'
+        | 'work'
+        | 'proofs'
+        | 'unanswered'
       >
     >,
   ) {
@@ -213,7 +216,8 @@ export class Runs {
     if (!run || run.state === 'done') return;
     run.rounds.push({ ...round, at: Date.now() });
     run.tokens = addTokens(run.tokens, round.tokens);
-    run.asked = round.outcome === 'blocked' || round.outcome === 'question';
+    // An unattended build goes on without your answer.
+    run.asked = !run.auto && (round.outcome === 'blocked' || round.outcome === 'question');
     this.touch();
   }
 
