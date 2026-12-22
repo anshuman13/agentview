@@ -1,4 +1,4 @@
-// How the Memory page draws. Overview: what new chats get, then a card of rows for what waits and what is old. A
+// How the Memory page draws. Overview: a card of rows for what waits and what is old, then what new chats get. A
 // profile: its memories, with the card that adds one. A row shows the memory over where it came from and when, with
 // the chat as a link; its other actions show while it is hovered.
 use std::rc::Rc;
@@ -26,6 +26,7 @@ use crate::theme::{Theme, kit, tokens};
 
 const GAP: Pixels = px(24.);
 const INSET: Pixels = px(14.);
+const REACH: &str = "What new chats are told";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Group {
@@ -471,9 +472,6 @@ impl Memory {
         if self.drafting {
             items.push((Item::Draft, "draft".into(), Some(self.draft.input.focus_handle(cx))));
         }
-        if over && q.is_empty() {
-            items.push((Item::Reach, "reach".into(), None));
-        }
         let empty = match (over, q.is_empty()) {
             (true, true) => g.waiting.is_empty() && g.stale.is_empty(),
             (true, false) => none && g.projects.is_empty() && g.retired.is_empty(),
@@ -508,6 +506,11 @@ impl Memory {
         if if over { !q.is_empty() } else { self.retired } {
             add(Group::Retired, "Retired", &g.retired);
         }
+        // After what waits for an answer.
+        if over && q.is_empty() {
+            items.push((Item::Section(REACH), "reach-label".into(), None));
+            items.push((Item::Reach, "reach".into(), None));
+        }
         let folders = &self.folders;
         if over && !q.is_empty() && !g.projects.is_empty() {
             items.push((Item::Section("Projects"), "Projects".into(), None));
@@ -532,7 +535,7 @@ impl Memory {
             };
             let el = match items[i] {
                 Item::Draft => in_column(m.draft_el(cx), tokens::SPACE_16),
-                Item::Reach => in_column(m.reach_el(cx), tokens::SPACE_16),
+                Item::Reach => in_column(m.reach_el(cx), tokens::SPACE_8),
                 Item::Empty => in_column(m.empty_el(&q, &c), tokens::SPACE_16),
                 Item::Section(title) => in_column(kit::section(title, &c), GAP),
                 Item::Claim(group, i) => {

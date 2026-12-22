@@ -392,8 +392,8 @@ and reject. In read-only mode it hides every write.
 What every new chat is told, and the rules and memory files of each folder. The page has its own list in the side column
 (`nav.rs`): Overview, Work chats, Personal chats and the folders.
 
-- **Overview** says how many memories reach new chats (`preferences-left.json`), then what needs your OK and what is still
-  true? (over 90 days old and not used lately). Its search covers memories, folders and files, retired ones too
+- **Overview** has what needs your OK, then "Still true?" (over 90 days old and not used lately), then how many memories
+  reach new chats (`preferences-left.json`). Its search covers memories, folders and files, retired ones too
 - **Work chats and Personal chats** list their memories, pinned first, then newest (`memory-groups.json`), or the retired
   ones. The title and search stay while the list scrolls
 - **A row** says where the memory came from, when, and its chat as a link. A suggestion has Approve and Reject, a memory
