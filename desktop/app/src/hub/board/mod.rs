@@ -76,7 +76,7 @@ pub struct Board {
     shown: Memo<(u64, i64), Shown>,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
-    add: Entity<InputState>,
+    add: Field<InputState>,
     info: Value,
     asked: bool,
     note: Option<String>,
@@ -108,6 +108,7 @@ impl Board {
             cx.subscribe_in(&add, window, |b, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => b.add_card(window, cx),
                 InputEvent::Blur => {
+                    b.add.stash(cx);
                     b.adding = None;
                     cx.notify();
                 }
@@ -126,7 +127,7 @@ impl Board {
             reveal: Reveal::default(),
             shown: Memo::default(),
             room: px(0.),
-            add,
+            add: Field::new(add),
             info: json!({}),
             asked: false,
             note: None,
@@ -300,10 +301,10 @@ impl Board {
         if self.view(cx).hidden.iter().any(|h| h == col) {
             self.save_view(|v| v.hidden.retain(|h| h != col), cx);
         }
-        self.add.update(cx, |i, cx| {
-            i.set_value("", window, cx);
-            i.focus(window, cx);
-        });
+        self.add.stash(cx);
+        let lane = self.add_repo.as_deref().unwrap_or_default();
+        self.add.fill(format!("card:new:{col}:{lane}"), "", window, cx);
+        self.add.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
@@ -322,7 +323,7 @@ impl Board {
     // A new card goes on top of its column.
     fn add_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(col) = self.adding else { return };
-        let title = self.add.read(cx).value().trim().to_string();
+        let title = self.add.text(cx).trim().to_string();
         if title.is_empty() {
             return;
         }
@@ -345,7 +346,7 @@ impl Board {
         let patch = json!({ "board": col, "board_order": first, "repo": repo });
         let patch = patch.as_object().cloned().unwrap_or_default();
         self.hub.update(cx, |h, cx| h.capture_with(row, patch, cx));
-        self.add.update(cx, |i, cx| i.set_value("", window, cx));
+        self.add.clear(window, cx);
         cx.notify();
     }
 
@@ -354,7 +355,7 @@ impl Board {
             return;
         };
         // The title field is shared, so a typed title is saved before it shows another card's.
-        self.save_title(cx);
+        self.save_typed(cx);
         self.adding = None;
         self.cursor = Some(id.to_string());
         self.sheet = Some(id.to_string());
@@ -370,7 +371,13 @@ impl Board {
         }
     }
 
-    pub fn save_title(&mut self, cx: &mut Context<Self>) {
+    // Saves the open card's title and keeps a new card's title that was not added yet.
+    pub fn save_typed(&mut self, cx: &mut Context<Self>) {
+        self.add.stash(cx);
+        self.save_title(cx);
+    }
+
+    fn save_title(&mut self, cx: &mut Context<Self>) {
         let Some(card) = self.sheet_card(cx) else { return };
         if self.title.text(cx).trim().is_empty() {
             return;
@@ -394,6 +401,7 @@ impl Board {
 
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if self.adding.is_some() {
+            self.add.escape(window, cx);
             self.adding = None;
             self.focus.focus(window, cx);
             cx.notify();
@@ -443,6 +451,7 @@ impl Board {
             "sheet": self.sheet,
             "title": self.sheet.as_ref().map(|_| self.title.text(cx)),
             "adding": self.adding,
+            "typed": self.add.text(cx),
             "note": self.note,
         })
     }

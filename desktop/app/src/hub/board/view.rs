@@ -329,7 +329,7 @@ impl Board {
                 .border_1()
                 .border_color(c.accent_fill)
                 .bg(c.card)
-                .child(Input::new(&self.add).appearance(false))
+                .child(Input::new(&self.add.input).appearance(false))
         });
         div()
             .flex()
