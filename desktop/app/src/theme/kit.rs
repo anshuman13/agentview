@@ -487,7 +487,7 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .cursor_pointer()
         .bg(if on { c.accent } else { c.border_strong })
         .when(on, |d| d.justify_end())
-        .child(div().size(px(16.)).rounded_full().bg(gpui_kit::white()).shadow_sm())
+        .child(div().size(px(16.)).rounded_full().bg(c.on_accent).shadow_sm())
 }
 
 // A segmented control: a recessed track holding `seg_item`s.

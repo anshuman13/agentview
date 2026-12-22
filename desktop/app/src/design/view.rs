@@ -8,9 +8,9 @@ use super::components::Component;
 use super::examples::drawing;
 use super::guides::{Example, GUIDES, Guide, Part, parse_guide};
 use super::rules::guide_link;
-use super::swatches::{TOKEN_GROUPS, TokenGroup, colours, hex, sizes};
+use super::swatches::{TOKEN_GROUPS, TokenGroup, colours, sizes};
 use super::{COMPONENTS, Design, HELPERS, NAV, PAGE};
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::{Colors, Theme, hex, kit, tokens};
 
 const NAV_W: Pixels = px(220.);
 // The samples' column on a size page.

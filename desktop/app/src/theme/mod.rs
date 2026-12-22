@@ -6,7 +6,7 @@ pub mod in_view;
 pub mod kit;
 pub mod tokens;
 
-use gpui_kit::{App, Global, Window, WindowAppearance};
+use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance};
 pub use tokens::Colors;
 
 pub struct Theme {
@@ -65,9 +65,22 @@ impl Theme {
             t.link_hover = c.accent;
             t.link_active = c.accent;
             t.ring = c.focus;
-            t.switch_thumb = gpui_kit::white();
+            t.switch_thumb = c.on_accent;
         });
         let dark = Theme::of(cx).dark;
-        gpui_kit::component::Theme::global_mut(cx).highlight_theme = crate::workspace::editor::highlight_theme(dark);
+        gpui_kit::component::Theme::global_mut(cx).highlight_theme =
+            crate::workspace::editor::highlight_theme(&c, dark);
+    }
+}
+
+// "#rrggbb", with the alpha byte when not opaque.
+pub fn hex(h: Hsla) -> String {
+    let c = Rgba::from(h);
+    let b = |v: f32| (v * 255.).round().clamp(0., 255.) as u8;
+    let rgb = format!("#{:02x}{:02x}{:02x}", b(c.r), b(c.g), b(c.b));
+    if b(c.a) == 255 {
+        rgb
+    } else {
+        format!("{rgb}{:02x}", b(c.a))
     }
 }

@@ -670,16 +670,13 @@ impl Editor {
         let Some(lang) = code_lang(path) else {
             return;
         };
-        let colors = if crate::theme::Theme::of(cx).dark {
-            [0xffd700, 0xda70d6, 0x179fff]
-        } else {
-            [0x0431fa, 0x319331, 0x7b3814]
-        };
+        let c = crate::theme::Theme::of(cx).c;
+        let colors = [c.bracket1, c.bracket2, c.bracket3];
         let decorations: Vec<TextDecoration> = brackets::bracket_depths(&doc.text(cx), lang)
             .into_iter()
             .map(|(at, depth)| {
                 let style = HighlightStyle {
-                    color: Some(rgb(colors[depth]).into()),
+                    color: Some(colors[depth]),
                     ..Default::default()
                 };
                 TextDecoration::new(at..at + 1, style)

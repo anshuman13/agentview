@@ -101,7 +101,7 @@ impl TermPane {
     // The screen as text, for the test bridge.
     pub fn screen(&self, cx: &App) -> Vec<String> {
         let t = Theme::of(cx);
-        let (rows, _) = self.grid.rows(&palette(&t.c, t.dark));
+        let (rows, _) = self.grid.rows(&palette(&t.c));
         let mut lines: Vec<String> = rows
             .iter()
             .map(|r| r.iter().map(|c| c.ch).collect::<String>().trim_end().to_owned())
@@ -221,32 +221,11 @@ impl TermPane {
     }
 }
 
-pub fn palette(c: &Colors, dark: bool) -> Palette {
-    let hues = if dark {
-        [0xff6b7a, 0x22c55e, 0xe0b94d, 0x7ba3e6, 0xd97cf0, 0x64d2ff]
-    } else {
-        [0xbb1c3c, 0x00703a, 0x766100, 0x285092, 0xa1309c, 0x006796]
-    };
-    let h = |i: usize| -> Hsla { rgb(hues[i]).into() };
-    let [r, g, y, b, m, cy] = std::array::from_fn(h);
+pub fn palette(c: &Colors) -> Palette {
     Palette {
         ansi: [
-            c.surf_chrome,
-            r,
-            g,
-            y,
-            b,
-            m,
-            cy,
-            c.fg,
-            c.fg_muted,
-            r,
-            g,
-            y,
-            b,
-            m,
-            cy,
-            c.fg_strong,
+            c.ansi0, c.ansi1, c.ansi2, c.ansi3, c.ansi4, c.ansi5, c.ansi6, c.ansi7, c.ansi8, c.ansi9, c.ansi10,
+            c.ansi11, c.ansi12, c.ansi13, c.ansi14, c.ansi15,
         ],
         fg: c.fg,
         bg: c.surf_panel,
@@ -312,7 +291,7 @@ fn paint_row(
 impl Render for TermPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::of(cx);
-        let (c, pal) = (t.c, palette(&t.c, t.dark));
+        let (c, pal) = (t.c, palette(&t.c));
         let (rows, cursor) = self.grid.rows(&pal);
         let focused = self.focus.is_focused(window);
         let layout = self.layout.clone();

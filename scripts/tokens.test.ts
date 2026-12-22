@@ -1,4 +1,5 @@
 import { expect, it } from 'bun:test';
+import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type App, failures, type Source, type Theme } from './contrast.js';
@@ -35,7 +36,29 @@ it('holds the colours the phone uses now', () => {
   ).toEqual(source('phone'));
 });
 
-// What today's colours do not reach, with the value they do. The new palette empties this list; nothing is added to it.
+// The files that may write a colour by its value: the generated ones, the file icons' brand marks and the terminal's 256
+// colours. Tests may too.
+const RAW_ALLOWED = ['theme/colours.rs', 'theme/file_icon.rs', 'workspace/terminal/rules.rs'];
+const RAW_RUST = /0x[0-9a-f]{6}(?:[0-9a-f]{2})?\b|"#[0-9a-f]{3,8}"|\b(?:white|black)\(\)|\bhsla\(/gi;
+
+function rawColours(dir: string, ext: string, raw: RegExp): string[] {
+  return [...new Glob(`**/*.${ext}`).scanSync(path.join(root, dir))]
+    .filter((file) => !RAW_ALLOWED.includes(file) && path.basename(file) !== 'tests.rs')
+    .flatMap((file) => {
+      const code = read(path.join(dir, file))
+        .split('#[cfg(test)]\nmod tests {')[0]
+        .replace(/^\s*\/\/.*$/gm, '');
+      return [...code.matchAll(raw)].map((m) => `${file}: ${m[0]}`);
+    })
+    .sort();
+}
+
+it('has no raw colours in the views', () => {
+  expect(rawColours('desktop/app/src', 'rs', RAW_RUST)).toEqual([]);
+});
+
+// What today's colours do not reach, with the value they do. The new palette empties this list. Only a role
+// that moves in from a view may add its own.
 const KNOWN: Record<string, number> = {
   'dark desktop: primary on cardHover': 2.95,
   'dark desktop: primary on field': 2.88,
@@ -45,6 +68,8 @@ const KNOWN: Record<string, number> = {
   'dark desktop: onPrimary on accent': 2.43,
   'dark desktop: failed and done, deuteranopia': 5.35,
   'dark desktop: waiting and done, protanopia': 3.79,
+  'dark desktop: ansi0 on panel': 1.13,
+  'dark desktop: loss on selected over page': 4.36,
   'dark phone: muted on selected over page': 3.67,
   'dark phone: muted on selected over groupCard': 3.9,
   'dark phone: accent on selected over page': 3.94,
@@ -106,6 +131,22 @@ const KNOWN: Record<string, number> = {
   'light desktop: failed and done, deuteranopia': 0.51,
   'light desktop: waiting and done, protanopia': 4.4,
   'light desktop: waiting and done, deuteranopia': 2.91,
+  'light desktop: ansi0 on panel': 1.15,
+  'light desktop: bracket2 on page': 3.92,
+  'light desktop: gain on cardHover': 4.46,
+  'light desktop: gain on selected over page': 3.84,
+  // The zero tile writes in fg_strong, so this one does not show.
+  'light desktop: heatText on heat0': 1.34,
+  'light desktop: heatText on heatGain1': 2.15,
+  'light desktop: heatText on heatGain2': 2.77,
+  'light desktop: heatText on heatGain3': 4.31,
+  'light desktop: heatText on heatLoss1': 2.19,
+  'light desktop: heatText on heatLoss2': 2.83,
+  'light desktop: heatText on heatLoss3': 3.66,
+  'light desktop: loss on selected over page': 4.06,
+  'light desktop: running on page': 2.05,
+  'light desktop: synString on done 16% over page': 4.03,
+  'light desktop: synString on failed 16% over page': 3.91,
   'light phone: muted on selected over page': 4.34,
   'light phone: muted on selected over groupCard': 4.18,
   'light phone: done on selected over groupCard': 4.46,

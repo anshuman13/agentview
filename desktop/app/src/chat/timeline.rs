@@ -12,8 +12,6 @@ use crate::shell::RunInTerminal;
 use crate::theme::{Colors, icons, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
-// Web's --hue-orange: the running dot and the working line's dots.
-pub const ORANGE: u32 = 0xff9d5c;
 // A timeline line's height (--h-tree + --space-8) and the dot's size.
 const LINE_H: Pixels = px(30.);
 const DOT: f32 = 7.;
@@ -102,7 +100,7 @@ pub fn step(
     let dot = if error {
         c.err
     } else if result.is_none() {
-        rgb(ORANGE).into()
+        c.running
     } else {
         c.ok
     };
@@ -290,7 +288,7 @@ pub fn user(
 // "Working · 9m 10s · 32k tokens" under a running turn, its dots in the timeline's dot column.
 pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
     let meter = started.map(|s| format!("· {}", meter(now - s, tokens_out)));
-    let dot = || div().size(px(4.)).rounded_full().bg(rgb(ORANGE));
+    let dot = || div().size(px(4.)).rounded_full().bg(c.running);
     div()
         .flex()
         .items_center()

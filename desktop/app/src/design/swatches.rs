@@ -1,5 +1,5 @@
-// The Tokens section: the values of `theme/tokens.rs` by name, colours in both themes.
-use gpui_kit::{Hsla, Pixels, Rgba};
+// The Tokens section: the colours and the scales of `theme/tokens.rs` by name, colours in both themes.
+use gpui_kit::{Hsla, Pixels};
 
 use crate::theme::tokens::{self, Colors};
 
@@ -13,7 +13,7 @@ pub const TOKEN_GROUPS: [TokenGroup; 4] = [
     TokenGroup {
         slug: "colour",
         name: "Colour",
-        summary: "Surfaces, list colours, text, status, accent and focus",
+        summary: "Surfaces, text, status, folders, code, terminal and charts",
     },
     TokenGroup {
         slug: "type",
@@ -79,6 +79,54 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         card_border,
         separator,
         card_hover,
+        running,
+        hue_blue,
+        hue_violet,
+        hue_teal,
+        hue_amber,
+        hue_magenta,
+        hue_sky,
+        hue_green,
+        hue_orange,
+        syn_keyword,
+        syn_string,
+        syn_number,
+        syn_type,
+        syn_property,
+        syn_definition,
+        bracket1,
+        bracket2,
+        bracket3,
+        current_line,
+        ansi0,
+        ansi1,
+        ansi2,
+        ansi3,
+        ansi4,
+        ansi5,
+        ansi6,
+        ansi7,
+        ansi8,
+        ansi9,
+        ansi10,
+        ansi11,
+        ansi12,
+        ansi13,
+        ansi14,
+        ansi15,
+        gain,
+        loss,
+        chart_grid,
+        chart1,
+        chart6,
+        heat_loss3,
+        heat_loss2,
+        heat_loss1,
+        heat0,
+        heat_gain1,
+        heat_gain2,
+        heat_gain3,
+        heat_text,
     ]
 }
 
@@ -113,17 +161,5 @@ pub fn sizes(group: &str) -> Vec<(&'static str, Pixels)> {
         ],
         "radius" => size_list![R_CONTROL, R_MENU, R_DIALOG, R_CARD, R_COMPOSER],
         _ => vec![],
-    }
-}
-
-// "#rrggbb", with the alpha byte when not opaque.
-pub fn hex(h: Hsla) -> String {
-    let c = Rgba::from(h);
-    let b = |v: f32| (v * 255.).round().clamp(0., 255.) as u8;
-    let rgb = format!("#{:02x}{:02x}{:02x}", b(c.r), b(c.g), b(c.b));
-    if b(c.a) == 255 {
-        rgb
-    } else {
-        format!("{rgb}{:02x}", b(c.a))
     }
 }

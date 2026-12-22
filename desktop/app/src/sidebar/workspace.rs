@@ -20,12 +20,6 @@ use crate::theme::{Theme, tokens};
 
 // Chats shown under a folder before "Show all".
 const PAGE: usize = 5;
-const HUES_DARK: [u32; 8] = [
-    0x7ba3e6, 0xc19aff, 0x43c9bd, 0xe0b94d, 0xd97cf0, 0x64d2ff, 0x22c55e, 0xff9d5c,
-];
-const HUES_LIGHT: [u32; 8] = [
-    0x285092, 0x7633e4, 0x006a7b, 0x766100, 0xa1309c, 0x006796, 0x00703a, 0xb42f00,
-];
 
 pub enum WorkspaceEvent {
     Open(String),
@@ -202,7 +196,6 @@ impl WorkspaceView {
         here: bool,
         open: bool,
         c: &Colors,
-        dark: bool,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let kids = !d.chats.is_empty() || !d.trees.is_empty();
@@ -211,8 +204,17 @@ impl WorkspaceView {
             .as_ref()
             .map(|r| r.branch.clone())
             .filter(|b| !folders::is_default(b));
-        let hues = if dark { HUES_DARK } else { HUES_LIGHT };
-        let hue: Hsla = rgb(hues[folders::hue_index(&d.name, 8)]).into();
+        let hues = [
+            c.hue_blue,
+            c.hue_violet,
+            c.hue_teal,
+            c.hue_amber,
+            c.hue_magenta,
+            c.hue_sky,
+            c.hue_green,
+            c.hue_orange,
+        ];
+        let hue = hues[folders::hue_index(&d.name, 8)];
         let key = d.cwd.clone();
         let start = d.cwd.clone();
         let group: SharedString = format!("ws-row-{}", d.cwd).into();
@@ -345,7 +347,7 @@ impl WorkspaceView {
 impl Render for WorkspaceView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(cx);
-        let (c, dark) = (theme.c, theme.dark);
+        let c = theme.c;
         let now = now();
         let store = self.store.read(cx);
         let cwd = store.chats.session.cwd.clone().unwrap_or_default();
@@ -395,7 +397,7 @@ impl Render for WorkspaceView {
                 let is_here = here.as_deref() == Some(d.cwd.as_str());
                 let lit = is_here || live.iter().any(|l| folders::inside(l, &d.cwd));
                 let open = d.hit || (lit != self.toggled.contains(&d.cwd));
-                tree = tree.child(self.repo_row(d, active, g.icon, is_here, open, &c, dark, cx));
+                tree = tree.child(self.repo_row(d, active, g.icon, is_here, open, &c, cx));
                 if !open {
                     continue;
                 }

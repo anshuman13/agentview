@@ -241,7 +241,7 @@ impl Changes {
                     .bg(if on { c.accent_fill } else { c.border_strong })
                     .when(on, |d| d.justify_end())
                     .when(!has_head, |d| d.opacity(0.4))
-                    .child(div().size(px(12.)).rounded(px(6.)).bg(white()))
+                    .child(div().size(px(12.)).rounded(px(6.)).bg(c.on_accent))
                     .when(has_head, |d| {
                         d.cursor_pointer().on_click(cx.listener(|ch, _, _, cx| {
                             ch.amend = !ch.amend;
@@ -274,7 +274,7 @@ impl Changes {
                     .child(verb)
                     .when(can_commit, |d| {
                         d.cursor_pointer()
-                            .hover(|d| d.bg(white().opacity(0.08)))
+                            .hover(|d| d.bg(ink.opacity(0.08)))
                             .on_click(cx.listener(|ch, _, _, cx| ch.commit(cx)))
                     }),
             )

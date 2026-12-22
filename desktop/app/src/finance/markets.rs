@@ -37,19 +37,17 @@ fn money(r: &WorldRow) -> String {
     format!("{} {}", r.last.map_or("-".into(), |l| nb(l, 2, 2)), r.currency)
 }
 
-// The heat scale colours from tokens.css: -3 to 3, losses red, gains teal.
+// The heat scale: -3 to 3, losses red, gains teal.
 fn heat(step: i32, c: &Colors) -> Hsla {
-    let dark = c.surf_bg.l < 0.5;
-    let (d, l) = match step {
-        -3 => (0xba573e, 0xda6042),
-        -2 => (0xa14731, 0xe77b60),
-        -1 => (0x883724, 0xf5967e),
-        1 => (0x005d54, 0x47c3b5),
-        2 => (0x007067, 0x00aea0),
-        3 => (0x04857a, 0x00897b),
-        _ => (0x333333, 0xdedede),
-    };
-    rgb(if dark { d } else { l }).into()
+    match step {
+        -3 => c.heat_loss3,
+        -2 => c.heat_loss2,
+        -1 => c.heat_loss1,
+        1 => c.heat_gain1,
+        2 => c.heat_gain2,
+        3 => c.heat_gain3,
+        _ => c.heat0,
+    }
 }
 
 // "YTD +1,23%" with the number in its gain or loss colour.
@@ -279,7 +277,7 @@ impl Finance {
         };
         let height = (width * 0.55).clamp(260.0, 440.0).round();
         let tiles: Vec<(String, f64)> = sized.iter().map(|r| (r.key.clone(), r.cap.unwrap_or(0.0))).collect();
-        let ink: Hsla = rgb(0xffffff).into();
+        let ink = c.heat_text;
         let mut els = vec![];
         for t in treemap(&tiles, width + GAP, height + GAP) {
             let Some(r) = sized.iter().find(|r| r.key == t.key) else {

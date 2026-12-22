@@ -3,9 +3,8 @@ use std::collections::HashSet;
 use super::examples::EXAMPLES;
 use super::guides::{Example, GUIDES, Part, parse_guide};
 use super::rules::{filter, guide_link, step};
-use super::swatches::hex;
 use super::{COMPONENTS, HELPERS, nav};
-use crate::theme::tokens;
+use crate::theme::{hex, tokens};
 
 #[test]
 fn guide_parts_pair_do_and_dont() {

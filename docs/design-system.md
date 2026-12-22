@@ -27,8 +27,9 @@ a test fails when they differ.
 - `apart`: the roles whose meanings must not be confused, with the lowest OKLab distance between two of them, and the lowest with
   protanopia and deuteranopia.
 
-`scripts/tokens.test.ts` runs in `bun run check`. It fails when a generated file is out of date, and when a pair misses its
-minimum. What today's colours do not reach is listed there as `KNOWN` with its value; that list only shrinks.
+`scripts/tokens.test.ts` runs in `bun run check`. It fails when a generated file is out of date, when a pair misses its
+minimum, and on a raw colour in a desktop view. What today's colours do not reach is listed there as `KNOWN` with its value;
+only a role that moves in from a view may add to it.
 
 ## Guidelines
 
@@ -113,8 +114,18 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | Agents | `agent` | #43c9bd | #43c9bd |
 | Done, waiting, failed | `ok`, `warn`, `err` | #3fb950, #e49c06, #f87f7f | #0a7218, #855703, #a42629 |
 
-`accent_soft` is the wash behind a chosen pill or chip. The palette of the editor and of code blocks is in
-`workspace/editor/syntax.rs`. No repeating animation runs anywhere, so an idle window draws nothing.
+`accent_soft` is the wash behind a chosen pill or chip. Other colours have a role of their own:
+
+| Tokens | Use |
+| --- | --- |
+| `running` | the running dot and the working line of a chat |
+| `hue_blue` to `hue_orange` | the eight folder colours, by name |
+| `syn_*`, `bracket1` to `bracket3`, `current_line` | code in the editor; chat code blocks do not follow it yet |
+| `ansi0` to `ansi15` | the terminal's 16 colours |
+| `gain`, `loss`, `chart_grid`, `chart1`, `chart6`, `heat_*` | Finance and charts |
+
+A view never writes a colour by its value: `scripts/tokens.test.ts` fails on one outside `colours.rs`, the file icons'
+brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating animation runs anywhere, so an idle window draws nothing.
 
 ## Desktop components
 

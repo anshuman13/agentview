@@ -75,14 +75,12 @@ pub struct Marks {
 }
 
 pub fn marks(c: &Colors) -> Marks {
-    let dark = c.surf_bg.l < 0.5;
-    let pick = |d: u32, l: u32| -> Hsla { rgb(if dark { d } else { l }).into() };
     Marks {
-        grid: pick(0x3a3a3a, 0xdcdcdc),
-        one: pick(0x3987e5, 0x2a78d6),
-        six: pick(0x9085e9, 0x6250d6),
-        gain: pick(0x3fb950, 0x1a7f37),
-        loss: pick(0xf47067, 0xc4362c),
+        grid: c.chart_grid,
+        one: c.chart1,
+        six: c.chart6,
+        gain: c.gain,
+        loss: c.loss,
     }
 }
 
