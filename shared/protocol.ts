@@ -72,6 +72,10 @@ export type ChatEvent =
       voice?: boolean;
       // Sent while the agent was working and read at its next step: it joins the running turn.
       midTurn?: boolean;
+      // While it is queued: it can be taken back with `unqueue`, also when the agent was already handed it.
+      removable?: boolean;
+      // It was read before `unqueue` could take it back, so it stays.
+      alreadyRead?: boolean;
     }
   | { id: string; kind: 'assistant'; text: string; streaming: boolean; at: number; parent?: string }
   | {

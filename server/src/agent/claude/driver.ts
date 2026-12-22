@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/protocol.js';
 import { passingFailure } from '../passing.js';
 import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
+import { Handed, type Lifecycle } from './stream/handed.js';
 import { InputQueue } from './stream/inputQueue.js';
 import { TranscriptWatch } from './sessions/transcriptWatch.js';
 import type { SystemMessage } from './stream/sdkTypes.js';
@@ -95,6 +96,7 @@ export class ClaudeDriver implements AgentDriver {
   readonly toolHooks: ToolHooks;
   private tasks: TaskTracker;
   private rewinds = new Rewinds();
+  private handed = new Handed();
   private messages: Messages;
   private systemMessages: SystemMessages;
   private restore: { model: string | null; permissionMode: string | null } | null = null;
@@ -208,6 +210,7 @@ export class ClaudeDriver implements AgentDriver {
     this.q = null;
     this.input.release(true);
     this.tasks.clear();
+    this.handed.lost();
     this.messages.dropEdits();
   }
 
@@ -407,11 +410,18 @@ export class ClaudeDriver implements AgentDriver {
 
   send(text: string, id?: string, priority?: 'next') {
     if (id) this.rewinds.track(id, text);
-    this.input.push({ ...userMessage(text), ...(priority && { priority }) });
+    // The CLI takes back and reports only messages that carry a uuid.
+    const uuid = id && this.handed.track(id, priority === 'next');
+    this.input.push({ ...userMessage(text), ...(uuid && { uuid }), ...(priority && { priority }) });
   }
 
   read(id: string) {
-    return this.rewinds.echoed(id);
+    return this.handed.read(id) || this.rewinds.echoed(id);
+  }
+
+  takeBack(id: string) {
+    const q = this.q as unknown as { cancelAsyncMessage(uuid: string): Promise<boolean> } | null;
+    return this.handed.takeBack(id, async (uuid) => Boolean(await q?.cancelAsyncMessage(uuid)));
   }
 
   dropInput() {
@@ -483,10 +493,17 @@ export class ClaudeDriver implements AgentDriver {
     }
   }
 
-  private handle(msg: SDKMessage) {
+  private onLifecycle(msg: Lifecycle) {
+    const message = this.handed.note(msg);
+    if (message?.state === 'read') this.host.taken(message.id);
+  }
+
+  private handle(msg: SDKMessage | Lifecycle) {
     // Turns the CLI starts by itself (a subagent handing back, a scheduled job) come without a prompt from us.
     if ((msg.type === 'assistant' || msg.type === 'stream_event') && !msg.parent_tool_use_id) continuedTurn(this.host);
     switch (msg.type) {
+      case 'command_lifecycle':
+        return this.onLifecycle(msg);
       case 'rate_limit_event':
         return this.onRateLimit(msg);
       case 'system':

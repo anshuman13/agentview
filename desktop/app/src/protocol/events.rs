@@ -16,6 +16,8 @@ pub enum ChatEvent {
         voice: bool,
         #[serde(default)]
         mid_turn: bool,
+        #[serde(default)]
+        removable: bool,
     },
     Assistant {
         id: String,

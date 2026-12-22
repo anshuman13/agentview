@@ -17,6 +17,7 @@ fn ev(id: &str) -> ChatEvent {
         queued: false,
         voice: false,
         mid_turn: false,
+        removable: false,
     }
 }
 

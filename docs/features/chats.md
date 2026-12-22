@@ -137,6 +137,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - Stop, a failed turn and a crash keep the queued messages, also one the agent was handed but had not read. They wait
   for Send now; a new message goes first and they follow after a turn that ends well. A turn the agent starts by itself
   does not send them
+- Remove takes back any message Claude has not read, also one it was already handed: the CLI says per message when it is
+  queued and read (`stream/handed.ts`). One it read by then stays in the chat with `alreadyRead`. The server marks a
+  waiting message `removable`; Codex cannot give back a message it was handed, so that one is not
 - At a usage limit the chat moves to the other Claude account and the queue goes on there. Without another account it
   waits and goes by itself a minute after the reset, also after a restart; Send now and Remove work meanwhile
 - A message is one request to the Mac and lands or fails visibly; on the phone it returns to the box after three failed

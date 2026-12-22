@@ -102,6 +102,7 @@ export class MessageQueue {
     const back: UserEvent[] = [];
     for (const ev of this.takePending()) {
       delete ev.midTurn;
+      ev.removable = true;
       if (this.s.driver.read?.(ev.id)) ev.queued = false;
       else back.push(ev);
       this.s.emit({ type: 'event', event: ev });
@@ -127,16 +128,54 @@ export class MessageQueue {
       queued: true,
       ...(voice && { voice }),
       ...(midTurn && { midTurn }),
+      ...((!midTurn || this.s.driver.takeBack) && { removable: true }),
     };
     list.push(ev);
     this.s.pushEvent(ev);
   }
 
   release() {
-    for (const ev of this.takePending()) {
-      ev.queued = false;
-      this.s.emit({ type: 'event', event: ev });
+    for (const ev of this.takePending()) this.show(ev);
+  }
+
+  // The agent read this message.
+  taken(id: string) {
+    const ev = this.takeHanded(id);
+    if (ev) this.show(ev);
+  }
+
+  // A step ended, where the agent reads what it was handed. A driver that can take messages back says itself which it read.
+  stepEnded() {
+    if (!this.s.driver.takeBack) this.release();
+  }
+
+  private takeHanded(id: string) {
+    const ev = this.pending.find((e) => e.id === id);
+    if (ev) this.pending = this.pending.filter((e) => e !== ev);
+    return ev;
+  }
+
+  private show(ev: UserEvent) {
+    ev.queued = false;
+    this.s.emit({ type: 'event', event: ev });
+  }
+
+  // Takes a waiting message out of the chat. One the agent read by then stays and says so; true when it is gone.
+  async remove(id: string) {
+    let back = Boolean(this.takeQueued(id));
+    if (!back && this.hasPending(id)) {
+      if (!this.s.driver.takeBack) return false;
+      const taken = await this.s.driver.takeBack(id);
+      // A Stop or a crash meanwhile moved it to the held ones.
+      back = Boolean(this.takeQueued(id)) || taken;
     }
+    this.takeHanded(id);
+    if (back) this.s.log.remove((e) => e.id === id);
+    else {
+      const ev = this.s.log.get(id);
+      if (ev?.kind === 'user') this.show(Object.assign(ev, { alreadyRead: true }));
+    }
+    return back;
   }
 
   // Sends the next message: a held one only when nothing holds it any more, `first` before the others.

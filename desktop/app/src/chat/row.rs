@@ -78,9 +78,9 @@ impl Render for RowView {
                 id,
                 text,
                 queued,
-                mid_turn,
+                removable,
                 ..
-            } => timeline::user(&this, id, text, queued.then_some(!mid_turn), label, &c),
+            } => timeline::user(&this, id, text, queued.then_some(*removable), label, &c),
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
                 Some(state) if row.kind == Kind::Note => timeline::note(row, state, &c),
                 Some(state) => timeline::reply(id, state, text, *at, &c),

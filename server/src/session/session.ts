@@ -172,7 +172,7 @@ export class AgentSession implements AgentHost {
     if (ev.kind === 'user' && !changesBuild(ev.text)) this.runs.answer(this.id);
     this.emit({ type: 'event', event: ev });
     this.noteTool(ev);
-    if (ev.kind === 'tool_result' && !ev.parent && opts?.release !== false) this.waiting.release();
+    if (ev.kind === 'tool_result' && !ev.parent && opts?.release !== false) this.waiting.stepEnded();
   }
 
   private noteTool(ev: ChatEvent) {
@@ -195,11 +195,8 @@ export class AgentSession implements AgentHost {
     return this.prompts.sendNow(id);
   }
 
-  // Only a message still held here can go: one the agent already has stays.
   unqueue(id: string) {
-    const held = this.waiting.takeQueued(id);
-    if (held) this.log.remove((e) => e === held);
-    return Boolean(held);
+    return this.waiting.remove(id);
   }
 
   system(text: string, error?: boolean, reset?: number, from?: string) {
@@ -553,8 +550,8 @@ export class AgentSession implements AgentHost {
     return this.usage.note(until);
   }
 
-  taken() {
-    this.waiting.release();
+  taken(id: string) {
+    this.waiting.taken(id);
   }
 
   turnResult(r: TurnResult) {

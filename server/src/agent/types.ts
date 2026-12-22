@@ -72,6 +72,9 @@ export interface AgentDriver {
   dropInput(): number;
   // True once Claude has read a message sent with that id.
   read?(id: string): boolean;
+  // Takes back a message sent with 'next'; false when the agent already read it. Without it such a message cannot be
+  // removed. A driver that has it reports each message it reads with taken().
+  takeBack?(id: string): Promise<boolean>;
   // True when a message sent with 'next' joins the running turn, so a steer need not stop it.
   readonly joinsTurn?: boolean;
   compact(instructions?: string): void;

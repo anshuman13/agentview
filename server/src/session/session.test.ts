@@ -24,9 +24,14 @@ function fakeSession() {
   const interrupt = vi.fn(async (): Promise<void> => undefined);
   Object.assign(s.driver, { q: { interrupt } });
   const handle = (msg: unknown) => (s.driver as unknown as { handle: (m: unknown) => void }).handle(msg);
+  // What the CLI reports about a message it was handed: queued, started, completed or cancelled.
+  const report = (id: string, state: string) => {
+    const { messages } = (s.driver as unknown as { handed: { messages: Map<string, { uuid: string }> } }).handed;
+    handle({ type: 'command_lifecycle', command_uuid: messages.get(id)?.uuid, state });
+  };
   const result = (uuid: string, subtype = 'success') =>
     handle({ type: 'result', subtype, uuid, result: 'done', total_cost_usd: 0, is_error: subtype !== 'success' });
-  return { s, interrupt, result, handle };
+  return { s, interrupt, result, handle, report };
 }
 
 function limitNotice(
@@ -71,15 +76,17 @@ describe('AgentSession turns', () => {
   });
 
   it('hands a queued message to Claude at the next step, or starts a turn for it', async () => {
-    const { s, interrupt, result } = fakeSession();
+    const { s, interrupt, result, handle, report } = fakeSession();
     const send = vi.spyOn(s.driver, 'send');
-    const handle = (m: unknown) => (s.driver as unknown as { handle: (m: unknown) => void }).handle(m);
     s.sendPrompt('long task');
     await s.queueNext('also this', 'q1');
     expect(send).toHaveBeenLastCalledWith('also this', 'q1', 'next');
     expect(interrupt).not.toHaveBeenCalled();
     expect(s.state.events.at(-1)).toMatchObject({ id: 'q1', queued: true });
     s.pushEvent({ id: 't1', kind: 'tool_result', toolUseId: 'x', text: 'ok', isError: false, at: 0 });
+    // Another command of the same step can still run, so the step's result alone does not mean it was read.
+    expect(s.state.events.find((e) => e.id === 'q1')).toMatchObject({ queued: true });
+    report('q1', 'started');
     expect(s.state.events.find((e) => e.id === 'q1')).toMatchObject({ queued: false });
     await s.queueNext('late one', 'q2');
     result('r1');
@@ -125,15 +132,70 @@ describe('AgentSession turns', () => {
     expect(s2.state.events.find((e) => e.id === 'q2')).toMatchObject({ queued: true });
   });
 
-  it('unqueue takes back a held message but not one the agent already has', async () => {
+  // A session with one held message, h1, and one handed to Claude, m1; the CLI answers a take back with `cancelled`.
+  const waitingTwo = async (cancelled: boolean) => {
+    const f = fakeSession();
+    const cancel = vi.fn(async (_uuid: string) => cancelled);
+    Object.assign((f.s.driver as unknown as { q: object }).q, { cancelAsyncMessage: cancel });
+    f.s.sendPrompt('long task');
+    await f.s.prompt('later', 'h1');
+    await f.s.queueNext('read at next step', 'm1');
+    return { ...f, cancel, event: (id: string) => f.s.state.events.find((e) => e.id === id) };
+  };
+
+  it('unqueue takes back a held message, and one Claude was handed but has not read', async () => {
+    const { s, cancel, report, event, result } = await waitingTwo(true);
+    expect([event('h1'), event('m1')]).toMatchObject([{ removable: true }, { removable: true }]);
+    expect(await s.unqueue('h1')).toBe(true);
+    expect(cancel).not.toHaveBeenCalled();
+    report('m1', 'queued');
+    expect(await s.unqueue('m1')).toBe(true);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect([event('h1'), event('m1')]).toEqual([undefined, undefined]);
+    result('r1');
+    expect(s.queuedMessages).toEqual([]);
+    expect(s.state.session.running).toBe(false);
+  });
+
+  it('unqueue leaves a message Claude read by then in the chat and marks it', async () => {
+    const { s, report, event } = await waitingTwo(false);
+    report('m1', 'queued');
+    const answer = s.unqueue('m1');
+    report('m1', 'started');
+    expect(await answer).toBe(false);
+    expect(event('m1')).toMatchObject({ queued: false, alreadyRead: true });
+    expect(s.queuedMessages.map((m) => m.id)).toEqual(['h1']);
+  });
+
+  it('unqueue waits until the CLI has the message, whose earlier no does not mean it was read', async () => {
+    const { s, cancel, report, event } = await waitingTwo(true);
+    const answer = s.unqueue('m1');
+    await Bun.sleep(1);
+    expect(cancel).not.toHaveBeenCalled();
+    report('m1', 'queued');
+    expect(await answer).toBe(true);
+    expect(event('m1')).toBeUndefined();
+  });
+
+  it('unqueue during a Stop still takes the message back', async () => {
+    const { s, report, event } = await waitingTwo(false);
+    report('m1', 'queued');
+    const answer = s.unqueue('m1');
+    (s.driver as unknown as { input: { clear(): void } }).input.clear();
+    await s.interrupt();
+    expect(await answer).toBe(true);
+    expect(event('m1')).toBeUndefined();
+  });
+
+  it('a message handed to an agent that cannot give it back is not removable and stays', async () => {
     const { s } = fakeSession();
+    Object.assign(s.driver, { takeBack: undefined });
     s.sendPrompt('long task');
-    await s.prompt('later', 'h1');
     await s.queueNext('read at next step', 'm1');
-    expect(s.unqueue('h1')).toBe(true);
-    expect(s.unqueue('m1')).toBe(false);
-    expect(s.state.events.some((e) => e.id === 'h1')).toBe(false);
-    expect(s.state.events.some((e) => e.id === 'm1')).toBe(true);
+    expect(await s.unqueue('m1')).toBe(false);
+    const ev = s.state.events.find((e) => e.id === 'm1');
+    expect(ev).toMatchObject({ queued: true });
+    expect(ev).not.toHaveProperty('removable');
   });
 
   it('Stop ends the process after 15 s when the interrupt request never answers', async () => {
@@ -330,7 +392,7 @@ describe('AgentSession turns', () => {
     expect(interrupt).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith('change of plan', 'm1', 'next');
     expect(s.state.events.filter((e) => e.id === 'm1')).toMatchObject([{ kind: 'user', queued: true }]);
-    s.taken();
+    s.taken('m1');
     expect(s.state.events.filter((e) => e.id === 'm1')).toMatchObject([{ kind: 'user', queued: false }]);
     expect(s.waiting.pending).toEqual([]);
     result('r1');
@@ -481,7 +543,7 @@ describe('waiting messages are kept', () => {
     result('r1', 'error_during_execution');
     await s.sendNow('b');
     expect(sent()).toEqual(['B']);
-    expect(s.unqueue('a')).toBe(true);
+    expect(await s.unqueue('a')).toBe(true);
     expect(s.state.session.queueHeld).toBeNull();
   });
 
