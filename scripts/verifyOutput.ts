@@ -23,7 +23,17 @@ export function failingLines(log: string): string[] {
     .split('\n')
     .map((l) => l.trimEnd())
     .filter(Boolean);
-  const found = lines.filter((l, i) => FAILURE.some((r) => r.test(l)) || / panicked at /.test(lines[i - 1] ?? ''));
+  const found: string[] = [];
+  // bun test names a file once, above its tests; it is only of use above a failing one.
+  let file = '';
+  for (const [i, line] of lines.entries()) {
+    if (/^\S+\.test\.ts:$/.test(line)) file = line;
+    else if (FAILURE.some((r) => r.test(line)) || / panicked at /.test(lines[i - 1] ?? '')) {
+      if (file) found.push(file);
+      file = '';
+      found.push(line);
+    }
+  }
   if (!found.length) return lines.slice(-15);
   return found.length > MAX ? [...found.slice(0, MAX), `... and ${found.length - MAX} more lines`] : found;
 }

@@ -86,7 +86,9 @@ describe('plan', () => {
 });
 
 it('keeps only the lines that say what failed', () => {
-  expect(failingLines('ok 1\n\u001b[31m(fail)\u001b[0m adds up [1ms]\n 3 pass\n')).toEqual(['(fail) adds up [1ms]']);
+  expect(
+    failingLines('a.test.ts:\n(pass) fine\n\nb.test.ts:\n\u001b[31m(fail)\u001b[0m adds up [1ms]\n 3 pass\n'),
+  ).toEqual(['b.test.ts:', '(fail) adds up [1ms]']);
   expect(
     failingLines("test a ... ok\ntest b ... FAILED\nthread 'b' (7) panicked at app/src/b.rs:3:5:\nnot two\nnote: x"),
   ).toEqual(['test b ... FAILED', "thread 'b' (7) panicked at app/src/b.rs:3:5:", 'not two']);
