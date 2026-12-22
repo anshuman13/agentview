@@ -17,7 +17,8 @@ struct Sent {
 pub struct Outgoing(Vec<Sent>);
 
 impl Outgoing {
-    pub fn add(&mut self, chat: &str, id: &str, text: &str, at: i64) {
+    // `queued` when it waits for the running turn.
+    pub fn add(&mut self, chat: &str, id: &str, text: &str, queued: bool, at: i64) {
         self.0.push(Sent {
             chat: chat.to_owned(),
             event: ChatEvent::User {
@@ -25,10 +26,11 @@ impl Outgoing {
                 text: text.to_owned(),
                 at,
                 stopping: false,
-                queued: false,
+                queued,
                 voice: false,
                 mid_turn: false,
                 removable: false,
+                already_read: false,
                 sending: Sending::Now,
             },
             taken: None,

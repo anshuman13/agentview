@@ -92,13 +92,11 @@ impl Render for RowView {
                 timeline::fold(&this, &row.key, fold, doing, &c)
             }
             ChatEvent::User {
-                id,
                 text,
-                queued,
-                removable,
+                already_read,
                 sending,
                 ..
-            } => timeline::user(&this, id, text, queued.then_some(*removable), *sending, label, &c),
+            } => timeline::user(text, *already_read, *sending, &c),
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
                 Some(state) if row.kind == Kind::Note => timeline::note(state).into_any_element(),
                 Some(state) => timeline::reply(id, state, text, *at, &c),

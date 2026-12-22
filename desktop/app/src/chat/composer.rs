@@ -570,7 +570,16 @@ impl Composer {
         });
     }
 
-    // `stop` is ⌘Enter; text sent while a question or permission waits stops the turn too.
+    // A waiting message was taken back: its text goes in the box, unless something was typed there since.
+    pub fn take_back(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.text(cx).trim().is_empty() {
+            self.put(text.to_owned(), window, cx);
+            self.keep(cx);
+            self.focus(window, cx);
+        }
+    }
+
+    // `stop` is ⌘Enter.
     fn submit(&mut self, stop: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.voice = None;
         self.note = None;
@@ -582,7 +591,7 @@ impl Composer {
             return;
         }
         let chats = &self.store.read(cx).chats;
-        let stop = (stop || !chats.pending.is_empty()) && can(&chats.session, "steering");
+        let stop = stop && can(&chats.session, "steering");
         let text = text.trim();
         let id = self.drafts.read(cx).id_for(&self.key, text);
         let Some(msg) = message(text, self.running(cx), stop, id.clone()) else {
@@ -956,7 +965,7 @@ pub fn mime_for(name: &str) -> &'static str {
 // The empty field's hint, as shared `composerPlaceholder` words it on the desktop.
 pub fn placeholder(label: &str, waiting: bool, compacting: bool, running: bool) -> String {
     if waiting {
-        format!("Answer above, or message {label} to stop and send")
+        "Answer above · ⌘Enter stops and sends".into()
     } else if compacting {
         "Sends when compacting is done".into()
     } else if running {

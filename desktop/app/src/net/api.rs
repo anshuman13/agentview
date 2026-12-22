@@ -1,4 +1,4 @@
-use crate::protocol::{BuildFlow, ClientMessage, Earlier};
+use crate::protocol::{BuildFlow, ClientMessage, Earlier, SpawnedBuild};
 use std::error::Error;
 use std::time::Duration;
 
@@ -110,6 +110,12 @@ impl Api {
     // GET /api/chat/build-flow: the chat's newest build as lanes, None before it has a spec.
     pub fn build_flow(&self, chat: &str) -> NetResult<Option<BuildFlow>> {
         let url = self.url("/api/chat/build-flow", &[("chat", chat)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/chat/spawned: the builds a chat started, oldest first.
+    pub fn spawned_builds(&self, session: &str) -> NetResult<Vec<SpawnedBuild>> {
+        let url = self.url("/api/chat/spawned", &[("session", session)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 }

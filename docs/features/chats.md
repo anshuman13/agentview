@@ -42,16 +42,25 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Empty chat** (`start.rs`): the Setup rows of [Home](hub.md) that need something, above the box, until the first message
 - **Header**: the title, and for a chat started from another one a back arrow with "Started from <title>"
 - **Permission card**: the whole command, the plan, or each input of any other tool (`asked` in `pending.rs`), with
-  Allow, Always allow and Deny; a plan has Approve and Keep planning. A question card sends on one pick, or with Send
-  answers when it has several questions or picks
+  Allow, Always allow and Deny; a plan has Approve and Keep planning. What you type in its field goes with Deny or Keep
+  planning as the reason, and Enter sends it. A question card sends on one pick, or with Send answers when it has several
+  questions or picks; each question also takes a typed answer (`ask.rs`)
+- **Running line** (`chat/running/`): above the box, what runs in this chat: agents, builds, side chats and commands. One
+  thing shows its name, latest step or output line, time and Stop. Several are counted ("2 agents, 1 command") and a click
+  lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or
+  question is answered in its row. A click on a command shows its output, on a build or side chat opens it. The rules are
+  shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
+- **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now;
+  more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
+  usage limit resets. Remove puts the text back in an empty box, so it is also how you edit. One the agent had read by
+  then stays in the chat and says "Already read"
 - **Review card**: Keep and Undo per hunk and file, and Keep all
 - **Composer**: Attach, the mic and the permission mode on the left; the model button on the right ("Opus 5.6 Medium"),
   whose menu lists the newest models with what each is for, then Effort and More models. Enter queues while the agent
   works, ⌘Enter stops and sends; the end button is Stop while the box is empty and Send once it has text. Tab goes from
   the text to each control and Space or Enter presses it; after a click, a pick or a closed menu the text has the keys
-  again. Attach is hidden for providers that take no files. Text sent while a card waits stops the turn. A queued message has Remove and Send now
-  (Remove only for one that waits for the turn to end). The
-  line under the box shows the context fill
+  again. Attach is hidden for providers that take no files. Text sent while a card waits is queued like any other.
+  The line under the box shows the context fill
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
   server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,

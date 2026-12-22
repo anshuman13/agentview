@@ -1,5 +1,7 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
-// events in at the top, with answer buttons for pending questions and permissions.
+// events in at the top. Under it, over the box: what the agent asks, what runs and what waits.
+mod above;
+mod ask;
 mod composer;
 mod find;
 mod fitted;
@@ -14,10 +16,12 @@ mod retry;
 mod review;
 mod row;
 mod rows;
+mod running;
 mod start;
 mod suggest;
 mod timeline;
 mod voice;
+mod waiting;
 
 pub use composer::{Composer, message};
 pub use pending::{Picks, answers, asked, pick, sends_on_click};
@@ -26,23 +30,24 @@ pub(crate) use timeline::markdown;
 
 use std::collections::{HashMap, HashSet};
 
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerState};
-use gpui_kit::component::{Disableable, Selectable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use ask::Asks;
 use find::Find;
 use fitted::Fitted;
 use flow::Flow;
 use learned::LearnedLine;
 use place::{Place, Seek};
 use row::RowView;
+use running::Running;
+use waiting::{TakenBack, Waiting};
 
 use crate::hub::Hub;
 use crate::hub::setup::Setup;
 use crate::net::SavedSession;
-use crate::protocol::{ClientMessage, PendingRequest};
+use crate::protocol::ClientMessage;
 use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
 use crate::store::{Changed, Drafts, Store};
@@ -60,6 +65,8 @@ pub struct Transcript {
     pub setup: Entity<Setup>,
     working: Entity<Working>,
     flow: Fitted<Flow>,
+    running: Fitted<Running>,
+    waiting: Fitted<Waiting>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
     // The width the shell gives the chat, which the heights of its rows and box belong to.
@@ -83,8 +90,8 @@ pub struct Transcript {
     // The error that has Retry, and the last one Retry was clicked on.
     retry: Option<String>,
     retried: Option<String>,
-    // Options picked per pending question request.
-    picks: HashMap<String, Picks>,
+    // The agent's open requests.
+    asks: Asks,
     // The line for older events that did not load, over the first row.
     unpaged: Option<String>,
     find: Option<Find>,
@@ -99,14 +106,21 @@ impl Transcript {
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
         let flow = cx.new(|cx| Flow::new(store.clone(), cx));
         let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
+        let running = cx.new(|cx| Running::new(store.clone(), cx));
+        let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
         let subs = vec![
             cx.observe(&setup, |t, _, cx| {
                 if t.empty(cx) {
                     cx.notify();
                 }
             }),
-            // It comes and goes with the build.
+            // They come and go with the build, the work and the messages.
             cx.observe(&flow, |_, _, cx| cx.notify()),
+            cx.observe(&running, |_, _, cx| cx.notify()),
+            cx.observe(&waiting, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&waiting, window, |t, _, back: &TakenBack, window, cx| {
+                t.composer.update(cx, |c, cx| c.take_back(&back.0, window, cx));
+            }),
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
                 let latest = !scroller.read(cx).is_scrolled_up();
@@ -119,6 +133,8 @@ impl Transcript {
         let mut t = Self {
             working: cx.new(|cx| Working::new(store.clone(), cx)),
             flow: Fitted::new(flow, cx),
+            running: Fitted::new(running, cx),
+            waiting: Fitted::new(waiting, cx),
             learned: None,
             store,
             scroller,
@@ -137,7 +153,7 @@ impl Transcript {
             seek: None,
             retry: None,
             retried: None,
-            picks: HashMap::new(),
+            asks: Asks::default(),
             unpaged: None,
             find: None,
             saved: Vec::new(),
@@ -168,6 +184,13 @@ impl Transcript {
         self.rows.len()
     }
 
+    pub fn above_state(&self, cx: &App) -> serde_json::Value {
+        serde_json::json!({
+            "running": self.running.view.read(cx).bridge_state(),
+            "waiting": self.waiting.view.read(cx).bridge_state(),
+        })
+    }
+
     #[cfg(test)]
     pub fn flow(&self) -> Entity<Flow> {
         self.flow.view.clone()
@@ -187,8 +210,6 @@ impl Transcript {
         }
         self.offer_retry(cx);
         if changed.pending || changed.live {
-            let pending = &self.store.read(cx).chats.pending;
-            self.picks.retain(|id, _| pending.iter().any(|p| p.id() == id));
             cx.notify();
         }
     }
@@ -269,7 +290,6 @@ impl Transcript {
         });
         if left.is_some() {
             self.held = None;
-            self.picks.clear();
             self.views.clear();
             self.find = None;
             self.chat = chat;
@@ -381,44 +401,6 @@ impl Transcript {
         self.store.update(cx, |s, cx| s.send(msg, cx));
     }
 
-    fn choose(&mut self, req: &str, q: usize, label: &str, cx: &mut Context<Self>) {
-        let Some(PendingRequest::Question { questions, .. }) = self
-            .store
-            .read(cx)
-            .chats
-            .pending
-            .iter()
-            .find(|p| p.id() == req)
-            .cloned()
-        else {
-            return;
-        };
-        let picks = self.picks.entry(req.to_owned()).or_default();
-        pick(picks, &questions, q, label);
-        if sends_on_click(&questions) {
-            self.submit(req, cx);
-        }
-        cx.notify();
-    }
-
-    fn submit(&mut self, req: &str, cx: &mut Context<Self>) {
-        let Some(PendingRequest::Question { questions, .. }) =
-            self.store.read(cx).chats.pending.iter().find(|p| p.id() == req)
-        else {
-            return;
-        };
-        let Some(answers) = self.picks.get(req).and_then(|p| answers(questions, p)) else {
-            return;
-        };
-        self.send(
-            ClientMessage::Answer {
-                id: req.to_owned(),
-                answers,
-            },
-            cx,
-        );
-    }
-
     // Over the first row: the older events did not load, with Retry.
     fn unpaged(this: &Entity<Self>, why: &str, cx: &App) -> Div {
         let c = Theme::of(cx).c;
@@ -429,129 +411,6 @@ impl Transcript {
             .px(tokens::SPACE_16)
             .pb(tokens::SPACE_8)
             .child(kit::failed(why.to_owned(), Some(retry), &c))
-    }
-
-    fn pending(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let c = Theme::of(cx).c;
-        let this = cx.entity();
-        let requests = self.store.read(cx).chats.pending.clone();
-        requests
-            .into_iter()
-            .map(|req| {
-                let card = div()
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_8)
-                    .mx(tokens::SPACE_24)
-                    .mb(tokens::SPACE_8)
-                    .p(tokens::SPACE_12)
-                    .rounded(tokens::R_DIALOG)
-                    .bg(c.surf_panel)
-                    .border_1()
-                    .border_color(c.border_strong);
-                match req {
-                    PendingRequest::Permission {
-                        id,
-                        title,
-                        detail,
-                        can_always_allow,
-                        tool_name,
-                        input,
-                        ..
-                    } => {
-                        let plan = tool_name == "ExitPlanMode";
-                        let text = asked(&tool_name, &input);
-                        let body = (!text.is_empty()).then(|| {
-                            div()
-                                .id(ElementId::Name(format!("asked-{id}").into()))
-                                .max_h(px(240.))
-                                .overflow_y_scroll()
-                                .p(tokens::SPACE_8)
-                                .rounded(tokens::R_CONTROL)
-                                .bg(c.field)
-                                .text_color(c.fg)
-                                .child(if plan {
-                                    timeline::markdown(&format!("plan-{id}"), &text).into_any_element()
-                                } else {
-                                    div()
-                                        .font_family(tokens::FONT_CODE)
-                                        .text_size(tokens::TEXT_SMALL)
-                                        .line_height(px(18.))
-                                        .child(text)
-                                        .into_any_element()
-                                })
-                        });
-                        let answer = |label: &'static str, allow: bool, always: bool| {
-                            let (id, this) = (id.clone(), this.clone());
-                            Button::new(ElementId::Name(format!("{label}-{id}").into()))
-                                .label(label)
-                                .when(allow && !always, |b| b.primary())
-                                .on_click(move |_, _, cx| {
-                                    let id = id.clone();
-                                    this.update(cx, |t, cx| {
-                                        t.send(ClientMessage::Permission { id, allow, always }, cx)
-                                    });
-                                })
-                        };
-                        card.child(div().text_color(c.fg_strong).child(title))
-                            .children(body)
-                            .children(detail.map(|d| note(d, c.fg_muted)))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap(tokens::SPACE_8)
-                                    .child(answer(if plan { "Approve" } else { "Allow" }, true, false))
-                                    .when(can_always_allow && !plan, |d| {
-                                        d.child(answer("Always allow", true, true))
-                                    })
-                                    .child(answer(if plan { "Keep planning" } else { "Deny" }, false, false)),
-                            )
-                            .into_any_element()
-                    }
-                    PendingRequest::Question { id, questions } => {
-                        let picks = self.picks.get(&id);
-                        let once = sends_on_click(&questions);
-                        let ready = picks.and_then(|p| answers(&questions, p)).is_some();
-                        let blocks = questions.iter().enumerate().map(|(q, question)| {
-                            let options = question.options.iter().map(|o| {
-                                let on = picks.and_then(|p| p.get(&q)).is_some_and(|p| p.contains(&o.label));
-                                let (id, label, this) = (id.clone(), o.label.clone(), this.clone());
-                                Button::new(ElementId::Name(format!("{id}-{q}-{}", o.label).into()))
-                                    .label(o.label.clone())
-                                    // Selected, so the hover colours do not hide the pick.
-                                    .selected(on)
-                                    .when(on, |b| b.bg(c.accent_soft).border_color(c.accent).text_color(c.accent))
-                                    .when(!o.description.is_empty(), |b| b.tooltip(o.description.clone()))
-                                    .on_click(move |_, _, cx| {
-                                        this.update(cx, |t, cx| t.choose(&id, q, &label, cx));
-                                    })
-                            });
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap(tokens::SPACE_6)
-                                .child(div().text_color(c.fg_strong).child(question.question.clone()))
-                                .child(div().flex().flex_wrap().gap(tokens::SPACE_6).children(options))
-                        });
-                        let submit = (!once).then(|| {
-                            let (id, this) = (id.clone(), this.clone());
-                            Button::new(ElementId::Name(format!("submit-{id}").into()))
-                                // The kit draws a disabled label too faint to read in dark.
-                                .map(|b| match ready {
-                                    true => b.label("Send answers"),
-                                    false => b.child(div().text_color(c.fg_muted).child("Send answers")),
-                                })
-                                .primary()
-                                .disabled(!ready)
-                                .on_click(move |_, _, cx| this.update(cx, |t, cx| t.submit(&id, cx)))
-                        });
-                        card.children(blocks)
-                            .children(submit.map(|b| div().flex().child(b)))
-                            .into_any_element()
-                    }
-                }
-            })
-            .collect()
     }
 }
 
@@ -613,6 +472,23 @@ impl Render for Transcript {
             });
         }
         let c = Theme::of(cx).c;
+        let chats = &self.store.read(cx).chats;
+        let asked = chats
+            .pending
+            .iter()
+            .map(|p| (chats.session.id.clone(), p.clone()))
+            .collect();
+        let store = self.store.clone();
+        self.asks.keep(asked, &store, window, cx);
+        let asks = self
+            .asks
+            .cards()
+            .map(|card| div().flex_none().px(tokens::SPACE_24).pb(tokens::SPACE_8).child(card));
+        let asks: Vec<Div> = asks.collect();
+        let running = self.running.view.read(cx).shows();
+        let running = running.then(|| self.running.element(self.room));
+        let waiting = self.waiting.view.read(cx).shows();
+        let waiting = waiting.then(|| self.waiting.element(self.room));
         let tall = window.viewport_size().height * flow::SHARE;
         if self
             .flow
@@ -657,8 +533,10 @@ impl Render for Transcript {
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)
             .children(learned)
-            .children(self.pending(cx))
+            .children(asks)
             .children(start)
+            .children(running)
+            .children(waiting)
             .child(self.box_.element(self.room))
     }
 }

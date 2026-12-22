@@ -27,7 +27,7 @@ example: many-sizes
 
 ## Message chrome
 - In a chat only the message body uses the reading size. Meta lines (queued, time, state) are small and muted.
-- Actions on a message are small and sit at its end. A queued message says what it waits for and has Send now.
+- Actions on a message are small and sit at its end. A queued message sits above the box, says what it waits for and has Send now.
 
 ```do
 Waiting for Claude's next step · Send now (small, muted)

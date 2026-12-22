@@ -1,7 +1,8 @@
 use std::collections::HashSet;
 
+use super::waiting::{Held, folds, line, waiting};
 use super::{Kind, Picks, Row, answers, line_count, pick, plan, rows, sends_on_click, step_label};
-use crate::protocol::{ChatEvent, PendingOption, PendingQuestion};
+use crate::protocol::{ChatEvent, PendingOption, PendingQuestion, Sending};
 use serde_json::json;
 
 fn ev(v: serde_json::Value) -> ChatEvent {
@@ -119,21 +120,33 @@ fn question(text: &str, multi: bool) -> PendingQuestion {
 }
 
 #[test]
+fn a_typed_answer_replaces_one_pick_and_joins_several() {
+    let qs = vec![question("One?", false), question("Two?", true)];
+    let mut picks = Picks::new();
+    pick(&mut picks, &qs, 0, "A");
+    pick(&mut picks, &qs, 1, "B");
+    let typed = ["Teal".to_owned(), "and C".to_owned()];
+    let got = answers(&qs, &picks, &typed).expect("answers");
+    assert_eq!((got["One?"].as_str(), got["Two?"].as_str()), ("Teal", "B, and C"));
+    assert_eq!(answers(&qs, &Picks::new(), &typed[..1]), None);
+}
+
+#[test]
 fn answers_wait_for_every_question() {
     let qs = vec![question("One?", false), question("Two?", true)];
     let mut picks = Picks::new();
     assert!(!sends_on_click(&qs));
     pick(&mut picks, &qs, 0, "A");
     pick(&mut picks, &qs, 0, "B");
-    assert_eq!(answers(&qs, &picks), None);
+    assert_eq!(answers(&qs, &picks, &[]), None);
     pick(&mut picks, &qs, 1, "A");
     pick(&mut picks, &qs, 1, "B");
-    let got = answers(&qs, &picks).expect("answers");
+    let got = answers(&qs, &picks, &[]).expect("answers");
     assert_eq!(got["One?"], "B");
     assert_eq!(got["Two?"], "A, B");
     pick(&mut picks, &qs, 1, "A");
     pick(&mut picks, &qs, 1, "B");
-    assert_eq!(answers(&qs, &picks), None);
+    assert_eq!(answers(&qs, &picks, &[]), None);
     assert!(sends_on_click(&qs[..1]));
 }
 
@@ -403,4 +416,63 @@ fn files_that_were_not_attached_are_named_with_the_reason() {
         .unwrap(),
         "Not attached: a.txt, c.txt (too large); b.png (permission denied)"
     );
+}
+
+#[derive(serde::Deserialize)]
+struct Strip {
+    name: String,
+    held: Option<StripHeld>,
+    messages: Vec<serde_json::Value>,
+    line: String,
+    folds: bool,
+    rows: Vec<serde_json::Value>,
+}
+
+#[derive(serde::Deserialize)]
+struct StripHeld {
+    until: Option<String>,
+}
+
+#[test]
+fn waiting_messages_read_as_the_shared_list_says() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/queue-strip.json");
+    let cases: Vec<Strip> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for c in cases {
+        let events: Vec<ChatEvent> = c
+            .messages
+            .into_iter()
+            .map(|mut m| {
+                let on_its_way = m["sending"] == true;
+                m["kind"] = "user".into();
+                m["at"] = 1.into();
+                let mut e = ev(m);
+                if let ChatEvent::User { sending, .. } = &mut e
+                    && on_its_way
+                {
+                    *sending = Sending::Now;
+                }
+                e
+            })
+            .collect();
+        let held = match c.held {
+            None => Held::No,
+            Some(StripHeld { until: None }) => Held::Yes,
+            Some(StripHeld { until: Some(at) }) => Held::Until(at),
+        };
+        let got = waiting(&events);
+        assert_eq!(line(got.len(), &held, "Claude"), c.line, "{}", c.name);
+        assert_eq!(folds(got.len()), c.folds, "{}", c.name);
+        let rows: Vec<_> = got
+            .iter()
+            .map(|m| json!({ "id": m.id, "text": m.text, "files": m.files, "actions": m.actions() }))
+            .collect();
+        assert_eq!(rows, c.rows, "{}", c.name);
+        // None of them is a row of the chat as well.
+        let shown = rows_of(&events);
+        assert!(got.iter().all(|m| !shown.contains(&m.id)), "{}", c.name);
+    }
+}
+
+fn rows_of(events: &[ChatEvent]) -> Vec<String> {
+    rows(events, true, &HashSet::new()).into_iter().map(|r| r.key).collect()
 }

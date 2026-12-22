@@ -11,6 +11,8 @@ pub struct BuildRun {
     pub why: String,
     pub phase: Option<String>,
     pub progress: Option<String>,
+    // The first open task.
+    pub task: Option<String>,
     pub spec: Option<String>,
     // When the spec file last changed.
     pub spec_at: Option<f64>,
@@ -80,4 +82,20 @@ pub struct BuildFlow {
     pub agents: u32,
     pub testing: Vec<String>,
     pub next: Vec<String>,
+}
+
+// One build this chat started, as GET /api/chat/spawned gives it.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SpawnedBuild {
+    pub chat_id: Option<String>,
+    pub run_id: Option<String>,
+    pub session_id: String,
+    pub title: String,
+    pub state: String,
+    pub done: u32,
+    pub total: u32,
+    pub round: Option<String>,
+    // The spec's full path.
+    pub spec: Option<String>,
 }

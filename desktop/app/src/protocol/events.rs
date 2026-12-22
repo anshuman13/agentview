@@ -29,6 +29,9 @@ pub enum ChatEvent {
         mid_turn: bool,
         #[serde(default)]
         removable: bool,
+        // It was read before it could be taken back.
+        #[serde(default)]
+        already_read: bool,
         #[serde(skip)]
         sending: Sending,
     },

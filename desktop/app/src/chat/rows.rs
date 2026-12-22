@@ -83,6 +83,8 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
             | ChatEvent::Agent(_)
             | ChatEvent::Thinking { .. }
             | ChatEvent::Other => continue,
+            // It waits above the box until the agent reads it.
+            ChatEvent::User { queued: true, .. } => continue,
             ChatEvent::Result { is_error: false, .. } => continue,
             ChatEvent::ToolUse { name, .. } if hidden_tool(name) => continue,
             ChatEvent::Assistant { text, streaming, .. } => {
@@ -100,9 +102,9 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
                     Kind::Step,
                 )
             }
-            ChatEvent::User { queued, sending, .. } => {
-                (u64::from(*queued) | ((*sending as u64) << 1), None, Kind::Plain)
-            }
+            ChatEvent::User {
+                sending, already_read, ..
+            } => (u64::from(*already_read) | ((*sending as u64) << 1), None, Kind::Plain),
             ChatEvent::Blocked { allowed, .. } => (u64::from(*allowed), None, Kind::Plain),
             // Each Keep or Undo decides a hunk or file and changes the card's height.
             ChatEvent::Review { files, result, .. } => {

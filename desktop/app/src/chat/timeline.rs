@@ -8,7 +8,7 @@ use gpui_kit::*;
 
 use super::fold::{Fold, duration};
 use super::{Row, Transcript};
-use crate::protocol::{ChatEvent, ClientMessage, Sending};
+use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::theme::{Colors, icons, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
@@ -249,16 +249,12 @@ pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &C
         .into_any_element()
 }
 
-// A prompt, muted until the server has it; `queued` while it waits, true when it can still be taken back.
-pub fn user(
-    this: &Entity<Transcript>,
-    id: &str,
-    text: &str,
-    queued: Option<bool>,
-    sending: Sending,
-    label: &str,
-    c: &Colors,
-) -> AnyElement {
+// A prompt, muted until the server has it. `already_read` says Remove came too late.
+pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> AnyElement {
+    let said = match sending {
+        Sending::Late => Some("Sending…"),
+        _ => already_read.then_some("Already read"),
+    };
     let bubble = div()
         .flex()
         .flex_col()
@@ -271,46 +267,7 @@ pub fn user(
         .line_height(px(21.))
         .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
         .child(div().whitespace_normal().child(text.to_owned()))
-        .when(sending == Sending::Late, |d| {
-            d.child(div().text_size(tokens::TEXT_SMALL).child("Sending…"))
-        });
-    let bubble = if let Some(removable) = queued {
-        let act = |key: &str, label: &'static str, msg: ClientMessage| {
-            let entity = this.clone();
-            div()
-                .id(ElementId::Name(format!("{key}-{id}").into()))
-                .flex_none()
-                .cursor_pointer()
-                .text_color(c.fg)
-                .hover(|d| d.text_color(c.fg_strong))
-                .child(label)
-                .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.send(msg.clone(), cx)))
-        };
-        let id = id.to_owned();
-        bubble.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_6)
-                .mt(tokens::SPACE_8)
-                .text_size(tokens::TEXT_BODY)
-                .child(icon("history", px(16.), c.fg_muted))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .text_color(c.fg_muted)
-                        .child(format!("Waiting for {label}'s next step")),
-                )
-                .when(removable, |d| {
-                    d.child(act("unqueue", "Remove", ClientMessage::Unqueue { id: id.clone() }))
-                })
-                .child(act("send-now", "Send now", ClientMessage::SendNow { id: id.clone() })),
-        )
-    } else {
-        bubble
-    };
+        .children(said.map(|s| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(s)));
     div()
         .flex()
         .justify_end()

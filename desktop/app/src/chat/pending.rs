@@ -20,14 +20,17 @@ pub fn pick(picks: &mut Picks, questions: &[PendingQuestion], q: usize, label: &
     }
 }
 
-// The answer message's map (question text to the picked labels, joined by ", "), once every question has a pick.
-pub fn answers(questions: &[PendingQuestion], picks: &Picks) -> Option<BTreeMap<String, String>> {
+// The answer message's map (question text to its answer), once every question has one: the picked labels joined by ", ",
+// or what was typed. Several picks keep what was typed beside them; it replaces a single pick.
+pub fn answers(questions: &[PendingQuestion], picks: &Picks, typed: &[String]) -> Option<BTreeMap<String, String>> {
     questions
         .iter()
         .enumerate()
         .map(|(i, q)| {
-            let held = picks.get(&i).filter(|p| !p.is_empty())?;
-            Some((q.question.clone(), held.join(", ")))
+            let text = typed.get(i).filter(|t| !t.is_empty());
+            let held = picks.get(&i).filter(|_| q.multi_select || text.is_none());
+            let all: Vec<&str> = held.into_iter().flatten().chain(text).map(String::as_str).collect();
+            (!all.is_empty()).then(|| (q.question.clone(), all.join(", ")))
         })
         .collect()
 }

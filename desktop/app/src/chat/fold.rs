@@ -454,7 +454,7 @@ mod tests {
     fn a_message_that_waits_does_not_fold_the_turn_that_runs() {
         let waits = json!({ "kind": "user", "id": "u2", "text": "next", "at": 9000, "queued": true });
         let live = closed(&with(turn(), waits), true);
-        assert_eq!(keys(&live), ["u1", "a1", "work:u1", "a2", "work:t2", "a3", "u2"]);
+        assert_eq!(keys(&live), ["u1", "a1", "work:u1", "a2", "work:t2", "a3"]);
     }
 
     #[test]

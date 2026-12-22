@@ -6,7 +6,7 @@ mod session;
 
 pub use client::ClientMessage;
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
-pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask};
+pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild};
 pub use session::{LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo};
 
 use serde::Deserialize;

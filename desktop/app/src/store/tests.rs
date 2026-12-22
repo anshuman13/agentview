@@ -18,6 +18,7 @@ fn ev(id: &str) -> ChatEvent {
         voice: false,
         mid_turn: false,
         removable: false,
+        already_read: false,
         sending: Sending::Taken,
     }
 }
@@ -253,7 +254,7 @@ fn sent_message_cases() {
         chats.apply_at(init("a", &c.start), 0);
         for step in c.steps {
             match step {
-                SentStep::Send { send } => chats.send(&send, "hi", 0),
+                SentStep::Send { send } => chats.send(&send, "hi", false, 0),
                 SentStep::Taken { taken, now } => chats.sent(&taken, now),
                 SentStep::Failed { failed } => {
                     chats.unsend(&failed);

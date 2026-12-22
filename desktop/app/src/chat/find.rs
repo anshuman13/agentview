@@ -21,7 +21,12 @@ pub fn find_in_chat(events: &[ChatEvent], query: &str) -> Vec<String> {
     events
         .iter()
         .filter_map(|e| match e {
-            ChatEvent::User { id, text, .. }
+            ChatEvent::User {
+                id,
+                text,
+                queued: false,
+                ..
+            }
             | ChatEvent::Assistant {
                 id, text, parent: None, ..
             } => {

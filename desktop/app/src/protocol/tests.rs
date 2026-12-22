@@ -177,9 +177,25 @@ fn client_messages_as_web_sends_them() {
         json(ClientMessage::Permission {
             id: "p".into(),
             allow: true,
-            always: false
+            always: false,
+            note: None
         }),
         r#"{"type":"permission","id":"p","allow":true}"#
+    );
+    assert_eq!(
+        json(ClientMessage::Permission {
+            id: "p".into(),
+            allow: false,
+            always: false,
+            note: Some("Use pnpm".into())
+        }),
+        r#"{"type":"permission","id":"p","allow":false,"note":"Use pnpm"}"#
+    );
+    assert_eq!(
+        json(ClientMessage::StopTask {
+            tool_use_id: "t".into()
+        }),
+        r#"{"type":"stop_task","toolUseId":"t"}"#
     );
     let answers = BTreeMap::from([("Which branch?".to_owned(), "main".to_owned())]);
     assert_eq!(

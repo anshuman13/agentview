@@ -192,8 +192,9 @@ impl Store {
     // `post` for the prompt in `msg`, which shows at once.
     pub fn say(&mut self, id: &str, text: &str, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         let now = || jiff::Timestamp::now().as_millisecond();
+        let queued = matches!(msg, ClientMessage::Queue { .. });
         let sent = self.post(msg, cx);
-        self.chats.send(id, text, now());
+        self.chats.send(id, text, queued, now());
         self.tell(Changed::event(id), true, cx);
         let late = id.to_owned();
         cx.spawn(async move |this, cx| {
@@ -219,11 +220,21 @@ impl Store {
         })
     }
 
+    // Sends for any chat; the caller shows why it failed.
+    pub fn tell_chat(&mut self, chat: String, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
+        self.asked = true;
+        self.call_in(chat, msg, cx)
+    }
+
+    // Shows a file as when the chat's agent opens it.
+    pub fn show_file(&self, path: String, cx: &mut Context<Self>) {
+        cx.emit(ShowFile { path, line: None });
+    }
+
     // `post` for a chat that may no longer be the open one.
     pub fn post_in(&mut self, chat: String, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         self.clear_failure(cx);
-        self.asked = true;
-        let reply = self.call_in(chat.clone(), msg, cx);
+        let reply = self.tell_chat(chat.clone(), msg, cx);
         cx.spawn(async move |this, cx| {
             let Err(e) = reply.await else { return true };
             let _ = this.update(cx, |store, cx| {

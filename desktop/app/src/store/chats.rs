@@ -48,12 +48,12 @@ impl Chats {
     }
 
     // Draws a prompt that leaves for the server. One sent again that the server had shows already.
-    pub fn send(&mut self, id: &str, text: &str, now: i64) {
+    pub fn send(&mut self, id: &str, text: &str, queued: bool, now: i64) {
         if self.find(id).is_some() {
             return;
         }
         self.lift();
-        self.outgoing.add(&self.session.id, id, text, now);
+        self.outgoing.add(&self.session.id, id, text, queued, now);
         self.draw();
     }
 

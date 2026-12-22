@@ -839,6 +839,7 @@ impl Shell {
         });
         state["flow"] = self.transcript.read(cx).flow_state(cx);
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
+        state["above"] = self.transcript.read(cx).above_state(cx);
         state["learned"] = self.transcript.read(cx).learned_state(cx);
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
