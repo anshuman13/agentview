@@ -1,12 +1,16 @@
 // A chat's terminals: list, create and close through `/api/terms`, and the pty's WebSocket (`/ws?term=<id>`), which
 // sends output as text frames and takes `{t:'i',d}` input, `{t:'r',c,r}` resize and `{t:'c'}` clear.
-use std::io::ErrorKind;
-use std::net::TcpStream;
+use std::collections::VecDeque;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::json;
-use tungstenite::stream::MaybeTlsStream;
+use tungstenite::protocol::Role;
 use tungstenite::{Message, WebSocket};
 
 use super::api::{read, wrote};
@@ -72,27 +76,97 @@ pub fn clear_frame() -> String {
     json!({ "t": "c" }).to_string()
 }
 
-// One terminal's socket on its own thread, reconnecting with backoff. Dropping it ends the thread.
+// The one TCP connection the thread that reads and the thread that writes share. Each write goes out whole under the
+// lock, so a reply to a ping never lands inside a typed frame.
+#[derive(Clone)]
+struct Wire {
+    tcp: Arc<TcpStream>,
+    lock: Arc<Mutex<()>>,
+}
+
+impl Read for Wire {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        (&*self.tcp).read(buf)
+    }
+}
+
+impl Write for Wire {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let _one = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
+        (&*self.tcp).write_all(buf)?;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+enum Out {
+    Frame(String),
+    // A new connection to write to.
+    Up(Wire),
+    Down,
+    Close,
+}
+
+// One terminal's socket: a thread blocked on reading it, reconnecting with backoff, and one blocked on the frames to
+// send, so a quiet terminal wakes neither. Dropping it ends both.
 pub struct TermSocket {
-    out: async_channel::Sender<String>,
+    out: Sender<Out>,
+    closed: Arc<AtomicBool>,
 }
 
 impl TermSocket {
     pub fn start(url: String) -> (Self, async_channel::Receiver<TermEvent>) {
-        let (out, frames) = async_channel::unbounded::<String>();
+        let (out, frames) = channel();
         let (events, rx) = async_channel::unbounded();
-        std::thread::spawn(move || run(&url, &frames, &events));
-        (Self { out }, rx)
+        let closed = Arc::new(AtomicBool::new(false));
+        let (up, ended) = (out.clone(), closed.clone());
+        std::thread::spawn(move || write(&frames));
+        std::thread::spawn(move || {
+            run(&url, &up, &ended, &events);
+            let _ = up.send(Out::Close);
+        });
+        (Self { out, closed }, rx)
     }
 
     pub fn send(&self, frame: String) {
-        let _ = self.out.try_send(frame);
+        let _ = self.out.send(Out::Frame(frame));
     }
 }
 
 impl Drop for TermSocket {
     fn drop(&mut self) {
-        self.out.close();
+        self.closed.store(true, Ordering::Relaxed);
+        let _ = self.out.send(Out::Close);
+    }
+}
+
+// Sends the frames; those that come while there is no connection wait for the next one.
+fn write(frames: &Receiver<Out>) {
+    let mut held = VecDeque::new();
+    let mut to: Option<(WebSocket<Wire>, Wire)> = None;
+    while let Ok(out) = frames.recv() {
+        match out {
+            Out::Frame(f) => held.push_back(f),
+            Out::Up(wire) => to = Some((WebSocket::from_raw_socket(wire.clone(), Role::Client, None), wire)),
+            Out::Down => to = None,
+            Out::Close => {
+                if let Some((mut ws, wire)) = to {
+                    let _ = ws.close(None);
+                    let _ = wire.tcp.shutdown(Shutdown::Both);
+                }
+                return;
+            }
+        }
+        while let Some((ws, _)) = &mut to
+            && let Some(f) = held.pop_front()
+        {
+            if ws.send(Message::text(f)).is_err() {
+                to = None;
+            }
+        }
     }
 }
 
@@ -102,22 +176,33 @@ enum Ended {
     Closed,
 }
 
-fn run(url: &str, frames: &async_channel::Receiver<String>, events: &async_channel::Sender<TermEvent>) {
+fn connect(url: &str) -> Option<(WebSocket<Wire>, Wire)> {
+    let at = url::Url::parse(url).ok()?;
+    let tcp = TcpStream::connect((at.host_str()?, at.port_or_known_default()?)).ok()?;
+    tcp.set_nodelay(true).ok()?;
+    let wire = Wire {
+        tcp: Arc::new(tcp),
+        lock: Arc::default(),
+    };
+    let (ws, _) = tungstenite::client(url, wire.clone()).ok()?;
+    Some((ws, wire))
+}
+
+fn run(url: &str, out: &Sender<Out>, closed: &AtomicBool, events: &async_channel::Sender<TermEvent>) {
     let mut retry = false;
     let mut failures = 0;
-    while !frames.is_closed() {
-        let ended = match tungstenite::connect(url) {
-            Ok((mut ws, _)) => {
+    while !closed.load(Ordering::Relaxed) {
+        let ended = match connect(url) {
+            Some((mut ws, wire)) => {
                 failures = 0;
-                if let MaybeTlsStream::Plain(s) = ws.get_mut() {
-                    let _ = s.set_read_timeout(Some(Duration::from_millis(30)));
-                }
-                if events.try_send(TermEvent::Open { retry }).is_err() {
+                if events.try_send(TermEvent::Open { retry }).is_err() || out.send(Out::Up(wire)).is_err() {
                     return;
                 }
-                pump(&mut ws, frames, events)
+                let ended = pump(&mut ws, events);
+                let _ = out.send(Out::Down);
+                ended
             }
-            Err(_) => Ended::Lost,
+            None => Ended::Lost,
         };
         match ended {
             Ended::Closed => return,
@@ -125,6 +210,7 @@ fn run(url: &str, frames: &async_channel::Receiver<String>, events: &async_chann
                 let _ = events.try_send(TermEvent::Gone);
                 return;
             }
+            Ended::Lost if closed.load(Ordering::Relaxed) => return,
             Ended::Lost => {
                 retry = true;
                 std::thread::sleep(Duration::from_millis(DELAYS_MS[failures.min(DELAYS_MS.len() - 1)]));
@@ -134,26 +220,8 @@ fn run(url: &str, frames: &async_channel::Receiver<String>, events: &async_chann
     }
 }
 
-fn pump(
-    ws: &mut WebSocket<MaybeTlsStream<TcpStream>>,
-    frames: &async_channel::Receiver<String>,
-    events: &async_channel::Sender<TermEvent>,
-) -> Ended {
+fn pump(ws: &mut WebSocket<Wire>, events: &async_channel::Sender<TermEvent>) -> Ended {
     loop {
-        loop {
-            match frames.try_recv() {
-                Ok(f) => {
-                    if ws.send(Message::text(f)).is_err() {
-                        return Ended::Lost;
-                    }
-                }
-                Err(async_channel::TryRecvError::Empty) => break,
-                Err(async_channel::TryRecvError::Closed) => {
-                    let _ = ws.close(None);
-                    return Ended::Closed;
-                }
-            }
-        }
         match ws.read() {
             Ok(Message::Text(t)) => {
                 if events.try_send(TermEvent::Output(t.to_string())).is_err() {
@@ -168,7 +236,6 @@ fn pump(
                 };
             }
             Ok(_) => {}
-            Err(tungstenite::Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
             Err(_) => return Ended::Lost,
         }
     }
@@ -213,5 +280,28 @@ mod tests {
         socket.send(input_frame("ls\r"));
         assert_eq!(next(), TermEvent::Gone);
         assert_eq!(server.join().unwrap(), input_frame("ls\r"));
+    }
+
+    // A key typed while the connection is down goes out on the next one, and dropping the socket ends a quiet one.
+    #[test]
+    fn keeps_keys_over_a_reconnect_and_closes_when_dropped() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            drop(accept(listener.accept().unwrap().0).unwrap());
+            let mut ws = accept(listener.accept().unwrap().0).unwrap();
+            let got = ws.read().unwrap().into_text().unwrap().to_string();
+            while ws.read().is_ok() {}
+            got
+        });
+        let (socket, events) = TermSocket::start(format!("ws://127.0.0.1:{port}/ws?term=1"));
+        assert_eq!(events.recv_blocking().unwrap(), TermEvent::Open { retry: false });
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        socket.send(input_frame("ls\r"));
+        assert_eq!(events.recv_blocking().unwrap(), TermEvent::Open { retry: true });
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        drop(socket);
+        assert_eq!(server.join().unwrap(), input_frame("ls\r"));
+        assert!(events.recv_blocking().is_err());
     }
 }
