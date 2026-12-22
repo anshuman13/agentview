@@ -1,7 +1,9 @@
 use hubstore::sync::Row;
 use serde_json::{Value, json};
 
-use super::rules::{failed_jobs, held_until, job_edits, job_state, parse_schedule, schedule_of, tasks_of};
+use super::rules::{
+    custom_start, failed_jobs, held_until, job_edits, job_state, parse_schedule, schedule_of, tasks_of,
+};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -154,4 +156,11 @@ fn schedules_the_hub_runs() {
     ] {
         assert!(!valid_schedule(s), "{s}");
     }
+}
+
+#[test]
+fn custom_starts_an_hour_from_now() {
+    let at = |s: &str| custom_start(crate::hub::time::parse(s).unwrap());
+    assert_eq!(at("2026-12-22T14:20:00"), "once 2026-12-22 15:20");
+    assert_eq!(at("2026-12-22T23:30:00"), "once 2026-12-23 00:30");
 }

@@ -208,11 +208,7 @@ impl Jobs {
         let next = if kind != "custom" {
             schedule_of(kind, day, &s.time)
         } else if s.kind != "custom" {
-            // Custom starts as a one-off an hour from now, which the custom field then reads.
-            let at = crate::hub::time::local(now_ms() + 3_600_000)
-                .strftime("%Y-%m-%d")
-                .to_string();
-            format!("once {at} {}", s.time)
+            rules::custom_start(now_ms())
         } else {
             return;
         };

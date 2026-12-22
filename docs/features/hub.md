@@ -230,8 +230,8 @@ A job's page has the name, When (`job-schedule.json`), the prompt, Only push whe
 first with their output. The hub stores each run's cost. A job with a repo opens an unattended chat in a new worktree
 instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot.md](../autopilot.md)).
 
-- **Desktop** (`desktop/app/src/hub/jobs/`): New job, the kind buttons, day and time, or a custom line the hub can run, and
-  the tasks a job added. It shows the account and where the job runs but cannot change them
+- **Desktop** (`desktop/app/src/hub/jobs/`): New job, the kind buttons, day and time, or a custom line the hub can run
+  (Custom starts as once, an hour from now), and the tasks a job added. It shows the account and where the job runs but cannot change them
 - **Phone**: Autopilot is the first row; its page has Away, Covers, Never answers, Model, Dry run and Activity. An empty
   list offers four presets. A job's page also has the Repo, Account (Auto runs on the profile's account), provider and
   Allowed tools pickers (`toggle-connector.json`), and a run has Copy output, Search and Ask Claude (`run-ask.json`)

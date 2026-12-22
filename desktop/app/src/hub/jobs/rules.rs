@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 
 use crate::hub::meetings::rules::day_label;
 use crate::hub::rows::deleted;
-use crate::hub::time::{clock, day_start};
+use crate::hub::time::{clock, day_start, local};
 
 pub const FAILED_JOB_MS: i64 = 24 * 3_600_000;
 pub const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -90,6 +90,11 @@ pub fn schedule_of(kind: &str, day: &str, time: &str) -> String {
         "weekly" => format!("weekly {day} {time}"),
         _ => format!("{kind} {time}"),
     }
+}
+
+// Custom starts as a one-off an hour from now.
+pub fn custom_start(now: i64) -> String {
+    format!("once {}", local(now + 3_600_000).strftime("%Y-%m-%d %H:%M"))
 }
 
 pub fn describe(s: Option<&str>) -> String {
