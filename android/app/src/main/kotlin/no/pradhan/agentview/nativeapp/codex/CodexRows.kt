@@ -92,7 +92,6 @@ data class Row(
     val goal get() = str("goal")
     val priority get() = long("priority")?.toInt() ?: 0
     val tags get() = str("tags")
-    val remind get() = long("remind")?.toInt()
     val snoozedUntil get() = long("snoozed_until")
     val rolls get() = long("rolls")
     val startsAt get() = long("starts_at")

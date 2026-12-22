@@ -1,6 +1,0 @@
-[
-  {"name": "no log", "log": null, "sessions": []},
-  {"name": "bad JSON", "log": "{not json", "sessions": []},
-  {"name": "remove one of two", "log": "[{\"id\":\"a\",\"at\":1000,\"min\":25},{\"id\":\"b\",\"at\":2000,\"min\":10}]", "sessions": [{"id": "a", "at": 1000, "min": 25}, {"id": "b", "at": 2000, "min": 10}], "spent": 40, "remove": "a", "expected": {"time_log": "[{\"id\":\"b\",\"at\":2000,\"min\":10}]", "spent": 15}},
-  {"name": "remove more than spent", "log": "[{\"id\":\"a\",\"at\":1000,\"min\":25}]", "sessions": [{"id": "a", "at": 1000, "min": 25}], "spent": 10, "remove": "a", "expected": {"time_log": null, "spent": null}}
-]

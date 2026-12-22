@@ -12,13 +12,9 @@ sealed class CodexPage(val key: String) {
 
     // Meetings, Jobs or Wiki, drawn by ExtraContent.
     data class Extra(val root: String) : CodexPage(root)
-    data class Tag(val name: String) : CodexPage("$TAG_PREFIX$name")
 
     companion object {
-        private const val TAG_PREFIX = "tag:"
-
         fun of(key: String): CodexPage = when {
-            key.startsWith(TAG_PREFIX) -> Tag(key.removePrefix(TAG_PREFIX))
             key in EXTRA_ROOTS -> Extra(key)
             else -> listOf(Tasks, Board, Search).firstOrNull { it.key == key } ?: Overview
         }

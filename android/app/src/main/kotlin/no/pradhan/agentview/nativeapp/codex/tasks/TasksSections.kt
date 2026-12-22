@@ -2,11 +2,9 @@ package no.pradhan.agentview.nativeapp.codex.tasks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +34,6 @@ import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -115,19 +112,6 @@ internal fun LazyListScope.taskSearchSection(
         }
     }
     return true
-}
-
-internal fun LazyListScope.tagsRow(tags: List<String>, onTag: (String) -> Unit) {
-    if (tags.isEmpty()) return
-    item {
-        LazyRow(
-            Modifier.padding(vertical = Tokens.sp2),
-            contentPadding = PaddingValues(horizontal = Tokens.listPad),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            items(tags) { t -> Chip("#$t", { onTag(t) }) }
-        }
-    }
 }
 
 internal fun LazyListScope.overdueSection(

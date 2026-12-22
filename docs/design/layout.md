@@ -61,5 +61,5 @@ How much a list row may carry. The eye should find the one thing to do without r
 - At most one badge per row, for state only (To review, Failed, Running). A badge never repeats what the title says.
 - A routine's row is its name, its schedule with the next run, and one badge.
 - A task's row is its check, its title and one meta line: the due time, then at most one of repeats, the checklist count,
-  priority or where it came from. Tags and the profile are not on the row.
+  priority (desktop) or where it came from. Tags and the profile are not on the row.
 - A meeting's row is its title and one meta line, with Live while it runs. No avatars or count badges.

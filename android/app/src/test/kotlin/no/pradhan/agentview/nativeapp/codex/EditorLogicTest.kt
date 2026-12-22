@@ -1,8 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -27,12 +27,15 @@ class EditorLogicTest {
         assertEquals(mapOf("text" to "more"), editorPatch(row, "task a", "more\n"))
     }
 
-    @Test fun tagsAreCleanedAddedOnceAndRemoved() {
-        assertEquals("q4-plan", cleanTag("  #Q4-Plan! "))
-        assertEquals(mapOf("tags" to "home q4"), addTagPatch("home", "#Q4"))
-        assertEquals(mapOf("tags" to "home"), addTagPatch("home", "home"))
-        assertNull(addTagPatch("home", " #! "))
-        assertEquals(mapOf("tags" to "work"), removeTagPatch("home work", "home"))
-        assertEquals(mapOf("tags" to null), removeTagPatch("home", "home"))
+    @Test fun quickAddReadsTheTimeAndLeavesTagsAndDurationsAsTyped() {
+        val timed = parseCapture("#home write doc friday 10:00 30m", null, false, NOW)
+        assertEquals("#home write doc 30m", timed.title)
+        assertEquals(NOW + 6 * DAY_MS - 30 * MINUTE_MS, timed.at)
+        val repeat = parseCapture("water plants every monday 9", null, false, NOW)
+        assertEquals("water plants", repeat.title)
+        assertEquals("Repeats: every monday 09:00", repeat.repeat)
+        val picked = parseCapture("call Ann tomorrow", NOW + 5 * DAY_MS, true, NOW)
+        assertEquals("call Ann tomorrow", picked.title)
+        assertEquals(NOW + 5 * DAY_MS, picked.at)
     }
 }

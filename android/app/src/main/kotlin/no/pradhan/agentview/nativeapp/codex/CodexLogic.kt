@@ -1,20 +1,14 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingGroupTitle
-import no.pradhan.agentview.nativeapp.codex.overview.minutesText
-import no.pradhan.agentview.nativeapp.codex.sheets.remindLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.Day
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.WEEKDAYS
 import no.pradhan.agentview.nativeapp.codex.tasks.channelOf
-import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import java.time.Instant
 
 // What the task editor sheet (EditorSheet in CodexSheets.kt) and the Tasks page (TasksPage in CodexPages.kt) work out
 // without drawing anything.
-
-const val PRIORITY_HIGH = 3
-internal val PRIORITIES = listOf(0 to "None", 1 to "Low", 2 to "Medium", PRIORITY_HIGH to "High")
 
 internal fun dueLabel(at: Long?, now: Long): String {
     if (at == null) return "No due"
@@ -23,11 +17,6 @@ internal fun dueLabel(at: Long?, now: Long): String {
         1L -> "Tomorrow$time"
         else -> dayHeading(at, now) + time }
 }
-
-fun dueChipLabel(
-    row: Row,
-    now: Long
-) = dueLabel(row.at, now) + (if (row.at != null && row.remind != null) " · ${remindLabel(row.remind)}" else "")
 
 fun isLate(row: Row, now: Long) = (row.at ?: Long.MAX_VALUE) < now && row.status == "open"
 
@@ -50,22 +39,6 @@ fun repeatChoices(at: Long?): List<Pair<String, String>> {
         "monthly" to "Monthly" + (z?.let { " on the ${it.dayOfMonth}" } ?: ""),
     )
 }
-
-fun withEstimateText(title: String, minutes: Long) = "${title.trim()} ~${minutesText(minutes)}"
-
-// A typed tag lowercased without its # and anything but letters, digits, _ and -.
-fun cleanTag(typed: String) = typed.trim().trimStart('#').lowercase().replace(Regex("[^\\p{L}\\d_-]"), "")
-
-fun addTagPatch(tags: String?, typed: String): Map<String, Any?>? =
-    cleanTag(typed).takeIf {
-        it.isNotEmpty()
-    }?.let { t -> mapOf("tags" to (tagList(tags) + t).distinct().joinToString(" ")) }
-
-fun removeTagPatch(tags: String?, tag: String): Map<String, Any?> = mapOf(
-    "tags" to tagList(tags).filter {
-        it != tag
-    }.joinToString(" ").ifEmpty { null }
-)
 
 fun otherProfile(profile: String) = if (profile == WORK) PERSONAL else WORK
 

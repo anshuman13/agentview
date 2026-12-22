@@ -54,7 +54,6 @@ import no.pradhan.agentview.nativeapp.codex.CodexPage.Board
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Extra
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Overview
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Search
-import no.pradhan.agentview.nativeapp.codex.CodexPage.Tag
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Tasks
 import no.pradhan.agentview.nativeapp.codex.board.BoardActions
 import no.pradhan.agentview.nativeapp.codex.board.BoardApi
@@ -119,7 +118,7 @@ private fun greeting(now: Long) = when (
     in 12..16 -> "Good afternoon"
     else -> "Good evening" }
 
-private fun fabShown(page: CodexPage) = page == Tasks || page is Tag
+private fun fabShown(page: CodexPage) = page == Tasks
 
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
     var page by pageS
@@ -135,11 +134,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     // The Board page's Display sheet, opened from the header.
     var boardDisplay by mutableStateOf(false)
 
-    // Home's Plan your day, started from the header More menu.
-    var planning by mutableStateOf(false)
     val route get() = routesOf(routeText).lastOrNull()
     val extra get() = route ?: (page as? Extra)?.root
-    val sub get() = route != null || page is Tag
+    val sub get() = route != null
     val chips get() = chipS.value.split(',').filter { it.isNotEmpty() }.toSet()
 
     fun push(r: String) { routeText = pushRoute(routeText, r) }
@@ -171,7 +168,7 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
             searching = false
             query = ""
         } else {
-            page = if (page is Tag) Tasks else Overview
+            page = Overview
         }
     }
 }
@@ -219,8 +216,8 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     return now
 }
 
-// The Codex tab: Overview and Tasks of the work profile, the personal profile or both, with the Board,
-// Search and tag pages.
+// The Codex tab: Overview and Tasks of the work profile, the personal profile or both, with the Board
+// and Search pages.
 @Composable
 fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsStateWithLifecycle()
@@ -352,7 +349,6 @@ private fun CodexHeader(
         title = when {
             extra != null -> routeTitle(extra, st)
             page == Overview -> greeting(now)
-            page is Tag -> "#" + page.name
             else -> DRAWER_ROWS.firstOrNull { it.first == page }?.second.orEmpty()
         },
         back = if (nav.sub) nav::back else null,
@@ -398,13 +394,6 @@ private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Co
         { close ->
             val toggle = { nav.decisions = !nav.decisions }
             ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
-        }
-    } else if (nav.route == null && page == Overview) {
-        { close ->
-            MenuItem("Plan your day", "calendar", {
-                close()
-                nav.planning = true
-            })
         }
     } else if (nav.route == null && page == Tasks && !nav.searching) {
         { close ->
@@ -548,8 +537,6 @@ private fun CodexBody(
                 profile,
                 now,
                 actions,
-                nav.planning,
-                { nav.planning = false },
                 nav::openRow,
                 {
                     tasksAt = it
@@ -560,9 +547,7 @@ private fun CodexBody(
         }
         page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
             nav.query = it
-        }, nav::openRow, {
-            nav.page = Tag(it)
-        }, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, {
+        }, nav::openRow, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, {
             setRecent(
                 foundTask(searchRecent, nav.query, it.key)
             )
@@ -577,14 +562,12 @@ private fun CodexBody(
         }, searchScope, {
             searchScope = it
         }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
-        else -> BoardOrTag(hub, st, nav, profile, now, actions)
+        else -> BoardScreen(hub, st, nav, profile, now)
     }
 }
 
 @Composable
-private fun BoardOrTag(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions) {
-    val page = nav.page
-    if (page != Board) return TagPage(st, (page as? Tag)?.name.orEmpty(), now, actions, nav::openRow)
+private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long) {
     val act = remember(hub) { BoardActions(hub.codex, { text, undo -> hub.notify(text, undo) }) }
     val cards = remember(st.items, profile) { boardCards(st.items, profile) }
     val info = rememberCardInfo(cards, remember(hub) { BoardApi(hub.api) })

@@ -38,11 +38,10 @@ its newer value for a field that was not typed in, and shows the line under a fi
   (`shared/fixtures/today-rows.json`)
 - An event on both calendars shows once. A running meeting is marked Live; in the 10 minutes before the start a meeting
   with a link has Join. Once a task is done the header shows "N of M done"
-- An at-risk task, whose free time before its due cannot cover its estimate, says so on the phone
 - **Morning brief**: a card or row while today's brief is unread, with a live headline ("Now: 2 meetings left, 3 tasks
   open"). It leaves out meetings that ended and tasks closed since; nothing is written back
   (`shared/fixtures/morning-live.json`). Read briefs are kept per device
-- **Plan your day** proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
+- **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
@@ -61,8 +60,7 @@ next or Wrap up my day.
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar also has a mic, When? chips and reads times, #tags, repeats and estimates in the text. On the desktop
-a new task is undated. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
+On the phone the bar also has a mic. On the desktop a new task is undated. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
 
 ### Tasks
 
@@ -71,7 +69,7 @@ What both clients show:
 - The groups Overdue (Move all to today), Today, one group per thread source, To review, the later days, Later, No date
   and a folded Done with Clear (`shared/fixtures/task-days.json`). A thread group shows 3 rows, then "N more"; channels
   come first by name, then Direct messages, then Mail (`task-groups.json`)
-- A row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
+- A row's meta is the time, then at most one of Repeats, the checklist count or priority (desktop), or where the task came from:
   the meeting's title or "Slack · <person>" (`task-origin.json`). A task the hub's done check closed reads "Closed by
   Codex · <reason>" with its evidence, and one it could not prove reads "Maybe done"
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
@@ -85,7 +83,7 @@ right with title, description, checklist, the due presets Today, Tomorrow, Next 
 Accept or Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in
 [keyboard.md](keyboard.md); they act only on a listed task.
 
-- Add task reads the line as the phone does ("friday 10", "in 3 days 3pm", "every monday 9", 30m, #tags) and shows what
+- Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
 - Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
   the next copy, and a new due time moves the rule (`cadence.json`)
@@ -101,15 +99,13 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 
 **Phone**:
 
-- The + opens a quick-add sheet with title, description, date, profile, priority flag, tag and mic; it stays open for the
-  next task. It reads "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week", durations as the estimate, #tags and
-  repeats (`shared/fixtures/quick-add.json`)
+- The + opens a quick-add sheet with title, description, date and profile; it stays open for the next task. It reads
+  "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats (`parse-when.json`)
 - A row swipes right for Done and left to snooze, far left to delete. The row menu has Open, Move to today, Snooze,
   Tomorrow, Move to the other profile and Delete, and a long press starts selection
-- The task sheet has the due date with a reminder (`date-sheet.json`), repeat with Skip to the next time, priority, tags,
-  the estimate with a suggestion from similar done tasks (`suggest-estimate.json`), Time spent with its log and History
-  (`time-log.json`), the links in the notes with their page titles (`/api/link-title`), the checklist, and Related
-  last, under the buttons
+- The task sheet has the due date (`date-sheet.json`), repeat with Skip to the next time, the links in the notes with
+  their page titles (`/api/link-title`), the checklist, and Related last, under the buttons
+- Priority, tags, reminders, estimates and time spent are not shown. They still sync, and an edit leaves them as they are
 - Its foot has Done, Move, Ask Claude, Tidy (the hub's parse cleans the title and notes and reads a due time), Start a
   chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), and Delete
 - "Is this yours?" rows have Mine and Not mine. The week strip and board are switched on in the More menu

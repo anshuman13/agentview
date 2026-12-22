@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.json.JsonNull
-import no.pradhan.agentview.nativeapp.codex.overview.minutesText
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.split
@@ -134,10 +133,6 @@ class TaskActions(
     fun toTask(r: Row) = change(r, mapOf("status" to "open") + unrollFor(r.at, now()), "Moved to Today")
     fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Moved back to Today")
     fun notDone(r: Row, text: String? = r.str("text")) = change(r, notDonePatch(r.str("tags"), text), "Kept open")
-    fun logTime(
-        r: Row,
-        minutes: Long
-    ) = change(r, mapOf("spent" to (r.long("spent") ?: 0L) + minutes), "Logged ${minutesText(minutes)}")
     fun snooze(
         r: Row,
         at: Long

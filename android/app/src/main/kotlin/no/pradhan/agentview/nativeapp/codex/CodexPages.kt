@@ -36,7 +36,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
 import no.pradhan.agentview.nativeapp.codex.tasks.WeekBoard
 import no.pradhan.agentview.nativeapp.codex.tasks.WeekStrip
 import no.pradhan.agentview.nativeapp.codex.tasks.allClearText
-import no.pradhan.agentview.nativeapp.codex.tasks.allTags
 import no.pradhan.agentview.nativeapp.codex.tasks.boardRows
 import no.pradhan.agentview.nativeapp.codex.tasks.daySection
 import no.pradhan.agentview.nativeapp.codex.tasks.doneSection
@@ -45,8 +44,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.overdueSection
 import no.pradhan.agentview.nativeapp.codex.tasks.reviewSection
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.stripTarget
-import no.pradhan.agentview.nativeapp.codex.tasks.tagTasks
-import no.pradhan.agentview.nativeapp.codex.tasks.tagsRow
 import no.pradhan.agentview.nativeapp.codex.tasks.taskDays
 import no.pradhan.agentview.nativeapp.codex.tasks.taskSearchSection
 import no.pradhan.agentview.nativeapp.codex.tasks.weekStrip
@@ -81,7 +78,6 @@ internal fun TasksPage(
     onRecent: (SearchRecent) -> Unit,
     setQuery: (String) -> Unit,
     onOpen: (Row) -> Unit,
-    onTag: (String) -> Unit,
     picked: Set<String>?,
     setPicked: (Set<String>?) -> Unit,
     onMeeting: (Row) -> Unit,
@@ -128,7 +124,6 @@ internal fun TasksPage(
     }
     val showBoard = board && !searching && picked == null
     val boardRows = remember(s, meetings, showBoard) { if (showBoard) boardRows(s, meetings, now) else null }
-    val tags = remember(st.items, profile) { allTags(st.items, profile).take(TAGS_SHOWN) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
@@ -190,7 +185,6 @@ internal fun TasksPage(
                         }
                     }
                 }
-                if (!searching) tagsRow(tags, onTag)
                 if (boardRows == null) overdueSection(s.overdue, now, actions, picked != null, pick, onOpen)
                 if (boardRows == null) {
                     days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d ->
@@ -247,7 +241,6 @@ internal fun TasksPage(
     }
 }
 
-private const val TAGS_SHOWN = 12
 private const val SCROLL_PAGES = 30
 private const val RECENT_SAVE_MS = 2000L
 
@@ -260,31 +253,6 @@ private suspend fun scrollToKey(list: androidx.compose.foundation.lazy.LazyListS
         }
         if (!list.canScrollForward) return
         list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
-    }
-}
-
-@Composable
-internal fun TagPage(st: CodexState, tag: String, now: Long, actions: TaskActions, onOpen: (Row) -> Unit) {
-    val rows = remember(st.items, tag) { tagTasks(st.items, tag) }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { SectionHeader("#$tag", rows.size.toString()) }
-        if (rows.isEmpty()) {
-            item { EmptyState("No open tasks with #$tag", icon = "checklist") }
-        } else {
-            item {
-                Group {
-                    rows.forEachIndexed { i, r ->
-                        if (i > 0) Hairline()
-                        TaskRowView(
-                            r,
-                            now,
-                            actions,
-                            onOpen = { onOpen(r) }
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

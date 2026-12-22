@@ -38,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
-import no.pradhan.agentview.nativeapp.codex.overview.TodayRowText
 import no.pradhan.agentview.nativeapp.codex.overview.todayTaskText
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
@@ -105,28 +104,21 @@ fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -
 }
 
 fun profileLabel(p: String) = if (p == WORK) "Work" else "Personal"
-fun priorityLabel(p: Int) = when (p) { PRIORITY_HIGH -> "High"
-    2 -> "Medium"
-    1 -> "Low"
-    else -> "None" }
 
 data class TaskMetaParts(val extra: String, val preview: String, val origin: String = "")
 
 // Meeting titles by profile:id for the origin in task meta, provided by CodexScreen.
 val LocalMeetingTitles = compositionLocalOf<(String) -> String?> { { null } }
 
-// Repeats, the checklist count, or High or Medium on an open row; and a
+// Repeats or the checklist count; and a
 // note's first line as its preview, when it has no checklist, no people and is not a bare URL.
 // origin: where an open task came from (taskOrigin), when titles is given.
 fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaParts {
-    val done = row.status == "done"
     val checks = checkItems(row.text)
     val first = if (isRepeat(row.text)) "" else firstLine(row.text)
     val extra = when {
         isRepeat(row.text) -> "Repeats"
         checks.isNotEmpty() -> "${checks.count { it.done }}/${checks.size}"
-        !done && row.priority == PRIORITY_HIGH -> "High"
-        !done && row.priority == 2 -> "Medium"
         else -> ""
     }
     val plainNote = row.status == "note" && checks.isEmpty() && row.people.isNullOrBlank() && !BARE_URL.matches(first)
@@ -217,7 +209,7 @@ fun TaskRowView(
     inDay: Boolean = false,
     pick: RowPick? = null,
     mark: String? = null,
-    today: TodayRowText? = null,
+    todayLate: Boolean? = null,
     stacked: Boolean = false,
     onOpen: () -> Unit
 ) {
@@ -230,7 +222,7 @@ fun TaskRowView(
     val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
     val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
     val titles = LocalMeetingTitles.current
-    val day = today?.let { todayTaskText(row, it.late, it.risk, taskMetaParts(row, titles), now) }
+    val day = todayLate?.let { todayTaskText(row, it, taskMetaParts(row, titles), now) }
     val meta: CharSequence? = if (day == null) {
         taskMeta(row, now, inDay, snip)
     } else {
@@ -282,7 +274,7 @@ fun TaskRowView(
                 stateSlot = !stacked,
                 below = if (stacked && badge != null) ({ badge() }) else null,
                 belowGap = Tokens.sp2,
-                menu = { dismiss -> TaskMenu(row, today?.late ?: isLateRow(row, now), dismiss, actions, onOpen) },
+                menu = { dismiss -> TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,
                 onClick = if (picking) pick!!.toggle else onOpen,

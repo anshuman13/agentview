@@ -15,11 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,10 +59,7 @@ import no.pradhan.agentview.nativeapp.codex.overdue
 import no.pradhan.agentview.nativeapp.codex.pickIdeas
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.PlanSlot
-import no.pradhan.agentview.nativeapp.codex.tasks.PlanTask
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
-import no.pradhan.agentview.nativeapp.codex.tasks.planToday
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -87,7 +82,6 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 
 @Composable
 fun AskBar(hub: Hub, st: CodexState, profile: String?) {
@@ -156,8 +150,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
 private class OverviewData(
     val s: Split,
     val mt: Meetings,
-    val today: Today,
-    val risk: Map<String, String>
+    val today: Today
 )
 
 @Composable
@@ -167,15 +160,14 @@ private fun rememberOverviewData(st: CodexState, profile: String?, now: Long, br
     val today = remember(s, mt, st.meetings, brief) {
         overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now, brief)
     }
-    val risk = remember(s, st.meetings, profile) { riskNotes(s, st.meetings, profile, now) }
-    return OverviewData(s, mt, today, risk)
+    return OverviewData(s, mt, today)
 }
 
 private const val MORNING_READ = "morning:read"
 private val COUNT_KINDS = setOf("more", "undated")
 
 // Home: Today only, the unread morning brief as its first row; with nothing for today one line and
-// up to 3 Ideas. Plan your day opens from the header's More menu (planning).
+// up to 3 Ideas.
 @Composable
 fun OverviewPage(
     hub: Hub,
@@ -183,8 +175,6 @@ fun OverviewPage(
     profile: String?,
     now: Long,
     actions: TaskActions,
-    planning: Boolean,
-    onPlanClose: () -> Unit,
     onOpen: (Row) -> Unit,
     onTasks: (String?) -> Unit,
     onMeeting: (Row) -> Unit
@@ -194,18 +184,6 @@ fun OverviewPage(
     val unread = mornings.filter { it.key !in read }
     var reading by remember { mutableStateOf<List<Row>?>(null) }
     val d = rememberOverviewData(st, profile, now, unread.isNotEmpty())
-    var plan by remember { mutableStateOf<List<PlanSlot>?>(null) }
-    val closePlan by rememberUpdatedState(onPlanClose)
-    LaunchedEffect(planning) {
-        if (!planning) return@LaunchedEffect
-        val slots = proposePlan(d, now)
-        if (slots.isEmpty()) {
-            actions.say("No estimated task fits the free time today")
-            closePlan()
-        } else {
-            plan = slots
-        }
-    }
     val failedCalendars = remember(st.scans) { failedCalendars(st.scans) }
     val brief = unread.firstOrNull()?.let { b ->
         BriefRow(liveBrief(st, b, now).headline) {
@@ -223,12 +201,6 @@ fun OverviewPage(
         if (empty) {
             item(key = "nothing") { EmptyState("Nothing for today") }
             ideasSection(hub, st, d, now)
-        }
-        plan?.let { p ->
-            planSection(p, { plan = it }, actions) {
-                plan = null
-                onPlanClose()
-            }
         }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp20)) }
     }
@@ -390,7 +362,7 @@ private fun LazyListScope.todaySection(
                         row,
                         now,
                         actions,
-                        today = TodayRowText(x.kind == "late", d.risk[row.key]),
+                        todayLate = x.kind == "late",
                         onOpen = { onOpen(row) }
                     )
                 }
@@ -436,47 +408,6 @@ private fun TodayCounts(entries: List<TodayEntry>, onTasks: (String?) -> Unit) {
                 style = Type.footnote,
                 color = av.fgMuted
             )
-        }
-    }
-}
-
-// Proposes slots for today's estimated tasks in the free work gaps (web PlanDay).
-private fun proposePlan(d: OverviewData, now: Long): List<PlanSlot> {
-    val busy = d.mt.today.filter {
-        it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < ALL_DAY_MS
-    }.map { it.startsAt!! to it.endsAt!! }
-    return planToday(d.today.todo.map { PlanTask(it, it.at, hasTime(it.at)) }, busy, now)
-}
-
-private fun LazyListScope.planSection(
-    plan: List<PlanSlot>,
-    onPlan: (List<PlanSlot>?) -> Unit,
-    actions: TaskActions,
-    onClose: () -> Unit
-) {
-    fun accept(slots: List<PlanSlot>) {
-        for (x in slots) actions.edit(x.task.row, mapOf("at" to x.span.first))
-        val left = plan.filter { it !in slots }
-        if (left.isEmpty()) onClose() else onPlan(left)
-        actions.undoable("Planned ${plural(slots.size, "task")}") {
-            slots.forEach { actions.edit(it.task.row, mapOf("at" to it.task.row.at)) }
-        }
-    }
-    item(key = "plan") {
-        SectionHeader("Plan your day", action = {
-            Button("Close", onClose, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-        })
-    }
-    item(key = "plan:rows") {
-        Column {
-            plan.sortedBy { it.span.first }.forEach { x ->
-                ListRow(shownTitle(x.task.row), "${clock(x.span.first)} - ${clock(x.span.second)}", trailing = {
-                    Button("Accept", { accept(listOf(x)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
-            }
-            Button("Accept all", {
-                accept(plan)
-            }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Filled, size = ButtonSize.Sm)
         }
     }
 }

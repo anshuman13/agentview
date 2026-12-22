@@ -17,8 +17,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.tasks.tagList
-import no.pradhan.agentview.nativeapp.codex.tasks.takeTags
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -232,12 +230,6 @@ class CodexLogicTest {
         assertEquals(ms(2026, 11, 8, 9), parseWhen("call mum tomorrow", NOW)!!.at)
     }
 
-    @Test fun tagsComeOutOfTheTitle() {
-        assertEquals("call mum" to listOf("home", "errands"), takeTags("#home call mum #Errands"))
-        assertEquals("plain" to emptyList<String>(), takeTags("plain"))
-        assertEquals(listOf("a", "b"), tagList(" a  b "))
-    }
-
     @Test fun repeatingTaskCreatesItsNextCopy() {
         val r = item("a", "open", ms(2026, 11, 6, 9), WORK, "text" to "Repeats: every monday 09:00")
         val next = nextRepeat(r, NOW, listOf(r))!!
@@ -395,7 +387,6 @@ class CodexLogicTest {
             CodexPage.Board,
             CodexPage.Search,
             CodexPage.Extra("wiki"),
-            CodexPage.Tag("home"),
         )
         pages.forEach { assertEquals(it, CodexPage.of(it.key)) }
         assertEquals(CodexPage.Overview, CodexPage.of("gone"))

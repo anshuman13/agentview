@@ -55,22 +55,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private const val REMIND_SHORT = 5
-private const val REMIND_HALF_HOUR = 30
-private const val REMIND_HOUR = 60
-private const val REMIND_DAY = 1440
-
-// The date sheet's choices, checked by shared/fixtures/date-sheet.json.
-val REMINDS: List<Pair<Int?, String>> =
-    listOf(
-        null to "On time",
-        REMIND_SHORT to "5 min early",
-        REMIND_HALF_HOUR to "30 min early",
-        REMIND_HOUR to "1 hour early",
-        REMIND_DAY to "1 day early",
-        -1 to "None"
-    )
-fun remindLabel(r: Int?) = REMINDS.firstOrNull { it.first == r }?.second ?: "$r min early"
 val REPEATS =
     listOf(
         "never" to "None",
@@ -111,15 +95,14 @@ fun monthCells(month: YearMonth): List<LocalDate?> = List(month.atDay(1).dayOfWe
     null
 } + (1..month.lengthOfMonth()).map { month.atDay(it) }
 
-class DuePick(val at: Long?, val cadence: String = "never", val remind: Int? = null)
+class DuePick(val at: Long?, val cadence: String = "never")
 
-// web DateSheet: quick days, the month, then Time, Reminder and Repeat rows. onDone(null) is No date.
+// web DateSheet: quick days, the month, then Time and Repeat rows. onDone(null) is No date.
 @Composable
 fun DateSheet(
     value: DuePick,
     now: Long,
     cadence: Boolean,
-    reminder: Boolean,
     onDone: (DuePick?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -127,11 +110,10 @@ fun DateSheet(
     var day by remember { mutableStateOf(value.at?.let(::localDay) ?: today) }
     var time by remember { mutableStateOf(value.at?.takeIf { hasTime(it) }?.let(::clock)) }
     var repeat by remember { mutableStateOf(value.cadence) }
-    var remind by remember { mutableStateOf(value.remind) }
     var month by remember { mutableStateOf(YearMonth.from(day)) }
     var pickTime by remember { mutableStateOf(false) }
     val done = { d: LocalDate, t: String? ->
-        onDone(DuePick(composeDue(d, t, now), repeat, remind))
+        onDone(DuePick(composeDue(d, t, now), repeat))
         onDismiss()
     }
     Sheet(onDismiss, "Date", action = { IconBtn("check", "Done", { done(day, time) }, tint = av.accentText) }) {
@@ -227,28 +209,6 @@ fun DateSheet(
                     Text(time ?: "None", style = Type.body, color = av.fgMuted)
                     if (time != null) IconBtn("close", "Clear time", { time = null }) else AvIcon("chevron-right")
                 }, onClick = { pickTime = true })
-                if (reminder) {
-                    Hairline()
-                    var open by remember { mutableStateOf(false) }
-                    Box {
-                        ListRow("Reminder", leading = {
-                            AvIcon("bell")
-                        }, trailing = {
-                            Text(remindLabel(remind), style = Type.body, color = av.fgMuted)
-                            AvIcon("chevron-right")
-                        }, onClick = { open = true })
-                        Menu(open, {
-                            open = false
-                        }) {
-                            REMINDS.forEach { (r, l) ->
-                                MenuItem(l, if (r == -1) "bell-slash" else "bell", {
-                                    remind = r
-                                    open = false
-                                }, checked = r == remind)
-                            }
-                        }
-                    }
-                }
                 if (cadence) {
                     Hairline()
                     var open by remember { mutableStateOf(false) }

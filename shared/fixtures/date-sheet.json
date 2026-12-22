@@ -12,6 +12,5 @@
     {"month": "2026-11", "lead": 6, "count": 30},
     {"month": "2028-02", "lead": 1, "count": 29}
   ],
-  "remind": [[null, "On time"], [-1, "None"]],
   "repeat": [["never", "None"]]
 }

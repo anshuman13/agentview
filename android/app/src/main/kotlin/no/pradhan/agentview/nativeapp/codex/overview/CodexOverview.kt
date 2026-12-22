@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.overview
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskMetaParts
 import no.pradhan.agentview.nativeapp.codex.attends
@@ -33,7 +32,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.dueToday
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
-import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
 // The pieces of the Codex Overview.
@@ -104,7 +102,6 @@ fun todayDone(s: Split, now: Long) = doneCount(
 // Up next and the Today list for the Overview from upNext and todayRows, with each
 // entry's row by key.
 class Today(
-    val todo: List<Row>,
     val entries: List<TodayEntry>,
     val rows: Map<String, Row>
 )
@@ -131,23 +128,9 @@ fun overviewToday(
         brief = brief
     )
     return Today(
-        todo,
         entries,
         (late + todo + timed).associateBy { it.key }
     )
-}
-
-// web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot
-// cover, keyed by row key. A task whose meeting block is still ahead is planned, so it is left out.
-fun riskNotes(s: Split, meetings: List<Row>, profile: String?, now: Long): Map<String, String> {
-    val timed = timedMeetings(meetings, profile)
-    val minute = now / MINUTE_MS * MINUTE_MS
-    val blocked = timed.filter { isBlock(it) && it.endsAt!! > minute }.map { "${it.profile}:${it.id}" }.toSet()
-    val dated = (s.overdue + s.today + s.later).filter { it.at != null && "${it.profile}:block:${it.id}" !in blocked }
-    return atRisk(dated.map { it to it.at!! }, timed.map { it.startsAt!! to it.endsAt!! }, minute)
-        .associate { (row, short) ->
-            row.key to "At risk · due ${whenText(row.at!!, minute)} · ${minutesText(short)} short"
-        }
 }
 
 // A weekly goal is an item with status goal; the planning board replaced the goal pages, the rows stay and search
@@ -283,14 +266,11 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
 
 const val OVERDUE = "Overdue"
 
-// An Overview Today task row: overdue (late) and its risk note, if any.
-data class TodayRowText(val late: Boolean, val risk: String?)
-
-// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and
+// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its time, extra and
 // origin; an overdue row has the Overdue badge.
 data class TodayTaskText(val title: String, val due: String?, val meta: String?, val badge: String? = null)
 
-fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, now: Long): TodayTaskText {
+fun todayTaskText(r: Row, late: Boolean, parts: TaskMetaParts, now: Long): TodayTaskText {
     val meta = listOfNotNull(
         r.at?.takeIf {
             hasTime(it)
@@ -300,13 +280,7 @@ fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, no
     return TodayTaskText(
         shownTitle(r),
         if (late) dueText(r, now) else null,
-        if (late) {
-            null
-        } else {
-            risk ?: meta.ifEmpty {
-                null
-            }
-        },
+        if (late) null else meta.ifEmpty { null },
         OVERDUE.takeIf { late }
     )
 }

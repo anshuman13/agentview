@@ -22,7 +22,6 @@ import no.pradhan.agentview.nativeapp.codex.TaskRowView
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayOfMonth
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.overview.TodayRowText
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -89,7 +88,7 @@ internal fun WeekBoard(
                                     actions,
                                     inDay = !late,
                                     pick = pick(r),
-                                    today = if (late) TodayRowText(true, null) else null,
+                                    todayLate = true.takeIf { late },
                                     stacked = true,
                                     onOpen = { onOpen(r) }
                                 )

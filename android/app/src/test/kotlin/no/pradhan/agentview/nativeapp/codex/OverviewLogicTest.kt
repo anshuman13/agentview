@@ -160,19 +160,15 @@ class OverviewLogicTest {
         )
         assertEquals(
             TodayTaskText("Untitled", "3d late", null, OVERDUE),
-            todayTaskText(task("", now - 3 * 86_400_000L), true, "At risk", TaskMetaParts("", "", "Slack"), now)
+            todayTaskText(task("", now - 3 * 86_400_000L), true, TaskMetaParts("", "", "Slack"), now)
         )
         assertEquals(
             TodayTaskText("Send invoice", null, "Slack"),
-            todayTaskText(task("Send invoice", null), false, null, TaskMetaParts("", "", "Slack"), now)
-        )
-        assertEquals(
-            TodayTaskText("Send invoice", null, "At risk"),
-            todayTaskText(task("Send invoice", now + 3_600_000L), false, "At risk", TaskMetaParts("", "", "Slack"), now)
+            todayTaskText(task("Send invoice", null), false, TaskMetaParts("", "", "Slack"), now)
         )
         assertEquals(
             null,
-            todayTaskText(task("Send invoice", now - 86_400_000L), false, null, TaskMetaParts("", "", ""), now).badge
+            todayTaskText(task("Send invoice", now - 86_400_000L), false, TaskMetaParts("", "", ""), now).badge
         )
         assertEquals("Untitled", shownTitle(task(" ", null)))
         assertEquals("Send invoice", shownTitle(task("Send invoice", null)))

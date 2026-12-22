@@ -152,11 +152,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
 import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
 import no.pradhan.agentview.nativeapp.codex.sheets.monthCells
-import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
 import no.pradhan.agentview.nativeapp.codex.sheets.quickDays
-import no.pradhan.agentview.nativeapp.codex.sheets.remindLabel
 import no.pradhan.agentview.nativeapp.codex.sheets.repeatLabel
-import no.pradhan.agentview.nativeapp.codex.tasks.Session
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.tasks.groupOrder
@@ -164,7 +161,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
 import no.pradhan.agentview.nativeapp.codex.tasks.linkPath
 import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
-import no.pradhan.agentview.nativeapp.codex.tasks.suggestEstimate
 import no.pradhan.agentview.nativeapp.codex.tasks.taskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.wiki.ProposalSource
@@ -2027,9 +2023,6 @@ class SharedCasesTest {
             )
         }
         for (r in c.getValue(
-            "remind"
-        ).jsonArray) assertEquals(text(r.jsonArray[1]), remindLabel(text(r.jsonArray[0])?.toInt()))
-        for (r in c.getValue(
             "repeat"
         ).jsonArray) assertEquals(text(r.jsonArray[1]), repeatLabel(text(r.jsonArray[0])!!))
     }
@@ -2150,26 +2143,6 @@ class SharedCasesTest {
             val now = at(c.getValue("now"))
             assertEquals(c.str("name"), time("afterNext", c), afterNextMeeting(busy, now))
             assertEquals(c.str("name"), time("freeSlot", c), nextFreeSlot(busy, now))
-        }
-    }
-
-    @Test fun suggestedEstimate() {
-        for (c in cases("suggest-estimate")) {
-            val rows = c.getValue(
-                "tasks"
-            ).jsonArray.mapIndexed { i, t ->
-                Row(
-                    "items",
-                    "t$i",
-                    "work",
-                    f = listOf("title", "text", "status", "spent").associateWith { t.jsonObject[it] ?: JsonNull }
-                )
-            }
-            assertEquals(
-                c.str("name"),
-                c.nullable("expected")?.jsonPrimitive?.long,
-                suggestEstimate(c.str("title"), rows)
-            )
         }
     }
 
@@ -2577,23 +2550,6 @@ class SharedCasesTest {
                     it.str("stripped")
                 )
             }
-            assertEquals(c.str("name"), expected, actual)
-        }
-    }
-
-    @Test fun parseCapture() {
-        for (c in cases("quick-add")) {
-            val picked = "pickedAt" in c
-            val pickedAt = c.nullable("pickedAt")?.jsonPrimitive?.content?.let { Instant.parse(it).toEpochMilli() }
-            val r = parseCapture(c.str("text"), pickedAt, picked, Instant.parse(c.str("now")).toEpochMilli())
-            val e = c.getValue("expected").jsonObject
-            val actual = listOf(r.title, r.at?.let { Instant.ofEpochMilli(it).toString() }, r.tags, r.repeat)
-            val expected = listOf(
-                e.str("title"),
-                e.nullable("at")?.jsonPrimitive?.content,
-                e.getValue("tags").jsonArray.map { it.jsonPrimitive.content },
-                e.nullable("repeat")?.jsonPrimitive?.content
-            )
             assertEquals(c.str("name"), expected, actual)
         }
     }

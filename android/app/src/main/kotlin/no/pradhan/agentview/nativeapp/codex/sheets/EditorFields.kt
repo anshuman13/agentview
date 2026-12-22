@@ -4,29 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.input.ImeAction
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
-import no.pradhan.agentview.nativeapp.codex.PRIORITIES
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SNOOZES
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.addTagPatch
 import no.pradhan.agentview.nativeapp.codex.dayLabel
-import no.pradhan.agentview.nativeapp.codex.dueChipLabel
+import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.isLate
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.freeTimes
-import no.pradhan.agentview.nativeapp.codex.overview.minutesText
-import no.pradhan.agentview.nativeapp.codex.removeTagPatch
 import no.pradhan.agentview.nativeapp.codex.repeatChoices
 import no.pradhan.agentview.nativeapp.codex.snoozeWhen
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
@@ -35,11 +25,8 @@ import no.pradhan.agentview.nativeapp.codex.tasks.relatedSlackTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.relatedTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.relatedToTask
 import no.pradhan.agentview.nativeapp.codex.tasks.skipTarget
-import no.pradhan.agentview.nativeapp.codex.tasks.suggestEstimate
-import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.codex.unrollFor
 import no.pradhan.agentview.nativeapp.codex.whenText
-import no.pradhan.agentview.nativeapp.codex.withEstimateText
 import no.pradhan.agentview.nativeapp.codex.withRule
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -48,13 +35,7 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
-
-private const val QUARTER_HOUR = 15L
-private const val HALF_HOUR = 30L
-private const val HOUR = 60L
-private const val TWO_HOURS = 120L
 
 // The field sections of the task editor sheet (EditorSheet in CodexSheets.kt); the logic they show lives in
 // CodexLogic.kt.
@@ -93,7 +74,7 @@ internal fun DueField(row: Row, now: Long, readOnly: Boolean, actions: TaskActio
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         val late = isLate(row, now)
         Chip(
-            dueChipLabel(row, now),
+            dueLabel(row.at, now),
             onPick,
             icon = if (late) "warning" else "calendar",
             on = row.at != null,
@@ -128,21 +109,6 @@ internal fun SnoozeField(row: Row, meetings: List<Row>, now: Long, actions: Task
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun PriorityField(row: Row, actions: TaskActions) {
-    FieldLabel("Priority")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        PRIORITIES.forEach { (p, label) ->
-            Chip(
-                label,
-                { actions.edit(row, mapOf("priority" to p)) },
-                on = row.priority == p
-            )
-        }
-    }
-}
-
 // The notes carry the repeat rule, so a pick rewrites the sheet's notes.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -156,83 +122,6 @@ internal fun RepeatField(row: Row, text: String, now: Long, onText: (String) -> 
             }, on = c == cadence)
         }
         if (cadence == "custom") Chip("Custom", null, on = true)
-    }
-}
-
-// The estimate goes in the title as "~30m", so a pick rewrites the sheet's title.
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun EstimateField(row: Row, title: String, items: List<Row>, onTitle: (String) -> Unit) {
-    FieldLabel("Estimate")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        val suggested = remember(title, items, row.profile) {
-            suggestEstimate(title, items.filter { !it.deleted && it.profile == row.profile })
-        }
-        if (suggested != null) {
-            Chip("~${minutesText(suggested)} suggested", {
-                onTitle(withEstimateText(title, suggested))
-            }, on = true)
-        }
-        listOf(QUARTER_HOUR, HALF_HOUR, HOUR, TWO_HOURS).forEach { n ->
-            Chip(
-                minutesText(n),
-                if (title.isBlank()) {
-                    null
-                } else {
-                    (
-                        {
-                            onTitle(withEstimateText(title, n))
-                        }
-                        )
-                }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun TagsField(row: Row, actions: TaskActions) {
-    var tag by remember { mutableStateOf("") }
-    FieldLabel("Tags")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        tagList(row.tags).forEach { t ->
-            Chip(
-                "#$t",
-                { actions.edit(row, removeTagPatch(row.tags, t)) },
-                trailingIcon = "close",
-                trailingLabel = "Remove #$t"
-            )
-        }
-    }
-    fun addTag() {
-        val patch = addTagPatch(row.tags, tag)
-        tag = ""
-        if (patch != null) actions.edit(row, patch)
-    }
-    TextField(
-        tag,
-        {
-            tag = it
-        },
-        placeholder = "Add a tag",
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            imeAction = ImeAction.Done
-        ),
-        keyboardActions = KeyboardActions(onDone = {
-            addTag()
-        })
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun TimeSpentField(row: Row, actions: TaskActions) {
-    val spent = row.long("spent") ?: 0L
-    FieldLabel(if (spent > 0) "Time spent · ${minutesText(spent)}" else "Time spent")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        listOf(QUARTER_HOUR, HALF_HOUR, HOUR).forEach { n -> Chip("+${minutesText(n)}", { actions.logTime(row, n) }) }
     }
 }
 

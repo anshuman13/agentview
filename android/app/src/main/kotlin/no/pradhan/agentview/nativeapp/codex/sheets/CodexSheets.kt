@@ -44,7 +44,6 @@ import no.pradhan.agentview.nativeapp.codex.addCheck
 import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
 import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.checkItems
-import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.editorPatch
@@ -52,32 +51,22 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.moved
 import no.pradhan.agentview.nativeapp.codex.notDonePatch
 import no.pradhan.agentview.nativeapp.codex.otherProfile
-import no.pradhan.agentview.nativeapp.codex.overview.estimateMinutes
-import no.pradhan.agentview.nativeapp.codex.overview.minutesText
-import no.pradhan.agentview.nativeapp.codex.overview.withEstimate
 import no.pradhan.agentview.nativeapp.codex.parseWhen
-import no.pradhan.agentview.nativeapp.codex.priorityLabel
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.taskChatPrompt
 import no.pradhan.agentview.nativeapp.codex.tasks.LINK_LIMIT
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
-import no.pradhan.agentview.nativeapp.codex.tasks.historyOf
-import no.pradhan.agentview.nativeapp.codex.tasks.historyTime
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
 import no.pradhan.agentview.nativeapp.codex.tasks.linkPath
 import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
-import no.pradhan.agentview.nativeapp.codex.tasks.parseLog
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
-import no.pradhan.agentview.nativeapp.codex.tasks.removeSession
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
 import no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
-import no.pradhan.agentview.nativeapp.codex.tasks.takeTags
 import no.pradhan.agentview.nativeapp.codex.tidyInput
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
-import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.withRule
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
@@ -107,7 +96,6 @@ import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val TITLE_DELAY_MS = 500L
-private const val PRIORITY_LEVELS = 4
 
 // The task sheet: title and notes are edited locally and saved on close (editorPatch); the field sections are in
 // EditorFields.kt.
@@ -174,19 +162,11 @@ fun EditorSheet(
             TaskReply(row, actions, replies)
             DueField(row, now, hub.readOnly, actions) { pickDue = true }
             SnoozeField(row, meetings, now, actions)
-            PriorityField(row, actions)
-            if (row.status == "open") {
-                RepeatField(row, text, now) { text = it }
-                if (estimateMinutes(title) == null) EstimateField(row, title, items) { title = it }
-            }
-            TagsField(row, actions)
-            if (row.status == "open" || row.status == "done") TimeSpentField(row, actions)
+            if (row.status == "open") RepeatField(row, text, now) { text = it }
             if (raiseWith.isNotEmpty()) RaiseField(raiseWith) { p -> onRaise(p, title) }
             EditorButtons(hub, row, {
                 latest
             }, title, text, from, actions, commit, { title = it }, { text = it }, onMeeting, onAsk, onChat, onOpenChat, onDismiss)
-            TimeLogSection(row, actions, hub.readOnly)
-            HistorySection(row, now)
             RelatedSection(items, meetings, row, now) { r ->
                 commit()
                 onDismiss()
@@ -195,14 +175,13 @@ fun EditorSheet(
         }
     }
     if (pickDue) {
-        DateSheet(DuePick(row.at, remind = row.remind), now, cadence = false, reminder = true, { p ->
+        DateSheet(DuePick(row.at), now, cadence = false, { p ->
             val at = p?.at
             if (at != row.at) {
                 val moved = moveRule(text, row.at, at, now)
                 if (moved != null) text = moved
                 actions.due(row, at, moved)
             }
-            if (p != null && p.remind != row.remind) actions.edit(row, mapOf("remind" to p.remind))
         }, { pickDue = false })
     }
 }
@@ -446,8 +425,7 @@ private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
     }
 }
 
-// Quick capture: "call the bank tomorrow 9 #home" becomes a task due tomorrow 09:00 tagged home; the sheet stays open
-// to add more.
+// Quick capture: "call the bank tomorrow 9" becomes a task due tomorrow 09:00; the sheet stays open to add more.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddSheet(
@@ -462,7 +440,6 @@ fun AddSheet(
     var pick by remember { mutableStateOf<DuePick?>(null) }
     val due = pick?.at
     val picked = pick != null
-    var priority by remember { mutableStateOf(0) }
     var target by remember { mutableStateOf(profile ?: hub.codexProfile) }
     var pickDue by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf<String?>(null) }
@@ -474,24 +451,8 @@ fun AddSheet(
         if (c.title.isNotEmpty()) {
             val rule = pick?.cadence?.takeIf { it != "never" && it != "custom" }?.let { cadenceLine(it, c.at, now) }
             val body = (c.repeat ?: rule)?.let { withRule(notes.trim(), it) } ?: notes.trim()
-            val extra =
-                buildMap<String, Any?> {
-                    if (priority > 0) {
-                        put(
-                            "priority",
-                            priority
-                        )
-                    }
-                    if (c.tags.isNotEmpty()) {
-                        put(
-                            "tags",
-                            c.tags.joinToString(" ")
-                        )
-                    }
-                    pick?.remind?.let { put("remind", it) }
-                }
             val captured = if (body.isNotEmpty()) "${c.title}\n$body" else c.title
-            if (hub.codex.capture(captured, "open", target, c.at, extra) != null) {
+            if (hub.codex.capture(captured, "open", target, c.at) != null) {
                 if (profile == null) hub.codexProfile = target
                 val line = c.title + (c.at?.let { " · ${whenText(it, now)}" } ?: "")
                 onAdded(line)
@@ -499,7 +460,6 @@ fun AddSheet(
                 title = ""
                 notes = ""
                 pick = null
-                priority = 0
             }
         }
     }
@@ -520,8 +480,7 @@ fun AddSheet(
             TextField(notes, { notes = it }, placeholder = "Description", minLines = 2)
             val hint = listOfNotNull(
                 parsed.at?.let { "Due ${whenText(it, now)}" },
-                parsed.repeat?.substringAfter("Repeats: "),
-                parsed.tags.takeIf { it.isNotEmpty() }?.joinToString(" ") { "#$it" }
+                parsed.repeat?.substringAfter("Repeats: ")
             ).joinToString(" · ")
             if (hint.isNotEmpty()) {
                 Text(hint, style = Type.subheadline, color = av.fgMuted)
@@ -539,19 +498,13 @@ fun AddSheet(
                     } else {
                         listOfNotNull(
                             if (p.at == null) "Today" else dueLabel(p.at, now),
-                            repeatLabel(p.cadence).takeIf { p.cadence != "never" },
-                            p.remind?.let(::remindLabel)
+                            repeatLabel(p.cadence).takeIf { p.cadence != "never" }
                         ).joinToString(" · ")
                     },
                     { pickDue = true },
                     icon = "calendar",
                     on = picked,
                     quiet = !picked
-                )
-                Chip(
-                    "Priority: ${priorityLabel(priority)}",
-                    { priority = (priority + PRIORITY_LEVELS - 1) % PRIORITY_LEVELS },
-                    on = priority > 0
                 )
                 if (profile == null) {
                     Chip(
@@ -577,89 +530,23 @@ fun AddSheet(
             pick ?: DuePick(null),
             now,
             cadence = true,
-            reminder = true,
             { pick = it },
             { pickDue = false }
         )
     }
 }
 
-class Capture(val title: String, val at: Long?, val tags: List<String>, val repeat: String?)
+class Capture(val title: String, val at: Long?, val repeat: String?)
 
 // How the add sheet reads a typed task: a picked date wins, else a "every monday 9"
-// rule, else a time in the text; then the estimate moves to the end of the title.
+// rule, else a time in the text.
 fun parseCapture(typed: String, pickedAt: Long?, picked: Boolean, now: Long): Capture {
     val t = typed.trim()
-    val (plain, tags) = takeTags(t)
-    val rep = if (picked) null else parseRepeat(plain, now)
-    val w = if (picked || rep != null) null else parseWhen(plain, now)
+    val rep = if (picked) null else parseRepeat(t, now)
+    val w = if (picked || rep != null) null else parseWhen(t, now)
     val at = if (picked) pickedAt else rep?.at ?: w?.at
-    val name = if (rep != null) rep.title else stripWhen(plain, w).ifEmpty { plain }
-    return Capture(if (t.isEmpty()) "" else withEstimate(name.ifEmpty { t }), at, tags, rep?.text)
-}
-
-// web TaskTimeLog: each focus session newest first with a Remove that takes its minutes off spent, then the time added
-// by hand.
-@Composable
-private fun TimeLogSection(row: Row, actions: TaskActions, readOnly: Boolean) {
-    var open by remember { mutableStateOf(false) }
-    val sessions = parseLog(row.str("time_log")).sortedByDescending { it.at }
-    val byHand = (row.long("spent") ?: 0L) - sessions.sumOf { it.min }
-    if (sessions.isEmpty() && byHand <= 0) return
-    SectionHeader("Time log", sessions.size.takeIf { it > 0 }?.toString(), open, { open = !open })
-    if (!open) return
-    Group {
-        sessions.forEachIndexed { i, s ->
-            if (i > 0) Hairline()
-            ListRow(
-                "${weekdayDate(s.at)} ${clock(s.at)}",
-                minutesText(s.min),
-                trailing = if (readOnly) {
-                    null
-                } else {
-                    (
-                        {
-                            IconBtn(
-                                "close",
-                                "Remove ${minutesText(s.min)}",
-                                {
-                                    actions.change(
-                                        row,
-                                        removeSession(row.str("time_log"), row.long("spent"), s.id),
-                                        "Removed ${minutesText(s.min)}"
-                                    )
-                                }
-                            )
-                        }
-                        )
-                }
-            )
-        }
-    }
-    if (byHand > 0) {
-        Text(
-            "Earlier or added by hand: ${minutesText(byHand)}",
-            Modifier.padding(horizontal = Tokens.listPad),
-            style = Type.footnote,
-            color = av.fgMuted
-        )
-    }
-}
-
-// web TaskEditor History: when the status, due date and assignee last changed.
-@Composable
-private fun HistorySection(row: Row, now: Long) {
-    var open by remember { mutableStateOf(false) }
-    val history = historyOf(row)
-    if (history.isEmpty()) return
-    SectionHeader("History", history.size.toString(), open, { open = !open })
-    if (!open) return
-    Group {
-        history.forEachIndexed { i, h ->
-            if (i > 0) Hairline()
-            ListRow(h.title, historyTime(h.at, now))
-        }
-    }
+    val name = if (rep != null) rep.title else stripWhen(t, w)
+    return Capture(name.ifEmpty { t }, at, rep?.text)
 }
 
 // web TaskDraft Draft: the reply of a Slack ask as an ApprovalCard; up to 3 suggestions picked by Tabs, Send posts the
