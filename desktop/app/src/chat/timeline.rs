@@ -10,7 +10,8 @@ use super::fold::{Fold, duration};
 use super::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
-use crate::theme::{Colors, icons, tokens};
+use crate::store::{ShowFile, Store};
+use crate::theme::{Colors, icons, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
 // A timeline line's height (--h-tree + --space-8) and the dot's size.
@@ -213,6 +214,22 @@ pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, doing: Option<Str
             }))
         })
         .into_any_element()
+}
+
+// A file the chat opened: its name and folder, and a click opens it again.
+pub fn file(store: &Entity<Store>, key: &str, path: &str, line: Option<usize>, cwd: &str, c: &Colors) -> AnyElement {
+    let shown = path.strip_prefix(cwd).and_then(|p| p.strip_prefix('/')).unwrap_or(path);
+    let (folder, name) = shown.rsplit_once('/').unwrap_or(("", shown));
+    let (store, path) = (store.clone(), path.to_owned());
+    let row = kit::row(ElementId::Name(format!("file-{key}").into()), c)
+        .child(icon("file", px(16.), c.fg_muted))
+        .child(kit::lines(name.to_owned(), Some(folder.to_owned()), c))
+        .child(kit::meta("Open", c.accent))
+        .on_click(move |_, _, cx| {
+            let path = path.clone();
+            store.update(cx, |_, cx| cx.emit(ShowFile { path, line }));
+        });
+    kit::list(vec![row.into_any_element()], px(0.), c).into_any_element()
 }
 
 // Claude's text in a turn. The turn's reply reads the same, with its copy button and time under it.

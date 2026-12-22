@@ -16,7 +16,11 @@ pub enum Kind {
     Fold,
     Note,
     Reply,
+    // A file the chat opened, which stays as a card to open it again.
+    File,
 }
+
+pub const OPEN_TOOL: &str = "mcp__agentview__open_file";
 
 // One transcript row: the event it shows, the tool result joined to a tool call, and a version that changes when
 // the row must be measured again. `first` and `last` mark the ends of a run of timeline rows, where the rail stops.
@@ -95,13 +99,17 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
                 }
                 (text_ver(text, *streaming), None, Kind::Reply)
             }
-            ChatEvent::ToolUse { id, .. } => {
+            ChatEvent::ToolUse { id, name, .. } => {
                 let result = results.get(id.as_str()).copied();
                 let error = result.is_some_and(|r| matches!(events[r], ChatEvent::ToolResult { is_error: true, .. }));
                 (
                     u64::from(result.is_some()) | (u64::from(error) << 1),
                     result,
-                    Kind::Step,
+                    if name == OPEN_TOOL && !error {
+                        Kind::File
+                    } else {
+                        Kind::Step
+                    },
                 )
             }
             ChatEvent::User {

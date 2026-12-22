@@ -102,6 +102,12 @@ impl Render for RowView {
                 Some(state) => timeline::reply(id, state, text, *at, &c),
                 None => div().into_any_element(),
             },
+            ChatEvent::ToolUse { input, .. } if row.kind == Kind::File => {
+                let path = input.get("path").and_then(|p| p.as_str()).unwrap_or_default();
+                let line = input.get("line").and_then(|l| l.as_u64()).map(|l| l as usize);
+                let cwd = session.cwd.as_deref().unwrap_or_default();
+                timeline::file(&t.store, &row.key, path, line, cwd, &c)
+            }
             ChatEvent::ToolUse {
                 name, summary, input, ..
             } => {
