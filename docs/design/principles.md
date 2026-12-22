@@ -17,8 +17,9 @@ example: loud-row
 ```
 
 ## One accent
-- Blue marks interaction: focus, the picked item, links, the one primary action.
-- Agents are teal, so they never read as a control.
+- Pink marks what you can act on and where you are: focus, the open tab, links, switches that are on. The one primary
+  action is filled with ink, near-black in light and white in dark.
+- Agents are cyan, so they never read as a control.
 - Profile marks and status colours follow [Colour usage](colour-usage.md).
 
 ```do

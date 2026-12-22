@@ -4,7 +4,7 @@ use super::examples::EXAMPLES;
 use super::guides::{Example, GUIDES, Part, parse_guide};
 use super::rules::{filter, guide_link, step};
 use super::{COMPONENTS, HELPERS, nav};
-use crate::theme::{hex, tokens};
+use crate::theme::hex;
 
 #[test]
 fn guide_parts_pair_do_and_dont() {
@@ -71,9 +71,9 @@ fn nav_slugs_are_unique() {
 }
 
 #[test]
-fn hex_of_tokens() {
-    assert_eq!(hex(tokens::dark().surf_bg), "#191919");
-    assert_eq!(hex(tokens::dark().scroll_thumb), "#79797966");
+fn hex_shows_alpha_only_when_see_through() {
+    assert_eq!(hex(gpui_kit::rgb(0x191919).into()), "#191919");
+    assert_eq!(hex(gpui_kit::rgba(0x79797966).into()), "#79797966");
 }
 
 #[test]

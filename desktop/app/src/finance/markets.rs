@@ -289,8 +289,6 @@ impl Finance {
             let sym = full || (w >= 32.0 && h >= 20.0 && w >= text_w(&r.symbol));
             let step = heat_step(r.changes.day);
             let bg = heat(step, &c);
-            // White is not readable on the light theme's grey.
-            let text = if step == 0 { c.fg_strong } else { ink };
             let lit = bg.blend(ink.opacity(0.08));
             let el = div()
                 .id(SharedString::from(format!("fn-heat-{}", r.key)))
@@ -308,7 +306,7 @@ impl Finance {
                 .bg(bg)
                 .hover(move |d| d.bg(lit))
                 .text_size(tokens::TEXT_META)
-                .text_color(text)
+                .text_color(ink)
                 .when(sym, |d| {
                     d.child(
                         div()

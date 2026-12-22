@@ -671,7 +671,7 @@ impl Editor {
             return;
         };
         let c = crate::theme::Theme::of(cx).c;
-        let colors = [c.bracket1, c.bracket2, c.bracket3];
+        let colors = [c.syn_keyword, c.syn_definition, c.syn_type];
         let decorations: Vec<TextDecoration> = brackets::bracket_depths(&doc.text(cx), lang)
             .into_iter()
             .map(|(at, depth)| {

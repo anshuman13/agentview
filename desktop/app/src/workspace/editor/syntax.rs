@@ -20,7 +20,7 @@ fn theme_json(c: &Colors, dark: bool) -> Value {
             "editor.background": hex(c.surf_bg),
             "editor.foreground": hex(c.fg),
             "editor.gutter.background": hex(c.surf_bg),
-            "editor.active_line.background": hex(c.current_line),
+            "editor.active_line.background": hex(c.list_hover),
             "editor.line_number": hex(c.fg_muted),
             "editor.active_line_number": hex(c.fg),
             "editor.invisible": hex(c.fg_muted),

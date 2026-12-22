@@ -28,8 +28,10 @@ change or add a colour, edit the JSON and run the command.
   protanopia and deuteranopia.
 
 `scripts/tokens.test.ts` runs in `bun run check`. It fails when a generated file is out of date, when a pair misses its
-minimum, and on a raw colour in a view of either app. What today's colours do not reach is listed there as `KNOWN` with its value;
-only a role that moves in from a view may add to it.
+minimum, and on a raw colour in a view of either app.
+
+The palette comes from n8n Werk (Apache 2.0): its surfaces, ink, pink and most terminal
+colours. The status colours, syntax hues and the values below 4.5:1 are ours.
 
 ## Guidelines
 
@@ -54,7 +56,7 @@ page:
 - **Two densities on the desktop.** The workbench (sidebar, explorer, Source Control, transcript) has square 22px and 28px
   rows that run edge to edge. Hub pages have 40px rows in one rounded card per group
 - **Few sizes.** Hierarchy comes from weight and space first
-- **One accent.** Blue is for focus, the picked item, links and the one primary action. Everything else is grey
+- **One accent.** Pink is for focus, position, links and switches that are on; the one primary action is filled with ink. Everything else is grey
 - **Honest hover.** Only what can be clicked has a hover fill or a pointer
 - **Keyboard.** Lists move with arrows, and Escape closes a field or sheet, then goes back
 
@@ -93,27 +95,29 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 
 ### Colour roles
 
-| Role | Token | Dark | Light |
-| --- | --- | --- | --- |
-| Editor, pages, chat | `surf_bg` | #191919 | #ffffff |
-| Sidebar, tab strips | `surf_sidebar` | #222222 | #f3f3f3 |
-| Title, activity and status bar | `surf_chrome` | #141414 | #e8e8e8 |
-| Terminal, tool output, code | `surf_panel` | #202020 | #f8f8f8 |
-| Menus, popovers, dialogs | `surf_overlay` | #262626 | #ffffff |
-| Field fill | `field` | #2a2a2a | #ebebeb |
-| Hovered row | `list_hover` | #2a2a2a | #ebebeb |
-| Selected row | `list_selected` | #343434 | #e0e0e0 |
-| Selected row in the focused list | `list_focus_selected` | #112d50 | #dde8f9 |
-| Hub card and its hover | `card`, `card_hover` | #212120, #292826 | #faf9f7, #f2f0ec |
-| Text | `fg`, `fg_strong` | #efefef, #f7f7f7 | #191919, #0f0f0f |
-| Secondary text | `fg_muted` | #aaaaaa | #616161 |
-| Hairlines, card borders and outlines | `border`, `border_strong` | #393a3a, #4a4a4a | #e5e5e5, #cfcfcf |
-| Check ring, switch that is off | `control` | #858585 | #767676 |
-| Links and accent text | `accent` | #7aa7f0 | #2b59a8 |
-| Primary fill, text on it | `primary`, `on_primary` | #2f6bd8, #ffffff | #2f6bd8, #ffffff |
-| Focus | `focus` | #257de0 | #257de0 |
-| Agents, and work that runs | `agent` | #43c9bd | #43c9bd |
-| Done, waiting, failed | `ok`, `warn`, `err` | #3fb950, #e49c06, #f87f7f | #0a7218, #855703, #a42629 |
+The values are in `shared/design/colours.json`, and the Colour page of the Design system shows them in both themes.
+
+| Role | Token |
+| --- | --- |
+| Editor, pages, chat | `surf_bg` |
+| Sidebar, tab strips | `surf_sidebar` |
+| Title, activity and status bar | `surf_chrome` |
+| Terminal, tool output, code | `surf_panel` |
+| Menus, popovers, dialogs | `surf_overlay` |
+| Field fill | `field` |
+| Hovered row | `list_hover` |
+| Selected row | `list_selected` |
+| Selected row in the focused list | `list_focus_selected` |
+| Hub card and its hover | `card`, `card_hover` |
+| Text | `fg`, `fg_strong` |
+| Secondary text | `fg_muted` |
+| Hairlines, card borders and outlines | `border`, `border_strong` |
+| Check ring, switch that is off | `control` |
+| Links and accent text | `accent` |
+| Primary fill, text on it | `primary`, `on_primary` |
+| Focus | `focus` |
+| Agents, and work that runs | `agent` |
+| Done, waiting, failed | `ok`, `warn`, `err` |
 
 `primary` fills the main button, a done check and a meter. `accent` marks where you are or what you can act on: the open
 tab line, the current diff block, drop lines, links and switches that are on. `accent_soft` is the wash behind a chosen pill or chip. Other colours have a role of their own:
@@ -121,7 +125,7 @@ tab line, the current diff block, drop lines, links and switches that are on. `a
 | Tokens | Use |
 | --- | --- |
 | `hue_blue` to `hue_orange` | the eight folder colours, by name |
-| `syn_*`, `bracket1` to `bracket3`, `current_line` | code in the editor and in chat code blocks |
+| `syn_*` | code in the editor and in chat code blocks; brackets take keyword, definition and type by depth |
 | `ansi0` to `ansi15` | the terminal's 16 colours |
 | `gain`, `loss`, `chart_grid`, `chart1`, `chart6`, `heat_*` | Finance and charts |
 
@@ -147,7 +151,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `tile`, `empty` | a small icon tile leading a row, and the one-line empty state |
 | `failed` | the one line for what could not be loaded, with Retry; rows already shown stay below it |
 | `note` | what an action did ("Copied", "Not saved: ..."), over the foot of the page with a close button; it takes no room, so the page under the pointer does not move |
-| `primary`, `primary_off` | the page's one blue action, and the same while it cannot be used |
+| `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
 | `action`, `button`, `more_row` | a quiet header action, a bordered capsule in a row, and the "Show N more" line |
 | `field` | the rounded field around a search input |
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
@@ -180,12 +184,12 @@ Form:
 - One y-axis. Two measures of different scale are two charts or rebased to a common base (portfolio vs SPY and QQQ is indexed to 100 at the range start).
 
 Colour:
-- Series take `chart1..6` in token order, by entity, never by rank: portfolio `chart1` (blue), SPY `chart2` (orange), QQQ `chart3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `fgMuted` (`chartColor`), so long lists should fold into "Other". `scripts/tokens.test.ts` checks that each reaches 3:1 on the surfaces, but for the light ones it lists as known.
-- Gain and loss are `gain` and `loss`, not the status `ok` and `err`: numbers, gain bars and sparklines. Both reach 4.5:1 as text (light `#1a7f37`/`#cf222e`, dark `#3fb950`/`#f47067`) and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"), since red and green alone fail for colour-blind readers. Gains and losses sit on either side of one zero baseline.
+- Series take `chart1..6` in token order, by entity, never by rank: portfolio `chart1` (blue), SPY `chart2` (orange), QQQ `chart3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `fgMuted` (`chartColor`), so long lists should fold into "Other". `scripts/tokens.test.ts` checks that each reaches 3:1 on the surfaces.
+- Gain and loss are `gain` and `loss`, not the status `ok` and `err`: numbers, gain bars and sparklines. Both reach 4.5:1 as text and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"), since red and green alone fail for colour-blind readers. Gains and losses sit on either side of one zero baseline.
 - Baselines and gridlines are `chartGrid`; the crosshair and the "Prev close" line are `fgMuted`. Stale account data and the VIX stress note use `warn`, always as text.
 - Text is `fg` or `fgMuted`, never a series colour; a coloured line, dot or swatch beside it carries identity.
 - Both themes come from tokens only; no hex in chart code. Each theme has its own hue steps.
-- `validate_palette.js` (29 Nov 2026) passes every check for the six series in both themes: dark on `#202020` worst adjacent CVD 8.4 (yellow/aqua), normal vision 19.3, all at least 3:1; light on `#f7f7f7` CVD 9.1, normal vision 19.6. Light orange, aqua, yellow and magenta sit under 3:1 on the light surface, so every series is direct-labelled or listed with its value (the relief rule). The first three (portfolio, SPY, QQQ) also pass all-pairs, as one line chart shows them together.
+- Neighbouring series stay at least 9.8 apart in dark and 6.9 in light (OKLab x100) with red-green colour blindness, and every series reaches 3:1 on the page and card.
 
 Marks:
 - Lines 2px, round joins; markers at least 8px with a 2px `bg` ring. Bars 4px rounded at the data end, square at the baseline, 2px gap between bars and between share segments.
@@ -201,8 +205,8 @@ Axes and labels (no chart junk):
 Heat scale (heatmap tiles, 29 Nov 2026):
 - Seven diverging steps for `heatStep(dayPct)` -3..3 (cut at ±0.25, ±1, ±2%): `heatLoss3` to `heatGain3`, with `heat0` in the middle. Tile text is `heatInk` on every step.
 - Two hues and a grey midpoint: gains teal (OKLCH hue 185), losses red-orange (hue 35), neutral grey. The hues are not `gain` / `loss` green and red: those two collapse for deuteranopes at equal lightness, which is all a diverging scale has.
-- Light: `#f5967e` `#e77b60` `#da6042` (loss 1..3), `#dedede`, `#47c3b5` `#00aea0` `#00998b` (gain 1..3), ink `#191919`. Dark: `#883724` `#a14731` `#ba573e`, `#333333`, `#005d54` `#007067` `#04857a`, ink `#ffffff`. Larger moves sit further from the surface: darker in light, brighter in dark.
-- `validate_palette.js --ordinal` passes for each arm in both themes (light on `#f7f7f7`, dark on `#202020`): one hue, monotone lightness, adjacent gaps at least 0.06, step 1 at least 2:1 against the surface. Same-size gain/loss pairs pass the categorical CVD check (worst 8.2 dark, 8.6 light) and normal vision (worst 18.6). Ink meets 4.5:1 on every step (worst 4.5 dark gain 3, 4.8 light loss 3).
+- Larger moves sit further from the surface: darker in light, brighter in dark. Tile text is white in dark and near-black in light.
+- Steps of the same size are at least 7.9 apart with colour blindness, and tile text reaches 4.5:1 on every step. In dark the smallest steps are close to the page, so the signed percentage carries the value.
 - Colour is never the only signal: a legend row (-2%, -1%, 0, +1%, +2%) sits above the heatmap, and every tile carries its signed day % as text or in its readout.
 
 Treemap (heatmap of companies):
@@ -255,48 +259,48 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Reading width**: the Codex tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Codex caps its content inside `CodexScreen`, so the Add task button and the snackbar keep the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
 
 ### Colour
-Colours are Material 3 roles. `shared/design/colours.json` sets each value for both themes (Claude desktop neutrals as of 26 Nov 2026, until Claude Android is sampled), and `Theme.kt` maps every `colorScheme` slot, so Switch, pickers, dialogs and sheets need no call-site colours.
+Colours are Material 3 roles. `shared/design/colours.json` sets each value for both themes, and `Theme.kt` maps every `colorScheme` slot, so Switch, pickers, dialogs and sheets need no call-site colours.
 
-| Role | Token | Dark | Light | Use |
-|---|---|---|---|---|
-| background | `bg` | #191919 | #FFFFFF | page |
-| containerLowest | `containerLowest` | #151515 | #FFFFFF | code, diff and output wells |
-| containerLow | `containerLow` | #1E1E1E | #F9F9F9 | sheets |
-| container | `surface` / `groupCard` | #232424 / #202020 | #FCFCFC / #F7F7F7 | grouped cards, nav bar, rail, tool result cards, terminal |
-| containerHigh | `raised` | #303030 | #FFFFFF | composer, menus, dialogs, pickers, active tab |
-| containerHighest | `sunken` / `hover` | #363636 / #343434 | #F3F3F3 / #EFEFF0 | text fields, Gray button, Default and Quiet badges, icon tiles |
-| onSurface | `fg`, `fgStrong` | #EFEFEF / #F7F7F7 | #191919 / #0F0F0F | text |
-| onSurfaceVariant | `fgMuted`, `metaFg` | #A0A0A0 | #666666 | secondary text |
-| outline | `fgFaint` / `borderStrong` | #9A9A9A / #858585 | #6B6B6B / #767676 | icons, disabled, check rings; never text |
-| outlineVariant | `border` / `borderCard` | #393A3A / #2B2B2B | #E2E2E3 / #EBEBEB | hairlines |
-| primary | `accent`, `accentText`, `link` | #7AA7F0 | #2B59A8 | links, the open tab, the picked day, switches that are on |
-| primary fill | `primary` | #7AA7F0 | #2F6BD8 | primary button, ticked checkbox, meters |
-| onPrimary | `onPrimary` | #0B2350 | #FFFFFF | text on the fill and on `accent` |
-| primaryContainer | `primaryContainer` | #1D3B6E | #D8E4FF | FAB |
-| onPrimaryContainer | `onPrimaryContainer` | #D8E4FF | #0B2350 | FAB glyph |
-| secondaryContainer | `accentSoft` | #2F3340 | #E3E9F5 | selected chip, Tinted button, selected row |
-| onSecondaryContainer | `onSecondaryContainer` | #E3E3E3 | #1F2433 | content on those |
-| inverseSurface | `inverseSurface` | #E3E3E3 | #303030 | snackbar |
-| inverseOnSurface | `inverseOnSurface` | #303030 | #F3F3F3 | snackbar text |
-| inversePrimary | `inversePrimary` | #2B59A8 | #A9C4F5 | snackbar action |
+| Role | Token | Use |
+|---|---|---|
+| background | `bg` | page |
+| containerLowest | `containerLowest` | code, diff and output wells |
+| containerLow | `containerLow` | sheets |
+| container | `surface` / `groupCard` | grouped cards, nav bar, rail, tool result cards, terminal |
+| containerHigh | `raised` | composer, menus, dialogs, pickers, active tab |
+| containerHighest | `sunken` / `hover` | text fields, Gray button, Default and Quiet badges, icon tiles |
+| onSurface | `fg`, `fgStrong` | text |
+| onSurfaceVariant | `fgMuted`, `metaFg` | secondary text |
+| outline | `fgFaint` / `borderStrong` | icons, disabled, check rings; never text |
+| outlineVariant | `border` / `borderCard` | hairlines |
+| primary | `accent`, `accentText`, `link` | links, the open tab, the picked day, switches that are on |
+| primary fill | `primary` | primary button, ticked checkbox, meters |
+| onPrimary | `onPrimary` | text on the fill and on `accent` |
+| primaryContainer | `primaryContainer` | FAB |
+| onPrimaryContainer | `onPrimaryContainer` | FAB glyph |
+| secondaryContainer | `accentSoft` | selected chip, Tinted button, selected row |
+| onSecondaryContainer | `onSecondaryContainer` | content on those |
+| inverseSurface | `inverseSurface` | snackbar |
+| inverseOnSurface | `inverseOnSurface` | snackbar text |
+| inversePrimary | `inversePrimary` | snackbar action |
 
 Status pairs: the colour is for text and icons on the surfaces; the container holds a badge or banner with its on-container text.
 
-| Status | Colour | Container | On-container |
-|---|---|---|---|
-| ok | #3FB950 / #0A7218 | #00522A / #C4F2D3 | #9CF6B8 / #00210E |
-| warn | #E49C06 / #855703 | #5A4300 / #FFE08B | #FFE08B / #241A00 |
-| err | #F87F7F / #A42629 | #8C1D2E / #FFDADC | #FFD9DC / #40000C (`onErr` #5C0016 / #FFFFFF) |
-| agent (running, agents) | #43C9BD / #006A7B | #00504A / #9FF2E7 | #9FF2E7 / #00201F (`onAgent` #003733 / #FFFFFF) |
-| info (new, unread, upcoming) | #76A0E6 / #285092 | #1E3A66 / #D6E3FF | #D6E3FF / #001A41 |
+| Status | Colour | Container, text on it |
+|---|---|---|
+| done | `ok` | `okContainer`, `onOkContainer` |
+| waiting, at risk | `warn` | `warnContainer`, `onWarnContainer` |
+| failed, late | `err` | `errContainer`, `onErrContainer` |
+| running, agents | `agent` | `agentContainer`, `onAgentContainer` |
+| new, unread, upcoming | `info` | `infoContainer`, `onInfoContainer` |
 
-Profile dots: work #7BA3E6 / #285092, personal #E8A3FF / #8E3FAA. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026).
+Profile dots: `work` is blue, `personal` violet. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026).
 
 Contrast ratios (worst case is text on `sunken`; `scripts/tokens.test.ts` checks them).
 
 | Theme | Text on surfaces | Icons only | Fill pairs |
 |---|---|---|---|
-| Both | fg, fgMuted, accent and status at least 4.5 on every surface (light ok, at 5.1, is lowest) | fgFaint, borderStrong and profile dots at least 3 on bg and surface | every on-colour pair at least 4.5 |
+| Both | fg, fgMuted, accent and status at least 4.5 on every surface | fgFaint, borderStrong and profile dots at least 3 on bg and surface | every on-colour pair at least 4.5 |
 
 Rules:
 - Text is `fg` or `fgMuted`, never `fgFaint`; `UiRulesTest` fails on a `Text(` line coloured `fgFaint`.
