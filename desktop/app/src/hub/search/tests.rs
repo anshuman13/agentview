@@ -257,3 +257,28 @@ fn a_decision_stands_in_its_own_group() {
     assert!(found("hopper freeze").decisions.hits.is_empty());
     assert!(found("is:open").decisions.hits.is_empty());
 }
+
+// The snippet was cut from the stored field, brackets and quotes included.
+#[test]
+fn a_meeting_found_by_a_decision_shows_its_sentence() {
+    let meetings = [row(json!({
+        "id": "m", "title": "Platform sync", "starts_at": 1, "summary": "The hour went to the holidays",
+        "decisions": json!(["Buy a printer", "Freeze deploys in December"]).to_string(),
+        "people": json!(["Ada Lovelace", "Grace Hopper"]).to_string(),
+    }))];
+    let data = Data {
+        items: &[],
+        meetings: &meetings,
+        decided: &[],
+        facts: &[],
+        pages: &[],
+        jobs: &[],
+    };
+    let line = |query: &str| {
+        let found = search_all(&data, query, &HashMap::new(), 0);
+        found.meetings.hits[0].snippet.clone()
+    };
+    assert_eq!(line("freeze"), "Freeze deploys in December");
+    assert_eq!(line("printer"), "Buy a printer");
+    assert_eq!(line("hopper"), "Ada Lovelace, Grace Hopper");
+}

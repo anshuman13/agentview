@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::decisions::{self, with_words};
-use crate::hub::meetings::rules::{attends, rank_meetings, starts};
+use crate::hub::meetings::rules::{attends, list_of, people_of, rank_meetings, starts};
 use crate::hub::now_ms;
 use crate::hub::rows::{deleted, key, live, meeting_title};
 use crate::hub::tasks::parts::task_title;
@@ -241,6 +241,15 @@ fn meeting_hit(m: &Row, snippet: String, when: Option<String>) -> Hit {
     }
 }
 
+// What a meeting's snippet is cut from. The row keeps its decisions and people as JSON, which is never shown.
+fn meeting_texts(m: &Row) -> Vec<String> {
+    let mut out = vec![text(m, "summary").to_string()];
+    out.extend(list_of(text(m, "decisions")));
+    out.push(text(m, "notes").to_string());
+    out.push(people_of(m).join(", "));
+    out
+}
+
 // Under the decision its meeting and day, and whether a later one may have changed it.
 fn decision_hit(g: &decisions::Group, said: &decisions::Said, now: i64) -> Hit {
     Hit {
@@ -342,16 +351,9 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
                 .take(cap_of(caps, "meetings"))
                 .map(|m| {
                     let t = meeting_title(m);
-                    let snip = hit_snippet(
-                        &t,
-                        &q.words,
-                        &[
-                            text(m, "summary"),
-                            text(m, "decisions"),
-                            text(m, "notes"),
-                            text(m, "people"),
-                        ],
-                    );
+                    let texts = meeting_texts(m);
+                    let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+                    let snip = hit_snippet(&t, &q.words, &texts);
                     meeting_hit(m, snip, starts(m).map(|at| meeting_when(at, now))).marked(&plain)
                 })
                 .collect(),

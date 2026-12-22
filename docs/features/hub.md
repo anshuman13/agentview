@@ -227,6 +227,7 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
 - Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
   come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)
+- On the desktop a meeting found by a decision or a person shows that decision or the names as its snippet
 - Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts. All shows 5 per group with Show
   all; a scope shows 50 at a time. A scope without hits falls back to All
 - Transcript hits come from the hub, which keeps each transcript's text
