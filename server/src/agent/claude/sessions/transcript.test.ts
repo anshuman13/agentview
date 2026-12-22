@@ -35,6 +35,18 @@ describe('historyFrom ids', () => {
   });
 });
 
+it('leaves out the note Claude Code adds after shrinking a picture', () => {
+  const said = (uuid: string, content: string) => ({ type: 'user', uuid, message: { role: 'user', content } });
+  const { events } = historyFrom([
+    said(
+      'n1',
+      '[Image: original 2880x1800, displayed at 2420x1512. Multiply coordinates by 1.19 to map to original image.]',
+    ),
+    said('n2', '[Image: /tmp/a.png] look at this'),
+  ] as never);
+  expect(events.map((e) => e.id).filter((id) => id.endsWith(':0'))).toEqual(['n2:0']);
+});
+
 describe('clipInput', () => {
   const file = Array.from({ length: 500 }, (_, i) => `line ${i} ${'x'.repeat(20)}`).join('\n');
 

@@ -72,7 +72,11 @@ function handbackBlock(st: HistoryState, text: string, at: number, id: string) {
   });
 }
 
+// What Claude Code adds after it shrinks a picture; nobody typed it.
+export const PICTURE_NOTE = /^\[Image: original \d+x\d+, displayed at /;
+
 function userTextBlock(st: HistoryState, text: string, at: number, id: string) {
+  if (PICTURE_NOTE.test(text)) return;
   if (text.startsWith('<task-notification>')) taskNotificationBlock(st, text, at, id);
   else if (HANDBACK.test(text)) handbackBlock(st, text, at, id);
   else if (text.includes('<local-command-stdout>Compacted')) st.context = null;
