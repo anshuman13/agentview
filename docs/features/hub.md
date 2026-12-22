@@ -110,9 +110,10 @@ word (`Voice.kt`).
 
 What both clients show:
 
-- The groups Overdue (Move all to today), Today, one group per thread source, To review, the later days, Later, No date
-  and a folded Done with Clear (`shared/fixtures/task-days.json`). A thread group shows 3 rows, then "N more"; channels
-  come first by name, then Direct messages, then Mail (`task-groups.json`)
+- The groups Overdue (Move all to today), Today, To review, Later, No date and a folded Done with Clear
+  (`shared/fixtures/task-days.json`). The days between are This week on the desktop and one group per day on the phone.
+  The phone has one group per thread source, with 3 rows, then "N more"; channels come first by name, then Direct
+  messages, then Mail (`task-groups.json`). The desktop puts those asks first in No date
 - A row's meta is the time, then at most one of Repeats, the checklist count or priority (desktop), or where the task came from:
   the meeting's title or "Slack · <person>" (`task-origin.json`). A task the hub's done check closed reads "Closed by
   Codex · <reason>" with its evidence, and one it could not prove reads "Maybe done"
@@ -120,25 +121,31 @@ What both clients show:
 - Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
 - Search over every task and note of the profile ([Search](#search))
 
-**Desktop** (`desktop/app/src/hub/tasks/`): the week strip (`week-strip.json`) sits over the list, and Search, Week, Select and Add task in
-the header. A click on a day in the strip opens the week (`week-board.json`) with that day in view and marked. The keys are in
-[keyboard.md](keyboard.md); they act only on a listed task.
+**Desktop** (`desktop/app/src/hub/tasks/`): the header has the number of open tasks, Search, the filter menu (All, Work or
+Personal), List or Week (`week-board.json`) and Add task. The keys are in [keyboard.md](keyboard.md); they act only on a
+listed task.
 
+- The strip over the list (`week-strip.json`) has the number of tasks per day, and a dot on a day with meetings. A click on
+  a day shows only that day, and the week marks it; a second click or Escape shows all again
+- After No date comes Waiting on others: undated tasks whose title starts with "Waiting on" or "Waiting for". Overdue shows
+  5 rows and the other groups 7, then "Show all N"; Today always shows all
+- ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
+  the last one ends it
 - A row opens the sheet on the right. The check in front of the title is Done, or Reopen on a done task; a task to review
   has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date) and Repeat are one line each and show their choices on
   a click. An empty description or checklist is a "+" button at the end, and Delete is in the "…" menu. In a narrow page
   the sheet takes the whole page
 - A task due at 00:00 has only a day and shows no time
-
 - Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
 - Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
   the next copy, and a new due time moves the rule (`cadence.json`)
-- The row menu (the button at the row's end, or a right click) has Open, Move to today when late, Snooze, Tomorrow, Not
+- The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Snooze, Tomorrow, Not
   done or Restore, Move to the other profile and Delete. The week's cards have it on a right click
-- An open task is dragged to another place in a day or No date, to a day in the strip, or to a column of the week. It keeps
-  its time of day; within a day the parts of the day keep their order
-- All, Work or Personal in the header picks the profile for the list, the strip, the week and the search
+- An open task is dragged to another place in Today, a picked day or No date, to a day in the strip, or to a column of the
+  week. It keeps its time of day; within a day the parts of the day keep their order
+- The filter menu picks the profile for the list, the strip, the week and the search. While searching it also has the
+  filter words, such as `is:done`
 - The empty search field lists the recent searches, the same ones as on Search
 - Every action shows a note with Undo, for the last action only. A task edited again since then keeps that edit
 

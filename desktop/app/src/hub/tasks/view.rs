@@ -1,11 +1,12 @@
-// How the Tasks page draws: header, search field and chips, add field, week strip or board, the sections, the bulk
-// bar and the editor sheet.
+// How the Tasks page draws: header with the search field, add field, week strip or board, the sections, the bulk bar and
+// the editor sheet.
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Input, InputState};
-use gpui_kit::component::{Disableable, Sizable};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -15,18 +16,20 @@ use super::groups::day_label;
 use super::repeat::is_repeat;
 use super::rules::{check_items, late_days, task_origin};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, toggle_token};
+use super::when::due_when;
 use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
 use crate::hub::plan::{estimate_min, minutes_text};
-use crate::hub::rows::{key, meeting_title, shown_title};
-use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute, when};
+use crate::hub::rows::{deleted, key, meeting_title, shown_title};
+use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute};
 use crate::hub::{now_ms, sheet_alone};
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::kit::Tip;
+use crate::theme::{Theme, icons, kit, tokens};
 use crate::workspace::files::char_ranges;
 
-// The due part of a row's meta: "2d late", the day and time, or in a day group just the time off the 09:00 and 19:00
-// slots.
+// When a row is due: "2 days late", the day and time, or in a day's group just the time, unless it is on the 09:00 or
+// 19:00 slot or the task has only its day.
 fn due_text(r: &Row, now: i64, in_day: bool) -> Option<String> {
     let at = at_time(r.get("at"))?;
     if matches!(text(r, "status"), "note" | "done") {
@@ -34,13 +37,13 @@ fn due_text(r: &Row, now: i64, in_day: bool) -> Option<String> {
     }
     let late = late_days(at, now);
     if late > 0 {
-        return Some(format!("{late}d late"));
+        return Some(format!("{late} day{} late", if late == 1 { "" } else { "s" }));
     }
     if !in_day {
-        return Some(when(at, now));
+        return Some(due_when(at, now));
     }
     let (h, m) = hour_minute(at);
-    (m != 0 || (h != MORNING && h != EVENING)).then(|| clock(at))
+    (m != 0 || !matches!(h, 0 | MORNING | EVENING)).then(|| clock(at))
 }
 
 fn extra(r: &Row) -> Option<String> {
@@ -62,12 +65,14 @@ fn extra(r: &Row) -> Option<String> {
 }
 
 const SHEET_W: Pixels = px(380.);
+// Under this width the header's switch shows icons, so that the header stays on one row.
+const NARROW: Pixels = px(680.);
+// Beside an open sheet in a small window: the header keeps only icon buttons, and the strip has two lines.
+const TIGHT: Pixels = px(480.);
 
 // One row of the page: a section or one of its tasks by position.
 #[derive(Clone, Copy, Debug)]
 enum Item {
-    Search,
-    Chips,
     Recent,
     Query(usize),
     Add,
@@ -78,6 +83,7 @@ enum Item {
     Task(usize, usize),
     More(usize),
     Nothing(&'static str),
+    Clear,
 }
 
 // What follows the pointer while a task is dragged.
@@ -111,7 +117,7 @@ fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
 }
 
 fn has_more(s: &Section) -> bool {
-    s.kind == Kind::Day && s.hidden > 0
+    s.kind != Kind::Done && s.hidden > 0
 }
 
 impl Tasks {
@@ -144,7 +150,7 @@ impl Tasks {
             hit_state(
                 r,
                 now,
-                |a| when(a, now),
+                |a| due_when(a, now),
                 |a| crate::hub::time::local(a).strftime("%-d %b").to_string(),
             )
         } else {
@@ -159,10 +165,10 @@ impl Tasks {
             Vec::new()
         };
         let title_el = StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent));
-        let meta: Vec<String> = [Some(origin).filter(|o| !o.is_empty()).or_else(|| extra(r))]
-            .into_iter()
-            .flatten()
-            .collect();
+        let title_el = div()
+            .when(done, |d| d.text_color(c.fg_muted).line_through())
+            .child(title_el);
+        let under = Some(origin).filter(|o| !o.is_empty()).or_else(|| extra(r));
         // A note or a Board card found by the search has no done state to switch.
         let marks = picking || pickable(r) || done;
         let toggle = r.clone();
@@ -187,7 +193,7 @@ impl Tasks {
         let focused = self.cursor.as_deref() == Some(k.as_str());
         let movable = !picking && !found && text(r, "status") == "open";
         let line = self.over.as_ref().filter(|(key, i)| {
-            let end = at + 1 == s.rows.len() && *i == at + 1;
+            let end = at + 1 == s.shown().len() && *i == at + 1;
             cx.has_active_drag() && *key == s.key && (*i == at || end)
         });
         let line = line.map(|(_, i)| {
@@ -230,32 +236,16 @@ impl Tasks {
                         })),
                 )
             })
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .text_color(if done { c.fg_muted } else { c.fg_strong })
-                    .when(done, |d| d.line_through())
-                    .child(title_el),
-            )
-            .children(meta.into_iter().map(|m| kit::meta(m, c.fg_muted)))
-            .children(due.map(|d| {
-                if late {
-                    kit::pill(d, c.err)
-                } else {
-                    kit::meta(d, c.fg_muted)
-                }
-            }))
-            .when(text(r, "status") == "suggested", |d| {
-                d.child(kit::pill("Review", c.accent))
-            })
+            .child(kit::lines(title_el, under, &c))
+            .children(due.map(|d| kit::meta(d, if late { c.err } else { c.fg_muted })))
             .children(entries.map(|e| menu::button(&k, e)))
-            .on_click(cx.listener(move |t, _, window, cx| {
+            .on_click(cx.listener(move |t, ev: &ClickEvent, window, cx| {
                 t.focus.focus(window, cx);
-                t.open(&open, window, cx);
+                if ev.modifiers().platform {
+                    t.pick(&open, cx);
+                } else {
+                    t.open(&open, window, cx);
+                }
             }))
     }
 
@@ -273,6 +263,13 @@ impl Tasks {
             let _ = me.update(cx, |t, cx| t.open(&row, window, cx));
         })];
         if pickable(r) {
+            let (me, row) = (cx.entity().downgrade(), r.clone());
+            out.push(Entry::new("Select", "check-all", move |window, cx| {
+                let _ = me.update(cx, |t, cx| {
+                    t.focus.focus(window, cx);
+                    t.pick(&row, cx);
+                });
+            }));
             if at_time(r.get("at")).is_some_and(|a| late_days(a, now) > 0) {
                 out.push(entry("Move to today", "arrow-up", |r, now| {
                     actions::to_today(std::slice::from_ref(r), now)
@@ -297,7 +294,7 @@ impl Tasks {
         let c = Theme::of(cx).c;
         let new = self.typed(cx).unwrap_or_default();
         let repeat = new.repeat.as_deref().and_then(|r| r.strip_prefix("Repeats: "));
-        let parts = [new.at.map(|at| when(at, now_ms())), repeat.map(str::to_string)]
+        let parts = [new.at.map(|at| due_when(at, now_ms())), repeat.map(str::to_string)]
             .into_iter()
             .flatten()
             .chain(new.tags.iter().map(|t| format!("#{t}")))
@@ -332,6 +329,7 @@ impl Tasks {
         let head = kit::section(s.label.clone(), &c);
         match s.kind {
             Kind::Overdue if !picking => {
+                // All of them, also those behind "Show all".
                 let rows = s.rows.clone();
                 head.child(
                     Button::new("move-overdue")
@@ -342,7 +340,6 @@ impl Tasks {
                 )
             }
             Kind::Done => head
-                .child(kit::pill(format!("{}", s.hidden), c.fg_muted))
                 .child(
                     Button::new("done-toggle")
                         .label(if self.done_open { "Hide" } else { "Show" })
@@ -362,7 +359,6 @@ impl Tasks {
                             .on_click(cx.listener(|t, _, _, cx| t.clear_done(cx))),
                     )
                 }),
-            Kind::Found => head.child(kit::pill(format!("{}", s.rows.len()), c.fg_muted)),
             _ => head,
         }
     }
@@ -372,7 +368,7 @@ impl Tasks {
         let k = s.key.clone();
         kit::more_row(
             SharedString::from(format!("more-{k}")),
-            format!("{} more", s.hidden),
+            format!("Show all {}", s.rows.len()),
             &c,
         )
         .on_click(cx.listener(move |t, _, _, cx| {
@@ -391,9 +387,6 @@ impl Tasks {
     // The page's rows in order, handed to the list with the row the cursor is on.
     fn items(&self, sections: &[Section], board: bool, cx: &App) -> Vec<Item> {
         let mut items = vec![];
-        if self.searching {
-            items.extend([Item::Search, Item::Chips]);
-        }
         let queries = self.queries(cx);
         if !queries.is_empty() {
             items.push(Item::Recent);
@@ -408,7 +401,7 @@ impl Tasks {
         }
         if board {
             items.push(Item::Week);
-        } else if !self.searching && self.picked.is_none() {
+        } else if !self.searching && (self.day_shown().is_some() || self.strip(cx).iter().any(|d| d.1 + d.2 > 0)) {
             items.push(Item::Strip);
         }
         let mut cursor = self
@@ -421,7 +414,7 @@ impl Tasks {
             });
         for (i, s) in sections.iter().enumerate() {
             items.push(Item::Label(i));
-            for (j, r) in s.rows.iter().enumerate() {
+            for (j, r) in s.shown().iter().enumerate() {
                 if self.cursor.as_ref().is_some_and(|c| *c == key(r)) {
                     cursor = Some(items.len());
                 }
@@ -434,15 +427,18 @@ impl Tasks {
                 items.push(Item::Nothing("No task matches"));
             }
         }
-        if !board && !self.searching && sections.iter().all(|s| s.rows.is_empty() && s.kind != Kind::Done) {
-            items.push(Item::Nothing("All clear"));
+        if !board && !self.searching && sections.is_empty() {
+            items.push(if self.day_shown().is_some() {
+                Item::Nothing("Nothing due that day")
+            } else {
+                Item::Clear
+            });
         }
         let rows = items.iter().map(|item| match item {
             Item::Label(i) => (format!("label:{}", sections[*i].key), None),
             Item::Task(i, j) => (key(&sections[*i].rows[*j]), None),
             Item::More(i) => (format!("more:{}", sections[*i].key), None),
             Item::Query(i) => (format!("{RECENT}{}", queries[*i]), None),
-            Item::Search => ("search".into(), Some(self.search.focus_handle(cx))),
             Item::Add => ("add".into(), Some(self.add.input.focus_handle(cx))),
             other => (format!("{other:?}"), None),
         });
@@ -456,8 +452,6 @@ impl Tasks {
         let card =
             |row: Stateful<Div>, first, last| card_row(row.into_any_element(), first, last, Some(kit::LEAD_INSET), &c);
         match item {
-            Item::Search => in_column(self.field_el("search", &self.search, cx), gap),
-            Item::Chips => in_column(self.chips_el(cx), tokens::SPACE_12),
             Item::Recent => {
                 let clear = kit::action("tasks-clear-recent", "Clear", "close", &c)
                     .on_click(cx.listener(|t, _, _, cx| t.recent.update(cx, |r, cx| r.clear(true, cx))));
@@ -474,14 +468,17 @@ impl Tasks {
             }
             Item::Read => in_column(self.read_el(cx), tokens::SPACE_8),
             Item::Add => in_column(self.field_el("add", &self.add.input, cx), gap),
-            Item::Strip => in_column(self.strip_el(cx), gap),
+            Item::Strip => in_column(self.strip_el(cx), tokens::SPACE_16),
             Item::Week => in_column(self.board_el(cx), gap),
-            Item::Label(i) => in_column(self.section_head(&sections[i], cx), gap),
+            Item::Label(i) => {
+                let above = if i == 0 { tokens::SPACE_16 } else { gap };
+                in_column(self.section_head(&sections[i], cx), above)
+            }
             Item::Task(i, j) => {
                 let s = &sections[i];
                 let r = &s.rows[j];
                 let row = self.row_el(r, s, j, &self.titles(cx), cx);
-                let last = j + 1 == s.rows.len() && !has_more(s);
+                let last = j + 1 == s.shown().len() && !has_more(s);
                 let row = card(row, j == 0, last);
                 let row = if self.picked.is_some() {
                     row.into_any_element()
@@ -491,61 +488,79 @@ impl Tasks {
                 in_column(row, if j == 0 { tokens::SPACE_8 } else { px(0.) })
             }
             Item::More(i) => in_column(card(self.more_el(&sections[i], cx), false, true), px(0.)),
-            Item::Nothing(text) => in_column(kit::empty(text, &c), tokens::SPACE_8),
+            Item::Nothing(text) => in_column(kit::empty(text, &c), tokens::SPACE_16),
+            Item::Clear => in_column(
+                kit::empty_state(
+                    "tasklist",
+                    "All clear",
+                    "Tasks you add, and asks from Slack and meetings, show here.",
+                    &c,
+                ),
+                tokens::SPACE_16,
+            ),
         }
     }
 
+    // The next 7 days: how many tasks each has, and a dot when it has meetings. A click shows only that day.
     fn strip_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
+        let tight = self.list_w() < TIGHT;
+        let shown = self.day_shown();
         let days = self.strip(cx);
         let cells = days.iter().copied().enumerate().map(|(i, (day, tasks, meetings))| {
-            let label = if i == 0 {
-                "Today".to_string()
-            } else {
-                crate::hub::time::local(day).strftime("%a %-d").to_string()
-            };
             let today = day == day_start(now);
-            let (name, over) = (label.clone(), c.accent.opacity(0.3));
+            let (label, name) = if today {
+                ("Today".to_string(), "Today".to_string())
+            } else {
+                let short = crate::hub::time::local(day).strftime("%a").to_string();
+                (short, day_label(day, now))
+            };
+            let on = shown == Some(day);
+            let over = c.accent.opacity(0.3);
+            let count = match (tasks, meetings) {
+                (0, 0) => None,
+                (0, _) => Some("\u{2013}".to_string()),
+                (n, _) => Some(n.to_string()),
+            };
+            let load = div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .min_h(px(16.))
+                .text_color(if tasks > 0 { c.fg } else { c.fg_muted })
+                .children(count)
+                .when(meetings > 0, |d| {
+                    d.child(div().flex_none().size(px(4.)).rounded_full().bg(c.fg_muted))
+                });
             div()
                 .id(("strip", i))
                 .flex_1()
+                .min_w_0()
                 .flex()
-                .flex_col()
+                .when(tight, |d| d.flex_col())
                 .items_center()
-                .gap(px(2.))
-                .py(tokens::SPACE_8)
-                .rounded(px(9.))
+                .justify_center()
+                .gap(if tight { px(0.) } else { tokens::SPACE_6 })
+                .min_h(px(28.))
+                .rounded(tokens::R_CONTROL)
                 .cursor_pointer()
-                .when(today, |d| d.bg(c.list_selected))
-                .when(!today, |d| d.hover(|d| d.bg(c.card_hover)))
+                .text_size(tokens::TEXT_SMALL)
+                .when(on, |d| d.bg(c.list_selected))
+                .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
                 .child(
                     div()
-                        .text_size(tokens::TEXT_SMALL)
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(if today { c.accent } else { c.fg })
                         .child(label),
                 )
-                .child(
-                    div()
-                        .text_size(tokens::TEXT_META)
-                        .text_color(c.fg_muted)
-                        .child(match (tasks, meetings) {
-                            (0, 0) => "-".to_string(),
-                            (0, m) => format!("{m} mtg"),
-                            (t, 0) => format!("{t} task{}", if t == 1 { "" } else { "s" }),
-                            (t, m) => format!("{t} · {m} mtg"),
-                        }),
-                )
+                .child(load)
+                .tip(name.clone())
                 .drag_over::<TaskDrag>(move |d, _, _, _| d.bg(over))
                 .on_drop(cx.listener(move |t, d: &TaskDrag, _, cx| t.drop_on_day(&d.0, day, &name, cx)))
-                .on_click(cx.listener(move |t, _, _, cx| t.open_day(day, cx)))
+                .on_click(cx.listener(move |t, _, _, cx| t.pick_day(day, cx)))
         });
-        kit::card(&c)
-            .flex_row()
-            .gap(tokens::SPACE_4)
-            .p(tokens::SPACE_4)
-            .children(cells)
+        kit::card(&c).flex_row().gap(tokens::SPACE_4).p(px(3.)).children(cells)
     }
 
     fn board_el(&self, cx: &mut Context<Self>) -> Div {
@@ -647,17 +662,64 @@ impl Tasks {
             .child(div().flex().gap(tokens::SPACE_8).children(rest))
     }
 
-    fn chips_el(&self, cx: &mut Context<Self>) -> Div {
+    // Whose tasks show, and while searching the filter words of the query.
+    fn filter_el(&self, cx: &mut Context<Self>) -> AnyElement {
+        let me = cx.entity().downgrade();
+        let shown = self.filter;
+        let query = self.searching.then(|| self.search.read(cx).value().to_string());
+        Button::new("tasks-filter")
+            .icon(Icon::empty().path(icons::path("list-filter")))
+            .when_some(shown, |b, p| b.label(profile_label(p)))
+            .tooltip("Filter")
+            .ghost()
+            .small()
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                let whose = [(None, "All"), (Some("work"), "Work"), (Some("personal"), "Personal")];
+                let m = whose.into_iter().fold(m.min_w(px(160.)), |m, (p, label)| {
+                    let me = me.clone();
+                    m.item(PopupMenuItem::new(label).checked(shown == p).on_click(move |_, _, cx| {
+                        let _ = me.update(cx, |t, cx| t.set_filter(p, cx));
+                    }))
+                });
+                let Some(q) = &query else { return m };
+                TASK_CHIPS.iter().fold(m.separator(), |m, (token, label)| {
+                    let me = me.clone();
+                    // The space keeps what is typed next out of the filter word.
+                    let next = format!("{} ", toggle_token(q, token)).trim_start().to_string();
+                    m.item(
+                        PopupMenuItem::new(*label)
+                            .checked(has_token(q, token))
+                            .on_click(move |_, window, cx| {
+                                let _ = me.update(cx, |t, cx| t.set_query(next.clone(), window, cx));
+                            }),
+                    )
+                })
+            })
+            .into_any_element()
+    }
+
+    fn switch_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let q = self.search.read(cx).value().to_string();
-        let chips = TASK_CHIPS.iter().enumerate().map(|(i, (token, label))| {
-            let on = has_token(&q, token);
-            // The space keeps what is typed next out of the filter word.
-            let next = format!("{} ", toggle_token(&q, token)).trim_start().to_string();
-            kit::chip(("chip", i), *label, on, &c)
-                .on_click(cx.listener(move |t, _, window, cx| t.set_query(next.clone(), window, cx)))
+        let narrow = self.list_w() < NARROW;
+        let week = self.week_shown();
+        let sides = [
+            ("tasks-list", "List", "tasklist", false),
+            ("tasks-week", "Week", "calendar", true),
+        ];
+        let items = sides.map(|(id, label, icon, to)| {
+            let on = to == week;
+            kit::seg_item(id, if narrow { "" } else { label }, on, &c)
+                .when(narrow, |d| {
+                    let tone = if on { c.fg_strong } else { c.fg_muted };
+                    d.px(tokens::SPACE_6).child(kit::icon(icon, px(14.), tone)).tip(label)
+                })
+                .on_click(cx.listener(move |t, _, window, cx| {
+                    if !on {
+                        t.show_week(to, window, cx);
+                    }
+                }))
         });
-        div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
+        kit::segmented(items, &c)
     }
 
     fn bulk_el(&self, n: usize, cx: &mut Context<Self>) -> Div {
@@ -694,7 +756,7 @@ impl Tasks {
             .child(act("bulk-done", "Done", Bulk::Done))
             .child(act("bulk-tomorrow", "Move to tomorrow", Bulk::Tomorrow))
             .child(act("bulk-snooze", "Snooze", Bulk::Snooze))
-            .child(act("bulk-delete", "Delete", Bulk::Delete).danger())
+            .child(act("bulk-delete", "Delete", Bulk::Delete))
             .child(
                 Button::new("bulk-cancel")
                     .label("Cancel")
@@ -709,48 +771,39 @@ impl Tasks {
 
     fn head_el(&self, open: usize, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let board = self.week_shown();
-        let sub = (!board && !self.searching).then(|| format!("{open} open"));
-        kit::title_bar("Tasks", sub, &c).when(self.picked.is_none(), |d| {
-            d.child(
-                kit::action("tasks-search", "Search", "search", &c)
-                    .on_click(cx.listener(|t, _, window, cx| t.start_search(window, cx))),
-            )
-            .child(
-                kit::action(
-                    "tasks-week",
-                    if board { "List" } else { "Week" },
-                    if board { "list-tree" } else { "calendar" },
-                    &c,
-                )
-                .on_click(cx.listener(|t, _, window, cx| t.toggle_week(window, cx))),
-            )
-            .child(
-                kit::action("tasks-select", "Select", "check-all", &c).on_click(cx.listener(|t, _, window, cx| {
-                    t.picked = Some(HashSet::new());
-                    t.focus.focus(window, cx);
-                    cx.notify();
-                })),
-            )
-            .child(
-                kit::action(
-                    "tasks-show",
-                    self.filter.map_or("All", profile_label),
-                    "list-filter",
-                    &c,
-                )
-                .on_click(cx.listener(|t, _, _, cx| t.next_filter(cx))),
-            )
-            .child(
-                // The open task's own button is the blue one.
-                if self.sheet.is_some() {
-                    kit::action("tasks-add", "Add task", "add", &c)
-                } else {
-                    kit::primary("tasks-add", "Add task", "add", &c)
-                }
-                .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))),
-            )
-        })
+        let tight = self.list_w() < TIGHT;
+        let sub = (open > 0).then(|| format!("{open} open"));
+        let bar = kit::title_bar("Tasks", sub, &c).when(self.picked.is_none(), |d| {
+            let search = kit::icon_button("tasks-search", "search", &c).tip("Search");
+            let add = if tight {
+                kit::icon_button("tasks-add", "add", &c).tip("Add task")
+            } else {
+                kit::primary("tasks-add", "Add task", "add", &c)
+            };
+            d.child(search.on_click(cx.listener(|t, _, window, cx| t.start_search(window, cx))))
+                .child(self.filter_el(cx))
+                .when(!tight, |d| d.child(self.switch_el(cx)))
+                .child(add.on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .child(bar)
+            .when(self.searching, |d| d.child(self.field_el("search", &self.search, cx)))
+    }
+
+    fn sheet_alone(&self) -> bool {
+        self.sheet.is_some() && sheet_alone(self.room, SHEET_W)
+    }
+
+    // The width the list has beside an open sheet.
+    fn list_w(&self) -> Pixels {
+        if self.sheet.is_some() {
+            self.room - SHEET_W
+        } else {
+            self.room
+        }
     }
 
     // The week takes the place of the sections, but not of results or a selection.
@@ -768,11 +821,12 @@ impl Render for Tasks {
             let live: HashSet<String> = self.tasks(cx).filter(|r| pickable(r)).map(key).collect();
             p.iter().filter(|k| live.contains(*k)).count()
         });
-        let open: usize = sections
-            .iter()
-            .filter(|s| s.kind != Kind::Done && s.kind != Kind::Found)
-            .map(|s| s.rows.len() + if s.kind == Kind::Day { s.hidden } else { 0 })
-            .sum();
+        // As `groups::split` counts them.
+        let counts = |r: &&Row| match text(r, "status") {
+            "open" => text(r, "source") != "calendar",
+            status => status == "suggested",
+        };
+        let open = self.tasks(cx).filter(|r| !deleted(r)).filter(counts).count();
         let close = cx.listener(|t, undo: &bool, _, cx| t.close_note(*undo, cx));
         let note = self.note.el("tasks-note", close, &c);
         let items = self.items(&sections, board, cx);
@@ -797,6 +851,7 @@ impl Render for Tasks {
             .on_action(cx.listener(Self::prev_row))
             .on_action(cx.listener(Self::open_row))
             .on_action(cx.listener(Self::done_key))
+            .on_action(cx.listener(Self::pick_key))
             .on_action(cx.listener(Self::snooze_key))
             .on_action(cx.listener(Self::remove_key))
             .on_action(cx.listener(Self::add_key))
@@ -822,7 +877,7 @@ impl Render for Tasks {
                     .children(note),
             )
             .children(picked_n.map(|n| self.bulk_el(n, cx)));
-        let alone = self.sheet.is_some() && sheet_alone(self.room, SHEET_W);
+        let alone = self.sheet_alone();
         div()
             .id("tasks")
             .flex()

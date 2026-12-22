@@ -1,7 +1,7 @@
-// The Tasks page over the hub copy: Overdue, Today, the thread sources, later days, Later, No date, To review and
-// Done, or the week board; "/" search with filter chips, a selection with the bulk bar, the editor sheet, a row menu,
-// drag to another place or day, a profile filter, Undo in the note, and keys
-// (j/k or Up/Down, Enter opens, x done, s snooze, Delete, n add, / search, w week, Escape).
+// The Tasks page over the hub copy: Overdue, Today, To review, This week, Later, No date, Waiting on others and Done, or
+// one day of them, or the week board; search, a filter menu, a selection with the bulk bar, the editor sheet, a row
+// menu, drag to another place or day, Undo in the note, and keys
+// (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape).
 pub(crate) mod actions;
 mod capture;
 mod groups;
@@ -30,7 +30,7 @@ use super::reveal::Reveal;
 use super::rows::{is_block, key, live, meeting_title};
 use super::search::recent::Recents;
 use super::search::rules::is_task;
-use super::time::{at_time, local, when};
+use super::time::{at_time, day_start, local};
 use super::undo::{Change, Note};
 use super::{Hub, now_ms};
 use crate::held::Field;
@@ -39,10 +39,11 @@ use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use actions::{Bulk, Deed};
 use capture::{Capture, parse_capture};
-use groups::{Day, day_groups, split};
-use rules::{DayRow, SOURCE_MORE, week_board, week_strip};
+use groups::{day_label, groups, on_day, split};
+use rules::{DayRow, week_board, week_strip};
 use search::search_tasks;
 use sheet::{CloseSheet, Sheet};
+use when::due_when;
 
 actions!(
     tasks,
@@ -51,6 +52,7 @@ actions!(
         PrevRow,
         OpenRow,
         ToggleDone,
+        PickRow,
         Snooze,
         Remove,
         AddTask,
@@ -72,12 +74,14 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("up", PrevRow, Some(CONTEXT)),
         KeyBinding::new("enter", OpenRow, Some(CONTEXT)),
         KeyBinding::new("space", OpenRow, Some(LIST_ONLY)),
-        KeyBinding::new("x", ToggleDone, Some(LIST_ONLY)),
+        KeyBinding::new("d", ToggleDone, Some(LIST_ONLY)),
+        KeyBinding::new("x", PickRow, Some(LIST_ONLY)),
         KeyBinding::new("s", Snooze, Some(LIST_ONLY)),
         KeyBinding::new("backspace", Remove, Some(LIST_ONLY)),
         KeyBinding::new("delete", Remove, Some(LIST_ONLY)),
         KeyBinding::new("n", AddTask, Some(LIST_ONLY)),
         KeyBinding::new("/", SearchTasks, Some(LIST_ONLY)),
+        KeyBinding::new("cmd-f", SearchTasks, Some(LIST_ONLY)),
         KeyBinding::new("w", ToggleWeek, Some(LIST_ONLY)),
         KeyBinding::new("escape", Cancel, Some(CONTEXT)),
     ]
@@ -86,6 +90,10 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
 pub fn init(cx: &mut App) {
     cx.bind_keys(bindings());
 }
+
+// How many rows a group shows before "Show all"; Today always shows all.
+const SHOWN: usize = 7;
+const OVERDUE_SHOWN: usize = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -100,14 +108,19 @@ pub struct Section {
     pub key: String,
     pub label: String,
     pub kind: Kind,
+    // All rows of the group.
     pub rows: Vec<Row>,
-    // Rows left out of a thread source group until "more" is clicked.
+    // How many of the last ones are left out until "Show all" or Done's Show is clicked.
     pub hidden: usize,
     // The day the rows are due on, for a day's own group.
     pub day: Option<i64>,
 }
 
 impl Section {
+    pub fn shown(&self) -> &[Row] {
+        &self.rows[..self.rows.len() - self.hidden]
+    }
+
     // Whether a task can be dropped among the rows: a day or No date, whose order is the ranks.
     pub fn takes_drops(&self) -> bool {
         self.day.is_some() || self.key == "nodate"
@@ -120,8 +133,8 @@ pub struct TaskDrag(pub Row);
 // The hub's stamp and the profile filter.
 type Stamp = ((u64, i64), Option<&'static str>);
 
-// The stamp, the query, whether Done is open and the groups shown in full.
-type Shown = (Stamp, Option<String>, bool, HashSet<String>);
+// The stamp, the query, the day picked in the strip, whether Done is open and the groups shown in full.
+type Shown = (Stamp, Option<String>, Option<i64>, bool, HashSet<String>);
 
 // What the cursor is on when it is a recent search and not a task.
 const RECENT: &str = "recent:";
@@ -141,7 +154,7 @@ pub struct Tasks {
     recent: Entity<Recents>,
     pub focus: FocusHandle,
     board: bool,
-    // The day the week was opened at from the strip, marked in the week.
+    // The day picked in the strip: the list shows only it, and the week marks it.
     day: Option<i64>,
     search: Entity<InputState>,
     searching: bool,
@@ -262,15 +275,25 @@ impl Tasks {
             .collect()
     }
 
+    // The picked day; one that has passed since is no longer in the strip.
+    fn day_shown(&self) -> Option<i64> {
+        self.day.filter(|d| *d >= day_start(now_ms()))
+    }
+
     // What the list shows now, in screen order.
     pub fn sections(&self, cx: &App) -> Rc<Vec<Section>> {
-        let key = (self.stamp(cx), self.query(cx), self.done_open, self.more.clone());
+        let key = (
+            self.stamp(cx),
+            self.query(cx),
+            self.day_shown(),
+            self.done_open,
+            self.more.clone(),
+        );
         self.shown.get(key, || self.make_sections(cx))
     }
 
     fn make_sections(&self, cx: &App) -> Vec<Section> {
         let now = now_ms();
-        let items = self.hub.read(cx).rows("items");
         let section = |key: &str, label: &str, kind, rows: Vec<Row>| Section {
             key: key.into(),
             label: label.into(),
@@ -280,7 +303,7 @@ impl Tasks {
             day: None,
         };
         if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
-            let found: Vec<Row> = search_tasks(items, &q, now)
+            let found: Vec<Row> = search_tasks(self.hub.read(cx).rows("items"), &q, now)
                 .into_iter()
                 .filter(|r| is_task(r) && self.shows(r))
                 .cloned()
@@ -288,58 +311,53 @@ impl Tasks {
             return vec![section("found", "Results", Kind::Found, found)];
         }
         let s = split(self.tasks(cx), now);
-        let mut out = Vec::new();
-        if !s.overdue.is_empty() {
-            out.push(section("overdue", "Overdue", Kind::Overdue, s.overdue.clone()));
-        }
-        let days = day_groups(&s, now);
-        let day_section = |d: &Day, out: &mut Vec<Section>| {
-            let cut = d.key.starts_with("src:") && !self.more.contains(&d.key) && d.rows.len() > SOURCE_MORE;
-            let rows = if cut {
-                d.rows[..SOURCE_MORE].to_vec()
+        let today = day_start(now);
+        if let Some(day) = self.day_shown() {
+            let label: String = if day == today {
+                "Today".into()
             } else {
-                d.rows.clone()
+                day_label(day, now)
             };
-            if !rows.is_empty() {
-                out.push(Section {
-                    key: d.key.clone(),
-                    label: d.label.clone(),
-                    kind: Kind::Day,
-                    hidden: if cut { d.rows.len() - SOURCE_MORE } else { 0 },
-                    rows,
-                    day: d.day,
-                });
+            let mut one = section(&day.to_string(), &label, Kind::Day, on_day(&s, day));
+            one.day = Some(day);
+            return if one.rows.is_empty() { Vec::new() } else { vec![one] };
+        }
+        let g = groups(&s, now);
+        let mut out = vec![
+            section("overdue", "Overdue", Kind::Overdue, s.overdue),
+            section("today", "Today", Kind::Day, g.today),
+            section("review", "To review", Kind::Review, s.review),
+            section("week", "This week", Kind::Day, g.week),
+            section("later", "Later", Kind::Day, g.later),
+            section("nodate", "No date", Kind::Day, g.nodate),
+            section("waiting", "Waiting on others", Kind::Day, g.waiting),
+            section("done", "Done", Kind::Done, s.done_today),
+        ];
+        out.retain(|s| !s.rows.is_empty());
+        for s in &mut out {
+            let shown = match (s.kind, s.key.as_str()) {
+                (Kind::Done, _) if self.done_open => usize::MAX,
+                (Kind::Done, _) => 0,
+                (_, "today") => usize::MAX,
+                (_, k) if self.more.contains(k) => usize::MAX,
+                (Kind::Overdue, _) => OVERDUE_SHOWN,
+                _ => SHOWN,
+            };
+            s.hidden = s.rows.len().saturating_sub(shown);
+            if s.key == "today" {
+                s.day = Some(today);
             }
-        };
-        if let Some(first) = days.first() {
-            day_section(first, &mut out);
-        }
-        if !s.review.is_empty() {
-            out.push(section("review", "To review", Kind::Review, s.review.clone()));
-        }
-        for d in days.iter().skip(1) {
-            day_section(d, &mut out);
-        }
-        if !s.done_today.is_empty() {
-            let rows = if self.done_open {
-                s.done_today.clone()
-            } else {
-                Vec::new()
-            };
-            let mut done = section("done", "Done", Kind::Done, rows);
-            done.hidden = s.done_today.len();
-            out.push(done);
         }
         out
     }
 
     fn keys(&self, cx: &App) -> Vec<String> {
-        if self.board && !self.searching {
+        if self.board && !self.searching && self.picked.is_none() {
             return Vec::new();
         }
         let recent = self.queries(cx).into_iter().map(|q| format!("{RECENT}{q}"));
         recent
-            .chain(self.sections(cx).iter().flat_map(|s| s.rows.iter().map(key)))
+            .chain(self.sections(cx).iter().flat_map(|s| s.shown().iter().map(key)))
             .collect()
     }
 
@@ -428,13 +446,8 @@ impl Tasks {
         cx.notify();
     }
 
-    // All, Work, Personal and around.
-    fn next_filter(&mut self, cx: &mut Context<Self>) {
-        self.filter = match self.filter {
-            None => Some("work"),
-            Some("work") => Some("personal"),
-            _ => None,
-        };
+    fn set_filter(&mut self, profile: Option<&'static str>, cx: &mut Context<Self>) {
+        self.filter = profile;
         self.list.top();
         cx.notify();
     }
@@ -470,17 +483,14 @@ impl Tasks {
     }
 
     pub fn open(&mut self, row: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() {
+            self.focus.focus(window, cx);
+            self.pick(row, cx);
+            return;
+        }
         let k = key(row);
         self.cursor = Some(k.clone());
         self.note.clear();
-        if let Some(p) = self.picked.as_mut() {
-            if pickable(row) && !p.remove(&k) {
-                p.insert(k);
-            }
-            self.focus.focus(window, cx);
-            cx.notify();
-            return;
-        }
         if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
             let opened = format!("task:{k}");
             self.recent.update(cx, |r, cx| r.opened(&q, &opened, cx));
@@ -499,6 +509,23 @@ impl Tasks {
             cx.notify();
         }));
         self.sheet = Some(sheet);
+        cx.notify();
+    }
+
+    // Adds a task to the selection or takes it out; the first one starts the selection, the last one ends it.
+    fn pick(&mut self, row: &Row, cx: &mut Context<Self>) {
+        let k = key(row);
+        self.cursor = Some(k.clone());
+        self.note.clear();
+        if pickable(row) {
+            let picked = self.picked.get_or_insert_with(HashSet::new);
+            if !picked.remove(&k) {
+                picked.insert(k);
+            }
+            if picked.is_empty() {
+                self.picked = None;
+            }
+        }
         cx.notify();
     }
 
@@ -574,7 +601,19 @@ impl Tasks {
         }
     }
 
+    // Without a row under the cursor it goes to the first one.
+    fn pick_key(&mut self, _: &PickRow, _: &mut Window, cx: &mut Context<Self>) {
+        match self.cursor_row(cx) {
+            Some(r) => self.pick(&r, cx),
+            None => self.step(1, cx),
+        }
+    }
+
     fn done_key(&mut self, _: &ToggleDone, _: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() {
+            self.bulk(Bulk::Done, cx);
+            return;
+        }
         let stays = self.searching;
         let keep = self.cursor.clone();
         if let Some(r) = self.take_cursor(cx) {
@@ -586,6 +625,10 @@ impl Tasks {
     }
 
     fn snooze_key(&mut self, _: &Snooze, _: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() {
+            self.bulk(Bulk::Snooze, cx);
+            return;
+        }
         let Some(r) = self.cursor_row(cx) else {
             return;
         };
@@ -597,6 +640,10 @@ impl Tasks {
     }
 
     fn remove_key(&mut self, _: &Remove, _: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() {
+            self.bulk(Bulk::Delete, cx);
+            return;
+        }
         if let Some(r) = self.take_cursor(cx) {
             self.run(actions::remove(&r), cx);
         }
@@ -641,7 +688,7 @@ impl Tasks {
         self.add.clear(window, cx);
         let said = new
             .at
-            .map_or("Added".into(), |at| format!("Added \u{b7} {}", when(at, now)));
+            .map_or("Added".into(), |at| format!("Added \u{b7} {}", due_when(at, now)));
         let changes = vec![Change::added("items", row, tags)];
         self.run(Deed { said, changes }, cx);
     }
@@ -669,32 +716,31 @@ impl Tasks {
         self.search.update(cx, |i, cx| i.set_value("", window, cx));
     }
 
-    fn open_day(&mut self, day: i64, cx: &mut Context<Self>) {
-        self.board = true;
-        self.day = Some(day);
+    // Shows only this day in the list, or all again when it is picked already.
+    fn pick_day(&mut self, day: i64, cx: &mut Context<Self>) {
+        self.day = Some(day).filter(|d| self.day != Some(*d));
         self.list.top();
-        self.week.ask();
         cx.notify();
     }
 
-    // Results have no week view, so the switch leaves the search and shows the week.
-    fn toggle_week(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.day = None;
-        if self.searching {
+    // Results have no week view, so the week ends the search.
+    fn show_week(&mut self, on: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if on && self.searching {
             self.end_search(window, cx);
-            self.board = true;
             self.focus.focus(window, cx);
-        } else {
-            self.board = !self.board;
+        }
+        self.board = on;
+        if on && self.day_shown().is_some() {
+            self.week.ask();
         }
         cx.notify();
     }
 
     fn week_key(&mut self, _: &ToggleWeek, window: &mut Window, cx: &mut Context<Self>) {
-        self.toggle_week(window, cx);
+        self.show_week(self.searching || !self.board, window, cx);
     }
 
-    // Escape steps back: the add field, the sheet, the selection, then the search.
+    // Escape steps back: the add field, the sheet, the selection, the search, then the picked day.
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.adding {
             self.add.escape(window, cx);
@@ -705,6 +751,8 @@ impl Tasks {
             self.picked = None;
         } else if self.searching {
             self.end_search(window, cx);
+        } else {
+            self.day = None;
         }
         self.focus.focus(window, cx);
         cx.notify();
@@ -723,6 +771,10 @@ impl Tasks {
             .filter(|r| pickable(r) && picked.contains(&key(r)))
             .cloned()
             .collect();
+        if rows.is_empty() {
+            cx.notify();
+            return;
+        }
         let deed = actions::bulk(kind, &rows, self.hub.read(cx).rows("items"), now_ms());
         self.run(deed, cx);
     }
@@ -774,11 +826,11 @@ impl Tasks {
         let sections: Vec<Value> = self
             .sections(cx)
             .iter()
-            .map(|s| json!({ "key": s.key, "label": s.label, "rows": s.rows.len(), "hidden": s.hidden }))
+            .map(|s| json!({ "key": s.key, "label": s.label, "rows": s.shown().len(), "hidden": s.hidden }))
             .collect();
         json!({
             "layout": if self.board { "board" } else { "list" },
-            "day": self.day.filter(|_| self.board).map(|d| crate::hub::time::local(d).date().to_string()),
+            "day": self.day_shown().map(|d| crate::hub::time::local(d).date().to_string()),
             "query": self.query(cx),
             "sections": sections,
             "cursor": self.cursor,

@@ -7,7 +7,6 @@ use regex::Regex;
 use crate::hub::time::{at_clock, at_hour, day_start, local};
 
 pub const UPCOMING_DAYS: i64 = 7;
-pub const SOURCE_MORE: usize = 3;
 const DAY_MS: i64 = 86_400_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,7 +127,7 @@ pub fn week_strip(tasks: &[DayRow], meetings: &[DayRow], now: i64) -> Vec<(i64, 
         .collect()
 }
 
-// Which list group a task sits in, as the phone groups it; this list groups through `groups::day_groups`.
+// Which list group a task sits in, as the phone groups it; this list groups through `groups::groups`.
 #[cfg(test)]
 pub fn task_group(status: &str, at: Option<i64>, group_name: Option<&str>, end_of_today: i64) -> Option<String> {
     match status {
@@ -148,6 +147,7 @@ pub fn task_group(status: &str, at: Option<i64>, group_name: Option<&str>, end_o
     )
 }
 
+#[cfg(test)]
 fn group_rank(name: &str) -> u8 {
     match name {
         "Today" => 0,
@@ -160,6 +160,8 @@ fn group_rank(name: &str) -> u8 {
     }
 }
 
+// The order of the phone's groups.
+#[cfg(test)]
 pub fn group_order(names: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for n in names {

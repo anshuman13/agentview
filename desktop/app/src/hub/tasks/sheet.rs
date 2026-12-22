@@ -416,7 +416,7 @@ impl Render for Sheet {
             Some(_) => c.fg_strong,
             None => c.fg_muted,
         };
-        let due_text = at.map_or_else(|| "None".to_string(), |a| capital(&due_when(a, now)));
+        let due_text = at.map_or_else(|| "No date".to_string(), |a| capital(&due_when(a, now)));
         let due_row = self.part_el(Part::Due, "Due", due_text, due_tone, cx);
         let presets: [(&'static str, Option<i64>); 4] = [
             ("Today", Some(today_at(at, now))),

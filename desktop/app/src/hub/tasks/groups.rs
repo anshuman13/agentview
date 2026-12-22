@@ -1,11 +1,12 @@
-// The Tasks list from the hub rows: web's `split` (open, review, notes, done today) and `dayGroups` (Today, one group
-// per thread source, later days, Later, No date).
-use std::collections::HashMap;
+// The Tasks list from the hub rows: `split` (open, review, done today), then `groups` for the open ones (Today, This
+// week, Later, No date, Waiting on others), or one day's tasks.
+use std::sync::LazyLock;
 
 use hubstore::sync::{Row, num, text};
+use regex::Regex;
 
-use super::rules::{TaskDay, group_order, task_day};
-use crate::hub::rows::{deleted, status_time};
+use super::rules::{TaskDay, task_day};
+use crate::hub::rows::{deleted, shown_title, status_time};
 use crate::hub::time::{at_hour, at_time, day_start, hour_minute, local};
 
 pub struct Split {
@@ -58,13 +59,6 @@ pub fn split<'a>(items: impl IntoIterator<Item = &'a Row>, now: i64) -> Split {
     }
 }
 
-pub struct Day {
-    pub key: String,
-    pub label: String,
-    pub day: Option<i64>,
-    pub rows: Vec<Row>,
-}
-
 pub fn day_label(at: i64, now: i64) -> String {
     if day_start(at) == at_hour(now, 1, 0) {
         return "Tomorrow".into();
@@ -95,71 +89,96 @@ fn part_of(r: &Row) -> u8 {
     }
 }
 
-pub fn day_groups(s: &Split, now: i64) -> Vec<Day> {
-    let mut days = vec![Day {
-        key: "today".into(),
-        label: "Today".into(),
-        day: Some(day_start(now)),
-        rows: Vec::new(),
-    }];
-    let mut nodate = Day {
-        key: "nodate".into(),
-        label: "No date".into(),
-        day: None,
-        rows: Vec::new(),
-    };
-    let mut sources: HashMap<String, Vec<Row>> = HashMap::new();
+// A day's tasks: the parts of the day in order, and in each part the order they were dragged to.
+fn by_day(rows: &mut [Row]) {
+    ranked(rows);
+    rows.sort_by_key(part_of);
+}
+
+// The open tasks due on `day`, the start of today or of a later day.
+pub fn on_day(s: &Split, day: i64) -> Vec<Row> {
+    let due = |r: &&Row| at_time(r.get("at")).is_some_and(|at| day_start(at) == day);
+    let mut rows: Vec<Row> = s.today.iter().chain(&s.later).filter(due).cloned().collect();
+    by_day(&mut rows);
+    rows
+}
+
+static WAITS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^waiting\s+(?:on|for)\s").unwrap());
+
+#[derive(Default)]
+pub struct Groups {
+    pub today: Vec<Row>,
+    // The next 7 days.
+    pub week: Vec<Row>,
+    pub later: Vec<Row>,
+    pub nodate: Vec<Row>,
+    // Undated tasks whose title says that someone else has to act.
+    pub waiting: Vec<Row>,
+}
+
+pub fn groups(s: &Split, now: i64) -> Groups {
+    let mut g = Groups::default();
     for r in s.today.iter().chain(&s.later) {
-        let at = at_time(r.get("at"));
-        let g = task_day(at, now);
-        let source = text(r, "group_name").trim();
-        if g == TaskDay::NoDate {
-            if source.is_empty() {
-                nodate.rows.push(r.clone());
-            } else {
-                sources.entry(source.to_string()).or_default().push(r.clone());
-            }
-            continue;
-        }
-        let (key, label, day) = match g {
-            TaskDay::Today | TaskDay::Overdue => ("today".to_string(), String::new(), None),
-            TaskDay::Later => ("later".into(), "Later".into(), None),
-            TaskDay::Day(d) => (d.to_string(), day_label(d, now), Some(d)),
-            TaskDay::NoDate => unreachable!(),
+        let to = match task_day(at_time(r.get("at")), now) {
+            TaskDay::Today | TaskDay::Overdue => &mut g.today,
+            TaskDay::Day(_) => &mut g.week,
+            TaskDay::Later => &mut g.later,
+            TaskDay::NoDate if WAITS.is_match(&shown_title(r)) => &mut g.waiting,
+            TaskDay::NoDate => &mut g.nodate,
         };
-        match days.iter_mut().find(|d| d.key == key) {
-            Some(d) => d.rows.push(r.clone()),
-            None => days.push(Day {
-                key,
-                label,
-                day,
-                rows: vec![r.clone()],
-            }),
-        }
+        to.push(r.clone());
     }
-    days.sort_by_key(|d| d.day.unwrap_or(i64::MAX));
-    for d in &mut days {
-        ranked(&mut d.rows);
-        if d.day.is_some() {
-            d.rows.sort_by_key(part_of);
-        }
+    by_day(&mut g.today);
+    by_day(&mut g.week);
+    g.week.sort_by_key(|r| at_time(r.get("at")).map(day_start));
+    ranked(&mut g.later);
+    ranked(&mut g.waiting);
+    // Asks from a thread come before the other undated tasks, the newest first, until they are dragged.
+    let asked = |r: &Row| (!text(r, "group_name").trim().is_empty()).then(|| status_time(r));
+    g.nodate
+        .sort_by(|a, b| rank(a).total_cmp(&rank(b)).then_with(|| asked(b).cmp(&asked(a))));
+    g
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::hub::time::parse;
+    use crate::hub::undo::obj;
+
+    #[test]
+    fn each_open_task_is_in_one_group() {
+        let at = |s: &str| parse(s).unwrap();
+        let task = |id: &str, title: &str, due: Option<&str>, group: &str| {
+            obj(json!({
+                "id": id, "title": title, "status": "open", "at": due.map(at), "group_name": group, "updated_at": 1
+            }))
+        };
+        let now = at("2026-11-03T12:00");
+        let items = [
+            task("late", "a", Some("2026-11-02T09:00"), ""),
+            task("evening", "a", Some("2026-11-03T18:00"), ""),
+            task("day", "a", Some("2026-11-03T00:00"), ""),
+            task("thu", "a", Some("2026-11-05T09:00"), ""),
+            task("wed", "a", Some("2026-11-04T18:00"), ""),
+            task("far", "a", Some("2026-12-01T09:00"), ""),
+            task("plain", "a", None, ""),
+            task("ask", "a", None, "#shops"),
+            task("wait", "Waiting on Ada: the login", None, ""),
+            task("wait-dated", "Waiting for Ada", Some("2026-11-05T10:00"), ""),
+        ];
+        let ids = |rows: &[Row]| rows.iter().map(|r| text(r, "id").to_string()).collect::<Vec<_>>();
+        let s = split(&items, now);
+        let g = groups(&s, now);
+        assert_eq!(ids(&s.overdue), ["late"]);
+        assert_eq!(ids(&g.today), ["day", "evening"]);
+        assert_eq!(ids(&g.week), ["wed", "thu", "wait-dated"]);
+        assert_eq!(ids(&g.later), ["far"]);
+        assert_eq!(ids(&g.nodate), ["ask", "plain"]);
+        assert_eq!(ids(&g.waiting), ["wait"]);
+        assert_eq!(ids(&on_day(&s, at("2026-11-05T00:00"))), ["thu", "wait-dated"]);
+        assert_eq!(ids(&on_day(&s, at("2026-11-03T00:00"))), ["day", "evening"]);
     }
-    ranked(&mut nodate.rows);
-    let names: Vec<String> = sources.keys().cloned().collect();
-    let by_source: Vec<Day> = group_order(&names)
-        .into_iter()
-        .map(|name| {
-            let mut rows = sources.remove(&name).unwrap_or_default();
-            rows.sort_by_key(|r| std::cmp::Reverse(status_time(r)));
-            Day {
-                key: format!("src:{name}"),
-                label: name,
-                day: None,
-                rows,
-            }
-        })
-        .collect();
-    days.splice(1..1, by_source);
-    days.push(nodate);
-    days
 }
