@@ -3,6 +3,7 @@ import {
   closeSync,
   constants,
   fstatSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -16,13 +17,22 @@ import {
 import path from 'node:path';
 import {
   CHOOSE_PATH,
+  LOOK_AT_BUILT,
   DESIGN_DIR,
+  DESIGN_STATES,
+  DESIGN_THEMES,
   MAX_DESIGN_BYTES,
+  beforeFile,
   builtDir,
+  builtFile,
+  comparePath,
   designDir,
   parseVersionFile,
   versionFile,
+  type ComparedScreen,
   type DesignNote,
+  type DesignPath,
+  type DesignScreen,
   type DesignState,
   type DrawAsk,
   type ScreenList,
@@ -40,7 +50,9 @@ const STATE_FILE = 'state.json';
 const KEPT = '.kept';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REFERENCE_FILE = /^([a-z0-9-]+)\.reference\.(png|jpg|webp)$/;
+const BEFORE_FILE = /^([a-z0-9-]+)\.before\.(?:light|dark)\.png$/;
 const BUILT_FILE = /^([a-z0-9-]+)\.(?:filled|empty|loading|failed)\.(?:light|dark)\.png$/;
+const PICTURES = [REFERENCE_FILE, BUILT_FILE, BEFORE_FILE];
 
 export type SavedVersion = {
   screen: string;
@@ -51,6 +63,19 @@ export type SavedVersion = {
   problem?: string;
 };
 export type DrawnVersion = { screen: string; version: number; from?: number };
+
+// What Compare found in one run, and your answers.
+export type SavedCompare = {
+  run: string;
+  // The screens the open turn compares.
+  asked: string[];
+  results: Record<string, ComparedScreen>;
+  accepted: string[];
+  // Your note on each screen that goes back once every screen has an answer.
+  back: Record<string, string>;
+  // A build that waits for nobody sends the differences back once.
+  sent?: boolean;
+};
 
 // state.json: what the server knows of a design. The agent never writes it.
 export type SavedDesign = {
@@ -77,11 +102,32 @@ export type SavedDesign = {
   pictures: Record<string, string>;
   // You chose to go on without a design.
   skip?: boolean;
+  // The screens without an approved design at that time.
+  skipped?: string[];
   // A build that waits for nobody goes back to the design once for a screen its spec added.
   guarded?: boolean;
   // When the spec was asked for after the first turn.
   specFrom?: number;
+  compare?: SavedCompare;
 };
+
+// What Compare does with a screen: beside its approved design, only its pictures, "Not designed", or nothing because you
+// chose no pictures.
+export function compareKind(s: SavedDesign, path: DesignPath | null, { id, change }: DesignScreen) {
+  if (s.approved[id]) return 'design';
+  if (s.skipped?.includes(id)) return path === 'none' ? null : 'picture';
+  return change === 'small' ? 'picture' : 'undesigned';
+}
+
+// A screen Compare has a result of and that needs your answer.
+export function needsAnswer(s: SavedDesign, path: DesignPath | null, screen: DesignScreen) {
+  const { results = {}, accepted = [], back = {} } = s.compare ?? {};
+  const { id } = screen;
+  const kind = compareKind(s, path, screen);
+  return (
+    Boolean(results[id]) && (kind === 'design' || kind === 'undesigned') && !accepted.includes(id) && !(id in back)
+  );
+}
 
 // The real path of a folder in the design, null when it is missing or a link leads elsewhere.
 function folder(cwd: string, rel: string) {
@@ -214,6 +260,35 @@ export function copyReference(cwd: string, slug: string, screen: string, image: 
   }
 }
 
+// Forgets what an earlier turn of Compare left of these screens, so an old picture never stands for the new screen.
+export function clearCompare(cwd: string, slug: string, ids: string[]) {
+  const dir = folder(cwd, designDir(slug));
+  if (dir) rmSync(path.join(dir, path.basename(comparePath(slug))), { force: true });
+  const built = folder(cwd, builtDir(slug));
+  if (!built) return;
+  for (const id of ids)
+    for (const state of DESIGN_STATES)
+      for (const theme of DESIGN_THEMES) rmSync(path.join(built, builtFile(id, state, theme)), { force: true });
+}
+
+export function readCompare(cwd: string, slug: string) {
+  const got = readIn(cwd, designDir(slug), path.basename(comparePath(slug)), MAX_STATE_BYTES);
+  return 'data' in got ? got.data.toString('utf8') : null;
+}
+
+// Takes a picture of the built screen the agent names, under the name it is served by. False when it is no picture.
+export function takeBuilt(cwd: string, slug: string, file: string, name: string) {
+  const got = readIn(cwd, builtDir(slug), file, MAX_PICTURE_BYTES);
+  if ('problem' in got || pictureType(got.data) !== 'png') return false;
+  if (file !== name) writeIn(cwd, builtDir(slug), name, got.data);
+  return true;
+}
+
+function hasFile(cwd: string, rel: string, name: string) {
+  const dir = folder(cwd, rel);
+  return Boolean(dir && lstatSync(path.join(dir, name), { throwIfNoEntry: false })?.isFile());
+}
+
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8',
   png: 'image/png',
@@ -227,7 +302,8 @@ const PROBLEMS = {
 };
 export const problemOf = (p: 'gone' | 'large') => PROBLEMS[p];
 
-// One file of a design by the name its view gives: a version, the picture of a reference or one of the built screen.
+// One file of a design by the name its view gives: a version, the picture of a reference, one of the built screen or one
+// from before the build.
 export function designFile(
   cwd: string,
   slug: string,
@@ -237,12 +313,38 @@ export function designFile(
   const version = parseVersionFile(name);
   const known = version
     ? state?.versions.some((v) => v.screen === version.id && v.version === version.version)
-    : state?.list.screens.some((s) => s.id === (REFERENCE_FILE.exec(name) ?? BUILT_FILE.exec(name))?.[1]);
+    : state?.list.screens.some((s) => s.id === PICTURES.map((p) => p.exec(name)?.[1]).find(Boolean));
   if (!known) return { problem: 'This design has no such file' };
   const dir = BUILT_FILE.test(name) ? builtDir(slug) : designDir(slug);
   const got = readIn(cwd, dir, name, version ? MAX_DESIGN_BYTES : MAX_PICTURE_BYTES);
   if ('data' in got) return { type: TYPES[path.extname(name).slice(1)], data: got.data };
   return { problem: version ? problemOf(got.problem) : 'This picture is gone or too large' };
+}
+
+// What Compare has of a screen, for clients.
+function builtView(cwd: string, run: ChatRun, s: SavedDesign, screen: DesignScreen): Partial<BuildDesignScreen> {
+  const { slug = '', path: picked = null } = run.design ?? {};
+  const { id } = screen;
+  const kind = compareKind(s, picked, screen);
+  const beforeBuild = DESIGN_THEMES.map((theme) => ({ theme, file: beforeFile(id, theme) })).filter(
+    (b) => kind === 'picture' && hasFile(cwd, designDir(slug), b.file),
+  );
+  const before = beforeBuild.length > 0 && { beforeBuild };
+  // Another build of the same design starts its own.
+  if (s.compare?.run !== run.id) return { ...before };
+  const { results, accepted, back } = s.compare;
+  const result = results[id];
+  const pictures = result?.pictures.filter((p) => hasFile(cwd, builtDir(slug), p.file)) ?? [];
+  const problem = result?.problem ?? (pictures.length < (result?.pictures.length ?? 0) ? 'A picture is gone' : '');
+  const waits = run.state === 'paused' && run.why === LOOK_AT_BUILT && needsAnswer(s, picked, screen);
+  return {
+    ...before,
+    ...(kind === 'undesigned' && { undesigned: true }),
+    ...(result && { built: { pictures, differences: result.differences, ...(problem && { problem }) } }),
+    ...(waits && { waits }),
+    ...(accepted.includes(id) && { accepted: true }),
+    ...(id in back && { back: { text: back[id] } }),
+  };
 }
 
 function versionView(cwd: string, slug: string, v: SavedVersion): BuildDesignVersion {
@@ -277,6 +379,7 @@ export function designView(cwd: string, run: ChatRun): BuildDesign | null {
       ...(s.unseen.includes(id) && { unseen: true }),
       notes: own(s.notes).map(({ version, notes }) => ({ version, notes })),
       ...(s.pictures[id] && { picture: s.pictures[id] }),
+      ...builtView(cwd, run, s, screen),
     };
   });
   const drawing = s.turn?.drawings.map(({ screen, version }) => ({ screen, version }));

@@ -1,5 +1,5 @@
 import type { ChatEvent, FinalCheck } from '../../../../shared/protocol.js';
-import { readFindings } from '../../../../shared/build/recap.js';
+import { readFindings, readScreens } from '../../../../shared/build/recap.js';
 import type { AgentSession } from '../session.js';
 
 // Reads the final check of a build from what the chat recorded, not from what the agent says about it.
@@ -38,5 +38,5 @@ export function readCheck(s: AgentSession, since: number, command: string | unde
   const result = command ? resultOf(s, events, command) : 'none';
   if (result === 'running') return null;
   const texts = events.flatMap((e) => (e.kind === 'assistant' && !e.parent ? [e.text] : []));
-  return { result, findings: readFindings(texts) };
+  return { result, findings: readFindings(texts), screens: readScreens(texts) };
 }

@@ -9,7 +9,8 @@ import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
 const MAX_TEXT = 10_000;
 const MAX_NOTES = 50;
 
-const at = { screen: z.string().max(200), version: z.number().int().min(1) };
+const screen = z.string().max(200);
+const at = { screen, version: z.number().int().min(1) };
 const percent = z.number().min(0).max(100);
 const notes = z
   .array(
@@ -28,6 +29,8 @@ const act: z.ZodType<DesignAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('notes'), ...at, notes }),
   z.object({ op: z.literal('send'), ...at, text: z.string().max(MAX_TEXT), notes: notes.optional() }),
   z.object({ op: z.literal('approve'), ...at }),
+  z.object({ op: z.literal('accept'), screen }),
+  z.object({ op: z.literal('back'), screen, text: z.string().max(MAX_TEXT) }),
 ]);
 
 // The file comes from an agent, so it runs no script and loads nothing, also when it is opened by itself.

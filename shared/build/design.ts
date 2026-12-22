@@ -40,6 +40,8 @@ export type ScreenVersion = { screen: DesignScreen; version: number };
 export const CHOOSE_PATH = 'Choose how to start: design first';
 export const LOOK_AT_DESIGN = 'Look at the design';
 export const LOOK_AT_BUILT = 'Look at the built screens';
+// While the turn of Compare runs.
+export const COMPARING = 'Comparing the built screens';
 
 // Said once in the chat when a build goes straight to its spec.
 export const NO_DESIGN: Record<Exclude<DesignPath, 'design'>, string> = {
@@ -69,6 +71,8 @@ export const versionFile = (id: string, version: number) => `${id}.v${version}.h
 export const versionPath = (slug: string, id: string, version: number) =>
   `${designDir(slug)}/${versionFile(id, version)}`;
 export const builtFile = (id: string, state: DesignState, theme: DesignTheme) => `${id}.${state}.${theme}.png`;
+// A screen with a small change as it was before the build.
+export const beforeFile = (id: string, theme: DesignTheme) => `${id}.before.${theme}.png`;
 
 // The slug of a screens.json the agent wrote, null for any other file.
 export const screensSlug = (path: string) => SCREENS_PATH.exec(path)?.[1] ?? null;
@@ -342,11 +346,23 @@ export const taskDesigns = (slug: string, screens: DesignScreen[], named: { name
     return s && version ? [`- ${s.name}: ${versionPath(slug, s.id, version)}`] : [];
   });
 
+// For the file of the first task that changes a screen without a design. dir: the design's folder, as a full path,
+// because a helper works in a folder of its own.
+export const beforePictures = (dir: string, screens: DesignScreen[]) => [
+  `Before you change any code, take a picture of each screen below as it is now, filled with content, in light and in dark, in the way this project's AGENTS.md or CLAUDE.md says pictures are taken. Skip a picture whose file exists. When one cannot be taken, go on without it.`,
+  ...screens.map((s) => `- ${s.name}: ${DESIGN_THEMES.map((t) => `${dir}/${beforeFile(s.id, t)}`).join(' and ')}`),
+];
+
 const COMPARE_FORMAT =
   '{ "screens": [{ "id": string, "pictures": [{ "state": string, "theme": "light" | "dark", "file": string }], "differences": [{ "state": string, "x": number, "y": number, "text": string }], "problem"?: string }] }';
 
-// Sent in a fresh context that built none of the screens. states: those the approved version has.
-export type CompareScreen = ScreenVersion & { states: DesignState[] };
+// Sent in a fresh context that built none of the screens. states: those the approved version has. A screen without a
+// version has no design, and only gets its pictures.
+export type CompareScreen = {
+  screen: DesignScreen;
+  version?: number;
+  states: DesignState[];
+};
 
 export function compareBrief(slug: string, screens: CompareScreen[]) {
   const [first] = screens;
@@ -355,12 +371,51 @@ export function compareBrief(slug: string, screens: CompareScreen[]) {
     'Build run: the screens are built. Compare each one with its approved design. You did not build them, so trust only what you see. Change no code, no design, no spec and no notes.',
     ...screens.map(
       ({ screen: s, version, states }) =>
-        `- ${s.name} (id ${s.id}, ${APP_VIEW[s.app]}): ${versionPath(slug, s.id, version)}, states ${states.join(', ')}`,
+        `- ${s.name} (id ${s.id}, ${APP_VIEW[s.app]}): ${version ? versionPath(slug, s.id, version) : 'no design'}, states ${states.join(', ')}`,
     ),
+    ...(screens.some((s) => !s.version)
+      ? ['A screen with "no design" only gets its pictures: compare it with nothing and give it no differences.']
+      : []),
     '',
-    `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md or CLAUDE.md says pictures are taken. Save each as a PNG in ${builtDir(slug)}, named <id>.<state>.<theme>.png,${example}. Never use a picture of the design file as the built screen.`,
+    `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md or CLAUDE.md says pictures are taken. Save each as a PNG in ${builtDir(slug)}, named <id>.<state>.<theme>.png,${example}. Never use a picture of the design file as the built screen. Do not end your turn while a command still takes pictures.`,
     'Look at every picture beside the design in the same state and theme. A difference is something a user would see: a missing, extra or moved part, other wording, spacing, size or colour, or a state without its way out. Example content that differs is not a difference.',
     `Write ${comparePath(slug)} as ${COMPARE_FORMAT}. "file" is the name of the picture without its folder. "x" and "y" say where the difference is in the built picture, in percent from its left and top, and "text" says in one sentence what differs. A screen without differences has an empty list. If a picture cannot be taken, say why in "problem" and go on with the others. If the file exists, replace only the screens above and keep the rest.`,
     'Reply with one sentence per screen: how many differences it has, or why there is no picture.',
+  ].join('\n');
+}
+
+// Sent once when the result of Compare is missing, broken or not whole.
+export const recompareBrief = (slug: string, problem: string) =>
+  `The comparison cannot be used: ${problem}. Finish it as asked above: take the pictures that are missing, then write ${comparePath(slug)} as ${COMPARE_FORMAT}, with an entry for every screen, also for one without pictures. Change no code.`;
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+// A built screen that goes back, as a task for the spec with its lines under it. markdown: the spec, where the round
+// makes the task's text its own, because a run knows a task by its text.
+export function sentBackTask(
+  markdown: string,
+  o: {
+    slug: string;
+    screen: DesignScreen;
+    version?: number;
+    differences: CompareDifference[];
+    note: string;
+  },
+) {
+  const { slug, screen: s, version, note } = o;
+  const title = `${version ? `Make the built screen ${s.name} match its design` : `Change the built screen ${s.name}`}, round`;
+  let round = 1;
+  while (markdown.includes(`${title} ${round}`)) round++;
+  const ref = version ? screenRef({ screen: s, version }) : `${s.name}${s.change === 'small' ? ' (small)' : ''}`;
+  return [
+    `${title} ${round}`,
+    ...o.differences.map(
+      (d, i) =>
+        `  Difference ${i + 1}, in the ${d.state} state, at ${Math.round(d.x)}% from the left and ${Math.round(d.y)}% from the top of the built picture: ${oneLine(d.text)}`,
+    ),
+    ...(note.trim() ? [`  Note from the user, which goes before the design: ${oneLine(note)}`] : []),
+    `  Pictures of it as built: ${builtDir(slug)}`,
+    `  Screens: ${ref}`,
+    '  Done when: what stands above is right in every state and in both themes.',
   ].join('\n');
 }

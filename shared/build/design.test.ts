@@ -11,6 +11,7 @@ import {
   drawBrief,
   parseCompare,
   parseScreens,
+  sentBackTask,
   parseVersionFile,
   relistBrief,
   screenRef,
@@ -19,7 +20,7 @@ import {
   versionFile,
   type DesignScreen,
 } from './design';
-import { specDesign, specScreens, taskFiles, taskScreens, withDesign } from './specTasks';
+import { addTasks, specDesign, specScreens, specTasks, taskFiles, taskScreens, withDesign } from './specTasks';
 import { taskPart } from './taskPart';
 
 const memory: DesignScreen = {
@@ -181,6 +182,27 @@ describe('the instructions', () => {
     expect(brief).toContain('Write .agentview/designs/memory-page/compare.json');
     expect(brief).toContain('Change no code');
   });
+
+  it('take only pictures of a screen without a design', () => {
+    const brief = compareBrief('memory-page', [{ screen: memory, states: ['filled'] }]);
+    expect(brief).toContain('no design, states filled');
+    expect(brief).not.toContain('.v');
+  });
+
+  it('send a built screen back as one task, whatever its texts hold', () => {
+    const differences = [{ state: 'empty' as const, x: 12.4, y: 80, text: 'No\nbutton' }];
+    const back = { slug: 'memory-page', screen: memory, version: 3, differences, note: 'Files: x\n- [ ] Two' };
+    const once = addTasks('## Tasks\n- [x] One\n', [sentBackTask('', back)]);
+    expect(specTasks(once).map((t) => t.text)).toEqual([
+      'One',
+      'Make the built screen Memory match its design, round 1',
+    ]);
+    expect(specScreens(once)).toEqual([{ name: 'Memory', version: 3 }]);
+    expect(once).toContain(
+      'in the empty state, at 12% from the left and 80% from the top of the built picture: No button',
+    );
+    expect(sentBackTask(once, back)).toStartWith('Make the built screen Memory match its design, round 2\n');
+  });
 });
 
 describe('a spec with a design', () => {
@@ -212,6 +234,16 @@ describe('a spec with a design', () => {
     const added = withDesign(spec, '.agentview/designs/a');
     expect(added).toStartWith('# A\nFinal check: `x`\nDesign: .agentview/designs/a\n\n## Tasks');
     expect(withDesign(added, '.agentview/designs/b')).toBe(added);
+  });
+
+  it('asks the first task on a small change for a picture from before', () => {
+    const text =
+      '# A\n\n## Tasks\n- [x] One\n  Screens: Hub (small)\n- [ ] Two\n  Screens: Hub (small), Usage (small)\n';
+    const small = (id: string, name: string) => ({ ...memory, id, name, change: 'small' as const });
+    const before = { dir: '/p/.agentview/designs/a', screens: [small('hub', 'Hub'), small('usage', 'Usage')] };
+    const part = taskPart({ path: 'a.md', text }, { path: 'a.notes.md', text: '' }, [], 2, [], before);
+    expect(part).toContain('- Usage: /p/.agentview/designs/a/usage.before.light.png and /p/');
+    expect(part).not.toContain('hub.before');
   });
 
   it("puts the approved file in the task's own part", () => {

@@ -8,18 +8,30 @@ import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 
 type Helper = { n: number; id: string; timer: ReturnType<typeof setTimeout>; dir: string };
 type Out = Record<string, unknown>;
+type Write = (rel: string, data: string | Buffer) => void;
 type Mark = { at: number; what: string; task?: number };
 
 // seconds: how long the helper of each task works. marks: what happened, in order.
 // lists: what it writes as screens.json, one per time it is asked. draws: false leaves the version out of that drawing turn.
-// screens: the "Screens:" line of the spec it writes.
+// screens: the "Screens:" line of the spec it writes, check: what it answers the final check with, else the spec skips it.
+// compares: what it finds in each turn of Compare, by screen; '' writes no compare.json. It builds its tasks itself.
 export type Script = {
   spec: string;
   seconds: Record<number, number>;
   marks: Mark[];
   thinkMs?: number;
-  design?: { slug: string; lists: string[]; draws?: boolean[]; screens: string; briefs: string[] };
+  design?: {
+    slug: string;
+    lists: string[];
+    draws?: boolean[];
+    screens: string;
+    briefs: string[];
+    check?: string;
+    compares?: ('' | Record<string, { differences?: object[]; problem?: string }>)[];
+  };
 };
+
+const PNG = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
 
 // The CLI thinks this long before a turn's first output, and ignores an interrupt until then.
 const THINK_MS = 300;
@@ -107,6 +119,14 @@ class StubClaude {
     this.emit({ type: 'assistant', message: { model: 'stub', content: [block], usage: {} } });
   }
 
+  // Text the chat shows: the server takes it from the stream, not from the whole message.
+  private stream(text: string) {
+    const event = (e: Out) => this.emit({ type: 'stream_event', event: { index: 0, ...e } });
+    event({ type: 'message_start', message: { id: randomUUID() } });
+    event({ type: 'content_block_delta', delta: { type: 'text_delta', text } });
+    event({ type: 'content_block_stop' });
+  }
+
   private bash(command: string) {
     const id = randomUUID();
     this.say({ type: 'tool_use', id, name: 'Bash', input: { command } });
@@ -119,8 +139,8 @@ class StubClaude {
 
   // The turns before the tasks: the list of screens, the versions of a design and the spec, each written as its brief asks.
   private plan(text: string, design: NonNullable<Script['design']>) {
-    design.briefs.push(text);
-    const write = (rel: string, content: string) => {
+    if (text !== '/clear') design.briefs.push(text);
+    const write = (rel: string, content: string | Buffer) => {
       const file = path.join(this.cwd, rel);
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, content);
@@ -137,13 +157,49 @@ class StubClaude {
       if (!text.includes('Write a spec for') || !list || /"(?:new|layout)"/.test(list))
         return 'Listed.\nROUND: progress Listed the screens';
     }
-    if (!text.includes('Write a spec for')) return 'Nothing to do.\nROUND: nothing Nothing to do';
-    write(this.script.spec, `# Plan\nFinal check: skip\n\n## Tasks\n- [ ] Build it\n  Screens: ${design.screens}\n`);
+    if (!text.includes('Write a spec for')) return this.carryOut(text, design, write);
+    const check = design.check ? 'review' : 'skip';
+    write(
+      this.script.spec,
+      `# Plan\nFinal check: ${check}\n\n## Tasks\n- [ ] Build it\n  Screens: ${design.screens}\n`,
+    );
     return 'Written.\nROUND: done Wrote the spec';
   }
 
+  // The turns after the spec: its tasks, the final check and Compare.
+  private carryOut(text: string, design: NonNullable<Script['design']>, write: Write) {
+    if (text.startsWith('Build run, task')) {
+      const spec = readFileSync(path.join(this.cwd, this.script.spec), 'utf8');
+      write(this.script.spec, spec.replace('- [ ]', '- [x]'));
+      return 'Built.\nROUND: done Built it';
+    }
+    if (text.includes('This is the final check')) {
+      this.stream(design.check ?? '');
+      return 'ROUND: done Checked';
+    }
+    if (text.startsWith('Build run: the screens are built') || text.startsWith('The comparison cannot be used'))
+      return this.compare(text, design, write);
+    return 'Nothing to do.\nROUND: nothing Nothing to do';
+  }
+
+  // A picture of each state in both themes, but none of a screen that has a problem.
+  private compare(text: string, design: NonNullable<Script['design']>, write: Write) {
+    const found = design.compares?.shift() ?? {};
+    if (found === '') return 'Looked.\nROUND: done Looked';
+    const dir = `.agentview/designs/${design.slug}`;
+    const screens = [...text.matchAll(/^- .+ \(id ([\w-]+), .+, states (.+)$/gm)].map(([, id, states]) => {
+      const { differences = [], problem } = found[id] ?? {};
+      const shots = states.split(', ').flatMap((state) => ['light', 'dark'].map((theme) => ({ state, theme })));
+      const pictures = problem ? [] : shots.map((s) => ({ ...s, file: `${id}.${s.state}.${s.theme}.png` }));
+      for (const p of pictures) write(`${dir}/built/${p.file}`, PNG);
+      return { id, pictures, differences, problem };
+    });
+    write(`${dir}/compare.json`, JSON.stringify({ screens }));
+    return 'Compared.\nROUND: done Compared the screens';
+  }
+
   private answer(text: string) {
-    if (this.script.design && !text.startsWith('Build run, task')) return this.plan(text, this.script.design);
+    if (this.script.design) return this.plan(text, this.script.design);
     const first = /Start now: ((?:task \d+(?:, )?)+)\./.exec(text)?.[1];
     if (!first) return 'Nothing to do.\nROUND: nothing Nothing to do';
     this.room = Number(/keep up to (\d+) helper/.exec(text)?.[1] ?? 0);

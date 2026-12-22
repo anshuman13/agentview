@@ -1,5 +1,13 @@
 import type { RetryWhy } from './build/build.js';
-import type { DesignNote, DesignPath, DesignScreen, DesignState, DrawAsk } from './build/design.js';
+import type {
+  ComparedScreen,
+  DesignNote,
+  DesignPath,
+  DesignScreen,
+  DesignState,
+  DesignTheme,
+  DrawAsk,
+} from './build/design.js';
 import type { TurnTokens } from './finance/prices.js';
 
 export type PendingQuestion = {
@@ -322,6 +330,8 @@ export type FinalCheck = {
   findings: { text: string; serious: boolean; task?: string }[];
   fixes: number;
   again?: boolean;
+  // Screens went back from Compare since, so the command runs once more at the end.
+  stale?: boolean;
 };
 
 // One build or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
@@ -421,6 +431,19 @@ export type BuildDesignScreen = DesignScreen & {
   notes: { version: number; notes: DesignNote[] }[];
   // The `name` of the reference's picture for GET /api/build/design/file.
   picture?: string;
+  // The rest is Compare. Built without an approved design: shown as "Not designed", and it waits for you as the others do.
+  undesigned?: boolean;
+  // The built screen: each picture's `file` is a `name` for GET /api/build/design/file, x and y of a difference are
+  // percent of the picture, and `problem` says why pictures are missing. Absent until the screen was compared, also
+  // while one that went back is built and compared again.
+  built?: Omit<ComparedScreen, 'id'>;
+  // Your answer is asked: Looks right or Send back. A small change never waits.
+  waits?: boolean;
+  accepted?: boolean;
+  // Sent back with this note, and not started yet because other screens wait. Another answer still replaces it.
+  back?: { text: string };
+  // The screen from before the build, for a change without a design. `file` is a `name` for the same route.
+  beforeBuild?: { theme: DesignTheme; file: string }[];
 };
 
 export type BuildDesignVersion = {
@@ -443,7 +466,11 @@ export type DesignAct =
   | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
   // Asks for the next version of this screen. Without notes, the unsent ones of that version go along.
   | ({ op: 'send'; screen: string; version: number } & Pick<DrawAsk, 'text'> & Partial<Pick<DrawAsk, 'notes'>>)
-  | { op: 'approve'; screen: string; version: number };
+  | { op: 'approve'; screen: string; version: number }
+  // Compare: Looks right, and Send back with your note, which a screen without differences needs. The build goes on once
+  // every screen that waits has an answer.
+  | { op: 'accept'; screen: string }
+  | { op: 'back'; screen: string; text: string };
 
 export type McpProp = {
   type?: string | string[];

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { endsByItself } from '../../../../shared/build/build.js';
-import { CHOOSE_PATH, type DesignPath } from '../../../../shared/build/design.js';
+import { CHOOSE_PATH, LOOK_AT_BUILT, type DesignPath } from '../../../../shared/build/design.js';
 import type { ChatRun, DesignAct } from '../../../../shared/protocol.js';
 import { errText } from '../../../../shared/util.js';
 import type { AgentSession } from '../session.js';
+import type { CompareStep } from './compare.js';
 import type { DesignStep } from './design.js';
 import { ROUND_INSTRUCTION } from './runs.js';
 
@@ -12,14 +13,17 @@ type Loop = {
   goOn: (run: ChatRun) => void;
   take: (run: ChatRun, picked: DesignPath) => void;
   answered: (run: ChatRun) => void;
+  // Every built screen has your answer.
+  compared: (run: ChatRun) => void;
   resume: () => void;
 };
 
-// What you do in the design step, from the chat, the apps or the chat that started the build.
+// What you do in the design step and in Compare, from the chat, the apps or the chat that started the build.
 export class DesignActs {
   constructor(
     private s: AgentSession,
     private design: DesignStep,
+    private compare: CompareStep,
     private loop: Loop,
   ) {}
 
@@ -53,10 +57,18 @@ export class DesignActs {
       if (run.phase !== 'spec' && run.phase !== 'design') throw new Error('The build has started');
       return this.loop.take(run, act.path);
     }
+    if (act.op === 'accept' || act.op === 'back') return this.look(run, act);
     if (run.phase !== 'design') throw new Error('The design step is over');
     if (act.op === 'send') return this.sendNotes(run, act);
     this.design.approve(run, act);
     return this.approved(run);
+  }
+
+  private look(run: ChatRun, act: Extract<DesignAct, { op: 'accept' | 'back' }>) {
+    if (run.why !== LOOK_AT_BUILT) throw new Error('No built screen waits for you');
+    if (act.op === 'accept') this.compare.accept(run, act.screen);
+    else this.compare.sendBack(run, act.screen, act.text);
+    if (!this.compare.waits(run)) this.loop.compared(run);
   }
 
   // The spec starts once every screen is approved; a run that waits for a time of its own does it then.
@@ -98,6 +110,11 @@ export class DesignActs {
   approve() {
     const run = this.run;
     if (run?.why === CHOOSE_PATH && !run.design?.path) return 'you choose in its chat whether it starts with a design';
+    if (run?.why === LOOK_AT_BUILT && !this.s.state.session.running) {
+      this.compare.acceptAll(run);
+      this.loop.compared(run);
+      return null;
+    }
     if (run?.phase !== 'design' || this.s.state.session.running) {
       this.loop.resume();
       return null;

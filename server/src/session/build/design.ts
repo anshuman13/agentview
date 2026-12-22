@@ -71,8 +71,8 @@ export class DesignStep {
 
   constructor(private s: AgentSession) {}
 
-  // The state of the run's design. One that cannot be read is made again from the list and the versions in the folder.
-  private state(run: ChatRun): SavedDesign {
+  // The state of the run's design, which Compare keeps its results in. One that cannot be read is made again from the list and the versions in the folder.
+  state(run: ChatRun): SavedDesign {
     const slug = run.design?.slug ?? '';
     if (this.saved?.slug !== slug) {
       const state = readState(this.s.cwd, slug) ?? this.fresh(run, slug, this.listOf(slug));
@@ -97,7 +97,7 @@ export class DesignStep {
     this.s.runs.update(run.id, { design: { slug, path, at: Date.now() } });
   }
 
-  private changed(run: ChatRun) {
+  changed(run: ChatRun) {
     if (run.design) this.save(run, run.design.slug, run.design.path);
   }
 
@@ -221,6 +221,7 @@ export class DesignStep {
     if (!state.draw.length && !state.list.screens.length) this.addScreen(state, state.list.title, run.what);
     if (!state.draw.length) state.draw = state.list.screens.map((s) => s.id);
     delete state.skip;
+    delete state.skipped;
     delete state.specFrom;
     state.rounds = 0;
     const missing = this.waiting(state).filter((id) => !this.own(state, id));
@@ -236,11 +237,12 @@ export class DesignStep {
   leave(run: ChatRun, path: DesignPath) {
     const state = this.state(run);
     state.skip = true;
+    state.skipped = state.list.screens.map((s) => s.id).filter((id) => !state.approved[id]);
     this.dropTurn(run, state);
     if (run.design) this.save(run, run.design.slug, path);
   }
 
-  private addScreen(state: SavedDesign, name: string, why: string) {
+  addScreen(state: SavedDesign, name: string, why: string, change: DesignScreen['change'] = 'new') {
     const ids = state.list.screens.map((s) => s.id);
     const base = slugOf(name, 'screen');
     let id = base;
@@ -248,7 +250,7 @@ export class DesignStep {
     const apps = new Set(state.list.screens.map((s) => s.app));
     const app = isPhone(`${name} ${why}`) || (apps.size === 1 && apps.has('phone')) ? 'phone' : 'desktop';
     // A comma would split the name in the spec's "Screens:" line.
-    const screen: DesignScreen = { id, name: name.replace(/[,\s]+/g, ' ').trim(), app, change: 'new', why };
+    const screen: DesignScreen = { id, name: name.replace(/[,\s]+/g, ' ').trim(), app, change, why };
     state.list.screens.push(screen);
     return id;
   }
@@ -423,7 +425,8 @@ export class DesignStep {
   }
 
   // The screens of the design a spec names, for the files of its tasks.
-  screens(markdown: string) {
+  screens(run: ChatRun, markdown: string) {
+    if (run.design) return this.state(run).list.screens;
     const slug = specDesign(markdown);
     return (slug && readState(this.s.cwd, slug)?.list.screens) || [];
   }

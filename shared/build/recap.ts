@@ -8,18 +8,31 @@ import { boxes, finalCheck, setAside, specTasks } from './specTasks.js';
 export const MAX_FIXES = 3;
 const MAX_TEXT = 160;
 const FINDING = /^\W*Finding \((serious|minor)\)\W*:\W*(.+)$/gim;
+// "Screen (new): Archive": a screen the diff adds or lays out anew.
+const SCREEN = /^\W*Screen \((new|layout)\)\W*:\W*(.+?)[\s.`*]*$/gim;
 const FIX = 'Fix from the final check:';
 
 const short = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1).trimEnd()}…` : text);
 
-export function checkBrief(spec: string, command: string | undefined, base: string | undefined, again: boolean) {
+// screens: the names of the build's list, for a build that ends with Compare.
+export function checkBrief(
+  spec: string,
+  command: string | undefined,
+  base: string | undefined,
+  again: boolean,
+  screens?: string[],
+) {
   const run = command
     ? `Run \`${command}\` in this chat's folder exactly as written, with nothing before or after it, because its result is read from that call. If it can take more than a minute, run it in the background${again ? '' : ' and review meanwhile'}; you may end your turn while it runs and are woken when it ends. Do not repair what fails.`
     : '';
   if (again)
-    return `Build run: the tasks from the final check are done. ${run} Then say in one sentence what it gave. Change no code.`;
+    return `Build run: the tasks since the final check are done. ${run} Then say in one sentence what it gave. Change no code.`;
   const diff = base ? `\`git diff ${base}..HEAD\`` : 'the commits named in the notes';
-  return `Build run: every task is finished. This is the final check and review; change no code, no spec and no notes. ${run}${run ? ' ' : ''}Review the whole change of this run, ${diff}, against ${spec} and ${notesPath(spec)}. Commits that belong to other work are not yours to review. Look for bugs, security problems, missed edge cases, broken existing behaviour and requirements that are not met. Skip style and naming, check each problem against the code, and drop what you cannot confirm. End your reply with one line per problem before the ROUND line: "Finding (serious): <file>:<line> <what fails and when>" for what must be fixed before this is used, "Finding (minor): ..." for the rest. Without problems, write that there are none.`;
+  const known = screens?.length ? ` Use the name on this list when the screen is there: ${screens.join(', ')}.` : '';
+  const list = screens
+    ? ` Also list every page, dialog or panel this diff adds or whose parts it moves, adds or removes, one line each: "Screen (new): <name>" or "Screen (layout): <name>".${known} Leave out a change that keeps the layout.`
+    : '';
+  return `Build run: every task is finished. This is the final check and review; change no code, no spec and no notes. ${run}${run ? ' ' : ''}Review the whole change of this run, ${diff}, against ${spec} and ${notesPath(spec)}. Commits that belong to other work are not yours to review. Look for bugs, security problems, missed edge cases, broken existing behaviour and requirements that are not met. Skip style and naming, check each problem against the code, and drop what you cannot confirm. End your reply with one line per problem before the ROUND line: "Finding (serious): <file>:<line> <what fails and when>" for what must be fixed before this is used, "Finding (minor): ..." for the rest. Without problems, write that there are none.${list}`;
 }
 
 export function readFindings(texts: string[]): FinalCheck['findings'] {
@@ -28,6 +41,13 @@ export function readFindings(texts: string[]): FinalCheck['findings'] {
     found.set(text.trim(), found.get(text.trim()) || kind.toLowerCase() === 'serious');
   return [...found].map(([text, serious]) => ({ text, serious }));
 }
+
+export type FoundScreen = { name: string; change: 'new' | 'layout' };
+export const readScreens = (texts: string[]): FoundScreen[] =>
+  [...texts.join('\n').matchAll(SCREEN)].map(([, change, name]) => ({
+    name: name.replace(/[,`*\s]+/g, ' ').trim(),
+    change: change.toLowerCase() === 'new' ? 'new' : 'layout',
+  }));
 
 // The tasks a check asks for: the failed command first, then the serious findings, at most MAX_FIXES.
 export function withFixes(
@@ -50,6 +70,8 @@ export type RunEnd = Pick<ChatRun, 'proofs' | 'unanswered' | 'check' | 'startedA
   uncommitted: string[];
   // The screens of a build without approval whose design nobody approved.
   unseen?: string[];
+  // What Compare found and nobody accepted.
+  built?: string[];
   now: number;
 };
 
@@ -76,7 +98,8 @@ function checkLine(markdown: string, check?: FinalCheck) {
   if (!check) return skip ? 'Not checked, the spec skips it' : 'Not checked, the build ended before it';
   if (!command) return 'Not checked, the spec names no command';
   if (check.result === 'none') return `Not checked, \`${command}\` did not run to its end`;
-  const stale = check.fixes && !check.again ? ', before the tasks it led to' : '';
+  const led = check.fixes && !check.again ? ', before the tasks it led to' : '';
+  const stale = check.stale ? ', before the screens that went back' : led;
   return `\`${command}\` ${check.result}${stale}`;
 }
 
@@ -86,19 +109,20 @@ function took(ms: number) {
   return h ? `${h} h ${mins % 60} min` : `${mins} min`;
 }
 
-// Always the same parts in the same order, "None" where there is nothing. Only a design you did not see adds one.
+// Always the same parts in the same order, "None" where there is nothing. Only a build with a design adds some.
 export function recapText(markdown: string, end: RunEnd) {
   const tasks = boxes(markdown);
   const ticked = new Set(tasks.filter((t) => t.done).map((t) => t.text));
   const aside = setAside(markdown);
   const open = specTasks(markdown).filter((t) => !t.done);
-  const { proofs = [], unanswered = [], check, startedAt, now, uncommitted, unseen = [] } = end;
+  const { proofs = [], unanswered = [], check, startedAt, now, uncommitted, unseen = [], built = [] } = end;
   const hashes = (p: (typeof proofs)[number]) =>
     p.commits.map((c) => `\`${c.hash}\``).join(', ') || `no commit: ${p.why ?? 'no reason given'}`;
   const parts: [string, string[]][] = [
     ['Done', proofs.filter((p) => ticked.has(p.task)).map((p) => `${short(p.task)} · ${hashes(p)}`)],
     ['Skipped', [...aside.map((t) => `${short(t.text)}: ${t.why}`), ...open.map((t) => `${short(t.text)}: not done`)]],
     ...(unseen.length ? [['Design not seen by you', unseen] satisfies [string, string[]]] : []),
+    ...(built.length ? [['Left from Compare', built] satisfies [string, string[]]] : []),
     ['Not answered', unanswered.map((u) => `${u.what}${u.task ? ` (during: ${short(u.task)})` : ''}`)],
     ['Check', [checkLine(markdown, check)]],
     [

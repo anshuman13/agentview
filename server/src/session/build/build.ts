@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -37,8 +38,11 @@ import {
 } from '../../../../shared/build/build.js';
 import {
   CHOOSE_PATH,
+  COMPARING,
+  LOOK_AT_BUILT,
   LOOK_AT_DESIGN,
   NO_DESIGN,
+  recompareBrief,
   relistBrief,
   type DesignPath,
 } from '../../../../shared/build/design.js';
@@ -64,6 +68,7 @@ import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
 import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
 import { BuildHelpers } from './helpers.js';
+import { CompareStep } from './compare.js';
 import { DesignStep } from './design.js';
 import { DesignActs } from './designActs.js';
 import type { AgentSession } from '../session.js';
@@ -72,7 +77,13 @@ import type { AgentSession } from '../session.js';
 // A build starts no new task at this much of the 5-hour window.
 const STOP_PCT = 95;
 // The pauses Stop leaves as they are: nothing runs, and a button of their own goes on.
-const YOUR_START = [APPROVE, PAUSED_BY_YOU, CHOOSE_PATH, LOOK_AT_DESIGN];
+const YOUR_START = [APPROVE, PAUSED_BY_YOU, CHOOSE_PATH, LOOK_AT_DESIGN, LOOK_AT_BUILT];
+
+// The steps whose turn goes again when you steered it.
+const REDONE: ChatRun['phase'][] = ['task', 'check', 'compare'];
+// The steps that look at what was built and change nothing.
+const LOOKING: ChatRun['phase'][] = ['check', 'compare'];
+const DOING_NOW = { task: '', more: '', check: CHECKING, compare: COMPARING };
 
 export class BuildLoop {
   private waitTimer: NodeJS.Timeout | null = null;
@@ -95,18 +106,23 @@ export class BuildLoop {
   private allowed = 0;
   readonly helpers: BuildHelpers;
   private readonly design: DesignStep;
+  private readonly compare: CompareStep;
   readonly designActs: DesignActs;
   // The list of screens was asked for a second time.
   private relisted = false;
+  // The result of Compare was asked for a second time.
+  private recompared = false;
 
   constructor(private s: AgentSession) {
     this.helpers = new BuildHelpers(s, (text) => this.send(text));
     this.design = new DesignStep(s);
-    this.designActs = new DesignActs(s, this.design, {
+    this.compare = new CompareStep(s, this.design);
+    this.designActs = new DesignActs(s, this.design, this.compare, {
       run: () => this.run,
       goOn: (run) => this.goOn(run),
       take: (run, picked) => this.takePath(run, picked),
       answered: (run) => this.answered(run),
+      compared: (run) => this.answeredCompare(run),
       resume: () => this.control('resume'),
     });
   }
@@ -216,13 +232,19 @@ export class BuildLoop {
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
     if (this.drawn(run, failed, interrupted)) return;
-    if (run.phase === 'check' && run.spec && !failed && !interrupted) {
-      if (!(await this.checked(run, run.spec))) return;
-      // What it found is saved, so the check itself never waits for you.
+    if (!failed && !interrupted && LOOKING.includes(run.phase)) {
+      if (await this.looked(run)) return;
+      // What it found is saved, so the turn itself never waits for you.
       outcome = 'done';
     }
     if (run.state === 'running' && this.mustWait(run, failed, passing)) return;
     return this.afterTurn(run, outcome, failed, interrupted, reply);
+  }
+
+  // After a turn of the final check or Compare. True when the build does not go on from it yet.
+  private async looked(run: ChatRun) {
+    if (run.phase === 'compare') return this.compared(run);
+    return Boolean(run.spec) && !(await this.checked(run, run.spec ?? ''));
   }
 
   // Read before a message that waited behind the turn goes out. True when the versions wait for you now.
@@ -256,8 +278,7 @@ export class BuildLoop {
   private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean, reply: string) {
     const { runs } = this.s;
     // A task turn you steered goes again, once any message the steer sent has had its turn.
-    if (interrupted && run.state === 'running' && (run.phase === 'task' || run.phase === 'check') && !run.pausing)
-      this.redo = true;
+    if (interrupted && run.state === 'running' && REDONE.includes(run.phase) && !run.pausing) this.redo = true;
     if (this.redo && run.state === 'running') return this.again(run);
     this.redo = false;
     const asked = outcome === 'blocked' || outcome === 'question';
@@ -481,6 +502,8 @@ export class BuildLoop {
     }
     if (run.why === LOOK_AT_DESIGN && !this.design.isDrawing(run))
       return this.s.system('The build waits for you to approve the design, or to say what to change');
+    if (run.why === LOOK_AT_BUILT && this.compare.waits(run))
+      return this.s.system('The build waits for your answer to each built screen: Looks right or Send back');
     this.s.runs.update(run.id, { retries: 0, ...(run.sent && { sent: { ...run.sent, times: 0 } }) });
     this.goOn(run);
   }
@@ -683,9 +706,9 @@ export class BuildLoop {
     return this.fresh(run, step.kind);
   }
 
-  // Each task, each search for more and the final check start from a fresh context.
-  private fresh(run: ChatRun, phase: 'task' | 'more' | 'check') {
-    this.s.runs.update(run.id, { phase, clearing: true, why: phase === 'check' ? CHECKING : '' });
+  // Each task, each search for more, the final check and Compare start from a fresh context.
+  private fresh(run: ChatRun, phase: keyof typeof DOING_NOW) {
+    this.s.runs.update(run.id, { phase, clearing: true, why: DOING_NOW[phase] });
     this.clearFrom = this.s.state.session.sessionId;
     void tidyHelpers(this.s, run);
     this.s.enqueue('/clear');
@@ -712,9 +735,16 @@ export class BuildLoop {
     // You stopped, paused or messaged the build meanwhile.
     if (this.run?.state !== 'running' || this.s.state.session.running) return;
     if (this.needsCheck(run, text)) return this.fresh(run, 'check');
+    if (this.compare.due(run, text).length) {
+      if (!this.weekFull()) return this.fresh(run, 'compare');
+      this.compare.giveUp(run, 'No picture was taken, because the weekly usage limit is close');
+    }
+    if (this.compare.waits(run)) return this.lookAtBuilt(run);
+    if (run.check?.stale && finalCheck(text).command && !this.weekFull()) return this.fresh(run, 'check');
     const { proofs, unanswered, check, startedAt } = run;
     const unseen = this.design.unseen(run);
-    const end = { proofs, unanswered, check, startedAt, why, uncommitted: files, unseen, now: Date.now() };
+    const built = this.compare.left(run);
+    const end = { proofs, unanswered, check, startedAt, why, uncommitted: files, unseen, built, now: Date.now() };
     this.s.runs.update(run.id, { phase: 'recap', why: endLine(text, end) });
     this.send(recapBrief(spec, text, end));
   }
@@ -728,16 +758,69 @@ export class BuildLoop {
     const read = readCheck(this.s, this.checkFrom, command);
     if (!read) return false;
     if (run.check) {
-      this.s.runs.update(run.id, { phase: 'task', check: { ...run.check, result: read.result, again: true } });
+      this.s.runs.update(run.id, {
+        phase: 'task',
+        check: { ...run.check, result: read.result, again: true, stale: undefined },
+      });
       return true;
     }
+    this.compare.found(run, read.screens, text);
     const { check, tasks } = withFixes(read.result, read.findings, command);
-    // Past the stop time or the weekly cap nobody would do them, so they stay findings.
-    const late = this.weekFull() || (run.until && Date.now() >= run.until);
+    const late = this.tooLate(run);
     if (tasks.length && !late) await writeFile(this.abs(spec), addTasks(text, tasks));
-    const kept = late ? { ...read, fixes: 0 } : check;
+    const kept = late ? { result: read.result, findings: read.findings, fixes: 0 } : check;
     this.s.runs.update(run.id, { phase: 'task', check: kept });
     return true;
+  }
+
+  // Past the stop time or the weekly cap nobody would do the tasks a check asks for, so they stay findings.
+  private tooLate(run: ChatRun) {
+    return this.weekFull() || Boolean(run.until && Date.now() >= run.until);
+  }
+
+  // After a turn of Compare. True when the build does not go on by itself: it waits for you or asks the agent again.
+  private compared(run: ChatRun) {
+    // Helpers still take pictures, or the turn goes again.
+    if (run.state !== 'running' || this.s.usage.reset || this.helpers.running()) return false;
+    const problem = this.compare.read(run);
+    if (problem && !this.recompared) {
+      this.recompared = true;
+      this.send(recompareBrief(run.design?.slug ?? '', problem));
+      return true;
+    }
+    this.compare.giveUp(run, 'The comparison gave no result for this screen');
+    if (this.compare.waits(run)) {
+      this.lookAtBuilt(run);
+      return true;
+    }
+    if (run.auto && !this.tooLate(run) && this.compare.sendOnce(run)) this.buildAgain(run);
+    return false;
+  }
+
+  private lookAtBuilt(run: ChatRun) {
+    this.s.runs.update(run.id, { phase: 'compare', state: 'paused', why: LOOK_AT_BUILT, nextAt: null, pausing: false });
+  }
+
+  private answeredCompare(run: ChatRun) {
+    this.buildAgain(run);
+    this.goOn(run);
+  }
+
+  // Makes a task of each screen that goes back. At once, so a second answer meets a build that already goes on.
+  private buildAgain(run: ChatRun) {
+    if (!run.spec) return;
+    const file = this.abs(run.spec);
+    const text = readFileSync(file, 'utf8');
+    const tasks = this.compare.tasks(run, text);
+    if (!tasks.length) return;
+    writeFileSync(file, addTasks(text, tasks));
+    this.compare.started(run);
+    this.s.runs.update(run.id, {
+      phase: 'task',
+      // You asked for this work, so a stop time that has passed does not end the build before it.
+      ...(run.until && Date.now() >= run.until && { until: null }),
+      ...(run.check && { check: { ...run.check, stale: true } }),
+    });
   }
 
   private again(run: ChatRun) {
@@ -759,10 +842,14 @@ export class BuildLoop {
     if (retry) this.s.waiting.follow();
     this.s.runs.update(run.id, { retry: undefined });
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
+    if (run.phase === 'compare') {
+      this.recompared = false;
+      return this.send(this.compare.brief(run, await this.specText(run.spec)));
+    }
     if (run.phase === 'check') {
       const { command } = finalCheck(await this.specText(run.spec));
       this.checkFrom = Date.now();
-      return this.send(checkBrief(run.spec, command, run.base, Boolean(run.check)));
+      return this.send(checkBrief(run.spec, command, run.base, Boolean(run.check), this.compare.names(run)));
     }
     return this.sendTask(run, run.spec, again, retry);
   }
@@ -791,18 +878,20 @@ export class BuildLoop {
     this.allowed = buildHelpers(usage);
     this.s.runs.update(run.id, { helpers: this.allowed, ...work });
     const why: RetryWhy | undefined = before && !again ? (retry ?? 'unfinished') : undefined;
-    const own = await this.writeParts(spec, text);
+    const own = await this.writeParts(run, spec, text);
     this.send(taskBrief(spec, n, tasks.length, Boolean(run.auto), usage, Date.now(), why, own));
   }
 
   // What this task and the other open ones need from the spec and the notes, in <slug>.tasks/<place>.md.
-  private async writeParts(spec: string, text: string) {
+  private async writeParts(run: ChatRun, spec: string, text: string) {
     const open = openTasks(text);
     if (!open.length) return undefined;
     const file = this.abs(spec);
     const notes = { path: notesPath(spec), text: await this.specText(notesPath(spec)) };
     const parts: { path: string; text: string }[] = [];
-    const screens = this.design.screens(text);
+    this.compare.addNamed(run, text);
+    const screens = this.design.screens(run, text);
+    const before = this.compare.before(run);
     for (const rel of linkedParts(text)) {
       const found = await readFile(path.join(path.dirname(file), rel), 'utf8').catch(() => '');
       if (found) parts.push({ path: path.join(path.dirname(spec), rel), text: found });
@@ -811,7 +900,7 @@ export class BuildLoop {
     try {
       await mkdir(dir, { recursive: true });
       for (const { n } of open)
-        await writeFile(path.join(dir, `${n}.md`), taskPart({ path: spec, text }, notes, parts, n, screens));
+        await writeFile(path.join(dir, `${n}.md`), taskPart({ path: spec, text }, notes, parts, n, screens, before));
     } catch (err) {
       log('build', 'task parts', err);
       return undefined;
