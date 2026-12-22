@@ -140,6 +140,8 @@ pub struct Finance {
     indexes: HashMap<&'static str, Vec<Bar>>,
     pub watch_sort: Sort,
     find: find::Find,
+    // The stocks whose options are being read from IB.
+    reading: Vec<String>,
     pub range: &'static str,
     // Overview's period, which offers fewer than the portfolio's.
     pub worth_range: &'static str,
@@ -214,6 +216,7 @@ impl Finance {
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
             find: find::Find::new(window, cx),
+            reading: vec![],
             range: "1Y",
             worth_range: "1Y",
             what_if: Default::default(),

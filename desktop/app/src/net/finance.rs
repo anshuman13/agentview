@@ -59,6 +59,13 @@ impl Api {
         Ok(v["message"].as_str().unwrap_or("Added").to_string())
     }
 
+    // POST /api/finance/options?symbol=: a watched stock's options read from IB now, None when it has none.
+    pub fn finance_options<T: DeserializeOwned>(&self, symbol: &str) -> Result<Option<T>, String> {
+        let query = [("symbol", symbol)];
+        let mut v = self.json_call("POST", "/api/finance/options", &query, &Value::Null, IB_WAIT)?;
+        serde_json::from_value(v["options"].take()).map_err(|e| e.to_string())
+    }
+
     // DELETE /api/finance/watchlist?symbol=
     pub fn finance_unwatch(&self, symbol: &str) -> Result<(), String> {
         self.json_call(

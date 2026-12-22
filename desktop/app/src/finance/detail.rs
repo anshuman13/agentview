@@ -381,27 +381,78 @@ impl Finance {
             .child(ends().items_center().child(picker).children(log))
     }
 
-    fn options_el(&self, o: &OptionSnap, cx: &mut Context<Self>) -> Div {
+    // Asks IB for the options of a watched stock, which can take 2 minutes; the page may be left.
+    fn refresh_options(&mut self, symbol: String, cx: &mut Context<Self>) {
+        if self.reading.contains(&symbol) {
+            return;
+        }
+        self.reading.push(symbol.clone());
+        cx.notify();
+        let api = self.api.clone();
+        cx.spawn(async move |this, cx| {
+            let of = symbol.clone();
+            let got = cx
+                .background_spawn(async move { api.finance_options::<OptionSnap>(&of) })
+                .await;
+            let _ = this.update(cx, |f, cx| {
+                f.reading.retain(|s| *s != symbol);
+                match got {
+                    Ok(Some(o)) => {
+                        let other = f.instrument.data.as_mut().and_then(|i| i.stock.as_mut());
+                        let pages = [f.stock.data.as_mut(), other];
+                        for s in pages.into_iter().flatten().filter(|s| s.entry.symbol == symbol) {
+                            s.options = Some(o.clone());
+                        }
+                    }
+                    Ok(None) => f.say(format!("IB has no options for {symbol}"), cx),
+                    Err(e) => f.say(format!("Could not read the options of {symbol}: {e}"), cx),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // The last options read from IB, and Refresh options; none for a stock that is not watched and has none.
+    fn options_el(&self, s: &StockPage, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
+        let symbol = s.entry.symbol.clone();
+        let watched = self.is_watched(&symbol);
+        let o = s.options.as_ref();
+        if o.is_none() && !watched {
+            return None;
+        }
         let open = self.fold("options");
-        let of = format!("{}, strike {}", day_text(&o.expiry, now_ms()), price(Some(o.strike)));
-        let head = head_row(
-            "fn-options-head",
-            "Options",
-            Some(div().child(of).into_any_element()),
-            Some(open),
-            &c,
-        )
-        .on_click(cx.listener(|f, _, _, cx| f.toggle("options", cx)));
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_4)
-            .child(head)
-            .when(open, |d| {
-                d.child(options_table(o))
-                    .child(note(format!("As of {}", when(o.at)), &c))
-            })
+        let of = o.map(|o| {
+            let of = format!("{}, strike {}", day_text(&o.expiry, now_ms()), price(Some(o.strike)));
+            div().child(of).into_any_element()
+        });
+        let head = head_row("fn-options-head", "Options", of, Some(open), &c)
+            .on_click(cx.listener(|f, _, _, cx| f.toggle("options", cx)));
+        let body = open.then(|| {
+            let at = o.map_or("No options read yet".into(), |o| format!("As of {}", when(o.at)));
+            let refresh = watched.then(|| {
+                if self.reading.contains(&symbol) {
+                    return note("Reading from IB, this can take 2 minutes", &c);
+                }
+                let button = kit::action("fn-options-refresh", "Refresh options", "refresh", &c)
+                    .on_click(cx.listener(move |f, _, _, cx| f.refresh_options(symbol.clone(), cx)));
+                div().child(button)
+            });
+            let foot = div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(note(at, &c))
+                .children(refresh);
+            div()
+                .flex()
+                .flex_col()
+                .gap(tokens::SPACE_4)
+                .children(o.map(options_table))
+                .child(foot)
+        });
+        Some(div().flex().flex_col().gap(tokens::SPACE_4).child(head).children(body))
     }
 
     fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> (Div, Div) {
@@ -508,7 +559,7 @@ impl Finance {
             .children(gap)
             .children(key_group(year_el(&p, k.low52, k.high52, &c), numbers, &c))
             .children(s.earnings.as_ref().and_then(|e| earnings_el(e, &today, &c)))
-            .children(s.options.as_ref().map(|o| self.options_el(o, cx)));
+            .children(self.options_el(s, cx));
         (top, body)
     }
 
