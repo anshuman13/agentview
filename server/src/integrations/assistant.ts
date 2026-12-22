@@ -269,6 +269,7 @@ export async function hubLearn(post: {
   folder: string;
   profile: string;
   events: ReturnType<typeof learnEvents>;
+  scripted: boolean;
 }) {
   const resp = await fetch(`${hubBase()}/wiki/learn`, {
     method: 'POST',

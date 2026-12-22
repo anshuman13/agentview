@@ -32,7 +32,11 @@ export const runs = new Runs(
   (run) => live.get(run.chatId)?.chat.links.compareTries(run),
 );
 
-export const learning = new LearnQueue({ isLive: (id) => live.has(id), titleOf: (chat) => summaryOf(chat).title });
+export const learning = new LearnQueue({
+  isLive: (id) => live.has(id),
+  titleOf: (chat) => summaryOf(chat).title,
+  runs: () => runs.list(),
+});
 
 const building = (id: string) => runs.buildFor(id)?.state === 'running';
 const stalls = stallWatch(

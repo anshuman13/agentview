@@ -1,12 +1,21 @@
 import { hubLearn, learnEvents } from '../integrations/assistant.js';
 import { profileOf } from '../settings.js';
 import type { AgentSession } from '../session/session.js';
+import type { ChatRun } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { busy } from './restore.js';
 
 const LEARN_WAIT_MS = 5 * 60 * 1000;
 
-type LearnDeps = { isLive: (id: string) => boolean; titleOf: (chat: AgentSession) => string };
+type LearnDeps = { isLive: (id: string) => boolean; titleOf: (chat: AgentSession) => string; runs: () => ChatRun[] };
+
+// A chat of a run, a scheduled job or another chat gets messages nobody typed, so its words do not prove what you said.
+export function isScripted(chat: Pick<AgentSession, 'id' | 'driver' | 'spawnedBy' | 'state'>, runs: ChatRun[]) {
+  const { sessionId } = chat.state.session;
+  const own = (r: { chatId: string; sessionId: string }) =>
+    r.chatId === chat.id || (!!sessionId && r.sessionId === sessionId);
+  return chat.driver.unattended || !!chat.spawnedBy || runs.some((r) => own(r) || r.tries?.some(own));
+}
 
 export class LearnQueue {
   private timers = new Map<string, NodeJS.Timeout>();
@@ -44,6 +53,7 @@ export class LearnQueue {
       folder: chat.cwd,
       profile: profileOf(chat.cwd),
       events: learnEvents(events),
+      scripted: isScripted(chat, this.deps.runs()),
     })
       .then(() => this.posted.set(chat.id, Math.max(...fresh.map((e) => e.at))))
       .catch((err) => console.error(`learn ${chat.id}:`, errText(err)));
