@@ -91,12 +91,13 @@ function readLines(markdown: string): Line[] {
 const helperTask = (a: LiveAgent) => Number(/^Task (\d+)\b/i.exec(a.description)?.[1] ?? 0);
 
 // The open task the build chat itself is on: one past its build, else one marked in progress, else the first open one.
-function mainTask(lines: Line[], helped: Set<number>) {
+// While helpers work and it has no marked task it only waits for them, unless the run is stuck, which needs a place.
+function mainTask(lines: Line[], helped: Set<number>, stuck: boolean) {
   const free = lines.map((l, i) => ({ l, i })).filter(({ l, i }) => l.box === ' ' && !helped.has(i + 1));
   const at =
     free.find(({ l }) => l.step && l.step !== 'build') ??
     free.find(({ l }) => l.doing && !l.built) ??
-    free.find(({ i }) => i === lines.findIndex((l) => l.box === ' ') && !lines[i].built);
+    free.find(({ i }) => (stuck || !helped.size) && i === lines.findIndex((l) => l.box === ' ') && !lines[i].built);
   return at ? at.i : -1;
 }
 
@@ -126,7 +127,8 @@ export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], a
   const helpers = agents.filter((a) => helperTask(a) > 0).sort((a, b) => a.startedAt - b.startedAt);
   const onTask = (run.phase ?? 'task') === 'task' && run.state !== 'done';
   const stuck = onTask && (asks || (run.state === 'paused' && ANSWERED.includes(run.why)));
-  const main = onTask && (stuck || run.state === 'running') ? mainTask(lines, new Set(helpers.map(helperTask))) : -1;
+  const main =
+    onTask && (stuck || run.state === 'running') ? mainTask(lines, new Set(helpers.map(helperTask)), stuck) : -1;
 
   const tasks = lines.map((l, i): FlowTask => {
     if (l.box === '~') return { n: i + 1, state: 'blocked', ...splitReason(l.text) };

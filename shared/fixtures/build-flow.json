@@ -820,5 +820,56 @@
       "testing": [],
       "next": []
     }
+  },
+  {
+    "name": "the main agent waits for its helpers, a task nobody started stays waiting",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three (in progress: build)\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [
+      {
+        "id": "a",
+        "description": "Task 3: Three",
+        "type": "general-purpose",
+        "startedAt": 10
+      }
+    ],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "waiting"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "step": "build",
+              "state": "working",
+              "agent": "Helper 1",
+              "agentId": "a"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 1,
+      "testing": [],
+      "next": []
+    }
   }
 ]
