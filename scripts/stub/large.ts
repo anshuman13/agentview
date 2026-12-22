@@ -72,9 +72,9 @@ const bySymbol = <T>(n: number, make: (i: number) => T) =>
   Object.fromEntries(list(n, (i) => [symbol(i), make(i)] as const));
 
 const KINDS = ['flight', 'hotel', 'train', 'activity'];
-const planItem = (i: number) => ({
+const planItem = (from: number) => (i: number) => ({
   id: `lp${i}`,
-  day: ago(-30 - Math.floor(i / 6)),
+  day: ago(from - Math.floor(i / 6)),
   kind: KINDS[i % 4],
   start: `${String(8 + (i % 12)).padStart(2, '0')}:00`,
   end: '',
@@ -89,7 +89,7 @@ const trip = (i: number) => ({
   to: ago(i * 9 - 63),
   notes: i % 4 ? '' : words(i, 40),
   createdAt: Date.now() - 300 * DAY,
-  plan: list(i % 5, planItem),
+  plan: list(i % 5, planItem(i * 9 - 60)),
   checklist: [],
 });
 // The trip with a long plan is the newest upcoming one.
@@ -99,7 +99,7 @@ const longTrip = () => ({
   name: 'Long trip',
   from: ago(-30),
   to: ago(-55),
-  plan: list(150, planItem),
+  plan: list(150, planItem(-30)),
   checklist: list(60, (i) => ({ id: `lc${i}`, text: name(i), done: i % 3 === 0 })),
 });
 const receipt = (i: number) => ({
