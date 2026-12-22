@@ -45,6 +45,10 @@ pub struct Settings {
 
 impl EventEmitter<Go> for Settings {}
 
+fn not_saved(e: String) -> String {
+    format!("Not saved: {e}")
+}
+
 impl Settings {
     pub fn new(api: Api, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mac_label = cx.new(|cx| InputState::new(window, cx).placeholder("Hostname"));
@@ -210,7 +214,7 @@ impl Settings {
                         s.note = Some("Mac name saved".into());
                         s.note_ok = true;
                     }
-                    Err(e) => s.failed(e),
+                    Err(e) => s.failed(not_saved(e)),
                 }
                 cx.notify();
             });
@@ -221,7 +225,7 @@ impl Settings {
     pub fn pick_provider(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
         self.note = None;
         self.fetch(
-            move |api| api.save_setting(json!({ "defaultProvider": id })),
+            move |api| api.save_setting(json!({ "defaultProvider": id })).map_err(not_saved),
             |s, v, _, _| s.public = Some(v),
             window,
             cx,
@@ -248,9 +252,10 @@ impl Settings {
         self.fetch(
             move |api| {
                 if let Some(p) = patch {
-                    api.save_router(p)?;
+                    api.save_router(p).map_err(not_saved)?;
                 }
                 api.router(refresh)
+                    .map_err(|e| format!("Could not load the OpenRouter settings: {e}"))
             },
             move |s, v, window, cx| {
                 if first && let Some(sel) = &v.selection {

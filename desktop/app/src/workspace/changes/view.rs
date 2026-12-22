@@ -687,7 +687,7 @@ impl Render for Changes {
             .child(self.sync_bar(&c, cx))
             .child(self.commit_box(&c, cx))
             .children(self.ask_bar(&c, cx))
-            .children(self.error.clone().or(self.unread.clone()).map(|e| {
+            .children(self.problem().map(|e| {
                 div()
                     .id("scm-error")
                     .flex_none()

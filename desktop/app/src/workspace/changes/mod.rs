@@ -179,7 +179,7 @@ impl Changes {
                         }
                         c.error = after;
                     }
-                    Err(e) => c.error = Some(e),
+                    Err(e) => c.error = Some(rules::refused(what, &e)),
                 }
                 cx.emit(Wrote);
                 c.refresh(cx);
@@ -252,7 +252,7 @@ impl Changes {
                 c.busy = None;
                 match r {
                     Ok(m) => c.drafted = Some(m),
-                    Err(e) => c.error = Some(e),
+                    Err(e) => c.error = Some(format!("No message written: {e}")),
                 }
                 cx.notify();
             },
@@ -325,13 +325,19 @@ impl Changes {
             .collect()
     }
 
+    // The last write's refusal, else why the status could not be read.
+    fn problem(&self) -> Option<String> {
+        let unread = || self.unread.as_ref().map(|e| format!("Could not read the changes: {e}"));
+        self.error.clone().or_else(unread)
+    }
+
     pub fn bridge_state(&self) -> serde_json::Value {
         let paths = |staged| self.files(staged).iter().map(|f| f.path.clone()).collect::<Vec<_>>();
         serde_json::json!({
             "branch": self.status.as_ref().map(|s| &s.branch),
             "staged": paths(true),
             "unstaged": paths(false),
-            "error": self.error.as_ref().or(self.unread.as_ref()),
+            "error": self.problem(),
             "busy": self.busy,
             "amend": self.amend,
             "ask": self.ask.as_ref().map(|a| &a.title),

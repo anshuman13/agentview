@@ -450,7 +450,11 @@ impl Explorer {
                     e.refresh(cx);
                 }
                 Err(err) => {
-                    e.error = Some(err.to_string());
+                    let what = match &e.edit {
+                        Some(Edit::Rename { .. }) => "renamed",
+                        _ => "created",
+                    };
+                    e.error = Some(format!("Not {what}: {err}"));
                     cx.notify();
                 }
             },
@@ -496,7 +500,7 @@ impl Explorer {
                         e.expanded.retain(|x| moved_path(x, &path, "").is_none());
                         cx.emit(Moved { from: path, to: None });
                     }
-                    Err(err) => e.error = Some(err.to_string()),
+                    Err(err) => e.error = Some(format!("Not deleted: {err}")),
                 }
                 e.refresh(cx);
             },

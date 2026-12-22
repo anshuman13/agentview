@@ -54,6 +54,15 @@ pub fn crowded_folder(files: &[&GitFile]) -> Option<String> {
     (count * 2 > untracked.len()).then(|| folder.to_owned())
 }
 
+// What a refused git write says: "Not committed: ..." or the route's own name, as in "Push failed: ...".
+pub fn refused(what: &str, e: &str) -> String {
+    if what == "commit" {
+        return format!("Not committed: {e}");
+    }
+    let (first, rest) = what.split_at(1);
+    format!("{}{rest} failed: {e}", first.to_uppercase())
+}
+
 pub fn fetched_text(last: Option<f64>, now: f64) -> String {
     let Some(at) = last else { return "Never fetched".into() };
     let m = ((now - at) / 60_000.0).floor().max(0.0) as u64;
@@ -157,5 +166,11 @@ mod tests {
             discard_ask(&[f("a", "M"), f("b", "?")]),
             ("Discard changes in 2 files?".into(), "Discard and Delete")
         );
+    }
+
+    #[test]
+    fn a_refused_write_is_named() {
+        assert_eq!(refused("commit", "hook failed"), "Not committed: hook failed");
+        assert_eq!(refused("push", "rejected"), "Push failed: rejected");
     }
 }

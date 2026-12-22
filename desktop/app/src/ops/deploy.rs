@@ -230,7 +230,7 @@ impl Deploy {
                         d.track(job, cx);
                     }
                     // The question and the typed branch stay, to send again.
-                    Err(e) => d.refused = Some(e),
+                    Err(e) => d.refused = Some(format!("Not started: {e}")),
                 }
                 cx.notify();
             });
