@@ -83,7 +83,6 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
                         )
                     }
                 }
-                item { UsageLine(accounts, now) }
                 if (shown != null) {
                     item(key = shown.account) {
                         ShownAccount(accounts, shown, now) {
