@@ -74,6 +74,7 @@ impl Finance {
                     cx.emit(AskChat {
                         text: text.clone(),
                         profile: "personal".into(),
+                        id: None,
                     });
                 }))
             })))

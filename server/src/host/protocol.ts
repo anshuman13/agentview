@@ -16,6 +16,7 @@ export type HostRequest =
       model?: string;
       provider?: Provider;
       text?: string;
+      id?: string;
     }
   | {
       op: 'job';

@@ -490,7 +490,8 @@ impl Shell {
         cx: &mut Context<Self>,
         done: impl FnOnce(&mut Self, Result<(), String>, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        let sent = self.store.read(cx).ask(ask.text.clone(), &ask.profile, cx);
+        let (text, id) = (ask.text.clone(), ask.id.clone());
+        let sent = self.store.update(cx, |s, cx| s.ask(text, &ask.profile, id, cx));
         cx.spawn_in(window, async move |this, cx| {
             let sent = sent.await;
             let _ = this.update_in(cx, |s, window, cx| {

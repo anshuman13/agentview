@@ -11,6 +11,12 @@ use crate::net::{Api, EventStream, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
 use gpui_kit::{App, AppContext, Context, Entity, Task};
 
+fn ask_id(unheard: Option<&(String, String)>, text: &str) -> String {
+    unheard
+        .filter(|(sent, _)| sent == text)
+        .map_or_else(|| uuid::Uuid::new_v4().to_string(), |(_, id)| id.clone())
+}
+
 pub struct Store {
     pub chats: Chats,
     pub linked: bool,
@@ -18,6 +24,8 @@ pub struct Store {
     pub paging: bool,
     // The chat whose last command failed, and why.
     failed: Option<(String, String)>,
+    // The text and id of the last Ask that failed: the server may have it all the same.
+    unheard: Option<(String, String)>,
     // Counts the switches to another chat, so a late failure does not undo a newer one.
     switches: u64,
     api: Api,
@@ -61,6 +69,7 @@ impl Store {
                 linked: false,
                 paging: false,
                 failed: None,
+                unheard: None,
                 switches: 0,
                 api,
                 stream,
@@ -121,14 +130,34 @@ impl Store {
             .map(|(_, line)| line.as_str())
     }
 
-    // Starts an Ask chat with the question; the server switches this stream to it.
-    pub fn ask(&self, text: String, profile: &str, cx: &App) -> Task<Result<(), String>> {
+    // Starts an Ask chat with the question; the server switches this stream to it. The same text sent again after a
+    // failure keeps its id, so the server starts one chat.
+    pub fn ask(
+        &mut self,
+        text: String,
+        profile: &str,
+        id: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<(), String>> {
+        let id = id.unwrap_or_else(|| ask_id(self.unheard.as_ref(), &text));
         let msg = ClientMessage::NewSession {
             profile: profile.to_owned(),
             provider: "claude",
-            text,
+            text: text.clone(),
+            id: id.clone(),
         };
-        self.call(msg, cx)
+        let reply = self.call(msg, cx);
+        cx.spawn(async move |this, cx| {
+            let sent = reply.await;
+            let _ = this.update(cx, |store, _| {
+                if sent.is_err() {
+                    store.unheard = Some((text, id));
+                } else if store.unheard.as_ref().is_some_and(|(_, old)| *old == id) {
+                    store.unheard = None;
+                }
+            });
+            sent
+        })
     }
 
     // Sends a command that shows another chat; when it fails the chat on screen stays the open one.

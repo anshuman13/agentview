@@ -59,7 +59,7 @@ const { ClaudeDriver } = await import('../agent/claude/driver.js');
 const { CodexDriver } = await import('../agent/codex/driver.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
-const { buildChat, chatTool, createChat, jobChat, reviewJob } = await import('./chats.js');
+const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob } = await import('./chats.js');
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -75,6 +75,23 @@ beforeEach(() => {
   vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(() => undefined);
   vi.spyOn(CodexDriver.prototype, 'start').mockImplementation(() => undefined);
   for (const r of mocks.runs.list().slice()) mocks.runs.end(r.id, 'test');
+});
+
+describe('newInFolder', () => {
+  const ask = (id?: string) =>
+    newInFolder({ op: 'new', cwd: PROJECT, from: '', text: 'What is due?', ...(id && { id }) });
+
+  it('answers a repeated Ask with the chat it already started, also for two at once', async () => {
+    const [first, second] = await Promise.all([ask('ask-1'), ask('ask-1')]);
+    expect(second).toBe(first);
+    expect(await ask('ask-1')).toBe(first);
+    expect(chatOf(first).state.events.filter((e) => e.kind === 'user')).toHaveLength(1);
+    expect(await ask('ask-2')).not.toBe(first);
+  });
+
+  it('starts a chat for each Ask without an id', async () => {
+    expect(await ask()).not.toBe(await ask());
+  });
 });
 
 describe('jobChat', () => {

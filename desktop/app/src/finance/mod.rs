@@ -427,6 +427,7 @@ impl Finance {
         cx.emit(AskChat {
             text,
             profile: "personal".into(),
+            id: None,
         });
     }
 

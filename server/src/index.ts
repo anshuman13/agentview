@@ -365,13 +365,9 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
   });
 }
 
-function newSession(
-  client: Client,
-  msg: Extract<ClientMessage, { type: 'new_session' }>,
-  fail: (err: unknown) => void,
-) {
+function newSession(client: Client, msg: Extract<ClientMessage, { type: 'new_session' }>) {
   if (msg.profile) mkdirSync(askFolder(msg.profile), { recursive: true });
-  host
+  return host
     .req<string>({
       op: 'new',
       cwd: msg.profile
@@ -383,8 +379,9 @@ function newSession(
       ...(typeof msg.model === 'string' && { model: msg.model }),
       ...(typeof msg.provider === 'string' && { provider: msg.provider }),
       ...(typeof msg.text === 'string' && msg.text && { text: msg.text }),
+      ...(typeof msg.id === 'string' && msg.id && { id: msg.id.slice(0, 64) }),
     })
-    .then((c) => view(client, c), fail);
+    .then((c) => view(client, c));
 }
 
 // What the user typed or answered: the sender keeps it until the agent host has it.
@@ -405,9 +402,13 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string): Pro
     case 'open_session':
       host.req<string>({ op: 'open', sessionId: msg.sessionId }).then((c) => view(client, c), fail);
       break;
-    case 'new_session':
-      newSession(client, msg, fail);
+    case 'new_session': {
+      const started = newSession(client, msg);
+      // With an id the sender keeps the question until it has a chat.
+      if (msg.id) return started;
+      started.catch(fail);
       break;
+    }
     case 'restart':
       void restart(Boolean(msg.now), false);
       break;

@@ -196,6 +196,29 @@ export async function newChat(
   return chat;
 }
 
+type NewRequest = Extract<HostRequest, { op: 'new' }>;
+
+// An Ask sent again with the same id, also while the first is still starting, gets the chat that has its question.
+const asking = new Map<string, Promise<string>>();
+export async function newInFolder(req: NewRequest) {
+  const { id } = req;
+  if (!id) return startIn(req);
+  const asked = [...live.values()].find(({ chat }) => chat.log.get(id));
+  if (asked) return asked.chat.id;
+  const starting = asking.get(id) ?? startIn(req).finally(() => asking.delete(id));
+  asking.set(id, starting);
+  return starting;
+}
+
+async function startIn(req: NewRequest) {
+  const from = live.get(req.from)?.chat;
+  const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
+  if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
+  else applyInitialModel(chat, req.model);
+  if (req.text) chat.prompt(req.text, req.id).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
+  return chat.id;
+}
+
 export async function forkFrom(
   from: AgentSession,
   replyId: string | null,

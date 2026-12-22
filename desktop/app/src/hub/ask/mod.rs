@@ -132,8 +132,8 @@ impl AskBar {
                     id
                 })
             });
-            self.asking = Some((id, profile.clone()));
-            cx.emit(AskChat { text, profile });
+            self.asking = Some((id.clone(), profile.clone()));
+            cx.emit(AskChat { text, profile, id });
             self.note = None;
         } else {
             let row = new_capture(

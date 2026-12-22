@@ -51,6 +51,8 @@ pub enum Sheet {
 pub struct AskChat {
     pub text: String,
     pub profile: String,
+    // Kept by the page over a failed send; without one the store keeps it by the text.
+    pub id: Option<String>,
 }
 
 pub struct Wiki {
@@ -478,7 +480,11 @@ impl Wiki {
             page.as_deref(),
             now_ms(),
         );
-        cx.emit(AskChat { text: body, profile });
+        cx.emit(AskChat {
+            text: body,
+            profile,
+            id: None,
+        });
     }
 
     // The question leaves its box once a chat has it.

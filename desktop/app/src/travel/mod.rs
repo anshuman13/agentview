@@ -447,6 +447,7 @@ impl Travel {
         cx.emit(AskChat {
             text: rules::trip_ask(&t, &receipts, &home),
             profile: profile.into(),
+            id: None,
         });
     }
 

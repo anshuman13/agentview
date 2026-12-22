@@ -5,7 +5,6 @@ import { mkdirSync, unlinkSync } from 'node:fs';
 import { provider } from '../agent/registry.js';
 import { ownProfile } from '../chrome/launch.js';
 import { errText } from '../../../shared/util.js';
-import { applyInitialModel } from './initialModel.js';
 import { alarmResult } from './phoneAlarm.js';
 import { command } from './commands.js';
 import { connection } from './connection.js';
@@ -15,9 +14,8 @@ import {
   createChat,
   dropJobRun,
   endRun,
-  forkFrom,
   jobChat,
-  newChat,
+  newInFolder,
   openSaved,
   prompt,
   reviseRun,
@@ -164,15 +162,6 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'restart_cancel':
       return cancelRestart();
   }
-}
-
-async function newInFolder(req: Extract<HostRequest, { op: 'new' }>) {
-  const from = live.get(req.from)?.chat;
-  const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
-  if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
-  else applyInitialModel(chat, req.model);
-  if (req.text) chat.prompt(req.text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
-  return chat.id;
 }
 
 mkdirSync(path.dirname(SOCK), { recursive: true });

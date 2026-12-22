@@ -115,6 +115,14 @@ fn session_order_cases() {
     }
 }
 
+#[test]
+fn an_ask_sent_again_unchanged_keeps_its_id() {
+    let failed = ("What is due?".to_owned(), "1".to_owned());
+    assert_eq!(ask_id(Some(&failed), "What is due?"), "1");
+    assert_ne!(ask_id(Some(&failed), "What is new?"), "1");
+    assert_ne!(ask_id(None, "What is due?"), ask_id(None, "What is due?"));
+}
+
 fn assistant(text: &str) -> ChatEvent {
     ChatEvent::Assistant {
         id: "a1".into(),

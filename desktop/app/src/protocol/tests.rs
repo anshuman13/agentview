@@ -151,9 +151,10 @@ fn client_messages_as_web_sends_them() {
         json(ClientMessage::NewSession {
             profile: "work".into(),
             provider: "claude",
-            text: "q".into()
+            text: "q".into(),
+            id: "1".into()
         }),
-        r#"{"type":"new_session","profile":"work","provider":"claude","text":"q"}"#
+        r#"{"type":"new_session","profile":"work","provider":"claude","text":"q","id":"1"}"#
     );
     assert_eq!(
         json(ClientMessage::NewIn { cwd: "/w/x".into() }),

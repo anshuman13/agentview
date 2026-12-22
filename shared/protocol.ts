@@ -659,6 +659,8 @@ export type ClientMessage =
       model?: string;
       provider?: Provider;
       text?: string;
+      // Of the text's message. Sent again with the same id, it opens the chat the first one started.
+      id?: string;
     }
   | { type: 'mcp_status' }
   | { type: 'phone_alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }

@@ -69,11 +69,13 @@ pub enum ClientMessage {
     OpenSession {
         session_id: String,
     },
-    // A new chat in the profile's Ask folder that starts with `text`.
+    // A new chat in the profile's Ask folder that starts with `text`. Sent again with the same id it opens the chat the
+    // first one started.
     NewSession {
         profile: String,
         provider: &'static str,
         text: String,
+        id: String,
     },
     // A new chat in a folder.
     #[serde(rename = "new_session")]
