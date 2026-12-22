@@ -1,25 +1,15 @@
 package no.pradhan.agentview.nativeapp.codex.autopilot
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
-import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.LiveRun
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.RowLabel
 import no.pradhan.agentview.nativeapp.ui.StatusDot
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The run's head in a chat's Running sheet: Pause on a build that works, and Stop. What a paused build waits for is a
@@ -59,16 +49,6 @@ fun RunRows(hub: Hub, run: ChatRun, live: LiveChat) {
             },
         )
         ListRow(run.what, runCost(run), compact = true, stateSlot = false)
-    }
-}
-
-@Composable
-fun RunBadgeView(badge: RunBadge, run: LiveRun) = when (badge) {
-    RunBadge.Needs -> Badge("Needs you", BadgeTone.Waiting)
-    RunBadge.Paused -> Badge("Paused", BadgeTone.Waiting)
-    RunBadge.Next -> {
-        AvIcon("sync", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp2), tint = av.fgMuted)
-        RowLabel(run.nextAt?.let { clock(it) } ?: "Running")
     }
 }
 

@@ -92,13 +92,14 @@ import no.pradhan.agentview.nativeapp.ui.ContentColor
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.NavRail
 import no.pradhan.agentview.nativeapp.ui.RailItem
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastResult
@@ -345,7 +346,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
         composable(Tab.Codex.route) { CodexScreen(hub) }
         composable(CHAT_ROUTE) {
             if (twoPane) {
-                TwoPane(hub, openAgent) { nav.openMore("usage") }
+                TwoPane(hub, openAgent) { nav.openMore("more/usage") }
             } else {
                 val back = { nav.leaveChat(hub) }
                 BackHandler(onBack = back)
@@ -356,9 +357,9 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
             Tab.Sessions.route
         ) {
             if (twoPane) {
-                TwoPane(hub, openAgent) { nav.openMore("usage") }
+                TwoPane(hub, openAgent) { nav.openMore("more/usage") }
             } else {
-                SessionsScreen(hub, onOpen = openChat, onUsage = { nav.openMore("usage") })
+                SessionsScreen(hub, onOpen = openChat, onUsage = { nav.openMore("more/usage") })
             }
         }
         composable("agent/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
@@ -387,7 +388,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
             "$DESIGN_ROUTE?chat={chat}",
             arguments = listOf(navArgument("chat") { type = NavType.StringType })
         ) { e -> DesignPage(hub, e.arguments?.getString("chat").orEmpty(), onBack = { nav.popBackStack() }) }
-        (MORE_MAIN + MORE_TOOLS + MORE_OTHER).forEach { m ->
+        MORE_PAGES.forEach { m ->
             composable("more/${m.route}") {
                 ReadingWidth(
                     m.route
@@ -416,13 +417,14 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (MoreItem) -> Unit) {
-    Sheet(onDismiss = onDismiss, title = "More", padded = false) {
+internal fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (MoreItem) -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    val other = shownMore(MORE_OTHER, deploy, hidden)
+    val settings = @Composable { IconBtn(MORE_SETTINGS.icon, MORE_SETTINGS.label, { go(MORE_SETTINGS) }) }
+    Sheet(onDismiss = onDismiss, title = "More", padded = false, action = settings) {
         MoreGroup(shownMore(MORE_MAIN, deploy, hidden), go)
-        MoreGroup(shownMore(MORE_TOOLS, deploy, hidden), go)
-        val other = shownMore(MORE_OTHER, deploy, hidden)
-        if (other.isNotEmpty()) SectionHeader("Other")
-        MoreGroup(other, go)
+        MoreGroup(shownMore(MORE_TOOLS, deploy, hidden) + if (all) other else emptyList(), go)
+        if (!all && other.isNotEmpty()) MoreRow("Show more", { all = true }, start = Tokens.listPad)
     }
 }
 

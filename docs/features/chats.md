@@ -225,8 +225,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 On the phone, unless a line says otherwise. All of it needs a provider that supports it.
 
-- **New chat sheet**: Start as Auto, Plan first or Build, then Provider, Repo and Model, and up to 3 closed chats of the
-  repo to continue (`NewChatLogic.kt`, `shared/fixtures/start-texts.json`, `checked-model.json`, `recent-in-repo.json`).
+- **New chat form**: the box comes first with the keyboard open, then one row each for Project, Start as (Auto, Plan first
+  or Build), Provider and Model. While the box is empty it also has Ask by voice and up to 3 closed chats of the project
+  to continue (`NewChatLogic.kt`, `shared/fixtures/start-texts.json`, `checked-model.json`, `recent-in-repo.json`).
   The desktop app starts a chat in a folder with the default provider and model
 - **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
   the parent is left as it is

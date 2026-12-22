@@ -109,17 +109,23 @@ private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
     }
 }
 
-// Takes no taps at first: it appears where the last answer was given, and a double tap there must not answer this one.
 @Composable
 internal fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
+    val pad = Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8)
+    Box(pad.noTaps(!rememberAskReady())) {
+        CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
+    }
+}
+
+// False at first: an ask comes up where the last answer was given, and a double tap there must not answer this one.
+@Composable
+internal fun rememberAskReady(): Boolean {
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(TAP_GUARD_MS)
         ready = true
     }
-    Box(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8).noTaps(!ready)) {
-        CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
-    }
+    return ready
 }
 
 private const val TAP_GUARD_MS = 500L

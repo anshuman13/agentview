@@ -39,7 +39,7 @@ fun needsYou(chats: List<LiveChat>): List<NeedsRow> {
 }
 
 // A closed chat as the lists read it: only its marks are left. Its id is its row's session.
-private fun SavedSession.closed() = LiveChat(
+internal fun SavedSession.closed() = LiveChat(
     sessionId,
     title,
     cwd,
@@ -58,11 +58,6 @@ fun everyChat(live: List<LiveChat>, saved: List<SavedSession>): List<LiveChat> {
         .filter { s -> (s.unseen || s.failed) && s.ownIds().none { it in open } }
         .map { it.closed() }
 }
-
-// The finished chats of the folders you have not seen, for Mark all read.
-fun finishedIn(chats: List<LiveChat>, ws: Workspace, inFolder: (String) -> Boolean): List<String> = chats.filter {
-    it.needsState() == ChatState.Done && inFolder(folderKey(it.cwd, ws.repos, ws.trees))
-}.mapNotNull { it.sessionId }
 
 fun List<SavedSession>.withMark(m: ServerMessage.Seen): List<SavedSession> = map { s ->
     when {

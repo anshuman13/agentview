@@ -1,10 +1,8 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.ui.RowState
 
-// A Sessions row is a state icon, a title and one muted fact.
+// The facts of a chat's and a build's row.
 // shared/fixtures/session-row.json holds the cases.
 
 fun buildState(state: String): RowState = when (state) {
@@ -14,21 +12,8 @@ fun buildState(state: String): RowState = when (state) {
     else -> RowState.Running
 }
 
-fun foldedState(states: List<String>): RowState? {
-    val all = states.map(::buildState)
-    return when {
-        RowState.Needs in all -> RowState.Needs
-        RowState.Running in all -> RowState.Running
-        else -> all.lastOrNull()
-    }
-}
-
 fun buildFact(state: String, done: Int, total: Int): String =
     if (buildState(state) == RowState.Running && total > 0) "$done of $total" else ""
-
-const val IDLE_GROUP_MS = 2L * 24 * 60 * 60 * 1000
-
-fun groupIdle(open: Int, last: Long, now: Long) = open == 0 && now - last > IDLE_GROUP_MS
 
 fun ChatState.row() = RowState.valueOf(name)
 
@@ -48,17 +33,3 @@ fun rowAge(t: Long, now: Long): String {
 
 private const val DAYS_PER_WEEK = 7
 private const val DAYS_PER_YEAR = 365
-
-// The Resume row on the Sessions tab: the chat touched last, open or saved.
-data class ResumeChat(val title: String, val cwd: String, val at: Long, val liveId: String?, val sessionId: String?)
-
-fun resumeChat(live: List<LiveChat>, saved: List<SavedSession>): ResumeChat? {
-    val l = live.maxByOrNull { it.lastActive }
-    val s = saved.maxByOrNull { it.lastModified }
-    return when {
-        l != null && l.lastActive >= (s?.lastModified ?: 0) ->
-            ResumeChat(l.title, l.cwd, l.lastActive, l.id, l.sessionId)
-        s != null -> ResumeChat(s.title, s.cwd, s.lastModified, null, s.sessionId)
-        else -> null
-    }
-}

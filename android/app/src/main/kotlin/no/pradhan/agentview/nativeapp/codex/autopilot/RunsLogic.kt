@@ -10,7 +10,6 @@ import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.dollars
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.sessions.state
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
@@ -143,15 +142,6 @@ fun outcomeDot(outcome: String) = when (outcome) {
     "failed" -> DotState.Bad
     "done" -> DotState.Ok
     else -> DotState.Faint
-}
-
-enum class RunBadge { Next, Paused, Needs }
-
-fun runBadge(run: LiveRun): RunBadge? = when {
-    run.state == "done" -> null
-    run.needsYou -> RunBadge.Needs
-    run.state == "paused" -> RunBadge.Paused
-    else -> RunBadge.Next
 }
 
 // The diff of a job run for review (web sessionApi RunDiff), from /api/runs/diff.

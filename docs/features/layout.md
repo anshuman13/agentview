@@ -48,8 +48,9 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
   chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
   shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
   build or side chat add no way back. A half-typed message stays
-- **More sheet**: Settings, Usage, Finance and MCP servers, then Files, Terminal, Source control and Pull requests, then
-  Travel, Sketches and Deploy under Other. A link that opens a page closes the sheet
+- **More sheet**: Finance, Travel, Memory and Usage, then Files, Terminal, Source control and Pull requests. Show more adds
+  Sketches, MCP servers and Deploy, and Settings is the icon in the sheet's title (`app/Tabs.kt`). A link that opens a
+  page closes the sheet
 - **Bottom bar**: the tab bar is flat with a hairline above it, and the selected tab has the text's own colour. A chat has
   the composer there. Empty and without the keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
   width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
@@ -129,21 +130,28 @@ The rules both clients or the server apply:
 
 On the phone:
 
-- The Sessions tab starts with a search field and the chips All, Needs you, Running and Done, which scroll away with the
-  list. A chip's number is the rows it opens (`ListLogic.kt`); Needs you also counts failed chats and builds that
-  stopped for you. Work or Personal is picked in the header's menu and shows after the title
-- Below them is a Resume row (the chat touched last), left out when that chat is already the first row, then every
-  project with chats as a group, the most recently active first. A group with no open chat and none in the last 2 days
-  starts folded; an open one shows its 5 newest chats (8 when it is the only project), then Show all N, which opens the project's page with the same
-  chips. Account usage ends the list
-- A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
-  each build row shows "3 of 18" while it runs. The row shows the most urgent state of the chat and those builds, so a
-  finished build you have not opened marks it Done
-- The row menu (long press) has Resume for a stalled chat, Retry for a failed one, Answer for one that needs you, Pin,
-  Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and left
-  to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode
-- The Bin under the projects shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
-  the search has text, a last row "Show N in the bin" lists the binned matches (`shared/fixtures/bin-search.json`)
+- **Sessions** has the chats of every project in one list (`sessionGroups` in `ListLogic.kt`), and a chat is in exactly one
+  group: the ones that need you, Working, Ready for you (failed ones first, then finished ones you have not opened) and
+  Earlier. A build has a row of its own only while it has a state. Working and Ready for you show 3 rows, and Earlier what
+  fills the screen, then "Show all N". In Earlier pinned chats are first, then the newest
+- The chat that waits longest is a card with what it asks. A plain permission has Deny and Allow there, with the whole
+  command, the file and size of an edit, or every field of another tool (`rowAsk` in `RowAsk.kt`). A question, a plan, a
+  permission that asks twice and one too long for the card open the chat instead, and read-only mode has no buttons. A
+  tap answers only the request the card shows: if the chat no longer waits for it, nothing is sent and "Already answered"
+  shows. The buttons take no taps for the first half second
+- A row is its ring, its title, one muted line that ends with the project, and its age. The line says what the chat asks,
+  how far it is, its last words, "Failed", or for a quiet one at most one of No activity for 10 min, Folder missing, Paused,
+  the time of its next round, Pinned and Muted
+- A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
+  Builds, New chat in the project, Pin, Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and
+  left to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode.
+  A long press on Ready for you has Mark all read
+- From 80% of a usage limit one muted line on top names the fullest one and opens Usage (`nearLimit` in `UsageLogic.kt`)
+- **Search** (the icon in the header) finds chats and messages, in one project when you pick it; a project without words
+  lists all its chats. The Bin is at its end behind "Show N in the bin" (`shared/fixtures/bin-search.json`), with
+  "<repo> · 6d left" per chat. A tap restores one after a question, and a long press has Restore and Delete for good.
+  Empty bin is the last row
+- **+** opens the [New chat](chats.md#new-chat-fork-and-rewind) form, which also has Ask by voice
 - An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
 

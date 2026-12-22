@@ -1,9 +1,6 @@
 package no.pradhan.agentview.nativeapp.ops
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,8 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.usage
-import no.pradhan.agentview.nativeapp.net.providerIcon
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.BarChart
 import no.pradhan.agentview.nativeapp.ui.BarRow
 import no.pradhan.agentview.nativeapp.ui.ChartSeries
@@ -33,8 +28,6 @@ import no.pradhan.agentview.nativeapp.ui.KeyValueItem
 import no.pradhan.agentview.nativeapp.ui.KeyValueList
 import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.Meter
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
@@ -168,49 +161,9 @@ private fun TokensPage(days: List<UsageDay>, onBack: () -> Unit) {
     )
 }
 
-// The usage line (web UsageStrip): for each account its provider icon and a Meter of the closer limit, warning from
-// 95%, with "59% 4d 6h" as its amount; a long press lists every limit.
-@OptIn(ExperimentalFoundationApi::class)
+// The line Sessions shows from 80% of a limit; null below that and while it is not known.
 @Composable
-fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val shown = accounts.filter { it.latest?.fiveHour != null || it.latest?.week != null }
-    if (shown.isEmpty()) return
-    Column(
-        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
-    ) {
-        shown.forEach { a ->
-            val provider = if (a.account == CODEX) CODEX else null
-            var menu by remember { mutableStateOf(false) }
-            Row(
-                Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = { menu = true }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
-            ) {
-                AvIcon(providerIcon(provider), tint = av.fgMuted)
-                Meter(
-                    a.name,
-                    maxOf(a.latest?.fiveHour?.pct ?: 0.0, a.latest?.week?.pct ?: 0.0),
-                    Modifier.weight(1f),
-                    amount = stripText(a.latest, now),
-                    near = USAGE_NEAR
-                )
-                Menu(menu, { menu = false }) { limitFacts(a.latest, now).forEach { MenuLabel(it) } }
-            }
-        }
-    }
-}
-
-@Composable
-fun AccountUsageRow(hub: Hub, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun rememberNearLimit(hub: Hub): String? {
     val (load, _) = rememberLoad("usage-line") { hub.usage(1) }
-    val accounts = load.data?.accounts.orEmpty()
-    if (accounts.none { it.latest?.fiveHour != null || it.latest?.week != null }) return
-    Column(modifier.clickable(onClickLabel = "Open Usage", onClick = onClick)) {
-        SectionHeader("Account usage", caps = true)
-        UsageLine(accounts, remember(load.data) { System.currentTimeMillis() }, onClick = onClick)
-    }
+    return remember(load.data) { nearLimit(load.data?.accounts.orEmpty(), System.currentTimeMillis()) }
 }
-
-private const val USAGE_NEAR = 0.95
-private const val CODEX = "codex"
