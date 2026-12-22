@@ -15,6 +15,7 @@ for (const c of cases) {
 
 test('undoing one change of a long file keeps the other', () => {
   const old = Array.from({ length: 2000 }, (_, i) => `line ${i}`);
-  const next = old.with(10, 'ten').with(1500, 'fifteen');
-  expect(revertBlock(old.join('\n'), next.join('\n'), 0)).toBe(old.with(1500, 'fifteen').join('\n'));
+  const kept = old.map((l, i) => (i === 1500 ? 'fifteen' : l));
+  const next = kept.map((l, i) => (i === 10 ? 'ten' : l));
+  expect(revertBlock(old.join('\n'), next.join('\n'), 0)).toBe(kept.join('\n'));
 });
