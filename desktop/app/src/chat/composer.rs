@@ -594,7 +594,7 @@ impl Composer {
             d.save_soon(cx);
         });
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
-        let sent = self.store.update(cx, |s, cx| s.post(msg, cx));
+        let sent = self.store.update(cx, |s, cx| s.say(&id, text, msg, cx));
         cx.spawn_in(window, async move |this, cx| {
             let ok = sent.await;
             let _ = this.update_in(cx, |c, window, cx| c.sent(&id, ok, window, cx));

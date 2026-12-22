@@ -25,6 +25,8 @@ pub struct Row {
     pub kind: Kind,
     pub first: bool,
     pub last: bool,
+    // A prompt still on its way. These come last, and events may come in before them.
+    pub sending: bool,
 }
 
 impl Kind {
@@ -93,7 +95,9 @@ pub fn rows(events: &[ChatEvent], live: bool) -> Vec<Row> {
                     Kind::Step,
                 )
             }
-            ChatEvent::User { queued, .. } => (u64::from(*queued), None, Kind::Plain),
+            ChatEvent::User { queued, sending, .. } => {
+                (u64::from(*queued) | ((*sending as u64) << 1), None, Kind::Plain)
+            }
             ChatEvent::Blocked { allowed, .. } => (u64::from(*allowed), None, Kind::Plain),
             // Each Keep or Undo decides a hunk or file and changes the card's height.
             ChatEvent::Review { files, result, .. } => {
@@ -114,13 +118,14 @@ pub fn rows(events: &[ChatEvent], live: bool) -> Vec<Row> {
             kind,
             first: false,
             last: false,
+            sending: e.sending(),
         });
     }
     // Text with a step after it in its turn, or anywhere in a running last turn, is a note.
     let mut step_after = live;
     for r in out.iter_mut().rev() {
         match (r.kind, &events[r.event]) {
-            (_, ChatEvent::User { .. }) => step_after = false,
+            (_, e @ ChatEvent::User { .. }) if !e.sending() => step_after = false,
             (Kind::Step, _) => step_after = true,
             (Kind::Reply, _) if step_after => r.kind = Kind::Note,
             _ => {}
@@ -145,7 +150,8 @@ pub fn plan(old: &[Row], new: &[Row]) -> Option<Vec<(Range<usize>, usize)>> {
         Some(a) => (a, 0),
         None => (0, new.iter().position(|r| r.key == first_old.key)?),
     };
-    let overlap = (old.len() - a).min(new.len() - b);
+    let settled = old.iter().rposition(|r| !r.sending).map_or(0, |i| i + 1);
+    let overlap = settled.saturating_sub(a).min(new.len() - b);
     if (0..overlap).any(|i| old[a + i].key != new[b + i].key) {
         return None;
     }

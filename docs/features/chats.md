@@ -132,6 +132,10 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Steering
 
+- A message shows muted the moment you send it, until the server's event with the same id takes its place. After 2
+  seconds without that event it says "Sending…". When the send fails it goes away and the text is back in the box
+  (`shared/fixtures/sent-message.json`). A message the server took but could not send is named by the `unsent` of the
+  line that says so
 - Sending with stop while Claude works stops whatever it is doing, including an open permission or question, and
   continues with your message. A queued message is read at the agent's next step
 - Stop, a failed turn and a crash keep the queued messages, also one the agent was handed but had not read. They wait

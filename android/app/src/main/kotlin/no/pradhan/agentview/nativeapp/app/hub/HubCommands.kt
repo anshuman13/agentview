@@ -170,20 +170,42 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
         } else if (_connected.value) flushOutbox()
         return
     }
-    val body = when {
-        running && steer -> {
-            store.addLocal(chat, ChatEvent(id, "user", text = t, at = System.currentTimeMillis(), stopping = true))
-            steerCmd(t, id)
-        }
-        else -> promptCmd(t, running, id, voice)
-    }
-    post(body, chat) { ok ->
-        if (!ok) {
-            if (steer && running) store.dropLocal(chat, id)
+    val stops = running && steer
+    if (!readOnly) store.send(chat, drawnPrompt(id, t, running, stops, voice))
+    post(if (stops) steerCmd(t, id) else promptCmd(t, running, id, voice), chat) { ok ->
+        if (ok) {
+            store.sent(id)
+        } else {
+            store.unsend(id)
             onLost()
         }
     }
 }
+
+internal suspend fun Hub.sendQueued(q: Queued): SendFailure? {
+    val running = store.state.value.let { s ->
+        (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull { it.id == q.chat }?.running
+    } == true
+    val stops = running && q.steer
+    val err = trySend(if (stops) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice), q.chat)
+    if (err == null) {
+        // Its row leaves the outbox now, and the server's event may still be on its way.
+        store.send(q.chat, drawnPrompt(q.id, q.text, running, stops, q.voice))
+        store.sent(q.id)
+    }
+    return err
+}
+
+// A prompt as it shows until the server's event replaces it.
+internal fun drawnPrompt(id: String, text: String, running: Boolean, stops: Boolean, voice: Boolean) = ChatEvent(
+    id,
+    "user",
+    text = text,
+    at = System.currentTimeMillis(),
+    stopping = stops,
+    midTurn = running && !stops,
+    voice = voice
+)
 
 fun Hub.interrupt() = post(interruptCmd(), store.wanted)
 

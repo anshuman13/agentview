@@ -226,6 +226,11 @@ impl Transcript {
             })
             .detach();
         }
+        // Your own message comes into view, also when you had scrolled up.
+        let said = new.last().filter(|r| r.sending);
+        if said.is_some_and(|r| self.rows.iter().all(|o| o.key != r.key)) {
+            self.scroller.update(cx, |s, cx| s.scroll_to_end(cx));
+        }
         let first = std::mem::replace(&mut self.unpaged, unpaged) != self.unpaged;
         if first && !self.rows.is_empty() {
             self.remeasure(0, cx);

@@ -1,5 +1,5 @@
 use super::*;
-use crate::protocol::{ChatEvent, Earlier, ServerMessage, parse_message};
+use crate::protocol::{ChatEvent, Earlier, Sending, ServerMessage, parse_message};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -18,6 +18,7 @@ fn ev(id: &str) -> ChatEvent {
         voice: false,
         mid_turn: false,
         removable: false,
+        sending: Sending::Taken,
     }
 }
 
@@ -202,6 +203,81 @@ fn events_wait_for_init_and_replace_by_id() {
     assert_eq!(done.events, ["e9"]);
     assert_eq!(ids(&c.events), ["e1", "e2", "e9"]);
     assert_eq!(text(&c.events[2]), "done");
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SentStep {
+    Send {
+        send: String,
+    },
+    Taken {
+        taken: String,
+        now: i64,
+    },
+    Failed {
+        failed: String,
+    },
+    Event {
+        event: String,
+        unsent: Option<String>,
+    },
+    Init {
+        init: Vec<String>,
+        chat: Option<String>,
+        now: i64,
+    },
+}
+
+#[test]
+fn sent_message_cases() {
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        start: Vec<String>,
+        steps: Vec<SentStep>,
+        want: Vec<String>,
+    }
+    let init = |chat: &str, ids: &[String]| {
+        let events: Vec<_> = ids
+            .iter()
+            .map(|id| serde_json::json!({ "kind": "user", "id": id, "text": "", "at": 1 }))
+            .collect();
+        msg(
+            &serde_json::json!({ "type": "init", "state": { "session": { "id": chat }, "events": events } })
+                .to_string(),
+        )
+    };
+    for c in cases::<Case>("sent-message") {
+        let mut chats = Chats::new();
+        chats.apply_at(init("a", &c.start), 0);
+        for step in c.steps {
+            match step {
+                SentStep::Send { send } => chats.send(&send, "hi", 0),
+                SentStep::Taken { taken, now } => chats.sent(&taken, now),
+                SentStep::Failed { failed } => {
+                    chats.unsend(&failed);
+                }
+                SentStep::Event { event, unsent } => {
+                    let kind = if unsent.is_some() { "system" } else { "user" };
+                    let event = serde_json::json!({ "kind": kind, "id": event, "text": "", "at": 1, "unsent": unsent });
+                    chats.apply_at(
+                        msg(&serde_json::json!({ "type": "event", "event": event }).to_string()),
+                        0,
+                    );
+                }
+                SentStep::Init { init: ids, chat, now } => {
+                    chats.apply_at(init(chat.as_deref().unwrap_or("a"), &ids), now);
+                }
+            }
+        }
+        let shown: Vec<String> = chats
+            .events
+            .iter()
+            .map(|e| format!("{}{}", if e.sending() { "~" } else { "" }, e.id().unwrap_or_default()))
+            .collect();
+        assert_eq!(shown, c.want, "{}", c.name);
+    }
 }
 
 #[test]

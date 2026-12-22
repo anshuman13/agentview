@@ -50,12 +50,15 @@ data class StoreState(
     val settled: Boolean = false,
     val session: SessionInfo? = null,
     val pending: List<Pending> = emptyList(),
+    // Prompts the server's event is not here for. Those of the shown chat are also the last of `events`.
+    val outgoing: List<Outgoing> = emptyList(),
 )
 
 // Holds the live list and the events of the viewed chat; the server streams events for one chat at a time.
 class ChatStore(
     private val persist: (String, RecentChats.Entry) -> Unit = { _, _ -> },
     private val restore: (String) -> RecentChats.Entry? = { null },
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     val state = MutableStateFlow(StoreState())
     val cache = RecentChats()
@@ -82,7 +85,7 @@ class ChatStore(
                 state.update {
                     val page = if (it.settled && it.shownId == m.chatId) {
                         mergeTail(
-                            it.events,
+                            lifted(it.events),
                             it.earlier,
                             m.events,
                             m.earlier
@@ -97,18 +100,13 @@ class ChatStore(
                         settled = true,
                         session = m.session,
                         pending = m.pending
-                    )
+                    ).drawn(heard(it.outgoing, m, it.shownId, now()))
                 }
             }
             is ServerMessage.Event -> state.update { s ->
                 if (!s.settled) return@update s
-                val i = s.events.indexOfLast { it.id == m.event.id }
-                if (i >= 0) return@update s.copy(events = s.events.toMutableList().also { it[i] = m.event })
-                if (s.earlier > 0 && s.events.isNotEmpty() && m.event.at < s.events.first().at) return@update s
-                val next = s.events + m.event
-                if (!atLatest) return@update s.copy(events = next)
-                val (events, earlier) = trimHeld(next, s.earlier, HOLD_WINDOWS * ROW_WINDOW, 2 * ROW_WINDOW)
-                s.copy(events = events, earlier = earlier)
+                if (s.outgoing.isEmpty()) return@update withEvent(s, m.event)
+                withEvent(s.copy(events = lifted(s.events)), m.event).drawn(heard(s.outgoing, m, s.shownId, now()))
             }
             is ServerMessage.Append -> state.update { s ->
                 if (!s.settled) return@update s
@@ -155,6 +153,20 @@ class ChatStore(
         }
     }
 
+    private fun withEvent(s: StoreState, e: ChatEvent): StoreState {
+        val i = s.events.indexOfLast { it.id == e.id }
+        return when {
+            i >= 0 -> s.copy(events = s.events.toMutableList().also { it[i] = e })
+            s.earlier > 0 && s.events.isNotEmpty() && e.at < s.events.first().at -> s
+            !atLatest -> s.copy(events = s.events + e)
+            else -> {
+                val (events, earlier) =
+                    trimHeld(s.events + e, s.earlier, HOLD_WINDOWS * ROW_WINDOW, 2 * ROW_WINDOW)
+                s.copy(events = events, earlier = earlier)
+            }
+        }
+    }
+
     fun show(id: String) {
         wanted = id
         val was = state.getAndUpdate { s ->
@@ -171,7 +183,7 @@ class ChatStore(
                         settled = false,
                         session = null,
                         pending = emptyList()
-                    )
+                    ).drawn(s.outgoing)
                 }
             }
         }
@@ -182,11 +194,11 @@ class ChatStore(
         if (cache.get(id) != null) return
         val hit = withContext(Dispatchers.IO) { restore(id) } ?: return
         state.update { s ->
-            if (s.shownId == id && !s.settled && s.events.isEmpty()) {
+            if (s.shownId == id && !s.settled && lifted(s.events).isEmpty()) {
                 s.copy(
                     events = hit.events,
                     earlier = hit.earlier
-                )
+                ).drawn(s.outgoing)
             } else {
                 s
             }
@@ -201,19 +213,31 @@ class ChatStore(
         }
     }
 
-    fun addLocal(chat: String, e: ChatEvent) {
-        state.update { s -> if (s.shownId == chat) s.copy(events = s.events + e) else s }
+    // Draws a prompt that leaves for the server. One sent again that the server had shows already.
+    fun send(chat: String, e: ChatEvent) {
+        state.update { s ->
+            if (s.shownId == chat && s.events.any { it.id == e.id }) return@update s
+            s.drawn(s.outgoing + Outgoing(chat, e.copy(sending = true)))
+        }
     }
 
-    fun dropLocal(chat: String, id: String) {
-        state.update { s -> if (s.shownId == chat) s.copy(events = s.events.filter { it.id != id }) else s }
+    // The server answered that it has the prompt.
+    fun sent(id: String) {
+        state.update { s ->
+            s.copy(outgoing = s.outgoing.map { if (it.event.id == id) it.copy(takenAt = now()) else it })
+        }
+    }
+
+    // The prompt did not reach the server.
+    fun unsend(id: String) {
+        state.update { s -> s.drawn(s.outgoing.filter { it.event.id != id }) }
     }
 
     fun close() = remember(state.value)
 
     private fun remember(s: StoreState) {
         if (s.shownId.isEmpty() || !s.settled) return
-        cache.put(s.shownId, s.events, s.earlier)
+        cache.put(s.shownId, lifted(s.events), s.earlier)
         cache.get(s.shownId)?.let { persist(s.shownId, it) }
     }
 

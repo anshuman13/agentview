@@ -1,5 +1,6 @@
 use super::Changed;
 use super::rules::{append_to, held_order, merge_tail, trim_held, with_new};
+use super::sending::Outgoing;
 use crate::net::ROW_WINDOW;
 use crate::protocol::{BuildRun, ChatEvent, Earlier, LiveChat, PendingRequest, ServerMessage, SessionInfo};
 
@@ -21,6 +22,8 @@ pub struct Chats {
     pub settled: bool,
     // The transcript shows the latest event, so the held list may trim its oldest events.
     pub at_latest: bool,
+    // Prompts the server's event is not here for. Those of the open chat are also the last of `events`.
+    outgoing: Outgoing,
 }
 
 impl Chats {
@@ -33,6 +36,59 @@ impl Chats {
 
     // Applies one message and says what it changed of what the window shows.
     pub fn apply(&mut self, msg: ServerMessage) -> Changed {
+        self.apply_at(msg, jiff::Timestamp::now().as_millisecond())
+    }
+
+    pub fn apply_at(&mut self, msg: ServerMessage, now: i64) -> Changed {
+        self.outgoing.heard(&msg, &self.session.id, now);
+        self.lift();
+        let changed = self.take(msg);
+        self.draw();
+        changed
+    }
+
+    // Draws a prompt that leaves for the server. One sent again that the server had shows already.
+    pub fn send(&mut self, id: &str, text: &str, now: i64) {
+        if self.find(id).is_some() {
+            return;
+        }
+        self.lift();
+        self.outgoing.add(&self.session.id, id, text, now);
+        self.draw();
+    }
+
+    // The server answered that it has the prompt.
+    pub fn sent(&mut self, id: &str, now: i64) {
+        self.outgoing.taken(id, now);
+    }
+
+    // The prompt did not reach the server. False when it was not drawn any more.
+    pub fn unsend(&mut self, id: &str) -> bool {
+        self.lift();
+        let gone = self.outgoing.remove(id);
+        self.draw();
+        gone
+    }
+
+    // The prompt has waited a while. False when it is not on its way any more.
+    pub fn late(&mut self, id: &str) -> bool {
+        self.lift();
+        let late = self.outgoing.late(id);
+        self.draw();
+        late
+    }
+
+    fn lift(&mut self) {
+        while self.events.last().is_some_and(ChatEvent::sending) {
+            self.events.pop();
+        }
+    }
+
+    fn draw(&mut self) {
+        self.events.extend(self.outgoing.of(&self.session.id).cloned());
+    }
+
+    fn take(&mut self, msg: ServerMessage) -> Changed {
         let mut changed = Changed::default();
         match msg {
             ServerMessage::Init { state, .. } => {

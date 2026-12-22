@@ -72,6 +72,23 @@ fn plan_splices_appends_prepends_trims_and_changes() {
     assert_eq!(plan(&old, &changed), Some(vec![(1..2, 1)]));
 }
 
+#[test]
+fn an_event_before_a_message_on_its_way_keeps_the_list() {
+    let row = |id: &str, sending: bool| Row {
+        sending,
+        ..rows(&[user(id)], false).remove(0)
+    };
+    let old = [row("a", false), row("m", true)];
+    let with = [row("a", false), row("b", false), row("m", true)];
+    assert_eq!(apply(&old, &with), ["a", "b", "m"]);
+    assert_eq!(apply(&old, &[row("a", false), row("m", false)]), ["a", "m"]);
+    assert_eq!(apply(&old, &[row("a", false)]), ["a"]);
+    assert_eq!(
+        apply(&[row("m", true)], &[row("m", false), row("b", false)]),
+        ["m", "b"]
+    );
+}
+
 fn question(text: &str, multi: bool) -> PendingQuestion {
     PendingQuestion {
         question: text.into(),

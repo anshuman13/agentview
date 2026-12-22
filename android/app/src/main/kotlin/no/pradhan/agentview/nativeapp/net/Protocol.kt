@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.net
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -65,6 +66,10 @@ data class ChatEvent(
     val result: String = "",
     val reset: Long? = null,
     val from: String? = null,
+    // The prompt this says was not sent.
+    val unsent: String? = null,
+    // This app's own mark: drawn before the server has it.
+    @Transient val sending: Boolean = false,
 )
 
 // A file of a review event: hunks are the runs of changed lines; a created or binary file has none and is decided

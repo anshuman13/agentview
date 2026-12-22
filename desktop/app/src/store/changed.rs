@@ -24,6 +24,13 @@ impl Changed {
         }
     }
 
+    pub fn event(id: &str) -> Self {
+        Self {
+            events: vec![id.to_owned()],
+            ..Self::default()
+        }
+    }
+
     pub fn any(&self) -> bool {
         *self != Self::default()
     }

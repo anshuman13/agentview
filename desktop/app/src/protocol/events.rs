@@ -1,6 +1,17 @@
 use serde::Deserialize;
 use serde_json::Value;
 
+// How far a prompt this app sent has come. The server's own events are always `Taken`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Sending {
+    #[default]
+    Taken,
+    // On its way, drawn before the server's event is here.
+    Now,
+    // Without an answer for a while, which its row says.
+    Late,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", rename_all_fields = "camelCase")]
 pub enum ChatEvent {
@@ -18,6 +29,8 @@ pub enum ChatEvent {
         mid_turn: bool,
         #[serde(default)]
         removable: bool,
+        #[serde(skip)]
+        sending: Sending,
     },
     Assistant {
         id: String,
@@ -69,6 +82,8 @@ pub enum ChatEvent {
         error: bool,
         reset: Option<i64>,
         from: Option<String>,
+        // The prompt this says was not sent.
+        unsent: Option<String>,
     },
     Status {
         id: String,
@@ -102,6 +117,11 @@ pub enum ChatEvent {
 }
 
 impl ChatEvent {
+    // A prompt drawn before the server has it.
+    pub fn sending(&self) -> bool {
+        matches!(self, Self::User { sending, .. } if *sending != Sending::Taken)
+    }
+
     pub fn id(&self) -> Option<&str> {
         match self {
             Self::User { id, .. }

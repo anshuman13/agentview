@@ -115,6 +115,13 @@ internal fun FollowNewest(
     }
     val newest = rows.firstOrNull()?.id
     LaunchedEffect(newest, rows.size) { if (stick.value && newest != null) listState.scrollToItem(0) }
+    // Your own message comes into view, also when you had scrolled up.
+    val said = (rows.firstOrNull() as? Item.User)?.takeIf { it.sending }?.id
+    LaunchedEffect(said) {
+        if (said == null) return@LaunchedEffect
+        stick.value = true
+        listState.scrollToItem(0)
+    }
     val turn by hub.showTurn.collectAsStateWithLifecycle()
     LaunchedEffect(turn, list) {
         val at = list.indexOfFirst { it.key == turn || (it is FoldRow.Fold && it.hidden.any { h -> h.id == turn }) }

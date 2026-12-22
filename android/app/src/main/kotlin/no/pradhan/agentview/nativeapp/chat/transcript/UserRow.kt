@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,11 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.sendNow
+import no.pradhan.agentview.nativeapp.chat.LATE_AFTER_MS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.net.Queued
@@ -83,7 +87,7 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
     val label = providerLabel(hub.store.state.value.session?.provider)
     val haptic = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
-    val menuable = !it.queued && !it.stopping && !hub.readOnly && !readOnly
+    val menuable = !it.queued && !it.stopping && !it.sending && !hub.readOnly && !readOnly
     UserBubble(
         if (menuable) {
             (
@@ -110,27 +114,47 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
             Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 userParts(it.text).forEachIndexed { i, p ->
                     when (p) {
-                        is Part.Text -> FoldText("${it.id}:$i", p.text)
+                        is Part.Text -> FoldText("${it.id}:$i", p.text, if (it.sending) av.fgMuted else av.fg)
                         is Part.Image -> ChatImage(hub, chat, p.path)
                     }
                 }
             }
         }
-        if (it.stopping) Text("Stopping $label to send this", style = Type.footnote, color = av.fgMuted)
+        SendState(it, label)
         if (it.queued) BubbleFooter("Waiting for $label's next step", "Send now") { hub.sendNow(it.id) }
     }
+}
+
+@Composable
+private fun SendState(it: Item.User, label: String) {
+    if (it.stopping) {
+        Text("Stopping $label to send this", style = Type.footnote, color = av.fgMuted)
+    } else if (it.sending) {
+        Late(it.id)
+    }
+}
+
+// Says that a message is still on its way once that has taken a while.
+@Composable
+private fun Late(id: String) {
+    var late by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        delay(LATE_AFTER_MS)
+        late = true
+    }
+    if (late) Text("Sending…", style = Type.footnote, color = av.fgMuted)
 }
 
 private const val FOLD_LINES = 6
 
 @Composable
-private fun FoldText(key: String, text: String) {
+private fun FoldText(key: String, text: String, color: Color) {
     var open by rememberSaveable(key) { mutableStateOf(false) }
     var long by remember(key) { mutableStateOf(false) }
     Text(
         text,
         style = Type.body,
-        color = av.fg,
+        color = color,
         maxLines = if (open) Int.MAX_VALUE else FOLD_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { long = if (open) it.lineCount > FOLD_LINES else it.hasVisualOverflow },

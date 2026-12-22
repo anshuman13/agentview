@@ -1,0 +1,19 @@
+[
+  { "name": "shows at once and the server's event takes its place", "start": ["e1"], "steps": [{ "send": "m1" }], "want": ["e1", "~m1"] },
+  { "name": "is replaced by the event with its id", "start": ["e1"], "steps": [{ "send": "m1" }, { "event": "m1" }], "want": ["e1", "m1"] },
+  { "name": "stays last until its own event comes", "start": ["e1"], "steps": [{ "send": "m1" }, { "event": "e2" }], "want": ["e1", "e2", "~m1"] },
+  { "name": "takes the server's place among events", "start": ["e1"], "steps": [{ "send": "m1" }, { "event": "e2" }, { "event": "m1" }, { "event": "e3" }], "want": ["e1", "e2", "m1", "e3"] },
+  { "name": "keeps the order of two", "start": ["e1"], "steps": [{ "send": "m1" }, { "send": "m2" }, { "event": "m1" }], "want": ["e1", "m1", "~m2"] },
+  { "name": "goes when the send fails", "start": ["e1"], "steps": [{ "send": "m1" }, { "failed": "m1" }], "want": ["e1"] },
+  { "name": "goes when the server says later that it was not sent", "start": ["e1"], "steps": [{ "send": "m1" }, { "taken": "m1", "now": 0 }, { "event": "e2", "unsent": "m1" }], "want": ["e1", "e2"] },
+  { "name": "another message's failure leaves it", "start": ["e1"], "steps": [{ "send": "m1" }, { "event": "e2", "unsent": "m0" }], "want": ["e1", "e2", "~m1"] },
+  { "name": "survives a reload that does not have it yet", "start": ["e1"], "steps": [{ "send": "m1" }, { "init": ["e1", "e2"], "now": 60000 }], "want": ["e1", "e2", "~m1"] },
+  { "name": "survives a reload just after the server took it", "start": ["e1"], "steps": [{ "send": "m1" }, { "taken": "m1", "now": 1000 }, { "init": ["e1"], "now": 2500 }], "want": ["e1", "~m1"] },
+  { "name": "goes with a later reload that lacks it, as after a restart", "start": ["e1"], "steps": [{ "send": "m1" }, { "taken": "m1", "now": 1000 }, { "init": ["e1"], "now": 9000 }], "want": ["e1"] },
+  { "name": "shows once when the reload has it", "start": ["e1"], "steps": [{ "send": "m1" }, { "init": ["e1", "m1"], "now": 0 }], "want": ["e1", "m1"] },
+  { "name": "the event first and the answer after", "start": ["e1"], "steps": [{ "send": "m1" }, { "event": "m1" }, { "taken": "m1", "now": 0 }, { "event": "e2" }], "want": ["e1", "m1", "e2"] },
+  { "name": "a lost answer does not remove what the server has", "start": ["e1"], "steps": [{ "send": "m1" }, { "event": "m1" }, { "failed": "m1" }], "want": ["e1", "m1"] },
+  { "name": "stays in its own chat", "start": ["e1"], "steps": [{ "send": "m1" }, { "init": ["e5"], "chat": "b", "now": 0 }], "want": ["e5"] },
+  { "name": "shows again back in its chat", "start": ["e1"], "steps": [{ "send": "m1" }, { "init": ["e5"], "chat": "b", "now": 0 }, { "init": ["e1"], "now": 0 }], "want": ["e1", "~m1"] },
+  { "name": "shows in an empty chat", "start": [], "steps": [{ "send": "m1" }], "want": ["~m1"] }
+]

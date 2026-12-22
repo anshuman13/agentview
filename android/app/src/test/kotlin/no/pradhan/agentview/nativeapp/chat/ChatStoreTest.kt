@@ -1,5 +1,11 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.CommandInfo
@@ -11,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class ChatStoreTest {
     private fun ev(id: String, text: String = "") = ChatEvent(id, "assistant", text = text)
@@ -127,28 +134,47 @@ class ChatStoreTest {
         assertEquals(listOf("5", "6", "7"), s.state.value.events.map { it.id })
     }
 
-    @Test
-    fun localSteerRowIsReplacedByTheServerEchoOrDropped() {
-        val s = ChatStore()
-        s.show("a")
-        s.handle(ServerMessage.Init("a", listOf(ev("1")), 0))
-        s.addLocal("a", ChatEvent("m", "user", text = "now", stopping = true))
-        assertEquals(true, s.state.value.events.last().stopping)
-        s.handle(ServerMessage.Event(ChatEvent("m", "user", text = "now")))
-        assertEquals(false, s.state.value.events.last().stopping)
-        s.addLocal("a", ChatEvent("n", "user", text = "x"))
-        s.dropLocal("a", "n")
-        assertEquals(listOf("1", "m"), s.state.value.events.map { it.id })
+    private fun ids(of: JsonObject, key: String) = of.getValue(key).jsonArray.map { it.jsonPrimitive.content }
+
+    private fun ChatStore.open(chat: String, of: List<String>) {
+        show(chat)
+        handle(ServerMessage.Init(chat, of.map { ChatEvent(it, "user") }, 0))
+    }
+
+    private fun ChatStore.step(step: JsonObject) = when {
+        "send" in step -> send("a", ChatEvent(step.s("send"), "user", text = "hi"))
+        "taken" in step -> sent(step.s("taken"))
+        "failed" in step -> unsend(step.s("failed"))
+        "init" in step -> open(step.s("chat").ifEmpty { "a" }, ids(step, "init"))
+        "unsent" in step ->
+            handle(ServerMessage.Event(ChatEvent(step.s("event"), "system", unsent = step.s("unsent"))))
+        else -> handle(ServerMessage.Event(ChatEvent(step.s("event"), "user")))
     }
 
     @Test
-    fun concurrentHandleAndAddLocalKeepBothChanges() {
+    fun sentMessageCases() {
+        for (c in Json.parseToJsonElement(File("../../shared/fixtures/sent-message.json").readText()).jsonArray) {
+            val case = c.jsonObject
+            var now = 0L
+            val s = ChatStore(now = { now })
+            s.open("a", ids(case, "start"))
+            for (step in case.getValue("steps").jsonArray.map { it.jsonObject }) {
+                now = step["now"]?.jsonPrimitive?.long ?: 0
+                s.step(step)
+            }
+            val shown = s.state.value.events.map { (if (it.sending) "~" else "") + it.id }
+            assertEquals(case.s("name"), ids(case, "want"), shown)
+        }
+    }
+
+    @Test
+    fun concurrentHandleAndSendKeepBothChanges() {
         val s = ChatStore()
         s.show("a")
         s.handle(init("a", ev("0")))
         val n = 500
         val streamed = Thread { for (i in 1..n) s.handle(ServerMessage.Event(ev("s$i"))) }
-        val local = Thread { for (i in 1..n) s.addLocal("a", ev("l$i")) }
+        val local = Thread { for (i in 1..n) s.send("a", ev("l$i")) }
         streamed.start()
         local.start()
         streamed.join()

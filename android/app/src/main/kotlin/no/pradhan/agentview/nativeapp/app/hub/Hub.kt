@@ -76,10 +76,8 @@ import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.openSessionCmd
 import no.pradhan.agentview.nativeapp.net.parseMessage
 import no.pradhan.agentview.nativeapp.net.phoneAlarmResultCmd
-import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.sharedHttp
-import no.pradhan.agentview.nativeapp.net.steerCmd
 import no.pradhan.agentview.nativeapp.net.viewCmd
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.rowId
@@ -525,15 +523,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (readOnly || flushing?.isActive == true) return
         flushing = viewModelScope.launch {
             liveLoaded.first { it }
-            val errs = outbox.flush { q ->
-                val running = store.state.value.let { s ->
-                    (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull {
-                        it.id == q.chat
-                    }?.running
-                } == true
-                val body = if (running && q.steer) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice)
-                trySend(body, q.chat)
-            }
+            val errs = outbox.flush(::sendQueued)
             if (errs.isNotEmpty()) {
                 notify(errs.joinToString("\n"))
                 flushFailedAt = System.currentTimeMillis()

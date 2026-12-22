@@ -4,6 +4,7 @@ mod changed;
 mod chats;
 mod drafts;
 mod rules;
+mod sending;
 
 pub use changed::Changed;
 pub use chats::Chats;
@@ -13,7 +14,12 @@ pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_he
 use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
 use crate::shell::wake::{self, Hold};
+use std::time::Duration;
+
 use gpui_kit::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
+
+// How long a prompt waits for the server before its row says so.
+const LATE_AFTER: Duration = Duration::from_secs(2);
 
 fn ask_id(unheard: Option<&(String, String)>, text: &str) -> String {
     unheard
@@ -181,6 +187,36 @@ impl Store {
     // Sends for the open chat; a failure is the line under its box until the next command. True once the server has it.
     pub fn post(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         self.post_in(self.chat_id().to_owned(), msg, cx)
+    }
+
+    // `post` for the prompt in `msg`, which shows at once.
+    pub fn say(&mut self, id: &str, text: &str, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
+        let now = || jiff::Timestamp::now().as_millisecond();
+        let sent = self.post(msg, cx);
+        self.chats.send(id, text, now());
+        self.tell(Changed::event(id), true, cx);
+        let late = id.to_owned();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LATE_AFTER).await;
+            let _ = this.update(cx, |store, cx| {
+                if store.chats.late(&late) {
+                    store.tell(Changed::event(&late), true, cx);
+                }
+            });
+        })
+        .detach();
+        let id = id.to_owned();
+        cx.spawn(async move |this, cx| {
+            let ok = sent.await;
+            let _ = this.update(cx, |store, cx| {
+                if ok {
+                    store.chats.sent(&id, now());
+                } else if store.chats.unsend(&id) {
+                    store.tell(Changed::event(&id), true, cx);
+                }
+            });
+            ok
+        })
     }
 
     // `post` for a chat that may no longer be the open one.

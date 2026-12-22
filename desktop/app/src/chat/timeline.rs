@@ -7,7 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{Row, Transcript};
-use crate::protocol::{ChatEvent, ClientMessage};
+use crate::protocol::{ChatEvent, ClientMessage, Sending};
 use crate::shell::RunInTerminal;
 use crate::theme::{Colors, icons, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
@@ -220,12 +220,13 @@ pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &C
         .into_any_element()
 }
 
-// A prompt; `queued` while it waits, true when it can still be taken back.
+// A prompt, muted until the server has it; `queued` while it waits, true when it can still be taken back.
 pub fn user(
     this: &Entity<Transcript>,
     id: &str,
     text: &str,
     queued: Option<bool>,
+    sending: Sending,
     label: &str,
     c: &Colors,
 ) -> AnyElement {
@@ -239,7 +240,11 @@ pub fn user(
         .bg(c.field)
         .text_size(tokens::TEXT_READING)
         .line_height(px(21.))
-        .child(div().whitespace_normal().child(text.to_owned()));
+        .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
+        .child(div().whitespace_normal().child(text.to_owned()))
+        .when(sending == Sending::Late, |d| {
+            d.child(div().text_size(tokens::TEXT_SMALL).child("Sending…"))
+        });
     let bubble = if let Some(removable) = queued {
         let act = |key: &str, label: &'static str, msg: ClientMessage| {
             let entity = this.clone();
