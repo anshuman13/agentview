@@ -3,9 +3,12 @@ package no.pradhan.agentview.nativeapp.chat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -333,8 +336,11 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             }
         }
         run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
-        Running(hub, work, panels, withChats = onChats != null)
-        WaitingStrip(hub, live.id, session)
+        // A card and the keyboard leave no room for these rows and the box.
+        if (pending.isEmpty() || !keyboardOpen()) {
+            Running(hub, work, panels, withChats = onChats != null)
+            WaitingStrip(hub, live.id, session)
+        }
         if (session?.readOnly == true) {
             EmptyState("Folder missing: this chat is read-only")
         } else {
@@ -357,6 +363,10 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
     if (panels.chats) ChatsSheet(hub, work.others, cwd) { panels.chats = false }
     ChatSheets(hub, live, session, panels, cwd)
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun keyboardOpen() = WindowInsets.isImeVisible
 
 // The one row the header may add: offline, else the build's task line.
 @Composable

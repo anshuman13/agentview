@@ -174,7 +174,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A message is one request to the Mac and lands or fails visibly; on the phone it returns to the box after three failed
   tries
 - **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have one text field: the reason that goes
-  with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing
+  with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing.
+  With the keyboard open the running line and the waiting messages step aside for the card
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
 - **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
