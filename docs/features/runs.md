@@ -93,7 +93,8 @@ each task's own file names the version to build. When the spec changes a screen 
 waits with the card instead of Build all, unless you chose to go on without a design. Stop pauses a drawing; Resume or a message starts it again with what it was asked.
 
 With auto nothing waits: two versions are drawn, the second after the agent's own check, and the recap has a part "Design not seen by you" with the
-screens. A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
+screens. A turn that leaves a version out counts as one of the two, so the build goes on without a design that never comes.
+A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
 
 The host keeps what it knows in `state.json` in the design's folder (`session/build/design.ts`): the list as it was read, versions, approvals, shown version, unsent
 notes and the open turn, so a restart changes nothing. It copies each version to `.kept/` and puts back one that a turn changed or removed, which the chat says.

@@ -358,7 +358,8 @@ export class DesignStep {
       return ask ? !last : last < d.version;
     });
     const asked = drawings[0]?.screen;
-    if (open.length) state.turn = { drawings: open };
+    // A build that waits for nobody asks for it again in its next round, so a version that never comes ends too.
+    if (open.length && !run.auto) state.turn = { drawings: open };
     else delete state.turn;
     const show = added.some((v) => v.screen === asked) ? asked : added[0]?.screen;
     const version = show && this.newest(state, show)?.version;
@@ -372,7 +373,8 @@ export class DesignStep {
     const state = this.state(run);
     if (state.rounds < AUTO_ROUNDS) {
       const drawings = this.waiting(state).map((id) => this.drawing(state, id));
-      const again = drawings.some((d) => d.from);
+      // A version from before this run is not one to check.
+      const again = drawings.some((d) => this.own(state, d.screen));
       state.turn = { drawings, ...(again && { ask: { text: CHECK_YOURSELF, notes: [] } }) };
       this.changed(run);
       return true;

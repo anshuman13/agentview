@@ -97,7 +97,7 @@ export type SavedDesign = {
   notes: { screen: string; version: number; notes: DesignNote[] }[];
   // What the open or last unfinished turn draws.
   turn?: { drawings: DrawnVersion[]; ask?: DrawAsk };
-  // Turns that drew something, in a build that waits for nobody.
+  // Drawing turns that ended well, in a build that waits for nobody.
   rounds: number;
   pictures: Record<string, string>;
   // You chose to go on without a design.

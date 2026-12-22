@@ -223,6 +223,23 @@ test('a build with auto draws twice and never waits', async () => {
   expect(b.file(part)).toContain(`- Memory: ${DIR}/memory.v2.html`);
 });
 
+test('a build with auto goes on to its spec when a version is never drawn', async () => {
+  const b = build({ lists: [list(MEMORY)], draws: Array(50).fill(false) }, '/build auto Add a memory page');
+  await until('its tasks', () => b.run().phase === 'task');
+  const drew = b.briefs.filter((t) => t.startsWith('Build run, design step'));
+  // Two rounds, and two more because the spec names a screen without a design.
+  expect(drew).toHaveLength(4);
+  expect(drew.join()).not.toContain('Nobody looks at this design before the build');
+  expect(b.view().screens[0]).toMatchObject({ unseen: true, versions: [] });
+  expect(b.view().screens[0].approved).toBeUndefined();
+});
+
+test('a build with auto draws a missing version again and approves it', async () => {
+  const b = build({ lists: [list(MEMORY)], draws: [false, true] }, '/build auto Add a memory page');
+  await until('its tasks', () => b.run().phase === 'task');
+  expect(b.view().screens[0]).toMatchObject({ approved: 1, unseen: true, versions: [{ version: 1 }] });
+});
+
 test('a restart in the middle keeps versions, approvals, notes and the open turn', async () => {
   const b = build({ lists: [list(MEMORY, screen('hub', 'Hub', 'layout'))] });
   await waits(b, CHOOSE);
