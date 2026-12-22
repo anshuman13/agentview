@@ -96,6 +96,7 @@ class VoiceNewChatTest {
         val (draft, first) = startTexts(START_MODES.last(), "fix it")
         assertNull(first)
         assertEquals("/build fix it", draft)
+        assertEquals("/build helpers 3 fix it", startTexts(START_MODES.last(), "fix it", 3).first)
         assertEquals(null to "fix it", startTexts(START_MODES[1], "fix it"))
     }
 

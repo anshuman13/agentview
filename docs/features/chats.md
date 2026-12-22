@@ -108,8 +108,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap or
   Back returns to where the parent was being read (`ChatPlace.kt`), the arrows go to the previous and next one of the
   same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
-- A build opens on its **tasks**: the spec's list with each finished task's result and commit, and the newest steps under
-  the one being worked on. Messages shows its transcript, and Tasks in the menu goes back. A round records the task it
+- A build opens on its **tasks** in lanes ([runs.md](runs.md)): who works on what and on which step, and in an opened lane
+  each finished task's result and commit and the main agent's newest steps. Messages shows its transcript, and Tasks in the menu goes back. A round records the task it
   worked on, so results stay right when tasks are done out of order
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments

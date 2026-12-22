@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.work.AskSideSheet
+import no.pradhan.agentview.nativeapp.chat.work.BuildFacts
 import no.pradhan.agentview.nativeapp.chat.work.BuildTasks
 import no.pradhan.agentview.nativeapp.chat.work.MessagesOnDemand
 import no.pradhan.agentview.nativeapp.chat.work.Over
@@ -57,6 +58,7 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ops.PullRequest
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
@@ -272,11 +274,15 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                 if (tasks != null) {
                     BuildTasks(
                         hub,
-                        live,
-                        tasks,
-                        view.items,
-                        running,
-                        onOpenAgent,
+                        BuildFacts(
+                            live,
+                            tasks,
+                            view.items,
+                            work.agents,
+                            pending.ifEmpty { listOfNotNull(live.asked) },
+                            session?.permissionMode ?: "default",
+                            onOpenAgent
+                        ),
                         Modifier.fillMaxSize()
                     )
                     return@CompositionLocalProvider
@@ -314,7 +320,9 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         }
         CompositionLocalProvider(
             LocalRunShell provides runShell
-        ) { PendingList(pending, session?.permissionMode ?: "default", hub, live.provider) }
+        ) {
+            if (tasks == null) PendingList(pending, session?.permissionMode ?: "default", hub, live.provider)
+        }
         if (live.stalled) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),

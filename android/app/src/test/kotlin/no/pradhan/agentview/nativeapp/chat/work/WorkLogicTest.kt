@@ -1,5 +1,10 @@
 package no.pradhan.agentview.nativeapp.chat.work
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlace
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
@@ -9,10 +14,11 @@ import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.net.SubChatCommit
-import no.pradhan.agentview.nativeapp.workspace.specTasks
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class WorkLogicTest {
     private val main = LiveChat("m", "Trip plan", sessionId = "s2", firstSession = "s1")
@@ -49,25 +55,61 @@ class WorkLogicTest {
     private fun sub(n: Int, line: String, task: String? = null, commit: String? = null) =
         SubChat("t$n", brief(n), 0, Round(n, line = line, task = task), commit?.let { SubChatCommit(it, line) })
 
+    private fun tasks(vararg states: String) = listOf("One", "Two", "Three", "Four").zip(states)
+        .mapIndexed { i, (text, state) -> FlowTask(i + 1, text, state) }
+
     @Test fun aRoundThatNamesItsTaskGoesToItWhateverTheOrder() {
-        val spec = specTasks("- [x] One\n- [ ] Two\n- [x] Three\n- [ ] Four")
         val subs = listOf(sub(1, "Did one", "One", "aaaaaaaaaa"), sub(2, "Did three", "Three"))
         assertEquals(
-            listOf(
-                BuildTask("One", TaskState.Done, "Did one", "aaaaaaa Did one"),
-                BuildTask("Two", TaskState.Doing),
-                BuildTask("Three", TaskState.Done, "Did three"),
-                BuildTask("Four", TaskState.Waiting)
-            ),
-            buildTasks(spec, subs, working = true)
+            mapOf(1 to TaskResult("Did one", "aaaaaaa Did one"), 3 to TaskResult("Did three")),
+            taskResults(tasks("merged", "working", "merged", "waiting"), subs)
         )
-        assertEquals(TaskState.Waiting, buildTasks(spec, subs, working = false)[1].state)
     }
 
     @Test fun anOlderRoundCountsOnlyWhileTheTasksWereDoneInOrder() {
-        val spec = specTasks("- [x] One\n- [ ] Two\n- [x] Three\n- [ ] Four")
-        val results = buildTasks(spec, listOf(sub(1, "Did one"), sub(3, "Unsure")), working = false).map { it.result }
-        assertEquals(listOf("Did one", "", "", ""), results)
+        val results = taskResults(
+            tasks("merged", "waiting", "merged", "waiting"),
+            listOf(sub(1, "Did one"), sub(3, "Unsure"))
+        )
+        assertEquals(mapOf(1 to TaskResult("Did one"), 3 to TaskResult()), results)
+    }
+
+    private val flows = Json.parseToJsonElement(File("../../shared/fixtures/build-flow.json").readText()).jsonArray
+    private fun flow(name: String): BuildFlow = flows.map { it.jsonObject }
+        .first { it.getValue("name").jsonPrimitive.content == name }
+        .let { protocolJson.decodeFromJsonElement(it.getValue("want")) }
+
+    private fun shape(rows: List<FlowRow>) = rows.map {
+        when (it) {
+            is FlowRow.Head -> it.lane.title
+            is FlowRow.Task -> it.task.n
+            is FlowRow.Idle -> it.text
+        }
+    }
+
+    @Test fun aFoldedLaneShowsWhatIsWorkedOnAndAnOpenOneAll() {
+        val flow = flow("lanes, a helper sent back, one waiting for its test")
+        val folded = listOf("Start", "Chat", 3, "Codex", 5, "Pages", 6, "Last, alone")
+        assertEquals(folded + "Starts when the other lanes are done", shape(flowRows(flow, emptySet())))
+        assertEquals(listOf("Start", "Chat", 2, 3, 4), shape(flowRows(flow, setOf("Chat"))).take(5))
+    }
+
+    @Test fun aLaneThatNeedsYouIsFirst() {
+        val lane = FlowLane("Codex", 0, tasks = listOf(FlowTask(2, "Two", "blocked", needs = true)))
+        val flow = BuildFlow(listOf(FlowLane("Chat", 0, tasks = listOf(FlowTask(1, "One", "waiting"))), lane))
+        assertEquals(listOf("Codex", 2, "Chat", "Next: One"), shape(flowRows(flow, emptySet())))
+    }
+
+    @Test fun onlyAReportedStepIsMarked() {
+        assertEquals(emptyList<StepMark>(), stepMarks(FlowTask(1, "One", "working")))
+        assertEquals(
+            listOf(StepMark.Done, StepMark.Done, StepMark.Now, StepMark.Ahead),
+            stepMarks(FlowTask(1, "One", "working", step = "evaluate"))
+        )
+        assertEquals(
+            listOf(StepMark.Done, StepMark.Ahead, StepMark.Ahead, StepMark.Ahead),
+            stepMarks(FlowTask(1, "One", "built"))
+        )
     }
 
     @Test fun aPlaceKeepsItsRowAndThePromptOfItsTurn() {

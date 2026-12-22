@@ -16,6 +16,9 @@ import no.pradhan.agentview.nativeapp.app.hub.lastModel
 import no.pradhan.agentview.nativeapp.app.hub.modelsOf
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.work.BUILD_HELPERS
+import no.pradhan.agentview.nativeapp.chat.work.HelpersRow
+import no.pradhan.agentview.nativeapp.chat.work.stepHelpers
 import no.pradhan.agentview.nativeapp.codex.meetings.displayName
 import no.pradhan.agentview.nativeapp.net.ProviderOption
 import no.pradhan.agentview.nativeapp.net.newestModels
@@ -61,11 +64,12 @@ fun NewChatSheet(
     var model by remember(models, group) { mutableStateOf(startModel(models, hub.lastModel(group))) }
     var router by remember(group) { mutableStateOf<String?>(null) }
     var startMode by remember(group) { mutableStateOf(START_MODES.first()) }
+    var helpers by remember { mutableStateOf<Int?>(null) }
     val live by hub.store.state.select { it.live }
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val start = {
-        val (draft, first) = startTexts(startMode, text?.invoke(repo))
+        val (draft, first) = startTexts(startMode, text?.invoke(repo), helpers)
         hub.newChat(
             repo,
             if (group == "openrouter") router else model,
@@ -97,6 +101,12 @@ fun NewChatSheet(
             START_MODES.filter { group != "openrouter" || it.draft == null }.forEachIndexed { i, m ->
                 if (i > 0) Hairline()
                 ChoiceRow(m.label, onClick = { startMode = m }, checked = m == startMode)
+            }
+            if (startMode.draft != null) {
+                Hairline()
+                HelpersRow(helpers ?: BUILD_HELPERS, "At most this many beside the main agent") {
+                    helpers = stepHelpers(helpers ?: BUILD_HELPERS, it)
+                }
             }
         }
         if (providers.size > 1) {

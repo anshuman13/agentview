@@ -50,7 +50,11 @@ round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events c
 card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
 build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
 `build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
-([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its tasks. A build typed
+([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its lanes (`chat/work/BuildTasks.kt`):
+a dot per task, then only the tasks being worked on, each with its agent, latest step, time, round and the four steps
+when one was reported. A lane that needs you is first, with the answer or Resume in the blocked task. A tap on a lane
+shows all its tasks with results and commits, a tap on a helper's task its agent page, on the main agent's its messages.
+"Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed
 in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec.
 
 The desktop app has the "Started from" line and its back arrow, but no build card or bar: open the build chat from the

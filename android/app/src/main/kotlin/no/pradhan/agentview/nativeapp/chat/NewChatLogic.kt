@@ -46,10 +46,11 @@ val START_MODES = listOf(
     StartMode("Build", null) { "/build $it" }
 )
 
-fun startTexts(
-    m: StartMode,
-    text: String?
-): Pair<String?, String?> = m.draft?.let { it(text.orEmpty()) to null } ?: (null to text)
+// helpers: how many a build may use, null for its default.
+fun startTexts(m: StartMode, text: String?, helpers: Int? = null): Pair<String?, String?> {
+    val draft = m.draft ?: return null to text
+    return draft(listOfNotNull(helpers?.let { "helpers $it" }, text.orEmpty()).joinToString(" ")) to null
+}
 
 // The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet.
 fun recentInRepo(saved: List<SavedSession>, openIds: Collection<String?>, cwd: String?, n: Int = 3) =
