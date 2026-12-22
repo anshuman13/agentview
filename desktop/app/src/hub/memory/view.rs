@@ -286,13 +286,7 @@ impl Memory {
                     cx.stop_propagation();
                     m.act(cx, |d, cx| d.reject(std::slice::from_ref(&a), None, cx));
                 })),
-                kit::primary(
-                    SharedString::from(format!("memory-approve-{k}")),
-                    "Approve",
-                    "check",
-                    &c,
-                )
-                .on_click(cx.listener(move |m, _, _, cx| {
+                btn("approve", "Approve").on_click(cx.listener(move |m, _, _, cx| {
                     cx.stop_propagation();
                     m.act(cx, |d, cx| d.approve(std::slice::from_ref(&b), cx));
                 })),
