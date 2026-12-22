@@ -12,7 +12,7 @@ class MoreItem(val route: String, val label: String, val icon: String)
 // counted as "more:<route>", a page as "page:<route>" (FeatureUseLogic.kt).
 val MORE_MAIN = listOf(
     MoreItem("settings", "Settings", "settings-gear"),
-    MoreItem("memory", "Memory", "bookmark"),
+    MoreItem("memory", "Memory", "lightbulb"),
     MoreItem("usage", "Usage", "graph"),
     MoreItem("finance", "Finance", "graph-line"),
     MoreItem("mcp", "MCP servers", "plug"),

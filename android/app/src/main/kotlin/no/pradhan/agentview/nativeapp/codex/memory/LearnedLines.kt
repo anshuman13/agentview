@@ -42,7 +42,7 @@ internal fun LearnedLines(hub: Hub, learned: List<Learned>) {
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AvIcon("bookmark", null, Tokens.iconMd, tint = av.fgMuted)
+                AvIcon("lightbulb", null, Tokens.iconMd, tint = av.fgMuted)
                 Text(l.line, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
                 if (l.saved && !hub.readOnly) LineButton("Undo") { ops.undoSaved(l.fact) }
             }

@@ -140,7 +140,7 @@ fun MemoryScreen(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
             "Memory",
             onBack,
             trailing = filter.takeIf { it != "all" }?.let(::profileLabel),
-            icon = "bookmark"
+            icon = "lightbulb"
         ) {
             MoreButton { close -> ShowItem(hub, filter, close) }
         }
@@ -233,7 +233,7 @@ private fun MemoryGroups.isEmpty() = waiting.isEmpty() && yours.isEmpty() && sta
 
 @Composable
 private fun MemoryEmpty(query: String) = if (query.isBlank()) {
-    EmptyState("Nothing remembered yet", "Rules you state in a chat show here", icon = "bookmark")
+    EmptyState("Nothing remembered yet", "Rules you state in a chat show here", icon = "lightbulb")
 } else {
     EmptyState("Nothing matches “$query”", icon = "search")
 }
