@@ -223,9 +223,9 @@ describe('agentOptions lean', () => {
       lean,
     });
 
-  it('gives a build chat six tools, no settings, no agents and only the agentview server', () => {
+  it('gives a build chat the coding tools and Agent, no settings, no custom agents and only the agentview server', () => {
     const o = build(true);
-    expect(o.tools).toEqual(['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep']);
+    expect(o.tools).toEqual(['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent']);
     expect(o.settingSources).toEqual([]);
     expect(o.agents).toEqual({});
     expect(Object.keys(o.mcpServers ?? {})).toEqual(['agentview']);

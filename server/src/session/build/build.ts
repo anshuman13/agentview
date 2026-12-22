@@ -323,8 +323,7 @@ export class BuildLoop {
     const { usage, account, capabilities, provider = 'claude' } = this.s.state.session;
     if (!usage?.fiveHour) return null;
     const label = limitLabel(provider, account);
-    // A lean build task has no Agent tool, so it works alone.
-    if (!capabilities?.subagents || this.s.driver.lean)
+    if (!capabilities?.subagents)
       return {
         pct: usage.fiveHour.pct,
         resetsAt: usage.fiveHour.resetsAt,

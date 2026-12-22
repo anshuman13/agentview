@@ -130,7 +130,7 @@ function usageBrief(u: BuildUsage, now: number) {
   const head = ` ${u.label ? `${u.label} ` : ''}5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
   const n = buildHelpers(u, now);
   if (!n) return `${head} work alone, without helper agents.`;
-  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree", telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes.`;
+  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes.`;
 }
 
 export function taskBrief(

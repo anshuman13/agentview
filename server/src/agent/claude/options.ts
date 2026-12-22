@@ -33,8 +33,8 @@ const OWN_CHROME =
 const ownChrome = (unattended?: Unattended): Record<string, McpServerConfig> =>
   !unattended && ownProfile() ? { browser: ownChromeMcp() } : {};
 
-// A build task gets the six coding tools, the repo's instruction files and set_status, so each fresh task starts near 10k tokens.
-const LEAN_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
+// A build task gets the six coding tools, Agent for the helpers its brief allows, the repo's instruction files and set_status, so each fresh task starts near 10k tokens.
+const LEAN_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent'];
 const LEAN_STATUS =
   'Report progress with mcp__agentview__set_status: text is one short sentence on what you are doing now, done is one plain sentence on what changed once a task is finished.';
 const readOr = (file: string) => {
