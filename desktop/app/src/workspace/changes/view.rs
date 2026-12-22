@@ -607,6 +607,7 @@ impl Render for Changes {
                     .pt(tokens::SPACE_12)
                     .pb(tokens::SPACE_8)
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .children(staged)
                     .children(changes)
                     .when(empty, |d| {
@@ -628,6 +629,7 @@ impl Render for Changes {
                     .flex_none()
                     .max_h(px(160.))
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .px(tokens::SPACE_12)
                     .py(tokens::SPACE_6)
                     .text_size(tokens::TEXT_SMALL)

@@ -252,6 +252,7 @@ impl Editor {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .font_family(tokens::FONT_CODE)
                     .text_size(crate::settings::prefs::code_size())
                     .line_height(px(LINE))

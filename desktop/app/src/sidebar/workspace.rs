@@ -468,6 +468,7 @@ impl Render for WorkspaceView {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .pb(tokens::SPACE_8)
                     .child(tree),
             )

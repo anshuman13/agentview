@@ -392,6 +392,7 @@ impl Editor {
                     .max_w(px(420.))
                     .max_h(px(ROW * MAX_ROWS as f32))
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .p(tokens::SPACE_8)
                     .child(
                         TextView::markdown("completion-docs", text)

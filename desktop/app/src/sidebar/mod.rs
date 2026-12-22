@@ -837,6 +837,7 @@ impl Sidebar {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .child(
                         self.activity("toggle", "layout-sidebar-left", false, &c)
                             .on_click(cx.listener(|s, _, _, cx| s.toggle(cx))),
@@ -1275,6 +1276,7 @@ impl Render for Sidebar {
                                 .id("sidebar-rows")
                                 .flex_1()
                                 .overflow_y_scroll()
+                                .restrict_scroll_to_axis()
                                 .track_scroll(&self.scroll)
                                 .pb(tokens::SPACE_8)
                                 .child(match self.view {

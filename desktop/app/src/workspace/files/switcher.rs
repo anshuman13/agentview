@@ -164,6 +164,7 @@ impl Render for Switcher {
                     .flex()
                     .flex_col()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .children(rows),
             )
     }

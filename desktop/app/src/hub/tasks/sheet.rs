@@ -336,6 +336,7 @@ impl Render for Sheet {
             .w_full()
             .h_full()
             .overflow_y_scroll()
+            .restrict_scroll_to_axis()
             .p(px(20.))
             .border_l_1()
             .border_color(c.border_card)

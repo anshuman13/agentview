@@ -735,6 +735,7 @@ impl Render for Explorer {
                 .flex_none()
                 .max_h(px(240.))
                 .overflow_y_scroll()
+                .restrict_scroll_to_axis()
                 .when(rows.is_empty(), |d| {
                     d.child(div().h(tokens::H_TREE).pl(px(28.)).text_color(c.fg_muted).child(empty))
                 })

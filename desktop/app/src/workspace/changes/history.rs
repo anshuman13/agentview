@@ -416,6 +416,7 @@ impl History {
                     .flex_none()
                     .max_h(px(200.))
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .track_scroll(&self.files_scroll)
                     .border_b_1()
                     .border_color(c.border)

@@ -204,6 +204,7 @@ impl Render for HubSearch {
                     .track_focus(&self.focus)
                     .size_full()
                     .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
                     .track_scroll(&self.reveal.scroll)
                     .on_action(cx.listener(Self::next_key))
                     .on_action(cx.listener(Self::prev_key))

@@ -58,6 +58,7 @@ impl Render for Nav {
             .flex_col()
             .size_full()
             .overflow_y_scroll()
+            .restrict_scroll_to_axis()
             .pb(tokens::SPACE_8)
             .gap(tokens::SPACE_2)
             .child(parts::title("Memory", &c))
