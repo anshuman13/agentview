@@ -1,5 +1,12 @@
 package no.pradhan.agentview.nativeapp.app.hub
 
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -14,11 +21,15 @@ import no.pradhan.agentview.nativeapp.app.Notice
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.RUNNING_TIMEOUT_MS
 import no.pradhan.agentview.nativeapp.app.noticeAsk
+import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.quietWindow
+import no.pradhan.agentview.nativeapp.app.runNotices
 import no.pradhan.agentview.nativeapp.app.silentNotice
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.runningText
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.ServerMessage
+import no.pradhan.agentview.nativeapp.sessions.mutedIds
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.time.LocalTime
 
@@ -108,7 +119,45 @@ private suspend fun Hub.askOf(posts: RunningPosts, n: RunningNote) = knownAsk(po
 internal fun Hub.notify(n: Notice) {
     if (n.kind != NoticeKind.Approval) {
         val minute = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }
-        return notifier.post(n, silentNotice(n.kind, minute, quietWindow(quietHours.value)))
+        return notifier.post(n, silentNotice(n, minute, quietWindow(quietHours.value)))
     }
     viewModelScope.launch { notifier.post(withContext(Dispatchers.IO) { noticeAsk(api, n) }) }
+}
+
+// What a message from the server gives to notify about, of the kinds that are on. Reads the state before it applies.
+internal fun Hub.noticesFor(m: ServerMessage): List<Notice> {
+    val was = store.state.value
+    val silenced = mutedIds(muted.value, workspace.value.saved)
+    val all = when (m) {
+        is ServerMessage.Live -> notices(was.live, m.chats, silenced)
+        is ServerMessage.Runs -> runNotices(was.runs, m.runs, was.live, silenced)
+        else -> emptyList()
+    }
+    return all.filter { it.kind in noticesOn.value }
+}
+
+// Reads the switches from Android again: when the app opens, and while it is open when Android says one changed.
+fun Hub.refreshNotices() {
+    granted.value = notifier.granted()
+    noticesOn.value = notifier.kindsOn()
+    notifyOn.value = noticesOn.value.isNotEmpty()
+}
+
+// False when only Android's page for the kind can turn it on. Without the permission Android asks for that first.
+fun Hub.setNotice(kind: NoticeKind, on: Boolean): Boolean {
+    val done = notifier.turn(kind, on)
+    refreshNotices()
+    if (on && !granted.value) return wantsPermission.tryEmit(Unit)
+    return done
+}
+
+internal fun Hub.watchChannels() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+    val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshNotices()
+    }
+    val changes = IntentFilter(NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED)
+    changes.addAction(NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED)
+    ContextCompat.registerReceiver(app, receiver, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+    addCloseable { app.unregisterReceiver(receiver) }
 }

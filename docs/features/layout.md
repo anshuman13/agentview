@@ -187,10 +187,10 @@ Saved in `gpui-settings.json` in the app data folder.
 - Appearance has the theme, the Transcript view (Normal, Thinking, Verbose), Transcript width, which only changes tablets
   and landscape, and the Code font size
 - Models has the OpenRouter settings and the provider for new chats
-- Phone has the notification types, quiet hours and the installed version
+- Notifications has a switch per kind and quiet hours ([workspace.md](workspace.md)), and opens Android's page for sounds
 - Privacy has Feature analytics (off by default; turning it off asks first and deletes the counts). Counts are per
   feature per day, kept on the Mac for 90 days and never sent anywhere
-- Feature use, under About, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page
+- About has the installed version. Feature use, under it, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page
   leaves the More sheet. Older counts from the removed web app show as "web"
 
 ## Copy a file path

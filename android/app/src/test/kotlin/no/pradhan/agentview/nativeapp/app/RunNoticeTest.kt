@@ -1,0 +1,36 @@
+package no.pradhan.agentview.nativeapp.app
+
+import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.LiveChat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class RunNoticeTest {
+    private val build = ChatRun("r", kind = "build", chatId = "c", title = "Shop filters", sessionId = "s")
+    private val chat = LiveChat("c", cwd = "/w/shop/")
+    private fun ChatRun.done(why: String = "all tasks done") = copy(state = "done", why = why)
+
+    @Test fun eachRunGoesToItsOwnChannel() {
+        assertEquals("builds", runNotice(build, build.done(), chat, false)?.kind?.channel)
+        val job = build.copy(kind = "job")
+        assertEquals("routines", runNotice(job, job.done(), chat, false)?.kind?.channel)
+    }
+
+    @Test fun saysHowItEnded() {
+        val n = runNotice(build, build.done(), chat, false)
+        assertEquals(listOf("Build ended in shop", "all tasks done", "Shop filters"), listOf(n?.title, n?.body, n?.sub))
+        assertNull(runNotice(build, build.done("you stopped it"), chat, false))
+        assertNull(runNotice(build.done(), build.done(), chat, false))
+        assertNull(runNotice(build, build.done(), chat, muted = true))
+    }
+
+    @Test fun asksOnceWhenItStopsForYou() {
+        val stopped = build.copy(state = "paused", why = "blocked", needsYou = true)
+        assertEquals("Build needs you in shop", runNotice(build, stopped, chat, muted = true)?.title)
+        assertNull(runNotice(stopped, stopped, chat, false))
+        // The chat's own question or error has told you already.
+        assertNull(runNotice(build, stopped, chat.copy(pending = 1), false))
+        assertNull(runNotice(build, stopped, chat.copy(failed = true), false))
+    }
+}

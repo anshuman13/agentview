@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.app.AlarmPlan
 import no.pradhan.agentview.nativeapp.app.AppCounts
 import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
 import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.ShellState
@@ -37,7 +38,6 @@ import no.pradhan.agentview.nativeapp.app.alarmIntent
 import no.pradhan.agentview.nativeapp.app.alarmPlan
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
-import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
 import no.pradhan.agentview.nativeapp.app.update.UpdateState
@@ -80,7 +80,6 @@ import no.pradhan.agentview.nativeapp.net.sharedHttp
 import no.pradhan.agentview.nativeapp.net.steerCmd
 import no.pradhan.agentview.nativeapp.net.viewCmd
 import no.pradhan.agentview.nativeapp.sessions.Workspace
-import no.pradhan.agentview.nativeapp.sessions.mutedIds
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.sessions.state
@@ -245,7 +244,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     init { viewModelScope.launch { codex.restore() } }
 
-    val notifyOn = MutableStateFlow(prefs.getBoolean("notify", true))
+    // The notification kinds that are on, read from Android's channels; notifyOn is any of them.
+    val noticesOn = MutableStateFlow(notifier.kindsOn())
+    val notifyOn = MutableStateFlow(noticesOn.value.isNotEmpty())
     val quietHours = MutableStateFlow(prefs.getString("quietHours", "") ?: "")
 
     val shared = MutableStateFlow<SharedItem?>(null)
@@ -389,7 +390,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             combine(
                 store.state.map { waitingSnapshot(it.live) }.distinctUntilChanged(),
                 liveLoaded,
-                notifyOn
+                noticesOn.map { NoticeKind.Approval in it }.distinctUntilChanged()
             ) { snap, loaded, on -> Triple(snap, loaded, on) }.collect { (snap, loaded, on) ->
                 if (!loaded) return@collect
                 WaitingStore.write(app, snap)
@@ -402,22 +403,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     init {
         watchRunning()
         watchPaused()
+        watchChannels()
     }
-
-    fun refreshGranted() { granted.value = notifier.granted() }
 
     val muted = MutableStateFlow(prefs.getStringSet("muted", null)?.toSet() ?: emptySet())
 
     fun wantsStream() = notifyOn.value && notifier.granted()
 
     private fun handle(m: ServerMessage) {
-        if (m is ServerMessage.Live && !foreground && notifyOn.value) {
-            notices(
-                store.state.value.live,
-                m.chats,
-                mutedIds(muted.value, workspace.value.saved)
-            ).forEach { notify(it) }
-        }
+        if (!foreground) noticesFor(m).forEach { notify(it) }
         if (m is ServerMessage.Error) notify(m.text)
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
@@ -458,7 +452,11 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // a notification to tap.
     private fun setPhoneAlarm(m: ServerMessage.PhoneAlarm) {
         if (readOnly) return
-        val plan = alarmPlan(m.time, m.day, ZonedDateTime.now())
+        val plan = if (!foreground && NoticeKind.Approval !in noticesOn.value) {
+            AlarmPlan.Refused("the phone's notifications are off, so it cannot ask to set the alarm")
+        } else {
+            alarmPlan(m.time, m.day, ZonedDateTime.now())
+        }
         val result = when (plan) {
             is AlarmPlan.Refused -> phoneAlarmResultCmd(m.id, false, error = plan.error)
             is AlarmPlan.Set -> if (!foreground) {

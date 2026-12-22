@@ -25,6 +25,7 @@ import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.checkUpdate
 import no.pradhan.agentview.nativeapp.app.hub.loadFixture
+import no.pradhan.agentview.nativeapp.app.hub.refreshNotices
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
 import no.pradhan.agentview.nativeapp.app.parseDeepLink
 import no.pradhan.agentview.nativeapp.app.update.UpdateEvents
@@ -59,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 owner: LifecycleOwner
             ) {
                 hub.foreground = true
-                hub.refreshGranted()
+                hub.refreshNotices()
                 lifecycleScope.launch(
                     Dispatchers.IO
                 ) { hub.notifier.clearChats() }
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val permission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { hub.refreshGranted() }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { hub.refreshNotices() }
 
     // Android 13+ asks once on launch, like the web app on the first click; the Settings toggle forces it.
     private fun askNotifications(force: Boolean) {

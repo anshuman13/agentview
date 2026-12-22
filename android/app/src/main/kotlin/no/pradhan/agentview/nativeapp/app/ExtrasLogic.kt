@@ -1,15 +1,20 @@
 package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.net.URLEncoder
 
-enum class NoticeKind(val channel: String, val label: String) {
-    Approval("approvals", "Approvals"),
-    Finished("finished", "Finished chats"),
-    Failed("failed", "Failed chats"),
+// Each kind is one Android channel and one switch in Settings, in the order they show there. An id never changes:
+// Android keeps the user's sound and on or off under it.
+enum class NoticeKind(val channel: String, val label: String, val line: String) {
+    Finished("finished", "Finished chats", "When a chat is done while the app is not open"),
+    Approval("approvals", "Questions and permissions", "When a chat waits for your answer"),
+    Failed("failed", "Failed chats", "When a chat stops on an error"),
+    Builds("builds", "Builds", "When a build ends or needs you"),
+    Routines("routines", "Routines", "When a routine that works in a repo ends or needs you"),
 }
 
 enum class NoticeAsk { None, Permission, Question }
@@ -24,7 +29,9 @@ data class Notice(
     val questionId: String = "",
     val detail: String = "",
     val sub: String = "",
-    val options: List<String> = emptyList()
+    val options: List<String> = emptyList(),
+    // A run that stopped for you: it keeps its sound in quiet hours.
+    val needsYou: Boolean = false
 )
 
 fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
@@ -40,8 +47,10 @@ fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     val repo = repoName(c)
     if (c.pending > before.pending) return Notice(NoticeKind.Approval, c.id, "$who needs you in $repo", c.title)
     if (c.failed && !before.failed) return Notice(NoticeKind.Failed, c.id, "$who failed in $repo", c.title)
-    if (muted) return null
-    if (c.run != null || !before.running || c.running || c.failed) return null
+    // The run can be gone from the list in the same change that ends the turn.
+    val inRun = before.run != null || c.run != null
+    val stopped = before.running && !c.running && !c.failed
+    if (muted || inRun || !stopped) return null
     val title = "$who finished in $repo"
     return if (c.last.isNullOrEmpty()) {
         Notice(
@@ -61,6 +70,41 @@ fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = empty
         chatNotice(before, c, c.sessionId in muted)
     }
 
+// server/src/session/build/runs.ts STOPPED_BY_YOU.
+private const val STOPPED_BY_YOU = "you stopped it"
+private const val RUN_DONE = "done"
+
+fun runKind(r: ChatRun) = if (r.kind == "job") NoticeKind.Routines else NoticeKind.Builds
+
+private fun runWord(r: ChatRun) = when (r.kind) {
+    "job" -> "Routine"
+    "tries" -> "Tries"
+    else -> "Build"
+}
+
+// The notice a build, a routine in a repo or a set of tries earns when it ends or stops for you. A run whose chat
+// already waits or failed says nothing more: the chat has its own notice.
+fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Notice? {
+    val ended = before.state != RUN_DONE && r.state == RUN_DONE && r.why != STOPPED_BY_YOU && !muted
+    val told = chat != null && (chat.pending > 0 || chat.failed)
+    val needs = r.needsYou && !before.needsYou && !told
+    if (!ended && !needs) return null
+    val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
+    val n = Notice(runKind(r), r.chatId, title, r.title, needsYou = needs)
+    return if (r.why.isEmpty()) n else n.copy(body = r.why, sub = r.title)
+}
+
+private fun inRepo(cwd: String?): String {
+    val repo = cwd.orEmpty().trimEnd('/').substringAfterLast('/')
+    return if (repo.isEmpty()) "" else " in $repo"
+}
+
+fun runNotices(was: List<ChatRun>, now: List<ChatRun>, live: List<LiveChat>, muted: Set<String>): List<Notice> =
+    now.mapNotNull { r ->
+        val before = was.firstOrNull { it.id == r.id } ?: return@mapNotNull null
+        runNotice(before, r, live.firstOrNull { it.id == r.chatId }, r.sessionId in muted)
+    }
+
 // The quiet hours Settings offers; any other stored value is Off.
 val QUIET_HOURS = listOf("22:00-07:00", "20:00-08:00")
 
@@ -72,8 +116,11 @@ fun quietWindow(pref: String?): Pair<Int, Int>? {
     return start to end
 }
 
-fun silentNotice(kind: NoticeKind, minuteOfDay: Int, window: Pair<Int, Int>?): Boolean {
-    if (kind != NoticeKind.Finished || window == null) return false
+private val QUIET_KINDS = setOf(NoticeKind.Finished, NoticeKind.Builds, NoticeKind.Routines)
+
+// In quiet hours what only reports an end is silent; what failed or waits for you keeps its sound.
+fun silentNotice(n: Notice, minuteOfDay: Int, window: Pair<Int, Int>?): Boolean {
+    if (window == null || n.needsYou || n.kind !in QUIET_KINDS) return false
     val (start, end) = window
     return if (start <= end) minuteOfDay in start until end else minuteOfDay >= start || minuteOfDay < end
 }

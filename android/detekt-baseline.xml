@@ -178,7 +178,6 @@
     <ID>ComplexCondition:CodexOverview.kt$words.isEmpty() &amp;&amp; q.people.isEmpty() &amp;&amp; found.isEmpty() &amp;&amp; metRows.isEmpty()</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || idt &gt; ldt || (idt == ldt &amp;&amp; inc.times.containsKey("deleted"))</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || it &gt; lt || (it == lt &amp;&amp; inc.times.containsKey(k))</ID>
-    <ID>ComplexCondition:ExtrasLogic.kt$c.run != null || !before.running || c.running || c.failed</ID>
     <ID>ComplexCondition:Highlight.kt$LineScan$j &lt; n &amp;&amp; (line[j].isLetterOrDigit() || line[j] == '.' || line[j] == '_')</ID>
     <ID>ComplexCondition:Hub.kt$Hub.&lt;no name provided&gt;$last != null &amp;&amp; last != network &amp;&amp; (foreground || wantsStream())</ID>
     <ID>ComplexCondition:InstrumentUi.kt$(kind == null &amp;&amp; load.error.isNotEmpty() &amp;&amp; page == null) || page?.stock != null</ID>

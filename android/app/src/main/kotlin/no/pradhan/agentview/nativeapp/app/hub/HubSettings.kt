@@ -66,12 +66,6 @@ fun Hub.setMuted(sessionId: String, on: Boolean) {
     prefs.edit().putStringSet("muted", muted.value).apply()
 }
 
-fun Hub.setNotify(on: Boolean) {
-    notifyOn.value = on
-    prefs.edit().putBoolean("notify", on).apply()
-    if (on && !notifier.granted()) wantsPermission.tryEmit(Unit)
-}
-
 fun Hub.setQuietHours(value: String) {
     quietHours.value = value
     prefs.edit().putString("quietHours", value).apply()

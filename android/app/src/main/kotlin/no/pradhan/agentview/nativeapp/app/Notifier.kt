@@ -28,6 +28,7 @@ private const val WAITING_ID = 1
 private const val RUNNING_CHANNEL = "running"
 private const val ALARM_ID = "alarm"
 private const val PAUSED_ID = 2
+private const val OFF_KEY = "noticesOff"
 const val RUNNING_TIMEOUT_MS = 30 * 60_000L
 const val EXTRA_CHAT = "chat"
 const val EXTRA_NOTICE_ID = "noticeId"
@@ -43,15 +44,11 @@ const val KEY_REPLY = "reply"
 class Notifier(private val app: Application) {
     private val manager = NotificationManagerCompat.from(app)
 
+    private val prefs = app.getSharedPreferences("agentview", 0)
+
     init {
-        NoticeKind.entries.forEach { k ->
-            val importance = if (k == NoticeKind.Approval) {
-                NotificationManager.IMPORTANCE_HIGH
-            } else {
-                NotificationManager.IMPORTANCE_DEFAULT
-            }
-            manager.createNotificationChannel(NotificationChannel(k.channel, k.label, importance))
-        }
+        val off = noticesOff()
+        NoticeKind.entries.filter { it.channel !in off }.forEach(::create)
         manager.createNotificationChannel(
             NotificationChannel(
                 WAITING_CHANNEL,
@@ -68,8 +65,48 @@ class Notifier(private val app: Application) {
         )
     }
 
+    private fun create(k: NoticeKind) {
+        val importance = if (k == NoticeKind.Approval) {
+            NotificationManager.IMPORTANCE_HIGH
+        } else {
+            NotificationManager.IMPORTANCE_DEFAULT
+        }
+        manager.createNotificationChannel(NotificationChannel(k.channel, k.label, importance))
+    }
+
+    // The kinds switched off in Settings: they have no channel, so they stay away when the next start makes the others.
+    // The one switch of older versions (notify) counts as all of them.
+    private fun noticesOff(): Set<String> {
+        if (!prefs.getBoolean("notify", true)) {
+            val all = NoticeKind.entries.map { it.channel }.toSet()
+            prefs.edit().putStringSet(OFF_KEY, all).remove("notify").apply()
+        }
+        return prefs.getStringSet(OFF_KEY, null)?.toSet().orEmpty()
+    }
+
+    // The kinds Android would show now. The channel is the only on or off there is.
+    fun kindsOn(): Set<NoticeKind> = if (!granted()) {
+        emptySet()
+    } else {
+        NoticeKind.entries.filter(::channelOn).toSet()
+    }
+
+    private fun channelOn(k: NoticeKind): Boolean {
+        val channel = manager.getNotificationChannel(k.channel) ?: return false
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    // Off removes the channel, on brings it back with the sound the user gave it. False when the user blocked it in
+    // Android's settings: only they can turn it on again, there.
+    fun turn(k: NoticeKind, on: Boolean): Boolean {
+        val off = noticesOff()
+        prefs.edit().putStringSet(OFF_KEY, if (on) off - k.channel else off + k.channel).apply()
+        if (on) create(k) else manager.deleteNotificationChannel(k.channel)
+        return channelOn(k) == on
+    }
+
     fun granted(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return manager.areNotificationsEnabled()
         val state = ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS)
         return state == PackageManager.PERMISSION_GRANTED
     }

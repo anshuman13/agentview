@@ -69,7 +69,7 @@ class PausedAlarmReceiver : BroadcastReceiver() {
 class PausedRearmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as Application
-        val on = app.getSharedPreferences("agentview", 0).getBoolean("notify", true)
-        rearmAfter(on, Notifier(app).granted())?.let { PausedAlarm.arm(app, it) }
+        val notifier = Notifier(app)
+        rearmAfter(notifier.kindsOn().isNotEmpty(), notifier.granted())?.let { PausedAlarm.arm(app, it) }
     }
 }

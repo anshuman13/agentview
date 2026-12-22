@@ -147,8 +147,7 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
 - **Chat settings**: the models, permission modes, Account and Effort. The model you pick becomes the default for new
   chats. The Tools sheet has Memory and Continue in terminal, which copies the `claude --resume` line; stop the chat
   first so two processes do not write to it
-- **Notifications**: approvals, finished chats and failed chats are separate Android channels. Quiet hours (Off,
-  22:00-07:00 or 20:00-08:00) post Finished notices silently inside the window
+- **Notifications**: one switch per kind in Settings, and quiet hours ([workspace.md](workspace.md))
 - A prompt starting with ! runs as a shell command in the chat's terminal, on both clients
 - The Sessions search also searches every chat's prompts and replies from 3 characters (`/api/sessions/search`, newest
   first, at most 3 per chat). The phone shows the found text without its Markdown marks

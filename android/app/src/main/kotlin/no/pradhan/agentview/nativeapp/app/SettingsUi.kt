@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.app
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -21,12 +19,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.DEFAULT_CODE_FONT
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.notify
 import no.pradhan.agentview.nativeapp.app.hub.setCodeFont
 import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
-import no.pradhan.agentview.nativeapp.app.hub.setNotify
-import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
 import no.pradhan.agentview.nativeapp.app.hub.setTheme
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptView
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
@@ -49,7 +44,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
-private val SETTINGS_GROUPS = listOf("Appearance", "Models", "Phone", "Privacy", "About")
+private val SETTINGS_GROUPS = listOf("Appearance", "Notifications", "Models", "Privacy", "About")
 
 private val VIEW_META =
     mapOf(
@@ -58,8 +53,7 @@ private val VIEW_META =
         "verbose" to "Thinking and tool steps start open"
     )
 
-// Settings: groups (Appearance, Models, Phone, Privacy,
-// About), each its own page.
+// Settings: groups (Appearance, Notifications, Models, Privacy, About), each its own page, and the Mac address.
 @Composable
 fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
     val theme by hub.theme.collectAsStateWithLifecycle()
@@ -67,9 +61,6 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
     val transcriptWidth by hub.transcriptWidth.collectAsStateWithLifecycle()
     val codeFont by hub.codeFont.collectAsStateWithLifecycle()
     val origin by hub.origin.collectAsStateWithLifecycle()
-    val notify by hub.notifyOn.collectAsStateWithLifecycle()
-    val quiet = hub.quietHours.collectAsStateWithLifecycle().value.takeIf { it in QUIET_HOURS } ?: ""
-    val granted by hub.granted.collectAsStateWithLifecycle()
     val providers by hub.providers.collectAsStateWithLifecycle()
     val default by hub.defaultProvider.collectAsStateWithLifecycle()
     val analytics by hub.featureUse.collectAsStateWithLifecycle()
@@ -191,47 +182,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                         )
                     }
                 }
-                if (group == "Phone") {
-                    Column {
-                        ListRow(
-                            "Notifications",
-                            if (notify && granted) "On" else "Off",
-                            toggle = Toggle(notify && granted, onChange = hub::setNotify)
-                        )
-                        if (notify && granted) {
-                            // Each kind is its own Android channel, so the system page turns each on or off and
-                            // sets its sound.
-                            val kinds = NoticeKind.entries.joinToString(", ") { it.label }
-                            ListRow("Notification types", kinds, onClick = {
-                                ctx.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APP_NOTIFICATION_SETTINGS
-                                    ).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-                                )
-                            }, trailing = { Chevron() })
-                            val menu = remember { mutableStateOf(false) }
-                            val quietLabel = quiet.ifEmpty { "Off" }
-                            ListRow("Quiet hours", quietLabel, onClick = { menu.value = true }, trailing = {
-                                Box {
-                                    Chevron()
-                                    Menu(menu.value, { menu.value = false }) {
-                                        (listOf("") + QUIET_HOURS).forEach { v ->
-                                            MenuItem(
-                                                v.ifEmpty { "Off" },
-                                                "check",
-                                                {
-                                                    menu.value = false
-                                                    hub.setQuietHours(v)
-                                                },
-                                                checked = quiet == v
-                                            )
-                                        }
-                                    }
-                                }
-                            })
-                        }
-                    }
-                }
+                if (group == "Notifications") NoticeSettings(hub)
                 if (group == "Privacy") {
                     SectionHeader(
                         "Analytics",
