@@ -134,7 +134,7 @@ window edge. Other colours have a role of their own:
 | `hue_blue` to `hue_orange` | the eight folder colours, by name |
 | `syn_*` | code in the editor and in chat code blocks; brackets take keyword, definition and type by depth |
 | `ansi0` to `ansi15` | the terminal's 16 colours |
-| `gain`, `loss`, `chart_grid`, `chart1`, `chart6`, `heat_*` | Finance and charts |
+| `gain`, `loss`, `chart_grid`, `chart1` to `chart3`, `chart6`, `heat_*` | Finance and charts |
 
 A view never writes a colour by its value: `scripts/tokens.test.ts` fails on one outside `colours.rs`, the file icons'
 brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating animation runs anywhere, so an idle window draws nothing.

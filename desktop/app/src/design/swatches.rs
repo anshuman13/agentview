@@ -113,6 +113,8 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         loss,
         chart_grid,
         chart1,
+        chart2,
+        chart3,
         chart6,
         heat_loss3,
         heat_loss2,
