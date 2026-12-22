@@ -1,4 +1,5 @@
 import type { RetryWhy } from './build/build.js';
+import type { DesignPath } from './build/design.js';
 import type { TurnTokens } from './finance/prices.js';
 
 export type PendingQuestion = {
@@ -357,7 +358,10 @@ export type ChatRun = {
   specAt?: number;
   until?: number | null;
   auto?: boolean;
-  phase?: 'spec' | 'task' | 'more' | 'check' | 'recap';
+  phase?: 'spec' | 'design' | 'task' | 'more' | 'check' | 'compare' | 'recap';
+  // The design step: its folder in .agentview/designs and the path of the build, null until one is picked.
+  // at: when the folder or its state last changed, so clients read it again.
+  design?: { slug: string; path: DesignPath | null; at: number };
   clearing?: boolean;
   pausing?: boolean;
   idle?: number;

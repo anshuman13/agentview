@@ -1,4 +1,5 @@
 import { plural } from '../util.js';
+import { approvedDesign, LIST_SCREENS, LIST_THEN, type ScreenVersion } from './design.js';
 import { isSpecPath, specPrompt } from './specTasks.js';
 import { startNow, type OpenTask } from './taskPart.js';
 
@@ -103,6 +104,13 @@ export const notesPath = (spec: string) => spec.replace(/\.(md|markdown|mdx)$/i,
 
 export const buildSpecPrompt = (request: string) =>
   `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like, and after it a line "Final check: \`<command>\`" with the one command that runs all of this repo's checks. It runs once when every task is done, together with a review of the whole diff; write "Final check: skip" when the build is one small task. Merge like changes into one task: the same change on desktop and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
+
+// The first turn of a build: the list of screens, and in the same turn the spec when none of them needs a design.
+export const buildStartPrompt = (request: string) => `${LIST_SCREENS} ${LIST_THEN}\n\n${buildSpecPrompt(request)}`;
+
+// The spec turn after the design step.
+export const designedSpecPrompt = (request: string, slug: string, approved: ScreenVersion[]) =>
+  `${approvedDesign(slug, approved)}\n\n${buildSpecPrompt(request)}`;
 
 export function burnRate(samples: { at: number; fiveHour?: number }[]) {
   const pts = samples.filter((p): p is { at: number; fiveHour: number } => p.fiveHour !== undefined);

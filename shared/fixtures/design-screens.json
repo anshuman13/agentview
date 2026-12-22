@@ -1,0 +1,41 @@
+{
+  "lists": [
+    {"name": "one new screen", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}]}", "list": {"title": "Memory page", "screens": [{"id": "memory", "name": "Memory", "app": "desktop", "change": "new", "why": "a page for what agents remember"}]}},
+    {"name": "a reference", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\", \"reference\": {\"name\": \"Work\", \"image\": \"/pictures/work.png\"}}]}", "list": {"title": "Memory page", "screens": [{"id": "memory", "name": "Memory", "app": "desktop", "change": "new", "why": "a page for what agents remember", "reference": {"name": "Work", "image": "/pictures/work.png"}}]}},
+    {"name": "an empty list means no screen changes", "text": "{\"title\": \"Memory page\", \"screens\": []}", "list": {"title": "Memory page", "screens": []}},
+    {"name": "the same screen in both apps", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}, {\"id\": \"memory-phone\", \"name\": \"Memory on the phone\", \"app\": \"phone\", \"change\": \"new\", \"why\": \"the same page\"}]}", "list": {"title": "Memory page", "screens": [{"id": "memory", "name": "Memory", "app": "desktop", "change": "new", "why": "a page for what agents remember"}, {"id": "memory-phone", "name": "Memory on the phone", "app": "phone", "change": "new", "why": "the same page"}]}},
+    {"name": "unsure between two takes the larger", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"usage\", \"name\": \"Usage\", \"app\": \"phone\", \"change\": \"small or layout\", \"why\": \"one more row\"}]}", "list": {"title": "Memory page", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "layout", "why": "one more row"}]}},
+    {"name": "unsure with new in it is new", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"usage\", \"name\": \"Usage\", \"app\": \"phone\", \"change\": \"layout | new\", \"why\": \"one more row\"}]}", "list": {"title": "Memory page", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "new", "why": "one more row"}]}},
+    {"name": "unsure without a kind is a layout change", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"usage\", \"name\": \"Usage\", \"app\": \"phone\", \"change\": \"unsure\", \"why\": \"one more row\"}]}", "list": {"title": "Memory page", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "layout", "why": "one more row"}]}},
+    {"name": "capitals and spaces are forgiven", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"usage\", \"name\": \" Usage \", \"app\": \"phone\", \"change\": \" Small \", \"why\": \"one more row\"}]}", "list": {"title": "Memory page", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "small", "why": "one more row"}]}},
+    {"name": "unknown fields are left out", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"usage\", \"name\": \"Usage\", \"app\": \"phone\", \"change\": \"small\", \"why\": \"one more row\", \"size\": 3}], \"note\": \"x\"}", "list": {"title": "Memory page", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "small", "why": "one more row"}]}},
+    {"name": "a reference that is null", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"usage\", \"name\": \"Usage\", \"app\": \"phone\", \"change\": \"small\", \"why\": \"one more row\", \"reference\": null}]}", "list": {"title": "Memory page", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "small", "why": "one more row"}]}},
+    {"name": "not JSON", "text": "{ \"title\": ", "problem": "screens.json is not valid JSON"},
+    {"name": "an empty file", "text": "", "problem": "screens.json is not valid JSON"},
+    {"name": "a list at the top", "text": "[{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}]", "problem": "screens.json: the file is not an object"},
+    {"name": "no title", "text": "{\"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}]}", "problem": "screens.json: title is missing"},
+    {"name": "no screens is not an empty list", "text": "{\"title\": \"Memory page\"}", "problem": "screens.json: screens is not a list"},
+    {"name": "a screen that is text", "text": "{\"title\": \"Memory page\", \"screens\": [\"Memory\"]}", "problem": "screens.json: screens[0] is not an object"},
+    {"name": "no change", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}, {\"id\": \"usage\", \"name\": \"Usage\", \"app\": \"phone\", \"why\": \"one more row\"}]}", "problem": "screens.json: screens[1].change is missing"},
+    {"name": "no reason", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \" \"}]}", "problem": "screens.json: screens[0].why is missing"},
+    {"name": "an id that is a path", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"../memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}]}", "problem": "screens.json: screens[0].id \"../memory\" is not kebab-case"},
+    {"name": "an unknown app", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"web\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}]}", "problem": "screens.json: screens[0].app is not one of desktop, phone"},
+    {"name": "a name with a comma", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory, all\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}]}", "problem": "screens.json: screens[0].name has a comma or a line break"},
+    {"name": "the same id twice", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}, {\"id\": \"memory\", \"name\": \"Usage\", \"app\": \"phone\", \"change\": \"small\", \"why\": \"one more row\"}]}", "problem": "screens.json: two screens have the id \"memory\""},
+    {"name": "the same name twice", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\"}, {\"id\": \"usage\", \"name\": \"memory\", \"app\": \"phone\", \"change\": \"small\", \"why\": \"one more row\"}]}", "problem": "screens.json: two screens have the name \"memory\""},
+    {"name": "a reference without a picture", "text": "{\"title\": \"Memory page\", \"screens\": [{\"id\": \"memory\", \"name\": \"Memory\", \"app\": \"desktop\", \"change\": \"new\", \"why\": \"a page for what agents remember\", \"reference\": {\"name\": \"Work\"}}]}", "problem": "screens.json: screens[0].reference.image is missing"}
+  ],
+  "files": [
+    {"file": "memory.v1.html", "version": {"id": "memory", "version": 1}},
+    {"file": "memory-on-phone.v12.html", "version": {"id": "memory-on-phone", "version": 12}},
+    {"file": "memory.v0.html", "version": null},
+    {"file": "memory.v01.html", "version": null},
+    {"file": "memory.html", "version": null},
+    {"file": "memory.v2.htm", "version": null},
+    {"file": "Memory.v1.html", "version": null},
+    {"file": "../memory.v1.html", "version": null},
+    {"file": "memory.v1.html.bak", "version": null},
+    {"file": "memory.v1.v2.html", "version": null},
+    {"file": "screens.json", "version": null}
+  ]
+}
