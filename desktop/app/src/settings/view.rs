@@ -360,7 +360,10 @@ impl Settings {
     fn about(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let version = env!("CARGO_PKG_VERSION");
-        vec![
+        let saved = self.saved_label().unwrap_or_default();
+        let pick = cx.listener(|s, mine, window, cx| s.settle_label(*mine, window, cx));
+        let line = self.mac_label.line("mac-name-line", &saved, pick, &c, cx);
+        let mut rows = vec![
             setting("version", "App version", version, div().into_any_element(), &c),
             setting(
                 "mac-name",
@@ -368,11 +371,13 @@ impl Settings {
                 "Shown instead of the hostname",
                 div()
                     .w(px(200.))
-                    .child(Input::new(&self.mac_label).xsmall())
+                    .child(Input::new(&self.mac_label.input).xsmall())
                     .into_any_element(),
                 &c,
             ),
-        ]
+        ];
+        rows.extend(line.map(IntoElement::into_any_element));
+        rows
     }
 
     fn tools(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {

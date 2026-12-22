@@ -13,6 +13,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::*;
 use serde_json::{Value, json};
 
+use crate::held::Field;
 use crate::hub::home::Go;
 use crate::net::Api;
 use crate::theme::Theme;
@@ -37,7 +38,7 @@ pub struct Settings {
     // Why the server's settings, or the list of Macs, could not be read.
     unread: Option<String>,
     unlisted: Option<String>,
-    pub mac_label: Entity<InputState>,
+    pub mac_label: Field<InputState>,
     pub key: Entity<InputState>,
     pub model: Entity<InputState>,
     _subs: Vec<Subscription>,
@@ -55,9 +56,9 @@ impl Settings {
         let key = cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("OpenRouter key"));
         let model = cx.new(|cx| InputState::new(window, cx).placeholder("Search or enter a model ID"));
         let subs = vec![
-            cx.subscribe(&mac_label, |s, _, ev: &InputEvent, cx| {
+            cx.subscribe_in(&mac_label, window, |s, _, ev: &InputEvent, window, cx| {
                 if matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. }) {
-                    s.save_label(cx);
+                    s.save_label(window, cx);
                 }
             }),
             cx.subscribe_in(&key, window, |s, _, ev: &InputEvent, window, cx| match ev {
@@ -85,7 +86,7 @@ impl Settings {
             unread: None,
             unlisted: None,
             note_ok: false,
-            mac_label,
+            mac_label: Field::new(mac_label),
             key,
             model,
             _subs: subs,
@@ -164,12 +165,13 @@ impl Settings {
     }
 
     fn got_public(&mut self, v: PublicSettings, window: &mut Window, cx: &mut Context<Self>) {
-        // A name typed and not saved yet stays.
-        let held = self.public.as_ref().map(|p| p.mac_label.clone().unwrap_or_default());
-        let typed = self.mac_label.read(cx).value().trim().to_string();
-        if typed == held.unwrap_or_default() {
-            let label = v.mac_label.clone().unwrap_or_default();
-            self.mac_label.update(cx, |i, cx| i.set_value(label, window, cx));
+        let label = v.mac_label.clone().unwrap_or_default();
+        if self.public.is_some() {
+            self.mac_label.follow(&label, window, cx);
+        } else {
+            // Each Mac has its own name, and this window can be moved to another one.
+            let key = format!("mac-name:{}", self.api.base());
+            self.mac_label.fill(key, &label, window, cx);
         }
         self.public = Some(v);
     }
@@ -195,38 +197,65 @@ impl Settings {
         cx.notify();
     }
 
-    fn save_label(&mut self, cx: &mut Context<Self>) {
-        let Some(saved) = self.public.as_ref().map(|p| p.mac_label.clone().unwrap_or_default()) else {
+    // The name the server has, once it was read.
+    pub fn saved_label(&self) -> Option<String> {
+        self.public.as_ref().map(|p| p.mac_label.clone().unwrap_or_default())
+    }
+
+    pub fn settle_label(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(saved) = self.saved_label() {
+            self.mac_label.settle(&saved, mine, window, cx);
+            self.save_label(window, cx);
+            cx.notify();
+        }
+    }
+
+    // Keeps a typed name that the server does not have in the file.
+    pub fn hold_label(&mut self, cx: &mut Context<Self>) {
+        if let Some(saved) = self.saved_label() {
+            self.mac_label.hold(&saved, cx);
+        }
+    }
+
+    fn save_label(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(saved) = self.saved_label() else {
             return;
         };
-        let label = self.mac_label.read(cx).value().trim().to_string();
-        if label == saved {
+        let label = self.mac_label.take(&saved, |t| t.trim().to_string(), cx);
+        self.hold_label(cx);
+        let Some(label) = label else {
             return;
-        }
-        let api = self.api.clone();
-        cx.spawn(async move |this, cx| {
-            let body = json!({ "macLabel": label });
-            let got = cx.background_spawn(async move { api.save_setting(body) }).await;
-            let _ = this.update(cx, |s, cx| {
-                match got {
-                    Ok(v) => {
-                        s.public = Some(v);
-                        s.note = Some("Mac name saved".into());
-                        s.note_ok = true;
-                    }
-                    Err(e) => s.failed(not_saved(e)),
+        };
+        let base = self.mac_label.base().to_string();
+        self.fetch(
+            move |api| {
+                // The name shown can be old: one changed since is not written over.
+                let now = api.settings().map_err(not_saved)?;
+                let held = now.mac_label.clone().unwrap_or_default();
+                if held != base && held != label {
+                    return Ok((now, false));
                 }
-                cx.notify();
-            });
-        })
-        .detach();
+                let v = api.save_setting(json!({ "macLabel": label })).map_err(not_saved)?;
+                Ok((v, true))
+            },
+            |s, (v, done), window, cx| {
+                s.got_public(v, window, cx);
+                s.hold_label(cx);
+                if done {
+                    s.note = Some("Mac name saved".into());
+                    s.note_ok = true;
+                }
+            },
+            window,
+            cx,
+        );
     }
 
     pub fn pick_provider(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
         self.note = None;
         self.fetch(
             move |api| api.save_setting(json!({ "defaultProvider": id })).map_err(not_saved),
-            |s, v, _, _| s.public = Some(v),
+            Self::got_public,
             window,
             cx,
         );
@@ -315,7 +344,7 @@ impl Settings {
             "routerOpen": self.router_open,
             "note": self.note,
             "unread": self.unread(),
-            "typed": { "macName": self.mac_label.read(cx).value().to_string(), "key": !self.key.read(cx).value().is_empty() },
+            "typed": { "macName": self.mac_label.text(cx), "key": !self.key.read(cx).value().is_empty() },
         })
     }
 }
