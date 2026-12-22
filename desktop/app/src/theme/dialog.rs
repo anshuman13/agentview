@@ -14,6 +14,7 @@ const CONTEXT: &str = "Question";
 const WIDTH: Pixels = px(400.);
 
 type Act = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+type Run = Rc<dyn Fn(&mut Window, &mut App)>;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -87,7 +88,7 @@ impl RenderOnce for Dialog {
         let held = held.read(cx);
         let (dialog, cancel, act) = (held.dialog.clone(), held.cancel.clone(), held.act.clone());
         // The focus goes back first, so an answer may move it on.
-        let then = |act: Act| -> Rc<dyn Fn(&mut Window, &mut App)> {
+        let then = |act: Act| -> Run {
             let back = held.back.clone();
             Rc::new(move |window: &mut Window, cx: &mut App| {
                 if let Some(back) = &back {

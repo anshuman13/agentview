@@ -164,6 +164,9 @@ impl Worth {
     }
 }
 
+// One part of a stored day.
+type PartOf = fn(&mut WorthDay) -> &mut f64;
+
 // The stored days in order, with today as it is now. A part without data is stored as 0, which would draw a jump on the
 // day it got its first number. So a part that is not known today is left out of every day, and the line starts on the
 // first day that has all the others.
@@ -181,7 +184,7 @@ pub fn worth_days(stored: &[WorthDay], now: Worth, today: &str) -> Vec<WorthDay>
         pension: now.pension.unwrap_or(0.0),
     });
     let mut start = 0;
-    let parts: [(Option<f64>, fn(&mut WorthDay) -> &mut f64); 4] = [
+    let parts: [(Option<f64>, PartOf); 4] = [
         (now.home, |d| &mut d.equity),
         (now.cash, |d| &mut d.cash),
         (now.investments, |d| &mut d.investments),

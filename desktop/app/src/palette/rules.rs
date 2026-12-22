@@ -163,7 +163,7 @@ pub fn rank_commands(commands: &[Command], query: &str, recent: &[String], max: 
     }
     let order = |c: &Command, loose: bool| {
         let named = c.label.to_lowercase() == query.to_lowercase();
-        let used = recent.iter().any(|r| *r == c.id);
+        let used = recent.contains(&c.id);
         (loose, c.kind, !named, !used)
     };
     let mut rows: Vec<_> = commands

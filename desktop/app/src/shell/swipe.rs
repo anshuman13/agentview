@@ -51,7 +51,7 @@ impl Swipe {
         }
         self.hear_claim();
         self.live = phase != TouchPhase::Ended;
-        self.sum = self.sum + by;
+        self.sum += by;
         self.fresh = self.side.is_none();
         let (x, y) = (self.sum.x.abs(), self.sum.y.abs());
         if self.fresh && x.max(y) >= TELL {

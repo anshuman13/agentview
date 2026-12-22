@@ -109,7 +109,10 @@ impl HubSearch {
             let left = here - g.group.hits.len();
             let mut rows = Vec::new();
             for h in g.group.hits {
-                rows.push(self.row_el(i, Pick::Hit(g.key, h), named, cx).into_any_element());
+                rows.push(
+                    self.row_el(i, Pick::Hit(g.key, Box::new(h)), named, cx)
+                        .into_any_element(),
+                );
                 i += 1;
             }
             if left > 0 {

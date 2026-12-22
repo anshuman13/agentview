@@ -238,7 +238,7 @@ impl Finance {
         match to {
             To::Page(view, page) => {
                 if self.view != *view {
-                    self.set_view(*view, cx);
+                    self.set_view(view, cx);
                 }
                 self.open_page((!page.is_empty()).then_some(*page), cx);
             }

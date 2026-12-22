@@ -305,7 +305,7 @@ pub fn row_line(r: &McpRow, personal: bool, labels: &Labels) -> String {
         return "Not signed in".into();
     }
     let (status, state) = state_of(r);
-    let state = Some(state).filter(|_| status != "done" && r.status != "needs-auth");
+    let state = (status != "done" && r.status != "needs-auth").then_some(state);
     let host = r
         .command
         .as_deref()

@@ -66,7 +66,7 @@ impl EventEmitter<Open> for HubSearch {}
 #[derive(Clone)]
 pub enum Pick {
     Query(String),
-    Hit(&'static str, Hit),
+    Hit(&'static str, Box<Hit>),
 }
 
 pub struct ScopeGroup {
@@ -272,7 +272,7 @@ impl HubSearch {
         groups
             .into_iter()
             .filter(|g| scope == "all" || g.key == scope)
-            .flat_map(|g| g.group.hits.into_iter().map(move |h| Pick::Hit(g.key, h)))
+            .flat_map(|g| g.group.hits.into_iter().map(move |h| Pick::Hit(g.key, Box::new(h))))
             .collect()
     }
 
@@ -330,22 +330,25 @@ impl HubSearch {
                 self.set_query(q, window, cx);
                 return self.focus_field(window, cx);
             }
-            Pick::Hit(group, h) => match (group, h.page.clone()) {
-                ("tasks", Some(page)) => (Kind::Meeting, Hit { id: page, ..h }),
-                ("tasks", None) => (Kind::Task, h),
-                ("wiki", Some(page)) => (Kind::Wiki, Hit { id: page, ..h }),
-                ("wiki", None) => (Kind::Memory, h),
-                ("jobs", _) => (Kind::Job, h),
-                ("decisions", _) => {
-                    said = Some(h.title.clone());
-                    (Kind::Decision, h)
+            Pick::Hit(group, h) => {
+                let h = *h;
+                match (group, h.page.clone()) {
+                    ("tasks", Some(page)) => (Kind::Meeting, Hit { id: page, ..h }),
+                    ("tasks", None) => (Kind::Task, h),
+                    ("wiki", Some(page)) => (Kind::Wiki, Hit { id: page, ..h }),
+                    ("wiki", None) => (Kind::Memory, h),
+                    ("jobs", _) => (Kind::Job, h),
+                    ("decisions", _) => {
+                        said = Some(h.title.clone());
+                        (Kind::Decision, h)
+                    }
+                    ("transcripts", _) => {
+                        said = Some(parse_query(&self.query(cx)).words.join(" "));
+                        (Kind::Meeting, h)
+                    }
+                    _ => (Kind::Meeting, h),
                 }
-                ("transcripts", _) => {
-                    said = Some(parse_query(&self.query(cx)).words.join(" "));
-                    (Kind::Meeting, h)
-                }
-                _ => (Kind::Meeting, h),
-            },
+            }
         };
         let q = self.query(cx);
         self.recent.update(cx, |r, cx| r.searched(&q, cx));

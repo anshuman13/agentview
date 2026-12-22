@@ -31,6 +31,9 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
 }
 
+// A job with its own runs.
+type JobRuns = (Row, Vec<Row>);
+
 pub struct Jobs {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
@@ -51,7 +54,7 @@ pub struct Jobs {
     deleting: Option<Row>,
     note: Option<String>,
     undo: Option<(Row, Map<String, Value>)>,
-    jobs: Memo<(u64, i64), Vec<(Row, Vec<Row>)>>,
+    jobs: Memo<(u64, i64), Vec<JobRuns>>,
     list: LongList,
     // The open routine's page.
     page: PageScroll,
@@ -151,7 +154,7 @@ impl Jobs {
     }
 
     // The jobs in the order of the list, each with its own runs.
-    pub fn jobs(&self, cx: &App) -> Rc<Vec<(Row, Vec<Row>)>> {
+    pub fn jobs(&self, cx: &App) -> Rc<Vec<JobRuns>> {
         self.jobs.get(self.hub.read(cx).stamp(), || {
             let mut runs: HashMap<String, Vec<Row>> = HashMap::new();
             for r in self.rows("runs", cx) {
@@ -159,7 +162,7 @@ impl Jobs {
                 runs.entry(job).or_default().push(r.clone());
             }
             let jobs = self.rows("jobs", cx).iter().filter(|j| !deleted(j));
-            let mut out: Vec<(Row, Vec<Row>)> = jobs
+            let mut out: Vec<JobRuns> = jobs
                 .map(|j| (j.clone(), runs.remove(&key(j)).unwrap_or_default()))
                 .collect();
             let now = now_ms();

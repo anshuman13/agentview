@@ -160,6 +160,9 @@ fn mark_changed(groups: &mut [Group]) {
     }
 }
 
+// A meeting by its place among the groups, with the places of its decisions that are shown.
+pub type Kept = (usize, Vec<usize>);
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Narrow {
     pub query: String,
@@ -171,7 +174,7 @@ pub struct Narrow {
 }
 
 // The groups that have a hit, by index, each with its decisions that show.
-pub fn narrow(groups: &[Group], by: &Narrow) -> Vec<(usize, Vec<usize>)> {
+pub fn narrow(groups: &[Group], by: &Narrow) -> Vec<Kept> {
     let q = parse_query(&by.query);
     let words: Vec<String> = q.words.into_iter().chain(q.tags).chain(q.people).collect();
     let mut out = Vec::new();
@@ -307,7 +310,7 @@ pub struct Decisions {
     by: Narrow,
     pub list: LongList,
     log: Memo<(u64, i64), Log>,
-    shown: Memo<((u64, i64), Narrow), Vec<(usize, Vec<usize>)>>,
+    shown: Memo<((u64, i64), Narrow), Vec<Kept>>,
     _sub: Subscription,
 }
 
@@ -379,7 +382,7 @@ impl Meetings {
             .get((hub.rev, day_start(now)), || Log::new(hub.rows("meetings"), now))
     }
 
-    fn log_shown(&self, cx: &App) -> Rc<Vec<(usize, Vec<usize>)>> {
+    fn log_shown(&self, cx: &App) -> Rc<Vec<Kept>> {
         let by = self.decisions.now_by(cx);
         let at = (self.hub.read(cx).rev, day_start(now_ms()));
         self.decisions
@@ -391,7 +394,7 @@ impl Meetings {
     pub(super) fn log_keys(&self, cx: &App) -> Vec<String> {
         let log = self.log(cx);
         let shown = self.log_shown(cx);
-        let of = |(i, said): &(usize, Vec<usize>)| {
+        let of = |(i, said): &Kept| {
             let g = &log.groups[*i];
             said.iter().map(|&j| said_key(g, j)).collect::<Vec<_>>()
         };
