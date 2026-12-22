@@ -242,20 +242,17 @@ impl Travel {
             .on_click(cx.listener(move |t, _, window, cx| t.open_trip(id.clone(), window, cx)))
     }
 
+    fn failed(&self, text: String, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let retry = kit::button("tv-retry", "Retry", &c).on_click(cx.listener(|t, _, _, cx| t.load(cx)));
+        kit::failed(text, Some(retry), &c)
+    }
+
     fn list_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let Some(d) = &self.data else {
             return match &self.error {
-                Some(e) => {
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(tokens::SPACE_8)
-                        .child(kit::empty(format!("Could not load trips: {e}"), &c).text_color(c.err))
-                        .child(div().flex().child(
-                            kit::button("tv-retry", "Retry", &c).on_click(cx.listener(|t, _, _, cx| t.load(cx))),
-                        ))
-                }
+                Some(e) => self.failed(format!("Could not load trips: {e}"), cx),
                 None => kit::empty("Loading…", &c),
             };
         };
@@ -624,6 +621,11 @@ impl Render for Travel {
                     })),
                 )
         });
+        let stale = self
+            .error
+            .as_ref()
+            .filter(|_| self.data.is_some())
+            .map(|e| self.failed(format!("Could not refresh trips: {e}"), cx));
         let reading = self
             .data
             .as_ref()
@@ -645,6 +647,7 @@ impl Render for Travel {
                 kit::column()
                     .child(header)
                     .children(note_el)
+                    .children(stale)
                     .children(
                         (reading > 0).then(|| footnote(format!("Reading {}…", plural(reading, "receipt")), c.fg_muted)),
                     )

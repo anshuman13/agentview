@@ -7,6 +7,7 @@ pub mod rules;
 mod tests;
 mod view;
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -18,7 +19,7 @@ use crate::hub::now_ms;
 use crate::hub::time::local;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
-use data::{Receipt, TravelData, Trip};
+use data::{CheckItem, Receipt, TravelData, Trip};
 
 actions!(travel, [Back]);
 
@@ -60,6 +61,8 @@ pub struct Travel {
     pub sheet: Option<Sheet>,
     // The sheet's save runs; it stays open until the server took it.
     saving: bool,
+    // Notes typed per trip that the server does not have yet.
+    unsaved: HashMap<String, String>,
     pub name: Entity<InputState>,
     pub from: Entity<InputState>,
     pub to: Entity<InputState>,
@@ -118,6 +121,7 @@ impl Travel {
             menu: false,
             sheet: None,
             saving: false,
+            unsaved: HashMap::new(),
             name,
             from,
             to,
@@ -188,7 +192,8 @@ impl Travel {
 
     pub fn open_sub(&mut self, sub: &'static str, window: &mut Window, cx: &mut Context<Self>) {
         if sub == "Notes" {
-            let text = self.trip().map(|t| t.notes.clone()).unwrap_or_default();
+            let text = self.trip().map(|t| self.unsaved.get(&t.id).unwrap_or(&t.notes).clone());
+            let text = text.unwrap_or_default();
             self.notes.update(cx, |n, cx| n.set_value(text, window, cx));
         }
         self.sub = Some(sub);
@@ -352,46 +357,52 @@ impl Travel {
         };
         let text = self.notes.read(cx).value().to_string();
         if text == t.notes {
+            self.unsaved.remove(&t.id);
             return;
         }
         let body = json!({ "id": t.id, "name": t.name, "from": t.from, "to": t.to, "notes": text });
-        // Kept at once, so Notes opened again before the reload shows them.
-        if let Some(held) = self
-            .data
-            .as_mut()
-            .and_then(|d| d.trips.iter_mut().find(|x| x.id == t.id))
-        {
-            held.notes = text;
-        }
+        // Kept until the server has them, so Notes opened again shows them, also after a failed save.
+        self.unsaved.insert(t.id.clone(), text.clone());
+        let id = t.id;
         self.run(
             move |api| api.travel_save(&body),
-            |t, got, cx| {
-                if let Err(e) = got {
-                    t.say(format!("Notes not saved: {e}"), cx);
+            move |t, got, cx| match got {
+                Err(e) => t.say(format!("Notes not saved, they are kept here: {e}"), cx),
+                Ok(saved) => {
+                    if t.unsaved.get(&id) == Some(&text) {
+                        t.unsaved.remove(&id);
+                    }
+                    if let Some(held) = t.data.as_mut().and_then(|d| d.trips.iter_mut().find(|x| x.id == id)) {
+                        held.notes = saved.notes;
+                    }
                 }
             },
             cx,
         );
     }
 
+    fn item(&mut self, trip: &str, id: &str) -> Option<&mut CheckItem> {
+        let trip = self.data.as_mut()?.trips.iter_mut().find(|t| t.id == trip)?;
+        trip.checklist.iter_mut().find(|c| c.id == id)
+    }
+
     // Ticks a checklist item at once; a failed save puts it back.
     pub fn flip(&mut self, trip: String, id: String, cx: &mut Context<Self>) {
-        let Some(item) = self
-            .data
-            .as_mut()
-            .and_then(|d| d.trips.iter_mut().find(|t| t.id == trip))
-            .and_then(|t| t.checklist.iter_mut().find(|c| c.id == id))
-        else {
+        let Some(item) = self.item(&trip, &id) else {
             return;
         };
         item.done = !item.done;
         let done = item.done;
         cx.notify();
+        let (of, at) = (trip.clone(), id.clone());
         self.run(
             move |api| api.travel_check(&trip, &id, done),
-            |t, got, cx| {
-                if got.is_err() {
-                    t.say("Could not save the checklist", cx);
+            move |t, got, cx| {
+                if let Err(e) = got {
+                    if let Some(item) = t.item(&of, &at) {
+                        item.done = !done;
+                    }
+                    t.say(format!("Checklist not saved: {e}"), cx);
                 }
             },
             cx,
@@ -403,14 +414,20 @@ impl Travel {
             return;
         };
         self.confirm = false;
-        self.open = None;
-        self.listed = true;
-        self.sub = None;
+        let gone = id.clone();
         self.run(
             move |api| api.travel_delete(&id),
-            |t, got, cx| {
-                if let Err(e) = got {
-                    t.say(format!("Trip not deleted: {e}"), cx);
+            move |t, got, cx| match got {
+                Err(e) => t.say(format!("Trip not deleted: {e}"), cx),
+                Ok(()) => {
+                    if t.trip().is_some_and(|shown| shown.id == gone) {
+                        t.open = None;
+                        t.listed = true;
+                        t.sub = None;
+                    }
+                    if let Some(d) = &mut t.data {
+                        d.trips.retain(|x| x.id != gone);
+                    }
                 }
             },
             cx,
@@ -462,6 +479,7 @@ impl Travel {
             "sheet": self.sheet.as_ref().map(|s| match s { Sheet::Home => "home", Sheet::Trip(None) => "new", Sheet::Trip(Some(_)) => "edit" }),
             "finding": self.finding,
             "error": self.error,
+            "unsavedNotes": self.unsaved.len(),
             "note": self.note,
         })
     }
