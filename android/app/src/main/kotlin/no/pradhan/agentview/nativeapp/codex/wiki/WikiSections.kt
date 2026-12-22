@@ -143,7 +143,7 @@ internal fun LazyListScope.staleClaims(
 ) = lazyGroup(stale, key = { "stale:${it.key}" }) { f ->
     ListRow(
         f.str("text") ?: "",
-        staleMeta(f, titles[f.str("page_id")], now),
+        staleMeta(f, if (f.str("page_id").isNullOrEmpty()) "Memory" else titles[f.str("page_id")], now),
         onClick = { onClaim(f) },
         trailing = if (readOnly) {
             null
@@ -362,7 +362,7 @@ internal fun WikiPageHead(
 
 internal fun LazyListScope.olderSection(
     older: List<Row>,
-    staleIds: Set<String>,
+    toConfirm: Int,
     open: Boolean,
     onToggle: () -> Unit,
     row: @Composable (Row) -> Unit
@@ -370,7 +370,7 @@ internal fun LazyListScope.olderSection(
     if (older.isEmpty()) return
     item {
         Column {
-            SectionHeader(olderHeading(staleIds.size), older.size.toString(), open = open, onToggle = onToggle)
+            SectionHeader(olderHeading(toConfirm), older.size.toString(), open = open, onToggle = onToggle)
             if (open) {
                 Text(
                     "Retired or over 90 days old. The agent does not use these.",

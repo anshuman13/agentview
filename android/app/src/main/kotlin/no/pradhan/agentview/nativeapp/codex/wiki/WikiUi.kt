@@ -198,10 +198,8 @@ fun WikiPageView(
     val older = remember(facts, pid, now / MINUTE_MS) { olderClaims(facts, pid, now) }
     val stat = remember(facts) { statsByPage(facts)[pid] }
     var showOlder by rememberSaveable(page.key) { mutableStateOf(false) }
-    val ungiven = remember(facts, memory, now / MINUTE_MS) {
-        if (memory) ungivenPreferences(facts, now) else emptySet()
-    }
-    val staleIds = staleIdsOf(older)
+    val ungiven = remember(facts, memory) { if (memory) ungivenPreferences(facts) else emptySet() }
+    val staleIds = remember(facts, pid, now / MINUTE_MS) { staleIds(facts, pid, now) }
     var renaming by rememberSaveable(page.key) { mutableStateOf(false) }
     var asking by rememberSaveable(page.key) { mutableStateOf(false) }
     val proposed = remember(facts, pid) { pageProposals(facts, pid) }
@@ -312,6 +310,7 @@ fun WikiPageView(
                     review,
                     title,
                     onOpenChat,
+                    stale = it.fact.id in staleIds,
                     ungiven = it.fact.key in ungiven,
                     flash = it.fact.id == flash,
                     mentions = mentions[it.fact.key].orEmpty(),
@@ -322,7 +321,7 @@ fun WikiPageView(
         }
         olderSection(
             older,
-            staleIds,
+            older.count { it.id in staleIds },
             showOlder,
             { showOlder = !showOlder }
         ) {

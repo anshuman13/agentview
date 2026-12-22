@@ -1,8 +1,8 @@
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
-use super::claims::{ClaimIndex, edited_claim_text, is_old, replace_target};
-use super::rules::{Mentions, approve_all_changes, drift_facts, reject_changes, review_list};
+use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
+use super::rules::{Mentions, approve_all_changes, drift_facts, reject_changes, review_list, stale_facts};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -34,8 +34,31 @@ fn rows(defaults: &Value, v: &Value) -> Vec<Row> {
 fn claim_age() {
     for c in list(&fixture("claim-age")) {
         let f = row(json!({}), c);
-        assert_eq!(is_old(&f, c["now"].as_i64().unwrap()), c["expected"], "{}", c["name"]);
+        let now = c["now"].as_i64().unwrap();
+        assert_eq!(is_old(&f, now), c["expected"], "{}", c["name"]);
+        assert_eq!(past_age(&f, now), c["stale"], "{}", c["name"]);
     }
+}
+
+#[test]
+fn stale_claims() {
+    let c = fixture("stale-claims");
+    let now = c["now"].as_i64().unwrap();
+    let base = json!({ "profile": "work" });
+    let meetings: Vec<Row> = list(&c["meetings"])
+        .iter()
+        .map(|m| {
+            let mut r = row(base.clone(), m);
+            let at = now - m["startsAgoDays"].as_i64().unwrap() * 86_400_000;
+            r.insert("starts_at".into(), json!(at));
+            r
+        })
+        .collect();
+    let got: Vec<Value> = stale_facts(&rows(&base, &c["facts"]), &rows(&base, &c["pages"]), &meetings, now)
+        .iter()
+        .map(|f| f["id"].clone())
+        .collect();
+    assert_eq!(json!(got), c["expected"]);
 }
 
 #[test]

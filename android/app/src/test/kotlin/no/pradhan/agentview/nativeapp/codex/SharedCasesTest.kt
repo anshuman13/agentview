@@ -170,6 +170,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.editedClaimText
 import no.pradhan.agentview.nativeapp.codex.wiki.givenPreferences
 import no.pradhan.agentview.nativeapp.codex.wiki.isOld
 import no.pradhan.agentview.nativeapp.codex.wiki.memoryClaim
+import no.pradhan.agentview.nativeapp.codex.wiki.pastAge
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalSource
 import no.pradhan.agentview.nativeapp.codex.wiki.rejectChanges
 import no.pradhan.agentview.nativeapp.codex.wiki.replaceTarget
@@ -1716,11 +1717,11 @@ class SharedCasesTest {
             c.nullable("state")?.let { f["state"] = toJson(it.jsonPrimitive.content) }
             c.nullable("at")?.let { f["at"] = toJson(it.jsonPrimitive.long) }
             c.nullable("used_at")?.let { f["used_at"] = toJson(it.jsonPrimitive.long) }
-            assertEquals(
-                c.str("name"),
-                c.getValue("expected").jsonPrimitive.boolean,
-                isOld(Row("facts", "f", "work", f = f), c.getValue("now").jsonPrimitive.long)
-            )
+            c.nullable("page_id")?.let { f["page_id"] = it }
+            val row = Row("facts", "f", "work", f = f)
+            val now = c.getValue("now").jsonPrimitive.long
+            assertEquals(c.str("name"), c.getValue("expected").jsonPrimitive.boolean, isOld(row, now))
+            assertEquals(c.str("name"), c.getValue("stale").jsonPrimitive.boolean, pastAge(row, now))
         }
     }
 
@@ -1899,11 +1900,7 @@ class SharedCasesTest {
             assertEquals(
                 c.str("name"),
                 c.getValue("expected").jsonArray.map { it.jsonPrimitive.content },
-                givenPreferences(
-                    preferenceFacts(c),
-                    c.str("profile"),
-                    c.getValue("now").jsonPrimitive.long
-                ).given.map { it.id }
+                givenPreferences(preferenceFacts(c), c.str("profile")).given.map { it.id }
             )
         }
     }
@@ -1913,7 +1910,7 @@ class SharedCasesTest {
             assertEquals(
                 c.str("name"),
                 c.getValue("expected").jsonPrimitive.int,
-                givenPreferences(preferenceFacts(c), c.str("profile"), c.getValue("now").jsonPrimitive.long).left.size
+                givenPreferences(preferenceFacts(c), c.str("profile")).left.size
             )
         }
     }

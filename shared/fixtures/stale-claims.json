@@ -17,7 +17,9 @@
     {"id": "gone", "page_id": "pricing", "at": 2000000000, "superseded_by": "none"},
     {"id": "used", "page_id": "pricing", "at": 2000000000, "used_at": 19000000000},
     {"id": "memory", "page_id": null, "at": 2000000000},
+    {"id": "memory-used", "page_id": null, "at": 2000000000, "used_at": 19000000000},
+    {"id": "memory-fresh", "page_id": null, "at": 19000000000},
     {"id": "retired", "page_id": "pricing", "at": 2000000000, "state": "retired"}
   ],
-  "expected": ["older", "none"]
+  "expected": ["memory", "older", "none"]
 }

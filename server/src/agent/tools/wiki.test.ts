@@ -118,7 +118,7 @@ test('wiki_propose saves nothing for a rejected, narrow, already proposed or liv
   expect(pushed).toHaveLength(2);
 });
 
-type PreferenceCase<T> = { name: string; profile: string; now: number; facts: Preference[]; expected: T };
+type PreferenceCase<T> = { name: string; profile: string; facts: Preference[]; expected: T };
 const preferenceCases = <T>(file: string) =>
   JSON.parse(
     readFileSync(new URL(`../../../../shared/fixtures/${file}.json`, import.meta.url), 'utf8'),
@@ -127,11 +127,11 @@ const preferenceCases = <T>(file: string) =>
 test('givenPreferences follows the shared cases', () => {
   for (const c of preferenceCases<string[]>('preferences'))
     expect(
-      givenPreferences(c.facts, c.profile, c.now).given.map((f) => f.id),
+      givenPreferences(c.facts, c.profile).given.map((f) => f.id),
       c.name,
     ).toEqual(c.expected);
   for (const c of preferenceCases<number>('preferences-left'))
-    expect(givenPreferences(c.facts, c.profile, c.now).left, c.name).toBe(c.expected);
+    expect(givenPreferences(c.facts, c.profile).left, c.name).toBe(c.expected);
 });
 
 test('preferencesText ends with how many claims did not fit', async () => {

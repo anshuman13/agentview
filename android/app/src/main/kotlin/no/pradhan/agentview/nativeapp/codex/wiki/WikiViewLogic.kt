@@ -50,9 +50,6 @@ fun citeText(page: String, f: Row, now: Long): String {
 
 fun olderHeading(toConfirm: Int) = "Not used by Claude" + if (toConfirm > 0) " · $toConfirm to confirm" else ""
 
-// Older claims that are not retired, so Confirm keeps them.
-fun staleIdsOf(older: List<Row>) = older.filter { it.str("state") != "retired" }.map { it.id }.toSet()
-
 fun openProposals(g: ClaimGroup) = g.claims.map { it.fact }.filter { it.str("state") == "proposed" }
 
 fun claimMentions(

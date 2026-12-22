@@ -1,5 +1,12 @@
 [
-  {"name": "live at exactly 90 days", "state": "live", "at": 992224000000, "now": 1000000000000, "expected": false},
-  {"name": "live past 90 days", "state": "live", "at": 992223999999, "now": 1000000000000, "expected": true},
-  {"name": "past 90 days but used 10 days ago", "state": "live", "at": 992223999999, "used_at": 999136000000, "now": 1000000000000, "expected": false}
+  {"name": "live at exactly 90 days", "state": "live", "page_id": "p", "at": 992224000000, "now": 1000000000000, "expected": false, "stale": false},
+  {"name": "live past 90 days", "state": "live", "page_id": "p", "at": 992223999999, "now": 1000000000000, "expected": true, "stale": true},
+  {"name": "past 90 days but used 10 days ago", "state": "live", "page_id": "p", "at": 992223999999, "used_at": 999136000000, "now": 1000000000000, "expected": false, "stale": false},
+  {"name": "a memory past 90 days", "state": "live", "page_id": null, "at": 992223999999, "now": 1000000000000, "expected": false, "stale": true},
+  {"name": "a memory past 90 days without a state", "at": 992223999999, "now": 1000000000000, "expected": false, "stale": true},
+  {"name": "a memory at exactly 90 days", "state": "live", "page_id": null, "at": 992224000000, "now": 1000000000000, "expected": false, "stale": false},
+  {"name": "a memory past 90 days but used 10 days ago", "state": "live", "page_id": null, "at": 992223999999, "used_at": 999136000000, "now": 1000000000000, "expected": false, "stale": false},
+  {"name": "a retired memory", "state": "retired", "page_id": null, "at": 999999999000, "now": 1000000000000, "expected": true, "stale": false},
+  {"name": "a retired claim on a page", "state": "retired", "page_id": "p", "at": 992223999999, "now": 1000000000000, "expected": true, "stale": false},
+  {"name": "a proposed claim past 90 days", "state": "proposed", "page_id": "p", "at": 992223999999, "now": 1000000000000, "expected": false, "stale": false}
 ]

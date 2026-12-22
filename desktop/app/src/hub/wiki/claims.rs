@@ -28,13 +28,18 @@ pub fn link<'a>(r: &'a Row, k: &str) -> Option<&'a str> {
     Some(text(r, k)).filter(|s| !s.is_empty())
 }
 
-pub fn is_old(f: &Row, now: i64) -> bool {
+// Live, last dated over RETIRE_AFTER ago and not used lately: the app asks if it is still true.
+pub fn past_age(f: &Row, now: i64) -> bool {
     let (at, used) = (num(f, "at"), num(f, "used_at"));
-    state(f) == Some("retired")
-        || (state(f) != Some("proposed")
-            && at > 0
-            && now - at > RETIRE_AFTER
-            && !(used > 0 && now - used <= USED_WITHIN))
+    !matches!(state(f), Some("retired" | "proposed"))
+        && at > 0
+        && now - at > RETIRE_AFTER
+        && !(used > 0 && now - used <= USED_WITHIN)
+}
+
+// Retired, or past the age on a page. A memory never gets old by age.
+pub fn is_old(f: &Row, now: i64) -> bool {
+    state(f) == Some("retired") || (link(f, "page_id").is_some() && past_age(f, now))
 }
 
 pub fn key_words(t: &str) -> HashSet<String> {

@@ -285,7 +285,7 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
         }
         if (list != null && !hub.readOnly) AddRule(hub, file, reload)
         // The wiki's Memory claims that new chats in this profile start with.
-        val preferences = givenPreferences(facts, segmentOf(cwd), now)
+        val preferences = givenPreferences(facts, segmentOf(cwd))
         val given = preferences.given
         SectionHeader("From the wiki", given.size.takeIf { it > 0 }?.toString())
         Text(

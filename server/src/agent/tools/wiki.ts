@@ -47,6 +47,7 @@ const state = (r: HubRow) => (r.state as string | null) ?? 'live';
 const isOld = (f: HubRow) =>
   isOldClaim({
     state: state(f),
+    page_id: typeof f.page_id === 'string' ? f.page_id : null,
     at: typeof f.at === 'number' ? f.at : null,
     used_at: typeof f.used_at === 'number' ? f.used_at : null,
   });

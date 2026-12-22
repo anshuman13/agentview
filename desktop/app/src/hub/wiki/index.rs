@@ -413,6 +413,9 @@ impl Wiki {
     }
 
     fn claim_page(&self, f: &Row, cx: &App) -> String {
+        if page_of(f).is_none() {
+            return "Memory".into();
+        }
         self.rows("pages", cx)
             .iter()
             .find(|p| Some(text(p, "id")) == page_of(f) && text(p, "profile") == text(f, "profile"))

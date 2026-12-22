@@ -356,13 +356,17 @@ fun claimActions(f: Row, stale: Boolean): ClaimActions {
 
 fun factTime(f: Row) = maxOf(f.long("at") ?: 0L, contestOf(f)?.at ?: 0L, f.updatedAt)
 
-fun isOld(f: Row, now: Long): Boolean {
-    val at = f.long("at")
-    val usedAt = f.long("used_at")
-    val recentlyUsed = usedAt != null && usedAt > 0 && now - usedAt <= USED_WITHIN
-    return f.str("state") == "retired" ||
-        (f.str("state") != "proposed" && at != null && at > 0 && now - at > RETIRE_AFTER && !recentlyUsed)
+// Live, last dated over RETIRE_AFTER ago and not used lately: the apps ask if it is still true.
+fun pastAge(f: Row, now: Long): Boolean {
+    val at = f.long("at") ?: 0L
+    val usedAt = f.long("used_at") ?: 0L
+    return f.str("state") !in setOf("retired", "proposed") && at > 0 && now - at > RETIRE_AFTER &&
+        !(usedAt > 0 && now - usedAt <= USED_WITHIN)
 }
+
+// Retired, or past the age on a page. A memory never gets old by age.
+fun isOld(f: Row, now: Long) =
+    f.str("state") == "retired" || (!f.str("page_id").isNullOrEmpty() && pastAge(f, now))
 
 const val PREFERENCE_CHARS = 6000
 
@@ -371,11 +375,11 @@ class Preferences(val given: List<Row>, val left: List<Row>)
 
 // Mirrors shared/workspace/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json and
 // preferences-left.json.
-fun givenPreferences(facts: List<Row>, profile: String, now: Long): Preferences {
+fun givenPreferences(facts: List<Row>, profile: String): Preferences {
     var chars = 0
     val (given, left) = liveRows(facts).filter {
         it.profile == profile && it.str("page_id").isNullOrEmpty() && it.str("superseded_by").isNullOrEmpty() &&
-            it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.str("text") != null
+            it.str("contested").isNullOrEmpty() && it.str("text") != null
     }.sortedWith(
         compareByDescending<Row> { (it.long("pinned") ?: 0L) > 0 }.thenByDescending { it.long("at") ?: 0L }
     ).partition { f ->
@@ -385,8 +389,8 @@ fun givenPreferences(facts: List<Row>, profile: String, now: Long): Preferences 
     return Preferences(given, left)
 }
 
-fun ungivenPreferences(facts: List<Row>, now: Long): Set<String> =
-    facts.map { it.profile }.distinct().flatMap { givenPreferences(facts, it, now).left }.map { it.key }.toSet()
+fun ungivenPreferences(facts: List<Row>): Set<String> =
+    facts.map { it.profile }.distinct().flatMap { givenPreferences(facts, it).left }.map { it.key }.toSet()
 
 class Claim(val fact: Row, val old: List<Row>)
 class ClaimGroup(val heading: String, val claims: List<Claim>)
@@ -518,6 +522,14 @@ fun claimItemIndex(groups: List<ClaimGroup>, older: List<Row>, showOlder: Boolea
     return if (i >= 0) ClaimSpot(at + 1 + i, !showOlder) else null
 }
 
+// The page's live claims to confirm; a null page id is Memory.
+fun staleIds(facts: List<Row>, pageId: String?, now: Long): Set<String> {
+    val current = currentClaims(facts)
+    return liveRows(facts).filter {
+        it.str("page_id")?.ifEmpty { null } == pageId && current(it) && pastAge(it, now)
+    }.map { it.id }.toSet()
+}
+
 fun olderClaims(facts: List<Row>, pageId: String?, now: Long): List<Row> {
     val current = currentClaims(facts)
     return facts.filter { f ->
@@ -526,8 +538,8 @@ fun olderClaims(facts: List<Row>, pageId: String?, now: Long): List<Row> {
     }.sortedByDescending { it.long("at") ?: 0L }
 }
 
-// Current claims on a live page that are old and that no live meeting of the last RETIRE_AFTER about the page's title
-// touches, oldest first.
+// Current claims past the age, oldest first: memories, and claims on a live page that no live meeting of the last
+// RETIRE_AFTER about the page's title touches.
 fun staleFacts(facts: List<Row>, pages: List<Row>, meetings: List<Row>, now: Long): List<Row> {
     val current = currentClaims(facts)
     val titles = liveRows(pages).associate { it.key to it.title }
@@ -539,7 +551,8 @@ fun staleFacts(facts: List<Row>, pages: List<Row>, meetings: List<Row>, now: Lon
     }
     return liveRows(facts).filter { f ->
         val key = "${f.profile}:${f.str("page_id")}"
-        !f.str("page_id").isNullOrEmpty() && key in titles && current(f) && isOld(f, now) && !mentioned(key)
+        current(f) && pastAge(f, now) &&
+            (f.str("page_id").isNullOrEmpty() || (key in titles && !mentioned(key)))
     }.sortedBy { it.long("at") ?: 0L }
 }
 

@@ -6,8 +6,8 @@ use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
 use super::claims::{
-    ClaimIndex, RETIRE_AFTER, decision_key, is_old, key_words, link, may_change, proposal_source, replace_target,
-    state, title_words,
+    ClaimIndex, RETIRE_AFTER, decision_key, is_old, key_words, link, may_change, past_age, proposal_source,
+    replace_target, state, title_words,
 };
 use crate::hub::meetings::rules::{Decision, decision_log};
 use crate::hub::rows::{deleted, key, live};
@@ -171,11 +171,11 @@ pub fn older_claims(facts: &[Row], page: Option<&str>, now: i64) -> Vec<Row> {
     out
 }
 
-// Live claims in Older only because they are past the retire age: the ones to confirm.
+// The page's live claims past the age: the ones to confirm. A page has them in Older, Memory in place.
 pub fn stale_claims(facts: &[Row], page: Option<&str>, now: i64) -> HashSet<String> {
-    older_claims(facts, page, now)
-        .iter()
-        .filter(|f| state(f) != Some("retired"))
+    let current = current_claim(facts);
+    live(facts)
+        .filter(|f| page_of(f) == page && current(f) && past_age(f, now))
         .map(key)
         .collect()
 }
@@ -544,7 +544,7 @@ pub(crate) fn has_all(words: &[String], parts: &[&str]) -> bool {
     !words.is_empty() && words.iter().all(|w| hay.contains(w.as_str()))
 }
 
-// Old page claims no meeting of the last 90 days mentions the page of, oldest first.
+// Claims past the age, oldest first: memories, and page claims no meeting of the last 90 days mentions the page of.
 pub fn stale_facts(facts: &[Row], pages: &[Row], meetings: &[Row], now: i64) -> Vec<Row> {
     let cutoff = now - RETIRE_AFTER;
     let current = current_claim(facts);
@@ -555,12 +555,15 @@ pub fn stale_facts(facts: &[Row], pages: &[Row], meetings: &[Row], now: i64) -> 
     let mut touched: HashMap<String, bool> = HashMap::new();
     let mut out: Vec<Row> = Vec::new();
     for f in live(facts) {
-        let Some(page) = page_of(f) else { continue };
-        let k = format!("{}:{page}", text(f, "profile"));
-        let Some(title) = titles.get(&k) else { continue };
-        if !current(f) || !is_old(f, now) {
+        if !current(f) || !past_age(f, now) {
             continue;
         }
+        let Some(page) = page_of(f) else {
+            out.push(f.clone());
+            continue;
+        };
+        let k = format!("{}:{page}", text(f, "profile"));
+        let Some(title) = titles.get(&k) else { continue };
         let mentioned = *touched.entry(k).or_insert_with(|| {
             let words = query_words(title);
             recent
