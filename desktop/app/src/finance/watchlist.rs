@@ -21,7 +21,7 @@ impl Finance {
                 Some(e) => self
                     .failed(format!("Could not load the watchlist: {e}"), cx)
                     .into_any_element(),
-                None => crate::theme::kit::empty("Loading…", &c).into_any_element(),
+                None => kit::loading("fn-watch-loading", 8).into_any_element(),
             };
         };
         let rows = watch_rows(&m, self.watch_sort);
@@ -41,7 +41,6 @@ impl Finance {
         let head = super::view::head_row(
             "fn-watch-head",
             "Watchlist",
-            Some(m.watchlist.len().to_string()),
             sorts.map(IntoElement::into_any_element),
             None,
             &c,
@@ -99,7 +98,7 @@ impl Finance {
         )
         .group("fn-watch")
         .child(remove.unwrap_or_else(|| div().id("fn-held").size(px(28.))));
-        link(el, &c)
+        link(el, &c, cx)
             .on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
             .into_any_element()
     }

@@ -19,6 +19,7 @@ use super::view::{
     stats, tone, value_row,
 };
 use crate::hub::now_ms;
+use crate::hub::time::day_text;
 use crate::hub::wiki::index::small;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
@@ -73,7 +74,7 @@ fn txn_row(t: &Txn, many: bool, c: &Colors) -> AnyElement {
                 .cloned()
                 .unwrap_or_else(|| "-".into()),
             meta: [
-                Some(format!("{} · {}", t.date, t.kind)),
+                Some(format!("{} · {}", day_text(&t.date, now_ms()), t.kind)),
                 (t.quantity != 0.0).then(|| format!("{} units", qty(t.quantity))),
                 (t.fee > 0.0).then(|| format!("fee {}", money(t.fee))),
                 many.then(|| t.account_id.clone()),
@@ -103,7 +104,7 @@ impl Finance {
             "transactions" => ("arrow-swap", c.agent),
             _ => ("credit-card", c.modified),
         };
-        kit::row(SharedString::from(format!("fn-page-{page}")), &c)
+        kit::stop(kit::row(SharedString::from(format!("fn-page-{page}")), &c), &c, cx)
             .child(kit::tile(icon, tone))
             .child(kit::lines(label.to_string(), Some(hint), &c))
             .child(kit::icon("chevron-right", px(14.), c.fg_muted))
@@ -216,18 +217,14 @@ impl Finance {
             },
             cx,
         );
-        card_group([section(
-            format!("Holdings {}", rows.len()),
-            Some(picker.into_any_element()),
-            &c,
-        )])
-        .when(rows.is_empty(), |d| d.child(note("No holdings", &c)))
-        .rows(
-            rows.len(),
-            &c,
-            cx.processor(move |f, i: usize, _, cx| f.holding_row(&rows[i], many, cx)),
-        )
-        .into_any_element()
+        card_group([section("Holdings", Some(picker.into_any_element()), &c)])
+            .when(rows.is_empty(), |d| d.child(note("No holdings", &c)))
+            .rows(
+                rows.len(),
+                &c,
+                cx.processor(move |f, i: usize, _, cx| f.holding_row(&rows[i], many, cx)),
+            )
+            .into_any_element()
     }
 
     fn holding_row(&self, r: &HoldingRow, many: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -282,7 +279,7 @@ impl Finance {
             &c,
         )
         .when(!symbol.is_empty(), |el| {
-            link(el, &c).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
+            link(el, &c, cx).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
         })
         .into_any_element()
     }
@@ -573,7 +570,7 @@ impl Finance {
                         "{} {} · last {}",
                         i.count,
                         if i.count == 1 { "payment" } else { "payments" },
-                        i.last_date
+                        day_text(&i.last_date, now_ms())
                     ),
                     value: nok(Some(i.dividends_nok)),
                     change: None,
@@ -590,7 +587,7 @@ impl Finance {
             .when(df.years.is_empty(), |el| el.child(note("No dividends or fees", &c)))
             .children(years)
             .when(!inst.is_empty(), |el| {
-                el.section(section(format!("Dividends per holding {}", inst.len()), None, &c))
+                el.section(section("Dividends per holding", None, &c))
             })
             .children(inst)
             .into_any_element()
@@ -601,7 +598,7 @@ impl Finance {
         let Some(raw) = &self.data.data else {
             return match &self.data.error {
                 Some(e) => self.failed(format!("Could not load finance: {e}"), cx),
-                None => note("Loading…", &c),
+                None => kit::loading("fn-loading", 6),
             };
         };
         let d = self.named(raw);

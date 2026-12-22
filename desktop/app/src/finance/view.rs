@@ -7,10 +7,11 @@ use gpui_kit::*;
 use super::page;
 use super::rules::{VIEWS, jround};
 use super::{CONTEXT, Finance};
+use crate::hub::now_ms;
+use crate::hub::time::stamp;
 use crate::theme::in_view::card_rows;
-use crate::theme::kit;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 // A number as nb-NO prints it: a no-break space between thousands and a decimal comma.
 pub fn nb(n: f64, min: usize, max: usize) -> String {
@@ -97,7 +98,7 @@ pub fn tone(n: Option<f64>, c: &Colors) -> Hsla {
 }
 
 pub fn when(at: i64) -> String {
-    crate::hub::time::local(at).strftime("%b %-d at %I:%M %p").to_string()
+    stamp(at, now_ms())
 }
 
 // A section label in sentence case, with muted meta or a control at its end.
@@ -315,10 +316,10 @@ impl RenderOnce for Group {
     }
 }
 
-// Makes a row clickable; one without this shows no pointer and no hover.
-pub fn link(el: Stateful<Div>, c: &Colors) -> Stateful<Div> {
+// Makes a row clickable, by the keys too; one without this shows no pointer and no hover.
+pub fn link(el: Stateful<Div>, c: &Colors, cx: &App) -> Stateful<Div> {
     let hover = c.card_hover;
-    el.cursor_pointer().hover(move |d| d.bg(hover))
+    kit::stop(el, c, cx).cursor_pointer().hover(move |d| d.bg(hover))
 }
 
 // A card row as web's ListRow: an optional muted icon, the label with its muted description on the same line, then
@@ -374,11 +375,10 @@ pub fn list_row(
         })
 }
 
-// A section label that may fold: a chevron when it does, the label, a count, then muted meta at the end.
+// A section label that may fold: a chevron when it does, the label, then muted meta at the end.
 pub fn head_row(
     id: impl Into<ElementId>,
     label: &str,
-    count: Option<String>,
     meta: Option<AnyElement>,
     open: Option<bool>,
     c: &Colors,
@@ -398,7 +398,6 @@ pub fn head_row(
         })
         .children(open.map(|o| kit::icon(if o { "chevron-down" } else { "chevron-right" }, px(12.), c.fg_muted)))
         .child(div().font_weight(FontWeight::MEDIUM).child(label.to_string()))
-        .children(count.map(|n| kit::pill(n, c.fg_muted)))
         .child(div().flex_1())
         .children(meta.map(|m| {
             div()
@@ -513,9 +512,6 @@ impl Finance {
     }
 
     fn body_el(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        if self.detail.is_some() {
-            return self.detail_el(cx).into_any_element();
-        }
         match self.view {
             "portfolio" => self.portfolio_el(window, cx).into_any_element(),
             "watchlist" => self.watchlist_el(cx).into_any_element(),
@@ -528,10 +524,10 @@ impl Finance {
 impl Render for Finance {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let detail = self.detail.is_some();
+        let detail = self.detail.is_some().then(|| self.detail_el(cx));
         let views = self.seg("fn-view", &VIEWS, self.view, |f, v, cx| f.set_view(v, cx), cx);
         let actions = self.actions_el(cx);
-        let body = self.body_el(window, cx);
+        let body = detail.is_none().then(|| self.body_el(window, cx));
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("fn-note-close", "close", &c).on_click(cx.listener(|f, _, _, cx| {
                 f.note = None;
@@ -543,31 +539,31 @@ impl Render for Finance {
         let as_of = (self.view == "markets")
             .then(|| self.world.data.as_ref().and_then(super::world::markets_as_of))
             .flatten()
-            .map(|t| format!("As of {}", when(t)))
-            .or_else(|| Some("Markets, investments and your own finances".to_string()));
+            .map(|t| format!("As of {}", when(t)));
         let head = div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
             .child(kit::title_bar("Finance", as_of, &c).children(actions))
             .child(views);
-        div()
-            .id("finance")
-            .key_context(CONTEXT)
-            .track_focus(&self.focus)
+        let over = keys::over(div().id("finance"), CONTEXT, Some(&self.scroll));
+        let page = match detail {
+            Some((top, body)) => {
+                let scroll = self.detail_scroll.show(
+                    self.detail.as_deref().unwrap_or_default(),
+                    self.stock.data.is_some() || self.instrument.data.is_some(),
+                );
+                let page = kit::page("finance-detail", kit::body().children(stale).child(body));
+                kit::held(top, page.track_scroll(scroll))
+            }
+            None => {
+                let page = kit::page("finance-scroll", kit::body().children(stale).children(body));
+                kit::held(head, page.track_scroll(&self.scroll))
+            }
+        };
+        over.track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .size_full()
-            .child(if detail {
-                kit::page("finance-detail", kit::column().children(stale).child(body))
-                    .track_scroll(self.detail_scroll.show(
-                        self.detail.as_deref().unwrap_or_default(),
-                        self.stock.data.is_some() || self.instrument.data.is_some(),
-                    ))
-                    .into_any_element()
-            } else {
-                let page = kit::page("finance-scroll", kit::body().children(stale).child(body));
-                kit::held(head, page.track_scroll(&self.scroll)).into_any_element()
-            })
-            .children(note)
+            .child(kit::noted(page, note))
     }
 }

@@ -8,40 +8,42 @@ use super::Finance;
 use super::page;
 use super::personal_rules::{budget_summary, mortgage_split, net_worth};
 use super::view::{Row, card_group, nb, nok, note, section, stat, stats, value_row};
-use crate::theme::{Theme, tokens};
+use crate::hub::now_ms;
+use crate::hub::time::day_text;
+use crate::theme::{Theme, kit, tokens};
 
 fn pct1(n: Option<f64>) -> String {
     n.map_or("-".into(), |n| format!("{}%", nb(n, 0, 1)))
 }
 
 fn as_of(d: &Option<String>) -> Option<String> {
-    d.as_ref().map(|d| format!("as of {d}"))
+    d.as_ref().map(|d| format!("as of {}", day_text(d, now_ms())))
 }
 
 impl Finance {
     pub(super) fn personal_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         if !self.mine() {
-            return crate::theme::kit::list(
+            return kit::list(
                 vec![
                     self.hidden_row("fn-hidden-personal", "My finances hidden", cx)
                         .into_any_element(),
                 ],
-                crate::theme::kit::ROW_PAD,
+                kit::ROW_PAD,
                 &c,
             );
         }
         let Some(page) = &self.personal.data else {
             return match &self.personal.error {
                 Some(e) => self.failed(format!("Could not load my finances: {e}"), cx),
-                None => note("Loading…", &c),
+                None => kit::loading("fn-personal-loading", 6),
             };
         };
         let d = &page.data;
         let w = net_worth(d, page.investments);
         let m = mortgage_split(&d.mortgage);
         let b = budget_summary(d);
-        let year = crate::hub::time::local(crate::hub::now_ms()).year().to_string();
+        let year = crate::hub::time::local(now_ms()).year().to_string();
         let mut years: BTreeMap<String, (f64, f64, f64, usize)> = BTreeMap::new();
         for p in &d.payslips {
             let y = years.entry(p.month.chars().take(4).collect()).or_default();
@@ -197,7 +199,7 @@ impl Finance {
             .cash
             .iter()
             .map(|a| {
-                let meta = [a.bank.clone(), format!("as of {}", a.as_of)]
+                let meta = [a.bank.clone(), format!("as of {}", day_text(&a.as_of, now_ms()))]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()

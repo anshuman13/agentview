@@ -79,10 +79,3 @@ pub fn marks(c: &Colors) -> Marks {
         loss: c.loss,
     }
 }
-
-// "Dec 21, 2026" for a YYYY-MM-DD day.
-pub fn long_day(day: &str) -> String {
-    day.parse::<jiff::civil::Date>()
-        .map(|d| d.strftime("%b %-d, %Y").to_string())
-        .unwrap_or_else(|_| day.to_string())
-}

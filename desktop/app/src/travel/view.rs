@@ -14,7 +14,7 @@ use crate::finance::page;
 use crate::held::Unsaved;
 use crate::hub::wiki::index::plural;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 fn kind_icon(kind: &str) -> &'static str {
     match kind {
@@ -211,7 +211,7 @@ impl Travel {
         let f = rules::trip_facts(&t.from, &t.to, receipts, &today());
         let tone = state_color(f.state, &c);
         let id = t.id.clone();
-        kit::card(&c)
+        let card = kit::card(&c)
             .id(SharedString::from(format!("tv-trip-{}", t.id)))
             .flex_row()
             .items_center()
@@ -253,7 +253,8 @@ impl Travel {
                 d.child(kit::pill(f.state_text.clone(), tone))
             })
             .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-            .on_click(cx.listener(move |t, _, window, cx| t.open_trip(id.clone(), window, cx)))
+            .on_click(cx.listener(move |t, _, window, cx| t.open_trip(id.clone(), window, cx)));
+        kit::stop(card, &c, cx)
     }
 
     fn failed(&self, text: String, cx: &mut Context<Self>) -> Div {
@@ -267,7 +268,7 @@ impl Travel {
         let Some(d) = &self.data else {
             return match &self.error {
                 Some(e) => self.failed(format!("Could not load trips: {e}"), cx),
-                None => kit::empty("Loading…", &c),
+                None => kit::loading("tv-loading", 5),
             };
         };
         let (active, archived) = rules::split_trips(&d.trips, &today());
@@ -328,7 +329,6 @@ impl Travel {
                         c.fg_muted,
                     ))
                     .child("Archived")
-                    .child(kit::pill(archived.len().to_string(), c.fg_muted))
                     .on_click(cx.listener(|t, _, _, cx| {
                         t.archived_open = !t.archived_open;
                         cx.notify();
@@ -464,7 +464,7 @@ impl Travel {
         ]
         .into_iter()
         .map(|(sub, icon, tone, value)| {
-            kit::row(SharedString::from(format!("tv-sub-{sub}")), &c)
+            kit::stop(kit::row(SharedString::from(format!("tv-sub-{sub}")), &c), &c, cx)
                 .child(kit::tile(icon, tone))
                 .child(div().flex_1().text_color(c.fg_strong).child(sub))
                 .child(kit::meta(value, c.fg_muted))
@@ -491,7 +491,7 @@ impl Travel {
             .iter()
             .map(|x| {
                 let (trip_id, id) = (trip.id.clone(), x.id.clone());
-                kit::row(SharedString::from(format!("tv-check-{}", x.id)), &c)
+                kit::stop(kit::row(SharedString::from(format!("tv-check-{}", x.id)), &c), &c, cx)
                     .child(kit::check(x.done, &c))
                     .child(
                         div()
@@ -650,27 +650,27 @@ impl Render for Travel {
         let part = self.part();
         let scroll = self.scroll.show(&part, self.data.is_some());
         let id = SharedString::from(format!("travel-{part}"));
-        div()
-            .id("travel")
-            .key_context(CONTEXT)
+        keys::over(div().id("travel"), CONTEXT, Some(scroll))
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .size_full()
-            .child(kit::held(
-                header,
-                kit::page(
-                    id,
-                    kit::body()
-                        .children(stale)
-                        .children(
-                            (reading > 0)
-                                .then(|| footnote(format!("Reading {}…", plural(reading, "receipt")), c.fg_muted)),
-                        )
-                        .children(sheet)
-                        .child(body),
-                )
-                .track_scroll(scroll),
+            .child(kit::noted(
+                kit::held(
+                    header,
+                    kit::page(
+                        id,
+                        kit::body()
+                            .children(stale)
+                            .children(
+                                (reading > 0)
+                                    .then(|| footnote(format!("Reading {}…", plural(reading, "receipt")), c.fg_muted)),
+                            )
+                            .children(sheet)
+                            .child(body),
+                    )
+                    .track_scroll(scroll),
+                ),
+                note,
             ))
-            .children(note)
     }
 }

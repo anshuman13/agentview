@@ -20,7 +20,7 @@ use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 actions!(deploy, [Cancel]);
 
@@ -552,25 +552,23 @@ impl Render for Deploy {
                 .map(|e| self.env_row(e, st, &c, cx).into_any_element())
                 .collect();
             let url = st.service_url.clone();
-            let service = kit::row("dp-service", &c)
+            let service = kit::stop(kit::row("dp-service", &c), &c, cx)
                 .child(kit::lines("Open in the deploy service", None, &c))
                 .child(kit::icon("link-external", px(14.), c.fg_muted))
                 .on_click(move |_, _, cx| cx.open_url(&url));
             body = body
                 .child(kit::group(
-                    kit::section("Environments", &c).child(kit::pill(rows.len().to_string(), c.fg_muted)),
+                    kit::section("Environments", &c),
                     kit::list(rows, kit::ROW_PAD, &c),
                 ))
                 .child(kit::list(vec![service.into_any_element()], kit::ROW_PAD, &c));
         } else if self.error.is_none() {
-            body = body.child(kit::empty("Loading…", &c));
+            body = body.child(kit::loading("dp-loading", 4));
         }
         if let Some(job) = self.job.clone() {
             body = body.child(self.job_el(&job, cx));
         }
-        div()
-            .id("deploy-page")
-            .key_context(CONTEXT)
+        keys::over(div().id("deploy-page"), CONTEXT, Some(&self.scroll))
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::cancel))
             .size_full()

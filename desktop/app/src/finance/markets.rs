@@ -12,6 +12,8 @@ use super::world::{
     SECTOR_RANGES, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows, treemap,
     watch_mover_rows,
 };
+use crate::hub::now_ms;
+use crate::hub::time::day_text;
 use crate::theme::chart::spark;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -110,15 +112,7 @@ fn text_w(s: &str) -> f64 {
 }
 
 impl Finance {
-    fn head(
-        &self,
-        id: &'static str,
-        label: &str,
-        s: &WorldSection,
-        at: Option<i64>,
-        count: Option<usize>,
-        cx: &mut Context<Self>,
-    ) -> Div {
+    fn head(&self, id: &'static str, label: &str, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let meta = match s.as_of {
             None => Some("not synced yet".to_string()),
@@ -127,17 +121,10 @@ impl Finance {
         };
         let open = (id != "macro" && id != "indexes").then(|| self.fold(id));
         let meta = meta.map(|m| div().child(m).into_any_element());
-        let head = super::view::head_row(
-            SharedString::from(format!("fn-head-{id}")),
-            label,
-            count.map(|n| n.to_string()),
-            meta,
-            open,
-            &c,
-        )
-        .when(open.is_some(), |d| {
-            d.on_click(cx.listener(move |f, _, _, cx| f.toggle(id, cx)))
-        });
+        let head = super::view::head_row(SharedString::from(format!("fn-head-{id}")), label, meta, open, &c)
+            .when(open.is_some(), |d| {
+                d.on_click(cx.listener(move |f, _, _, cx| f.toggle(id, cx)))
+            });
         let err = s.error.as_ref().map(|e| {
             let hint = sync_error_hint(e);
             let hint = if hint.is_empty() {
@@ -212,7 +199,7 @@ impl Finance {
             lines.push(line);
         }
         let missing: Vec<&WorldRow> = s.rows.iter().filter(|r| !has_data(r)).collect();
-        self.head("macro", "Macro", s, at, None, cx).child(
+        self.head("macro", "Macro", s, at, cx).child(
             kit::card(&c)
                 .p(tokens::SPACE_6)
                 .children(lines)
@@ -258,12 +245,12 @@ impl Finance {
                 ),
                 &c,
             );
-            rows.push(self.opener(link(el, &c), &r.key, cx).into_any_element());
+            rows.push(self.opener(link(el, &c, cx), &r.key, cx).into_any_element());
         }
         let missing: Vec<&WorldRow> = region.rows.iter().filter(|r| !has_data(r)).collect();
         rows.extend(no_data(&missing, &c).map(IntoElement::into_any_element));
         Some(
-            self.head("indexes", "Indexes", region, at, None, cx)
+            self.head("indexes", "Indexes", region, at, cx)
                 .child(div().flex().child(kit::segmented(tabs, &c)))
                 .child(kit::list(rows, kit::ROW_PAD, &c)),
         )
@@ -358,7 +345,7 @@ impl Finance {
         let c = Theme::of(cx).c;
         let mut rows: Vec<&WorldRow> = s.rows.iter().collect();
         rows.sort_by(|a, b| b.cap.unwrap_or(-1.0).total_cmp(&a.cap.unwrap_or(-1.0)));
-        let out = self.head("companies", "Biggest companies", s, at, Some(rows.len()), cx);
+        let out = self.head("companies", "Biggest companies", s, at, cx);
         if !self.fold("companies") {
             return out;
         }
@@ -388,7 +375,7 @@ impl Finance {
                     trail(None, Some(money(r)), Some(pct(r.changes.day)), r.changes.day, &c),
                     &c,
                 );
-                list.push(self.opener(link(el, &c), &r.key, cx).into_any_element());
+                list.push(self.opener(link(el, &c, cx), &r.key, cx).into_any_element());
             }
             let missing: Vec<&WorldRow> = rows.iter().copied().filter(|r| !has_data(r)).collect();
             list.extend(no_data(&missing, &c).map(IntoElement::into_any_element));
@@ -402,7 +389,7 @@ impl Finance {
         let not_sized = rows.len() - sized.len();
         let size_note = format!(
             "Size: shares outstanding as of {}{}",
-            page::long_day(&s.shares_as_of),
+            day_text(&s.shares_as_of, now_ms()),
             if not_sized > 0 {
                 format!(" · {not_sized} not sized")
             } else {
@@ -439,7 +426,7 @@ impl Finance {
                 trail(None, Some(money(r)), Some(pct(r.changes.day)), r.changes.day, &c),
                 &c,
             );
-            list.push(self.opener(link(el, &c), &r.key, cx).into_any_element());
+            list.push(self.opener(link(el, &c, cx), &r.key, cx).into_any_element());
         }
         if list.is_empty() {
             list.push(note("None", &c).into_any_element());
@@ -463,7 +450,7 @@ impl Finance {
     fn movers_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
         let watch = self.market.data.as_ref().map(watch_mover_rows).unwrap_or_default();
         let (up, down) = movers(&s.rows, 5, &watch);
-        let out = self.head("movers", "Movers", s, at, Some(up.len() + down.len()), cx);
+        let out = self.head("movers", "Movers", s, at, cx);
         if !self.fold("movers") {
             return out;
         }
@@ -479,7 +466,7 @@ impl Finance {
             return None;
         }
         let rows = sector_rows(view, self.sector_range);
-        let out = self.head("sectors", "US sectors", s, at, Some(rows.len()), cx);
+        let out = self.head("sectors", "US sectors", s, at, cx);
         if !self.fold("sectors") {
             return Some(out);
         }
@@ -573,7 +560,7 @@ impl Finance {
         let Some(w) = self.world.data.clone() else {
             return match &self.world.error {
                 Some(e) => self.failed(format!("Could not load markets: {e}"), cx),
-                None => kit::empty("Loading markets…", &c),
+                None => kit::loading("fn-markets-loading", 8),
             };
         };
         let at = markets_as_of(&w);

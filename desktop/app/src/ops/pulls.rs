@@ -16,7 +16,7 @@ use crate::sidebar::parts;
 use crate::store::{Changed, Store};
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 actions!(pulls, [Back]);
 
@@ -31,6 +31,7 @@ pub struct Pulls {
     api: Api,
     store: Entity<Store>,
     pub focus: FocusHandle,
+    scroll: ScrollHandle,
     // The chat whose folder the list was read in.
     chat: String,
     pub prs: Vec<PullRequest>,
@@ -63,6 +64,7 @@ impl Pulls {
             api,
             store,
             focus: cx.focus_handle(),
+            scroll: ScrollHandle::new(),
             chat: String::new(),
             prs: vec![],
             error: None,
@@ -274,7 +276,10 @@ impl Pulls {
             body = body.child(rows_in_view(
                 list.len(),
                 PR_ROW_H,
-                cx.processor(move |p, i: usize, _, cx| p.pr_row(&list[i], &key, &c, cx).into_any_element()),
+                cx.processor(move |p, i: usize, _, cx| {
+                    let row = p.pr_row(&list[i], &key, &c, cx);
+                    kit::stop(row, &c, cx).into_any_element()
+                }),
             ));
         }
         body
@@ -316,7 +321,7 @@ impl Pulls {
                     .child(head)
                     .child(kit::failed(format!("Could not load it: {e}"), Some(retry), &c).mx(tokens::SPACE_8));
             }
-            _ => return div().child(head).child(note("Loading…", &c)),
+            _ => return div().child(head).child(kit::loading("gh-pr-loading", 4)),
         };
         let body = if d.body.trim().is_empty() {
             note("No description", &c)
@@ -328,8 +333,7 @@ impl Pulls {
                 .child(d.body.clone())
         };
         let shown = |title: &str, n: usize, h: Pixels, draw: Box<dyn Fn(usize) -> Stateful<Div>>| {
-            group([section(format!("{title} {n}"), None, &c)])
-                .child(rows_in_view(n, h, move |i, _, _| draw(i).into_any_element()))
+            group([section(title, None, &c)]).child(rows_in_view(n, h, move |i, _, _| draw(i).into_any_element()))
         };
         let (checks, reviews, files, commits) =
             (d.checks.clone(), d.reviews.clone(), d.files.clone(), d.commits.clone());
@@ -429,9 +433,7 @@ impl Render for Pulls {
             Some(p) => self.detail_el(p, cx),
             None => div().child(self.list_el(cx)),
         };
-        div()
-            .id("pulls-page")
-            .key_context(CONTEXT)
+        keys::over(div().id("pulls-page"), CONTEXT, Some(&self.scroll))
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back))
             .flex()
@@ -444,6 +446,7 @@ impl Render for Pulls {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
                     .restrict_scroll_to_axis()
                     .pb(tokens::SPACE_16)
                     .child(body),

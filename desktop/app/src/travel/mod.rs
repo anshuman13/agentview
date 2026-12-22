@@ -27,7 +27,7 @@ use data::{CheckItem, Receipt, TravelData, Trip};
 actions!(travel, [Back]);
 
 const CONTEXT: &str = "Travel";
-pub const FOLD: usize = 5;
+pub const FOLD: usize = crate::theme::kit::FOLD;
 // A trip's own pages.
 const SUBS: [&str; 3] = ["Checklist", "Receipts", "Notes"];
 

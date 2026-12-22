@@ -12,7 +12,7 @@ use crate::net::Api;
 use crate::shell::history::{PageScroll, Spot};
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 pub struct UsagePage {
     api: Api,
@@ -274,7 +274,8 @@ impl Render for UsagePage {
         let many = self.report.as_ref().is_some_and(|r| r.accounts.len() > 1);
         let sub = match &a {
             Some(a) if self.tokens_open => Some(format!("Tokens per day, {}", a.name)),
-            Some(_) if many => Some("Plan limits and token use per account".to_string()),
+            // The picker says whose it is.
+            Some(_) if many => None,
             Some(a) => Some(a.name.clone()),
             None => None,
         };
@@ -287,7 +288,7 @@ impl Render for UsagePage {
         });
         match (&a, &self.error, &self.report) {
             (_, Some(_), None) => col = col.children(failed),
-            (_, None, None) => col = col.child(kit::empty("Loading usage…", &c)),
+            (_, None, None) => col = col.child(kit::loading("usage-loading", 4)),
             (None, _, Some(_)) => col = col.child(kit::empty("No accounts are signed in", &c)),
             (Some(a), _, Some(_)) => {
                 if self.tokens_open {
@@ -307,7 +308,7 @@ impl Render for UsagePage {
                 } else {
                     head = head.children(self.picker(cx));
                     col = col.children(failed);
-                    let tokens_row = kit::row("usage-tokens", &c)
+                    let tokens_row = kit::stop(kit::row("usage-tokens", &c), &c, cx)
                         .child(kit::tile("graph", c.accent))
                         .child(kit::lines(
                             "Tokens per day",
@@ -331,13 +332,10 @@ impl Render for UsagePage {
         } else {
             "usage-page-list"
         };
-        div()
-            .id("usage-page")
+        let scroll = self.scroll.show(self.part(), self.report.is_some());
+        keys::over(div().id("usage-page"), "Usage", Some(scroll))
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::held(
-                head,
-                kit::page(id, col).track_scroll(self.scroll.show(self.part(), self.report.is_some())),
-            ))
+            .child(kit::held(head, kit::page(id, col).track_scroll(scroll)))
     }
 }

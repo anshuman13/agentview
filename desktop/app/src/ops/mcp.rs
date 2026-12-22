@@ -2,7 +2,7 @@
 // the provider's apps, with search, the Show and Source filters, and a server's detail with its actions and tools.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Selectable};
 use gpui_kit::prelude::*;
@@ -20,7 +20,7 @@ use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
 use crate::theme::in_view::list_in_view;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, icons, kit, tokens};
+use crate::theme::{Theme, icons, keys, kit, tokens};
 
 const SERVER_ROW_H: Pixels = px(54.);
 
@@ -355,13 +355,13 @@ impl McpPage {
                     m
                 }
             });
-        let search = kit::field(c)
-            .child(icon("search", px(16.), c.fg_muted))
-            .child(div().flex_1().child(Input::new(&self.query).appearance(false)));
-        let head = kit::title_bar("MCP servers", None, c)
-            .child(filter_btn)
-            .child(refresh)
-            .child(add);
+        let search = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .child(kit::search(&self.query, c))
+            .child(filter_btn);
+        let head = kit::title_bar("MCP servers", None, c).child(refresh).child(add);
         div().flex().flex_col().gap(tokens::SPACE_12).child(head).child(search)
     }
 
@@ -390,7 +390,7 @@ impl McpPage {
             return (head, body);
         }
         if loading {
-            return (head, body.child(kit::empty("Loading servers…", &c)));
+            return (head, body.child(kit::loading("mcp-loading", 6)));
         }
         let narrowed = f.show != "all" || f.place != "all";
         if list.is_empty() {
@@ -420,7 +420,10 @@ impl McpPage {
                 px(50.),
                 None,
                 &c,
-                cx.processor(move |p, j: usize, _, cx| p.server_row(&items[j], &c, cx).into_any_element()),
+                cx.processor(move |p, j: usize, _, cx| {
+                    let row = p.server_row(&items[j], &c, cx);
+                    kit::stop(row, &c, cx).into_any_element()
+                }),
             );
             body = body.child(kit::group(kit::section(title, &c), lines));
         }
@@ -700,7 +703,7 @@ impl McpPage {
         let tool_groups: Vec<Div> = rules::tool_groups(&tools)
             .into_iter()
             .map(|(title, list)| {
-                let head = kit::section(title, &c).child(kit::pill(list.len().to_string(), c.fg_muted));
+                let head = kit::section(title, &c);
                 let list: Vec<(String, String)> = list
                     .into_iter()
                     .map(|t| {
@@ -769,24 +772,20 @@ impl Render for McpPage {
             }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
-        div()
-            .id("mcp-page")
-            .key_context(CONTEXT)
+        let scroll = if open.is_some() {
+            &self.detail_scroll
+        } else {
+            &self.scroll
+        };
+        let page = kit::held(head, kit::page("mcp-scroll", body).track_scroll(scroll));
+        keys::over(div().id("mcp-page"), CONTEXT, Some(scroll))
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back))
             .size_full()
             .bg(c.surf_bg)
             .text_size(tokens::TEXT_BODY)
             .text_color(c.fg)
-            .child(kit::held(
-                head,
-                kit::page("mcp-scroll", body).track_scroll(if open.is_some() {
-                    &self.detail_scroll
-                } else {
-                    &self.scroll
-                }),
-            ))
-            .children(note)
+            .child(kit::noted(page, note))
     }
 }
 

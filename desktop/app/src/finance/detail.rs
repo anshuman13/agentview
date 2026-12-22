@@ -15,6 +15,7 @@ use super::view::{
 };
 use super::world::no_data_text;
 use crate::hub::now_ms;
+use crate::hub::time::day_text;
 use crate::hub::wiki::AskChat;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
@@ -142,7 +143,7 @@ impl Finance {
         kit::group(section("Price", Some(picker.into_any_element()), &c), body).into_any_element()
     }
 
-    fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> Div {
+    fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> (Div, Div) {
         let c = Theme::of(cx).c;
         let mine = self.mine();
         let data = self.data.data.as_ref().map(|d| self.named(d)).unwrap_or_default();
@@ -220,7 +221,7 @@ impl Finance {
                     Some("preview") => "Preview",
                     _ => "Insight",
                 };
-                let head = [Some(kind.to_string()), e.at.clone()]
+                let head = [Some(kind.to_string()), e.at.as_ref().map(|d| day_text(d, now_ms()))]
                     .into_iter()
                     .flatten()
                     .collect::<Vec<_>>()
@@ -257,7 +258,7 @@ impl Finance {
                 note(
                     format!(
                         "Expiry {}, strike {}, as of {}",
-                        o.expiry,
+                        day_text(&o.expiry, now_ms()),
                         price(Some(o.strike)),
                         when(o.at)
                     ),
@@ -267,15 +268,18 @@ impl Finance {
                 side("Put", &o.put),
             ])
         });
-        div()
+        let top = self.top_el(&symbol, Some(s.entry.name.clone()), Some(ask), cx);
+        let body = div()
             .flex()
             .flex_col()
             .gap(px(28.))
-            .child(self.top_el(&symbol, Some(s.entry.name.clone()), Some(ask), cx))
             .child(self.price_el(&bars, marks, &cur, None, cx))
             .children(gap.map(|d| {
                 note(
-                    format!("Trades before {d} are not in the IB sync; upload an IB activity statement to add them"),
+                    format!(
+                        "Trades before {} are not in the IB sync; upload an IB activity statement to add them",
+                        day_text(&d, now_ms())
+                    ),
                     &c,
                 )
             }))
@@ -303,13 +307,14 @@ impl Finance {
             }))
             .child(
                 card_group([section("Earnings", None, &c)])
-                    .children(next.map(|d| kv("Next date", d, None, None, &c)))
+                    .children(next.map(|d| kv("Next date", day_text(&d, now_ms()), None, None, &c)))
                     .child(earnings),
             )
-            .children(options)
+            .children(options);
+        (top, body)
     }
 
-    fn instrument_el(&self, p: &InstrumentPage, cx: &mut Context<Self>) -> Div {
+    fn instrument_el(&self, p: &InstrumentPage, cx: &mut Context<Self>) -> (Div, Div) {
         let c = Theme::of(cx).c;
         let r = p.row.as_ref();
         let title = r.map_or(p.key.clone(), |r| r.symbol.clone());
@@ -325,7 +330,7 @@ impl Finance {
             } else {
                 "Not synced yet"
             };
-            return div().flex().flex_col().gap(px(28.)).child(top).child(note(text, &c));
+            return (top, note(text, &c));
         }
         let rate = r.is_some_and(|r| r.kind == "rate");
         let value = |v: Option<f64>| match v {
@@ -388,20 +393,23 @@ impl Finance {
                     .when(t.stress, |d| d.child(error_line(STRESS_NOTE, &c)))
                     .children(rows)
             });
-        div()
+        let body = div()
             .flex()
             .flex_col()
             .gap(px(28.))
-            .child(top)
             .when(!tags.is_empty(), |d| d.child(note(tags, &c)))
             .children(vix)
-            .child(self.price_el(
-                &p.bars,
-                vec![],
-                "",
-                p.history_from.as_ref().map(|h| format!("History from {h}")),
-                cx,
-            ))
+            .child(
+                self.price_el(
+                    &p.bars,
+                    vec![],
+                    "",
+                    p.history_from
+                        .as_ref()
+                        .map(|h| format!("History from {}", day_text(h, now_ms()))),
+                    cx,
+                ),
+            )
             .child(card_group([
                 section("Key numbers", None, &c),
                 kv("Last", value(last), at.map(when), None, &c),
@@ -418,11 +426,12 @@ impl Finance {
                     None,
                     &c,
                 ),
-            ]))
+            ]));
+        (top, body)
     }
 
-    pub(super) fn detail_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
+    // The held header with Back and the name, and what scrolls under it.
+    pub(super) fn detail_el(&self, cx: &mut Context<Self>) -> (Div, Div) {
         let key = self.detail.clone().unwrap_or_default();
         let err = if self.is_watched(&key) {
             if let Some(s) = self.stock.data.clone() {
@@ -439,9 +448,10 @@ impl Finance {
             }
         };
         let top = self.top_el(&key, None, None, cx);
-        div().flex().flex_col().gap(px(28.)).child(top).child(match err {
+        let body = match err {
             Some(e) => self.failed(format!("Could not load {key}: {e}"), cx),
-            None => note(format!("Loading {key}…"), &c),
-        })
+            None => kit::loading("fn-detail-loading", 6),
+        };
+        (top, body)
     }
 }
