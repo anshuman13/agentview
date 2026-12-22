@@ -423,6 +423,24 @@ pub fn more_row(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Co
         .child(icon("chevron-down", px(12.), c.fg_muted))
 }
 
+// A muted line under a card that goes to where the rest of its rows are.
+pub fn more_link(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let strong = c.fg_strong;
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .px(tokens::SPACE_4)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(move |d| d.text_color(strong))
+        .child(label.into())
+        .child(icon("chevron-right", px(12.), c.fg_muted))
+}
+
 // A rounded field around an input, as the search boxes use.
 pub fn field(c: &Colors) -> Div {
     div()

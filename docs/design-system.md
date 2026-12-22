@@ -153,7 +153,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `failed` | the one line for what could not be loaded, with Retry; rows already shown stay below it |
 | `note` | what an action did ("Copied", "Not saved: ..."), over the foot of the page with a close button; it takes no room, so the page under the pointer does not move |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
-| `action`, `button`, `more_row` | a quiet header action, a bordered capsule in a row, and the "Show N more" line |
+| `action`, `button`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, the "Show N more" line, and the "N more in Tasks" line under a card |
 | `field` | the rounded field around a search input |
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
 | `segmented`, `seg_item` | a segmented control and its items |

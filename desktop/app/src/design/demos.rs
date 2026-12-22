@@ -220,6 +220,7 @@ pub fn action(_: &Design, cx: &mut Cx) -> AnyElement {
             .child(kit::action("ds-action", "Refresh", "refresh", &c).on_click(press("Refresh", cx))),
         list,
     )
+    .child(kit::more_link("ds-more-link", "2 more in Routines", &c).on_click(press("2 more in Routines", cx)))
     .into_any_element()
 }
 

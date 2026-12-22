@@ -352,16 +352,7 @@ impl Home {
             })
             .enumerate()
             .map(|(i, s)| {
-                div()
-                    .id(("count", i))
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_4)
-                    .cursor_pointer()
-                    .text_color(c.fg_muted)
-                    .hover(|d| d.text_color(c.fg_strong))
-                    .child(s)
-                    .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+                kit::more_link(("count", i), s, &c)
                     .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                     .into_any_element()
             })
@@ -372,14 +363,7 @@ impl Home {
             kit::list(rows, kit::LEAD_INSET, &c)
         };
         kit::group(head, body).when(!counts.is_empty(), |d| {
-            d.child(
-                div()
-                    .flex()
-                    .gap(tokens::SPACE_16)
-                    .px(tokens::SPACE_4)
-                    .text_size(tokens::TEXT_SMALL)
-                    .children(counts),
-            )
+            d.child(div().flex().gap(tokens::SPACE_8).children(counts))
         })
     }
 

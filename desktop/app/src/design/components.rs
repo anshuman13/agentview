@@ -101,8 +101,8 @@ pub const COMPONENTS: [Component; 16] = [
     Component {
         slug: "action",
         name: "Quiet actions",
-        summary: "A header action, a bordered button in a row and the line that shows more rows",
-        pieces: &["kit::action", "kit::button", "kit::more_row"],
+        summary: "A header action, a bordered button in a row, the line that shows more rows and the one that opens the rest elsewhere",
+        pieces: &["kit::action", "kit::button", "kit::more_row", "kit::more_link"],
         demo: demos::action,
     },
     Component {
