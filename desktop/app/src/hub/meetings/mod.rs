@@ -84,6 +84,8 @@ pub struct Meetings {
     list: LongList,
     // The rows of the open meeting, series or person.
     page: LongList,
+    // Whether the open person shows all their decisions.
+    all_decisions: bool,
     // What the views compute from all rows, by the hub's stamp and what they show.
     shown: Memo<Shown, Vec<(String, Vec<ListRow>)>>,
     in_series: Memo<u64, HashSet<String>>,
@@ -164,6 +166,7 @@ impl Meetings {
             cursor: None,
             list: LongList::default(),
             page: LongList::default(),
+            all_decisions: false,
             shown: Memo::default(),
             in_series: Memo::default(),
             prep: Memo::default(),
@@ -292,6 +295,7 @@ impl Meetings {
         self.transcript_open = false;
         self.transcript_query.update(cx, |i, cx| i.set_value("", window, cx));
         self.page.top();
+        self.all_decisions = false;
         self.note = None;
         if let View::Meeting(k) = &self.view {
             let notes = self

@@ -21,7 +21,18 @@ use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::clock;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
+
+const DECISIONS_SHOWN: usize = 20;
+
+#[derive(Clone, Copy)]
+enum PersonItem {
+    Head,
+    Decision(usize),
+    AllDecisions,
+    Meetings,
+    Meeting(usize),
+}
 
 fn plural(n: usize, one: &str) -> String {
     if n == 1 {
@@ -204,19 +215,58 @@ impl Meetings {
         })
     }
 
-    // The person as a list: all above their meetings in one row, then those.
+    // The person as a list: all above the decisions in one row, then those and their meetings.
     pub fn person_list(&self, person: String, cx: &mut Context<Self>) -> List {
         let who = self.person_of(&person, cx);
-        let mut rows = vec![("page".to_string(), None)];
-        rows.extend(who.mine.iter().map(|m| (key(m), None)));
-        let n = rows.len();
+        let total = who.decisions.len();
+        let shown = if self.all_decisions {
+            total
+        } else {
+            total.min(DECISIONS_SHOWN)
+        };
+        let mut rows = vec![(PersonItem::Head, "page".to_string())];
+        rows.extend((0..shown).map(|i| (PersonItem::Decision(i), format!("decision:{i}"))));
+        if shown < total {
+            rows.push((PersonItem::AllDecisions, "all-decisions".into()));
+        }
+        rows.push((PersonItem::Meetings, "meetings".into()));
+        rows.extend(
+            who.mine
+                .iter()
+                .enumerate()
+                .map(|(i, m)| (PersonItem::Meeting(i), key(m))),
+        );
+        let (items, rows): (Vec<_>, Vec<_>) = rows.into_iter().map(|(i, k)| (i, (k, None))).unzip();
         self.page.set(rows, None);
         self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
-            let el = match i.checked_sub(1) {
-                None => in_column(p.person_head(&person, &who, cx), px(36.)),
-                Some(i) => in_column(p.meeting_row(&who.mine[i], false, cx), px(0.)),
+            let c = Theme::of(cx).c;
+            let el = match items[i] {
+                PersonItem::Head => in_column(p.person_head(&person, &who, cx), px(36.)),
+                PersonItem::Decision(i) => {
+                    let d = &who.decisions[i];
+                    let title = Some(meeting_title(&d.meeting));
+                    let row = p.meeting_link(format!("pdecision-{i}"), d.text.clone(), title, &d.meeting, cx);
+                    in_column(row, px(0.))
+                }
+                PersonItem::AllDecisions => {
+                    let more = kit::more_row("all-decisions", format!("Show all {total}"), &c)
+                        .pl(tokens::SPACE_8)
+                        .rounded(tokens::R_DIALOG)
+                        .on_click(cx.listener(|p, _, _, cx| {
+                            p.all_decisions = true;
+                            cx.notify();
+                        }));
+                    in_column(more, px(0.))
+                }
+                PersonItem::Meetings => in_column(
+                    div()
+                        .child(header(format!("Meetings ({})", who.mine.len()), &c))
+                        .when(who.mine.is_empty(), |d| d.child(muted("No meetings", &c))),
+                    px(0.),
+                ),
+                PersonItem::Meeting(i) => in_column(p.meeting_row(&who.mine[i], false, cx), px(0.)),
             };
-            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         }))
     }
 
@@ -253,20 +303,6 @@ impl Meetings {
                 )
             })
             .collect();
-        let decision_rows: Vec<_> = decisions
-            .iter()
-            .take(20)
-            .enumerate()
-            .map(|(i, d)| {
-                self.meeting_link(
-                    format!("pdecision-{i}"),
-                    d.text.clone(),
-                    Some(meeting_title(&d.meeting)),
-                    &d.meeting,
-                    cx,
-                )
-            })
-            .collect();
         div()
             .flex()
             .flex_col()
@@ -281,7 +317,7 @@ impl Meetings {
                 d.child(header(format!("Open questions ({})", question_rows.len()), &c))
                     .children(question_rows)
             })
-            .when(!decision_rows.is_empty(), |d| {
+            .when(!decisions.is_empty(), |d| {
                 d.child(
                     header(format!("Decisions ({})", decisions.len()), &c).child(
                         Button::new("copy-decisions")
@@ -291,9 +327,6 @@ impl Meetings {
                             .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Decisions", cx))),
                     ),
                 )
-                .children(decision_rows)
             })
-            .child(header(format!("Meetings ({})", mine.len()), &c))
-            .when(mine.is_empty(), |d| d.child(muted("No meetings", &c)))
     }
 }

@@ -170,8 +170,8 @@ the previous meeting of the same title had none.
 Markdown checklist without a model call.
 
 **Series** (2 or more past meetings with the same title): cadence, people, what is open across it and the occurrences.
-**Person**: their commitments, open questions, decisions with Copy, and meetings. Questions stay listed until resolved;
-resolved keys are kept in `~/.agentview/questions-resolved.json` (newest 500).
+**Person**: their commitments, open questions, decisions with Copy (20 until Show all), and meetings. Questions stay
+listed until resolved; resolved keys are kept in `~/.agentview/questions-resolved.json` (newest 500).
 
 **Desktop** (`desktop/app/src/hub/meetings/`): the list search ranks as Search does and groups by day. Notes are saved on
 leaving the field or with Save notes; a click on a person opens their page. It has no transcript hits in the list search,
