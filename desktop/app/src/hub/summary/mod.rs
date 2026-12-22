@@ -13,9 +13,10 @@ use serde_json::{Value, json};
 
 use super::home::Go;
 use super::meetings::list::wrapped;
-use super::rows::{deleted, shown_title};
+use super::rows::deleted;
 use super::search::Open;
 use super::search::rules::Kind;
+use super::tasks::parts::task_title;
 use super::wiki::index::ago;
 use super::{Hub, now_ms};
 use crate::shell::history::{Spot, Top};
@@ -192,7 +193,7 @@ impl Summary {
             };
             let id = SharedString::from(format!("sm-ask-{}", open.id));
             kit::stop(kit::row(id, &c), &c, cx)
-                .child(kit::lines(shown_title(r), Some(text(r, "people").to_string()), &c))
+                .child(kit::lines(task_title(r), Some(text(r, "people").to_string()), &c))
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
                 .into_any_element()
         };

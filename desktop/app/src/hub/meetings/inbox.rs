@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::rules::{DAY, display_name, same_name};
 use crate::hub::rows::{live, shown_title};
+use crate::hub::tasks::parts::task_title;
 use crate::hub::wiki::rules::fact_time;
 
 pub fn made_at(r: &Row) -> i64 {
@@ -149,7 +150,7 @@ pub fn waiting(items: &[Row], mail: &[Mail], now: i64) -> Vec<Waiting> {
     let days = |since: i64| ((now - since) / DAY).max(0);
     let task = |r: &Row| {
         let name = display_name(&waiting_on(r)?);
-        let shown = shown_title(r);
+        let shown = task_title(r);
         let rest = WAITS.replace(&shown, "");
         let rest = rest
             .trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ':' | ',' | '-'))

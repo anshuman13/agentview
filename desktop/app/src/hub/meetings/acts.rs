@@ -15,8 +15,9 @@ use super::{Meetings, View};
 use crate::hub::home::OpenTask;
 use crate::hub::menu::Entry;
 use crate::hub::now_ms;
-use crate::hub::rows::{key, meeting_title, shown_title};
+use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::actions::{self, Deed};
+use crate::hub::tasks::parts::task_title;
 use crate::hub::time::{at_time, week_day, when};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit};
@@ -79,7 +80,7 @@ impl Meetings {
         let row = self
             .task_row(&id, r, cx)
             .child(self.done_check(&id, r, &c, cx))
-            .child(wrapped(shown_title(r), None, &c))
+            .child(wrapped(task_title(r), None, &c))
             .when(!meta.is_empty(), |d| {
                 d.child(kit::meta(meta.join(" \u{b7} "), c.fg_muted))
             });
@@ -147,7 +148,7 @@ impl Meetings {
         ));
         let row = self
             .task_row(&id, r, cx)
-            .child(wrapped(shown_title(r), due, &c))
+            .child(wrapped(task_title(r), due, &c))
             .child(accept)
             .child(dismiss);
         Part::with_menu(&id, row, self.action_menu(r, m, cx))
@@ -229,7 +230,7 @@ impl Meetings {
             act("Make task", "add", deeds::pin_to_task),
             act("Unpin", "close", deeds::unpin),
         ];
-        let row = kit::still_row(SharedString::from(id.clone())).child(wrapped(shown_title(r), None, c));
+        let row = kit::still_row(SharedString::from(id.clone())).child(wrapped(task_title(r), None, c));
         Part::with_menu(&id, row, Rc::new(entries))
     }
 
@@ -268,7 +269,7 @@ impl Meetings {
         let raised = kit::button(SharedString::from(format!("raised-{k}")), "Raised", &c)
             .on_click(cx.listener(move |p, _, _, cx| p.run(deeds::raised(&row), cx)));
         let row = kit::still_row(SharedString::from(format!("point-{k}")))
-            .child(wrapped(shown_title(r), under, &c))
+            .child(wrapped(task_title(r), under, &c))
             .child(raised);
         Part::plain(row)
     }

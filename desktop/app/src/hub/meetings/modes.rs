@@ -14,9 +14,10 @@ use crate::hub::home::OpenTask;
 use crate::hub::long::in_column;
 use crate::hub::menu::Entry;
 use crate::hub::now_ms;
-use crate::hub::rows::{key, meeting_title, shown_title};
+use crate::hub::rows::{key, meeting_title};
 use crate::hub::search::{self, Open};
 use crate::hub::tasks::actions;
+use crate::hub::tasks::parts::task_title;
 use crate::hub::time::{at_time, when};
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::page_of;
@@ -84,7 +85,7 @@ impl Line {
     pub fn task(r: &Row, now: i64) -> Self {
         let due = at_time(r.get("at")).filter(|_| text(r, "status") == "open");
         Self::new(
-            shown_title(r),
+            task_title(r),
             due.map_or(String::new(), |a| when(a, now)),
             To::Task(r.clone()),
         )

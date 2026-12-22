@@ -17,7 +17,8 @@ use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{line, muted};
 use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
-use crate::hub::rows::{key, shown_title};
+use crate::hub::rows::key;
+use crate::hub::tasks::parts::task_title;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
@@ -296,7 +297,7 @@ impl Jobs {
         let c = Theme::of(cx).c;
         let tasks: Vec<(String, bool)> = tasks_of(self.hub.read(cx).rows("items"), j)
             .iter()
-            .map(|t| (shown_title(t), text(t, "status") == "done"))
+            .map(|t| (task_title(t), text(t, "status") == "done"))
             .collect();
         if tasks.is_empty() {
             return None;

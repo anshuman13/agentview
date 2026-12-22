@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::rules::{display_name, ends, first_name, people_of, same_name, starts};
 use crate::hub::rows::{key, live, meeting_title, shown_title};
 use crate::hub::tasks::actions::Deed;
+use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::when::{parse_when, strip_when};
 use crate::hub::time::{at_time, local, when};
 use crate::hub::undo::Change;
@@ -159,13 +160,13 @@ fn draft_lines(a: &Row, m: &Row) -> Vec<String> {
 
 // An action as a message to send on.
 pub fn draft(a: &Row, m: &Row) -> String {
-    format!("{}\n{}", shown_title(a), draft_lines(a, m).join("\n"))
+    format!("{}\n{}", task_title(a), draft_lines(a, m).join("\n"))
 }
 
 pub fn linear_issue(a: &Row, m: &Row) -> String {
     format!(
         "https://linear.app/new?title={}&description={}",
-        enc(&shown_title(a)),
+        enc(&task_title(a)),
         enc(&draft_lines(a, m).join("\n"))
     )
 }

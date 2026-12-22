@@ -24,7 +24,8 @@ use super::{ACTIONS, Meetings, NOTES, Transcript, View};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
-use crate::hub::rows::{key, meeting_title, shown_title};
+use crate::hub::rows::{key, meeting_title};
+use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::match_hits;
 use crate::hub::time::week_day;
 use crate::hub::wiki::index::plural;
@@ -109,7 +110,7 @@ impl Meetings {
             for (j, r) in p.open.iter().enumerate() {
                 let id = format!("prep-a{i}-{j}");
                 let under = from("Open since", &p.meeting);
-                let row = self.said_in(&id, &shown_title(r), under, &p.meeting, false, cx);
+                let row = self.said_in(&id, &task_title(r), under, &p.meeting, false, cx);
                 rows.push(Part::with_menu(&id, row, self.action_menu(r, &p.meeting, cx)));
             }
         }
@@ -128,13 +129,13 @@ impl Meetings {
         if rows.is_empty() {
             return None;
         }
-        let actions: Vec<String> = prior.iter().flat_map(|p| p.open.iter().map(shown_title)).collect();
+        let actions: Vec<String> = prior.iter().flat_map(|p| p.open.iter().map(task_title)).collect();
         let asked: Vec<String> = questions.iter().map(|q| q.text.clone()).collect();
         let to_raise: Vec<String> = points
             .iter()
             .map(|r| {
                 let who = first_name(&display_name(text(r, "people")));
-                format!("{who}: {}", shown_title(r))
+                format!("{who}: {}", task_title(r))
             })
             .collect();
         let agenda = agenda_markdown(m, &to_raise, &actions, &asked);

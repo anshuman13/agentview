@@ -19,7 +19,8 @@ use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
 use crate::hub::menu;
 use crate::hub::now_ms;
-use crate::hub::rows::{key, live, meeting_title, shown_title, status_time};
+use crate::hub::rows::{key, live, meeting_title, status_time};
+use crate::hub::tasks::parts::task_title;
 use crate::hub::time::{at_time, day_start, local};
 use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
@@ -158,7 +159,7 @@ pub fn week(meetings: &[Row], items: &[Row], mail: &[Mail], now: i64, back: i64)
         if let Some(why) = of_week.or(today) {
             open.push(Left {
                 key: k,
-                title: shown_title(r),
+                title: task_title(r),
                 why,
                 task: Some(r.clone()),
                 url: String::new(),
@@ -180,7 +181,7 @@ fn markdown(label: &str, w: &Week, decided: &[(String, Vec<String>)]) -> String 
     let list = |rows: Vec<String>| rows.iter().map(|r| format!("- {r}")).collect::<Vec<_>>().join("\n");
     if !w.done.is_empty() {
         out.push(format!("## {DONE}"));
-        out.push(list(w.done.iter().map(shown_title).collect()));
+        out.push(list(w.done.iter().map(task_title).collect()));
     }
     if !decided.is_empty() {
         out.push(format!("## {DECIDED}"));
@@ -372,7 +373,7 @@ impl Meetings {
         let row = kit::row(SharedString::from(id.clone()), &c)
             .when(self.cursor.as_ref() == Some(&id), |d| d.bg(c.list_focus_selected))
             .child(self.done_check(&id, r, &c, cx))
-            .child(kit::lines(shown_title(r), None, &c))
+            .child(kit::lines(task_title(r), None, &c))
             .child(kit::meta(day, c.fg_muted))
             .child(menu::button(&id, entries.clone()))
             .on_click(cx.listener(move |p, _, window, cx| {
@@ -488,7 +489,7 @@ impl Meetings {
             .collect();
         let open = w.open.iter().map(|o| format!("{} | {}", o.title, o.why.text()));
         [
-            (DONE, w.done.iter().map(shown_title).collect()),
+            (DONE, w.done.iter().map(task_title).collect()),
             (DECIDED, decided),
             (OPEN, open.collect::<Vec<_>>()),
         ]

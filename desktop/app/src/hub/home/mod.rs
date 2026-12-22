@@ -18,10 +18,11 @@ use serde_json::{Map, json};
 
 use super::meetings::rules::people_of;
 use super::plan::{Span, minutes_text};
-use super::rows::{key, meeting_title, shown_title};
+use super::rows::{key, meeting_title};
 use super::setup::Setup;
 use super::summary::Summary;
 use super::tasks::actions;
+use super::tasks::parts::task_title;
 use super::tasks::when::due_when;
 use super::time::{at_time, clock, day_start, local};
 use super::{Hub, now_ms};
@@ -322,7 +323,7 @@ impl Home {
         let open = r.clone();
         kit::stop(kit::row("next-task", &c), &c, cx)
             .child(Self::check("next-done", r, &c, cx))
-            .child(kit::lines(shown_title(r), risk, &c))
+            .child(kit::lines(task_title(r), risk, &c))
             .children(due_of(r).map(|at| kit::end(clock(at), c.fg_muted)))
             .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
             .into_any_element()
@@ -385,7 +386,7 @@ impl Home {
                         Some(time) => lead(time_col(time, &c), Some(check)),
                         None => lead(check, None),
                     })
-                    .child(kit::lines(shown_title(r), risk, &c))
+                    .child(kit::lines(task_title(r), risk, &c))
                     .children(late.map(|s| kit::end(s, c.err)))
                     .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
             }
@@ -442,7 +443,7 @@ impl Home {
             .iter()
             .enumerate()
             .map(|(i, (k, span))| {
-                let title = t.tasks.get(k).map(shown_title).unwrap_or_default();
+                let title = t.tasks.get(k).map(task_title).unwrap_or_default();
                 let one = vec![k.clone()];
                 kit::still_row(("slot", i))
                     .child(time_col(clock(span.0), &c))

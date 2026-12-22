@@ -147,9 +147,8 @@ listed task.
 - The note's field has only the text around the steps and the "Repeats:" line, which have their own rows. A save puts what
   was typed back between them and leaves every other line as it was; text typed right where steps stand goes before them.
   A "- [ ]" line typed in the note becomes a step (`desktop/app/src/hub/tasks/parts.rs`)
-- An estimate such as "~2h" is not shown in the title in the list, the week or the sheet. The saved title keeps it, at the
-  end once the title or the estimate is edited, and a "~30m" typed in the title replaces it. The command palette leaves it
-  out too. Home and Search show the title as it is saved
+- An estimate such as "~2h" is not shown in the title, here and on the other pages. The saved title keeps it, at the
+  end once the title or the estimate is edited, and a "~30m" typed in the title replaces it
 - A task due at 00:00 has only a day and shows no time
 - Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work

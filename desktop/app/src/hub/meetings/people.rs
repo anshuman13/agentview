@@ -18,7 +18,8 @@ use super::rules::{
 };
 use super::text::decisions_markdown;
 use crate::hub::long::in_column;
-use crate::hub::rows::{key, meeting_title, shown_title};
+use crate::hub::rows::{key, meeting_title};
+use crate::hub::tasks::parts::task_title;
 use crate::hub::time::{clock, week_day};
 use crate::hub::wiki::index::{ago, plural};
 use crate::hub::wiki::rules::{page_of, page_title};
@@ -223,7 +224,7 @@ impl Meetings {
         for (i, (m, r)) in s.open.iter().enumerate() {
             let id = format!("series-open-{i}");
             let day = starts(m).map(|s| week_day(s, now_ms())).unwrap_or_default();
-            let row = self.said_in(&id, &shown_title(r), format!("Open since {day}"), m, false, cx);
+            let row = self.said_in(&id, &task_title(r), format!("Open since {day}"), m, false, cx);
             rows.push(Part::with_menu(&id, row, self.action_menu(r, m, cx)));
         }
         let rows = self.folded("Still open", rows, cx);

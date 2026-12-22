@@ -6,7 +6,8 @@ use hubstore::sync::{Row, text};
 use regex::Regex;
 
 use super::rules::{Decision, list_of, people_of, series_title, starts};
-use crate::hub::rows::{meeting_title, shown_title};
+use crate::hub::rows::meeting_title;
+use crate::hub::tasks::parts::task_title;
 use crate::hub::time::local;
 
 pub const NOTES_TEMPLATES: [(&str, &str, &[&str]); 3] = [
@@ -143,7 +144,7 @@ pub fn to_markdown(m: &Row, actions: &[Row]) -> String {
     let todo: Vec<String> = actions
         .iter()
         .filter(|a| text(a, "status") == "open")
-        .map(|a| format!("- [ ] {}", shown_title(a)))
+        .map(|a| format!("- [ ] {}", task_title(a)))
         .collect();
     if !todo.is_empty() {
         out.push(format!("## Actions\n\n{}", todo.join("\n")));

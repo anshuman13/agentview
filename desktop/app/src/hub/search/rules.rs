@@ -7,7 +7,8 @@ use serde_json::Value;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::rules::{attends, rank_meetings, starts};
 use crate::hub::now_ms;
-use crate::hub::rows::{deleted, live, meeting_title, shown_title};
+use crate::hub::rows::{deleted, live, meeting_title};
+use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::{hit_state, match_hits, parse_query, search_tasks};
 use crate::hub::tasks::when::due_when;
 use crate::hub::time::{day, meeting_when};
@@ -89,7 +90,7 @@ fn tag_text(tags: &str) -> String {
 pub fn search_marks(row: &Row, query: &str) -> (Vec<usize>, Option<(String, Vec<usize>)>) {
     let words = parse_query(query).words;
     let plain = words.join(" ");
-    let hits = match_hits(&shown_title(row), &plain);
+    let hits = match_hits(&task_title(row), &plain);
     let snip = if hits.is_empty() && !words.is_empty() {
         let tags = tag_text(text(row, "tags"));
         snippet(
@@ -205,7 +206,7 @@ fn task_hit(r: &Row, query: &str, now: i64) -> Hit {
     Hit {
         id: text(r, "id").into(),
         profile: text(r, "profile").into(),
-        title: shown_title(r),
+        title: task_title(r),
         snippet,
         page: (!meeting.is_empty()).then(|| meeting.into()),
         when: None,
