@@ -66,7 +66,7 @@ internal fun SoonMeeting(m: Row, now: Long, onOpen: () -> Unit) {
 }
 
 // Later moves an open task to the next morning. A suggested one keeps no date, so it only stays away until then.
-fun TaskActions.later(r: Row, now: Long) =
+fun TaskActions.putOff(r: Row, now: Long) =
     if (r.status == "suggested") snoozeAsk(r, snoozeLaterAt(r.at, now, r.profile)) else snoozeLater(r)
 
 @Composable
@@ -78,11 +78,11 @@ internal fun NeedRow(n: Need, now: Long, actions: TaskActions, onOpen: () -> Uni
             n,
             now,
             onOpen,
-            TaskSwipes(doneSwipe { actions.done(r) }, laterSwipe { actions.later(r, now) }),
+            TaskSwipes(doneSwipe { actions.done(r) }, laterSwipe { actions.putOff(r, now) }),
             onRing = { actions.done(r) }
         ) { close ->
             Choice("Done", "check", close) { actions.done(r) }
-            Choice("Later", "calendar", close) { actions.later(r, now) }
+            Choice("Later", "calendar", close) { actions.putOff(r, now) }
             Choice("Not mine", "circle-slash", close) { actions.dismiss(r, NOT_MINE) }
             SourceChoice(r, close)
         }
@@ -150,7 +150,7 @@ internal fun TodayRow(d: DayRow, now: Long, all: Boolean, actions: TaskActions, 
             lead,
             line = line,
             start = doneSwipe { actions.done(r) },
-            end = laterSwipe { actions.later(r, now) },
+            end = laterSwipe { actions.putOff(r, now) },
             menu = { close ->
                 Choice("Done", "check", close) { actions.done(r) }
                 TaskMenu(r, false, close, actions, onOpen)

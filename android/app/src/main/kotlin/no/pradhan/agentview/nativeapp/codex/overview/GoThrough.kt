@@ -273,7 +273,7 @@ private fun RowScope.NeedButtons(
     is Need.Chat -> Button("Open chat", { hub.link.value = DeepLink(chat = n.chat.id) }, Modifier.weight(1f))
     is Need.Ask -> {
         Button("Done", { actions.done(n.row) }, Modifier.weight(1f), enabled = enabled)
-        Button("Later", { actions.later(n.row, now) }, Modifier.weight(1f), enabled = enabled)
+        Button("Later", { actions.putOff(n.row, now) }, Modifier.weight(1f), enabled = enabled)
         Button(
             "Not mine",
             { actions.dismiss(n.row, NOT_MINE) },
