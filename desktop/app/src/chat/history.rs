@@ -22,6 +22,10 @@ pub struct Past {
 }
 
 impl Past {
+    pub fn shows(&self, text: &str) -> bool {
+        self.list[self.at] == text
+    }
+
     // The text after one key, or None when the key only moves the caret: Up starts in an empty box, and a prompt of
     // several lines is left from its first or last line.
     pub fn step(
@@ -31,7 +35,7 @@ impl Past {
         caret: usize,
         list: impl FnOnce() -> Vec<String>,
     ) -> Option<String> {
-        let on = past.as_ref().is_some_and(|p| p.list[p.at] == text);
+        let on = past.as_ref().is_some_and(|p| p.shows(text));
         if up {
             if !(on || text.is_empty()) || text[..caret].contains('\n') {
                 return None;

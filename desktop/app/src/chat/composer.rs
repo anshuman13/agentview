@@ -163,6 +163,11 @@ impl Composer {
             d.get(&key).to_owned()
         });
         self.put(text, window, cx);
+        if !same {
+            // The list and its files were the last chat's.
+            let (text, caret) = (self.text(cx), self.caret(cx));
+            self.suggest.placed(&text, caret);
+        }
     }
 
     // Replaces the text, with the caret at its end.
@@ -193,6 +198,9 @@ impl Composer {
     // Follows the word at the caret, and loads what its list needs when one begins.
     fn look(&mut self, cx: &mut Context<Self>) {
         let (text, caret) = (self.text(cx), self.caret(cx));
+        if self.past.as_ref().is_some_and(|p| p.shows(&text)) {
+            return self.suggest.placed(&text, caret);
+        }
         let session = &self.store.read(cx).chats.session;
         let Some(kind) = self.suggest.follow(&text, caret, session) else {
             return;

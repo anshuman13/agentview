@@ -97,11 +97,18 @@ impl Suggest {
         if trigger == self.trigger {
             return None;
         }
-        let was = self.trigger.as_ref().map(|t| t.kind);
+        let closed = self.dismissed.take().is_some();
+        let was = self.trigger.as_ref().map(|t| t.kind).filter(|_| !closed);
         self.trigger = trigger;
         self.picked = 0;
         self.rank(session);
         self.trigger.as_ref().map(|t| t.kind).filter(|k| Some(*k) != was)
+    }
+
+    // A recalled prompt or a chat's draft was put in the box: no list until it is typed in.
+    pub fn placed(&mut self, text: &str, caret: usize) {
+        self.trigger = trigger_at(text, caret);
+        self.dismiss();
     }
 
     pub fn rank(&mut self, session: &SessionInfo) {
@@ -311,6 +318,26 @@ mod tests {
         assert!(!s.open());
         s.follow("/con", 4, &session());
         assert!(s.open());
+        s.dismiss();
+        s.follow("", 0, &session());
+        s.follow("/con", 4, &session());
+        assert!(s.open());
+    }
+
+    #[test]
+    fn a_text_put_in_the_box_opens_no_list_until_it_is_typed_in() {
+        let mut s = Suggest::default();
+        s.placed("/co", 3);
+        assert_eq!(s.follow("/co", 3, &session()), None);
+        s.rank(&session());
+        assert!(!s.open());
+        assert_eq!(s.follow("/com", 4, &session()), Some(Kind::Command));
+        assert!(s.open());
+        s.follow("", 0, &session());
+        s.follow("/co", 3, &session());
+        assert!(s.open());
+        s.placed("see @src", 8);
+        assert_eq!(s.follow("see @src/", 9, &session()), Some(Kind::File));
     }
 
     #[test]
