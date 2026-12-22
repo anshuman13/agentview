@@ -1,13 +1,18 @@
 // The Tasks page over the hub copy: Overdue, Today, the thread sources, later days, Later, No date, To review and
-// Done, or the week board; "/" search with filter chips, a selection with the bulk bar, the editor sheet, and keys
+// Done, or the week board; "/" search with filter chips, a selection with the bulk bar, the editor sheet, a row menu,
+// drag to another place or day, a profile filter, Undo in the note, and keys
 // (j/k or Up/Down, Enter opens, x done, s snooze, Delete, n add, / search, w week, Escape).
+pub(crate) mod actions;
+mod capture;
 mod groups;
+pub(crate) mod repeat;
 mod rules;
 pub(crate) mod search;
 mod sheet;
 #[cfg(test)]
 mod tests;
 mod view;
+mod when;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -16,23 +21,27 @@ use std::time::Duration;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, new_capture, reopen_patch, text};
-use serde_json::{Map, Value, json};
+use hubstore::sync::{Row, new_capture, text};
+use serde_json::{Value, json};
 
 use super::long::LongList;
 use super::memo::Memo;
 use super::reveal::Reveal;
 use super::rows::{is_block, key, live, meeting_title};
+use super::search::recent::Recents;
 use super::search::rules::is_task;
-use super::time::at_time;
+use super::time::{at_time, local, when};
+use super::undo::{Change, Note};
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
+use actions::{Bulk, Deed};
+use capture::{Capture, parse_capture};
 use groups::{Day, day_groups, split};
-use rules::{DayRow, SOURCE_MORE, next_nine, snooze_later_at, week_board, week_strip};
+use rules::{DayRow, SOURCE_MORE, week_board, week_strip};
 use search::search_tasks;
-use sheet::{CloseSheet, Sheet, due_patch};
+use sheet::{CloseSheet, Sheet};
 
 actions!(
     tasks,
@@ -93,19 +102,28 @@ pub struct Section {
     pub rows: Vec<Row>,
     // Rows left out of a thread source group until "more" is clicked.
     pub hidden: usize,
-    pub in_day: bool,
+    // The day the rows are due on, for a day's own group.
+    pub day: Option<i64>,
 }
 
-#[derive(Clone, Copy)]
-pub enum Bulk {
-    Done,
-    Tomorrow,
-    Snooze,
-    Delete,
+impl Section {
+    // Whether a task can be dropped among the rows: a day or No date, whose order is the ranks.
+    pub fn takes_drops(&self) -> bool {
+        self.day.is_some() || self.key == "nodate"
+    }
 }
 
-// The hub's stamp, the query, whether Done is open and the groups shown in full.
-type Shown = ((u64, i64), Option<String>, bool, HashSet<String>);
+// A task on its way to another place in the list or another day.
+pub struct TaskDrag(pub Row);
+
+// The hub's stamp and the profile filter.
+type Stamp = ((u64, i64), Option<&'static str>);
+
+// The stamp, the query, whether Done is open and the groups shown in full.
+type Shown = (Stamp, Option<String>, bool, HashSet<String>);
+
+// What the cursor is on when it is a recent search and not a task.
+const RECENT: &str = "recent:";
 
 // A day in the strip: its start, its tasks and its meetings.
 type StripDay = (i64, usize, usize);
@@ -119,6 +137,7 @@ struct Week {
 
 pub struct Tasks {
     hub: Entity<Hub>,
+    recent: Entity<Recents>,
     pub focus: FocusHandle,
     board: bool,
     // The day the week was opened at from the strip, marked in the week.
@@ -130,16 +149,20 @@ pub struct Tasks {
     picked: Option<HashSet<String>>,
     cursor: Option<String>,
     sheet: Option<Entity<Sheet>>,
-    note: Option<String>,
+    note: Note,
+    // The profile shown, None for both.
+    filter: Option<&'static str>,
+    // Where a dragged task would land: the section and the place among its rows.
+    over: Option<(String, usize)>,
     done_open: bool,
     more: HashSet<String>,
     list: LongList,
     week: Reveal,
     // What the page computes from all rows, by the hub's stamp and the choices that change it.
     shown: Memo<Shown, Vec<Section>>,
-    strip: Memo<(u64, i64), Vec<StripDay>>,
+    strip: Memo<Stamp, Vec<StripDay>>,
     titles: Memo<u64, HashMap<String, String>>,
-    days: Memo<(u64, i64), Week>,
+    days: Memo<Stamp, Week>,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
     sheet_sub: Option<Subscription>,
@@ -160,17 +183,14 @@ fn day_row(r: &Row, at: Option<i64>) -> DayRow {
     }
 }
 
-fn plural(n: usize) -> String {
-    if n == 1 { "1 task".into() } else { format!("{n} tasks") }
-}
-
 impl Tasks {
-    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(hub: Entity<Hub>, recent: Entity<Recents>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search tasks (is:open, due:today, #tag, @person)"));
-        let add = cx.new(|cx| InputState::new(window, cx).placeholder("New task, Enter to add"));
+        let add = cx.new(|cx| InputState::new(window, cx).placeholder("New task, like: call Ann friday 10 #home"));
         let subs = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe(&recent, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |_, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
                     cx.notify();
@@ -179,6 +199,7 @@ impl Tasks {
             cx.subscribe_in(&add, window, |t, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => t.capture(window, cx),
                 InputEvent::Blur => t.add.stash(cx),
+                InputEvent::Change => cx.notify(),
                 _ => {}
             }),
         ];
@@ -187,6 +208,7 @@ impl Tasks {
         });
         Self {
             hub,
+            recent,
             focus: cx.focus_handle(),
             board: false,
             day: None,
@@ -197,7 +219,9 @@ impl Tasks {
             picked: None,
             cursor: None,
             sheet: None,
-            note: None,
+            note: Note::default(),
+            filter: None,
+            over: None,
             done_open: false,
             more: HashSet::new(),
             list: LongList::default(),
@@ -217,8 +241,21 @@ impl Tasks {
         self.searching.then(|| self.search.read(cx).value().to_string())
     }
 
+    fn stamp(&self, cx: &App) -> Stamp {
+        (self.hub.read(cx).stamp(), self.filter)
+    }
+
+    fn shows(&self, r: &Row) -> bool {
+        self.filter.is_none_or(|p| text(r, "profile") == p)
+    }
+
+    fn tasks<'a>(&'a self, cx: &'a App) -> impl Iterator<Item = &'a Row> {
+        self.hub.read(cx).rows("items").iter().filter(|r| self.shows(r))
+    }
+
     fn meetings(&self, cx: &App) -> Vec<Row> {
         live(self.hub.read(cx).rows("meetings"))
+            .filter(|m| self.shows(m))
             .filter(|m| at_time(m.get("starts_at")).is_some() && !is_block(text(m, "id")))
             .cloned()
             .collect()
@@ -226,38 +263,33 @@ impl Tasks {
 
     // What the list shows now, in screen order.
     pub fn sections(&self, cx: &App) -> Rc<Vec<Section>> {
-        let key = (
-            self.hub.read(cx).stamp(),
-            self.query(cx),
-            self.done_open,
-            self.more.clone(),
-        );
+        let key = (self.stamp(cx), self.query(cx), self.done_open, self.more.clone());
         self.shown.get(key, || self.make_sections(cx))
     }
 
     fn make_sections(&self, cx: &App) -> Vec<Section> {
         let now = now_ms();
         let items = self.hub.read(cx).rows("items");
-        let section = |key: &str, label: &str, kind, rows: Vec<Row>, in_day| Section {
+        let section = |key: &str, label: &str, kind, rows: Vec<Row>| Section {
             key: key.into(),
             label: label.into(),
             kind,
             rows,
             hidden: 0,
-            in_day,
+            day: None,
         };
         if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
             let found: Vec<Row> = search_tasks(items, &q, now)
                 .into_iter()
-                .filter(|r| is_task(r))
+                .filter(|r| is_task(r) && self.shows(r))
                 .cloned()
                 .collect();
-            return vec![section("found", "Results", Kind::Found, found, false)];
+            return vec![section("found", "Results", Kind::Found, found)];
         }
-        let s = split(items, now);
+        let s = split(self.tasks(cx), now);
         let mut out = Vec::new();
         if !s.overdue.is_empty() {
-            out.push(section("overdue", "Overdue", Kind::Overdue, s.overdue.clone(), false));
+            out.push(section("overdue", "Overdue", Kind::Overdue, s.overdue.clone()));
         }
         let days = day_groups(&s, now);
         let day_section = |d: &Day, out: &mut Vec<Section>| {
@@ -274,7 +306,7 @@ impl Tasks {
                     kind: Kind::Day,
                     hidden: if cut { d.rows.len() - SOURCE_MORE } else { 0 },
                     rows,
-                    in_day: d.day.is_some(),
+                    day: d.day,
                 });
             }
         };
@@ -282,7 +314,7 @@ impl Tasks {
             day_section(first, &mut out);
         }
         if !s.review.is_empty() {
-            out.push(section("review", "To review", Kind::Review, s.review.clone(), false));
+            out.push(section("review", "To review", Kind::Review, s.review.clone()));
         }
         for d in days.iter().skip(1) {
             day_section(d, &mut out);
@@ -293,7 +325,7 @@ impl Tasks {
             } else {
                 Vec::new()
             };
-            let mut done = section("done", "Done", Kind::Done, rows, false);
+            let mut done = section("done", "Done", Kind::Done, rows);
             done.hidden = s.done_today.len();
             out.push(done);
         }
@@ -304,7 +336,10 @@ impl Tasks {
         if self.board && !self.searching {
             return Vec::new();
         }
-        self.sections(cx).iter().flat_map(|s| s.rows.iter().map(key)).collect()
+        let recent = self.queries(cx).into_iter().map(|q| format!("{RECENT}{q}"));
+        recent
+            .chain(self.sections(cx).iter().flat_map(|s| s.rows.iter().map(key)))
+            .collect()
     }
 
     fn find(&self, k: &str, cx: &App) -> Option<Row> {
@@ -319,7 +354,7 @@ impl Tasks {
     }
 
     fn days(&self, cx: &App) -> Rc<Week> {
-        self.days.get(self.hub.read(cx).stamp(), || {
+        self.days.get(self.stamp(cx), || {
             let board = self.board(cx);
             let of = |rows: Vec<Row>, keys: HashSet<&String>| -> HashMap<String, Row> {
                 let named = rows.into_iter().map(|r| (key(&r), r));
@@ -341,7 +376,7 @@ impl Tasks {
 
     fn board(&self, cx: &App) -> rules::WeekBoard {
         let now = now_ms();
-        let s = split(self.hub.read(cx).rows("items"), now);
+        let s = split(self.tasks(cx), now);
         let tasks: Vec<DayRow> = s
             .overdue
             .iter()
@@ -358,12 +393,12 @@ impl Tasks {
     }
 
     pub fn strip(&self, cx: &App) -> Rc<Vec<StripDay>> {
-        self.strip.get(self.hub.read(cx).stamp(), || self.make_strip(cx))
+        self.strip.get(self.stamp(cx), || self.make_strip(cx))
     }
 
     fn make_strip(&self, cx: &App) -> Vec<StripDay> {
         let now = now_ms();
-        let s = split(self.hub.read(cx).rows("items"), now);
+        let s = split(self.tasks(cx), now);
         let tasks: Vec<DayRow> = s
             .today
             .iter()
@@ -378,26 +413,65 @@ impl Tasks {
         week_strip(&tasks, &meetings, now)
     }
 
-    fn edit(&mut self, row: &Row, patch: Map<String, Value>, cx: &mut Context<Self>) {
-        let row = row.clone();
-        self.hub.update(cx, |h, cx| h.update(row, patch, cx));
+    // Writes an action's edits and says what it did, with an Undo.
+    pub fn run(&mut self, deed: Deed, cx: &mut Context<Self>) {
+        self.hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
+        if !deed.said.is_empty() {
+            self.note.say(deed.said, deed.changes);
+        }
+        cx.notify();
     }
 
-    fn patch(&mut self, row: &Row, patch: Value, cx: &mut Context<Self>) {
-        if let Ok(p) = serde_json::from_value(patch) {
-            self.edit(row, p, cx);
+    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
+        self.note.close(undo, &self.hub, cx);
+        cx.notify();
+    }
+
+    // All, Work, Personal and around.
+    fn next_filter(&mut self, cx: &mut Context<Self>) {
+        self.filter = match self.filter {
+            None => Some("work"),
+            Some("work") => Some("personal"),
+            _ => None,
+        };
+        self.list.top();
+        cx.notify();
+    }
+
+    // The recent searches, shown under the search field while it is empty.
+    fn queries(&self, cx: &App) -> Vec<String> {
+        let blank = self.picked.is_none() && self.query(cx).is_some_and(|q| q.trim().is_empty());
+        if blank {
+            self.recent.read(cx).list.queries.clone()
+        } else {
+            Vec::new()
         }
     }
 
-    fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
-        self.note = Some(text.into());
+    // Puts a dragged task where the line shows.
+    fn drop_row(&mut self, row: &Row, cx: &mut Context<Self>) {
+        let Some((k, index)) = self.over.take() else { return };
+        let sections = self.sections(cx);
+        if let Some(s) = sections.iter().find(|s| s.key == k)
+            && let Some(deed) = actions::drop_in(row, &s.rows, index, s.day, &s.label)
+        {
+            self.run(deed, cx);
+        }
+        cx.notify();
+    }
+
+    fn drop_on_day(&mut self, row: &Row, day: i64, label: &str, cx: &mut Context<Self>) {
+        self.over = None;
+        if let Some(deed) = actions::drop_on_day(row, day, label) {
+            self.run(deed, cx);
+        }
         cx.notify();
     }
 
     pub fn open(&mut self, row: &Row, window: &mut Window, cx: &mut Context<Self>) {
         let k = key(row);
         self.cursor = Some(k.clone());
-        self.note = None;
+        self.note.clear();
         if let Some(p) = self.picked.as_mut() {
             if pickable(row) && !p.remove(&k) {
                 p.insert(k);
@@ -406,15 +480,19 @@ impl Tasks {
             cx.notify();
             return;
         }
+        if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
+            let opened = format!("task:{k}");
+            self.recent.update(cx, |r, cx| r.opened(&q, &opened, cx));
+        }
         if let Some(old) = self.sheet.take() {
             old.update(cx, |s, cx| s.save(cx));
         }
         let sheet = cx.new(|cx| Sheet::new(self.hub.clone(), row, window, cx));
         self.sheet_sub = Some(cx.subscribe_in(&sheet, window, |t, _, close: &CloseSheet, window, cx| {
             t.sheet = None;
-            if let Some(done) = close.0 {
+            if let Some(deed) = close.0.clone() {
                 t.take_cursor(cx);
-                t.say(done, cx);
+                t.run(deed, cx);
             }
             t.focus.focus(window, cx);
             cx.notify();
@@ -431,18 +509,12 @@ impl Tasks {
     }
 
     pub fn toggle_done(&mut self, row: &Row, cx: &mut Context<Self>) {
-        match text(row, "status") {
-            "open" | "suggested" => {
-                self.patch(row, json!({ "status": "done" }), cx);
-                self.say("Done", cx);
-            }
-            "done" | "dismissed" => {
-                let p = reopen_patch(row.get("tags").and_then(Value::as_str), "open");
-                self.patch(row, json!(p), cx);
-                self.say("Moved back to Today", cx);
-            }
-            _ => {}
-        }
+        let deed = match text(row, "status") {
+            "open" | "suggested" => actions::done(row, self.hub.read(cx).rows("items"), now_ms()),
+            "done" | "dismissed" => actions::reopen(row),
+            _ => return,
+        };
+        self.run(deed, cx);
     }
 
     fn step(&mut self, by: isize, cx: &mut Context<Self>) {
@@ -489,7 +561,14 @@ impl Tasks {
         if self.adding && self.add.input.focus_handle(cx).is_focused(window) {
             return;
         }
-        if let Some(r) = self.cursor_row(cx) {
+        let query = self
+            .cursor
+            .as_ref()
+            .and_then(|c| c.strip_prefix(RECENT))
+            .map(str::to_string);
+        if let Some(q) = query.filter(|q| self.queries(cx).contains(q)) {
+            self.set_query(q, window, cx);
+        } else if let Some(r) = self.cursor_row(cx) {
             self.open(&r, window, cx);
         }
     }
@@ -513,16 +592,12 @@ impl Tasks {
             return;
         }
         self.take_cursor(cx);
-        let now = now_ms();
-        let at = snooze_later_at(at_time(r.get("at")), now, text(&r, "profile"));
-        self.edit(&r, due_patch(Some(at), now), cx);
-        self.say(format!("Snoozed to {}", super::time::when(at, now)), cx);
+        self.run(actions::snooze(&r, now_ms()), cx);
     }
 
     fn remove_key(&mut self, _: &Remove, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(r) = self.take_cursor(cx) {
-            self.patch(&r, json!({ "deleted": 1 }), cx);
-            self.say("Deleted", cx);
+            self.run(actions::remove(&r), cx);
         }
     }
 
@@ -542,27 +617,38 @@ impl Tasks {
         self.start_add(window, cx);
     }
 
-    fn capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    // What the add field says so far.
+    fn typed(&self, cx: &App) -> Option<Capture> {
         let typed = self.add.text(cx).trim().to_string();
-        if typed.is_empty() {
-            return;
-        }
-        let row = new_capture(
-            uuid::Uuid::new_v4().to_string(),
-            &typed,
-            "task",
-            "work",
-            now_ms(),
-            None,
-            None,
-        );
-        self.hub.update(cx, |h, cx| h.capture(row, cx));
+        (self.adding && !typed.is_empty()).then(|| parse_capture(&typed, &local(now_ms())))
+    }
+
+    fn capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(new) = self.typed(cx) else { return };
+        let now = now_ms();
+        let words = match &new.repeat {
+            Some(rule) => format!("{}\n{rule}", new.title),
+            None => new.title,
+        };
+        let id = uuid::Uuid::new_v4().to_string();
+        let row = new_capture(id, &words, "task", self.filter.unwrap_or("work"), now, new.at, None);
+        let tags = if new.tags.is_empty() {
+            json!({})
+        } else {
+            json!({ "tags": new.tags.join(" ") })
+        };
         self.add.clear(window, cx);
-        self.say("Added", cx);
+        let said = new
+            .at
+            .map_or("Added".into(), |at| format!("Added \u{b7} {}", when(at, now)));
+        let changes = vec![Change::added("items", row, tags)];
+        self.run(Deed { said, changes }, cx);
     }
 
     pub fn start_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.searching = true;
+        // The first Down goes to the recent searches or the first hit.
+        self.cursor = None;
         self.list.top();
         self.search.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
@@ -632,63 +718,21 @@ impl Tasks {
             return;
         };
         let rows: Vec<Row> = self
-            .hub
-            .read(cx)
-            .rows("items")
-            .iter()
+            .tasks(cx)
             .filter(|r| pickable(r) && picked.contains(&key(r)))
             .cloned()
             .collect();
-        let now = now_ms();
-        for r in &rows {
-            let patch = match kind {
-                Bulk::Done => json!({ "status": "done" }),
-                Bulk::Delete => json!({ "deleted": 1 }),
-                Bulk::Tomorrow => {
-                    json!({ "at": next_nine(now, text(r, "profile")), "rolls": null, "rolled_from": null })
-                }
-                Bulk::Snooze => Value::Object(due_patch(
-                    Some(snooze_later_at(at_time(r.get("at")), now, text(r, "profile"))),
-                    now,
-                )),
-            };
-            self.patch(r, patch, cx);
-        }
-        let n = plural(rows.len());
-        let first = rows.first().map_or("work", |r| text(r, "profile"));
-        self.say(
-            match kind {
-                Bulk::Done => format!("Done {n}"),
-                Bulk::Tomorrow => format!("Moved {n} to {}", super::time::when(next_nine(now, first), now)),
-                Bulk::Snooze => format!("Snoozed {n}"),
-                Bulk::Delete => format!("Deleted {n}"),
-            },
-            cx,
-        );
-    }
-
-    fn move_overdue(&mut self, rows: Vec<Row>, cx: &mut Context<Self>) {
-        let now = now_ms();
-        for r in &rows {
-            let at = super::time::today_at(at_time(r.get("at")), now);
-            self.patch(r, json!({ "at": at, "rolls": null, "rolled_from": null }), cx);
-        }
-        self.say(
-            if rows.len() == 1 {
-                "Moved to Today".into()
-            } else {
-                format!("Moved {} to Today", rows.len())
-            },
-            cx,
-        );
+        let deed = actions::bulk(kind, &rows, self.hub.read(cx).rows("items"), now_ms());
+        self.run(deed, cx);
     }
 
     fn clear_done(&mut self, cx: &mut Context<Self>) {
-        let rows = split(self.hub.read(cx).rows("items"), now_ms()).done_today;
-        for r in &rows {
-            self.patch(r, json!({ "deleted": 1 }), cx);
-        }
-        self.say(format!("Cleared {}", rows.len()), cx);
+        let rows = split(self.tasks(cx), now_ms()).done_today;
+        let deed = Deed {
+            said: format!("Cleared {}", rows.len()),
+            changes: rows.iter().flat_map(|r| actions::remove(r).changes).collect(),
+        };
+        self.run(deed, cx);
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
@@ -708,7 +752,11 @@ impl Tasks {
             "adding": self.adding,
             "typed": self.add.text(cx),
             "strip": self.strip(cx).iter().map(|c| [c.1, c.2]).collect::<Vec<_>>(),
-            "note": self.note,
+            "note": self.note.text,
+            "undo": self.note.can_undo(),
+            "filter": self.filter,
+            "recent": self.queries(cx),
+            "over": self.over,
         })
     }
 }

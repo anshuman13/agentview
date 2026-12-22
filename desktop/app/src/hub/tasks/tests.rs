@@ -1,11 +1,14 @@
 use hubstore::sync::Row;
 use serde_json::{Value, json};
 
+use super::capture::parse_capture;
+use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
 use super::rules::{
     DayRow, TaskDay, add_check, group_order, task_day, task_group, task_origin, toggle_check, week_board, week_strip,
 };
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
-use crate::hub::time::parse;
+use super::when::{parse_when, strip_when};
+use crate::hub::time::{local, parse};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -193,4 +196,163 @@ fn task_search() {
         let on: Vec<&str> = TASK_CHIPS.iter().map(|c| c.0).filter(|t| has_token(&out, t)).collect();
         assert_eq!(json!(on), c["on"], "{}", c["name"]);
     }
+}
+
+fn utc(v: &Value) -> jiff::Zoned {
+    let t: jiff::Timestamp = v.as_str().unwrap().parse().unwrap();
+    t.to_zoned(jiff::tz::TimeZone::UTC)
+}
+
+fn utc_ms(v: &Value) -> Option<i64> {
+    v.as_str().map(|_| utc(v).timestamp().as_millisecond())
+}
+
+#[test]
+fn typed_dates() {
+    for c in list(&fixture("parse-when")) {
+        let text = c["text"].as_str().unwrap();
+        let w = parse_when(text, &utc(&c["now"]));
+        let out = w
+            .as_ref()
+            .map(|w| json!({ "at": w.at, "spans": w.spans, "stripped": strip_when(text, Some(w)) }));
+        let mut want = c["expected"].clone();
+        if !want.is_null() {
+            want["at"] = json!(utc_ms(&want["at"]));
+        }
+        assert_eq!(json!(out), want, "{}", c["name"]);
+    }
+}
+
+#[test]
+fn odd_typed_dates_do_not_panic() {
+    let now = utc(&json!("2026-11-09T10:00:00Z"));
+    for text in [
+        "in 99999999999999999999 days",
+        "in 9999999999 weeks",
+        "in 99999999999 hours",
+        "at 25:00",
+        "tomorrow at 14:75",
+        "kjøp melk i dag 🥛 at 9",
+        "~",
+    ] {
+        parse_capture(text, &now);
+    }
+}
+
+// The cases with a picked date are the phone's: this app has no date picker beside the line.
+#[test]
+fn quick_add() {
+    for c in list(&fixture("quick-add")).iter().filter(|c| c["pickedAt"].is_null()) {
+        let p = parse_capture(c["text"].as_str().unwrap(), &utc(&c["now"]));
+        let want = &c["expected"];
+        assert_eq!(
+            json!({ "title": p.title, "at": p.at, "tags": p.tags, "repeat": p.repeat }),
+            json!({ "title": want["title"], "at": utc_ms(&want["at"]), "tags": want["tags"], "repeat": want["repeat"] }),
+            "{}",
+            c["name"]
+        );
+    }
+}
+
+fn cadence(name: &str) -> Cadence {
+    match name {
+        "never" => Cadence::Never,
+        "daily" => Cadence::Daily,
+        "weekdays" => Cadence::Weekdays,
+        "weekly" => Cadence::Weekly,
+        "monthly" => Cadence::Monthly,
+        _ => Cadence::Custom,
+    }
+}
+
+#[test]
+fn cadences() {
+    let fx = fixture("cadence");
+    let at = |v: &Value| ms(v).map(local);
+    for c in list(&fx["lines"]) {
+        let kind = cadence(c["cadence"].as_str().unwrap());
+        let out = cadence_line(kind, at(&c["at"]).as_ref(), &at(&c["now"]).unwrap());
+        assert_eq!(json!(out), c["expected"], "{}", c["name"]);
+    }
+    for c in list(&fx["reads"]) {
+        let due = at(&c["at"]).unwrap();
+        let out = cadence_of(c["text"].as_str().unwrap(), Some(&due), &due);
+        assert_eq!(out, cadence(c["expected"].as_str().unwrap()), "{}", c["name"]);
+    }
+    for c in list(&fx["moves"]) {
+        let out = move_rule(
+            c["text"].as_str().unwrap(),
+            at(&c["from"]).as_ref(),
+            &at(&c["to"]).unwrap(),
+        );
+        assert_eq!(json!(out), c["expected"], "{}", c["name"]);
+    }
+}
+
+fn at(s: &str) -> i64 {
+    parse(s).unwrap()
+}
+
+fn repeating(id: &str, status: &str, rule: &str, due: &str) -> Row {
+    let v = json!({ "id": id, "profile": "work", "title": "Pay", "text": rule, "status": status, "deleted": 0, "at": at(due) });
+    v.as_object().unwrap().clone()
+}
+
+#[test]
+fn repeats_are_read_from_typed_text() {
+    let now = local(at("2026-10-30T10:00"));
+    for (typed, title, rule, due) in [
+        (
+            "Standup every weekday 9:30",
+            "Standup",
+            "Repeats: every weekday 09:30",
+            "2026-11-02T09:30",
+        ),
+        (
+            "Stretch every day 15",
+            "Stretch",
+            "Repeats: every day 15:00",
+            "2026-10-30T15:00",
+        ),
+        (
+            "Pay rent every month on the 1st",
+            "Pay rent",
+            "Repeats: every month on the 1st 09:00",
+            "2026-11-01T09:00",
+        ),
+    ] {
+        let r = parse_repeat(typed, &now).unwrap();
+        assert_eq!((r.title.as_str(), r.rule.as_str(), r.at), (title, rule, at(due)));
+    }
+}
+
+#[test]
+fn the_next_copy_of_a_done_task() {
+    let next = |rule: &str, due: &str, now: &str| next_repeat(&repeating("a", "done", rule, due), at(now), &[]);
+    let month = "Repeats: every month on the 31st 09:00";
+    for (rule, due, now, want) in [
+        (
+            "Repeats: every weekday 09:30",
+            "2026-10-30T09:30",
+            "2026-10-30T10:00",
+            "2026-11-02T09:30",
+        ),
+        (month, "2026-01-31T09:00", "2026-01-31T10:00", "2026-02-28T09:00"),
+        (month, "2026-02-28T09:00", "2026-02-28T10:00", "2026-03-31T09:00"),
+        (
+            "Repeats: every day 09:00",
+            "2026-03-28T09:00",
+            "2026-03-28T10:00",
+            "2026-03-29T09:00",
+        ),
+    ] {
+        assert_eq!(next(rule, due, now), Some(at(want)), "{rule} {due}");
+    }
+    assert_eq!(next("notes", "2026-10-30T09:00", "2026-10-30T10:00"), None);
+    let daily = "Repeats: every day 09:00";
+    let copy = repeating("b", "open", daily, "2026-10-31T09:00");
+    let done = repeating("a", "done", daily, "2026-10-30T09:00");
+    assert_eq!(next_repeat(&done, at("2026-10-30T10:00"), &[done.clone(), copy]), None);
+    let late = repeating("a", "open", daily, "2026-10-01T09:00");
+    assert_eq!(skip_target(&late, at("2026-10-30T10:00")), Some(at("2026-10-31T09:00")));
 }

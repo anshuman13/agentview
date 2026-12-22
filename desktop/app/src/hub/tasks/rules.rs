@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::hub::time::{at_hour, day_start, local};
+use crate::hub::time::{at_clock, at_hour, day_start, local};
 
 pub const UPCOMING_DAYS: i64 = 7;
 pub const SOURCE_MORE: usize = 3;
@@ -274,4 +274,20 @@ pub fn next_nine(now: i64, profile: &str) -> i64 {
 
 pub fn snooze_later_at(at: Option<i64>, now: i64, profile: &str) -> i64 {
     next_nine(at.unwrap_or(0).max(now), profile)
+}
+
+// The same time of day on `day`, 09:00 for a task without a date; None when it is on that day already.
+pub fn move_to(at: Option<i64>, day: i64) -> Option<i64> {
+    let Some(at) = at else {
+        return Some(at_hour(day, 0, 9));
+    };
+    (day_start(at) != day).then(|| at_clock(day, at))
+}
+
+// The rows' order after `moving` is dropped at `index`, a place among the rows as they show now.
+pub fn drop_order(keys: &[String], moving: &str, index: usize) -> Vec<String> {
+    let before = keys.iter().take(index).filter(|k| *k != moving);
+    let after = keys.iter().skip(index).filter(|k| *k != moving);
+    let moved = moving.to_string();
+    before.chain([&moved]).chain(after).cloned().collect()
 }

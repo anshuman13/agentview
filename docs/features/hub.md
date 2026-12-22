@@ -81,10 +81,23 @@ What both clients show:
 
 **Desktop** (`desktop/app/src/hub/tasks/`): the week strip sits over the list, and Search, Week, Select and Add task in
 the header. A click on a day in the strip opens the week with that day in view and marked. A row opens the sheet on the
-right with title, description, checklist, the due presets Today, Tomorrow, Next week and No date, Done, Accept or
-Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in [keyboard.md](keyboard.md);
-they act only on a listed task. A new task is undated under the work profile. It has no drag, row menus, Undo, repeats,
-reminders, estimates, time log, focus timer, drafts or typed dates.
+right with title, description, checklist, the due presets Today, Tomorrow, Next week and No date, the repeat, Done,
+Accept or Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in
+[keyboard.md](keyboard.md); they act only on a listed task.
+
+- Add task reads the line as the phone does ("friday 10", "in 3 days 3pm", "every monday 9", 30m, #tags) and shows what
+  it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
+- Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
+  the next copy, and a new due time moves the rule (`cadence.json`)
+- The row menu (the button at the row's end, or a right click) has Open, Move to today when late, Snooze, Tomorrow, Not
+  done or Restore, Move to the other profile and Delete. The week's cards have it on a right click
+- An open task is dragged to another place in a day or No date, to a day in the strip, or to a column of the week. It keeps
+  its time of day; within a day the parts of the day keep their order
+- All, Work or Personal in the header picks the profile for the list, the strip, the week and the search
+- The empty search field lists the recent searches, the same ones as on Search
+- Every action shows a note with Undo, for the last action only. A task edited again since then keeps that edit
+
+It has no reminders, priority or tag fields, estimate suggestions, time log, focus timer, drafts or History.
 
 **Phone**:
 
@@ -143,7 +156,7 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
   all; a scope shows 50 at a time. A scope without hits falls back to All
 - Transcript hits come from the hub, which keeps each transcript's text
 - A blank field shows Recent searches and Recently opened, 5 each with Clear (`search-recent.json`), kept per device. The
-  desktop keeps them in `gpui-search.json`
+  desktop keeps them in `gpui-search.json`, which Search and Tasks share
 
 On the desktop Enter in the field moves into the hits, and / or Escape goes back. A transcript hit opens the meeting; on
 the phone it opens at the match.

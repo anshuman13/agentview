@@ -7,6 +7,7 @@ pub mod jobs;
 pub mod long;
 pub mod meetings;
 pub mod memo;
+pub mod menu;
 pub mod plan;
 pub mod reveal;
 pub mod rows;

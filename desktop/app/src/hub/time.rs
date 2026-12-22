@@ -46,6 +46,13 @@ pub fn today_at(from: Option<i64>, now: i64) -> i64 {
     t.max(now)
 }
 
+// The clock time of `from` on the day of `day`.
+pub fn at_clock(day: i64, from: i64) -> i64 {
+    let (h, m) = hour_minute(from);
+    let at = local(day).date().at(h, m, 0, 0).to_zoned(TimeZone::system());
+    at.map_or(day, |z| ms(&z))
+}
+
 pub fn clock(t: i64) -> String {
     local(t).strftime("%H:%M").to_string()
 }

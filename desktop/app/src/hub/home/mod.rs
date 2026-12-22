@@ -17,6 +17,7 @@ use serde_json::{Map, json};
 
 use super::plan::Span;
 use super::rows::{key, meeting_title, shown_title};
+use super::tasks::actions;
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
 use crate::shell::wake::{self, Every, Scope};
@@ -291,7 +292,8 @@ impl Home {
                                 .child(kit::check(false, &c))
                                 .on_click(cx.listener(move |h, _, _, cx| {
                                     cx.stop_propagation();
-                                    h.edit(&done, json!({ "status": "done" }), cx);
+                                    let deed = actions::done(&done, h.hub.read(cx).rows("items"), now_ms());
+                                    h.hub.update(cx, |hub, cx| hub.apply(&deed.changes, cx));
                                 })),
                         )
                         .child(kit::lines(shown_title(&r), meta, &c))

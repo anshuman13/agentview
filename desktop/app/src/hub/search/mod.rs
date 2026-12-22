@@ -2,13 +2,13 @@
 // the Library and Routines. Blank, it shows the filter chips, recent searches and recently opened rows; with a query,
 // scope chips with counts and up to 5 hits per group (Show all scopes to one group, 50 at a time). Enter in the
 // field moves into the hits; j/k or Up/Down, Enter opens, / or Escape goes back to the field.
+pub mod recent;
 pub mod rules;
 #[cfg(test)]
 mod tests;
 mod view;
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -19,15 +19,12 @@ use super::Hub;
 use super::now_ms;
 use super::reveal::Reveal;
 use crate::hub::tasks::search::parse_query;
-use rules::{
-    Data, Group, Hit, Kind, Recent, Results, SCOPE_PAGE, opened_hits, parse_recent, remember, render_recent,
-    search_all, transcript_hits,
-};
+use recent::Recents;
+use rules::{Data, Group, Hit, Kind, Results, SCOPE_PAGE, opened_hits, search_all, transcript_hits};
 
 actions!(hub_search, [NextHit, PrevHit, OpenHit, FocusField]);
 
 const CONTEXT: &str = "HubSearch";
-const FILE: &str = "gpui-search.json";
 
 // The field is inside the page, so letters are left to it.
 const HITS_ONLY: &str = "HubSearch && !Input";
@@ -80,8 +77,7 @@ pub struct HubSearch {
     shown: usize,
     cursor: Option<usize>,
     reveal: Reveal,
-    recent: Recent,
-    path: PathBuf,
+    recent: Entity<Recents>,
     // The transcript hits and the words they were asked for.
     said: (String, Vec<(String, String)>),
     // Why the last transcript search has no answer.
@@ -92,19 +88,18 @@ pub struct HubSearch {
 }
 
 impl HubSearch {
-    pub fn new(hub: Entity<Hub>, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(hub: Entity<Hub>, recent: Entity<Recents>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let field =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search tasks, meetings, transcripts, wiki and jobs"));
         let subs = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe(&recent, |_, _, cx| cx.notify()),
             cx.subscribe_in(&field, window, |s, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::Change => s.changed(cx),
                 InputEvent::PressEnter { .. } => s.enter_hits(window, cx),
                 _ => {}
             }),
         ];
-        let path = dir.join(FILE);
-        let recent = parse_recent(&std::fs::read_to_string(&path).unwrap_or_default());
         Self {
             hub,
             focus: cx.focus_handle(),
@@ -114,7 +109,6 @@ impl HubSearch {
             cursor: None,
             reveal: Reveal::default(),
             recent,
-            path,
             said: (String::new(), Vec::new()),
             unsaid: None,
             _asking: None,
@@ -154,7 +148,7 @@ impl HubSearch {
                 cx.background_executor().timer(Duration::from_secs(2)).await;
                 let _ = this.update(cx, |s, cx| {
                     if s.query(cx) == q && s.found(cx) > 0 {
-                        s.change_recent(|r| r.queries = remember(&r.queries, &q));
+                        s.recent.update(cx, |r, cx| r.searched(&q, cx));
                     }
                 });
             })
@@ -194,23 +188,8 @@ impl HubSearch {
         }));
     }
 
-    fn change_recent(&mut self, f: impl FnOnce(&mut Recent)) {
-        f(&mut self.recent);
-        let tmp = self.path.with_extension("tmp");
-        if std::fs::write(&tmp, render_recent(&self.recent)).is_ok() {
-            let _ = std::fs::rename(&tmp, &self.path);
-        }
-    }
-
     pub fn clear_recent(&mut self, queries: bool, cx: &mut Context<Self>) {
-        self.change_recent(|r| {
-            if queries {
-                r.queries.clear();
-            } else {
-                r.opened.clear();
-            }
-        });
-        cx.notify();
+        self.recent.update(cx, |r, cx| r.clear(queries, cx));
     }
 
     fn results(&self, caps: &HashMap<&str, usize>, cx: &App) -> Results {
@@ -297,13 +276,15 @@ impl HubSearch {
             pages: hub.rows("pages"),
             jobs: hub.rows("jobs"),
         };
-        opened_hits(&self.recent.opened, &data, now_ms())
+        opened_hits(&self.recent.read(cx).list.opened, &data, now_ms())
     }
 
     pub fn picks(&self, cx: &App) -> Vec<Pick> {
         if self.query(cx).trim().is_empty() {
             return self
                 .recent
+                .read(cx)
+                .list
                 .queries
                 .iter()
                 .map(|q| Pick::Query(q.clone()))
@@ -395,10 +376,7 @@ impl HubSearch {
         let q = self.query(cx);
         if !(kind == Kind::Wiki && h.id.is_empty()) {
             let k = format!("{}:{}:{}", kind.name(), h.profile, h.id);
-            self.change_recent(|r| {
-                r.queries = remember(&r.queries, &q);
-                r.opened = remember(&r.opened, &k);
-            });
+            self.recent.update(cx, |r, cx| r.opened(&q, &k, cx));
         }
         cx.emit(Open {
             kind,
@@ -419,7 +397,7 @@ impl HubSearch {
             "scope": self.scope,
             "groups": groups,
             "cursor": self.cursor,
-            "recent": self.recent.queries,
+            "recent": self.recent.read(cx).list.queries,
             "unsaid": self.unsaid,
             "opened": self.opened(cx).len(),
         })

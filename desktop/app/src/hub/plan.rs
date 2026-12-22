@@ -10,6 +10,16 @@ pub type Span = (i64, i64);
 
 static EST_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)~\s*(?:(\d+)\s*h(?:\s*(\d+)\s*m?)?|(\d+)\s*m(?:ins?)?)\b").unwrap());
+// A length in a title without the "~": "30m", "1h 30m", "1.5 hours". The longest unit comes first, as the text after it
+// is checked apart.
+static LENGTH_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)~?\s*(?:([0-9]+(?:[.,][0-9]+)?)\s*(?:hours?|hrs?|h)(?:\s*([0-9]+)\s*(?:minutes?|mins?|m))?|([0-9]+(?:[.,][0-9]+)?)\s*(?:minutes?|mins?|m))",
+    )
+    .unwrap()
+});
+static NOT_LENGTH_BEFORE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:in|every|for|about)\s*$").unwrap());
+static NOT_LENGTH_AFTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*(?:from now|later|ago)\b").unwrap());
 const MIN_GAP: i64 = 15 * 60_000;
 const SLOT: i64 = 5 * 60_000;
 const DEFAULT_MIN: i64 = 30;
@@ -24,6 +34,35 @@ pub fn estimate_min(title: &str) -> Option<i64> {
         None => n(1)? * 60 + n(2).unwrap_or(0),
     };
     (total > 0).then_some(total)
+}
+
+// The title with its last length moved to the end as the estimate: "write doc 30m" is "write doc ~30m".
+pub fn with_estimate(title: &str) -> String {
+    let word = |c: char| c.is_alphanumeric();
+    let (mut found, mut from) = (None, 0);
+    while let Some(m) = LENGTH_RE.captures_at(title, from) {
+        let (a, b) = m.get(0).map_or((0, 0), |x| (x.start(), x.end()));
+        let before = title[..a].chars().next_back();
+        let joined = before.is_some_and(|c| word(c) || c == '.' || c == ',') || title[b..].starts_with(word);
+        from = if joined {
+            a + title[a..].chars().next().map_or(1, char::len_utf8)
+        } else {
+            found = Some((a, b, m));
+            b
+        };
+    }
+    let estimated = found.and_then(|(a, b, m)| {
+        let n = |i: usize| m.get(i).and_then(|x| x.as_str().replace(',', ".").parse::<f64>().ok());
+        let minutes = n(3).or_else(|| Some(n(1)? * 60. + n(2).unwrap_or(0.)))?.round() as i64;
+        let (before, after) = (&title[..a], &title[b..]);
+        if minutes <= 0 || NOT_LENGTH_BEFORE.is_match(before) || NOT_LENGTH_AFTER.is_match(after) {
+            return None;
+        }
+        let rest = [before, after].join(" ");
+        let rest = rest.split_whitespace().collect::<Vec<_>>().join(" ");
+        (!rest.is_empty() && estimate_min(&rest).is_none()).then(|| format!("{rest} ~{}", minutes_text(minutes)))
+    });
+    estimated.unwrap_or_else(|| title.to_string())
 }
 
 pub fn task_min(title: &str) -> i64 {

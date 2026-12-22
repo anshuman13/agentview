@@ -1,22 +1,25 @@
-// The task editor sheet beside the list: title, notes, checklist, due presets, Done or Reopen, Accept for a review
+// The task editor sheet beside the list: title, notes, checklist, due presets, repeat, Done or Reopen, Accept for a review
 // task, and Delete. Title and notes save when a field loses focus, when the sheet closes and when the app quits.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, reopen_patch, text};
+use hubstore::sync::{Row, text};
 use serde_json::{Map, Value, json};
 
+use super::actions::{self, Deed, due_patch};
+use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, move_rule, skip_target, with_rule};
 use super::rules::{add_check, check_items, next_nine, toggle_check};
 use crate::held::Field;
 use crate::hub::rows::key;
-use crate::hub::time::{at_hour, at_time, day_end, local, today_at, when};
+use crate::hub::time::{at_hour, at_time, local, today_at, when};
+use crate::hub::undo::obj;
 use crate::hub::{Hub, now_ms};
 use crate::theme::{Theme, kit, tokens};
 
 // Carries what was done to the task when that takes it out of the list.
-pub struct CloseSheet(pub Option<&'static str>);
+pub struct CloseSheet(pub Option<Deed>);
 
 pub struct Sheet {
     hub: Entity<Hub>,
@@ -28,17 +31,6 @@ pub struct Sheet {
 }
 
 impl EventEmitter<CloseSheet> for Sheet {}
-
-// A reschedule to a later day starts over, so it clears the rollover history.
-pub fn due_patch(at: Option<i64>, now: i64) -> Map<String, Value> {
-    let mut p = Map::new();
-    p.insert("at".into(), json!(at));
-    if at.is_some_and(|a| a >= day_end(now)) {
-        p.insert("rolls".into(), Value::Null);
-        p.insert("rolled_from".into(), Value::Null);
-    }
-    p
-}
 
 fn next_week(now: i64) -> i64 {
     let wd = i64::from(local(now).weekday().to_sunday_zero_offset());
@@ -125,10 +117,13 @@ impl Sheet {
 
     // Writes the title and notes that were typed in here, and keeps a checklist item that was not added yet.
     pub fn save(&mut self, cx: &mut Context<Self>) {
+        self.saved(cx);
+    }
+
+    // The row as it is once the save is written.
+    fn saved(&mut self, cx: &mut Context<Self>) -> Option<Row> {
         self.check.stash(cx);
-        let Some(row) = self.row(cx) else {
-            return;
-        };
+        let mut row = self.row(cx)?;
         let mut p = Map::new();
         if let Some(title) = self.title.take(text(&row, "title"), |t| t.trim().to_string(), cx) {
             p.insert("title".into(), json!(title));
@@ -137,8 +132,10 @@ impl Sheet {
             p.insert("text".into(), if notes.is_empty() { Value::Null } else { json!(notes) });
         }
         if !p.is_empty() {
-            self.patch(p, cx);
+            self.patch(p.clone(), cx);
+            row.extend(p);
         }
+        Some(row)
     }
 
     fn set_notes(&mut self, notes: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -164,19 +161,36 @@ impl Sheet {
         cx.emit(CloseSheet(None));
     }
 
-    fn set(&mut self, patch: Value, close: Option<&'static str>, cx: &mut Context<Self>) {
+    fn set(&mut self, patch: Map<String, Value>, cx: &mut Context<Self>) {
         self.save(cx);
-        if let Ok(p) = serde_json::from_value(patch) {
-            self.patch(p, cx);
-        }
-        if close.is_some() {
-            cx.emit(CloseSheet(close));
+        self.patch(patch, cx);
+    }
+
+    // Leaves the sheet with an action for the page to run.
+    fn finish(&mut self, act: impl FnOnce(&Row, &[Row]) -> Deed, cx: &mut Context<Self>) {
+        if let Some(row) = self.saved(cx) {
+            let deed = act(&row, self.hub.read(cx).rows("items"));
+            cx.emit(CloseSheet(Some(deed)));
         }
     }
 
-    fn due(&mut self, at: Option<i64>, cx: &mut Context<Self>) {
-        self.save(cx);
+    // A repeating task's rule moves with its due time.
+    fn due(&mut self, at: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
+        let from = self.row(cx).and_then(|r| at_time(r.get("at"))).map(local);
+        let rule = at.and_then(|at| move_rule(&self.notes.text(cx), from.as_ref(), &local(at)));
+        match rule {
+            Some(notes) => self.set_notes(notes, window, cx),
+            None => self.save(cx),
+        }
         self.patch(due_patch(at, now_ms()), cx);
+    }
+
+    fn repeat(&mut self, c: Cadence, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(row) = self.row(cx) else { return };
+        let due = at_time(row.get("at")).map(local);
+        let line = cadence_line(c, due.as_ref(), &local(now_ms()));
+        let notes = with_rule(&self.notes.text(cx), line.as_deref());
+        self.set_notes(notes, window, cx);
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
@@ -202,7 +216,7 @@ impl Render for Sheet {
                     .label("Done")
                     .primary()
                     .small()
-                    .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "done" }), Some("Done"), cx)))
+                    .on_click(cx.listener(|s, _, _, cx| s.finish(|r, all| actions::done(r, all, now_ms()), cx)))
                     .into_any_element(),
             ),
             "suggested" => {
@@ -211,7 +225,7 @@ impl Render for Sheet {
                         .label("Accept")
                         .primary()
                         .small()
-                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "status": "open" }), None, cx)))
+                        .on_click(cx.listener(|s, _, _, cx| s.set(obj(json!({ "status": "open" })), cx)))
                         .into_any_element(),
                 );
                 actions.push(
@@ -219,21 +233,19 @@ impl Render for Sheet {
                         .label("Dismiss")
                         .ghost()
                         .small()
-                        .on_click(
-                            cx.listener(|s, _, _, cx| s.set(json!({ "status": "dismissed" }), Some("Dismissed"), cx)),
-                        )
+                        .on_click(cx.listener(|s, _, _, cx| s.finish(|r, _| actions::dismiss(r), cx)))
                         .into_any_element(),
                 );
             }
             "done" | "dismissed" => {
-                let tags = row.get("tags").and_then(Value::as_str).map(str::to_string);
                 actions.push(
                     Button::new("sheet-reopen")
                         .label("Reopen")
                         .small()
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            let p = reopen_patch(tags.as_deref(), "open");
-                            s.set(json!(p), None, cx);
+                        .on_click(cx.listener(|s, _, _, cx| {
+                            let Some(row) = s.row(cx) else { return };
+                            let patch = actions::reopen(&row).changes.remove(0).patch;
+                            s.set(patch, cx);
                         }))
                         .into_any_element(),
                 );
@@ -247,7 +259,30 @@ impl Render for Sheet {
             ("No date", None),
         ];
         let due_row = presets.into_iter().enumerate().map(|(i, (label, t))| {
-            kit::chip(("sheet-due", i), label, false, &c).on_click(cx.listener(move |s, _, _, cx| s.due(t, cx)))
+            kit::chip(("sheet-due", i), label, false, &c)
+                .on_click(cx.listener(move |s, _, window, cx| s.due(t, window, cx)))
+        });
+        let notes = self.notes.text(cx);
+        let cadence = cadence_of(&notes, at.map(local).as_ref(), &local(now));
+        let repeat_row = REPEATS.into_iter().enumerate().map(|(i, (c2, label))| {
+            kit::chip(("sheet-repeat", i), label, cadence == c2, &c)
+                .on_click(cx.listener(move |s, _, window, cx| s.repeat(c2, window, cx)))
+        });
+        let mut now_row = row.clone();
+        now_row.insert("text".into(), json!(notes));
+        // Done makes the next copy of an open task; Skip moves this one on instead.
+        let skip = skip_target(&now_row, now)
+            .filter(|_| status == "open" && at.is_some())
+            .map(|t| {
+                kit::chip("sheet-skip", format!("Skip to {}", when(t, now)), false, &c).on_click(cx.listener(
+                    move |s, _, _, cx| {
+                        s.set(due_patch(Some(t), now_ms()), cx);
+                    },
+                ))
+            });
+        let rule = (cadence == Cadence::Custom).then(|| {
+            let line = notes.trim_start().lines().next().unwrap_or_default().to_string();
+            kit::meta(line, c.fg_muted)
         });
         let check_rows = checks.into_iter().enumerate().map(|(i, ch)| {
             div()
@@ -343,6 +378,16 @@ impl Render for Sheet {
             .children(notes_line)
             .child(label("Due"))
             .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(due_row))
+            .child(label("Repeat"))
+            .children(rule)
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(tokens::SPACE_4)
+                    .children(repeat_row)
+                    .children(skip),
+            )
             .child(label("Checklist"))
             .children(check_rows)
             .child(Input::new(&self.check.input).small())
@@ -352,7 +397,7 @@ impl Render for Sheet {
                         .label("Delete")
                         .danger()
                         .small()
-                        .on_click(cx.listener(|s, _, _, cx| s.set(json!({ "deleted": 1 }), Some("Deleted"), cx))),
+                        .on_click(cx.listener(|s, _, _, cx| s.finish(|r, _| actions::remove(r), cx))),
                 ),
             )
     }

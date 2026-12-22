@@ -20,12 +20,12 @@ fn has_tag(r: &Row, tag: &str) -> bool {
     text(r, "tags").split(' ').any(|t| t == tag)
 }
 
-pub fn split(items: &[Row], now: i64) -> Split {
+pub fn split<'a>(items: impl IntoIterator<Item = &'a Row>, now: i64) -> Split {
     let today = day_start(now);
     let mut open: Vec<Row> = Vec::new();
     let mut review: Vec<Row> = Vec::new();
     let mut done: Vec<Row> = Vec::new();
-    for r in items.iter().filter(|r| !deleted(r)) {
+    for r in items.into_iter().filter(|r| !deleted(r)) {
         match text(r, "status") {
             "open" if text(r, "source") != "calendar" => open.push(r.clone()),
             "suggested" => review.push(r.clone()),
