@@ -2,7 +2,7 @@ use serde_json::Value;
 
 use crate::chat::{names_task, plain_name};
 use crate::net::SavedSession;
-use crate::protocol::LiveChat;
+use crate::protocol::{LiveChat, PendingRequest};
 
 // What a chat says in every list, in the order of what needs you, as `needsState` in `shared/chat/needsYou.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -156,8 +156,27 @@ pub fn next_need<'a>(order: &[&'a str], seen: &mut Vec<String>) -> Option<&'a st
     Some(next)
 }
 
-// What a busy chat is on, one line each: a build's "7 of 18 done", then its running agents, or its status without any.
-pub fn work_lines(c: &LiveChat) -> Vec<String> {
+// The second line of a chat's row, which only one that runs or waits on you has: what it is on or what it asks.
+pub fn doing(c: &LiveChat, state: Option<RowState>) -> Option<String> {
+    let line = match state? {
+        RowState::Running => work_lines(c).join(" · "),
+        RowState::Needs => {
+            let question = match &c.request {
+                Some(PendingRequest::Question { questions, .. }) => questions.first().map(|q| q.question.as_str()),
+                _ => None,
+            };
+            let why = c.rest.get("run").and_then(|r| r["why"].as_str());
+            let said = [question, c.ask.as_deref(), why].into_iter().flatten();
+            let mut lines = said.filter_map(|t| t.lines().map(str::trim).find(|l| !l.is_empty()));
+            lines.next().unwrap_or("Needs you").to_owned()
+        }
+        RowState::Failed | RowState::Finished => return None,
+    };
+    (!line.is_empty()).then_some(line)
+}
+
+// What a busy chat is on: a build's "7 of 18 done", then its running agents, or its status without any.
+fn work_lines(c: &LiveChat) -> Vec<String> {
     const SHOWN: usize = 5;
     let agents = c.rest.get("agentList").and_then(Value::as_array);
     let mut names: Vec<String> = agents
@@ -292,6 +311,23 @@ mod tests {
             ["7 of 18 done", "Task 6: Header", "Task 12"]
         );
         assert!(w(r#"{"id":"a"}"#).is_empty());
+    }
+
+    #[test]
+    fn only_a_chat_that_runs_or_waits_says_what() {
+        let says = |j: &str| {
+            let c = live(j);
+            doing(&c, row_state(&c))
+        };
+        let run = r#"{"id":"a","running":true,"status":"Reading","run":{"progress":"7 of 18"}}"#;
+        assert_eq!(says(run).as_deref(), Some("7 of 18 done · Reading"));
+        assert_eq!(says(r#"{"id":"a","pending":1}"#).as_deref(), Some("Needs you"));
+        assert_eq!(
+            says(r#"{"id":"a","pending":1,"ask":"Allow Bash?"}"#).as_deref(),
+            Some("Allow Bash?")
+        );
+        assert_eq!(says(r#"{"id":"a","unseen":true,"status":"Idle"}"#), None);
+        assert_eq!(says(r#"{"id":"a","status":"Idle"}"#), None);
     }
 
     #[test]

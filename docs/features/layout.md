@@ -17,9 +17,11 @@ bottom, and the terminal opens over it.
   pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's last row, the Slack summary from
   its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four
 - **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New chat here (⌘N), Start a
-  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A dot shows that a chat needs you, failed,
-  finished or runs, and an unseen failed or finished one has a stronger title. A running one lists its agents (or its
-  status) and a build's "7 of 18 done" under the title. The builds a chat started fold under it; those that run, wait on
+  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A chat is one line with its age at the right. A dot
+  shows that it needs you, failed, finished or runs, and an unseen failed or finished one has a stronger title. Only one
+  that runs or waits has a second line: a build's "7 of 18 done" and its agents (or the status), or what it asks; the tip
+  has a line that is cut in full. A chat that needs you stands first in its project (`groups` in `sidebar/projects.rs`).
+  The builds a chat started fold under it; those that run, wait on
   you or have news show even when folded. A folded project shows the most urgent state inside it, a failure you have seen
   last. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
 - **Row menu** (the ··· button that takes the age's place while you hover a chat in Sessions, or a right-click,
@@ -27,8 +29,9 @@ bottom, and the terminal opens over it.
   name) and Delete, which moves the chat to the Bin and shows Undo until it is closed. Delete is greyed out for a chat that
   runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
   `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
-- **Workspace view**: Work or Personal, then each repo with its chats and worktrees: New chat here, New chat in this
-  folder, the branch chip, 5 chats and then Show all
+- **Workspace view**: the title with Start a chat in a folder and New chat here, a search, and Work or Personal when both
+  have repos. Then each repo, with its colour on the icon, its branch chip, New chat in this folder, its worktrees and 5
+  chats before Show all. The chats look and sort as in Sessions
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel with tabs, New and Clear, in the open chat's folder

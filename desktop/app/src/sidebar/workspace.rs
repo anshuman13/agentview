@@ -1,5 +1,5 @@
-// The Workspace view, as web's Sessions: the title with search, open-folder and new-chat buttons, a Work/Personal
-// switch with counts, then repos grouped by kind with their worktrees and saved chats.
+// The Workspace view: the title with open-folder and new-chat buttons, the search, a Work/Personal switch where both have
+// repos, then repos grouped by kind with their worktrees and saved chats.
 use crate::theme::kit::Tip as _;
 use std::time::Duration;
 
@@ -7,16 +7,19 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::View;
 use super::folders::{self, Folder};
 use super::parts::{self, INSET, act, icon};
 use super::projects::ago;
+use super::rules::{self, Mark};
+use super::{View, live_of, live_rows, needs};
 use crate::net::{Repo, SavedSession, Worktree};
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Store};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
+// Where the icon of a repo, a worktree or a chat's state starts.
+const LEAD: Pixels = px(23.);
 // Chats shown under a folder before "Show all".
 const PAGE: usize = 5;
 
@@ -154,16 +157,16 @@ impl WorkspaceView {
             )
     }
 
-    fn switch(&self, work: usize, personal: usize, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let seg = |id: &'static str, label: &'static str, n: usize, on: bool, cx: &mut Context<Self>| {
-            kit::seg_item(id, format!("{label} {n}"), on, c)
+    fn switch(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let seg = |id: &'static str, label: &'static str, on: bool, cx: &mut Context<Self>| {
+            kit::seg_item(id, label, on, c)
                 .flex_1()
                 .justify_center()
                 .on_click(cx.listener(move |w, _, _, cx| w.pick(id == "ws-personal", cx)))
         };
         let items = [
-            seg("ws-work", "Work", work, !self.personal, cx),
-            seg("ws-personal", "Personal", personal, self.personal, cx),
+            seg("ws-work", "Work", !self.personal, cx),
+            seg("ws-personal", "Personal", self.personal, cx),
         ];
         kit::segmented(items, c).mx(INSET).mb(tokens::SPACE_8)
     }
@@ -242,7 +245,7 @@ impl WorkspaceView {
                             .flex()
                             .items_center()
                             .text_color(if here {
-                                c.accent
+                                c.fg_strong
                             } else if active {
                                 c.fg
                             } else {
@@ -284,45 +287,21 @@ impl WorkspaceView {
             }))
     }
 
+    // A worktree, a chat or "Show all" under a repo: `lead` stands under the repo's icon.
     fn sub_row(
         id: SharedString,
-        lead: Option<&str>,
-        text: String,
+        lead: Div,
+        text: &str,
+        doing: Option<String>,
         when: String,
-        on: bool,
         c: &Colors,
     ) -> Stateful<Div> {
-        parts::chat_row(id, px(36.), tokens::SPACE_6)
-            .min_h(tokens::H_NAV)
+        parts::chat_row(id, LEAD, tokens::SPACE_6)
             .cursor_pointer()
-            .when(on, |d| d.bg(c.list_selected))
-            .when(!on, |d| d.hover(|s| s.bg(c.list_hover)))
-            .children(lead.map(|l| {
-                div()
-                    .h(px(20.))
-                    .flex()
-                    .items_center()
-                    .child(icon(l, px(16.), c.fg_muted))
-            }))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .line_height(px(20.))
-                    .line_clamp(2)
-                    .text_ellipsis()
-                    .child(text),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .h(px(20.))
-                    .flex()
-                    .items_center()
-                    .text_size(tokens::TEXT_META)
-                    .text_color(c.fg_muted)
-                    .child(when),
-            )
+            .hover(|s| s.bg(c.list_hover))
+            .child(lead)
+            .child(parts::chat_lines(parts::chat_title(text), doing, c))
+            .child(parts::chat_time(when, c))
     }
 }
 
@@ -334,25 +313,23 @@ impl Render for WorkspaceView {
         let store = self.store.read(cx);
         let cwd = store.chats.session.cwd.clone().unwrap_or_default();
         let current = store.chats.session.session_id.clone();
-        let live: Vec<String> = store.chats.live.iter().map(|l| l.cwd.clone()).collect();
-        let live: Vec<&str> = live.iter().map(String::as_str).collect();
+        let chats = store.chats.live.clone();
+        let live: Vec<&str> = chats.iter().map(|l| l.cwd.as_str()).collect();
+        let states = live_rows(&self.data.chats, &chats);
         let q = self.filter.read(cx).value().to_string();
         let all = folders::build(&self.data.repos, &self.data.trees, &self.data.chats);
+        let is_mine = |f: &Folder| folders::is_personal(&f.cwd, &self.data.root);
+        // With repos on one side only there is nothing to switch, so that side shows.
+        let (theirs, work) = (all.iter().any(is_mine), all.iter().any(|f| !is_mine(f)));
+        let both = theirs && work;
+        let personal = if both { self.personal } else { theirs };
         let shown = folders::filter(all, &q);
         let here = shown
             .iter()
             .filter(|f| folders::inside(&cwd, &f.cwd))
             .max_by_key(|f| f.cwd.len())
             .map(|f| f.cwd.clone());
-        let personal_n = shown
-            .iter()
-            .filter(|f| folders::is_personal(&f.cwd, &self.data.root))
-            .count();
-        let work_n = shown.len() - personal_n;
-        let mine: Vec<Folder> = shown
-            .into_iter()
-            .filter(|f| folders::is_personal(&f.cwd, &self.data.root) == self.personal)
-            .collect();
+        let mine: Vec<Folder> = shown.into_iter().filter(|f| is_mine(f) == personal).collect();
         let groups = folders::by_kind(&mine, &live, now);
         let mut tree = div().flex().flex_col();
         for g in &groups {
@@ -361,7 +338,6 @@ impl Render for WorkspaceView {
             tree = tree.child(
                 parts::section(SharedString::from(format!("ws-kind-{kind}")), g.label, Some(open), &c)
                     .mt(tokens::SPACE_4)
-                    .child(parts::count_pill(g.items.len(), &c))
                     .on_click(cx.listener(move |w, _, _, cx| {
                         match w.shut.iter().position(|k| *k == kind) {
                             Some(i) => {
@@ -388,10 +364,10 @@ impl Render for WorkspaceView {
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-tree-{}", w.id).into(),
-                            Some("git-branch"),
-                            w.name.rsplit('/').next().unwrap_or(&w.name).to_owned(),
+                            parts::chat_state(None, &c).child(icon("git-branch", px(16.), c.fg_muted)),
+                            w.name.rsplit('/').next().unwrap_or(&w.name),
+                            None,
                             ago(now - w.last_active),
-                            false,
                             &c,
                         )
                         .on_click(cx.listener(move |_, _, _, cx| cx.emit(WorkspaceEvent::New(start.clone())))),
@@ -399,38 +375,40 @@ impl Render for WorkspaceView {
                 }
                 let full = !q.is_empty() || self.full.contains(&d.cwd);
                 let n = if full { d.chats.len() } else { d.chats.len().min(PAGE) };
-                for s in &d.chats[..n] {
+                let mut chats: Vec<&SavedSession> = d.chats.iter().collect();
+                chats.sort_by_key(|s| !needs(&states, &s.session_id));
+                for &s in &chats[..n] {
                     let id = s.session_id.clone();
-                    let title = if s.title.is_empty() {
-                        "New chat".into()
-                    } else {
-                        s.title.clone()
-                    };
+                    let on = current.as_deref() == Some(id.as_str());
+                    let open = live_of(&states, &id);
+                    let mark = Mark::of(Some(s), open);
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-chat-{id}").into(),
-                            None,
-                            title,
+                            parts::chat_state(mark.state, &c),
+                            &s.title,
+                            open.and_then(|l| rules::doing(l, mark.state)),
                             ago(now - s.last_modified),
-                            current.as_deref() == Some(id.as_str()),
                             &c,
                         )
+                        .when(on, |d| d.bg(c.list_selected))
                         .on_click(cx.listener(move |_, _, _, cx| cx.emit(WorkspaceEvent::Open(id.clone())))),
                     );
                 }
                 if q.is_empty() && d.chats.len() > PAGE {
                     let key = d.cwd.clone();
+                    let label = if full {
+                        "Show less".to_owned()
+                    } else {
+                        format!("Show all {}", d.chats.len())
+                    };
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-more-{}", d.cwd).into(),
+                            parts::chat_state(None, &c),
+                            &label,
                             None,
-                            if full {
-                                "Show less".into()
-                            } else {
-                                format!("Show all {}", d.chats.len())
-                            },
                             String::new(),
-                            false,
                             &c,
                         )
                         .text_color(c.fg_muted)
@@ -443,17 +421,14 @@ impl Render for WorkspaceView {
             }
         }
         if self.loaded && groups.is_empty() {
-            tree = tree.child(
-                div()
-                    .px(INSET)
-                    .py(tokens::SPACE_6)
-                    .text_color(c.fg_muted)
-                    .child(if q.is_empty() {
-                        "No repos here"
-                    } else {
-                        "No repo or chat matches"
-                    }),
-            );
+            tree = tree.child(div().px(INSET).py(tokens::SPACE_6).text_color(c.fg_muted).child(
+                match (q.is_empty(), both, personal) {
+                    (true, _, _) => "No repos here",
+                    (_, false, _) => "No repo or chat matches",
+                    (_, _, false) => "No repo or chat in Work matches",
+                    _ => "No repo or chat in Personal matches",
+                },
+            ));
         }
         div()
             .flex()
@@ -461,7 +436,7 @@ impl Render for WorkspaceView {
             .size_full()
             .child(self.head(cwd, &c, cx))
             .child(parts::search(&self.filter, &c).mb(tokens::SPACE_8))
-            .child(self.switch(work_n, personal_n, &c, cx))
+            .children(both.then(|| self.switch(&c, cx)))
             .child(
                 div()
                     .id("ws-scroll")

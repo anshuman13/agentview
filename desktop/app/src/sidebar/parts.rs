@@ -4,6 +4,7 @@ use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::RowState;
 use crate::theme::tokens::{self, Colors};
 use crate::theme::{icons, kit};
 
@@ -12,6 +13,9 @@ pub const INSET: Pixels = px(12.);
 
 // How far the fill of a chat or project row stays from the sidebar's edges.
 pub const ROW_INSET: Pixels = px(8.);
+
+// The first line of a chat's row, which with the row's padding makes 32px.
+pub const CHAT_LINE: Pixels = px(24.);
 
 // A chat's row, its fill inset and rounded, in the group its hover-only button follows; `left` is where its content starts from the sidebar's edge.
 pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful<Div> {
@@ -26,6 +30,54 @@ pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful
         .pl(left - ROW_INSET)
         .pr(INSET - ROW_INSET)
         .rounded(tokens::R_ROW)
+}
+
+// The column before a chat's title, with the dot of its state.
+pub fn chat_state(state: Option<RowState>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .w(px(16.))
+        .h(CHAT_LINE)
+        .children(state.map(|s| dot(s, c)))
+}
+
+pub fn dot(state: RowState, c: &Colors) -> Div {
+    let color = match state {
+        RowState::Running => c.agent,
+        RowState::Needs => c.accent,
+        RowState::Failed => c.err,
+        RowState::Finished => c.ok,
+    };
+    div().flex_none().size(tokens::SPACE_6).rounded_full().bg(color)
+}
+
+// A chat's title in one line, and under it what it does while it runs or waits.
+pub fn chat_lines(title: impl IntoElement, doing: Option<String>, c: &Colors) -> Div {
+    div().flex_1().min_w_0().child(title).children(doing.map(|line| {
+        kit::cut(line)
+            .text_size(tokens::TEXT_META)
+            .line_height(px(16.))
+            .text_color(c.fg_muted)
+    }))
+}
+
+pub fn chat_title(title: &str) -> Stateful<Div> {
+    let title = if title.is_empty() { "New chat" } else { title };
+    kit::cut(title.to_owned()).h(CHAT_LINE).line_height(CHAT_LINE)
+}
+
+// The time at the end of a chat's row.
+pub fn chat_time(when: String, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(CHAT_LINE)
+        .text_size(tokens::TEXT_META)
+        .text_color(c.fg_muted)
+        .child(when)
 }
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {

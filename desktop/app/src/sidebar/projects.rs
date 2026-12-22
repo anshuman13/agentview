@@ -13,7 +13,8 @@ pub struct Row<'a> {
     pub under: Vec<&'a SavedSession>,
 }
 
-pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
+// `needs` says whether a chat waits on you: it stands first in its project, with the chat that started it.
+pub fn groups(chats: &[SavedSession], needs: impl Fn(&str) -> bool) -> Vec<Group<'_>> {
     let top: Vec<&SavedSession> = chats.iter().filter(|c| c.parent_id.is_none()).collect();
     let shown = |id: &str| top.iter().any(|c| c.session_id == id);
     let mut out: Vec<Group> = Vec::new();
@@ -23,11 +24,12 @@ pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
         if c.spawned_by.as_deref().is_some_and(shown) {
             continue;
         }
-        let under = ordered
+        let mut under: Vec<&SavedSession> = ordered
             .iter()
             .copied()
             .filter(|u| u.spawned_by.as_deref() == Some(c.session_id.as_str()))
             .collect();
+        under.sort_by_key(|u| !needs(&u.session_id));
         let row = Row { chat: c, under };
         match out.iter_mut().find(|g| g.cwd == c.cwd) {
             Some(g) => g.rows.push(row),
@@ -37,6 +39,10 @@ pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
                 rows: vec![row],
             }),
         }
+    }
+    for g in &mut out {
+        g.rows
+            .sort_by_key(|r| !(needs(&r.chat.session_id) || r.under.first().is_some_and(|u| needs(&u.session_id))));
     }
     out
 }
@@ -146,10 +152,26 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all);
+        let g = groups(&all, |_| false);
         assert_eq!(g.iter().map(|g| g.name).collect::<Vec<_>>(), ["y", "x"]);
         assert_eq!(g[1].rows.len(), 1);
         assert_eq!(g[1].rows[0].under[0].session_id, "c");
+    }
+
+    #[test]
+    fn a_chat_that_needs_you_stands_first_in_its_project() {
+        let all = [
+            s("old", "/w/x", 1.0, None),
+            s("new", "/w/x", 5.0, None),
+            s("mid", "/w/x", 3.0, None),
+            s("other", "/w/y", 9.0, None),
+            s("task", "/w/x", 2.0, Some("old")),
+            s("later", "/w/x", 4.0, Some("old")),
+        ];
+        let order = |needs: &'static str| listed(&groups(&all, |id| id == needs), |_| true, &["old".into()], |_| false);
+        assert_eq!(order("none"), ["other", "new", "mid", "old", "later", "task"]);
+        assert_eq!(order("mid"), ["other", "mid", "new", "old", "later", "task"]);
+        assert_eq!(order("task"), ["other", "old", "task", "later", "new", "mid"]);
     }
 
     #[test]
@@ -159,7 +181,7 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all);
+        let g = groups(&all, |_| false);
         assert_eq!(listed(&g, |_| true, &[], |_| false), ["b", "a"]);
         assert_eq!(listed(&g, |_| true, &["a".into()], |_| false), ["b", "a", "c"]);
         assert_eq!(listed(&g, |g| g.name == "x", &[], |_| false), ["a"]);

@@ -10,7 +10,7 @@ mod workspace;
 use crate::theme::kit::Tip as _;
 pub use folders::chat_place;
 use rules::Mark;
-pub use rules::{NeedsRow, RowState, row_state, step, work_lines};
+pub use rules::{NeedsRow, RowState, row_state, step};
 
 pub use folders::is_personal;
 use gpui_kit::prelude::*;
@@ -24,7 +24,6 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::menu::ContextMenuExt;
 use serde_json::{Value, json};
 
-use crate::chat::names_task;
 use crate::net::{Binned, SavedSession};
 use crate::ops::pulls::Pulls;
 use crate::protocol::LiveChat;
@@ -297,6 +296,23 @@ fn live_of<'a>(live: &[(&str, &'a LiveChat)], session: &str) -> Option<&'a LiveC
     live.iter().find(|(row, _)| *row == session).map(|(_, l)| *l)
 }
 
+// Each live chat with the listed session it belongs to.
+fn live_rows<'a>(saved: &'a [SavedSession], live: &'a [LiveChat]) -> Vec<(&'a str, &'a LiveChat)> {
+    live.iter()
+        .filter_map(|l| {
+            let listed = |id: &&str| saved.iter().any(|s| s.session_id == **id);
+            let now = l.session_id.as_deref();
+            // A session just cleared is not saved yet; the chat's first one is.
+            let id = now.filter(listed).or(l.first_session.as_deref()).or(now)?;
+            Some((projects::root(saved, id), l))
+        })
+        .collect()
+}
+
+fn needs(live: &[(&str, &LiveChat)], session: &str) -> bool {
+    live_of(live, session).is_some_and(|l| row_state(l) == Some(RowState::Needs))
+}
+
 struct ChatRow<'a> {
     chat: &'a SavedSession,
     live: Option<&'a LiveChat>,
@@ -450,17 +466,8 @@ impl Sidebar {
         cx.notify();
     }
 
-    // Each live chat with the listed session it belongs to.
     fn live_rows<'a>(&'a self, cx: &'a App) -> Vec<(&'a str, &'a LiveChat)> {
-        let live = self.store.read(cx).chats.live.iter();
-        live.filter_map(|l| {
-            let saved = |id: &&str| self.saved.iter().any(|s| s.session_id == **id);
-            let now = l.session_id.as_deref();
-            // A session just cleared is not saved yet; the chat's first one is.
-            let id = now.filter(saved).or(l.first_session.as_deref()).or(now)?;
-            Some((projects::root(&self.saved, id), l))
-        })
-        .collect()
+        live_rows(&self.saved, &self.store.read(cx).chats.live)
     }
 
     // The open and saved chats that need you, failed, finished or run, in the order of `rules::needs_you`.
@@ -668,7 +675,7 @@ impl Sidebar {
     fn group_open(&self, g: &projects::Group, q: &str, now: f64, cx: &App) -> bool {
         let live = &self.store.read(cx).chats.live;
         let busy = live.iter().any(|l| projects::inside(&l.cwd, g.cwd));
-        let last = g.rows.first().map_or(0.0, |r| r.chat.last_modified);
+        let last = g.rows.iter().map(|r| r.chat.last_modified).fold(0.0, f64::max);
         !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd))
     }
 
@@ -704,7 +711,7 @@ impl Sidebar {
         let now = now();
         let live = self.live_rows(cx);
         let ids = projects::listed(
-            &projects::groups(&chats),
+            &projects::groups(&chats, |id| needs(&live, id)),
             |g| self.group_open(g, &q, now, cx),
             &self.unfolded,
             |id| self.calls(id, &live),
@@ -878,16 +885,6 @@ impl Sidebar {
         list
     }
 
-    fn dot(state: RowState, c: &crate::theme::Colors) -> AnyElement {
-        let dot = |color| div().size(tokens::SPACE_6).rounded_full().bg(color).into_any_element();
-        match state {
-            RowState::Running => dot(c.agent),
-            RowState::Needs => dot(c.accent),
-            RowState::Failed => dot(c.err),
-            RowState::Finished => dot(c.ok),
-        }
-    }
-
     fn chat_row(&self, row: ChatRow, viewing: Option<&str>, focused: bool, cx: &Context<Self>) -> AnyElement {
         let ChatRow {
             chat,
@@ -901,7 +898,7 @@ impl Sidebar {
         let mark = menu.mark;
         let state = mark.state;
         let renaming = self.renaming.as_ref().filter(|r| r.id == chat.session_id);
-        let work = live.filter(|_| state == Some(RowState::Running)).map(work_lines);
+        let doing = live.and_then(|l| rules::doing(l, state));
         let last = live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified);
         let open = self.unfolded.contains(&chat.session_id);
         let indent = if started { tokens::SPACE_16 } else { px(0.) };
@@ -923,7 +920,7 @@ impl Sidebar {
             div()
                 .id(SharedString::from(format!("fold-{id}")))
                 .w(px(16.))
-                .h(px(22.))
+                .h(parts::CHAT_LINE)
                 .flex()
                 .items_center()
                 .flex_none()
@@ -944,60 +941,30 @@ impl Sidebar {
                     }))
                 }),
         )
+        .child(parts::chat_state(state, &c))
+        .child(match renaming {
+            Some(r) => parts::chat_lines(r.field(cx), doing, &c),
+            None => {
+                let title = parts::chat_title(&chat.title).when(mark.news(), |d| {
+                    d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
+                });
+                parts::chat_lines(title, doing, &c)
+            }
+        })
         .child(
             div()
-                .w(px(16.))
-                .h(px(22.))
-                .flex()
-                .items_center()
-                .flex_none()
-                .children(state.map(|s| Self::dot(s, &c))),
-        )
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(match renaming {
-                    Some(r) => r.field(cx).into_any_element(),
-                    None => div()
-                        .line_clamp(2)
-                        .text_ellipsis()
-                        .when(mark.news(), |d| {
-                            d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
-                        })
-                        .child(if chat.title.is_empty() {
-                            "New chat".to_string()
-                        } else {
-                            chat.title.clone()
-                        })
-                        .into_any_element(),
-                })
-                .children(work.into_iter().flatten().map(|line| {
-                    // A build's task shows its whole name.
-                    div()
-                        .when(!names_task(&line, None), |d| d.truncate())
-                        .text_size(tokens::TEXT_META)
-                        .text_color(c.fg_muted)
-                        .child(line)
-                })),
-        )
-        .child(
-            div()
-                .flex_none()
-                .h(px(22.))
-                .pr(tokens::SPACE_4)
-                .flex()
-                .items_center()
-                .text_size(tokens::TEXT_META)
-                .text_color(c.fg_muted)
                 .relative()
-                .min_w(px(22.))
+                .flex()
+                .flex_none()
+                .items_center()
                 .justify_end()
+                .h(parts::CHAT_LINE)
+                .min_w(px(22.))
+                .pr(tokens::SPACE_4)
                 .child(
-                    div()
+                    parts::chat_time(projects::ago(now() - last), &c)
                         .when(menu_open, |d| d.opacity(0.))
-                        .group_hover(kit::ROW_GROUP, |s| s.opacity(0.))
-                        .child(projects::ago(now() - last)),
+                        .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
                 )
                 .child(menu.clone().button(menu_open, cx.entity())),
         );
@@ -1020,7 +987,7 @@ impl Sidebar {
         let (chats, q) = self.matching(cx);
         let live = self.live_rows(cx);
         let mut list = div().flex().flex_col();
-        for g in projects::groups(&chats) {
+        for g in projects::groups(&chats, |id| needs(&live, id)) {
             let open = self.group_open(&g, &q, now, cx);
             // A folded project shows the most urgent state of the chats it hides.
             let rows = g
@@ -1055,7 +1022,7 @@ impl Sidebar {
                         c.fg_muted,
                     ))
                     .child(div().flex_1().font_weight(FontWeight::MEDIUM).child(g.name.to_owned()))
-                    .children(hidden.map(|s| Self::dot(s, &c)))
+                    .children(hidden.map(|s| parts::dot(s, &c)))
                     .child(
                         div().invisible().group_hover(group, |s| s.visible()).child(
                             parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
@@ -1158,35 +1125,34 @@ impl Sidebar {
         let open = self.bin_open;
         let rows = shown.into_iter().filter(|_| open).map(|b| {
             let id = b.session_id.clone();
-            let repo = b.cwd.rsplit('/').next().unwrap_or("").to_owned();
             parts::chat_row(SharedString::from(format!("bin-{id}")), px(30.), tokens::SPACE_6)
                 .hover(|d| d.bg(c.list_hover))
+                .child(parts::chat_lines(
+                    parts::chat_title(&b.title).text_color(c.fg_muted),
+                    None,
+                    c,
+                ))
                 .child(
                     div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
+                        .relative()
+                        .flex_none()
                         .child(
-                            div()
-                                .line_clamp(2)
-                                .text_ellipsis()
-                                .text_color(c.fg_muted)
-                                .child(b.title.clone()),
+                            parts::chat_time(projects::bin_left(b.deleted_at, now), c)
+                                .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
                         )
                         .child(
                             div()
-                                .text_size(tokens::TEXT_META)
-                                .text_color(c.fg_muted)
-                                .child(format!("{repo} · {}", projects::bin_left(b.deleted_at, now))),
+                                .absolute()
+                                .right_0()
+                                .top(px(1.))
+                                .invisible()
+                                .group_hover(kit::ROW_GROUP, |s| s.visible())
+                                .child(
+                                    parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
+                                        .tip("Restore")
+                                        .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),
+                                ),
                         ),
-                )
-                .child(
-                    div().invisible().group_hover(kit::ROW_GROUP, |s| s.visible()).child(
-                        parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
-                            .tip("Restore")
-                            .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),
-                    ),
                 )
         });
         Some(
