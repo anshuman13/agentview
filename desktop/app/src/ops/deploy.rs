@@ -16,7 +16,7 @@ use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 const POLL: Duration = Duration::from_secs(3);
 
@@ -446,17 +446,12 @@ impl Render for Deploy {
         let s = self.status.clone();
         let mut actions: Vec<AnyElement> = vec![];
         if let Some(s) = s.as_ref().filter(|s| s.apps.len() > 1) {
-            for a in &s.apps {
+            let items = s.apps.iter().map(|a| {
                 let app = a.clone();
-                let b = Button::new(SharedString::from(format!("dp-app-{a}")))
-                    .label(a.clone())
-                    .xsmall();
-                actions.push(
-                    if *a == s.app { b.primary() } else { b.ghost() }
-                        .on_click(cx.listener(move |d, _, _, cx| d.pick_app(app.clone(), cx)))
-                        .into_any_element(),
-                );
-            }
+                kit::seg_item(SharedString::from(format!("dp-app-{a}")), a.clone(), *a == s.app, &c)
+                    .on_click(cx.listener(move |d, _, _, cx| d.pick_app(app.clone(), cx)))
+            });
+            actions.push(kit::segmented(items, &c).into_any_element());
         }
         actions.push(
             small("dp-refresh", if self.loading { "Loading…" } else { "Refresh" })

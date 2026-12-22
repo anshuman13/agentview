@@ -77,6 +77,7 @@ impl Wiki {
         let c = Theme::of(cx).c;
         let pages = self.rows("pages", cx);
         let archived = !rules::archived_pages(pages).is_empty();
+        let waiting = !rules::proposals(self.rows("facts", cx)).is_empty();
         let count: usize = rules::sections(pages).iter().map(|s| s.1.len()).sum();
         let sheet = |w: &Self, s: Sheet, label: &'static str, icon: &'static str, cx: &mut Context<Self>| {
             let on = w.sheet == Some(s);
@@ -102,8 +103,13 @@ impl Wiki {
                         d.child(sheet(self, Sheet::Archived, "Archived", "archive", cx))
                     })
                     .child(
-                        kit::primary("wiki-new-page", "New page", "add", &c)
-                            .on_click(cx.listener(|w, _, window, cx| w.start_adding(window, cx))),
+                        // Claims to review take the page's blue button.
+                        if waiting {
+                            kit::action("wiki-new-page", "New page", "add", &c)
+                        } else {
+                            kit::primary("wiki-new-page", "New page", "add", &c)
+                        }
+                        .on_click(cx.listener(|w, _, window, cx| w.start_adding(window, cx))),
                     ),
             )
             .child(

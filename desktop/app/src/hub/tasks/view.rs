@@ -498,8 +498,13 @@ impl Render for Tasks {
                 })),
             )
             .child(
-                kit::primary("tasks-add", "Add task", "add", &c)
-                    .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))),
+                // The open task's own button is the blue one.
+                if self.sheet.is_some() {
+                    kit::action("tasks-add", "Add task", "add", &c)
+                } else {
+                    kit::primary("tasks-add", "Add task", "add", &c)
+                }
+                .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))),
             )
         });
         let notes: Vec<Stateful<Div>> = status

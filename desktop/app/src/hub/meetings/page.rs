@@ -77,7 +77,6 @@ impl Meetings {
                 Button::new(SharedString::from(format!("accept-{k}")))
                     .label("Accept")
                     .xsmall()
-                    .primary()
                     .on_click(cx.listener(move |p, _, _, cx| {
                         p.patch_item(&yes, json!({ "status": "open" }), cx);
                         p.say("Accepted", cx);

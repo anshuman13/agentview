@@ -212,7 +212,16 @@ fn link_button(id: &'static str, label: String, icon_name: &'static str, c: &Col
 }
 
 impl Home {
-    fn entry(&self, i: usize, e: &TodayEntry, t: &Today, now: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
+    // `blue` is true until a row has taken the page's one primary button.
+    fn entry(
+        &self,
+        i: usize,
+        e: &TodayEntry,
+        t: &Today,
+        now: i64,
+        blue: &mut bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let c = Theme::of(cx).c;
         let el =
             match e {
@@ -252,12 +261,16 @@ impl Home {
                         .child(kit::lines(meeting_title(m), Some(meta), &c))
                         .when(live, |d| d.child(kit::pill("Live", c.ok)))
                         .when_some(link.filter(|_| !live && soon.is_some()), |d, url| {
-                            d.child(Button::new(("join", i)).label("Join").primary().xsmall().on_click(
-                                move |_, _, cx| {
-                                    cx.stop_propagation();
-                                    cx.open_url(&url);
-                                },
-                            ))
+                            d.child(
+                                Button::new(("join", i))
+                                    .label("Join")
+                                    .when(std::mem::take(blue), |b| b.primary())
+                                    .xsmall()
+                                    .on_click(move |_, _, cx| {
+                                        cx.stop_propagation();
+                                        cx.open_url(&url);
+                                    }),
+                            )
                         })
                         .on_click(cx.listener({
                             let k = key.clone();
@@ -318,11 +331,12 @@ impl Home {
                 link_button("plan-day", "Plan your day".into(), "sparkle", &c)
                     .on_click(cx.listener(|h, _, _, cx| h.start_plan(cx))),
             );
+        let mut blue = self.plan.is_none();
         let rows: Vec<AnyElement> = t
             .entries
             .iter()
             .enumerate()
-            .filter_map(|(i, e)| self.entry(i, e, t, now, cx))
+            .filter_map(|(i, e)| self.entry(i, e, t, now, &mut blue, cx))
             .collect();
         let counts: Vec<AnyElement> = t
             .entries

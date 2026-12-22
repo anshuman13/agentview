@@ -2,9 +2,9 @@
 // (or from their merge base), each opening as a diff. Clicking a commit compares it with its first parent.
 use std::rc::Rc;
 
-use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{Selectable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -476,8 +476,9 @@ impl Render for History {
                         Button::new("compare-three")
                             .label("Merge base")
                             .xsmall()
-                            .when(self.three, |b| b.primary())
-                            .when(!self.three, |b| b.ghost())
+                            .ghost()
+                            .selected(self.three)
+                            .when(self.three, |b| b.bg(c.accent_soft).text_color(c.accent))
                             .tooltip("Compare from the refs' merge base (three dots)")
                             .on_click(cx.listener(|h, _, _, cx| {
                                 h.three = !h.three;

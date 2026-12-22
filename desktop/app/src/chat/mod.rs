@@ -15,9 +15,9 @@ pub use rows::{Kind, Row, line_count, plan, rows, step_label};
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use gpui_kit::component::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerState};
+use gpui_kit::component::{Disableable, Selectable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -344,7 +344,9 @@ impl Transcript {
                                 let (id, label, this) = (id.clone(), o.label.clone(), this.clone());
                                 Button::new(ElementId::Name(format!("{id}-{q}-{}", o.label).into()))
                                     .label(o.label.clone())
-                                    .when(on, |b| b.primary())
+                                    // Selected, so the hover colours do not hide the pick.
+                                    .selected(on)
+                                    .when(on, |b| b.bg(c.accent_soft).border_color(c.accent).text_color(c.accent))
                                     .when(!o.description.is_empty(), |b| b.tooltip(o.description.clone()))
                                     .on_click(move |_, _, cx| {
                                         this.update(cx, |t, cx| t.choose(&id, q, &label, cx));
@@ -365,7 +367,9 @@ impl Transcript {
                                 .disabled(!ready)
                                 .on_click(move |_, _, cx| this.update(cx, |t, cx| t.submit(&id, cx)))
                         });
-                        card.children(blocks).children(submit).into_any_element()
+                        card.children(blocks)
+                            .children(submit.map(|b| div().flex().child(b)))
+                            .into_any_element()
                     }
                 }
             })

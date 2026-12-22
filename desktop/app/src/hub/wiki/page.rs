@@ -81,9 +81,7 @@ impl Wiki {
                         .on_click(cx.listener(move |w, _, _, cx| w.reject(vec![f1.clone()], None, cx))),
                 )
                 .child(
-                    btn("approve", "Approve")
-                        .primary()
-                        .on_click(cx.listener(move |w, _, _, cx| w.approve(vec![f2.clone()], cx))),
+                    btn("approve", "Approve").on_click(cx.listener(move |w, _, _, cx| w.approve(vec![f2.clone()], cx))),
                 );
             if let Some(old) = cx_.similar.get(&k).cloned() {
                 row = row.child(

@@ -174,7 +174,8 @@ impl Changes {
         let me = cx.entity().downgrade();
         let text = self.text(cx);
         let changed = self.status.as_ref().map_or(0, |s| s.files.len());
-        let can_commit = self.busy.is_none() && !text.trim().is_empty() && (changed > 0 || self.amend);
+        let can_commit =
+            self.busy.is_none() && self.ask.is_none() && !text.trim().is_empty() && (changed > 0 || self.amend);
         let count = rules::subject_len(&text);
         let verb = if self.amend { "Amend" } else { "Commit" };
         let writing = self.busy == Some("message");
@@ -250,7 +251,7 @@ impl Changes {
         let (fill, ink) = if can_commit {
             (c.accent_fill, c.on_accent)
         } else {
-            (c.accent_fill, c.on_accent.opacity(0.6))
+            (c.list_selected, c.fg_muted)
         };
         let button = div()
             .flex()
@@ -276,7 +277,7 @@ impl Changes {
                             .on_click(cx.listener(|ch, _, _, cx| ch.commit(cx)))
                     }),
             )
-            .child(div().w(px(1.)).my(tokens::SPACE_4).bg(white().opacity(0.3)))
+            .child(div().w(px(1.)).my(tokens::SPACE_4).bg(ink.opacity(0.3)))
             .child(
                 Button::new("scm-commit-more")
                     .icon(codicon("chevron-down"))

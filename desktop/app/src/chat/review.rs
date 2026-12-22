@@ -88,7 +88,7 @@ fn hunk(this: &Entity<Transcript>, id: &str, file: &str, k: usize, h: &ReviewHun
                     this,
                     format!("keep-{key}"),
                     "Keep",
-                    true,
+                    false,
                     review(id, "keep", Some(file), Some(k)),
                 ))
                 .child(button(
@@ -145,7 +145,7 @@ fn file(this: &Entity<Transcript>, id: &str, f: &ReviewFile, c: &Colors) -> AnyE
                         this,
                         format!("keepf-{key}"),
                         "Keep file",
-                        true,
+                        false,
                         review(id, "keep", Some(&f.path), None),
                     ))
                     .when(!f.binary, |d| {
