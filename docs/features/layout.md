@@ -122,7 +122,7 @@ On the phone:
 - A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
   each build row shows "3 of 18" while it runs
 - The row menu (long press) has Resume for a stalled chat, Retry for a failed one, Answer for one that needs you, Pin,
-  Mark as unread, Mute, Rename, Nest under, Close chat and Archive. A row swipes right to pin and left
+  Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and left
   to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode
 - The Bin under the projects shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
   the search has text, a last row "Show N in the bin" lists the binned matches (`shared/fixtures/bin-search.json`)

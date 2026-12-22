@@ -114,7 +114,7 @@ const sessionStateFiles = () => {
 
 test('both state tarballs hold every Sessions state file', () => {
   const files = sessionStateFiles();
-  expect(files).toEqual(expect.arrayContaining(['bin.json', 'nested.json', 'pins.json']));
+  expect(files).toEqual(expect.arrayContaining(['bin.json', 'pins.json']));
   const state = mkdtempSync(join(tmpdir(), 'backup-sessions-'));
   try {
     mkdirSync(join(state, 'assistant'));

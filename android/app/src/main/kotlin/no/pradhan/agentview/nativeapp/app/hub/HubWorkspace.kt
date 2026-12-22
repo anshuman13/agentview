@@ -175,19 +175,6 @@ fun Hub.rename(sessionId: String, title: String) = write("Could not rename the c
     }
 }
 
-fun Hub.nest(sessionId: String, parent: String) = write(
-    if (parent.isEmpty()) "Could not un-nest the chat." else "Could not nest the chat."
-) {
-    api.nest(sessionId, parent)
-    workspace.value = workspace.value.let { w ->
-        w.copy(
-            saved = w.saved.map {
-                if (it.sessionId == sessionId) it.copy(nestedIn = parent.ifEmpty { null }) else it
-            }
-        )
-    }
-}
-
 fun Hub.archiveBuild(sessionId: String, done: () -> Unit) = write(
     "Could not delete the build. It is still in the list."
 ) {

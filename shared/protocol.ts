@@ -596,7 +596,6 @@ export type SavedSession = {
   startedAt?: number;
   spawnedBy?: string;
   sideOf?: string;
-  nestedIn?: string;
   // The chat's folder no longer exists; it opens read-only.
   missing?: boolean;
   // As on LiveChat, on the chat's row only; an open chat's own fields win.

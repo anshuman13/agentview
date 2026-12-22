@@ -284,36 +284,6 @@ fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -
 // The row that folds the bin's search matches.
 fun binToggle(open: Boolean, n: Int) = if (open) "Hide the bin" else "Show $n in the bin"
 
-// shared/workspace/nest.ts: true when nesting child under parent would loop.
-fun nestLoops(nests: Map<String, String>, child: String, parent: String): Boolean {
-    var at: String? = parent
-    var n = 0
-    while (at != null && n++ < NEST_DEPTH_MAX) {
-        if (at == child) return true
-        at = nests[at]
-    }
-    return false
-}
-
-// The chats id can nest under, matching query in the title or folder.
-fun nestTargets(chats: List<SavedSession>, id: String, query: String = ""): List<SavedSession> {
-    val nests = chats.mapNotNull { c -> c.nestedIn?.let { c.sessionId to it } }.toMap()
-    val q = query.trim().lowercase()
-    val current = chats.firstOrNull { it.sessionId == id }?.nestedIn
-    return chats.filter { c ->
-        !nestLoops(nests, id, c.sessionId) && c.sessionId != current &&
-            (q.isEmpty() || q in c.title.lowercase() || q in c.cwd.lowercase())
-    }
-}
-
-// The chats nested under each listed chat, newest first.
-fun nestedRows(chats: List<SavedSession>): Map<String, List<SavedSession>> {
-    val ids = chats.mapTo(mutableSetOf()) { it.sessionId }
-    return chats.filter {
-        it.nestedIn != null && it.nestedIn in ids
-    }.groupBy { it.nestedIn!! }.mapValues { (_, l) -> l.sortedByDescending { it.lastModified } }
-}
-
 // ws.saved holds the grouped rows (groupChats), so an open chat on a sub-chat stands for its root's row.
 fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: HeldOrder? = null): List<RepoGroup> {
     val words = queryWords(filter)
@@ -340,7 +310,7 @@ fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: 
         g.open += c
         if (c.pending > 0) g.waiting++
     }
-    val ids = open.mapNotNull { saved.rowId(it) }.toSet() + nestedRows(ws.saved).values.flatten().map { it.sessionId }
+    val ids = open.mapNotNull { saved.rowId(it) }.toSet()
     for (s in ws.saved) if (s.sessionId !in ids) add(s.cwd, s.title, s.sessionId, s.lastModified)?.recent?.add(s)
     for (c in folded) {
         val id = buildOf(c)!!
@@ -483,4 +453,3 @@ private const val DAYS_PER_WEEK = 7
 internal const val MINUTE_MS = 60_000L
 internal const val MINUTES_PER_HOUR = 60
 internal const val MINUTES_PER_DAY = 1440
-private const val NEST_DEPTH_MAX = 100

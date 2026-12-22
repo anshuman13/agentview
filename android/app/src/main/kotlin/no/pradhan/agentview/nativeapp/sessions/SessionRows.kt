@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -16,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -28,7 +26,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.archive
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.markUnread
-import no.pradhan.agentview.nativeapp.app.hub.nest
 import no.pradhan.agentview.nativeapp.app.hub.pin
 import no.pradhan.agentview.nativeapp.app.hub.rename
 import no.pradhan.agentview.nativeapp.app.hub.resume
@@ -54,7 +51,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
@@ -99,11 +95,9 @@ class SessionDialogs {
     var renaming by mutableStateOf<Pair<String, String>?>(null)
     var archiving by mutableStateOf<Pair<String, String>?>(null)
     var closing by mutableStateOf<LiveChat?>(null)
-    var nesting by mutableStateOf<String?>(null)
 
     @Composable
     fun Show(hub: Hub) {
-        nesting?.let { id -> NestSheet(hub, id) { nesting = null } }
         renaming?.let { (id, title) ->
             RenameDialog(
                 title,
@@ -126,25 +120,6 @@ class SessionDialogs {
                 "Close",
                 { hub.closeChat(c.id) }
             ) { closing = null }
-        }
-    }
-}
-
-@Composable
-private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val chats by hub.workspace.collectAsStateWithLifecycle()
-    Sheet(onDismiss, "Nest under") {
-        SearchField(query, { query = it }, "Search chats")
-        nestTargets(chats.saved, id, query).take(NEST_TARGETS_MAX).forEach { c ->
-            ListRow(
-                c.title.ifBlank { "Untitled" },
-                AnnotatedString(c.cwd.substringAfterLast('/')),
-                onClick = {
-                    hub.nest(id, c.sessionId)
-                    onDismiss()
-                }
-            )
         }
     }
 }
@@ -178,8 +153,6 @@ class ChatRows(
             pinned = sessionId != null && sessionId in pins,
             onPin = { sessionId?.let { hub.pin(it, it !in pins) } },
             onRename = { sessionId?.let { dialogs.renaming = it to title } },
-            onNest = { sessionId?.let { dialogs.nesting = it } },
-            onUnnest = sessionId?.takeIf { saved[it]?.nestedIn != null }?.let { id -> { hub.nest(id, "") } },
             onClose = liveChat?.let { c -> { if (busy) dialogs.closing = c else hub.closeChat(c.id) } },
             onArchive = { sessionId?.let { dialogs.archiving = it to title } },
             canPin = sessionId != null,
@@ -242,7 +215,6 @@ class ChatRows(
                 },
             )
             if (open) BuildRows(hub, builds, onOpen)
-            id?.let { NestedRows(it) }
         }
     }
 
@@ -268,40 +240,9 @@ class ChatRows(
                 },
             )
             if (open) BuildRows(hub, builds, onOpen)
-            NestedRows(s.sessionId)
         }
     }
 
-    private val nested by lazy { nestedRows(ws.saved) }
-
-    @Composable
-    private fun NestedRows(parent: String) {
-        nested[parent]?.forEach { c ->
-            Box(Modifier.padding(start = Tokens.sp16)) {
-                ListRow(
-                    c.title.ifBlank { "Untitled" },
-                    leading = { AvIcon("indent", tint = av.fgMuted) },
-                    trailing = { RowAge(c.lastModified) },
-                    clamp = ROW_TITLE_LINES,
-                    onClick = { openSaved(c.sessionId) },
-                    menu = if (hub.readOnly) {
-                        null
-                    } else {
-                        { close ->
-                            MenuItem(
-                                "Un-nest",
-                                "debug-step-out",
-                                {
-                                    close()
-                                    hub.nest(c.sessionId, "")
-                                }
-                            )
-                        }
-                    }
-                )
-            }
-        }
-    }
 }
 
 class RowActions(
@@ -318,10 +259,7 @@ class RowActions(
     },
     val onRetry: (() -> Unit)? = null,
     val onSwipePin: (() -> Unit)? = null,
-    val onSwipeArchive: (() -> Unit)? = null,
-    val onNest: () -> Unit = {
-    },
-    val onUnnest: (() -> Unit)? = null
+    val onSwipeArchive: (() -> Unit)? = null
 )
 
 internal fun boldIf(on: Boolean, title: String): CharSequence = if (on) {
@@ -457,18 +395,6 @@ internal fun ChatListRow(
                     actions.onRename()
                 })
             }
-            if (actions.canPin) {
-                MenuItem("Nest under…", "indent", {
-                    close()
-                    actions.onNest()
-                })
-            }
-            actions.onUnnest?.let { u ->
-                MenuItem("Un-nest", "debug-step-out", {
-                    close()
-                    u()
-                })
-            }
             actions.onClose?.let { c ->
                 MenuItem("Close chat", "close", {
                     close()
@@ -490,8 +416,6 @@ internal fun ChatListRow(
         },
     )
 }
-
-private const val NEST_TARGETS_MAX = 50
 
 // What only an open chat's row has: its loop run, Resume when stalled, Answer when it asks.
 class LiveExtras(val run: LiveRun?, val onResume: (() -> Unit)? = null, val onAnswer: (() -> Unit)? = null)

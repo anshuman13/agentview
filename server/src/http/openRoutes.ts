@@ -17,7 +17,6 @@ import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf
 import { boardInfo, listSpecs } from '../board/board.js';
 import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
-import { listNests, setNest } from '../session/build/nested.js';
 import { groupOf, listLinks, roundOf } from '../session/build/subChats.js';
 import { pageBefore } from '../session/eventLog.js';
 import { readSummaries } from '../agent/summaryStore.js';
@@ -110,27 +109,18 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return { ok: true };
     }),
     'ANY /api/sessions/bin': entry(() => listBin()),
-    // Nest under: places chat id under parent's row; an empty parent un-nests it.
-    'POST /api/sessions/nest': entry(async ({ url }) => {
-      const id = url.searchParams.get('id') ?? '';
-      if (!id) return failed(400, 'Missing chat id');
-      return (await setNest(id, url.searchParams.get('parent') ?? ''))
-        ? { ok: true }
-        : failed(400, 'A chat cannot nest under itself or a chat nested under it');
-    }),
     'POST /api/sessions/restore': entry(async ({ url }) => {
       for (const id of await rowOf(url.searchParams.get('id') ?? '')) await restoreSession(id);
       return { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
-      const [list, bin, summaries, links, spawned, sides, nests, marks] = await Promise.all([
+      const [list, bin, summaries, links, spawned, sides, marks] = await Promise.all([
         listAll(),
         listBin(),
         readSummaries(),
         listLinks(),
         listSpawned(),
         listSides(),
-        listNests(),
         readMarks(),
       ]);
       const listed = new Set(list.map((s) => s.sessionId));
@@ -146,7 +136,6 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           ...(l && { parentId: l.parent, via: l.via, startedAt: l.at }),
           ...(by && { spawnedBy: by }),
           ...(sides[s.sessionId] && { sideOf: sides[s.sessionId].parent }),
-          ...(nests[s.sessionId] && { nestedIn: nests[s.sessionId] }),
         };
       };
       const summed = (s: SavedSession): SavedSession => {
