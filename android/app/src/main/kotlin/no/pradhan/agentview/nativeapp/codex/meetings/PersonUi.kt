@@ -19,22 +19,18 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
-import no.pradhan.agentview.nativeapp.codex.AddPoint
 import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinList
-import no.pradhan.agentview.nativeapp.codex.PointList
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
-import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.pinsOf
-import no.pradhan.agentview.nativeapp.codex.pointsOf
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -92,8 +88,6 @@ fun PersonPage(
     var allMail by rememberSaveable(name, "mail") { mutableStateOf(false) }
     var allCommitments by rememberSaveable(name, "commitments") { mutableStateOf(false) }
     var allClaims by rememberSaveable(name, "claims") { mutableStateOf(false) }
-    var adding by rememberSaveable(name, "adding") { mutableStateOf(false) }
-    val points = remember(st.items, name) { pointsOf(st.items, name) }
     val pins = remember(st.items, mine) { pinsOf(st.items, mine) }
     val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
     val questions = remember(mine, resolved, now / MINUTE_MS) {
@@ -102,7 +96,7 @@ fun PersonPage(
     LazyColumn(Modifier.fillMaxWidth()) {
         item {
             PersonHead(shown, email, mine.size) {
-                personMarkdown(name, commitments, questions, tasks, points, pins, mine, claims)
+                personMarkdown(name, commitments, questions, tasks, pins, mine, claims)
             }
         }
         inbox.dm?.let { dm -> dmSection(dm, now) }
@@ -119,24 +113,6 @@ fun PersonPage(
         foldedSection("Commitments", commitments, allCommitments, {
             allCommitments = true
         }) { c -> ListRow(c.what, meetingTitle(c.meeting), onClick = { onMeeting(c.meeting) }) }
-        if (points.isNotEmpty() || adding) {
-            item { SectionHeader("Raise with ${firstName(shown)}", points.size.toString()) }
-            if (points.isNotEmpty()) {
-                item {
-                    PointList(
-                        points,
-                        st.meetings,
-                        now,
-                        person = false,
-                        showMeeting = true,
-                        ops = ops
-                    )
-                }
-            }
-            item { AddPoint(name, mine.firstOrNull()?.profile ?: WORK, ops) }
-        } else {
-            item { Group(Modifier.padding(top = Tokens.sp4)) { ListRow("Add point", onClick = { adding = true }) } }
-        }
         if (questions.isNotEmpty()) {
             item { SectionHeader("Open questions", questions.size.toString()) }
             item { QuestionList(questions, now, onMeeting) { hub.resolveQuestion(it, st.meetings, now) } }

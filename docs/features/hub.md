@@ -182,8 +182,8 @@ Markdown checklist without a model call.
 **Person**: their commitments, open questions, decisions with Copy (20 until Show all), and meetings. Questions stay
 listed until resolved; resolved keys are kept in `~/.agentview/questions-resolved.json` (newest 500).
 
-**Points to raise** with a person wait for the first meeting with them after they were raised, show in its Prep and on the
-person's page, and count as raised once that meeting ends.
+**Points to raise** (desktop) with a person wait for the first meeting with them after they were raised, show in its Prep
+and on the person's page, and count as raised once that meeting ends.
 
 **Desktop** (`desktop/app/src/hub/meetings/`): the list search ranks as Search does and groups by day. A meeting whose
 transcript has the words shows the line and opens at it. Notes are saved on leaving the field or with Save notes; a click
@@ -213,12 +213,11 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 - An event without other people or a call link opens a short Event page
 - An action swipes right for Done and left to Not mine. Its menu has Assign, Snooze, Edit, New Linear issue (opens Linear's
   form in the browser), Copy as message and Delete with Undo
-- More on a meeting has Add an action, Context (talk time, earlier meetings, attendees), Unassigned, Others took, Not mine,
+- More on a meeting has Add an action, Context (earlier meetings, attendees), Unassigned, Others took, Not mine,
   the Transcript and Ask about this meeting (`meeting-ask-text.json`). Ask Claude and Copy as Markdown are in the header
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and has the claims
   that name them
-- The Meetings menu has the decision log, filtered by person, and Series value: meetings, hours, decisions and my actions
-  per series over 8 weeks, those that brought nothing in 4 weeks first (`series-audit.json`)
+- It has no log of all decisions, series value or points to raise. A meeting's own decisions are on its page
 
 ### Board
 

@@ -21,7 +21,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
-import no.pradhan.agentview.nativeapp.codex.meetings.SeriesValuePage
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
@@ -42,7 +41,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
 // to focus My notes, or #said=<query> to open the transcript searched for it), "person:<name>", "wiki:<key>" (ending in
 // #<claim id> to open a claim), "job:<key>", "jobnew:<key>" (a job just added, its Edit sheet open), "series:<key>",
-// "series-value", "review" or "autopilot".
+// "review" or "autopilot".
 val EXTRA_ROOTS = setOf("meetings", "jobs", "wiki")
 const val ROUTE_SEP = '\u0001'
 
@@ -57,7 +56,6 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route.startsWith("meeting:") -> "Meeting"
     route.startsWith("person:") -> "Person"
     route.startsWith("series:") -> "Series"
-    route == "series-value" -> "Series value"
     route == "review" -> "Review claims"
     route == "autopilot" -> "Reply for me in Slack"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
@@ -85,7 +83,6 @@ fun ExtraContent(
     actions: TaskActions,
     ops: CodexOps,
     chips: Set<String>,
-    decisions: Boolean,
     onChip: (String) -> Unit,
     push: (String) -> Unit,
     pop: () -> Unit,
@@ -102,7 +99,7 @@ fun ExtraContent(
         }
     }
     when {
-        route == "meetings" -> MeetingsListPage(hub, st, profile, now, chips, decisions, onChip, {
+        route == "meetings" -> MeetingsListPage(hub, st, profile, now, chips, onChip, {
             push("meeting:${it.key}#notes")
         }, openMeeting, { m, q -> push(saidRoute(m.key, q)) })
         route.startsWith("meeting:") -> {
@@ -131,7 +128,6 @@ fun ExtraContent(
             }
         }
         route.startsWith("series:") -> SeriesPage(hub, st, key, now, actions, openMeeting)
-        route == "series-value" -> SeriesValuePage(st, profile, now, openMeeting)
         route == "review" -> ReviewListPage(
             st,
             profile,
@@ -210,20 +206,10 @@ fun ExtraMenu(
     hub: Hub,
     profile: String?,
     now: Long,
-    decisions: Boolean,
-    onDecisions: () -> Unit,
     push: (String) -> Unit,
     close: () -> Unit
 ) {
     if (route != "meetings") return
-    MenuItem("Decisions", "check", {
-        close()
-        onDecisions()
-    }, checked = decisions)
-    MenuItem("Series value", "graph", {
-        close()
-        push("series-value")
-    })
     MenuItem("Take notes", "edit", {
         close()
         val row = newNotes(if (profile == PERSONAL) PERSONAL else WORK, now)

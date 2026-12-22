@@ -13,7 +13,6 @@ import no.pradhan.agentview.nativeapp.codex.SNOOZES
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dueLabel
-import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.isLate
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.freeTimes
@@ -122,17 +121,5 @@ internal fun RepeatField(row: Row, text: String, now: Long, onText: (String) -> 
             }, on = c == cadence)
         }
         if (cadence == "custom") Chip("Custom", null, on = true)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun RaiseField(raiseWith: List<String>, onRaise: (String) -> Unit) {
-    FieldLabel("Raise next time")
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        raiseWith.forEach { p -> Chip("Raise with ${firstName(p)}", { onRaise(p) }) }
     }
 }

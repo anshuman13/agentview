@@ -174,49 +174,25 @@ class CodexGapsTest {
         assertEquals(listOf("A line", "Two"), summaryLines("- A line\n\n**Two**"))
     }
 
-    @Test fun pointsWaitForTheFirstMeetingWithThePersonAndTurnRaisedAfterIt() = runTest {
+    @Test fun pinsAreNotesOfTheMeetingAndUnpinRemovesThem() = runTest {
         val m = mtg("cal:1", "1:1", at(9, 9), "people" to """["Ada Lovelace"]""")
-        val past = mtg("cal:0", "1:1", at(1, 9), "people" to """["Ada Lovelace"]""")
-        val p = item("p", POINT, null, WORK, "people" to "Ada Lovelace", "source" to "raise")
-        assertEquals("cal:1", pointMeeting(p, listOf(m, past))?.id)
-        assertEquals(listOf("p"), pointsFor(m, listOf(p), listOf(m, past)).map { it.id })
-        assertEquals(listOf("p"), pointsOf(listOf(p, item("q", POINT)), " ada lovelace").map { it.id })
-        assertEquals(0, endedPoints(listOf(p), listOf(m), NOW).size)
-        assertEquals(1, endedPoints(listOf(p), listOf(m), at(9, 11)).size)
-        assertEquals(
-            listOf("Bo", "Ada Lovelace"),
-            recentPeople(listOf(m, past, mtg("cal:2", "x", at(2, 9), "people" to """["Bo"]""")), WORK, null, NOW)
-        )
         assertEquals("Ada", firstName("Ada Lovelace"))
 
         val snacks = mutableListOf<String>()
         val notices = mutableListOf<String>()
         var writable = true
         val st = store(this, { writable }, notices)
-        val acts = PointActions(st, { t, _ -> snacks.add(t) })
-        assertTrue(acts.raise("Ask about budget", "Ada Lovelace", WORK))
-        val row = st.state.value.items.single()
-        assertEquals(POINT, row.status)
-        assertEquals("raise", row.source)
-        assertEquals("Ada Lovelace", row.people)
-        assertTrue(acts.raise("Ask about budget", "Ada Lovelace", WORK))
-        assertEquals(1, st.state.value.items.size)
-        acts.tick(row)
-        assertEquals(RAISED, st.current(row).status)
+        val acts = PinActions(st, { t, _ -> snacks.add(t) })
         assertTrue(acts.pin("Decision: ship it", m))
         val pin = pinsOf(st.state.value.items, listOf(m)).single()
         assertEquals("Decision: ship it", pin.text)
         assertEquals("note", pin.status)
         acts.unpin(pin)
         assertTrue(pinsOf(st.state.value.items, listOf(m)).isEmpty())
-        assertEquals(
-            listOf("Raise with Ada next time", "Already raised with Ada", "Raised", "Pinned", "Unpinned"),
-            snacks
-        )
+        assertEquals(listOf("Pinned", "Unpinned"), snacks)
         writable = false
-        assertFalse(acts.raise("x", "Ada", WORK))
         assertFalse(acts.pin("x", m))
-        assertEquals(2, notices.size)
+        assertEquals(1, notices.size)
     }
 
     @Test fun recipesMatchOnlyAfterASlash() {

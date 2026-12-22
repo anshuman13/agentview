@@ -340,15 +340,6 @@ fun decisionLog(meetings: List<Row>): List<Decision> =
         }
     }.sortedByDescending { it.at }
 
-// Mirrors decisionsWith and decisionsMarkdown of web; shared/fixtures/decisions-markdown.json holds the cases.
-fun decisionsWith(log: List<Decision>, person: String) =
-    if (person.isEmpty()) log else log.filter { d -> peopleOf(d.meeting).any { sameName(it, person) } }
-
-fun decisionsMarkdown(rows: List<Decision>) = rows.groupBy { it.meeting }.entries.joinToString("\n\n") { (m, ds) ->
-    val date = m.startsAt?.let(::ymd)
-    "## ${meetingTitle(m)}${if (date != null) ", $date" else ""}\n\n${ds.joinToString("\n") { "- ${it.text}" }}"
-} + "\n"
-
 fun nameOf(meetings: List<Row>, person: String): String =
     if ('@' in person) {
         liveRows(meetings).flatMap {
@@ -368,9 +359,6 @@ fun personTasks(items: List<Row>, name: String) =
     items.filter {
         !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people)
     }
-
-fun decisionPeople(log: List<Decision>) =
-    log.flatMap { peopleOf(it.meeting) }.distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER)
 
 class PastPage(val groups: List<MeetingGroup>, val total: Int)
 
@@ -532,7 +520,6 @@ fun personMarkdown(
     commitments: List<Commitment>,
     questions: List<Question>,
     tasks: List<Row>,
-    points: List<Row>,
     pins: List<Row>,
     meetings: List<Row>,
     claims: List<Row>
@@ -541,7 +528,6 @@ fun personMarkdown(
         "Commitments" to commitments.map { "${it.what} (${meetingTitle(it.meeting)})" },
         "Open questions" to questions.map { it.text },
         "Open tasks" to tasks.map { shownTitle(it) },
-        "To raise" to points.map { shownTitle(it) },
         "Pinned" to pins.map { pinText(it) },
         "Meetings" to meetings.map { m -> "${meetingTitle(m)}${m.startsAt?.let { " (${ymd(it)})" } ?: ""}" },
         "In the wiki" to claims.map { it.text ?: "" },
@@ -632,13 +618,12 @@ fun linearIssue(a: Row, m: Row): String =
         shownTitle(a)
     )}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
-fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
+fun agendaMarkdown(m: Row, actions: List<String>, questions: List<String>): String {
     val date = m.startsAt?.let(::ymd)
     val people = peopleOf(m)
     val out = mutableListOf("# Agenda: ${meetingTitle(m)}${if (date != null) " ($date)" else ""}")
     if (people.isNotEmpty()) out.add("Attendees: ${people.joinToString(", ")}")
     listOf(
-        "To raise" to points.map { "${firstName(it.people ?: "")}: ${shownTitle(it)}" },
         "Open actions" to actions,
         "Open questions" to questions
     )

@@ -31,11 +31,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.ExtraMenu
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -114,12 +111,11 @@ private fun greeting(now: Long) = when (
 
 private fun fabShown(page: CodexPage) = page == Tasks
 
-private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
+private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
     var page by pageS
     var routeText by routeS
     var editKey by editS
     var adding by addingS
-    var decisions by decisionsS
     var searching by searchingS
     var query by queryS
     var picked by pickS
@@ -162,7 +158,6 @@ private fun rememberCodexNav() = CodexNav(
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf(false) },
-    rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     remember { mutableStateOf<Set<String>?>(null) },
 )
@@ -170,13 +165,6 @@ private fun rememberCodexNav() = CodexNav(
 @Composable
 private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(st.items, st.meetings, now / MINUTE_MS) {
-        if (!hub.readOnly) {
-            withContext(
-                Dispatchers.Default
-            ) { endedPoints(st.items, st.meetings, now) }.forEach { hub.codex.update(it, mapOf("status" to RAISED)) }
-        }
-    }
     val origin by hub.origin.collectAsStateWithLifecycle()
     WhileStarted(origin) {
         while (true) {
@@ -231,7 +219,7 @@ fun CodexScreen(hub: Hub) {
             hub
         ) {
             CodexOps(
-                PointActions(hub.codex, say),
+                PinActions(hub.codex, say),
                 ReviewOps(hub.codex, say),
                 ReplyOps(hub.api, hub.writes, hub.codex, say)
             )
@@ -245,7 +233,6 @@ fun CodexScreen(hub: Hub) {
         filterKey
     ) {
         nav.picked = null
-        if (nav.page != Extra("meetings")) nav.decisions = false
     }
     BackHandler(enabled = nav.picked != null || nav.sub || nav.searching || nav.page != Overview) { nav.back() }
     val drawerState = rememberSideDrawer()
@@ -370,10 +357,7 @@ private val SHOW_FILTERS = listOf("all", WORK, PERSONAL)
 private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable (() -> Unit) -> Unit)? {
     val page = nav.page
     return if (nav.route == null && page is Extra && page.root == "meetings") {
-        { close ->
-            val toggle = { nav.decisions = !nav.decisions }
-            ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
-        }
+        { close -> ExtraMenu(page.key, hub, profile, now, nav::push, close) }
     } else {
         null
     }
@@ -481,7 +465,6 @@ private fun CodexBody(
                 actions,
                 ops,
                 nav.chips,
-                nav.decisions,
                 nav::toggleChip,
                 nav::push,
                 nav::pop,
@@ -553,24 +536,9 @@ private fun CodexSheetsHost(
     val askAbout: (Row) -> Unit = { r -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
     editing?.let { row ->
         val from = st.meetings.firstOrNull { it.profile == row.profile && it.id == row.meetingId }
-        val people = if (row.status == "open") {
-            remember(
-                st.meetings,
-                row.key,
-                now / MINUTE_MS
-            ) { recentPeople(st.meetings, row.profile, from, now) }
-        } else {
-            emptyList()
-        }
-        EditorSheet(hub, row, st.items, st.meetings, now, actions, ops.replies, people, from, {
+        EditorSheet(hub, row, st.items, st.meetings, now, actions, ops.replies, from, {
             nav.push(
                 "meeting:${it.key}"
-            )
-        }, { p, t ->
-            ops.points.raise(
-                t,
-                p,
-                row.profile
             )
         }, askAbout, { chatText = it }, { id ->
             scope.launch {

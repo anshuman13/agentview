@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -48,15 +47,10 @@ import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
@@ -179,7 +173,6 @@ fun MeetingsListPage(
     profile: String?,
     now: Long,
     chips: Set<String>,
-    decisions: Boolean,
     onChip: (String) -> Unit,
     onNotes: (Row) -> Unit,
     onOpen: (Row) -> Unit,
@@ -187,7 +180,7 @@ fun MeetingsListPage(
 ) {
     val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    var shown by rememberSaveable(query, chips.joinToString(), decisions) { mutableIntStateOf(PAGE_SIZE) }
+    var shown by rememberSaveable(query, chips.joinToString()) { mutableIntStateOf(PAGE_SIZE) }
     val minute = now / MINUTE_MS
     val mine = remember(st.meetings, profile) { liveRows(st.meetings.filter { matchesProfile(profile, it) }) }
     val marks = remember(query) { meetingSearchWords(query) }
@@ -210,11 +203,6 @@ fun MeetingsListPage(
         minute
     ) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, said.keys, now) }
     val groups = remember(found, minute) { groupMeetings(found, now) }
-    val log = remember(mine) { decisionLog(mine) }
-    val people = remember(log) { decisionPeople(log) }
-    var person by remember(decisions) { mutableStateOf("") }
-    val who = if (person in people) person else ""
-    val rows = remember(log, who) { decisionsWith(log, who) }
     val waiting = remember(st.items, st.briefs, profile, minute) { waitingByPerson(st.items, st.briefs, profile, now) }
     val questions = remember(mine, resolved, minute) { visibleQuestions(openQuestions(mine, now), resolved) }
     var questionsOpen by rememberSaveable { mutableStateOf(false) }
@@ -223,10 +211,6 @@ fun MeetingsListPage(
     val days = remember(mine, st.items, minute) { foldedDays(mine, st.items, now) }
     val more = { shown += PAGE_SIZE }
     LazyColumn(Modifier.fillMaxWidth()) {
-        if (decisions) {
-            decisionSections(rows, people, who, shown, now, { person = it }, more, onOpen)
-            return@LazyColumn
-        }
         item { SearchField(query, { query = it }, "Search meetings") }
         item {
             LazyRow(
@@ -282,78 +266,6 @@ fun MeetingsListPage(
         if (groups.isEmpty()) item { NoMeetings(chips, query, onChip) }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
-}
-
-private fun LazyListScope.decisionSections(rows: List<Decision>, people: List<String>, who: String, shown: Int, now: Long, onPerson: (String) -> Unit, onMore: () -> Unit, onOpen: (Row) -> Unit) {
-    item {
-        val copyText = rememberCopyText()
-        SectionHeader(
-            "Decisions",
-            rows.size.toString(),
-            action = if (rows.isEmpty()) {
-                null
-            } else {
-                (
-                    {
-                        IconBtn(
-                            "copy",
-                            "Copy as Markdown",
-                            {
-                                copyText(decisionsMarkdown(rows), "Decisions")
-                            }
-                        )
-                    }
-                    )
-            }
-        )
-    }
-    if (people.isNotEmpty()) item { Group { PersonPicker(people, who, onPerson) } }
-    if (rows.isEmpty()) {
-        item {
-            EmptyState(
-                if (who.isEmpty()) "No decisions yet" else "No decisions with this person",
-                "Decisions come from the meeting summaries",
-                icon = "check"
-            )
-        }
-    } else {
-        item {
-            Group {
-                rows.take(shown).forEachIndexed { i, d ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        d.text,
-                        "${meetingTitle(d.meeting)} · ${whenText(d.at, now)}",
-                        onClick = { onOpen(d.meeting) }
-                    )
-                }
-            }
-            if (rows.size > shown) ShowMore(rows.size - shown, onMore)
-        }
-    }
-}
-
-@Composable
-private fun PersonPicker(people: List<String>, who: String, onPerson: (String) -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    ListRow("With", who.ifEmpty { "Everyone" }, onClick = { menu = true }, trailing = {
-        Box {
-            Chevron()
-            Menu(menu, { menu = false }) {
-                (listOf("") + people).forEach { p ->
-                    MenuItem(
-                        p.ifEmpty { "Everyone" },
-                        if (p.isEmpty()) "organization" else "person",
-                        {
-                            menu = false
-                            onPerson(p)
-                        },
-                        checked = who == p
-                    )
-                }
-            }
-        }
-    })
 }
 
 class FoldedDays(

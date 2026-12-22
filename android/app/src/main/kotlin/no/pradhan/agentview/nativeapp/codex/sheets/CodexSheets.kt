@@ -108,10 +108,8 @@ fun EditorSheet(
     now: Long,
     actions: TaskActions,
     replies: ReplyOps,
-    raiseWith: List<String>,
     from: Row?,
     onMeeting: (Row) -> Unit,
-    onRaise: (String, String) -> Unit,
     onAsk: (Row) -> Unit,
     onChat: ((String?) -> String) -> Unit,
     onOpenChat: (String) -> Unit,
@@ -163,7 +161,6 @@ fun EditorSheet(
             DueField(row, now, hub.readOnly, actions) { pickDue = true }
             SnoozeField(row, meetings, now, actions)
             if (row.status == "open") RepeatField(row, text, now) { text = it }
-            if (raiseWith.isNotEmpty()) RaiseField(raiseWith) { p -> onRaise(p, title) }
             EditorButtons(hub, row, {
                 latest
             }, title, text, from, actions, commit, { title = it }, { text = it }, onMeeting, onAsk, onChat, onOpenChat, onDismiss)

@@ -1,18 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
@@ -23,37 +17,13 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
 
-// What the meetings and wiki pages share: Raise and points, pinned text, open questions, Prep groups, the Series page
+// What the meetings and wiki pages share: pinned text, open questions, Prep groups, the Series page
 // and Review mode.
-class CodexOps(val points: PointActions, val review: ReviewOps, val replies: ReplyOps)
-
-@Composable
-fun RaiseButton(text: String, people: List<String>, onRaise: (String) -> Unit) {
-    if (people.isEmpty() || text.isBlank()) return
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Button("Raise", { open = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-        Menu(
-            open,
-            { open = false }
-        ) {
-            people.forEach { p ->
-                MenuItem("Raise with ${firstName(p)}", "comment", {
-                    open = false
-                    onRaise(p)
-                })
-            }
-        }
-    }
-}
+class CodexOps(val pins: PinActions, val review: ReviewOps, val replies: ReplyOps)
 
 @Composable
 fun ExpandRow(
@@ -69,47 +39,6 @@ fun ExpandRow(
         clamp = if (open) Int.MAX_VALUE else 2,
         onClick = onClick ?: { open = !open },
         trailing = trailing
-    )
-}
-
-@Composable
-fun PointList(points: List<Row>, meetings: List<Row>, now: Long, person: Boolean, showMeeting: Boolean, ops: CodexOps) {
-    Group {
-        points.forEachIndexed { i, r ->
-            if (i > 0) Hairline()
-            val m = if (showMeeting) pointMeeting(r, meetings) else null
-            ExpandRow(
-                (if (person) "${firstName(r.people ?: "")}: " else "") + shownTitle(r),
-                m?.let { "${meetingTitle(it)} · ${whenText(it.startsAt!!, now, true)}" },
-                trailing = {
-                    Button(
-                        "Raised",
-                        { ops.points.tick(r) },
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm,
-                        icon = "check"
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
-fun AddPoint(person: String, profile: String, ops: CodexOps) {
-    var text by rememberSaveable(person) { mutableStateOf("") }
-    val add = {
-        val t = text.trim()
-        if (t.isNotEmpty() && ops.points.raise(t, person, profile)) text = ""
-    }
-    TextField(
-        text,
-        { text = it },
-        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-        singleLine = true,
-        placeholder = if ('@' in person) "Raise a point" else "Raise with ${firstName(person)}",
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { add() })
     )
 }
 
@@ -141,7 +70,7 @@ fun PinList(pins: List<Row>, ops: CodexOps, onOpen: ((Row) -> Unit)? = null) {
                 trailing = {
                     Button(
                         "Unpin",
-                        { ops.points.unpin(r) },
+                        { ops.pins.unpin(r) },
                         variant = ButtonVariant.Plain,
                         size = ButtonSize.Sm
                     )
@@ -162,7 +91,7 @@ fun PinSheet(m: Row, ops: CodexOps, onDismiss: () -> Unit) {
                 ListRow(
                     l,
                     onClick = {
-                        ops.points.pin(l, m)
+                        ops.pins.pin(l, m)
                         onDismiss()
                     }
                 )

@@ -47,8 +47,6 @@ import no.pradhan.agentview.nativeapp.codex.GroupList
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinList
 import no.pradhan.agentview.nativeapp.codex.PinSheet
-import no.pradhan.agentview.nativeapp.codex.PointList
-import no.pradhan.agentview.nativeapp.codex.RaiseButton
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.dayLabel
@@ -59,8 +57,6 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.actionsOf
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.pinsOf
-import no.pradhan.agentview.nativeapp.codex.pointsFor
-import no.pradhan.agentview.nativeapp.codex.recentPeople
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.theirActions
@@ -118,7 +114,6 @@ private fun LazyListScope.actionGroup(rows: List<Row>, c: MeetingCtx) {
 private class PrepData(
     val prior: List<Prior>,
     val brief: Brief,
-    val points: List<Row>,
     val theirs: List<String>,
     val questions: List<Question>,
     val person: String?,
@@ -158,7 +153,6 @@ private fun rememberPrep(c: MeetingCtx, state: MState): PrepData? {
             PrepData(
                 prior,
                 briefFor(m, st.items, st.facts),
-                pointsFor(m, st.items, st.meetings),
                 theirActions(m, prior.map { it.meeting }),
                 visibleQuestions(
                     openQuestions(st.meetings, c.now),
@@ -208,7 +202,6 @@ fun MeetingPage(
     val folds = rememberMeetingFolds(m.key, said)
     val notesEmptyAtOpen = remember(m.key) { m.str("notes").isNullOrEmpty() }
     val (transcript, reloadTranscript) = rememberTranscript(hub, m, state == MState.Done)
-    val talk = remember(transcript) { transcript?.getOrNull()?.let(::talkTime).orEmpty() }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val scrollFromEnd = { k: Int ->
@@ -257,7 +250,7 @@ fun MeetingPage(
             item(key = NOTES_KEY) { NotesHeader(c, all) }
             item { NotesField(hub, m, notesEmptyAtOpen, notesFocus) }
             item { SectionHeader("More", open = folds.more.value, onToggle = { folds.more.value = !folds.more.value }) }
-            if (folds.more.value) meetingMore(c, state, all, folds, transcript, reloadTranscript, talk, scrollFromEnd)
+            if (folds.more.value) meetingMore(c, state, all, folds, transcript, reloadTranscript, scrollFromEnd)
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
@@ -546,16 +539,12 @@ private fun SummaryFormatButton(c: MeetingCtx) {
 private fun LazyListScope.meetingDecisions(c: MeetingCtx) {
     val decisions = jsonList(c.m.str("decisions"))
     if (decisions.isEmpty()) return
-    val raiseTo = recentPeople(c.st.meetings, c.m.profile, c.m, c.now)
     item { SectionHeader("Decisions") }
     item {
         Group {
             decisions.forEachIndexed { i, d ->
                 if (i > 0) Hairline()
-                ExpandRow(
-                    d,
-                    trailing = { RaiseButton(d, raiseTo) { p -> c.ops.points.raise(d, p, c.m.profile) } }
-                )
+                ExpandRow(d)
             }
         }
     }
@@ -616,13 +605,13 @@ private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
 
 private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
     val groups = prepGroups(c, pr)
-    if (groups.isEmpty() && pr.points.isEmpty() && pr.between.isEmpty()) return
+    if (groups.isEmpty() && pr.between.isEmpty()) return
     item {
         val copyText = rememberCopyText()
         SectionHeader("Prep", action = {
             IconBtn("copy", "Copy agenda", {
                 val mine = (pr.prior.flatMap { it.open } + pr.brief.tasks.flatMap { it.second }).map { shownTitle(it) }
-                val agenda = agendaMarkdown(c.m, pr.points, (pr.theirs + mine).distinct(), pr.questions.map { it.text })
+                val agenda = agendaMarkdown(c.m, (pr.theirs + mine).distinct(), pr.questions.map { it.text })
                 copyText(agenda, "Agenda")
             })
         })
@@ -657,10 +646,6 @@ private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
                 ListRow("Open person", onClick = { c.onPerson(pr.person) })
             }
         }
-    }
-    if (pr.points.isNotEmpty()) {
-        item { SectionHeader("To raise", pr.points.size.toString()) }
-        item { PointList(pr.points, c.st.meetings, c.now, person = true, showMeeting = false, ops = c.ops) }
     }
 }
 
@@ -711,10 +696,10 @@ private fun NewActionField(c: MeetingCtx, newAction: MutableState<String>) {
     )
 }
 
-private fun LazyListScope.meetingMore(c: MeetingCtx, state: MState, all: List<Row>, folds: MeetingFolds, transcript: Result<String?>?, reloadTranscript: () -> Unit, talk: List<Speaker>, scrollFromEnd: (Int) -> Unit) {
+private fun LazyListScope.meetingMore(c: MeetingCtx, state: MState, all: List<Row>, folds: MeetingFolds, transcript: Result<String?>?, reloadTranscript: () -> Unit, scrollFromEnd: (Int) -> Unit) {
     val m = c.m
     item { NewActionField(c, folds.newAction) }
-    meetingContext(c, all, folds, talk)
+    meetingContext(c, folds)
     val unassigned = all.filter { it.status == "unassigned" }
     item {
         Fold(
@@ -769,7 +754,7 @@ private fun AskField(c: MeetingCtx, all: List<Row>) {
     )
 }
 
-private fun LazyListScope.meetingContext(c: MeetingCtx, all: List<Row>, folds: MeetingFolds, speakers: List<Speaker>) {
+private fun LazyListScope.meetingContext(c: MeetingCtx, folds: MeetingFolds) {
     val st = c.st
     val m = c.m
     val now = c.now
@@ -778,16 +763,14 @@ private fun LazyListScope.meetingContext(c: MeetingCtx, all: List<Row>, folds: M
     val undone = openAcrossSeries(st.items, prior).sortedBy { p -> prior.indexOfFirst { it.id == p.first.id } }
     val family = seriesMeetings(st.meetings, m.profile, seriesTitle(m.title), now)
     val people = peopleOf(m)
-    val decisions = jsonList(m.str("decisions"))
     item {
         Fold(
             "Context",
-            listOf(speakers.isNotEmpty(), prior.isNotEmpty(), family.size >= 2, people.isNotEmpty()).count { it },
+            listOf(prior.isNotEmpty(), family.size >= 2, people.isNotEmpty()).count { it },
             folds.context.value
         ) { folds.context.value = !folds.context.value }
     }
     if (!folds.context.value) return
-    if (speakers.isNotEmpty()) item { TalkTimeBar(speakers, all.count { it.status != "dismissed" }, decisions.size) }
     if (prior.isNotEmpty()) {
         seriesRows(
             prior,
