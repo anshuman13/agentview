@@ -15,8 +15,11 @@ use crate::theme::{Colors, Theme, hex, kit, tokens};
 const NAV_W: Pixels = px(220.);
 // The samples' column on a size page.
 const LEAD_W: Pixels = px(150.);
-// Room for the nav and a readable page beside it.
-const BOTH_MIN: Pixels = px(680.);
+// Room for the nav and a page of its full width beside it.
+const BOTH_MIN: Pixels = px(900.);
+
+// A page: its title, which stays, over what scrolls.
+type Shown = (Div, Div);
 
 fn shown(ex: &Example, c: &Colors) -> Div {
     match ex {
@@ -134,12 +137,13 @@ impl Design {
         .min_w(px(260.))
     }
 
-    fn tokens_page(&self, t: &TokenGroup, cx: &mut Context<Self>) -> Div {
+    fn tokens_page(&self, t: &TokenGroup, cx: &mut Context<Self>) -> Shown {
         let c = Theme::of(cx).c;
-        let page = kit::column().child(kit::title_bar(t.name, Some(t.summary.into()), &c));
+        let head = kit::title_bar(t.name, Some(t.summary.into()), &c);
+        let page = kit::body();
         let hint = "Click a token to copy its name";
         if t.slug == "colour" {
-            return page.child(div().text_color(c.fg_muted).child(hint)).child(
+            let page = page.child(div().text_color(c.fg_muted).child(hint)).child(
                 div()
                     .flex()
                     .flex_wrap()
@@ -147,6 +151,7 @@ impl Design {
                     .child(self.colour_card("Dark", tokens::dark(), cx))
                     .child(self.colour_card("Light", tokens::light(), cx)),
             );
+            return (head, page);
         }
         let rows = sizes(t.slug)
             .into_iter()
@@ -175,10 +180,11 @@ impl Design {
                 .into_any_element()
             })
             .collect();
-        page.child(kit::group(kit::section(hint, &c), kit::list(rows, kit::ROW_PAD, &c)))
+        let page = page.child(kit::group(kit::section(hint, &c), kit::list(rows, kit::ROW_PAD, &c)));
+        (head, page)
     }
 
-    fn guide_page(&self, g: &'static Guide, cx: &mut Context<Self>) -> Div {
+    fn guide_page(&self, g: &'static Guide, cx: &mut Context<Self>) -> Shown {
         let c = Theme::of(cx).c;
         let me = cx.entity().downgrade();
         let parts = parse_guide(g.source).into_iter().enumerate().map(|(i, p)| match p {
@@ -209,12 +215,11 @@ impl Design {
             .gap(tokens::SPACE_16)
             .line_height(relative(1.5))
             .children(parts);
-        kit::column()
-            .child(kit::title_bar(g.name, Some(g.summary.into()), &c))
-            .child(body)
+        let head = kit::title_bar(g.name, Some(g.summary.into()), &c);
+        (head, kit::body().child(body))
     }
 
-    fn component_page(&self, k: &Component, cx: &mut Context<Self>) -> Div {
+    fn component_page(&self, k: &Component, cx: &mut Context<Self>) -> Shown {
         let c = Theme::of(cx).c;
         let demo = div()
             .flex()
@@ -235,27 +240,32 @@ impl Design {
                     .into_any_element()
             })
             .collect();
-        kit::column()
-            .child(kit::title_bar(k.name, Some(k.summary.into()), &c))
+        let head = kit::title_bar(k.name, Some(k.summary.into()), &c);
+        let page = kit::body()
             .child(kit::group(kit::section("Example", &c), demo))
             .child(kit::group(
                 kit::section("Click a name to copy it", &c),
                 kit::list(names, kit::ROW_PAD, &c),
-            ))
+            ));
+        (head, page)
     }
 
     // Every page as cards of rows; in a narrow window it is also the nav, with the search and the cursor.
-    fn overview(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+    fn overview(&self, window: &Window, cx: &mut Context<Self>) -> Shown {
         let c = Theme::of(cx).c;
         let groups = if self.narrow() { self.shown(cx) } else { super::nav() };
         let none = groups.is_empty();
-        let mut page = kit::column()
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
             .child(kit::title_bar(
                 "Design system",
                 Some("Guidelines, tokens and components of AgentView".into()),
                 &c,
             ))
             .when(self.narrow(), |d| d.child(self.search_el(window, cx)));
+        let mut page = kit::body();
         for (label, pages) in groups {
             let rows = pages
                 .into_iter()
@@ -272,10 +282,10 @@ impl Design {
                 .collect();
             page = page.child(kit::group(kit::section(label, &c), kit::list(rows, kit::ROW_PAD, &c)));
         }
-        page.when(none, |d| d.child(kit::empty("No pages match", &c)))
+        (head, page.when(none, |d| d.child(kit::empty("No pages match", &c))))
     }
 
-    fn body(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+    fn page(&self, window: &Window, cx: &mut Context<Self>) -> Shown {
         if let Some(g) = GUIDES.iter().find(|g| g.slug == self.slug) {
             return self.guide_page(g, cx);
         }
@@ -393,7 +403,7 @@ impl Design {
 impl Render for Design {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let body = self.body(window, cx);
+        let (head, body) = self.page(window, cx);
         let root = div().id("design-page").flex().size_full();
         if !self.narrow() {
             let nav = self.nav_el(window, cx);
@@ -402,28 +412,23 @@ impl Render for Design {
                     .flex_1()
                     .min_w_0()
                     .h_full()
-                    .child(kit::page("ds-main", body).track_scroll(&self.scroll)),
+                    .child(kit::held(head, kit::page("ds-main", body).track_scroll(&self.scroll))),
             );
         }
         if self.slug.is_empty() {
-            let page = div()
-                .size_full()
-                .child(kit::page("ds-main", body).track_scroll(&self.reveal.scroll));
+            let page = kit::held(head, kit::page("ds-main", body).track_scroll(&self.reveal.scroll));
             return root.child(self.keyed(page, NAV, cx));
         }
-        let back =
-            div().flex_none().px(tokens::SPACE_24).pt(tokens::SPACE_12).child(
-                div().flex().child(
-                    kit::action("ds-all", "All pages", "arrow-left", &c)
-                        .on_click(cx.listener(|d, _, _, cx| d.open("", cx))),
-                ),
-            );
-        let page = div().flex().flex_col().size_full().child(back).child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .child(kit::page("ds-main", body).track_scroll(&self.scroll)),
-        );
+        let back = kit::action("ds-all", "All pages", "arrow-left", &c)
+            .ml(-tokens::SPACE_8)
+            .on_click(cx.listener(|d, _, _, cx| d.open("", cx)));
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .child(div().flex().child(back))
+            .child(head);
+        let page = kit::held(head, kit::page("ds-main", body).track_scroll(&self.scroll));
         root.child(self.keyed(page, PAGE, cx))
     }
 }

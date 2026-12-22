@@ -185,7 +185,8 @@ Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives t
 buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
-and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. A
+and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. In a
+window with less than 900px beside the sidebar the list of pages folds: the overview is the list, and a page has All pages above its title. A
 new kit piece goes on a page in `components.rs` with a demo in `demos.rs`; a test fails until it does.
 
 ### Worked example: Source Control
