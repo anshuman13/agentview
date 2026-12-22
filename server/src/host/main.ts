@@ -5,6 +5,7 @@ import { mkdirSync, unlinkSync } from 'node:fs';
 import { provider } from '../agent/registry.js';
 import { ownProfile } from '../chrome/launch.js';
 import { errText } from '../../../shared/util.js';
+import { chatCrons } from '../../../shared/chat/crons.js';
 import { alarmResult } from './phoneAlarm.js';
 import { command } from './commands.js';
 import { connection } from './connection.js';
@@ -120,6 +121,11 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).before(req.before, req.limit);
     case 'outline':
       return get(req.id).outline();
+    case 'crons':
+      return chatCrons(
+        [...live.values()].map(({ chat }) => chat),
+        Date.now(),
+      );
     case 'cmd':
       await command(get(req.id), req.msg);
       return null;

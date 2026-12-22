@@ -1,4 +1,5 @@
 import { chatTitle, errText } from '../../../shared/util.js';
+import type { ChatCron } from '../../../shared/chat/crons.js';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import { mcpIconRoute } from '../integrations/mcpIcons.js';
@@ -61,6 +62,8 @@ import { helperReport, usageKey, usageReport } from '../usage/report.js';
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
     'ANY /api/runs': entry(() => d.runs()),
+    // A host still on older code does not know the op and answers nothing.
+    'GET /api/crons': entry(async () => (await d.host.req<ChatCron[] | undefined>({ op: 'crons' })) ?? []),
     'DELETE /api/sessions': entry(async ({ url }) => {
       const results = [];
       // only: one build of a row, with its sub-chats, and not the chat that started it.
