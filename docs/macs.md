@@ -148,6 +148,30 @@ moves the pointer there and `scroll 120 340 400` scrolls what is under that poin
 takes the focus). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
+`open usage` or `open <chat id>` goes to a page or chat, `theme light` or `theme dark` changes the theme without saving it,
+and `settle` answers once the server is linked, no request is on its way and no text moves, after 5 s at most, and says
+what it waited for: use it in place of a sleep. In a test copy `click` and `hover` also take a label: `click "Next"`,
+`click "Fix the login bug" right`. It is looked up in what the window shows: a whole text or tooltip first, then the
+start of one, then words in one, then an icon's file name (`ellipsis`), which finds the ··· buttons. The answer says what
+it hit and how many more fit; a miss lists every text that shows. `shell/words` reads the text from the drawn frame, so
+nothing needs a test id. A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
+
+**Pictures.** To see a change, take one sheet:
+
+```bash
+bun scripts/shots.ts chat usage                     # builds, then each screen in light and dark
+bun scripts/shots.ts chat --steps 'stub /stub/build working; click "Build"; click "Memory page on the phone"'
+bun scripts/shots.ts home --before main --no-build  # the old version beside the new one
+bun scripts/shots.ts --all                          # every page
+```
+
+It starts a hidden test copy on the stub, settles before each picture, writes `sheet.png` and the single pictures, prints
+their paths and stops the copy: 2 s for a screen, 11 s for every page in both themes. Look at the sheet once per change
+and open a single picture only for a detail. `--before` takes a commit, built once and kept in
+`~/Library/Caches/agentview-shots`, or a binary; it has to know these words, so 22 Dec 2026 or later. `--large` fills the
+tool pages. On the phone use the Roborazzi pictures (above), and the emulator only for gestures, the keyboard and system
+dialogs.
+
 An app started with `AGENTVIEW_BRIDGE_PORT` never touches your clipboard, browser, Finder or file panels: a layer under
 gpui (`desktop/app/src/shell/system.rs`) keeps the clipboard in memory, records every opened link and answers the file
 panel. `state.system` has `clipboard` (its text or image), `opened` and `panels`. `clipboard text <s>` or

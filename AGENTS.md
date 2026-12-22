@@ -27,6 +27,9 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `android/check.sh` (detekt and unit tests) only when `android/` changes. `bun run check:rust` only when `desktop/` changes (the pre-push hook runs it then); it needs `cargo-deny` (`brew install cargo-deny`); `desktop/env.sh` uses `sccache` when installed, so a clean build reuses cached crates.
 - Desktop app behaviour is tested in the real app through its test bridge (`bun scripts/desktop.ts`, see
   `docs/macs.md`), not in Chrome.
+- Pictures: `bun scripts/shots.ts <screen>... [--steps "..."] [--before <commit>]` gives one sheet in light and dark
+  within seconds. Look at one sheet once per change; no own scripts, sleeps or guessed click points. On the phone use the
+  Roborazzi pictures, and the emulator only for gestures, the keyboard and system dialogs.
 - A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the stub (`scripts/stub/`) or the
   emulator's readonly mode.
 

@@ -78,9 +78,9 @@ refuse_live "$server"
 
 # Waits up to 30 s for any HTTP answer.
 wait_for() {
-  for _ in $(seq 150); do
+  for _ in $(seq 600); do
     curl -s -m 2 -o /dev/null "$1" && return 0
-    sleep 0.2
+    sleep 0.05
   done
   echo "no answer from $1, see $dir" >&2
   exit 1
