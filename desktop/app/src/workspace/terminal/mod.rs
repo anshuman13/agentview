@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::net::{Api, NetResult, TermInfo};
 use crate::sidebar::parts;
 use crate::theme::kit::Tip as _;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use pane::{Gone, TermPane};
 
 pub const PANEL_H: Pixels = px(280.);
@@ -143,7 +143,7 @@ impl Terminal {
                             p.update(cx, |p, cx| p.input(&line, cx));
                         }
                     }
-                    Err(e) => t.error = Some(format!("Terminal unavailable: {e}")),
+                    Err(e) => t.error = Some(format!("Could not open the terminal: {e}")),
                 }
                 cx.notify();
             });
@@ -201,13 +201,14 @@ impl Terminal {
             let _ = t.update_in(cx, |t, window, cx| {
                 match info {
                     Ok(info) => {
+                        t.error = None;
                         t.active = info.id.clone();
                         t.exists = true;
                         let tab = t.tab(info, cx);
                         t.tabs.push(tab);
                         t.focus_active(window, cx);
                     }
-                    Err(e) => t.error = Some(format!("Terminal unavailable: {e}")),
+                    Err(e) => t.error = Some(format!("Could not open the terminal: {e}")),
                 }
                 cx.notify();
             });
@@ -316,8 +317,14 @@ impl Render for Terminal {
                                 t.close_shown(window, cx);
                             })),
                     )
-            })
-            .when_some(self.error.clone(), |d, e| d.child(div().text_color(c.err).child(e)));
+            });
+        let failed = self.error.clone().filter(|_| self.open).map(|e| {
+            let retry = (!self.chat.is_empty()).then(|| {
+                kit::button("term-retry", "Retry", &c)
+                    .on_click(cx.listener(|t, _, window, cx| t.load(true, None, Some(window.window_handle()), cx)))
+            });
+            kit::failed(e, retry, &c).flex_none().m(tokens::SPACE_8)
+        });
         let body = self.open.then(|| {
             div()
                 .track_focus(&self.body)
@@ -325,6 +332,12 @@ impl Render for Terminal {
                 .flex_none()
                 .children(self.pane(cx))
         });
-        div().flex().flex_col().flex_none().child(head).children(body)
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .child(head)
+            .children(failed)
+            .children(body)
     }
 }
