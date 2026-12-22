@@ -14,7 +14,8 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
 - Unsaved text and each chat's open tabs are kept in `gpui-editor.json` in the app data folder (last 20 chats), so a
   restart brings them back (`editor/drafts.rs`)
 - Open files, change bars and git marks are read again after a save, a git action, when the keys leave the terminal and
-  when the window comes back; unsaved text is never replaced
+  when the window comes back; unsaved text is never replaced, and the caret and the scroll
+  stay at their text
 - A failed save keeps the text and the unsaved mark and shows one line with Retry; a file that could not be read keeps its
   unsaved text for the next good read
 

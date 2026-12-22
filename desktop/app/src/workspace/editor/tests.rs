@@ -303,3 +303,17 @@ fn a_changed_span_leaves_out_what_both_texts_share() {
     assert_eq!(changed_span("aa", "aaa"), (2..2, "a"));
     assert_eq!(changed_span("ab", "ab"), (2..2, ""));
 }
+
+#[test]
+fn the_caret_keeps_its_line_when_the_file_is_read_again() {
+    use super::moved_caret;
+    let old = "a\nb\nc\nd\ne";
+    assert_eq!(moved_caret(old, "x\ny\nz\na\nb\nc\nd\ne", (3, 1)), (6, 1));
+    assert_eq!(moved_caret(old, "a\nb\nc\nd\ne\nf", (1, 1)), (1, 1));
+    assert_eq!(moved_caret(old, "a\ne", (4, 1)), (1, 1));
+    assert_eq!(moved_caret(old, "a\nX\nY\nZ\ne", (2, 0)), (2, 0));
+    assert_eq!(moved_caret(old, "a\nX", (3, 1)), (1, 1));
+    assert_eq!(moved_caret("a\nlong line\nb", "a\né\nb", (1, 7)), (1, 1));
+    assert_eq!(moved_caret(old, "", (4, 1)), (0, 0));
+    assert_eq!(moved_caret(old, old, (4, 1)), (4, 1));
+}

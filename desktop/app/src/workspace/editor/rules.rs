@@ -215,6 +215,21 @@ pub fn changed_span<'a>(old: &str, new: &'a str) -> (std::ops::Range<usize>, &'a
     (head..old.len() - tail, &new[head..new.len() - tail])
 }
 
+// Where a 0-based line and column (in UTF-16 units) of `old` are in `new`, a text read again from disk.
+pub fn moved_caret(old: &str, new: &str, (line, col): (usize, usize)) -> (usize, usize) {
+    let (a, b): (Vec<&str>, Vec<&str>) = (old.split('\n').collect(), new.split('\n').collect());
+    let head = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let tail = (a[head..].iter().rev().zip(b[head..].iter().rev()))
+        .take_while(|(x, y)| x == y)
+        .count();
+    let line = if line >= head && line >= a.len() - tail {
+        line + b.len() - a.len()
+    } else {
+        line.min(b.len() - 1)
+    };
+    (line, col.min(b[line].trim_end_matches('\r').encode_utf16().count()))
+}
+
 // A Markdown file, which opens rendered.
 pub fn is_doc(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();

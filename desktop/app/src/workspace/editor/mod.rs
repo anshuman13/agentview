@@ -439,7 +439,7 @@ impl Editor {
                         doc.problem = None;
                         e.closing.retain(|p| *p != key);
                         for v in doc.views.iter().flatten() {
-                            v.update(cx, |s, cx| s.set_value(doc.disk.clone(), window, cx));
+                            v.update(cx, |s, cx| replace_text(s, &doc.disk, window, cx));
                         }
                     }
                     Err(err) => {
@@ -1113,6 +1113,18 @@ impl Editor {
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
         })
     }
+}
+
+// Shows a text read again from disk, with the caret and the scroll at the lines they were on. Takes no focus.
+fn replace_text(s: &mut EditorState, text: &str, window: &mut Window, cx: &mut Context<EditorState>) {
+    let (at, y) = (s.cursor_position(), s.scroll_y_f64());
+    let from = at.line as usize;
+    let (line, col) = moved_caret(&s.text().to_string(), text, (from, at.character as usize));
+    s.set_value(text.to_owned(), window, cx);
+    let caret = s.text().position_to_offset(&Position::new(line as u32, col as u32));
+    s.set_selected_range(caret..caret, cx);
+    let lh = s.line_height().map_or(0., |h| f64::from(f32::from(h)));
+    s.set_scroll_y_f64((y - (line as f64 - from as f64) * lh).min(0.), cx);
 }
 
 // Puts the caret on a line and, when that line is off screen or has fewer than `below` rows under it, scrolls it a third
