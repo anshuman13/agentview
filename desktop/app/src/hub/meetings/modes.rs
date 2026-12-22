@@ -1,11 +1,10 @@
-// The Meetings list's other modes: Decisions (the log of all meetings, by person), Load (where the time went) and Week
-// (what happened since Monday, what slipped and who I wait on). Each is blocks of lines, as are a topic's history and
+// The Meetings list's modes. Decisions is in decisions.rs. Load (where the time went) and Week (what happened since
+// Monday, what slipped and who I wait on) are here: each is blocks of lines, as are a topic's history and
 // the parts of a person's page, so one row draws them all.
 use std::rc::Rc;
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -15,8 +14,8 @@ use super::acts::with_menu;
 use super::inbox::{nudge_text, unanswered, waiting_by_person};
 use super::list::{header, icon_line};
 use super::load::{self, hours_text};
-use super::rules::{DAY, decision_log, decisions_with, display_name, people_of};
-use super::text::{decisions_markdown, series_audit};
+use super::rules::{DAY, people_of};
+use super::text::series_audit;
 use super::topics::{self, Kind};
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
@@ -170,8 +169,6 @@ pub struct Sheet {
     sub: String,
     // What Copy copies, when there is something.
     copy: String,
-    // Who the log can be narrowed to.
-    people: Vec<String>,
     pub blocks: Vec<Block>,
     empty: String,
 }
@@ -187,38 +184,6 @@ fn in_card(row: Stateful<Div>, i: usize, n: usize, c: &Colors) -> Div {
 
 fn from_meeting(m: &Row, at: i64, now: i64) -> String {
     format!("{} \u{b7} {}", meeting_title(m), when(at, now))
-}
-
-fn log_sheet(meetings: &[Row], person: &str, now: i64) -> Sheet {
-    let log = decision_log(meetings);
-    let mut people: Vec<String> = Vec::new();
-    for name in log.iter().flat_map(|d| people_of(&d.meeting)).map(|p| display_name(&p)) {
-        if !people.iter().any(|p| p.to_lowercase() == name.to_lowercase()) {
-            people.push(name);
-        }
-    }
-    people.sort_by_key(|p| p.to_lowercase());
-    let rows = decisions_with(log, person);
-    let lines = rows.iter().map(|d| {
-        let to = To::Meeting(d.meeting.clone());
-        Line::new(d.text.clone(), from_meeting(&d.meeting, d.at, now), to).said()
-    });
-    let empty = if person.is_empty() {
-        "No decisions yet. They come from the meeting summaries".to_string()
-    } else {
-        format!("No decisions with {person}")
-    };
-    Sheet {
-        copy: if rows.is_empty() {
-            String::new()
-        } else {
-            decisions_markdown(&rows)
-        },
-        blocks: vec![Block::new("Decisions", usize::MAX, lines)],
-        people,
-        empty,
-        ..Default::default()
-    }
 }
 
 fn load_sheet(meetings: &[Row], items: &[Row], now: i64) -> Sheet {
@@ -435,13 +400,12 @@ enum Item {
 
 impl Meetings {
     pub(super) fn sheet(&self, cx: &App) -> Rc<Sheet> {
-        let k = (self.hub.read(cx).stamp(), self.mode, self.log_person.clone());
+        let k = (self.hub.read(cx).stamp(), self.mode);
         self.sheet.get(k, || {
             let hub = self.hub.read(cx);
             let (meetings, items, now) = (hub.rows("meetings"), hub.rows("items"), now_ms());
             let mut sheet = match self.mode {
-                Mode::List => Sheet::default(),
-                Mode::Log => log_sheet(meetings, &self.log_person, now),
+                Mode::List | Mode::Log => Sheet::default(),
                 Mode::Load => load_sheet(meetings, items, now),
                 Mode::Week => week_sheet(meetings, hub.rows("facts"), items, hub.rows("briefs"), now),
             };
@@ -704,60 +668,21 @@ impl Meetings {
         kit::title_bar("Meetings", None, &c).child(kit::segmented(items, &c))
     }
 
-    fn person_pick(&self, people: &[String], cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let me = cx.entity().downgrade();
-        let now = self.log_person.clone();
-        let all: Vec<String> = std::iter::once(String::new()).chain(people.iter().cloned()).collect();
-        let name = |p: &str| {
-            if p.is_empty() {
-                "Everyone".to_string()
-            } else {
-                p.to_string()
-            }
-        };
-        Button::new("log-person")
-            .label(name(&now))
-            .small()
-            .dropdown_caret(true)
-            .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
-                all.iter().fold(m.max_h(px(420.)).scrollable(true), |m, p| {
-                    let (me, who) = (me.clone(), p.clone());
-                    m.item(
-                        PopupMenuItem::new(name(p))
-                            .checked(*p == now)
-                            .on_click(move |_, _, cx| {
-                                let _ = me.update(cx, |page, cx| {
-                                    page.log_person.clone_from(&who);
-                                    page.cursor = None;
-                                    page.list.top();
-                                    cx.notify();
-                                });
-                            }),
-                    )
-                })
-            })
-    }
-
     pub(super) fn mode_head(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let copy = (!sheet.copy.is_empty()).then(|| {
-            let (body, what) = (
-                sheet.copy.clone(),
-                if self.mode == Mode::Week { "Week" } else { "Decisions" },
-            );
+            let body = sheet.copy.clone();
             Button::new("mode-copy")
                 .label("Copy as Markdown")
                 .ghost()
                 .small()
-                .on_click(cx.listener(move |p, _, _, cx| p.copy(body.clone(), what, cx)))
+                .on_click(cx.listener(move |p, _, _, cx| p.copy(body.clone(), "Week", cx)))
         });
-        let pick = (!sheet.people.is_empty()).then(|| self.person_pick(&sheet.people, cx));
         let tools = div()
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
             .min_h(px(28.))
-            .children(pick)
             .child(div().flex_1().text_color(c.fg_muted).child(sheet.sub.clone()))
             .children(copy);
         div()

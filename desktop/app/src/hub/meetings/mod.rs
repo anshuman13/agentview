@@ -2,6 +2,7 @@
 // results by day with filter chips and tracked topics) and its other modes (Decisions, Load, Week), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
 // a series and a person. What a page changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
 mod acts;
+mod decisions;
 mod deeds;
 mod inbox;
 pub(crate) mod list;
@@ -38,6 +39,7 @@ use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
+use decisions::Decisions;
 use modes::{Block, Mode, Sheet};
 use page::{Prep, Said};
 use people::{Person, Series};
@@ -93,8 +95,7 @@ pub struct Meetings {
     search: Entity<InputState>,
     chips: Vec<&'static str>,
     mode: Mode,
-    // Who the decision log is narrowed to; empty is everyone.
-    log_person: String,
+    decisions: Decisions,
     topics: Topics,
     // The field that adds a topic, while it shows.
     tracking: bool,
@@ -109,7 +110,7 @@ pub struct Meetings {
     opened: HashSet<String>,
     // What the views compute from all rows, by the hub's stamp and what they show.
     shown: Memo<Shown, Vec<(String, Vec<ListRow>)>>,
-    sheet: Memo<((u64, i64), Mode, String), Sheet>,
+    sheet: Memo<((u64, i64), Mode), Sheet>,
     history: Memo<((u64, i64), String), Vec<Block>>,
     // How much is new on each topic.
     fresh: Memo<Tracked, Vec<usize>>,
@@ -131,6 +132,8 @@ pub struct Meetings {
     transcript_query: Entity<InputState>,
     // Scroll to the first line with these words once the transcript is there.
     jump: Option<String>,
+    // The decision the meeting was opened at, until its mark fades.
+    marked: Option<(String, Task<()>)>,
     note: Note,
     _subs: Vec<Subscription>,
     _tick: Entity<Every>,
@@ -178,6 +181,7 @@ impl Meetings {
         let point = cx.new(|cx| InputState::new(window, cx).placeholder("Add a point for your next meeting"));
         let topic = cx.new(|cx| InputState::new(window, cx).placeholder("Track a topic"));
         let heard = cx.new(|_| Heard::new(hub.clone()));
+        let decisions = Decisions::new(window, cx);
         let subs = vec![
             cx.observe(&heard, |_, _, cx| cx.notify()),
             cx.subscribe_in(&action, window, |m, _, ev: &InputEvent, window, cx| match ev {
@@ -232,7 +236,7 @@ impl Meetings {
             search,
             chips: Vec::new(),
             mode: Mode::List,
-            log_person: String::new(),
+            decisions,
             topics: Topics::open(dir),
             tracking: false,
             topic,
@@ -261,6 +265,7 @@ impl Meetings {
             transcript_open: false,
             transcript_query,
             jump: None,
+            marked: None,
             note: Note::default(),
             _subs: subs,
             _tick: tick,
@@ -394,8 +399,10 @@ impl Meetings {
     }
 
     fn keys(&self, cx: &App) -> Vec<String> {
-        if self.mode != Mode::List {
-            return self.line_keys(cx);
+        match self.mode {
+            Mode::List => {}
+            Mode::Log => return self.log_keys(cx),
+            Mode::Load | Mode::Week => return self.line_keys(cx),
         }
         self.rows(cx)
             .iter()
@@ -417,6 +424,7 @@ impl Meetings {
         self.page.top();
         self.opened.clear();
         self.jump = None;
+        self.marked = None;
         self.note.clear();
         self.mark_raised(cx);
         match &self.view {
@@ -473,7 +481,9 @@ impl Meetings {
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.save_typed(cx);
         if self.view == View::List {
-            if self.mode != Mode::List {
+            if self.mode == Mode::Log && self.decisions.narrowed(cx) {
+                self.clear_log(window, cx);
+            } else if self.mode != Mode::List {
                 self.set_mode(Mode::List, cx);
             } else if self.tracking {
                 self.track(window, cx);
@@ -509,7 +519,11 @@ impl Meetings {
             Some(i) => (i as isize + by).clamp(0, keys.len() as isize - 1) as usize,
         };
         self.cursor = Some(keys[i].clone());
-        self.list.ask();
+        if self.mode == Mode::Log {
+            self.decisions.list.ask();
+        } else {
+            self.list.ask();
+        }
         cx.notify();
     }
 
@@ -525,9 +539,10 @@ impl Meetings {
         let Some(k) = self.cursor.clone() else {
             return;
         };
-        if self.mode != Mode::List {
-            self.open_line_at(&k, window, cx);
-            return;
+        match self.mode {
+            Mode::List => {}
+            Mode::Log => return self.open_log_key(&k, window, cx),
+            Mode::Load | Mode::Week => return self.open_line_at(&k, window, cx),
         }
         match k.strip_prefix("fold:") {
             Some(f) => self.toggle_fold(f.to_string(), cx),
@@ -540,6 +555,9 @@ impl Meetings {
     }
 
     fn search_key(&mut self, _: &SearchMeetings, window: &mut Window, cx: &mut Context<Self>) {
+        if self.mode == Mode::Log {
+            return self.search_log(window, cx);
+        }
         if self.mode != Mode::List {
             self.set_mode(Mode::List, cx);
         }
@@ -714,6 +732,7 @@ impl Meetings {
         };
         let blocks: Vec<Value> = match &self.view {
             View::List if self.mode == Mode::List => self.history(cx).iter().map(block).collect(),
+            View::List if self.mode == Mode::Log => self.log_state(cx),
             View::List => self.sheet(cx).blocks.iter().map(block).collect(),
             View::Person(name) => {
                 let who = self.person_of(name, cx);

@@ -373,6 +373,7 @@ impl Render for Meetings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.view.clone() {
+            View::List if self.mode == Mode::Log => self.log_view(cx).into_any_element(),
             View::List if self.mode != Mode::List => {
                 let sheet = self.sheet(cx);
                 kit::held(self.mode_head(&sheet, cx), self.mode_list(cx)).into_any_element()

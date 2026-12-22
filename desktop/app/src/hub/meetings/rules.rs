@@ -310,7 +310,7 @@ pub fn series_title(t: &str) -> String {
     cut.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn shares_guests(people: &[String], other: &[String]) -> bool {
+pub(super) fn shares_guests(people: &[String], other: &[String]) -> bool {
     if people.is_empty() || other.is_empty() {
         return people.len() == other.len();
     }

@@ -240,12 +240,17 @@ on a person opens their page.
 - My actions ends with a field that adds an action and reads a due time from it. Unticked `- [ ]` lines in saved notes
   get an Add actions button
 - An action's row menu has Edit (opens it on Tasks), Snooze, Not mine, Assign, New Linear issue, Copy as message and Delete
-- The row menu of a decision, an open question, or what someone took on has Make task and Raise with a person. A pinned text
-  has Make task and Unpin
+- On a meeting's page the row menu of a decision, an open question, or what someone took on has Make task and Raise with a
+  person. A pinned text has Make task and Unpin
 - A meeting's row menu has Open, Open calendar, Open series and Copy as Markdown
 - Each change shows a line with Undo until another change or page replaces it
-- Beside List, the head has three more modes. **Decisions** is the log of all meetings, narrowed to one person, with Copy as
-  Markdown. **Load** has the hours of the last 4 weeks, how many meetings were recorded, who and which series took the most
+- Beside List, the head has three more modes. **Decisions** has one group per meeting, newest first, under This week, Last
+  week and the months. The search covers the decision, the meeting's title and its people, and works together with a person
+  and a series; Escape clears all three. When a later decision of the same series passes the Library's Maybe changed rule,
+  the older one is muted and links to it; Hide changed in the series menu leaves those out. A click opens the meeting at the
+  decision. The icon copies what shows as Markdown, and a row's menu has Copy, Open meeting and Add to Library, which
+  proposes the decision on the page it or its meeting names, or on a new proposed page with the meeting's name
+- **Load** has the hours of the last 4 weeks, how many meetings were recorded, who and which series took the most
   time, and the series value over 8 weeks (`series-audit.json`). **Week** has what happened since Monday (decisions, new
   claims, tasks done, open meeting actions), the tasks that slipped or are stuck (moved 3 times or over 30 days old) and who
   I wait on, where a click copies a nudge (`late-promise.json`)

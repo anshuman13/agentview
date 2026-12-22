@@ -2,7 +2,9 @@
 // rows grow with use. Rows are told apart by their keys, so the scroll position holds when others come or go.
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
+use std::rc::Rc;
 
+use gpui_kit::component::ElementExt;
 use gpui_kit::*;
 
 use crate::theme::tokens::Colors;
@@ -11,11 +13,14 @@ use crate::theme::{kit, tokens};
 // Rows this far out of view are measured too, so a fast scroll does not stop at rows without a height.
 const OVERDRAW: Pixels = px(800.);
 const EDGE: Pixels = px(8.);
+// What stays in view above a part of a row that was scrolled to.
+const ABOVE_PART: Pixels = px(80.);
 
 pub struct LongList {
     state: ListState,
     keys: RefCell<Vec<String>>,
     due: Cell<bool>,
+    part_due: Rc<Cell<bool>>,
 }
 
 impl Default for LongList {
@@ -24,6 +29,7 @@ impl Default for LongList {
             state: ListState::new(0, ListAlignment::Top, OVERDRAW),
             keys: RefCell::default(),
             due: Cell::new(false),
+            part_due: Rc::default(),
         }
     }
 }
@@ -63,9 +69,33 @@ impl LongList {
         self.due.set(true);
     }
 
+    // Scrolls to the marked part of a row the next time it is laid out.
+    pub fn ask_part(&self) {
+        self.part_due.set(true);
+    }
+
+    // `el` is a part of a row, for a row that is longer than the view.
+    pub fn mark<E: ParentElement>(&self, el: E) -> E {
+        let (state, due) = (self.state.clone(), self.part_due.clone());
+        el.on_prepaint(move |b, window, cx| {
+            if !due.take() {
+                return;
+            }
+            // The list holds its state while it lays its rows out.
+            window.defer(cx, move |window, _| {
+                let view = state.viewport_bounds();
+                if b.top() < view.top() || b.bottom() > view.bottom() {
+                    state.scroll_by(b.top() - view.top() - ABOVE_PART);
+                    window.refresh();
+                }
+            });
+        })
+    }
+
     // Back to the start, where a page's add and search fields are.
     pub fn top(&self) {
         self.due.set(false);
+        self.part_due.set(false);
         self.state.scroll_to(ListOffset::default());
     }
 

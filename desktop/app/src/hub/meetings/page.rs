@@ -449,7 +449,10 @@ impl Meetings {
         if !decisions.is_empty() {
             page = page.child(
                 section("Decisions", &c).children(decisions.iter().enumerate().map(|(i, d)| {
-                    let row = line(("decision", i), d.clone(), None, &c);
+                    let mut row = line(("decision", i), d.clone(), None, &c);
+                    if self.marked.as_ref().is_some_and(|(said, _)| said == d.trim()) {
+                        row = self.page.mark(row).bg(c.accent_soft);
+                    }
                     self.said_row(&format!("decision-{i}"), row, d, m, &raise_to, cx)
                 })),
             );
