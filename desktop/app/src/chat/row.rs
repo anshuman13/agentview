@@ -74,7 +74,13 @@ impl Render for RowView {
         let session = &store.chats.session;
         let label = head::provider_label(session.provider.as_deref());
         let body = match event {
-            ChatEvent::User { id, text, queued, .. } => timeline::user(&this, id, text, *queued, label, &c),
+            ChatEvent::User {
+                id,
+                text,
+                queued,
+                mid_turn,
+                ..
+            } => timeline::user(&this, id, text, queued.then_some(!mid_turn), label, &c),
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
                 Some(state) if row.kind == Kind::Note => timeline::note(row, state, &c),
                 Some(state) => timeline::reply(id, state, text, *at, &c),

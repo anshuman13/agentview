@@ -233,7 +233,15 @@ pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &C
         .into_any_element()
 }
 
-pub fn user(this: &Entity<Transcript>, id: &str, text: &str, queued: bool, label: &str, c: &Colors) -> AnyElement {
+// A prompt; `queued` while it waits, true when it can still be taken back.
+pub fn user(
+    this: &Entity<Transcript>,
+    id: &str,
+    text: &str,
+    queued: Option<bool>,
+    label: &str,
+    c: &Colors,
+) -> AnyElement {
     let bubble = div()
         .flex()
         .flex_col()
@@ -245,8 +253,19 @@ pub fn user(this: &Entity<Transcript>, id: &str, text: &str, queued: bool, label
         .text_size(tokens::TEXT_READING)
         .line_height(px(21.))
         .child(div().whitespace_normal().child(text.to_owned()));
-    let bubble = if queued {
-        let (entity, id) = (this.clone(), id.to_owned());
+    let bubble = if let Some(removable) = queued {
+        let act = |key: &str, label: &'static str, msg: ClientMessage| {
+            let entity = this.clone();
+            div()
+                .id(ElementId::Name(format!("{key}-{id}").into()))
+                .flex_none()
+                .cursor_pointer()
+                .text_color(c.fg)
+                .hover(|d| d.text_color(c.fg_strong))
+                .child(label)
+                .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.send(msg.clone(), cx)))
+        };
+        let id = id.to_owned();
         bubble.child(
             div()
                 .flex()
@@ -261,18 +280,10 @@ pub fn user(this: &Entity<Transcript>, id: &str, text: &str, queued: bool, label
                         .text_color(c.fg_muted)
                         .child(format!("Waiting for {label}'s next step")),
                 )
-                .child(
-                    div()
-                        .id(ElementId::Name(format!("send-now-{id}").into()))
-                        .cursor_pointer()
-                        .text_color(c.fg)
-                        .hover(|d| d.text_color(c.fg_strong))
-                        .child("Send now")
-                        .on_click(move |_, _, cx| {
-                            let id = id.clone();
-                            entity.update(cx, |t, cx| t.send(ClientMessage::SendNow { id }, cx));
-                        }),
-                ),
+                .when(removable, |d| {
+                    d.child(act("unqueue", "Remove", ClientMessage::Unqueue { id: id.clone() }))
+                })
+                .child(act("send-now", "Send now", ClientMessage::SendNow { id: id.clone() })),
         )
     } else {
         bubble
