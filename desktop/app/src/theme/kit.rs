@@ -525,19 +525,17 @@ const RAW: [&str; 11] = [
     "HTTP ",
 ];
 
-// The line to show for "Could not load trips: <why>", and the whole text when its reason is raw.
+// The line to show for "Could not load trips: <why>", and the reason alone when it is raw.
 fn plain(text: &str) -> (String, Option<String>) {
     let raw = |s: &str| RAW.iter().any(|r| s.contains(r));
     if !raw(text) {
         return (text.to_owned(), None);
     }
-    let what = text.split_once(": ").map_or("", |(what, _)| what);
-    let line = if what.is_empty() || raw(what) {
-        "Could not load this"
-    } else {
-        what
+    let (line, why) = match text.split_once(": ") {
+        Some((what, why)) if !what.is_empty() && !raw(what) => (what, why),
+        _ => ("Could not load this", text),
     };
-    (line.to_owned(), Some(text.to_owned()))
+    (line.to_owned(), Some(why.to_owned()))
 }
 
 #[derive(IntoElement)]
@@ -756,7 +754,8 @@ fn primary_still(
         .child(label.into())
 }
 
-// A quiet text action with an icon, for page and section headers.
+// A quiet text action with an icon, for page and section headers. A label longer than its row, such as a name in a Back
+// button, is cut.
 pub fn action(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
@@ -769,10 +768,11 @@ pub fn action(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_nam
         .rounded(tokens::R_CONTROL)
         .cursor_pointer()
         .text_size(tokens::TEXT_SMALL)
+        .max_w_full()
         .text_color(c.fg)
         .hover(|d| d.bg(c.card_hover))
         .child(icon(icon_name, px(14.), c.fg_muted))
-        .child(label.into())
+        .child(div().min_w_0().truncate().child(label.into()))
 }
 
 // A muted line at the end of a card that shows more rows.
@@ -984,6 +984,9 @@ mod tests {
         assert_eq!(shown(gone), (gone.into(), false));
         let raw = "Could not load trips: invalid type: null, expected a string at line 1 column 9";
         assert_eq!(shown(raw), ("Could not load trips".into(), true));
+        // The line above it is not said twice.
+        let why = "invalid type: null, expected a string at line 1 column 9";
+        assert_eq!(plain(raw).1.as_deref(), Some(why));
         assert_eq!(shown("missing field `id`"), ("Could not load this".into(), true));
         assert_eq!(
             shown("Could not load usage: Server returned HTTP 500"),

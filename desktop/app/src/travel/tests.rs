@@ -88,6 +88,32 @@ fn plan() {
 }
 
 #[test]
+fn a_trip_under_way_starts_at_today() {
+    let item = |day: &str, start: &str, end: &str| PlanItem {
+        day: day.into(),
+        start: start.into(),
+        end: end.into(),
+        ..Default::default()
+    };
+    let plan = [
+        item("2026-05-04", "10:00", "11:00"),
+        item("2026-05-05", "22:00", "06:30"),
+        item("2026-05-08", "09:00", ""),
+    ];
+    let at = |now: &str| {
+        let (ahead, over) = rules::days_ahead(&plan, now);
+        let days = |l: Vec<(String, Vec<PlanItem>)>| l.into_iter().map(|(d, _)| d).collect::<Vec<_>>();
+        (days(ahead), days(over))
+    };
+    let (four, five, eight) = ("2026-05-04", "2026-05-05", "2026-05-08");
+    let of = |l: &[&str]| l.iter().map(|d| (*d).to_string()).collect::<Vec<_>>();
+    assert_eq!(at("2026-05-04 23:00"), (of(&[four, five, eight]), of(&[])));
+    // The night train still runs, and later it is over.
+    assert_eq!(at("2026-05-06 05:00"), (of(&[five, eight]), of(&[four])));
+    assert_eq!(at("2026-05-06 08:00"), (of(&[eight]), of(&[four, five])));
+}
+
+#[test]
 fn trip_kind_and_ask() {
     each("tripKind", |n, c| {
         assert_eq!(rules::trip_kind(&de(&c["trip"])), s(&c["expected"]), "{n}");

@@ -2,7 +2,7 @@
 // the page's labels. Cleaning, parsing and merging trips stay on the server.
 use jiff::civil::Date;
 
-use super::data::{PlanItem, Receipt, Trip};
+use super::data::{CheckItem, PlanItem, Receipt, Trip};
 use crate::finance::rules::add_days;
 use crate::hub::wiki::index::plural;
 
@@ -176,6 +176,26 @@ pub fn next_item(plan: &[PlanItem], now: &str) -> Option<PlanItem> {
     })
 }
 
+type Days = Vec<(String, Vec<PlanItem>)>;
+
+// The days of a trip under way at `now` ("YYYY-MM-DD HH:MM"): from today on, and the ones that are over. A day before
+// today with an item that still runs, such as a night train, is not over.
+pub fn days_ahead(plan: &[PlanItem], now: &str) -> (Days, Days) {
+    let today = now.split(' ').next().unwrap_or(now);
+    let running = next_item(plan, now).map(|i| i.day).filter(|d| d.as_str() < today);
+    let from = running.as_deref().unwrap_or(today);
+    group_plan(plan).into_iter().partition(|(day, _)| day.as_str() >= from)
+}
+
+// "4 of 9 done".
+pub fn checklist_text(list: &[CheckItem]) -> String {
+    if list.is_empty() {
+        return String::new();
+    }
+    let done = list.iter().filter(|x| x.done).count();
+    format!("{done} of {} done", list.len())
+}
+
 pub fn trip_kind(trip: &Trip) -> &'static str {
     let events = trip.plan.iter().filter(|i| i.kind == "event").map(|i| i.title.as_str());
     let work = std::iter::once(trip.name.as_str()).chain(events).any(|t| {
@@ -307,10 +327,6 @@ pub fn trip_dates(t: &Trip) -> String {
 
 pub fn day_label(day: &str, today: &str) -> String {
     format!("{}{}", short_day(day, true), if day == today { " · Today" } else { "" })
-}
-
-pub fn item_meta(i: &PlanItem) -> String {
-    joined(&[&i.reference, &i.place], " · ")
 }
 
 pub fn trip_meta(t: &Trip, f: &TripFacts) -> String {

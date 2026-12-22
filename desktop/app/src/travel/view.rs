@@ -1,18 +1,17 @@
 // The Travel page in the hub's style: a large title with its actions, trips as cards, Archived folded, and the open
-// trip with its timeline in cards, then the checklist, receipts and notes.
+// trip with its timeline in cards, from today on while it is under way, then the checklist, receipts and notes.
 use crate::theme::kit::Tip as _;
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::data::{Receipt, Trip};
+use super::data::{PlanItem, Receipt, Trip};
 use super::rules;
 use super::{CONTEXT, FOLD, Sheet, Travel, notes_key, today};
-use crate::finance::page;
 use crate::held::Unsaved;
+use crate::hub::menu::{self, Entry};
 use crate::hub::wiki::index::plural;
+use crate::theme::dialog::Dialog;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 
@@ -52,6 +51,37 @@ fn footnote(text: impl Into<SharedString>, color: Hsla) -> Div {
         .child(text.into())
 }
 
+fn first_line(text: &str) -> String {
+    text.lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("")
+        .to_string()
+}
+
+// A label that opens what is folded under it.
+fn fold_head(id: &'static str, label: &'static str, open: bool, c: &Colors) -> Stateful<Div> {
+    let strong = c.fg_strong;
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .min_h(px(24.))
+        .px(tokens::SPACE_4)
+        .cursor_pointer()
+        .text_size(tokens::TEXT_SMALL)
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.fg_muted)
+        .hover(move |d| d.text_color(strong))
+        .child(kit::icon(
+            if open { "chevron-down" } else { "chevron-right" },
+            px(12.),
+            c.fg_muted,
+        ))
+        .child(label)
+}
+
 impl Travel {
     fn header_el(&self, trip: Option<&Trip>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
@@ -76,10 +106,11 @@ impl Travel {
                 &c,
             )
             .on_click(cx.listener(|t, _, _, cx| t.find(cx)));
-            return bar.child(find).child(
+            // The open form has its own filled button.
+            return bar.child(find).children(self.sheet.is_none().then(|| {
                 kit::primary("tv-new", "New trip", "add", &c)
-                    .on_click(cx.listener(|t, _, window, cx| t.open_sheet(Sheet::Trip(None), window, cx))),
-            );
+                    .on_click(cx.listener(|t, _, window, cx| t.open_sheet(Sheet::Trip(None), window, cx)))
+            }));
         };
         let day = today();
         let (title, sub) = match self.sub {
@@ -99,49 +130,7 @@ impl Travel {
         } else {
             "Travel".to_string()
         };
-        let close = |t: &mut Travel| t.menu = false;
-        let item = |id: &'static str, icon: &str, label: &str| page::menu_item(id, icon, label.to_string(), &c);
-        let id = t.id.clone();
-        let items = vec![
-            item("tv-ask", "sparkle", "Ask the agent").on_click(cx.listener(move |t, _, _, cx| {
-                close(t);
-                t.ask(cx);
-            })),
-            item("tv-home", "home", "Home address").on_click(cx.listener(move |t, _, window, cx| {
-                close(t);
-                t.open_sheet(Sheet::Home, window, cx);
-            })),
-            item("tv-edit", "edit", "Edit trip").on_click(cx.listener(move |t, _, window, cx| {
-                close(t);
-                t.open_sheet(Sheet::Trip(Some(id.clone())), window, cx);
-            })),
-            item("tv-copy", "copy", "Copy summary").on_click(cx.listener(move |t, _, _, cx| {
-                close(t);
-                t.copy_summary(cx);
-            })),
-            item("tv-delete", "trash", "Delete trip").on_click(cx.listener(move |t, _, _, cx| {
-                close(t);
-                t.confirm = true;
-                cx.notify();
-            })),
-        ];
-        let more = div()
-            .relative()
-            .child(
-                kit::icon_button("tv-more", "ellipsis", &c)
-                    .tip("More")
-                    .on_click(cx.listener(|t, _, _, cx| {
-                        t.menu = !t.menu;
-                        cx.notify();
-                    })),
-            )
-            .when(self.menu, |d| {
-                let close = cx.listener(|t, _: &MouseDownEvent, _, cx| {
-                    t.menu = false;
-                    cx.notify();
-                });
-                d.child(page::menu(items, close, &c))
-            });
+        let more = menu::more("tv-more", Self::trip_menu(&t.id, cx));
         div()
             .flex()
             .flex_col()
@@ -154,6 +143,40 @@ impl Travel {
                 ),
             )
             .child(kit::title_bar(title, sub, &c).child(more))
+    }
+
+    fn trip_menu(id: &str, cx: &mut Context<Self>) -> Vec<Entry> {
+        type Act = Box<dyn Fn(&mut Travel, &mut Window, &mut Context<Travel>)>;
+        let entry = |label: &'static str, icon: &'static str, act: Act| {
+            let me = cx.entity().downgrade();
+            Entry::new(label, icon, move |window, cx| {
+                let _ = me.update(cx, |t, cx| act(t, window, cx));
+            })
+        };
+        let id = id.to_owned();
+        vec![
+            entry("Ask the agent", "sparkle", Box::new(|t, _, cx| t.ask(cx))),
+            entry(
+                "Home address",
+                "home",
+                Box::new(|t, window, cx| t.open_sheet(Sheet::Home, window, cx)),
+            ),
+            entry(
+                "Edit trip",
+                "edit",
+                Box::new(move |t, window, cx| t.open_sheet(Sheet::Trip(Some(id.clone())), window, cx)),
+            ),
+            entry("Copy summary", "copy", Box::new(|t, _, cx| t.copy_summary(cx))),
+            entry(
+                "Delete trip",
+                "trash",
+                Box::new(|t, _, cx| {
+                    t.confirm = true;
+                    cx.notify();
+                }),
+            )
+            .danger(),
+        ]
     }
 
     fn sheet_el(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
@@ -311,28 +334,10 @@ impl Travel {
             .gap(px(28.))
             .child(kit::group(kit::section("Upcoming", &c), upcoming))
             .when(!archived.is_empty(), |d| {
-                let head = div()
-                    .id("tv-archived")
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_6)
-                    .min_h(px(24.))
-                    .px(tokens::SPACE_4)
-                    .cursor_pointer()
-                    .text_size(tokens::TEXT_SMALL)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_muted)
-                    .hover(|d| d.text_color(c.fg_strong))
-                    .child(kit::icon(
-                        if open { "chevron-down" } else { "chevron-right" },
-                        px(12.),
-                        c.fg_muted,
-                    ))
-                    .child("Archived")
-                    .on_click(cx.listener(|t, _, _, cx| {
-                        t.archived_open = !t.archived_open;
-                        cx.notify();
-                    }));
+                let head = fold_head("tv-archived", "Archived", open, &c).on_click(cx.listener(|t, _, _, cx| {
+                    t.archived_open = !t.archived_open;
+                    cx.notify();
+                }));
                 d.child(
                     div()
                         .flex()
@@ -350,19 +355,57 @@ impl Travel {
         if trip.plan.is_empty() {
             return kit::group(kit::section("Itinerary", &c), kit::empty("No plan yet", &c));
         }
+        let under_way = rules::trip_state(&trip.from, &trip.to, &day) == "now";
         let now = crate::hub::time::local(crate::hub::now_ms())
             .strftime("%Y-%m-%d %H:%M")
             .to_string();
-        let next = (rules::trip_state(&trip.from, &trip.to, &day) == "now")
-            .then(|| rules::next_item(&trip.plan, &now))
-            .flatten()
-            .map(|i| i.id);
-        let days = rules::group_plan(&trip.plan).into_iter().map(|(d, items)| {
-            let last = items.len().saturating_sub(1);
-            let lines = items.into_iter().enumerate().map(|(n, i)| {
-                let picked = next.as_deref() == Some(i.id.as_str());
-                let meta = rules::item_meta(&i);
-                let tone = if picked { c.accent } else { c.fg_muted };
+        let next = under_way.then(|| rules::next_item(&trip.plan, &now)).flatten();
+        let next = next.map(|i| i.id).unwrap_or_default();
+        let (ahead, over) = if under_way {
+            rules::days_ahead(&trip.plan, &now)
+        } else {
+            (rules::group_plan(&trip.plan), vec![])
+        };
+        let nothing = ahead.is_empty().then(|| kit::empty("Nothing more planned", &c));
+        let ahead: Vec<Div> = ahead
+            .iter()
+            .map(|(d, items)| self.day_el(d, items, &next, &day, cx))
+            .collect();
+        let earlier = (!over.is_empty()).then(|| {
+            let open = self.over_open;
+            let head = fold_head("tv-over", "Earlier days", open, &c).on_click(cx.listener(|t, _, _, cx| {
+                t.over_open = !t.over_open;
+                cx.notify();
+            }));
+            let shown = if open { over.as_slice() } else { &[] };
+            let days: Vec<Div> = shown
+                .iter()
+                .map(|(d, items)| self.day_el(d, items, &next, &day, cx))
+                .collect();
+            div().flex().flex_col().gap(tokens::SPACE_16).child(head).children(days)
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
+            .children(nothing)
+            .children(ahead)
+            .children(earlier)
+    }
+
+    // A day of the itinerary; `next` is the id of the item that is next or runs now.
+    fn day_el(&self, day: &str, items: &[PlanItem], next: &str, today: &str, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let last = items.len().saturating_sub(1);
+        let lines: Vec<Div> = items
+            .iter()
+            .enumerate()
+            .map(|(n, i)| {
+                let tone = if !next.is_empty() && next == i.id {
+                    c.accent
+                } else {
+                    c.fg_muted
+                };
                 div()
                     .flex()
                     .gap(tokens::SPACE_12)
@@ -413,33 +456,55 @@ impl Travel {
                             .min_h(px(36.))
                             .pb(tokens::SPACE_8)
                             .child(div().pt(px(4.)).text_color(c.fg_strong).child(i.title.clone()))
-                            .when(!meta.is_empty(), |d| {
-                                d.child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(meta))
-                            }),
+                            .children(Self::item_line(i, &c, cx)),
                     )
-            });
-            kit::group(
-                kit::section(rules::day_label(&d, &day), &c),
-                kit::card(&c).py(tokens::SPACE_4).children(lines),
-            )
+            })
+            .collect();
+        kit::group(
+            kit::section(rules::day_label(day, today), &c),
+            kit::card(&c).py(tokens::SPACE_4).children(lines),
+        )
+    }
+
+    // The muted line of an item: its booking code, which a click copies, and its place.
+    fn item_line(i: &PlanItem, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let strong = c.fg_strong;
+        let code = (!i.reference.is_empty()).then(|| {
+            let code = i.reference.clone();
+            div()
+                .id(SharedString::from(format!("tv-code-{}", i.id)))
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .cursor_pointer()
+                .hover(move |d| d.text_color(strong))
+                .child(code.clone())
+                .child(kit::icon("copy", px(12.), c.fg_muted))
+                .tip("Copy the booking code")
+                .on_click(cx.listener(move |t, _, _, cx| t.copy_code(&code, cx)))
         });
-        div().flex().flex_col().gap(tokens::SPACE_16).children(days)
+        let place = (!i.place.is_empty()).then(|| i.place.clone());
+        (code.is_some() || place.is_some()).then(|| {
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_x(tokens::SPACE_12)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .children(code)
+                .children(place)
+        })
     }
 
     fn overview_el(&self, trip: &Trip, receipts: &[Receipt], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let open_checks = trip.checklist.iter().filter(|x| !x.done).count();
         let totals = rules::totals_text(receipts);
         let rows = [
             (
                 "Checklist",
                 "checklist",
                 c.accent,
-                if open_checks > 0 {
-                    format!("{open_checks} open")
-                } else {
-                    String::new()
-                },
+                rules::checklist_text(&trip.checklist),
             ),
             (
                 "Receipts",
@@ -458,7 +523,7 @@ impl Travel {
                 if Unsaved::has(&notes_key(&trip.id), cx) {
                     "Not saved yet".into()
                 } else {
-                    trip.notes.lines().next().unwrap_or("").to_string()
+                    first_line(&trip.notes)
                 },
             ),
         ]
@@ -572,32 +637,7 @@ impl Travel {
     fn trip_el(&self, trip: &Trip, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let receipts = self.receipts_of(&trip.id);
-        let confirm = self.confirm.then(|| {
-            kit::card(&c)
-                .flex_row()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .px(kit::ROW_PAD)
-                .py(tokens::SPACE_12)
-                .child(div().flex_1().text_color(c.err).child(format!(
-                    "Delete {}? Its receipts and their files are deleted too.",
-                    trip.name
-                )))
-                .child(
-                    kit::button("tv-delete-no", "Cancel", &c).on_click(cx.listener(|t, _, _, cx| {
-                        t.confirm = false;
-                        cx.notify();
-                    })),
-                )
-                .child(
-                    Button::new("tv-delete-yes")
-                        .label("Delete")
-                        .danger()
-                        .small()
-                        .on_click(cx.listener(|t, _, _, cx| t.delete(cx))),
-                )
-        });
-        let body = match self.sub {
+        match self.sub {
             Some("Checklist") => self.checklist_el(trip, cx),
             Some("Receipts") => self.receipts_el(&receipts, cx),
             Some(_) => kit::card(&c)
@@ -611,13 +651,26 @@ impl Travel {
                     cx,
                 )),
             None => self.overview_el(trip, &receipts, cx),
-        };
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
-            .children(confirm)
-            .child(body)
+        }
+    }
+
+    // Asks before the open trip goes.
+    fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
+        if !self.confirm {
+            return None;
+        }
+        let ask = kit::dialog(
+            "tv-delete",
+            "Delete this trip?",
+            "Its receipts and their files are deleted too.",
+            "Delete trip",
+            cx.listener(|t, _, _, cx| t.delete(cx)),
+            cx.listener(|t, _, _, cx| {
+                t.confirm = false;
+                cx.notify();
+            }),
+        );
+        Some(ask.deletes())
     }
 }
 
@@ -672,5 +725,6 @@ impl Render for Travel {
                 ),
                 note,
             ))
+            .children(self.question(cx))
     }
 }

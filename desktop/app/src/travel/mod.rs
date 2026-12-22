@@ -61,8 +61,10 @@ pub struct Travel {
     pub archived_open: bool,
     pub receipts_all: bool,
     pub finding: bool,
+    // Asks before the open trip is deleted.
     pub confirm: bool,
-    pub menu: bool,
+    // The days of a trip under way that are over show too.
+    pub over_open: bool,
     pub sheet: Option<Sheet>,
     // The sheet's save runs; it stays open until the server took it.
     saving: bool,
@@ -137,7 +139,7 @@ impl Travel {
             receipts_all: false,
             finding: false,
             confirm: false,
-            menu: false,
+            over_open: false,
             sheet: None,
             saving: false,
             name: Field::new(name),
@@ -204,6 +206,7 @@ impl Travel {
         self.open = Some(id);
         self.sub = None;
         self.receipts_all = false;
+        self.over_open = false;
         self.confirm = false;
         self.focus.focus(window, cx);
         cx.notify();
@@ -231,11 +234,9 @@ impl Travel {
         cx.notify();
     }
 
-    // Escape closes the menu or the delete question before it leaves the page.
+    // Escape closes the form before it leaves the page.
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.menu) || std::mem::take(&mut self.confirm) {
-            cx.notify();
-        } else if self.sheet.is_some() {
+        if self.sheet.is_some() {
             self.cancel_sheet(window, cx);
         } else {
             self.back(window, cx);
@@ -602,6 +603,11 @@ impl Travel {
         let text = rules::summary(&t, &self.receipts_of(&t.id));
         cx.write_to_clipboard(ClipboardItem::new_string(text));
         self.say("Summary copied", cx);
+    }
+
+    pub fn copy_code(&mut self, code: &str, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(ClipboardItem::new_string(code.to_owned()));
+        self.say(format!("Copied {code}"), cx);
     }
 
     // The trip and its page, each with a scroll place of its own.

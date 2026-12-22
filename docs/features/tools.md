@@ -7,7 +7,9 @@ current first, then upcoming, then undated, with past trips folded under Archive
 in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or receipt's files go to `trash/` for 7 days.
 
 - **A trip** has its itinerary, one group per day with the next timed item marked, a Checklist, Receipts and Notes. A tick
-  flips one item (`POST /api/travel/check`), so items the travel tool added meanwhile stay
+  flips one item (`POST /api/travel/check`), so items the travel tool added meanwhile stay. On the desktop a trip under
+  way starts at today, with the days that are over folded under Earlier days. The rows of the Checklist, Receipts and
+  Notes say what is in them ("4 of 9 done", "852 EUR", the first line), and a click on a booking code copies it
 - **Find in calendar** sends the hub's events from 30 days back to 120 ahead to Claude (Sonnet, work account, no tools),
   which groups flights, trains, hotels and events away from home into trips. A found trip follows the calendar on the next
   Find until you edit it, and a deleted one is not found again (`mergeTrips` in `shared/finance/travel.ts`,

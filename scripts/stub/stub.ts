@@ -426,9 +426,11 @@ const travel = (): TravelData => ({
   trips: [
     trip('t1', 'Conference in Lisbon', travelDay(-1), travelDay(2), {
       calendar: true,
+      notes: 'Door code of the flat: ask at the desk\nThe keys go back on the last day',
       plan: [
         plan('p1', -1, 'flight', '08:10', '11:40', 'OSL to LIS', '', 'XY123'),
         plan('p2', -1, 'hotel', '15:00', '', 'Hotel check-in', 'Baixa', ''),
+        plan('p4', 0, 'event', '09:00', '17:30', 'Conference, day one', 'Congress centre', ''),
         plan('p3', 2, 'flight', '18:20', '23:50', 'LIS to OSL', '', 'XY124'),
       ],
       checklist: [
@@ -438,6 +440,12 @@ const travel = (): TravelData => ({
     }),
     trip('t2', 'Cabin weekend', travelDay(19), travelDay(21)),
     trip('t3', 'Summer road trip', '', ''),
+    trip(
+      't5',
+      'Walk through the western valleys with the cousins, the neighbours and both dogs, from the first hut to the last ferry home',
+      travelDay(40),
+      travelDay(47),
+    ),
     trip('t4', 'Team offsite', travelDay(-60), travelDay(-58)),
   ],
   receipts: [
