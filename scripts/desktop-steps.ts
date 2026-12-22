@@ -83,7 +83,7 @@ const PAGES: Record<string, Page> = {
   usage: { name: 'Usage', parts: { tokens: ['880 663'] } },
   mcp: { name: 'MCP', search: '1190 64', parts: { tools: ['900 150'] } },
   sketches: { name: 'Sketches', search: '890 172', parts: { all: ['640 541'] } },
-  pulls: { side: '23 260', at: '200 560', parts: { pull: ['320 130'] } },
+  pulls: { side: '23 260', at: '200 560', parts: { pull: ['200 130'] } },
   changes: { side: '23 212', at: '200 560', parts: { diff: ['scroll 200 560 1000000', '120 858'] } },
   explorer: { side: '23 164', at: '200 560', search: '160 187', parts: { many: ['115 237'] } },
   editor: { side: '23 164', at: '600 560', parts: { big: ['key cmd+p', 'text big.ts', 'wait', 'key Enter', 'wait'] } },

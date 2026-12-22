@@ -148,7 +148,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | Piece | Use |
 | --- | --- |
 | `page`, `column` | the scrolling page and its centred column |
-| `title_bar` | a large title over an optional muted line that says something new, such as a date; actions on the right, below when narrow |
+| `title_bar` | a large title of at most two lines, in full in a tooltip when cut, over an optional muted line that says something new, such as a date; actions on the right, below when narrow |
 | `section`, `group` | a label row without a count over its body, 8px apart |
 | `card`, `list` | the rounded card, and a card of rows with hairline separators; `list` rounds its first and last row to the card |
 | `row`, `still_row` | a clickable row, and one without pointer or hover |

@@ -5,7 +5,7 @@ use gpui_kit::*;
 use super::history::{Place, Spot};
 use super::swipe::Swipe;
 use super::{Back, Forward, Shell};
-use crate::sidebar::{Page, View};
+use crate::sidebar::Page;
 
 impl Shell {
     // What shows now; none while a chat, a file or the trips are on their way.
@@ -43,15 +43,9 @@ impl Shell {
             Page::Settings => self.settings.read(cx).place(),
             Page::Design => self.design.read(cx).place(),
             Page::Sketches => self.sketches.read(cx).place(),
-            // A view of the side panel, not a page.
-            Page::GitHub => return None,
+            Page::GitHub => self.pulls.read(cx).place(),
         };
-        let pull = if sidebar.panel() == Some(View::GitHub) {
-            self.pulls.read(cx).open
-        } else {
-            None
-        };
-        Some(Place { page, chat, pull, spot })
+        Some(Place { page, chat, spot })
     }
 
     // The open chat, once it is here.
@@ -83,7 +77,7 @@ impl Shell {
             Page::Settings => self.settings.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Design => self.design.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Sketches => self.sketches.update(cx, |p, cx| p.go_to(spot, window, cx)),
-            Page::GitHub => false,
+            Page::GitHub => self.pulls.update(cx, |p, cx| p.go_to(spot, window, cx)),
         }
     }
 
@@ -126,9 +120,6 @@ impl Shell {
         if !here && !to.chat.as_ref().is_some_and(open) {
             return false;
         }
-        if to.pull.is_some_and(|n| !self.pulls.read(cx).has(n)) {
-            return false;
-        }
         if here && !self.go_to(to, window, cx) {
             return false;
         }
@@ -145,13 +136,6 @@ impl Shell {
             if here {
                 self.go_to(to, window, cx);
             }
-        }
-        let listed = self.sidebar.read(cx).panel() == Some(View::GitHub);
-        if to.pull.is_some() && !listed {
-            self.sidebar.update(cx, |b, cx| b.open_page(Page::GitHub, cx));
-        }
-        if to.pull.is_some() || listed {
-            self.pulls.update(cx, |p, cx| p.go_to(to.pull, cx));
         }
         cx.notify();
         true

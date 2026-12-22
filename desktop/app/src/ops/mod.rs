@@ -34,8 +34,6 @@ pub fn short(sha: &str) -> &str {
     sha.get(..7).unwrap_or(sha)
 }
 
-// The height of a `row` with meta.
-const TWO_LINE_ROW_H: Pixels = px(42.);
 // The height of a `card_row` with meta.
 const CARD_ROW_H: Pixels = px(54.);
 

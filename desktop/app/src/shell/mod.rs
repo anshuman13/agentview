@@ -331,8 +331,9 @@ impl Shell {
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
         let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
         let memory_nav = cx.new(|cx| memory::Nav::new(memory.clone(), cx));
+        let pulls_nav = cx.new(|cx| pulls::Nav::new(pulls.clone(), cx));
         sidebar.update(cx, |s, _| {
-            s.pulls = Some(pulls.clone());
+            s.pulls = Some(pulls_nav.into());
             s.memory = Some(memory_nav.into());
         });
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
@@ -898,7 +899,8 @@ impl Shell {
             Page::Finance => &self.finance.read(cx).focus,
             Page::Travel => &self.travel.read(cx).focus,
             Page::Deploy => &self.deploy.read(cx).focus,
-            Page::GitHub => &self.pulls.read(cx).focus,
+            Page::GitHub if self.sidebar.read(cx).lists_page() => &self.pulls.read(cx).focus,
+            Page::GitHub => &self.pulls.read(cx).page_focus,
             Page::Mcp => &self.mcp.read(cx).focus,
             Page::Usage => &self.usage.read(cx).focus,
             Page::Settings => &self.settings.read(cx).focus,

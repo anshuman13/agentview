@@ -1,7 +1,7 @@
 use jiff::tz::TimeZone;
 use serde_json::{Value, json};
 
-use super::data::{McpRow, PullRequest, UsageReport};
+use super::data::{CheckState, McpRow, PrCheck, PullRequest, UsageReport};
 use super::mcp_rules::{self as mcp, Filter, default_labels};
 use super::{github, usage};
 
@@ -137,6 +137,25 @@ fn pr_chat_matches_the_repository() {
     assert_eq!(github::pr_chat(&live, &pr(12, "/src/app"), of).unwrap().0, "mine");
     assert_eq!(github::pr_chat(&live, &pr(12, "/src/site"), of).unwrap().0, "other");
     assert!(github::pr_chat(&live, &pr(7, "/src/app"), of).is_none());
+}
+
+// Only the first seven show, so a failed check must not be the eighth.
+#[test]
+fn failed_checks_come_first() {
+    let check = |(name, state): (&str, CheckState)| PrCheck {
+        name: name.into(),
+        state,
+    };
+    let checks = [
+        ("lint", CheckState::Success),
+        ("e2e", CheckState::Pending),
+        ("unit", CheckState::Failure),
+        ("types", CheckState::Success),
+        ("build", CheckState::Failure),
+    ];
+    let first = github::checks_first(&checks.map(check));
+    let names: Vec<&str> = first.iter().map(|k| k.name.as_str()).collect();
+    assert_eq!(names, ["unit", "build", "e2e", "lint", "types"]);
 }
 
 #[test]

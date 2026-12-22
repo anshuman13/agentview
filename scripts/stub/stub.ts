@@ -1083,6 +1083,21 @@ function personalPage() {
   };
 }
 
+const pullDetail = () => ({
+  body: 'The suite waited for a fixed second after each click. It now waits for the page.\n\n- One helper for all waits\n- No fixed sleeps left',
+  checks: [
+    { name: 'lint', state: 'success' },
+    { name: 'unit tests', state: 'failure' },
+    { name: 'e2e', state: 'pending' },
+  ],
+  reviews: [{ author: 'grace', state: 'APPROVED', body: 'Much faster here too' }],
+  files: [
+    { path: 'e2e/wait.ts', additions: 9, deletions: 0 },
+    { path: 'e2e/login.spec.ts', additions: 3, deletions: 4 },
+  ],
+  commits: [{ oid: 'abc1234'.padEnd(40, '0'), message: 'Wait for the page' }],
+});
+
 const usageWindow = (pct: number, hours: number) => ({ pct, resetsAt: Date.now() + hours * 3_600_000 });
 
 const GET: Record<string, (u: URL) => unknown> = {
@@ -1269,7 +1284,7 @@ const GET: Record<string, (u: URL) => unknown> = {
       draft: true,
       review: '',
       checks: 'failure',
-      updatedAt: '',
+      updatedAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
       url: 'https://github.com/o/r/pull/6',
       sha: '',
       additions: 3,
@@ -1286,7 +1301,7 @@ const GET: Record<string, (u: URL) => unknown> = {
       draft: false,
       review: '',
       checks: 'success',
-      updatedAt: '',
+      updatedAt: new Date(Date.now() - 3_600_000).toISOString(),
       url: 'https://github.com/o/r/pull/8',
       sha: '',
       additions: 12,
@@ -1296,6 +1311,8 @@ const GET: Record<string, (u: URL) => unknown> = {
       repo: '/repo',
     },
   ],
+  '/api/gh/pr/6': pullDetail,
+  '/api/gh/pr/8': pullDetail,
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
   '/api/finance/world': worldPage,

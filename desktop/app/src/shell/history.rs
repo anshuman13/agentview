@@ -95,8 +95,6 @@ pub struct Place {
     pub page: Page,
     // The open chat, for the chat and the workspace pages.
     pub chat: Option<String>,
-    // The pull request open in the side panel.
-    pub pull: Option<u64>,
     pub spot: Spot,
 }
 
@@ -106,8 +104,8 @@ impl Place {
     }
 
     // All but the scroll position.
-    fn key(&self) -> (Page, &Option<String>, Option<u64>, &[String]) {
-        (self.page, &self.chat, self.pull, self.spot.item.as_slice())
+    fn key(&self) -> (Page, &Option<String>, &[String]) {
+        (self.page, &self.chat, self.spot.item.as_slice())
     }
 
     // The same file of the same chat, on whatever line.
@@ -201,7 +199,6 @@ mod tests {
         Place {
             page: Page::Meetings,
             chat: None,
-            pull: None,
             spot: Spot::new(item, Top::default()),
         }
     }

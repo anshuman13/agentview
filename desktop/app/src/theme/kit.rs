@@ -123,7 +123,7 @@ pub fn body() -> Div {
     column().pt(tokens::SPACE_4)
 }
 
-// A large title over an optional muted line; actions go on the right with `.child`, or below in a narrow page.
+// A large title of at most two lines over an optional muted line; actions go on the right with `.child`, or below in a narrow page.
 pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
     div().flex().flex_wrap().items_center().gap(tokens::SPACE_8).child(
         div()
@@ -138,7 +138,7 @@ pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors
                     .line_height(px(32.))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
-                    .child(title.into()),
+                    .child(page_title(title.into())),
             )
             .children(
                 sub.filter(|s| !s.is_empty())
@@ -293,16 +293,18 @@ impl From<StyledText> for Title {
     }
 }
 
-// One line of text with an ellipsis where it is too long, and then the full text in a tooltip.
-pub fn cut(text: impl Into<SharedString>) -> Stateful<Div> {
-    let text = text.into();
-    let is_cut = Rc::new(Cell::new(false));
-    let (seen, full, measured) = (is_cut.clone(), text.clone(), text.clone());
+// Text with an ellipsis where `is_cut` finds it too long for its width, and then the full text in a tooltip.
+fn shortened(
+    id: impl Into<ElementId>,
+    text: SharedString,
+    is_cut: fn(&SharedString, Pixels, &mut Window) -> bool,
+) -> Stateful<Div> {
+    let cut = Rc::new(Cell::new(false));
+    let (seen, full, measured) = (cut.clone(), text.clone(), text.clone());
     div()
-        .id(ElementId::Name(text.clone()))
+        .id(id)
         .overflow_hidden()
         .text_ellipsis()
-        .whitespace_nowrap()
         .tooltip(move |window, cx| {
             if seen.get() {
                 Tooltip::new(full.clone()).build(window, cx)
@@ -311,15 +313,36 @@ pub fn cut(text: impl Into<SharedString>) -> Stateful<Div> {
             }
         })
         .child(text)
-        .on_prepaint(move |b, window, _| {
-            // A line cannot be shaped with a break in it.
-            let line: SharedString = measured.replace('\n', " ").into();
-            let style = window.text_style();
-            let size = style.font_size.to_pixels(window.rem_size());
-            let run = style.to_run(line.len());
-            let shaped = window.text_system().shape_line(line, size, &[run], None);
-            is_cut.set(shaped.width() > b.size.width + px(0.5));
-        })
+        .on_prepaint(move |b, window, _| cut.set(is_cut(&measured, b.size.width, window)))
+}
+
+// One line of text with an ellipsis where it is too long, and then the full text in a tooltip.
+pub fn cut(text: impl Into<SharedString>) -> Stateful<Div> {
+    let text = text.into();
+    let too_wide = |text: &SharedString, room: Pixels, window: &mut Window| {
+        // A line cannot be shaped with a break in it.
+        let line: SharedString = text.replace('\n', " ").into();
+        let style = window.text_style();
+        let size = style.font_size.to_pixels(window.rem_size());
+        let run = style.to_run(line.len());
+        let shaped = window.text_system().shape_line(line, size, &[run], None);
+        shaped.width() > room + px(0.5)
+    };
+    shortened(ElementId::Name(text.clone()), text, too_wide).whitespace_nowrap()
+}
+
+// A page's title on at most two lines.
+fn page_title(text: SharedString) -> Stateful<Div> {
+    let too_long = |text: &SharedString, room: Pixels, window: &mut Window| {
+        let style = window.text_style();
+        let size = style.font_size.to_pixels(window.rem_size());
+        let run = style.to_run(text.len());
+        let shaped = window
+            .text_system()
+            .shape_text(text.clone(), size, &[run], Some(room), None);
+        shaped.is_ok_and(|lines| lines.iter().map(|l| l.wrap_boundaries().len() + 1).sum::<usize>() > 2)
+    };
+    shortened("page-title", text, too_long).line_clamp(2)
 }
 
 // A title over a muted line, filling the row.

@@ -214,10 +214,11 @@ only raises the window.
 whom, and HEAD. Deploy, Branch and Roll back each ask first, with a warning for production; Escape closes the question. An app switch shows when the
 repo has several, and the log is polled every 3 s. Desktop: `desktop/app/src/ops/deploy.rs`.
 
-**Pull requests** has three groups: waiting for my review, mine and all open. A row shows checks and review state, and a
-button for the chat that made the PR. Its page has the description, checks, reviews, files and commits, and Open on
-GitHub. A `gh` setup error shows its fix. Approve, request changes, comment, merge, check out and the
-review findings' Fix and Dismiss are on the phone only.
+**Pull requests** lists the open ones in the sidebar in three groups: waiting for my review, mine and all open. A row shows
+checks and review state, and a button for the chat that made the PR. The page beside the list shows the chosen one: its
+description, checks (failed first), reviews, files and commits, seven of each until Show all, and Open on GitHub. A `gh`
+setup error shows its fix there. Approve, request changes, comment, merge, check out and the review findings' Fix and
+Dismiss are on the phone only.
 
 **MCP servers** lists the servers in Needs attention (a login or a failure), Active and Off, with search and a filter for
 Show (all, connected, not connected, hidden) and Source (`shared/fixtures/mcp-groups.json`). The phone has one list by

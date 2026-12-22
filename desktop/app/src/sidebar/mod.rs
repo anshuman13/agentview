@@ -25,7 +25,6 @@ use gpui_kit::component::menu::ContextMenuExt;
 use serde_json::{Value, json};
 
 use crate::net::{Binned, SavedSession};
-use crate::ops::pulls::Pulls;
 use crate::protocol::LiveChat;
 use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
@@ -149,7 +148,6 @@ impl Page {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum View {
     Codex,
-    GitHub,
     Sessions,
     Workspace,
 }
@@ -165,7 +163,7 @@ const VIEWS: [(&str, &str, Target); 6] = [
     ("sparkle", "Codex", Target::View(View::Codex)),
     ("files", "Explorer", Target::Page(Page::Files)),
     ("source-control", "Source control", Target::Page(Page::Changes)),
-    ("github", "GitHub pull requests", Target::View(View::GitHub)),
+    ("github", "GitHub pull requests", Target::Page(Page::GitHub)),
     ("comment-discussion", "Sessions", Target::View(View::Sessions)),
     ("repo", "Workspace", Target::View(View::Workspace)),
 ];
@@ -205,9 +203,8 @@ pub struct Sidebar {
     beside: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
     pub pane: Option<AnyView>,
-    // The GitHub view's list, which the shell also keeps for its bridge state.
-    pub pulls: Option<Entity<Pulls>>,
-    // The Memory page's own list, in place of the chats while the page shows.
+    // The Pull requests page's own list, and Memory's, in place of the chats while the page shows.
+    pub pulls: Option<AnyView>,
     pub memory: Option<AnyView>,
     workspace: Entity<WorkspaceView>,
     bin: Vec<Binned>,
@@ -567,11 +564,6 @@ impl Sidebar {
 
     pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
         self.walk.clear();
-        if page == Page::GitHub {
-            self.ws_panel = false;
-            self.set_open(false);
-            return self.show_view(View::GitHub, cx);
-        }
         if self.page != page {
             self.beside = false;
         }
@@ -580,7 +572,7 @@ impl Sidebar {
             self.view = View::Codex;
             self.ws_panel = false;
         }
-        if page.is_workspace() || page == Page::Memory {
+        if page.is_workspace() || matches!(page, Page::Memory | Page::GitHub) {
             self.ws_panel = true;
             self.shown = true;
         }
@@ -612,14 +604,24 @@ impl Sidebar {
         cx.notify();
     }
 
-    // The panel shows the page's own list, the workspace pane or Memory's, instead of a view.
+    // The page's own list: the workspace pane, Memory's or the pull requests.
+    fn own_pane(&self) -> Option<&AnyView> {
+        match self.page {
+            Page::Memory => self.memory.as_ref(),
+            Page::GitHub => self.pulls.as_ref(),
+            p if p.is_workspace() => self.pane.as_ref(),
+            _ => None,
+        }
+    }
+
+    // The panel shows the page's own list instead of a view.
     fn pane_shown(&self) -> bool {
-        let own = match self.page {
-            Page::Memory => &self.memory,
-            p if p.is_workspace() => &self.pane,
-            _ => return false,
-        };
-        self.ws_panel && own.is_some()
+        self.ws_panel && self.own_pane().is_some()
+    }
+
+    // That list is on screen.
+    pub fn lists_page(&self) -> bool {
+        self.open() && self.pane_shown()
     }
 
     fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
@@ -632,11 +634,6 @@ impl Sidebar {
             self.set_open(true);
             if view == View::Codex && !self.page.is_hub() {
                 self.page = Page::Home;
-            }
-            if view == View::GitHub
-                && let Some(p) = &self.pulls
-            {
-                p.update(cx, |p, cx| p.load(false, cx));
             }
         }
         cx.notify();
@@ -1202,15 +1199,9 @@ impl Render for Sidebar {
             self.opened = None;
         }
         let linked = store.linked;
-        let own = if self.page == Page::Memory {
-            &self.memory
-        } else {
-            &self.pane
-        };
-        let pane = own.clone().filter(|_| self.pane_shown());
+        let pane = self.own_pane().cloned().filter(|_| self.pane_shown());
         let panel = self.open().then(|| {
             let own: Option<AnyView> = match self.view {
-                View::GitHub => self.pulls.clone().map(Into::into),
                 View::Workspace => Some(self.workspace.clone().into()),
                 _ => None,
             };

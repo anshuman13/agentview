@@ -1,5 +1,5 @@
 // The GitHub page's rules.
-use super::data::{CheckState, PullRequest};
+use super::data::{CheckState, PrCheck, PullRequest};
 
 pub struct Setup {
     pub title: &'static str,
@@ -40,6 +40,27 @@ pub fn check_text(state: CheckState) -> &'static str {
         CheckState::Pending => "Checks running",
         CheckState::None => "No checks",
     }
+}
+
+// One check's state, beside its name.
+pub fn check_word(state: CheckState) -> &'static str {
+    match state {
+        CheckState::Success => "Passed",
+        CheckState::Failure => "Failed",
+        CheckState::Pending => "Running",
+        CheckState::None => "No result",
+    }
+}
+
+// The checks that failed first, then those that run; each kind keeps its order.
+pub fn checks_first(checks: &[PrCheck]) -> Vec<PrCheck> {
+    let mut out = checks.to_vec();
+    out.sort_by_key(|k| match k.state {
+        CheckState::Failure => 0,
+        CheckState::Pending => 1,
+        _ => 2,
+    });
+    out
 }
 
 pub fn check_mark(state: CheckState) -> &'static str {
