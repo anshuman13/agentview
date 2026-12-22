@@ -1,0 +1,273 @@
+// A question over the whole window: what is asked, one sentence, Cancel and one filled button named for the act. Enter
+// answers it unless it deletes something, Escape or a click beside it cancels, Tab goes between the two buttons, and the
+// focus returns to where it was. A view draws it with `children` for as long as it asks.
+use std::rc::Rc;
+
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::{Theme, kit, tokens};
+
+actions!(dialog, [Answer, Dismiss, NextButton]);
+
+const CONTEXT: &str = "Question";
+const WIDTH: Pixels = px(400.);
+
+type Act = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("enter", Answer, Some(CONTEXT)),
+        KeyBinding::new("escape", Dismiss, Some(CONTEXT)),
+        KeyBinding::new("tab", NextButton, Some(CONTEXT)),
+        KeyBinding::new("shift-tab", NextButton, Some(CONTEXT)),
+    ]);
+}
+
+#[derive(IntoElement)]
+pub struct Dialog {
+    id: SharedString,
+    title: SharedString,
+    text: SharedString,
+    act: SharedString,
+    deletes: bool,
+    yes: Act,
+    no: Act,
+}
+
+impl Dialog {
+    // Deletes or drops what cannot be had back at once: the button is red and Enter alone does not press it.
+    pub fn deletes(mut self) -> Self {
+        self.deletes = true;
+        self
+    }
+}
+
+pub fn dialog(
+    id: impl Into<SharedString>,
+    title: impl Into<SharedString>,
+    text: impl Into<SharedString>,
+    act: impl Into<SharedString>,
+    yes: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    no: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Dialog {
+    Dialog {
+        id: id.into(),
+        title: title.into(),
+        text: text.into(),
+        act: act.into(),
+        deletes: false,
+        yes: Box::new(yes),
+        no: Box::new(no),
+    }
+}
+
+struct Held {
+    dialog: FocusHandle,
+    cancel: FocusHandle,
+    act: FocusHandle,
+    // What had the focus when the question came.
+    back: Option<FocusHandle>,
+}
+
+impl RenderOnce for Dialog {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let held = window.use_keyed_state(self.id.clone(), cx, |window, cx| {
+            let back = window.focused(cx);
+            let dialog = cx.focus_handle();
+            dialog.focus(window, cx);
+            Held {
+                dialog,
+                cancel: cx.focus_handle(),
+                act: cx.focus_handle(),
+                back,
+            }
+        });
+        let held = held.read(cx);
+        let (dialog, cancel, act) = (held.dialog.clone(), held.cancel.clone(), held.act.clone());
+        // The focus goes back first, so an answer may move it on.
+        let then = |act: Act| -> Rc<dyn Fn(&mut Window, &mut App)> {
+            let back = held.back.clone();
+            Rc::new(move |window: &mut Window, cx: &mut App| {
+                if let Some(back) = &back {
+                    back.focus(window, cx);
+                }
+                act(&ClickEvent::default(), window, cx);
+            })
+        };
+        let (yes, no) = (then(self.yes), then(self.no));
+        let deletes = self.deletes;
+        let focus = c.focus;
+        let fill = if deletes { c.err } else { c.primary };
+        let buttons = div()
+            .flex()
+            .justify_end()
+            .gap(tokens::SPACE_8)
+            .pt(tokens::SPACE_12)
+            .child(
+                kit::button("dialog-cancel", "Cancel", &c)
+                    .track_focus(&cancel)
+                    .focus_visible(move |d| d.border_color(focus))
+                    .on_click({
+                        let no = no.clone();
+                        move |_, window, cx| no(window, cx)
+                    }),
+            )
+            .child(
+                div()
+                    .id("dialog-act")
+                    .track_focus(&act)
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .h(tokens::H_CONTROL)
+                    .px(tokens::SPACE_12)
+                    .rounded(tokens::R_CONTROL)
+                    .border_1()
+                    .border_color(fill)
+                    .bg(fill)
+                    .text_size(tokens::TEXT_SMALL)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.on_primary)
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .hover(|d| d.opacity(0.9))
+                    .focus_visible(move |d| d.border_color(focus))
+                    .child(self.act)
+                    .on_click({
+                        let yes = yes.clone();
+                        move |_, window, cx| yes(window, cx)
+                    }),
+            );
+        let card = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_6)
+            .w(WIDTH)
+            .p(tokens::SPACE_16)
+            .rounded(tokens::R_DIALOG)
+            .border_1()
+            .border_color(c.border_strong)
+            .bg(c.surf_overlay)
+            .shadow_lg()
+            .on_mouse_down_out({
+                let no = no.clone();
+                move |_, window, cx| no(window, cx)
+            })
+            .child(
+                div()
+                    .text_size(tokens::TEXT_TITLE)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .child(self.title),
+            )
+            .child(div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(self.text))
+            .child(buttons);
+        let (on_cancel, on_act) = (cancel.clone(), act.clone());
+        let escape = no.clone();
+        let size = window.viewport_size();
+        let layer = div()
+            .id(self.id)
+            .key_context(CONTEXT)
+            .track_focus(&dialog)
+            .on_action(move |_: &Answer, window, cx| {
+                if on_cancel.is_focused(window) {
+                    no(window, cx);
+                } else if !deletes || on_act.is_focused(window) {
+                    yes(window, cx);
+                }
+            })
+            .on_action(move |_: &Dismiss, window, cx| escape(window, cx))
+            .on_action(move |_: &NextButton, window, cx| {
+                let next = if cancel.is_focused(window) { &act } else { &cancel };
+                next.focus(window, cx);
+            })
+            .occlude()
+            .flex()
+            .items_center()
+            .justify_center()
+            .w(size.width)
+            .h(size.height)
+            .font_weight(FontWeight::NORMAL)
+            .whitespace_normal()
+            .bg(c.surf_bg.opacity(0.6))
+            .child(card);
+        deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::prelude::*;
+    use gpui_kit::{Context, FocusHandle, IntoElement, Render, TestAppContext, Window, WindowAppearance, div};
+
+    use super::{dialog, init};
+    use crate::theme::Theme;
+
+    struct Page {
+        field: FocusHandle,
+        deletes: bool,
+        asks: bool,
+        said: Vec<&'static str>,
+    }
+
+    impl Page {
+        fn say(&mut self, word: &'static str, cx: &mut Context<Self>) {
+            self.said.push(word);
+            self.asks = false;
+            cx.notify();
+        }
+    }
+
+    impl Render for Page {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let ask = self.asks.then(|| {
+                let yes = cx.listener(|p: &mut Self, _, _, cx| p.say("yes", cx));
+                let no = cx.listener(|p: &mut Self, _, _, cx| p.say("no", cx));
+                let d = dialog("ask", "Delete it?", "It is gone after this.", "Delete", yes, no);
+                if self.deletes { d.deletes() } else { d }
+            });
+            div()
+                .size_full()
+                .child(div().track_focus(&self.field).child("Field"))
+                .children(ask)
+        }
+    }
+
+    #[gpui_kit::test]
+    fn enter_answers_unless_it_deletes(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            Theme::follow(WindowAppearance::Dark, cx);
+            init(cx);
+        });
+        let cases: [(bool, &str, &[&str]); 6] = [
+            (false, "enter", &["yes"]),
+            (false, "escape", &["no"]),
+            (true, "enter", &[]),
+            (true, "enter escape", &["no"]),
+            // Cancel is the first button Tab goes to.
+            (true, "tab enter", &["no"]),
+            (true, "tab tab enter", &["yes"]),
+        ];
+        for (deletes, keys, said) in cases {
+            let (page, cx) = cx.add_window_view(|window, cx| {
+                let field = cx.focus_handle();
+                field.focus(window, cx);
+                Page {
+                    field,
+                    deletes,
+                    asks: true,
+                    said: vec![],
+                }
+            });
+            cx.run_until_parked();
+            cx.simulate_keystrokes(keys);
+            cx.run_until_parked();
+            page.read_with(cx, |p, _| assert_eq!(p.said, said, "{keys}"));
+            let back = cx.update(|window, cx| page.read(cx).field.is_focused(window));
+            assert_eq!(back, !said.is_empty(), "{keys}");
+        }
+    }
+}

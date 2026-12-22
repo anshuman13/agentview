@@ -42,6 +42,14 @@ bottom, and the terminal opens over it.
 
 Hub pages carry the Ask bar under them ([Codex](hub.md)).
 
+### Menus and dialogs
+
+A menu has its keys at the right and its destructive entry last, in red under a line (`kit::menu_item` is an entry with a
+key). A dialog (`desktop/app/src/theme/dialog.rs`, drawn with `kit::dialog`) has a question as its title, one sentence,
+Cancel and one filled button named for the act. Enter answers it, but not when it deletes: there Tab goes to the button
+first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Discard and
+Stage All & Commit ask this way; a chat goes to the Bin at once, with Undo.
+
 ### Back and Forward
 
 ⌘[ and ⌘], a mouse's back and forward buttons, a two-finger swipe (fingers to the right go back), the Go menu and the

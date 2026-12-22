@@ -275,6 +275,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("down", SelectNext, Some(CONTEXT)),
         KeyBinding::new("enter", OpenSelected, Some(CONTEXT)),
     ]);
+    crate::theme::dialog::init(cx);
 }
 
 fn now() -> f64 {

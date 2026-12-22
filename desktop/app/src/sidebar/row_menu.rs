@@ -46,7 +46,7 @@ impl Menu {
             m.item(mark)
                 .item(rename)
                 .separator()
-                .item(delete.disabled(!self.deletable))
+                .item(delete.danger().disabled(!self.deletable))
         }
     }
 

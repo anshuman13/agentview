@@ -6,10 +6,12 @@ use std::time::Duration;
 
 use gpui_kit::component::ElementExt;
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+pub use super::dialog::dialog;
 pub use super::keys::stop;
 use super::tokens::{self, Colors};
 use super::{Theme, icons};
@@ -925,6 +927,23 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .cursor_pointer()
         .hover(|d| d.bg(c.list_hover))
         .child(label.into())
+}
+
+// A menu entry with its key at the right. The menu's rows stand 28px apart.
+pub fn menu_item(label: &'static str, key: &'static str, danger: bool) -> PopupMenuItem {
+    PopupMenuItem::element(move |_, cx| {
+        let c = Theme::of(cx).c;
+        div()
+            .flex()
+            .flex_1()
+            .items_center()
+            .justify_between()
+            .gap(tokens::SPACE_24)
+            .when(danger, |d| d.text_color(c.err))
+            .child(label)
+            .child(div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(key))
+    })
+    .accessibility_label(label)
 }
 
 #[cfg(test)]

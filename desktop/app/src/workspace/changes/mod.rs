@@ -18,7 +18,7 @@ pub struct OpenDiff(pub String);
 // Asks to show the history graph in the main area.
 pub struct ShowHistory;
 
-// A write that waits for a yes in the confirm bar.
+// A write that waits for a yes in the dialog.
 #[derive(Clone)]
 enum AskRun {
     Discard(Vec<String>),

@@ -58,7 +58,7 @@ files and for Markdown files in any work folder, never inside credential folders
 The tree has the folder's files with coloured icons and git marks, Outline and Timeline. It opens on the chat's repo; one
 with at most 8 files and folders at its top has those folders unfolded.
 
-- New File, New Folder, Rename (F2; editing the path moves the file) and Delete (a second click confirms). Open tabs
+- New File, New Folder, Rename (F2; editing the path moves the file) and Delete (⌘⌫, asks first). Open tabs
   follow a moved file or folder with their unsaved text, and a deleted file's tabs close unless they hold unsaved text
 - Delete moves the file to `~/.Trash`. `POST /api/fs/create`, `/api/fs/rename` and `/api/fs/delete` refuse paths outside
   the code folder, through links, the root and `.git` (`server/src/workspace/fileOps.ts`)

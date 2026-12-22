@@ -12,9 +12,10 @@ use super::rules::{self, SUBJECT_MAX};
 use super::{Changes, OpenDiff, ShowHistory};
 use crate::net::GitFile;
 use crate::sidebar::parts;
+use crate::theme::dialog::Dialog;
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, file_icon, icons, tokens};
+use crate::theme::{Theme, file_icon, icons, kit, tokens};
 use crate::workspace::files::OpenFile;
 
 fn icon(name: &str, color: Hsla) -> Svg {
@@ -269,56 +270,26 @@ impl Changes {
             .child(button)
     }
 
-    fn ask_bar(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+    fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
         let ask = self.ask.as_ref()?;
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .flex_none()
-                .gap(tokens::SPACE_6)
-                .mx(tokens::SPACE_12)
-                .mb(tokens::SPACE_8)
-                .p(tokens::SPACE_8)
-                .rounded(tokens::R_CONTROL)
-                .bg(c.surf_overlay)
-                .border_1()
-                .border_color(c.border)
-                .child(div().text_color(c.fg).child(ask.title.clone()))
-                .when(matches!(ask.run, super::AskRun::Discard(_)), |d| {
-                    d.child(
-                        div()
-                            .text_size(tokens::TEXT_SMALL)
-                            .text_color(c.fg_muted)
-                            .child("This cannot be undone."),
-                    )
-                })
-                .child(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap(tokens::SPACE_6)
-                        .child(
-                            Button::new("scm-ask-cancel")
-                                .label("Cancel")
-                                .ghost()
-                                .xsmall()
-                                .on_click(cx.listener(|ch, _, _, cx| {
-                                    ch.ask = None;
-                                    cx.notify();
-                                })),
-                        )
-                        .child({
-                            let b = Button::new("scm-ask-ok").label(ask.action).xsmall();
-                            let b = if matches!(ask.run, super::AskRun::Discard(_)) {
-                                b.danger()
-                            } else {
-                                b.primary()
-                            };
-                            b.on_click(cx.listener(|ch, _, _, cx| ch.confirm(cx)))
-                        }),
-                ),
-        )
+        let discards = matches!(ask.run, super::AskRun::Discard(_));
+        let text = if discards {
+            "This cannot be undone."
+        } else {
+            "Nothing is staged yet, so every change goes into the commit."
+        };
+        let dialog = kit::dialog(
+            "scm-ask",
+            ask.title.clone(),
+            text,
+            ask.action,
+            cx.listener(|ch, _, _, cx| ch.confirm(cx)),
+            cx.listener(|ch, _, _, cx| {
+                ch.ask = None;
+                cx.notify();
+            }),
+        );
+        Some(if discards { dialog.deletes() } else { dialog })
     }
 
     fn section(&self, staged: bool, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -572,11 +543,15 @@ impl Changes {
                     m.item(item("Unstage Changes", |ch, _, p, cx| ch.stage(vec![p], false, cx)))
                 } else {
                     m.item(item("Stage Changes", |ch, _, p, cx| ch.stage(vec![p], true, cx)))
-                        .item(item("Discard Changes...", |ch, _, p, cx| ch.ask_discard(vec![p], cx)))
                 };
-                m.separator().item(item("Copy Relative Path", |_, _, p, cx| {
+                let m = m.item(item("Copy Relative Path", |_, _, p, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(p))
-                }))
+                }));
+                if staged {
+                    return m;
+                }
+                m.separator()
+                    .item(item("Discard Changes...", |ch, _, p, cx| ch.ask_discard(vec![p], cx)).danger())
             })
     }
 }
@@ -610,7 +585,7 @@ impl Render for Changes {
             .child(self.title_row(&c, cx))
             .child(self.sync_bar(&c, cx))
             .children(commits.then(|| self.commit_box(&c, cx)))
-            .children(self.ask_bar(&c, cx))
+            .children(self.question(cx))
             .child(
                 div()
                     .id("scm-files")

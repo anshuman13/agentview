@@ -5,7 +5,6 @@ use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 
 use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
@@ -243,10 +242,6 @@ impl Explorer {
             "f2" => self.rename(window, cx),
             "backspace" if k.modifiers.platform => self.delete(cx),
             "delete" => self.delete(cx),
-            "escape" if self.confirm_delete => {
-                self.confirm_delete = false;
-                cx.notify();
-            }
             _ => return,
         }
         cx.stop_propagation();
@@ -273,6 +268,7 @@ impl Explorer {
         self.loading.clear();
         self.fresh = true;
         self.selected = None;
+        self.confirm_delete = false;
         self.edit = None;
         self.unread = None;
         self.changed.clear();
@@ -492,16 +488,18 @@ impl Explorer {
         }
     }
 
+    // Asks first; the dialog's button is `delete_now`.
     fn delete(&mut self, cx: &mut Context<Self>) {
+        self.confirm_delete = self.selected.is_some();
+        cx.notify();
+    }
+
+    fn delete_now(&mut self, cx: &mut Context<Self>) {
+        self.confirm_delete = false;
+        cx.notify();
         let Some(path) = self.selected.clone() else {
             return;
         };
-        if !self.confirm_delete {
-            self.confirm_delete = true;
-            cx.notify();
-            return;
-        }
-        self.confirm_delete = false;
         self.error = None;
         let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.clone());
         fetch(
@@ -568,11 +566,7 @@ impl Render for Explorer {
                 )
                 .when(has_sel, |d| {
                     d.child(act("rename", "edit", "Rename").on_click(cx.listener(|e, _, w, cx| e.rename(w, cx))))
-                        .child(
-                            act("delete", "trash", "Delete")
-                                .when(self.confirm_delete, |d| d.bg(c.err))
-                                .on_click(cx.listener(|e, _, _, cx| e.delete(cx))),
-                        )
+                        .child(act("delete", "trash", "Delete").on_click(cx.listener(|e, _, _, cx| e.delete(cx))))
                 })
                 .child(act("refresh", "refresh", "Refresh").on_click(cx.listener(|e, _, _, cx| e.refresh(cx))))
                 .child(
@@ -686,23 +680,21 @@ impl Render for Explorer {
                             }
                         })
                         .context_menu(move |m, _, _| {
-                            let item =
-                                |label: &'static str, act: fn(&mut Explorer, &mut Window, &mut Context<Explorer>)| {
-                                    let (this, path) = (this.clone(), row.path.clone());
-                                    PopupMenuItem::new(label).on_click(move |_, window, cx| {
-                                        this.update(cx, |e, cx| {
-                                            e.selected = Some(path.clone());
-                                            e.confirm_delete = false;
-                                            act(e, window, cx);
-                                        })
+                            type Act = fn(&mut Explorer, &mut Window, &mut Context<Explorer>);
+                            let on = |entry: PopupMenuItem, act: Act| {
+                                let (this, path) = (this.clone(), row.path.clone());
+                                entry.on_click(move |_, window, cx| {
+                                    this.update(cx, |e, cx| {
+                                        e.selected = Some(path.clone());
+                                        act(e, window, cx);
                                     })
-                                };
+                                })
+                            };
+                            let item = |label: &'static str, act: Act| on(PopupMenuItem::new(label), act);
                             m.item(item("New File...", |e, w, cx| e.create(false, w, cx)))
                                 .item(item("New Folder...", |e, w, cx| e.create(true, w, cx)))
                                 .separator()
-                                .item(item("Rename...", |e, w, cx| e.rename(w, cx)))
-                                .item(item("Delete", |e, _, cx| e.delete(cx)))
-                                .separator()
+                                .item(on(kit::menu_item("Rename...", "F2", false), |e, w, cx| e.rename(w, cx)))
                                 .item(item("Copy Path", |e, _, cx| {
                                     let p = e.selected.clone().unwrap_or_default();
                                     e.copy_path(&p, true, cx)
@@ -711,6 +703,8 @@ impl Render for Explorer {
                                     let p = e.selected.clone().unwrap_or_default();
                                     e.copy_path(&p, false, cx)
                                 }))
+                                .separator()
+                                .item(on(kit::menu_item("Delete...", "⌘⌫", true), |e, _, cx| e.delete(cx)))
                         })
                         .into_any_element()
                 })
@@ -826,41 +820,18 @@ impl Render for Explorer {
             .children(self.confirm_delete.then(|| {
                 let path = self.selected.as_deref().unwrap_or_default();
                 let name = path.rsplit('/').next().unwrap_or(path);
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(tokens::SPACE_6)
-                    .mx(tokens::SPACE_12)
-                    .my(tokens::SPACE_4)
-                    .px(tokens::SPACE_8)
-                    .py(tokens::SPACE_4)
-                    .rounded(tokens::R_CONTROL)
-                    .bg(c.surf_overlay)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .child(format!("Move {name} to the Trash?")),
-                    )
-                    .child(
-                        Button::new("confirm-delete")
-                            .label("Delete")
-                            .danger()
-                            .xsmall()
-                            .on_click(cx.listener(|e, _, _, cx| e.delete(cx))),
-                    )
-                    .child(
-                        Button::new("cancel-delete")
-                            .label("Cancel")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|e, _, _, cx| {
-                                e.confirm_delete = false;
-                                cx.notify();
-                            })),
-                    )
+                kit::dialog(
+                    "ex-delete",
+                    format!("Move {name} to the Trash?"),
+                    "You can put it back from the Trash in Finder.",
+                    "Move to Trash",
+                    cx.listener(|e, _, _, cx| e.delete_now(cx)),
+                    cx.listener(|e, _, _, cx| {
+                        e.confirm_delete = false;
+                        cx.notify();
+                    }),
+                )
+                .deletes()
             }))
             .children(
                 self.error
