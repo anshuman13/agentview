@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rowFill
 
 class ChatBuilds(val list: List<SpawnedBuild>, val reload: () -> Unit) {
     val state get() = foldedState(list.map { it.state })
@@ -82,7 +83,7 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
                 b.model?.let { Text(shortModel(it), style = rowAgeStyle(), color = av.fgMuted) }
                 b.lastActive?.let { RowAge(it) }
             },
-            modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth),
+            modifier = Modifier.background(rowFill()).padding(start = Tokens.leadWidth),
             menu = if (hub.readOnly) {
                 null
             } else {
@@ -120,7 +121,7 @@ fun ContinuationRow(c: Continuation, onClick: () -> Unit, modifier: Modifier = M
     leading = { StateIcon(null) },
     leadMin = Tokens.sp4,
     trailing = { RowAge(c.lastActive) },
-    modifier = modifier.background(av.groupCard).padding(start = Tokens.leadWidth),
+    modifier = modifier.background(rowFill()).padding(start = Tokens.leadWidth),
     clamp = ROW_TITLE_LINES,
     onClick = onClick,
 )

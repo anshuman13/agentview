@@ -34,7 +34,6 @@ import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.saveFile
 import no.pradhan.agentview.nativeapp.net.Finding
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
@@ -85,7 +84,6 @@ private class GitOps(val hub: Hub, val cwd: String, private val reload: () -> Un
 @Composable
 fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }
-    val provider by hub.store.state.select { it.session?.provider }
     val chat = shownId
     val cwd by hub.store.state.select { s -> s.session?.cwd ?: s.live.firstOrNull { it.id == s.shownId }?.cwd ?: "" }
     var base by remember(cwd) { mutableStateOf(hub.prefs.getString(compareBaseKey(cwd), null)) }
@@ -175,7 +173,6 @@ fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
     }
     val files = load.data?.files ?: emptyList()
     val review = files.map { it.path }.distinct()
-    val label = providerLabel(provider)
     val hashes = load.data?.hashes ?: emptyMap()
     val toggleViewed = { f: GitFile ->
         seen = viewedAfter(seen, hashes, rowKey(f))
@@ -201,7 +198,7 @@ fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
                     reloadBranch()
                 })
                 MenuItem(
-                    "Write message with $label",
+                    "Write the message",
                     "sparkle",
                     {
                         close()
@@ -210,7 +207,7 @@ fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
                     enabled = files.any { it.staged }
                 )
                 MenuItem(
-                    "Review changes with $label",
+                    "Review the changes",
                     "sparkle",
                     {
                         close()

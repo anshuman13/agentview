@@ -11,7 +11,7 @@ fun isQuestion(text: String) = text.trimEnd().endsWith("?") || ASK.containsMatch
 
 enum class AskMode(val label: String) {
     Task("Task"),
-    Ask("Ask Claude");
+    Ask("Ask the agent");
 
     val other get() = if (this == Ask) Task else Ask
 }

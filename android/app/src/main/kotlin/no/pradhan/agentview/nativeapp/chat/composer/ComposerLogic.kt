@@ -290,11 +290,11 @@ fun ghostFor(text: String, history: List<String>): String {
 }
 
 // The empty field's hint; state is waiting, compacting, running or idle.
-fun composerPlaceholder(label: String, state: String) = when (state) {
+fun composerPlaceholder(state: String) = when (state) {
     "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
-    "running" -> "$label reads this at its next step"
-    else -> "Reply to $label"
+    "running" -> "Read at the agent's next step"
+    else -> "Ask anything"
 }
 
 // A prompt starting with "!" is a shell command for the chat's terminal, as on the web; null when it is a prompt or

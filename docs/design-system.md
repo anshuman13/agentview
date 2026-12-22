@@ -279,7 +279,8 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | background | `bg` | page |
 | containerLowest | `containerLowest` | code, diff and output wells |
 | containerLow | `containerLow` | sheets |
-| container | `surface` / `groupCard` | grouped cards, nav bar, rail, tool result cards, terminal |
+| container | `surface` | nav bar, rail, terminal |
+| card | `groupCard` | grouped cards and tool result cards: one tone over the page in dark |
 | containerHigh | `raised` | composer, menus, dialogs, pickers, active tab |
 | containerHighest | `sunken` / `hover` | text fields, Gray button, Default and Quiet badges, icon tiles |
 | onSurface | `fg`, `fgStrong` | text |
@@ -289,7 +290,7 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | primary | `accent`, `accentText`, `link` | links, the open tab, the picked day, switches that are on |
 | primary fill | `primary` | primary button, ticked checkbox, meters |
 | onPrimary | `onPrimary` | text on the fill and on `accent` |
-| primaryContainer | `primaryContainer` | FAB |
+| primaryContainer | `primaryContainer` | the current search match |
 | onPrimaryContainer | `onPrimaryContainer` | FAB glyph |
 | secondaryContainer | `accentSoft` | selected chip, Tinted button, selected row |
 | onSecondaryContainer | `onSecondaryContainer` | content on those |

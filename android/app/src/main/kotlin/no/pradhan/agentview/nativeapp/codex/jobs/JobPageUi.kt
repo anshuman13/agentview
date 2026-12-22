@@ -271,7 +271,7 @@ private fun RunsSheet(
                             copyText(output, "Output")
                         }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "copy")
                         if (ask != null) {
-                            Button("Ask Claude", {
+                            Button("Ask the agent", {
                                 ask(r, output)
                             }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "sparkle")
                         }

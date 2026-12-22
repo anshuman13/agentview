@@ -117,14 +117,14 @@ class AvColors(
 
 val DarkColors = AvColors(
     surface = Color(0xFF191919),
-    groupCard = Color(0xFF191919),
+    groupCard = Color(0xFF252424),
     bg = Color(0xFF191919),
     containerLow = Color(0xFF191919),
     raised = Color(0xFF252424),
     sunken = Color(0xFF252424),
     containerLowest = Color(0xFF191919),
-    hover = Color(0xFF1F1F1F),
-    selected = Color(0xFF252424),
+    hover = Color(0xFF302F2F),
+    selected = Color(0xFF3B3A3A),
     border = Color(0x1AFFFFFF),
     borderCard = Color(0x26FFFFFF),
     borderStrong = Color(0xFFBBBBBB),

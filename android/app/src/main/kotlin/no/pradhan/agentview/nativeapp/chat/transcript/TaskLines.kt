@@ -181,14 +181,18 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
 @Composable
 internal fun Working(hub: Hub) {
     val turn by hub.store.state.select { it.session?.turn }
+    val compacting by hub.store.state.select { it.session?.compacting == true }
     val now by rememberNow(turn != null)
     val meta = turnMeter(turn, now)
     Row(
-        Modifier.gap(Tokens.sp12).semantics(mergeDescendants = true) { contentDescription = "Working" },
+        Modifier.gap(Tokens.sp12).semantics(mergeDescendants = true) {
+            contentDescription = if (compacting) "Compacting the conversation" else "Working"
+        },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         WorkDots()
+        if (compacting) Text("Compacting the conversation", style = Type.footnote, color = av.fg)
         if (meta.isNotEmpty()) Text(meta, style = Type.footnote, color = av.fgMuted)
     }
 }

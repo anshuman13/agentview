@@ -374,7 +374,7 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
     Sheet(
         onDismiss,
         if (r.read == "pending") {
-            "Claude is reading this receipt…"
+            "Reading this receipt…"
         } else {
             r.merchant.ifEmpty {
                 r.name

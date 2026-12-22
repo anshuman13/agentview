@@ -35,7 +35,6 @@ import no.pradhan.agentview.nativeapp.app.hub.rewindPreview
 import no.pradhan.agentview.nativeapp.chat.work.useInMain
 import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
@@ -201,19 +200,18 @@ private fun RewindDialog(hub: Hub, chat: String, ask: RewindAsk, onDismiss: () -
     var choice by remember { mutableStateOf("code") }
     val canFork = hub.store.state.value.session?.capabilities?.forkAt ?: true
     val plan = restorePlan(choice, canFork, before != null)
-    val label = providerLabel(hub.store.state.value.session?.provider)
     val first = rewind.text.lineSequence().first().take(REWIND_TITLE_CHARS)
     ConfirmDialog(
         "Rewind to this message?",
         when {
             !plan.fork ->
-                "Puts every file $label changed back to how it was before \"$first\" and puts that prompt back " +
+                "Puts every file the agent changed back to how it was before \"$first\" and puts that prompt back " +
                     "in the composer. Edits from later turns are undone too; the conversation stays."
             !plan.files ->
                 "Opens a new chat from before \"$first\" with that prompt in its composer. " +
                     "Files stay as they are and this chat stays as it is."
             else ->
-                "Puts every file $label changed back to how it was before \"$first\" and opens a new chat from " +
+                "Puts every file the agent changed back to how it was before \"$first\" and opens a new chat from " +
                     "before that prompt with it in the composer. This chat stays as it is."
         },
         "Rewind",

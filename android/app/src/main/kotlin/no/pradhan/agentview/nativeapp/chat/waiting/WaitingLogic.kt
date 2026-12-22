@@ -35,22 +35,31 @@ private fun message(id: String, sent: String, actions: List<WaitingAction>): Wai
 }
 
 // In the order sent, those still on the phone last.
-fun waitingMessages(events: List<ChatEvent>, unsent: List<Queued> = emptyList()): List<WaitingMessage> {
+// While the chat compacts there is no turn to stop, so Send now would do nothing.
+fun waitingMessages(
+    events: List<ChatEvent>,
+    unsent: List<Queued> = emptyList(),
+    compacting: Boolean = false
+): List<WaitingMessage> {
     val queued = events.filter { it.kind == "user" && it.queued }.map { e ->
-        val actions = listOfNotNull(WaitingAction.Remove.takeIf { e.removable }, WaitingAction.SendNow)
+        val actions = listOfNotNull(
+            WaitingAction.Remove.takeIf { e.removable },
+            WaitingAction.SendNow.takeIf { !compacting }
+        )
         message(e.id, e.text, if (e.sending) emptyList() else actions).copy(sending = e.sending)
     }
     return queued + unsent.map { message(it.id, it.text, listOf(WaitingAction.Remove)).copy(unsent = true) }
 }
 
 // What they wait for, with their number when there are several. until is the time in words.
-fun waitingLine(count: Int, held: Boolean, until: String?, label: String): String {
+fun waitingLine(count: Int, held: Boolean, until: String?, compacting: Boolean): String {
     val what = if (count == 1) "Waiting" else "$count waiting"
     return when {
         count == 0 -> ""
         held && until != null -> "$what until $until"
         held -> "$what for Send now"
-        count == 1 -> "$what for $label's next step"
+        compacting -> "$what for compacting to finish"
+        count == 1 -> "$what for the agent's next step"
         else -> what
     }
 }

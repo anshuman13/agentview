@@ -150,7 +150,7 @@ fun StockScreen(
             }?.let { name -> { SlotText(name) } },
         ) {
             if (stock != null && !hub.readOnly) {
-                IconBtn("sparkle", "Ask Claude", {
+                IconBtn("sparkle", "Ask the agent", {
                     hub.askCodex(
                         stockAsk(
                             symbol,

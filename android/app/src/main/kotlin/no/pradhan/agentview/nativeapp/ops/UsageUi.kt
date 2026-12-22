@@ -77,7 +77,7 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
                 } else if (accounts.isEmpty()) {
                     item {
                         EmptyState(
-                            "No Claude accounts or Codex are signed in",
+                            "No accounts are signed in",
                             icon = "graph",
                             small = false
                         )

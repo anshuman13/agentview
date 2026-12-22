@@ -176,7 +176,6 @@ private fun MdBlocks(
 private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
     val color = when {
         muted -> av.fgMuted
-        reading -> av.fg
         else -> av.fg
     }
     val body = (if (reading) Type.reading else Type.body).copy(color = color)

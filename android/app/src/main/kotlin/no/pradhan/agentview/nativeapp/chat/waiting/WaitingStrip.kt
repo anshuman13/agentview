@@ -23,7 +23,6 @@ import no.pradhan.agentview.nativeapp.chat.rememberReading
 import no.pradhan.agentview.nativeapp.chat.transcript.Late
 import no.pradhan.agentview.nativeapp.codex.meetingWhen
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -39,8 +38,9 @@ import no.pradhan.agentview.nativeapp.ui.select
 // The waiting messages between the running line and the box, one line each. A tap opens them with their icons.
 @Composable
 internal fun WaitingStrip(hub: Hub, chat: String, session: SessionInfo?) {
-    val queued by hub.store.state.select(chat) { s ->
-        if (s.shownId == chat) waitingMessages(s.events) else emptyList()
+    val compacting = session?.compacting == true
+    val queued by hub.store.state.select(chat, compacting) { s ->
+        if (s.shownId == chat) waitingMessages(s.events, compacting = compacting) else emptyList()
     }
     val outbox by hub.outbox.items.collectAsStateWithLifecycle()
     val unsent = remember(outbox, chat) { waitingMessages(emptyList(), outbox.filter { it.chat == chat }) }
@@ -55,7 +55,7 @@ internal fun WaitingStrip(hub: Hub, chat: String, session: SessionInfo?) {
     val line = if (queued.isEmpty()) {
         unsentLine(messages.size)
     } else {
-        waitingLine(messages.size, held != null, until, providerLabel(session?.provider))
+        waitingLine(messages.size, held != null, until, compacting)
     }
     // While you type or read, several take one row, so the conversation keeps its height.
     val folded = waitingFolds(messages.size) || (messages.size > 1 && rememberReading(hub))

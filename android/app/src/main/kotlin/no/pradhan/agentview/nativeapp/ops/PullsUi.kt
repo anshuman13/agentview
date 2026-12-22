@@ -33,7 +33,6 @@ import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -238,9 +237,8 @@ private fun PullMenu(c: PullCtx, d: PullRequestDetail?, onBack: () -> Unit) {
     val pr = c.pr
     val hub = c.hub
     val link = openLink()
-    val label = providerLabel(hub.store.state.select { it.session?.provider }.value)
     MoreButton { close ->
-        MenuItem("Ask $label to review", "sparkle", {
+        MenuItem("Ask the agent to review", "sparkle", {
             close()
             hub.askChat(reviewPrPrompt(pr.number))
         })
@@ -360,7 +358,7 @@ private fun LazyListScope.pullChecks(pc: PullCtx, d: PullRequestDetail) {
                 }, onClick = if (c.url.isNotEmpty()) ({ link(c.url) }) else null, trailing = {
                     if (c.state == "failure") {
                         Button(
-                            "Fix with Claude",
+                            "Fix with the agent",
                             { pc.fix(c) },
                             variant = ButtonVariant.Tinted,
                             size = ButtonSize.Sm,

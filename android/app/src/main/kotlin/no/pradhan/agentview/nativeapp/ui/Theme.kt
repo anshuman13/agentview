@@ -50,7 +50,7 @@ private fun variable(res: Int, vararg weights: Int) = FontFamily(
         Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
     }
 )
-val AppFont = variable(R.font.space_grotesk, FONT_LIGHT, FONT_REGULAR, FONT_MEDIUM, FONT_SEMIBOLD, FONT_BOLD)
+val AppFont = variable(R.font.inter, FONT_LIGHT, FONT_REGULAR, FONT_MEDIUM, FONT_SEMIBOLD, FONT_BOLD)
 val MonoFont = variable(R.font.jetbrains_mono, FONT_REGULAR, FONT_MEDIUM, FONT_BOLD)
 val ReadingFont = FontFamily.Serif
 val SerifTitle = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal)

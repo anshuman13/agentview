@@ -241,7 +241,7 @@ fun Tile(
     Row(
         modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.sp24 + Tokens.sp4).clip(
             RoundedCornerShape(Tokens.radiusLg)
-        ).background(if (lifted) av.selected else av.surface)
+        ).background(if (lifted) av.selected else av.groupCard)
             .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
             .padding(start = Tokens.sp8),
     ) {

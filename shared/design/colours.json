@@ -1,7 +1,8 @@
 {
   "note": "The colours of both apps. bun scripts/tokens.ts writes them to desktop/app/src/theme/colours.rs and nativeapp/ui/colors/Colors.kt; docs/design-system.md, One colour source, explains the fields. werk names the n8n Werk colour a role copies; a role without it has none there or copies the dark surfaces of the Claude app.",
   "roles": {
-    "page": { "desktop": ["surf_bg"], "phone": ["surface", "groupCard"], "dark": "#191919", "light": "#fefdfd" },
+    "page": { "desktop": ["surf_bg"], "phone": ["surface"], "dark": "#191919", "light": "#fefdfd" },
+    "groupCard": { "phone": ["groupCard"], "dark": "#252424", "light": "#fefdfd" },
     "side": { "desktop": ["surf_sidebar", "surf_chrome"], "phone": ["bg"], "dark": "#191919", "light": "#f7f7f5" },
     "panel": { "desktop": ["surf_panel"], "phone": ["containerLow"], "dark": "#191919", "light": "#f2f2f0" },
     "overlay": { "desktop": ["surf_overlay"], "phone": ["raised"], "dark": "#252424", "light": "#fefdfd" },
@@ -9,8 +10,8 @@
     "cardHover": { "desktop": ["card_hover"], "dark": "#252424", "light": "#e5e4e3" },
     "field": { "desktop": ["field"], "phone": ["sunken"], "dark": "#252424", "light": "#ededeb" },
     "well": { "phone": ["containerLowest"], "dark": "#191919", "light": "#f7f7f5" },
-    "hover": { "desktop": ["list_hover"], "phone": ["hover"], "dark": "#1f1f1f", "light": "#ececeb" },
-    "selected": { "desktop": ["list_selected"], "phone": ["selected"], "dark": "#252424", "light": "#e6e5e4" },
+    "hover": { "desktop": ["list_hover"], "phone": ["hover"], "dark": { "desktop": "#1f1f1f", "phone": "#302f2f" }, "light": "#ececeb" },
+    "selected": { "desktop": ["list_selected"], "phone": ["selected"], "dark": { "desktop": "#252424", "phone": "#3b3a3a" }, "light": "#e6e5e4" },
     "focusSelected": { "desktop": ["list_focus_selected"], "dark": "#252424", "light": "#e6e5e4" },
     "border": { "desktop": ["border"], "phone": ["border"], "dark": "#ffffff1a", "light": "#0000000f", "werk": "color-hairline-soft" },
     "cardBorder": { "desktop": ["border_card"], "phone": ["borderCard"], "dark": "#ffffff26", "light": "#00000017", "werk": "color-hairline" },
@@ -101,7 +102,7 @@
     "heatText": { "desktop": ["heat_text"], "phone": ["heatInk"], "dark": "#ffffff", "light": "#171717" }
   },
   "contrast": [
-    { "name": "text", "min": 4.5, "text": ["text", "strong", "muted", "accent", "done", "waiting", "failed", "agent", "work"], "on": ["page", "side", "panel", "overlay", "card", "cardHover", "field", "well", "hover", "selected", "focusSelected"] },
+    { "name": "text", "min": 4.5, "text": ["text", "strong", "muted", "accent", "done", "waiting", "failed", "agent", "work"], "on": ["page", "groupCard", "side", "panel", "overlay", "card", "cardHover", "field", "well", "hover", "selected", "focusSelected"] },
     { "name": "marks", "min": 3, "text": ["personal", "faint", "primary"], "on": ["page", "side", "panel", "overlay", "card", "cardHover", "field", "well", "hover", "selected", "focusSelected"] },
     { "name": "folder and name colours", "min": 3, "text": ["violet", "amber", "teal", "blue", "magenta", "green", "red", "sky", "orange", "brown"], "on": ["page", "side", "selected"] },
     { "name": "check rings and switches", "min": 3, "text": ["control"], "on": ["page", "side", "card", "overlay", "field", "well", "selected"] },

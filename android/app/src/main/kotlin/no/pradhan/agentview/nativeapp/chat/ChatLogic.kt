@@ -19,6 +19,7 @@ fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
     live.pending > 0 -> StatusLine("Needs you", ChatTone.Needs)
     live.failed -> StatusLine("Failed", ChatTone.Failed)
     live.stalled -> StatusLine("No activity for 10 min", ChatTone.Failed)
+    session?.compacting == true -> StatusLine("Compacting", ChatTone.Running)
     (session?.running ?: live.running) -> StatusLine("Working", ChatTone.Running)
     live.agentList.isNotEmpty() -> StatusLine("Running · ${plural(live.agentList.size, "agent")}", ChatTone.Running)
     live.run?.state == "paused" -> StatusLine(
@@ -51,15 +52,15 @@ fun replyTime(at: Long, now: Long): String = when {
 fun turnEnd(events: List<ChatEvent>, label: String): String {
     for (e in events.asReversed()) {
         if (e.kind == "user") break
-        if (e.kind == "assistant" && e.parent == null && e.text.isNotBlank()) return "$label: ${e.text}"
+        if (e.kind == "assistant" && e.parent == null && e.text.isNotBlank()) return e.text
         if (e.kind == "result" && e.isError) return stopped(e.text, label)
     }
-    return "$label finished"
+    return "Finished"
 }
 
 // A text that names the agent itself stands alone.
 private fun stopped(text: String, label: String) =
-    if (text.trimStart().startsWith(label)) text else "$label stopped: $text"
+    if (text.trimStart().startsWith(label)) text else "The agent stopped: $text"
 
 // The line under a failed chat's transcript: the turnEnd text cut to its first line, null when the turn did not end in
 // an error.

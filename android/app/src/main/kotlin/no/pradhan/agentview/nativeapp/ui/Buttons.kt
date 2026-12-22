@@ -267,15 +267,15 @@ fun Modifier.dashedBorder(width: Dp, color: Color, radius: Dp) = drawBehind {
     )
 }
 
-// Floating add button (web .as-fab): primary container circle with a medium shadow.
+// Floating add button : primary circle with a medium shadow.
 @Composable
 fun Fab(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(
         onClick,
         modifier.size(Tokens.fab),
         shape = CircleShape,
-        color = av.primaryContainer,
-        contentColor = av.onPrimaryContainer,
+        color = av.primary,
+        contentColor = av.onPrimary,
         shadowElevation = Tokens.shadowMd
     ) {
         Box(contentAlignment = Alignment.Center) { AvIcon(icon, label, Tokens.iconXl) }

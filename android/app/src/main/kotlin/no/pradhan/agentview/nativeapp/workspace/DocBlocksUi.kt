@@ -94,7 +94,7 @@ private fun DocBlockView(hub: Hub, b: DocBlock, state: DocEditState) {
     ) {
         Markdown(b.raw, Modifier.fillMaxWidth())
         Menu(menu, { menu = false }) {
-            MenuItem("Ask Claude", "sparkle", {
+            MenuItem("Ask the agent", "sparkle", {
                 menu = false
                 state.asking = b
             }, enabled = !hub.readOnly)
@@ -156,7 +156,7 @@ fun DocAskSheet(hub: Hub, path: String, state: DocEditState) {
     val b = state.asking ?: return
     var ask by remember(b) { mutableStateOf("") }
     val close = { state.asking = null }
-    Sheet(close, "Ask Claude", full = false) {
+    Sheet(close, "Ask the agent", full = false) {
         Column(
             Modifier.imePadding().padding(vertical = Tokens.sp4),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)

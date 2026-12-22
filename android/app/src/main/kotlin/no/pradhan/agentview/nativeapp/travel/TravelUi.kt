@@ -349,7 +349,7 @@ private fun TripView(
             MoreButton { close ->
                 CaptureItems(attach, close)
                 if (!hub.readOnly) {
-                    MenuItem("Ask Claude", "sparkle", {
+                    MenuItem("Ask the agent", "sparkle", {
                         close()
                         hub.askCodex(
                             tripAsk(trip, receipts, home),
@@ -518,7 +518,7 @@ private fun Checklist(hub: Hub, trip: Trip) {
 private fun ReceiptList(hub: Hub, sorted: List<Receipt>, uploading: Int, onOpen: (String) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
     if (sorted.isEmpty() && uploading == 0) {
-        EmptyState("No receipts yet", "Take a photo or add a PDF; Claude fills in the amount")
+        EmptyState("No receipts yet", "Take a photo or add a PDF; the amount is filled in for you")
         return
     }
     Column {

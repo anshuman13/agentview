@@ -45,9 +45,11 @@ class WaitingTest {
                 val e = ChatEvent(it.s("id")!!, "user", text = it.s("text")!!, queued = it.flag("queued"))
                 e.copy(removable = it.flag("removable"), sending = it.flag("sending"))
             }
-            val messages = waitingMessages(events)
+            val compacting = case.flag("compacting")
+            val messages = waitingMessages(events, compacting = compacting)
             val held = case["held"]?.jsonObject
-            assertEquals(name, case.s("line"), waitingLine(messages.size, held != null, held?.s("until"), "Claude"))
+            val line = waitingLine(messages.size, held != null, held?.s("until"), compacting)
+            assertEquals(name, case.s("line"), line)
             assertEquals(name, case.flag("folds"), waitingFolds(messages.size))
             val want = case.list("rows").map { r ->
                 val actions = r.getValue("actions").jsonArray.map { it.jsonPrimitive.content }

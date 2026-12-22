@@ -259,7 +259,7 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
                 })
                 if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) {
                     MenuItem(
-                        "Ask Claude",
+                        "Ask the agent",
                         "sparkle",
                         {
                             close()

@@ -269,7 +269,7 @@ private fun EditorButtons(c: EditorCtx, links: EditorLinks) {
                 links.onMeeting(from)
             }, icon = "record")
         }
-        Button("Ask Claude", {
+        Button("Ask the agent", {
             c.commit()
             links.onAsk(c.latest())
             c.onDismiss()

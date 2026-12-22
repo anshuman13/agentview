@@ -405,7 +405,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, notes: He
                     }
                     if (!c.hub.readOnly) {
                         MenuItem(
-                            "Ask Claude",
+                            "Ask the agent",
                             "sparkle",
                             {
                                 close()

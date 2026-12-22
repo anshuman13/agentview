@@ -60,6 +60,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rowFill
 import no.pradhan.agentview.nativeapp.ui.select
 
 @Composable
@@ -288,7 +289,7 @@ private fun ChatRow(
     val row = ChatRowLook(title, at, shown, selected, run, badge, fold)
     val body = @Composable {
         Box(
-            Modifier.background(av.groupCard)
+            Modifier.background(rowFill())
         ) { ChatListRow(row, actions, onClick, live?.onResume, live?.onAnswer) }
     }
     if (actions.onSwipePin == null) return body()

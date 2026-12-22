@@ -34,7 +34,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.LATE_AFTER_MS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -74,7 +73,6 @@ private fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable C
 
 @Composable
 internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = false) {
-    val label = providerLabel(hub.store.state.value.session?.provider)
     val haptic = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
     val menuable = !it.stopping && !it.sending && !hub.readOnly && !readOnly
@@ -110,14 +108,14 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
                 }
             }
         }
-        SendState(it, label)
+        SendState(it)
     }
 }
 
 @Composable
-private fun SendState(it: Item.User, label: String) {
+private fun SendState(it: Item.User) {
     if (it.stopping) {
-        Text("Stopping $label to send this", style = Type.footnote, color = av.fgMuted)
+        Text("Stopping the agent to send this", style = Type.footnote, color = av.fgMuted)
     } else if (it.sending) {
         Late(it.id)
     } else if (it.alreadyRead) {

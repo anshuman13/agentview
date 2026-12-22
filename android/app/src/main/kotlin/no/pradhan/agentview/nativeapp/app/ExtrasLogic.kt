@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.app
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.net.URLEncoder
 
@@ -43,15 +42,14 @@ fun repoName(c: LiveChat) = c.cwd.trimEnd('/').substringAfterLast('/')
 // A muted chat (Slack's mute) skips Finished; Needs you and Failed still come. The chat of a run stays silent: the run
 // reports.
 fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
-    val who = providerLabel(c.provider)
     val repo = repoName(c)
-    if (c.pending > before.pending) return Notice(NoticeKind.Approval, c.id, "$who needs you in $repo", c.title)
-    if (c.failed && !before.failed) return Notice(NoticeKind.Failed, c.id, "$who failed in $repo", c.title)
+    if (c.pending > before.pending) return Notice(NoticeKind.Approval, c.id, "Needs you in $repo", c.title)
+    if (c.failed && !before.failed) return Notice(NoticeKind.Failed, c.id, "Failed in $repo", c.title)
     // The run can be gone from the list in the same change that ends the turn.
     val inRun = before.run != null || c.run != null
     val stopped = before.running && !c.running && !c.failed
     if (muted || inRun || !stopped) return null
-    val title = "$who finished in $repo"
+    val title = "Finished in $repo"
     return if (c.last.isNullOrEmpty()) {
         Notice(
             NoticeKind.Finished,
