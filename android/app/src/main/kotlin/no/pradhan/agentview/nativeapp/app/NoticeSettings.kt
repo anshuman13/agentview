@@ -3,13 +3,16 @@ package no.pradhan.agentview.nativeapp.app
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -23,6 +26,7 @@ import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SettingsRow
 import no.pradhan.agentview.nativeapp.ui.Toggle
+import no.pradhan.agentview.nativeapp.ui.Tokens
 
 private val CHAT_KINDS = listOf(NoticeKind.Finished, NoticeKind.Approval, NoticeKind.Failed)
 
@@ -102,8 +106,13 @@ internal fun ChoiceSetting(
 ) {
     var open by remember { mutableStateOf(false) }
     ListRow(label, hint, onClick = { open = true }, trailing = {
-        Chevron(choices.firstOrNull { it.first == current }?.second)
         Box {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Chevron(choices.firstOrNull { it.first == current }?.second)
+            }
             Menu(open, { open = false }) {
                 choices.forEach { (value, text) ->
                     MenuItem(text, "", {
