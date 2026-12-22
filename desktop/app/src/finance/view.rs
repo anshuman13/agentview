@@ -550,6 +550,14 @@ impl Render for Finance {
                     })),
                 )
         });
+        let stale = self.stale().map(|e| {
+            kit::card(&c)
+                .flex_row()
+                .items_center()
+                .pr(tokens::SPACE_6)
+                .child(div().flex_1().min_w_0().child(error_line(e, &c)))
+                .child(kit::button("fn-retry", "Retry", &c).on_click(cx.listener(|f, _, _, cx| f.load(cx))))
+        });
         let as_of = (self.view == "markets")
             .then(|| self.world.data.as_ref().and_then(super::world::markets_as_of))
             .flatten()
@@ -573,9 +581,10 @@ impl Render for Finance {
             .on_action(cx.listener(Self::back_key))
             .size_full()
             .child(if detail {
-                kit::page("finance-detail", col.children(note).child(body)).track_scroll(&self.detail_scroll)
+                kit::page("finance-detail", col.children(note).children(stale).child(body))
+                    .track_scroll(&self.detail_scroll)
             } else {
-                kit::page("finance-scroll", col.children(note).child(body)).track_scroll(&self.scroll)
+                kit::page("finance-scroll", col.children(note).children(stale).child(body)).track_scroll(&self.scroll)
             })
     }
 }

@@ -451,6 +451,28 @@ impl Finance {
         cx.notify();
     }
 
+    // What failed to load again while the page still shows the older data.
+    fn stale(&self) -> Option<String> {
+        fn of<T>(what: &str, l: &Load<T>) -> Option<String> {
+            let e = l.error.as_ref().filter(|_| l.data.is_some())?;
+            Some(format!("Could not refresh {what}: {e}"))
+        }
+        if let Some(key) = &self.detail {
+            return if self.is_watched(key) {
+                of(key, &self.stock)
+            } else {
+                of(key, &self.instrument)
+            };
+        }
+        match self.view {
+            "portfolio" => of("the portfolio", &self.data),
+            "watchlist" => of("the watchlist", &self.market),
+            "personal" if self.mine() => of("my finances", &self.personal),
+            "personal" => None,
+            _ => of("markets", &self.world).or_else(|| of("the watchlist", &self.market)),
+        }
+    }
+
     pub fn bridge_state(&self) -> Value {
         let err = |e: &Option<String>| e.clone();
         json!({
@@ -465,6 +487,7 @@ impl Finance {
             "stock": self.stock.data.as_ref().map(|s| s.entry.symbol.clone()),
             "instrument": self.instrument.data.as_ref().map(|i| i.key.clone()),
             "errors": [err(&self.data.error), err(&self.market.error), err(&self.world.error), err(&self.personal.error)],
+            "stale": self.stale(),
             "note": self.note,
         })
     }
