@@ -603,7 +603,7 @@ impl Finance {
             _ => None,
         };
         let fields = form.edit.asks().iter().zip(&form.values);
-        let lines = (form.edit == Edit::Budget).then(|| self.lines_el(form, cx));
+        let lines = (form.edit == Edit::Budget).then(|| self.budget_lines_el(form, cx));
         let error = form
             .error
             .clone()
@@ -662,7 +662,7 @@ impl Finance {
     }
 
     // The budget's outgoings, each a name and an amount.
-    fn lines_el(&self, form: &Form, cx: &mut Context<Self>) -> Div {
+    fn budget_lines_el(&self, form: &Form, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let rows = form.lines.iter().enumerate().map(|(i, l)| {
             div()
