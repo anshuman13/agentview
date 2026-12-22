@@ -7,6 +7,36 @@ use super::data::{Mac, ProviderOption, RouterModel, RouterView};
 
 static MODEL_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w~.-]+/[\w.-]+(?::[\w.-]+)*$").unwrap());
 
+// Every setting's group and name, as its row shows it, for the search. The Macs' rows have their own names.
+const NAMES: [(&str, &str); 14] = [
+    ("Appearance", "Theme"),
+    ("Editor", "Code font size"),
+    ("Editor", "Tab size"),
+    ("Editor", "Insert spaces"),
+    ("Editor", "Word wrap"),
+    ("Models", "Claude accounts"),
+    ("Models", "OpenRouter"),
+    ("Models", "Codex"),
+    ("Models", "New chats"),
+    ("Macs", "Mac in use"),
+    ("Tools", "MCP servers"),
+    ("Tools", "Design system"),
+    ("About", "App version"),
+    ("About", "Mac name"),
+];
+
+// The settings with every word of the query in their name, then those that need their group's name for it.
+pub fn found(query: &str) -> Vec<(&'static str, &'static str)> {
+    let query = query.to_lowercase();
+    let has = |text: &str| {
+        let text = text.to_lowercase();
+        query.split_whitespace().all(|w| text.contains(w))
+    };
+    let (named, rest): (Vec<_>, Vec<_>) = NAMES.into_iter().partition(|(_, name)| has(name));
+    let grouped = rest.into_iter().filter(|(group, name)| has(&format!("{group} {name}")));
+    named.into_iter().chain(grouped).collect()
+}
+
 pub fn router_detail(billing: &str, tools: bool, context: Option<u64>) -> String {
     let manual = billing == "unknown";
     let kind = if manual {

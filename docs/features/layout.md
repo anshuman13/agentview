@@ -251,7 +251,8 @@ swipes through the changed files with Keep and Revert, where Revert restores the
 **Desktop** (`desktop/app/src/settings/`): Appearance (Theme System, Light or Dark), Editor (code font size, tab size,
 insert spaces, word wrap), Models (the Claude accounts of the connected Mac, OpenRouter key, model search, favourites and default, Codex status, the New chats
 provider), Macs (pick the server Mac; the window changes over to it in place), Tools (opens MCP servers and Design system) and About (version, Mac name).
-Saved in `gpui-settings.json` in the app data folder.
+Saved in `gpui-settings.json` in the app data folder. The list of groups stays at the left, and in a narrow window it is a
+menu beside the search. The search (⌘F) finds a setting by its name or its group's, Enter opens the first one's group.
 
 **Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).
 

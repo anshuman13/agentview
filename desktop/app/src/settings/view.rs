@@ -1,5 +1,8 @@
 // The Settings page's view, in the manner of macOS System Settings: the groups as a card of rows with icon tiles on
-// the left, the picked group's rows as grouped inset cards on the right.
+// the left, which stays, and the picked group's rows as grouped inset cards on the right. In a narrow window the groups
+// are a menu beside the search.
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{Disableable, Sizable};
@@ -8,19 +11,23 @@ use gpui_kit::*;
 
 use super::prefs::{CODE_FONT_SIZES, Prefs, TAB_SIZES, THEMES};
 use super::rules;
-use super::{GROUPS, Settings};
+use super::{CONTEXT, GROUPS, Settings};
 use crate::finance::view::note;
 use crate::hub::home::Go;
+use crate::hub::menu::{self, Entry};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+
+// Room for the list of groups and the settings beside it.
+const BOTH_MIN: Pixels = px(900.);
 
 type Pick = Box<dyn Fn(&mut Settings, &str, &mut Window, &mut Context<Settings>)>;
 
 // A segmented choice as web's SegmentedControl.
 fn seg(id: &str, options: Vec<(String, String)>, current: &str, pick: Pick, cx: &mut Context<Settings>) -> AnyElement {
     let c = Theme::of(cx).c;
-    let pick = std::rc::Rc::new(pick);
+    let pick = Rc::new(pick);
     let items: Vec<_> = options
         .into_iter()
         .map(|(value, label)| {
@@ -78,6 +85,18 @@ fn group_look(group: &str, c: &Colors) -> (&'static str, Hsla) {
         "Macs" => ("vm", c.ok),
         "Tools" => ("plug", c.warn),
         _ => ("info", c.fg_muted),
+    }
+}
+
+// What a group is for.
+fn group_line(group: &str) -> &'static str {
+    match group {
+        "Appearance" => "How the app looks",
+        "Editor" => "How files and diffs read",
+        "Models" => "The accounts and models for chats",
+        "Macs" => "The Mac this window works on",
+        "Tools" => "What agents can call, and the design system",
+        _ => "This app and the connected Mac",
     }
 }
 
@@ -392,12 +411,12 @@ impl Settings {
         })
         .into()
     }
-}
 
-impl Render for Settings {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    // The groups as a card, beside the open one's settings.
+    fn groups_el(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let groups: Vec<AnyElement> = GROUPS
+        let searches = !self.query(cx).is_empty();
+        let rows: Vec<_> = GROUPS
             .iter()
             .map(|&g| {
                 let (icon, tone) = group_look(g, &c);
@@ -405,6 +424,7 @@ impl Render for Settings {
                 let row = div()
                     .id(SharedString::from(format!("st-group-{g}")))
                     .flex()
+                    .flex_none()
                     .items_center()
                     .gap(tokens::SPACE_8)
                     .h(px(36.))
@@ -422,9 +442,57 @@ impl Render for Settings {
                             .child(g),
                     )
                     .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)));
-                kit::stop(row, &c, cx).into_any_element()
+                // While a search shows, the arrows go over what it found.
+                if searches { row } else { kit::stop(row, &c, cx) }
             })
             .collect();
+        kit::card(&c)
+            .id("settings-groups")
+            .flex_none()
+            .w(px(200.))
+            .max_h_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.list_scroll)
+            .p(tokens::SPACE_4)
+            .gap(px(2.))
+            .children(rows)
+    }
+
+    // The same groups as a menu, where the list has no room.
+    fn groups_menu(&self, cx: &mut Context<Self>) -> Div {
+        let entries = GROUPS.map(|g| {
+            let me = cx.entity().downgrade();
+            Entry::toggle(g, g == self.group, move |window, cx| {
+                let _ = me.update(cx, |s, cx| s.open(g, window, cx));
+            })
+        });
+        div()
+            .flex_none()
+            .child(menu::select("st-groups", self.group, Rc::new(entries.into())))
+    }
+
+    // What the search found; a click opens the setting's group.
+    fn found_el(&self, query: &str, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let rows: Vec<_> = rules::found(query)
+            .into_iter()
+            .map(|(group, name)| {
+                kit::stop(kit::row(format!("st-found-{name}"), &c), &c, cx)
+                    .child(kit::lines(name, Some(group.to_string()), &c))
+                    .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+                    .on_click(cx.listener(move |s, _, window, cx| s.open(group, window, cx)))
+                    .into_any_element()
+            })
+            .collect();
+        if rows.is_empty() {
+            return kit::empty("No settings match", &c);
+        }
+        kit::list(rows, kit::ROW_PAD, &c)
+    }
+
+    // The open group's settings.
+    fn group_el(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let rows = match self.group {
             "Appearance" => self.appearance(cx),
             "Editor" => self.editor(cx),
@@ -443,37 +511,84 @@ impl Render for Settings {
         } else {
             vec![]
         };
-        let (icon, tone) = group_look(self.group, &c);
-        let pane = div()
+        let unread = self.unread().cloned().map(|e| {
+            let retry =
+                kit::button("st-retry", "Retry", &c).on_click(cx.listener(|s, _, window, cx| s.load(window, cx)));
+            kit::failed(format!("Could not load these settings: {e}"), Some(retry), &c)
+        });
+        div()
             .flex()
             .flex_col()
-            .flex_1()
-            .min_w(px(340.))
             .gap(tokens::SPACE_12)
+            .children(unread)
+            .when(self.group == "Models", |d| d.child(self.accounts_card(cx)))
+            .when(waits, |d| d.child(kit::loading("st-loading", 3)))
+            .when(!rows.is_empty(), |d| d.child(kit::list(rows, kit::ROW_PAD, &c)))
+            .children(notes)
+    }
+}
+
+impl Render for Settings {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let narrow = self.room < BOTH_MIN;
+        let query = self.query(cx);
+        let searches = !query.is_empty();
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .child(kit::title_bar("Settings", None, &c))
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap(tokens::SPACE_8)
-                    .h(px(36.))
-                    .child(kit::tile(icon, tone))
-                    .child(
-                        div()
-                            .text_size(tokens::TEXT_HEADLINE)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(c.fg_strong)
-                            .child(self.group),
-                    ),
-            )
-            .children(self.unread().cloned().map(|e| {
-                let retry =
-                    kit::button("st-retry", "Retry", &c).on_click(cx.listener(|s, _, window, cx| s.load(window, cx)));
-                kit::failed(format!("Could not load these settings: {e}"), Some(retry), &c)
-            }))
-            .when(self.group == "Models", |d| d.child(self.accounts_card(cx)))
-            .when(waits, |d| d.child(kit::loading("st-loading", 3)))
-            .when(!rows.is_empty(), |d| d.child(kit::list(rows, kit::ROW_PAD, &c)))
-            .children(notes);
+                    .children(narrow.then(|| self.groups_menu(cx)))
+                    .child(kit::search(&self.find, &c)),
+            );
+        let content = if searches {
+            self.found_el(&query, cx)
+        } else {
+            self.group_el(cx)
+        };
+        let list = (!narrow).then(|| self.groups_el(cx));
+        // The menu and the search say what shows by themselves.
+        let title = (!narrow && !searches).then(|| {
+            div()
+                .flex_none()
+                .pb(tokens::SPACE_12)
+                .child(kit::heading(self.group, group_line(self.group), &c))
+        });
+        let part = if searches { "search" } else { self.group };
+        let scroll = self.scroll.show(part, true);
+        let pane = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .children(title)
+            .child(
+                div()
+                    .id(part)
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
+                    .track_scroll(scroll)
+                    .child(content.pb(px(48.))),
+            );
+        let body = div()
+            .flex()
+            .items_start()
+            .gap(tokens::SPACE_24)
+            .size_full()
+            .max_w(kit::COLUMN_W)
+            .mx_auto()
+            .px(px(32.))
+            .children(list)
+            .child(pane);
         let tone = if self.note_ok { c.fg_strong } else { c.err };
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("st-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
@@ -482,35 +597,12 @@ impl Render for Settings {
             }));
             kit::note(n, tone, vec![close], &c)
         });
-        let list = kit::card(&c)
-            .flex_none()
-            .w(px(200.))
-            .p(tokens::SPACE_4)
-            .gap(px(2.))
-            .children(groups);
-        let scroll = self.scroll.show(self.group, true);
-        keys::over(div().id("settings-page"), "Settings", Some(scroll))
+        // The arrow keys go over what was found, else over the groups.
+        let keyed = if searches { scroll } else { &self.list_scroll };
+        keys::over(div().id("settings-page"), CONTEXT, Some(keyed))
             .track_focus(&self.focus)
+            .on_action(cx.listener(Self::back))
             .size_full()
-            .child(kit::noted(
-                kit::held(
-                    kit::title_bar("Settings", None, &c),
-                    kit::page(
-                        self.group,
-                        kit::body().child(
-                            // In a narrow window the picked group goes below the list.
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .items_start()
-                                .gap(px(24.))
-                                .child(list)
-                                .child(pane),
-                        ),
-                    )
-                    .track_scroll(scroll),
-                ),
-                note,
-            ))
+            .child(kit::noted(kit::held(head, body), note))
     }
 }

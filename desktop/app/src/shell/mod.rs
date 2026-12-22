@@ -195,6 +195,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     pulls::init(cx);
     sketches::init(cx);
     crate::design::init(cx);
+    crate::settings::init(cx);
     crate::theme::fonts::load(cx);
     keys::init(cx);
     crate::workspace::editor::init(cx);
@@ -879,6 +880,7 @@ impl Shell {
             Page::Finance => self.finance.read(cx).txn_text.clone(),
             Page::Mcp => self.mcp.read(cx).query.clone(),
             Page::Sketches => self.sketches.read(cx).query.clone(),
+            Page::Settings => self.settings.read(cx).find.clone(),
             _ => return false,
         };
         keys::find(&field, window, cx)
@@ -1403,7 +1405,10 @@ impl Render for Shell {
             Page::GitHub => self.pulls.clone().into_any_element(),
             Page::Mcp => self.mcp.clone().into_any_element(),
             Page::Usage => self.usage.clone().into_any_element(),
-            Page::Settings => self.settings.clone().into_any_element(),
+            Page::Settings => {
+                self.settings.update(cx, |p, _| p.room = room);
+                self.settings.clone().into_any_element()
+            }
             Page::Design => {
                 self.design.update(cx, |p, _| p.room = room);
                 self.design.clone().into_any_element()

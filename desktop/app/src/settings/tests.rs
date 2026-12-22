@@ -1,7 +1,8 @@
+use super::GROUPS;
 use super::accounts::looks;
 use super::data::{ClaudeAccount, Mac, ProviderOption, RouterCatalog, RouterModel, RouterView};
 use super::prefs::Prefs;
-use super::rules::{choice, current_provider, mac_rows, router_detail, saved_mac, suggestions};
+use super::rules::{choice, current_provider, found, mac_rows, router_detail, saved_mac, suggestions};
 
 fn model(id: &str, billing: &str) -> RouterModel {
     RouterModel {
@@ -38,6 +39,19 @@ fn prefs_fall_back_per_value() {
     assert_eq!(p.mac, "");
     assert_eq!(Prefs::parse("not json"), Prefs::default());
     assert_eq!(Prefs::parse(r#"{"theme":"dark"}"#).dark(), Some(true));
+}
+
+#[test]
+fn a_setting_is_found_by_its_name_before_its_group() {
+    let names = |query: &str| found(query).into_iter().map(|(_, name)| name).collect::<Vec<_>>();
+    assert_eq!(names("WRAP"), ["Word wrap"]);
+    assert_eq!(names("size tab"), ["Tab size"]);
+    // "mac" names two settings, and the group of one of them.
+    assert_eq!(names("mac"), ["Mac in use", "Mac name"]);
+    assert_eq!(names("models codex"), ["Codex"]);
+    assert_eq!(names("tools"), ["MCP servers", "Design system"]);
+    assert!(names("nothing like it").is_empty());
+    assert!(found("").iter().all(|(group, _)| GROUPS.contains(group)));
 }
 
 #[test]

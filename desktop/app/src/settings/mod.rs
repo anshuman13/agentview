@@ -1,5 +1,5 @@
 // The Settings page: Appearance and Editor saved on this Mac (`prefs.rs`), Models and the Mac name on the server,
-// and Macs, which picks the server this window talks to and restarts the app on it.
+// and Macs, which picks the server this window talks to and restarts the app on it. A search finds a setting by its name.
 mod accounts;
 pub mod data;
 pub mod prefs;
@@ -23,6 +23,14 @@ use crate::theme::Theme;
 use data::{ClaudeAccounts, Connect, Mac, PublicSettings, RouterView};
 use prefs::Prefs;
 
+actions!(settings, [Back]);
+
+const CONTEXT: &str = "Settings";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+}
+
 pub const GROUPS: [&str; 6] = ["Appearance", "Editor", "Models", "Macs", "Tools", "About"];
 
 pub struct Settings {
@@ -31,7 +39,11 @@ pub struct Settings {
     pub setup: Entity<Setup>,
     dir: PathBuf,
     pub focus: FocusHandle,
+    // The width beside the sidebar, from the shell.
+    pub room: Pixels,
     pub group: &'static str,
+    // The search over the settings' names.
+    pub find: Entity<InputState>,
     pub public: Option<PublicSettings>,
     pub connect: Option<Connect>,
     pub accounts: Option<ClaudeAccounts>,
@@ -49,6 +61,8 @@ pub struct Settings {
     pub key: Entity<InputState>,
     pub model: Entity<InputState>,
     scroll: PageScroll,
+    // Of the list of groups, in a low window.
+    list_scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -67,7 +81,19 @@ impl Settings {
         let mac_label = cx.new(|cx| InputState::new(window, cx).placeholder("Hostname"));
         let key = cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("OpenRouter key"));
         let model = cx.new(|cx| InputState::new(window, cx).placeholder("Search or enter a model ID"));
+        let find = cx.new(|cx| InputState::new(window, cx).placeholder("Search settings"));
         let subs = vec![
+            cx.subscribe_in(&find, window, |s, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. } => {
+                    let first = rules::found(&s.query(cx)).first().map(|(group, _)| *group);
+                    if let Some(group) = first.filter(|_| !s.query(cx).is_empty()) {
+                        s.open(group, window, cx);
+                        s.focus.focus(window, cx);
+                    }
+                }
+                _ => {}
+            }),
             cx.observe(&setup, |_, _, cx| cx.notify()),
             cx.subscribe_in(&setup, window, |s, _, _: &SignedIn, window, cx| s.load(window, cx)),
             cx.subscribe_in(&mac_label, window, |s, _, ev: &InputEvent, window, cx| {
@@ -91,7 +117,9 @@ impl Settings {
             setup,
             dir,
             focus: cx.focus_handle(),
+            room: px(0.),
             group: GROUPS[0],
+            find,
             public: None,
             connect: None,
             accounts: None,
@@ -107,6 +135,7 @@ impl Settings {
             key,
             model,
             scroll: PageScroll::default(),
+            list_scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -197,9 +226,32 @@ impl Settings {
         self.public = Some(v);
     }
 
+    pub fn query(&self, cx: &App) -> String {
+        self.find.read(cx).value().trim().to_string()
+    }
+
+    fn clear_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.find.update(cx, |i, cx| i.set_value("", window, cx));
+        cx.notify();
+    }
+
+    // Escape gives the search up.
+    fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+        if self.query(cx).is_empty() {
+            cx.propagate();
+            return;
+        }
+        self.clear_find(window, cx);
+        self.focus.focus(window, cx);
+    }
+
+    // Shows a group, in place of what a search found.
     pub fn open(&mut self, group: &'static str, window: &mut Window, cx: &mut Context<Self>) {
         self.group = group;
         self.note = None;
+        if !self.query(cx).is_empty() {
+            self.clear_find(window, cx);
+        }
         if group == "Macs" {
             self.load_macs(window, cx);
         }
@@ -376,6 +428,7 @@ impl Settings {
         let p = Prefs::of(cx);
         json!({
             "group": self.group,
+            "query": self.query(cx),
             "prefs": serde_json::to_value(p).unwrap_or_default(),
             "server": self.api.base(),
             "providers": self.public.as_ref().map(|s| s.providers.iter().map(|p| &p.id).collect::<Vec<_>>()),
