@@ -1,6 +1,6 @@
 // `bun run verify`: runs only the checks that the files changed since main need, side by side, and answers in a few
 // lines. `--list` says what it would run and why, `--limit <seconds>` changes when it gives up (600).
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { failingLines } from './verifyOutput.js';
@@ -76,8 +76,8 @@ let late = false;
 
 async function run(check: Check): Promise<boolean> {
   const log = path.join(logs, `${check.name.replaceAll(' ', '-')}.log`);
-  writeFileSync(log, '');
-  const file = Bun.file(log);
+  // One descriptor for both streams: opened twice, they write over each other.
+  const file = openSync(log, 'a');
   const child = Bun.spawn(check.cmd, {
     cwd: path.join(root, check.dir),
     env,
@@ -88,6 +88,7 @@ async function run(check: Check): Promise<boolean> {
   });
   groups.add(child.pid);
   const code = await child.exited;
+  closeSync(file);
   groups.delete(child.pid);
   const ok = code === 0;
   console.log(`${ok ? 'ok    ' : late ? 'LIMIT ' : 'FAILED'} ${check.name} ${seconds(started)}`);

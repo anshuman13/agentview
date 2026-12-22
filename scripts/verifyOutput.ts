@@ -23,9 +23,7 @@ export function failingLines(log: string): string[] {
     .split('\n')
     .map((l) => l.trimEnd())
     .filter(Boolean);
-  const found = [
-    ...new Set(lines.filter((l, i) => FAILURE.some((r) => r.test(l)) || /panicked at /.test(lines[i - 1] ?? ''))),
-  ];
+  const found = lines.filter((l, i) => FAILURE.some((r) => r.test(l)) || / panicked at /.test(lines[i - 1] ?? ''));
   if (!found.length) return lines.slice(-15);
   return found.length > MAX ? [...found.slice(0, MAX), `... and ${found.length - MAX} more lines`] : found;
 }
