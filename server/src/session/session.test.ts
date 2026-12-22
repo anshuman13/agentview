@@ -117,8 +117,9 @@ describe('AgentSession turns', () => {
     expect(s.runs.buildFor(s.id)).toMatchObject({ state: 'paused', why: BLOCKED, setHelpers: 3 });
   });
 
-  it('Stop takes back the messages Claude has not read, Send now leaves them with it', async () => {
+  it('Stop takes back the messages the agent has not read, Send now leaves them with one that cannot give them back', async () => {
     const { s, interrupt } = fakeSession();
+    Object.assign(s.driver, { takeBack: undefined });
     s.sendPrompt('long task');
     await s.queueNext('go now', 'q1');
     await s.sendNow('q1');
@@ -218,8 +219,41 @@ describe('AgentSession turns', () => {
     }
   });
 
+  it('Send now takes the message back from Claude and sends it once', async () => {
+    const { s, interrupt, result, report } = fakeSession();
+    const cancel = vi.fn(async () => true);
+    Object.assign((s.driver as unknown as { q: object }).q, { cancelAsyncMessage: cancel });
+    s.sendPrompt('long task');
+    await s.queueNext('go now', 'q1');
+    report('q1', 'queued');
+    const send = vi.spyOn(s.driver, 'send');
+    await s.sendNow('q1');
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(interrupt).toHaveBeenCalledOnce();
+    result('r1', 'error_during_execution');
+    expect(send.mock.calls.map((c) => c[0])).toEqual(['go now']);
+    const said = s.state.events.filter((e) => e.kind === 'user' && e.text === 'go now');
+    expect(said).toHaveLength(1);
+    expect(said[0]).not.toMatchObject({ queued: true });
+    expect(s.state.session.running).toBe(true);
+  });
+
+  it('Send now leaves the turn alone when Claude read the message meanwhile', async () => {
+    const { s, interrupt, report } = fakeSession();
+    Object.assign((s.driver as unknown as { q: object }).q, { cancelAsyncMessage: async () => false });
+    s.sendPrompt('long task');
+    await s.queueNext('go now', 'q1');
+    report('q1', 'queued');
+    const send = vi.spyOn(s.driver, 'send');
+    await s.sendNow('q1');
+    expect(interrupt).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(s.state.events.find((e) => e.id === 'q1')).toMatchObject({ queued: false });
+  });
+
   it('Send now sends the message again when the stop cancels it, with no error line', async () => {
     const { s, result } = fakeSession();
+    Object.assign(s.driver, { takeBack: undefined });
     const send = vi.spyOn(s.driver, 'send');
     s.sendPrompt('long task');
     await s.queueNext('go now', 'q1');

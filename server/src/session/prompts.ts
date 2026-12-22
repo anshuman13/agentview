@@ -61,8 +61,20 @@ export class Prompts {
     if (!waiting.hasPending(id) || state.session.stopping) return;
     // Claude already has it, and stopping now would end the turn that answers it.
     if (this.s.driver.read?.(id)) return waiting.release();
+    if (this.s.driver.takeBack) return this.takeAndSteer(id);
     this.s.turn.sendingNow = id;
     await stopper.stop();
+  }
+
+  // Claude starts a turn by itself for a message it still holds when it is stopped, so it is taken back first.
+  private async takeAndSteer(id: string) {
+    const ev = this.s.log.get(id);
+    if (ev?.kind !== 'user') return;
+    try {
+      if (await this.s.waiting.remove(id)) await this.steer(ev.text, undefined, ev.voice);
+    } catch (err) {
+      this.s.system(`Not sent now: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   async steer(text: string, id: string = randomUUID(), voice = false) {
