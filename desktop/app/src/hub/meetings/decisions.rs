@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::load::monday;
 use super::rules::{
-    Decision, decision_log, display_name, first_name, people_of, same_name, series_title, shares_guests,
+    Decision, attends, decision_log, display_name, first_name, people_of, same_name, series_title, shares_guests,
 };
 use super::text::decisions_markdown;
 use super::{Meetings, View};
@@ -61,7 +61,7 @@ pub struct Group {
     pub key: String,
     pub meeting: Row,
     pub title: String,
-    at: i64,
+    pub at: i64,
     people: Vec<String>,
     series: String,
     // The title and the people in lower case: a word in them is in every decision of the meeting.
@@ -190,6 +190,22 @@ pub fn narrow(groups: &[Group], by: &Narrow) -> Vec<(usize, Vec<usize>)> {
         if !said.is_empty() {
             out.push((i, said));
         }
+    }
+    out
+}
+
+// The decisions with every word in them or in their meeting's title, of meetings with every person: the group and the
+// decision by index, newest first.
+pub fn with_words(groups: &[Group], words: &[String], people: &[String]) -> Vec<(usize, usize)> {
+    if words.is_empty() && people.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (i, g) in groups.iter().enumerate().filter(|(_, g)| attends(&g.meeting, people)) {
+        let title = g.title.to_lowercase();
+        let rest: Vec<&String> = words.iter().filter(|w| !title.contains(w.as_str())).collect();
+        let hit = |j: &usize| rest.iter().all(|w| g.said[*j].low.contains(w.as_str()));
+        out.extend((0..g.said.len()).filter(hit).map(|j| (i, j)));
     }
     out
 }
@@ -403,7 +419,7 @@ impl Meetings {
     }
 
     // Opens a meeting at one of its decisions, which is marked for a moment.
-    pub(super) fn open_decision(&mut self, k: String, said: String, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn open_decision(&mut self, k: String, said: String, window: &mut Window, cx: &mut Context<Self>) {
         self.go(View::Meeting(k), window, cx);
         self.page.ask_part();
         self.mark(said, cx);

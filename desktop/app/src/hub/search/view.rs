@@ -56,7 +56,7 @@ impl HubSearch {
             groups
                 .iter()
                 .filter(|g| k == "all" || g.key == k)
-                .map(|g| g.group.total)
+                .map(|g| if k == "all" { g.group.on_all() } else { g.group.total })
                 .sum()
         };
         let chips = SCOPES
@@ -97,11 +97,16 @@ impl HubSearch {
         let mut els = Vec::new();
         let mut i = 0;
         for g in groups.into_iter().filter(|g| scope == "all" || g.key == scope) {
-            if g.group.total == 0 {
+            let here = if scope == "all" {
+                g.group.on_all()
+            } else {
+                g.group.total
+            };
+            if here == 0 {
                 continue;
             }
             let head = kit::section(g.label, &c);
-            let left = g.group.total - g.group.hits.len();
+            let left = here - g.group.hits.len();
             let mut rows = Vec::new();
             for h in g.group.hits {
                 rows.push(self.row_el(i, Pick::Hit(g.key, h), named, cx).into_any_element());

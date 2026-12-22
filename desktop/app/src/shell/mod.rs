@@ -726,6 +726,11 @@ impl Shell {
                 let said = open.said.clone();
                 self.meetings.update(cx, |m, cx| m.open_at(k, said, window, cx));
             }
+            Kind::Decision => {
+                self.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
+                let said = open.said.clone().unwrap_or_default();
+                self.meetings.update(cx, |m, cx| m.open_decision(k, said, window, cx));
+            }
             Kind::Wiki => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Wiki, cx));
                 self.wiki.update(cx, |w, cx| w.open(&open.id, window, cx));

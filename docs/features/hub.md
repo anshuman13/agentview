@@ -223,7 +223,7 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
 - Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
   come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)
-- Scope chips All, Tasks, Meetings, Transcripts, Library and Routines show their counts. All shows 5 per group with Show
+- Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts. All shows 5 per group with Show
   all; a scope shows 50 at a time. A scope without hits falls back to All
 - Transcript hits come from the hub, which keeps each transcript's text
 - A blank field shows the 5 last searches with Clear (`search-recent.json`), on the phone also Recently opened, kept per
@@ -233,6 +233,11 @@ On the desktop the field has the focus. ↑ and ↓ mark a hit without leaving i
 one. / or Escape goes back to the field. The filter chips are in a menu beside the field, on the Tasks tab and while one is
 on. A hit names its profile only when Personal hits show too, and a task due on a day without a time shows only the day. A
 transcript hit opens the meeting at the match.
+
+Decisions is a group of its own on the desktop, newest first. Every word must be in the decision or its meeting's title, and
+an @person must have been in the meeting. The muted line has the meeting, its day and "Maybe changed" as in Meetings'
+Decisions, and a decision opens its meeting at that line. A meeting found only through a listed decision shows on the
+Meetings tab, not on All.
 
 ### Related while writing
 

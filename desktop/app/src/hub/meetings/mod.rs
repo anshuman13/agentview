@@ -3,7 +3,7 @@
 // changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; on the other pages
 // the arrows move between the rows that open something. Escape goes back.
 mod acts;
-mod decisions;
+pub mod decisions;
 mod deeds;
 mod groups;
 mod inbox;

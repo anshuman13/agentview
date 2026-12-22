@@ -1,17 +1,18 @@
 // The hub Search page rules: queries, ranking, marks and snippets (as `shared/text/snippet.ts`), and recent searches.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use hubstore::sync::{Row, text};
 use serde_json::Value;
 
 use crate::hub::jobs::rules::job_name;
+use crate::hub::meetings::decisions::{self, with_words};
 use crate::hub::meetings::rules::{attends, rank_meetings, starts};
 use crate::hub::now_ms;
-use crate::hub::rows::{deleted, live, meeting_title};
+use crate::hub::rows::{deleted, key, live, meeting_title};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::{hit_state, match_hits, parse_query, search_tasks};
 use crate::hub::tasks::when::due_when;
-use crate::hub::time::{day, meeting_when};
+use crate::hub::time::{day, meeting_when, week_day};
 use crate::hub::wiki::rules::{page_title, rank, search_wiki, sources_of};
 
 pub const GROUP_CAP: usize = 5;
@@ -25,6 +26,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("all", "All"),
     ("tasks", "Tasks"),
     ("meetings", "Meetings"),
+    ("decisions", "Decisions"),
     ("transcripts", "Transcripts"),
     ("wiki", "Library"),
     ("jobs", "Routines"),
@@ -176,12 +178,21 @@ impl Hit {
 pub struct Group {
     pub hits: Vec<Hit>,
     pub total: usize,
+    // How many of the total All leaves out, since another group there has them.
+    pub folded: usize,
+}
+
+impl Group {
+    pub fn on_all(&self) -> usize {
+        self.total - self.folded
+    }
 }
 
 #[derive(Default)]
 pub struct Results {
     pub tasks: Group,
     pub meetings: Group,
+    pub decisions: Group,
     pub wiki: Group,
     pub jobs: Group,
     pub total: usize,
@@ -190,6 +201,8 @@ pub struct Results {
 pub struct Data<'a> {
     pub items: &'a [Row],
     pub meetings: &'a [Row],
+    // The decisions of `meetings`, from `decisions::groups`.
+    pub decided: &'a [decisions::Group],
     pub facts: &'a [Row],
     pub pages: &'a [Row],
     pub jobs: &'a [Row],
@@ -228,12 +241,33 @@ fn meeting_hit(m: &Row, snippet: String, when: Option<String>) -> Hit {
     }
 }
 
+// Under the decision its meeting and day, and whether a later one may have changed it.
+fn decision_hit(g: &decisions::Group, said: &decisions::Said, now: i64) -> Hit {
+    Hit {
+        id: text(&g.meeting, "id").into(),
+        profile: text(&g.meeting, "profile").into(),
+        title: said.text.clone(),
+        state: Some(g.title.clone()),
+        when: Some(week_day(g.at, now)),
+        snippet: said.newer.as_ref().map_or("", |_| "Maybe changed").into(),
+        ..Hit::default()
+    }
+}
+
+// Whether a meeting has every word without its decisions.
+fn found_beside_decisions(m: &Row, words: &[String]) -> bool {
+    let hay = ["title", "people", "notes", "summary"]
+        .map(|f| text(m, f).to_lowercase())
+        .join(" ");
+    words.iter().all(|w| hay.contains(w.as_str()))
+}
+
 fn cap_of(caps: &HashMap<&str, usize>, k: &str) -> usize {
     caps.get(k).copied().unwrap_or(GROUP_CAP)
 }
 
-// Tasks and notes, meetings, Library pages and claims, and routines matching the query; each group builds hits only
-// for the rows it shows (`caps` per scope, else 5).
+// Tasks and notes, meetings, decisions, Library pages and claims, and routines matching the query; each group builds hits
+// only for the rows it shows (`caps` per scope, else 5). A meeting found only by a listed decision is in its own scope alone.
 pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i64) -> Results {
     let q = parse_query(query);
     let plain = q.words.join(" ");
@@ -241,8 +275,18 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
     let tasks = search_tasks(&items, query, now);
     let live_meetings: Vec<Row> = live(data.meetings).cloned().collect();
     let meetings = rank_meetings(&live_meetings, &q.words, &q.people, now);
+    let decided = with_words(data.decided, &q.words, &q.people);
+    let listed: HashSet<&str> = decided.iter().map(|(i, _)| data.decided[*i].key.as_str()).collect();
+    let apart = |m: &Row| !listed.contains(key(m).as_str()) || found_beside_decisions(m, &q.words);
+    let matched = meetings.len();
+    let folded = meetings.iter().filter(|m| !apart(m)).count();
+    let meetings: Vec<&Row> = if caps.contains_key("meetings") {
+        meetings
+    } else {
+        meetings.into_iter().filter(|m| apart(m)).collect()
+    };
     let need: Vec<String> = q.words.iter().chain(&q.people).cloned().collect();
-    if need.is_empty() && tasks.is_empty() && meetings.is_empty() {
+    if need.is_empty() && tasks.is_empty() {
         return Results::default();
     }
     let hit_job = |j: &Row| {
@@ -281,7 +325,7 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
         .take(cap_of(caps, "wiki"))
         .map(|h| h.marked(&plain))
         .collect();
-    let total = tasks.len() + meetings.len() + wiki_total + found.jobs.len();
+    let total = tasks.len() + matched - folded + decided.len() + wiki_total + found.jobs.len();
     Results {
         tasks: Group {
             hits: tasks
@@ -290,6 +334,7 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
                 .map(|r| task_hit(r, query, now))
                 .collect(),
             total: tasks.len(),
+            folded: 0,
         },
         meetings: Group {
             hits: meetings
@@ -310,11 +355,25 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
                     meeting_hit(m, snip, starts(m).map(|at| meeting_when(at, now))).marked(&plain)
                 })
                 .collect(),
-            total: meetings.len(),
+            total: matched,
+            folded,
+        },
+        decisions: Group {
+            hits: decided
+                .iter()
+                .take(cap_of(caps, "decisions"))
+                .map(|&(i, j)| {
+                    let g = &data.decided[i];
+                    decision_hit(g, &g.said[j], now).marked(&plain)
+                })
+                .collect(),
+            total: decided.len(),
+            folded: 0,
         },
         wiki: Group {
             hits: wiki,
             total: wiki_total,
+            folded: 0,
         },
         jobs: Group {
             hits: found
@@ -334,6 +393,7 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
                 })
                 .collect(),
             total: found.jobs.len(),
+            folded: 0,
         },
         total,
     }
@@ -358,6 +418,8 @@ pub fn transcript_hits(said: &[(String, String)], meetings: &[Row], plain: &str,
 pub enum Kind {
     Task,
     Meeting,
+    // A meeting, at one of its decisions.
+    Decision,
     Wiki,
     // A claim without a page.
     Memory,
@@ -369,6 +431,7 @@ impl Kind {
         match self {
             Kind::Task => "task",
             Kind::Meeting => "meeting",
+            Kind::Decision => "decision",
             Kind::Wiki => "wiki",
             Kind::Memory => "memory",
             Kind::Job => "job",
@@ -376,9 +439,16 @@ impl Kind {
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        [Kind::Task, Kind::Meeting, Kind::Wiki, Kind::Memory, Kind::Job]
-            .into_iter()
-            .find(|k| k.name() == name)
+        [
+            Kind::Task,
+            Kind::Meeting,
+            Kind::Decision,
+            Kind::Wiki,
+            Kind::Memory,
+            Kind::Job,
+        ]
+        .into_iter()
+        .find(|k| k.name() == name)
     }
 }
 

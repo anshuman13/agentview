@@ -3,6 +3,9 @@ use std::collections::HashMap;
 use hubstore::sync::Row;
 use serde_json::{Value, json};
 
+use crate::hub::meetings::decisions::groups;
+use crate::hub::time::parse;
+
 use super::rules::{
     Data, Hit, SCOPES, hit_meta, names_profile, parse_recent, remember, search_all, search_marks, search_wiki_jobs,
     shown_scope, snippet,
@@ -122,6 +125,7 @@ fn search_all_groups_hits() {
     let data = Data {
         items: &items,
         meetings: &meetings,
+        decided: &[],
         facts: &facts,
         pages: &pages,
         jobs: &jobs,
@@ -170,6 +174,7 @@ fn a_due_day_without_a_time_shows_no_clock() {
         let data = Data {
             items: &items,
             meetings: &[],
+            decided: &[],
             facts: &[],
             pages: &[],
             jobs: &[],
@@ -180,4 +185,75 @@ fn a_due_day_without_a_time_shows_no_clock() {
     assert_eq!(due("2026-12-22T00:00:00"), "Due today");
     assert_eq!(due("2026-12-23T00:00:00"), "Due tomorrow");
     assert_eq!(due("2026-12-22T16:30:00"), "Due 16:30");
+}
+
+#[test]
+fn a_decision_stands_in_its_own_group() {
+    let now = parse("2026-12-22T12:00:00").unwrap();
+    let meeting = |id: &str, title: &str, at: &str, who: &str, summary: &str, decisions: &[&str]| {
+        row(json!({
+            "id": id, "title": title, "starts_at": parse(at).unwrap(), "summary": summary,
+            "people": json!([who]).to_string(), "decisions": json!(decisions).to_string(),
+        }))
+    };
+    let meetings = [
+        meeting(
+            "old",
+            "Platform sync",
+            "2026-12-07T10:00:00",
+            "Ada Lovelace",
+            "",
+            &["Freeze deploys in December", "Buy a printer"],
+        ),
+        meeting(
+            "new",
+            "Shop review",
+            "2026-12-21T10:00:00",
+            "Grace Hopper",
+            "",
+            &["Freeze deploys on Fridays"],
+        ),
+        meeting(
+            "both",
+            "Planning",
+            "2026-12-14T10:00:00",
+            "Ada Lovelace",
+            "We freeze deploys",
+            &["Freeze all deploys"],
+        ),
+        meeting(
+            "split",
+            "Budget",
+            "2026-12-15T10:00:00",
+            "Ada Lovelace",
+            "Too many deploys",
+            &["Freeze the budget"],
+        ),
+    ];
+    let decided = groups(&meetings, now);
+    let data = Data {
+        items: &[],
+        meetings: &meetings,
+        decided: &decided,
+        facts: &[],
+        pages: &[],
+        jobs: &[],
+    };
+    let found = |query: &str| search_all(&data, query, &HashMap::new(), now);
+
+    let r = found("freeze deploys");
+    assert_eq!(ids(&r.decisions), ["new", "both", "old"]);
+    assert_eq!(r.decisions.hits[2].title, "Freeze deploys in December");
+    assert_eq!(r.decisions.hits[2].title_hits, (0..6).chain(7..14).collect::<Vec<_>>());
+    assert_eq!(hit_meta(&r.decisions.hits[2], false), "Platform sync \u{b7} Mon 7 Dec");
+    // "both" has the words in its summary too, and no decision of "split" has them all.
+    assert_eq!(ids(&r.meetings), ["split", "both"]);
+    assert_eq!((r.meetings.total, r.meetings.on_all(), r.total), (4, 2, 5));
+    let own = search_all(&data, "freeze deploys", &HashMap::from([("meetings", 50)]), now);
+    assert_eq!(own.meetings.hits.len(), 4);
+
+    assert_eq!(ids(&found("freeze @ada").decisions), ["split", "both", "old"]);
+    assert_eq!(ids(&found("platform printer").decisions), ["old"]);
+    assert!(found("hopper freeze").decisions.hits.is_empty());
+    assert!(found("is:open").decisions.hits.is_empty());
 }

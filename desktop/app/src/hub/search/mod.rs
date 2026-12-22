@@ -1,5 +1,5 @@
-// The hub Search page over the hub copy: one field over tasks and notes, meetings, transcripts (asked of the hub),
-// the Library and Routines. Blank, it shows the recent searches; with a query, scope tabs with counts and up to 5 hits per
+// The hub Search page over the hub copy: one field over tasks and notes, meetings, their decisions, transcripts (asked of
+// the hub), the Library and Routines. Blank, it shows the recent searches; with a query, scope tabs with counts and up to 5 hits per
 // group (Show all scopes to one group, 50 at a time). Up and Down move in the hits, also from the field, and Enter opens
 // the marked one or the first; / or Escape goes back to the field.
 pub mod recent;
@@ -17,8 +17,11 @@ use serde_json::{Value, json};
 
 use super::Hub;
 use super::heard::Heard;
+use super::meetings::decisions;
+use super::memo::Memo;
 use super::now_ms;
 use super::reveal::Reveal;
+use super::time::day_start;
 use crate::hub::tasks::search::parse_query;
 use crate::shell::history::{Spot, Top};
 use recent::Recents;
@@ -53,7 +56,7 @@ pub struct Open {
     pub kind: Kind,
     pub profile: String,
     pub id: String,
-    // The words a transcript hit was found by.
+    // The words a transcript hit was found by, or the decision to open the meeting at.
     pub said: Option<String>,
 }
 
@@ -82,6 +85,7 @@ pub struct HubSearch {
     reveal: Reveal,
     recent: Entity<Recents>,
     heard: Entity<Heard>,
+    decided: Memo<(u64, i64), Vec<decisions::Group>>,
     _remembering: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -111,6 +115,7 @@ impl HubSearch {
             reveal: Reveal::default(),
             recent,
             heard,
+            decided: Memo::default(),
             _remembering: None,
             _subs: subs,
         }
@@ -165,15 +170,19 @@ impl HubSearch {
     }
 
     fn results(&self, caps: &HashMap<&str, usize>, cx: &App) -> Results {
-        let hub = self.hub.read(cx);
+        let (hub, now) = (self.hub.read(cx), now_ms());
+        let decided = self.decided.get((hub.rev, day_start(now)), || {
+            decisions::groups(hub.rows("meetings"), now)
+        });
         let data = Data {
             items: hub.rows("items"),
             meetings: hub.rows("meetings"),
+            decided: &decided,
             facts: hub.rows("facts"),
             pages: hub.rows("pages"),
             jobs: hub.rows("jobs"),
         };
-        search_all(&data, &self.query(cx), caps, now_ms())
+        search_all(&data, &self.query(cx), caps, now)
     }
 
     fn transcripts(&self, cap: usize, cx: &App) -> Group {
@@ -188,6 +197,7 @@ impl HubSearch {
         Group {
             total: hits.len(),
             hits: hits.into_iter().take(cap).collect(),
+            folded: 0,
         }
     }
 
@@ -217,6 +227,11 @@ impl HubSearch {
                 key: "meetings",
                 label: "Meetings",
                 group: r.meetings,
+            },
+            ScopeGroup {
+                key: "decisions",
+                label: "Decisions",
+                group: r.decisions,
             },
             ScopeGroup {
                 key: "transcripts",
@@ -321,6 +336,10 @@ impl HubSearch {
                 ("wiki", Some(page)) => (Kind::Wiki, Hit { id: page, ..h }),
                 ("wiki", None) => (Kind::Memory, h),
                 ("jobs", _) => (Kind::Job, h),
+                ("decisions", _) => {
+                    said = Some(h.title.clone());
+                    (Kind::Decision, h)
+                }
                 ("transcripts", _) => {
                     said = Some(parse_query(&self.query(cx)).words.join(" "));
                     (Kind::Meeting, h)
