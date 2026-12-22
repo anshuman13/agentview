@@ -40,7 +40,8 @@ Redacted blocks arrive empty and Codex chats send none.
   shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - Scrolled up, Jump to latest returns to the end; older messages load at the top. When a page of
-  them fails, a line over the first message says why; only its Retry asks again
+  them fails, a line over the first message says why; only its Retry asks again. Text cut at the top fades out under
+  the header
 - **Place**: a chat opens where you left it, for as long as the app runs: the same row at the top, loading older pages
   until it is there, and the lines you opened still open. A chat left at its end opens at its end (`place.rs`)
 - **A failed turn** ends with what happened ("<Provider> stopped: ...", or the text alone when it names the agent) and Retry,

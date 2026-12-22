@@ -595,6 +595,19 @@ impl Render for Transcript {
         .scrollbar(scrollbar)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
+        // What is cut at the top fades out under the header. The room over the first row lies under it at the top.
+        let fade = div()
+            .absolute()
+            .top_0()
+            .left_0()
+            // Beside the scrollbar.
+            .right(tokens::SPACE_16)
+            .h(tokens::SPACE_16)
+            .bg(linear_gradient(
+                180.,
+                linear_color_stop(c.surf_bg, 0.),
+                linear_color_stop(c.surf_bg.opacity(0.), 1.),
+            ));
         let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
         let learned = learned.map(|l| l.element(self.wide));
         let working = self.shown.0.then(|| self.working.clone());
@@ -623,7 +636,7 @@ impl Render for Transcript {
         } else {
             chat.child(head::header(&self.store, &self.saved, &c, cx))
                 .children(self.find_bar(&c, cx))
-                .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
+                .child(div().relative().flex_1().min_h_0().child(list).child(fade))
                 .child(foot)
         };
         div().flex().size_full().bg(c.surf_bg).child(chat).children(beside)
