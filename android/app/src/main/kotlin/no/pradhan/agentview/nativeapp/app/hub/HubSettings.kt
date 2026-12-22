@@ -88,6 +88,7 @@ fun Hub.saveOrigin(value: String) {
     bin.value = emptyList()
     stream.resetResume()
     stream.start()
+    checkUpdate(force = true)
 }
 
 fun Hub.setChatSegment(value: String) {
