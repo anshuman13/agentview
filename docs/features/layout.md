@@ -34,7 +34,8 @@ bottom, and the terminal opens over it.
   chats before Show all. The chats look and sort as in Sessions
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
-- **Terminal** (⌘J): a panel with tabs, New and Clear, in the open chat's folder
+- **Terminal** (⌘J): a panel in the open chat's folder. Its bar has the tabs, New and Close, which closes the shown
+  terminal and with the last one the panel. A click on the bar folds it
 - **Status bar**: the chat's folder (shows Sessions) and turn state on the left, with the turn's time while it works. The
   state opens the chat, or Settings, Macs while there is no connection. On the right the update item, running chats (shows
   Sessions), how many need you (opens the next one, as ⇧⌘N) and the usage of the chat's account, which opens Usage. Usage

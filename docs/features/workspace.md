@@ -65,7 +65,7 @@ a trailing `:*` match anything), fails with "Blocked by the deny rules: <pattern
 
 The desktop terminal (`desktop/app/src/workspace/terminal/`) is a panel opened and closed with ⌘J. Closed, it
 leaves its bar under the editor while the chat has a terminal, and nothing without one. It shows the chat's
-`/api/terms` terminals as tabs (New, Clear, ×), each an `alacritty_terminal` grid over the `/ws?term=<id>` socket, which
+`/api/terms` terminals as tabs, with New and Close in the bar, each an `alacritty_terminal` grid over the `/ws?term=<id>` socket, which
 reconnects after 1 to 10 s. It has 10,000 lines of scrollback, mouse selection (double-click a word, triple-click a line),
 ⌘C, ⌘V as bracketed paste and ⌘K to clear, and the pty follows the panel's size. The phone has a Terminal page on the same
 terminals.

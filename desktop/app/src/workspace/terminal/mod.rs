@@ -4,13 +4,13 @@ mod grid;
 mod pane;
 pub mod rules;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
 use crate::net::{Api, NetResult, TermInfo};
+use crate::sidebar::parts;
+use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use pane::{Gone, TermPane};
 
@@ -215,6 +215,17 @@ impl Terminal {
         .detach();
     }
 
+    // Closes the shown terminal; the panel closes with the last one, and at once when there is none.
+    fn close_shown(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.pane(cx) {
+            Some(p) => {
+                let id = p.read(cx).info.id.clone();
+                self.close(id, window, cx);
+            }
+            None => self.toggle(window, cx),
+        }
+    }
+
     fn close(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
         let window = window.window_handle();
         let (api, chat) = (self.api.clone(), self.chat.clone());
@@ -250,14 +261,14 @@ impl Render for Terminal {
             let info = t.pane.read(cx).info.clone();
             let on = info.id == active;
             let pick = info.id.clone();
-            let kill = info.id.clone();
             div()
                 .id(SharedString::from(format!("term-tab-{}", info.id)))
                 .flex()
+                .flex_none()
                 .items_center()
-                .gap(tokens::SPACE_4)
                 .px(tokens::SPACE_8)
                 .h_full()
+                .cursor_pointer()
                 .border_b_1()
                 .border_color(if on { c.accent } else { transparent_black() })
                 .text_color(if on { c.fg } else { c.fg_muted })
@@ -268,17 +279,7 @@ impl Render for Terminal {
                     t.focus_active(window, cx);
                     cx.notify();
                 }))
-                .child(info.name.clone())
-                .child(
-                    Button::new(SharedString::from(format!("term-kill-{}", info.id)))
-                        .label("×")
-                        .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(move |t, _, window, cx| {
-                            cx.stop_propagation();
-                            t.close(kill.clone(), window, cx);
-                        })),
-                )
+                .child(info.name)
         });
         let head = div()
             .id("term-head")
@@ -293,30 +294,26 @@ impl Render for Terminal {
             .border_color(c.border)
             .text_size(tokens::TEXT_SMALL)
             .on_click(cx.listener(|t, _, window, cx| t.toggle(window, cx)))
-            .child(div().text_color(c.fg_muted).child("TERMINAL"))
-            .when(self.open, |d| {
-                d.child(div().flex().h_full().children(tabs))
-                    .child(div().flex_1())
+            .map(|d| {
+                if !self.open {
+                    return d.child(div().text_color(c.fg_muted).child("Terminal"));
+                }
+                d.child(div().flex().min_w_0().h_full().overflow_hidden().children(tabs))
                     .child(
-                        Button::new("term-new")
-                            .label("New")
-                            .ghost()
-                            .xsmall()
+                        parts::act("term-new", "add", &c)
+                            .tip("New terminal")
                             .on_click(cx.listener(|t, _, window, cx| {
                                 cx.stop_propagation();
                                 t.add(window, cx);
                             })),
                     )
+                    .child(div().flex_1())
                     .child(
-                        Button::new("term-clear")
-                            .label("Clear")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|t, _, _, cx| {
+                        parts::act("term-close", "close", &c)
+                            .tip("Close this terminal")
+                            .on_click(cx.listener(|t, _, window, cx| {
                                 cx.stop_propagation();
-                                if let Some(p) = t.pane(cx) {
-                                    p.update(cx, |p, cx| p.clear(cx));
-                                }
+                                t.close_shown(window, cx);
                             })),
                     )
             })
