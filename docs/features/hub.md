@@ -219,6 +219,9 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 
 **Phone**, in addition:
 
+- A meeting's page opens with what fits its time (`meetings/MeetingPart.kt`). Before and during it: Join, Prep and My
+  notes. After it: the summary, then the actions. A section without content does not show; after a meeting Write notes in
+  the header's menu opens the notes
 - An event without other people or a call link opens a short Event page
 - An action swipes right for Done and left to Not mine. Its menu has Assign, Snooze, Edit, New Linear issue (opens Linear's
   form in the browser), Copy as message and Delete with Undo

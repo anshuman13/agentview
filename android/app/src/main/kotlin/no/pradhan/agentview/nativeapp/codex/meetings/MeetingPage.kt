@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -117,7 +118,8 @@ private class PrepData(
     val theirs: List<String>,
     val questions: List<Question>,
     val person: String?,
-    val between: List<Between>
+    val between: List<Between>,
+    val groups: List<DigestGroup>
 )
 
 private class MeetingCtx(val hub: Hub, val st: CodexState, val m: Row, val now: Long, val actions: TaskActions, val ops: CodexOps, val onMeeting: (Row) -> Unit, val onPerson: (String) -> Unit, val onSeries: (String) -> Unit, val onTask: (Row) -> Unit)
@@ -150,17 +152,11 @@ private fun rememberPrep(c: MeetingCtx, state: MState): PrepData? {
             val between = person?.let {
                 betweenRows(personInbox(it, st.items, st.chats, unanswered(st.briefs)), firstName(displayName(it)))
             } ?: emptyList()
-            PrepData(
-                prior,
-                briefFor(m, st.items, st.facts),
-                theirActions(m, prior.map { it.meeting }),
-                visibleQuestions(
-                    openQuestions(st.meetings, c.now),
-                    resolved
-                ).filter { q -> prior.any { it.meeting.id == q.meeting.id && it.meeting.profile == q.profile } },
-                person,
-                between
-            )
+            val brief = briefFor(m, st.items, st.facts)
+            val theirs = theirActions(m, prior.map { it.meeting })
+            val questions = visibleQuestions(openQuestions(st.meetings, c.now), resolved)
+                .filter { q -> prior.any { it.meeting.id == q.meeting.id && it.meeting.profile == q.profile } }
+            PrepData(prior, brief, theirs, questions, person, between, prepGroups(c, prior, brief, theirs, questions))
         } else {
             null
         }
@@ -178,6 +174,15 @@ private fun rememberTranscript(hub: Hub, m: Row, done: Boolean): Pair<Result<Str
         transcript = null
         tries++
     }
+}
+
+// Notes that were there once stay on the page while they are cleared.
+@Composable
+private fun rememberNotesShown(m: Row): MutableState<Boolean> {
+    val written = !m.str("notes").isNullOrEmpty()
+    val shown = rememberSaveable(m.key) { mutableStateOf(written) }
+    LaunchedEffect(written) { if (written) shown.value = true }
+    return shown
 }
 
 @Composable
@@ -199,8 +204,9 @@ fun MeetingPage(
     val state = meetingState(m, now)
     val all = remember(st.items, m.key) { actionsOf(st.items, m) }
     val prep = rememberPrep(c, state)
-    val folds = rememberMeetingFolds(m.key, said)
     val notesEmptyAtOpen = remember(m.key) { m.str("notes").isNullOrEmpty() }
+    val folds = rememberMeetingFolds(m.key, said)
+    var showNotes by rememberNotesShown(m)
     val (transcript, reloadTranscript) = rememberTranscript(hub, m, state == MState.Done)
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -214,7 +220,11 @@ fun MeetingPage(
     }
     val notesFocus = remember { FocusRequester() }
     val toNotes = {
-        scope.launch { if (list.scrollToKey(NOTES_KEY)) notesFocus.requestFocus() }
+        showNotes = true
+        scope.launch {
+            withFrameNanos { }
+            if (list.scrollToKey(NOTES_KEY)) notesFocus.requestFocus()
+        }
         Unit
     }
     LaunchedEffect(m.key) {
@@ -237,24 +247,56 @@ fun MeetingPage(
     }
     LazyColumn(Modifier.fillMaxWidth(), list) {
         meetingHeader(c, state, all, toNotes)
-        if (isEvent(m)) {
-            item(key = NOTES_KEY) { NotesHeader(c, all) }
-            item { NotesField(hub, m, notesEmptyAtOpen, notesFocus) }
-            meetingActions(c, all, null)
-            item { NewActionField(c, folds.newAction) }
-        } else {
-            meetingActions(c, all, state)
-            meetingSummary(c, state, folds)
-            meetingDecisions(c)
-            prep?.let { meetingPrep(c, it) }
-            item(key = NOTES_KEY) { NotesHeader(c, all) }
-            item { NotesField(hub, m, notesEmptyAtOpen, notesFocus) }
-            item { SectionHeader("More", open = folds.more.value, onToggle = { folds.more.value = !folds.more.value }) }
-            if (folds.more.value) meetingMore(c, state, all, folds, transcript, reloadTranscript, scrollFromEnd)
+        for (part in meetingParts(state, isEvent(m), filled(c, all, prep, showNotes))) when (part) {
+            MeetingPart.Notes -> {
+                item(key = NOTES_KEY) { NotesHeader(c, all) }
+                item(key = "notes-field") { NotesField(hub, m, notesEmptyAtOpen, notesFocus) }
+            }
+            MeetingPart.More -> {
+                item {
+                    SectionHeader("More", open = folds.more.value, onToggle = { folds.more.value = !folds.more.value })
+                }
+                if (folds.more.value) meetingMore(c, state, all, folds, transcript, reloadTranscript, scrollFromEnd)
+            }
+            else -> meetingSection(part, c, all, prep, folds)
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
     if (folds.pinning.value) PinSheet(m, ops) { folds.pinning.value = false }
+}
+
+private fun LazyListScope.meetingSection(
+    part: MeetingPart,
+    c: MeetingCtx,
+    all: List<Row>,
+    prep: PrepData?,
+    folds: MeetingFolds
+) = when (part) {
+    MeetingPart.Prep -> prep?.let { meetingPrep(c, it) } ?: Unit
+    MeetingPart.Summary -> meetingSummary(c, folds)
+    MeetingPart.Pins -> meetingPins(c)
+    MeetingPart.Actions -> myActions(c, all)
+    MeetingPart.Review -> reviewActions(c, all.filter { it.status == "suggested" })
+    MeetingPart.Decisions -> meetingDecisions(c)
+    MeetingPart.NewAction -> item { NewActionField(c, folds.newAction) }
+    MeetingPart.Links -> meetingLinks(linksOf(c.m))
+    MeetingPart.Notes, MeetingPart.More -> Unit
+}
+
+// The sections with something in them.
+private fun filled(c: MeetingCtx, all: List<Row>, prep: PrepData?, notes: Boolean): Set<MeetingPart> {
+    val m = c.m
+    val checks = listOf(
+        MeetingPart.Prep to (prep != null && (prep.groups.isNotEmpty() || prep.between.isNotEmpty())),
+        MeetingPart.Notes to notes,
+        MeetingPart.Summary to !m.str("summary").isNullOrEmpty(),
+        MeetingPart.Pins to pinsOf(c.st.items, listOf(m)).isNotEmpty(),
+        MeetingPart.Actions to all.any { it.status == "open" || it.status == "done" },
+        MeetingPart.Review to all.any { it.status == "suggested" },
+        MeetingPart.Decisions to jsonList(m.str("decisions")).isNotEmpty(),
+        MeetingPart.Links to linksOf(m).isNotEmpty()
+    )
+    return checks.filter { it.second }.map { it.first }.toSet()
 }
 
 private const val NOTES_KEY = "my-notes"
@@ -272,26 +314,25 @@ private suspend fun LazyListState.scrollToKey(key: Any): Boolean {
 }
 
 private fun LazyListScope.meetingHeader(c: MeetingCtx, state: MState, all: List<Row>, onNotes: () -> Unit) {
-    val m = c.m
-    val links = linksOf(m)
     item {
         MeetingTitle(c, state, all, onNotes)
-        if (!m.str("room").isNullOrEmpty() && m.long("room_me") == null) RoomMic(c.hub, m)
+        if (!c.m.str("room").isNullOrEmpty() && c.m.long("room_me") == null) RoomMic(c.hub, c.m)
     }
-    if (links.isNotEmpty()) {
-        item { SectionHeader("Links", links.size.toString()) }
-        item {
-            val uri = LocalUriHandler.current
-            Group {
-                links.forEachIndexed { i, l ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        l.title,
-                        l.domain,
-                        onClick = { uri.openUri(l.url) },
-                        trailing = { AvIcon("link-external", tint = av.fgMuted) }
-                    )
-                }
+}
+
+private fun LazyListScope.meetingLinks(links: List<MeetingLink>) {
+    item { SectionHeader("Links", links.size.toString()) }
+    item {
+        val uri = LocalUriHandler.current
+        Group {
+            links.forEachIndexed { i, l ->
+                if (i > 0) Hairline()
+                ListRow(
+                    l.title,
+                    l.domain,
+                    onClick = { uri.openUri(l.url) },
+                    trailing = { AvIcon("link-external", tint = av.fgMuted) }
+                )
             }
         }
     }
@@ -309,6 +350,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
         reading = true
         c.hub.readNow(m) { reading = false }
     }
+    val ahead = state == MState.Upcoming || state == MState.Live
     val canRead = state == MState.Done && readable(m, c.now) && !c.hub.readOnly
     val hasNotes = !m.str("notes").isNullOrEmpty()
     val readText = readLabel(state)
@@ -319,19 +361,14 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
         if (isEvent(m)) Text("Event", style = Type.footnote, color = av.fgMuted)
         LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             Text(meetingTitle(m), Modifier.weight(1f), style = SerifTitle)
-            if (state == MState.Live && link != null && !isEvent(m)) {
-                Button(
-                    "Join",
-                    { uri.openUri(link) },
-                    icon = "device-camera-video",
-                    variant = ButtonVariant.Filled,
-                    size = ButtonSize.Sm
-                )
-            } else {
-                Button("Notes", onNotes, icon = "edit", variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-            }
             if (link != null || copyable || canRead || hasNotes || !c.hub.readOnly) {
                 MoreButton { close ->
+                    if (!c.hub.readOnly) {
+                        MenuItem(if (hasNotes) "Go to my notes" else "Write notes", "edit", {
+                            close()
+                            onNotes()
+                        })
+                    }
                     if (link != null) {
                         MenuItem("Open calendar", "calendar", {
                             close()
@@ -414,6 +451,15 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
                         enabled = !reading && !c.hub.readOnly
                     )
                 }
+                if (ahead && link != null && !isEvent(m)) {
+                    Button(
+                        "Join",
+                        { uri.openUri(link) },
+                        icon = "device-camera-video",
+                        variant = ButtonVariant.Filled,
+                        size = ButtonSize.Sm
+                    )
+                }
                 if (state == MState.Missing && !c.hub.readOnly) {
                     Button(
                         "Dismiss",
@@ -426,22 +472,11 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
     }
 }
 
-private fun LazyListScope.meetingActions(c: MeetingCtx, all: List<Row>, state: MState?) {
+private fun LazyListScope.myActions(c: MeetingCtx, all: List<Row>) {
     val mine = all.filter { it.status == "open" || it.status == "done" }.sortedBy { if (it.status == "open") 0 else 1 }
-    val review = all.filter { it.status == "suggested" }
     val count = actionCount(c.st.items, c.m)
-    if (mine.isNotEmpty() || review.isEmpty() || state == null) {
-        item { SectionHeader("My actions", if (count.total > 0) "${count.done} of ${count.total} done" else null) }
-    }
-    if (mine.isNotEmpty()) {
-        actionGroup(mine, c)
-    } else if (state != null && review.isEmpty()) {
-        meetingEmpty(
-            state,
-            "actions"
-        ).let { (title, hint) -> item { EmptyState(title, hint) } }
-    }
-    if (review.isNotEmpty()) reviewActions(c, review)
+    item { SectionHeader("My actions", if (count.total > 0) "${count.done} of ${count.total} done" else null) }
+    actionGroup(mine, c)
 }
 
 private fun LazyListScope.reviewActions(c: MeetingCtx, review: List<Row>) {
@@ -475,33 +510,21 @@ private fun LazyListScope.reviewActions(c: MeetingCtx, review: List<Row>) {
     review.forEach { r -> item(key = "review:${r.key}") { ActionApproval(r, c) } }
 }
 
-private fun LazyListScope.meetingSummary(c: MeetingCtx, state: MState, folds: MeetingFolds) {
+private fun LazyListScope.meetingSummary(c: MeetingCtx, folds: MeetingFolds) {
     val m = c.m
-    val pins = pinsOf(c.st.items, listOf(m))
     item {
-        SectionHeader(
-            "Summary",
-            action = if (!m.str("summary").isNullOrEmpty()) {
-                {
-                    if (readable(m, c.now) && !c.hub.readOnly) SummaryFormatButton(c)
-                    Button("Pin", { folds.pinning.value = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                }
-            } else {
-                null
-            }
-        )
+        SectionHeader("Summary", action = {
+            if (readable(m, c.now) && !c.hub.readOnly) SummaryFormatButton(c)
+            Button("Pin", { folds.pinning.value = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        })
     }
-    m.str("summary")?.takeIf {
-        it.isNotEmpty()
-    }?.let {
-        item {
-            Markdown(it, Modifier.padding(horizontal = Tokens.listPad))
-        }
-    } ?: meetingEmpty(state, "summary").let { (title, hint) -> item { EmptyState(title, hint) } }
-    if (pins.isNotEmpty()) {
-        item { SectionHeader("Pinned", pins.size.toString()) }
-        item { PinList(pins, c.ops) }
-    }
+    item { Markdown(m.str("summary").orEmpty(), Modifier.padding(horizontal = Tokens.listPad)) }
+}
+
+private fun LazyListScope.meetingPins(c: MeetingCtx) {
+    val pins = pinsOf(c.st.items, listOf(c.m))
+    item { SectionHeader("Pinned", pins.size.toString()) }
+    item { PinList(pins, c.ops) }
 }
 
 // web SummaryFormat: reads the transcript again with a template's instructions, the series' last pick or a guess
@@ -538,7 +561,6 @@ private fun SummaryFormatButton(c: MeetingCtx) {
 
 private fun LazyListScope.meetingDecisions(c: MeetingCtx) {
     val decisions = jsonList(c.m.str("decisions"))
-    if (decisions.isEmpty()) return
     item { SectionHeader("Decisions") }
     item {
         Group {
@@ -550,13 +572,19 @@ private fun LazyListScope.meetingDecisions(c: MeetingCtx) {
     }
 }
 
-private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
+private fun prepGroups(
+    c: MeetingCtx,
+    prior: List<Prior>,
+    brief: Brief,
+    theirs: List<String>,
+    questions: List<Question>
+): List<DigestGroup> {
     val meta = { x: Row -> "${meetingTitle(x)} · ${dayLabel(x.startsAt!!)}" }
     return listOf(
         DigestGroup(
             "actions",
             "Open actions",
-            pr.prior.flatMap { p ->
+            prior.flatMap { p ->
                 p.open.map {
                     DigestLine(
                         shownTitle(it),
@@ -569,7 +597,7 @@ private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
         DigestGroup(
             "decisions",
             "Decisions",
-            pr.prior.flatMap { p ->
+            prior.flatMap { p ->
                 p.decisions.map {
                     DigestLine(
                         it.lineSequence().first(),
@@ -582,13 +610,13 @@ private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
         DigestGroup(
             "questions",
             "Open questions",
-            pr.questions.map { q -> DigestLine(q.text, meta(q.meeting)) { c.onMeeting(q.meeting) } },
+            questions.map { q -> DigestLine(q.text, meta(q.meeting)) { c.onMeeting(q.meeting) } },
             true
         ),
         DigestGroup(
             "tasks",
             "Tasks",
-            pr.brief.tasks.flatMap { (person, rows) ->
+            brief.tasks.flatMap { (person, rows) ->
                 rows.map { r ->
                     DigestLine(
                         shownTitle(r),
@@ -598,14 +626,12 @@ private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
             },
             true
         ),
-        DigestGroup("theirs", "They took on", pr.theirs.map { DigestLine(it) }, true),
-        DigestGroup("claims", "Related claims", pr.brief.claims.map { DigestLine(it.str("text") ?: "") }, true),
+        DigestGroup("theirs", "They took on", theirs.map { DigestLine(it) }, true),
+        DigestGroup("claims", "Related claims", brief.claims.map { DigestLine(it.str("text") ?: "") }, true),
     ).filter { it.rows.isNotEmpty() }
 }
 
 private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
-    val groups = prepGroups(c, pr)
-    if (groups.isEmpty() && pr.between.isEmpty()) return
     item {
         val copyText = rememberCopyText()
         SectionHeader("Prep", action = {
@@ -616,7 +642,7 @@ private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
             })
         })
     }
-    groups.forEach { g ->
+    pr.groups.forEach { g ->
         item(
             key = "prep-${g.outcome}"
         ) {
