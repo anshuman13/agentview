@@ -250,6 +250,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
             done: tasks.filter((t) => t.done).length,
             total: tasks.length,
             ...(round && { round }),
+            ...(run?.needsYou && run.why && { why: run.why }),
             ...(spec && { spec }),
             ...(provider && { provider }),
             ...(live?.model && { model: live.model }),

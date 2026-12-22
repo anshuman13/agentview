@@ -19,7 +19,6 @@ import {
   WAITING_RESET,
   buildHelpers,
   helperLimit,
-  buildSpecPrompt,
   burnRate,
   continueBrief,
   endsByItself,
@@ -36,11 +35,25 @@ import {
   type PauseRequest,
   type RetryWhy,
 } from '../../../../shared/build/build.js';
+import {
+  CHOOSE_PATH,
+  LOOK_AT_DESIGN,
+  NO_DESIGN,
+  relistBrief,
+  type DesignPath,
+} from '../../../../shared/build/design.js';
 import { checkBrief, endLine, recapBrief, withFixes } from '../../../../shared/build/recap.js';
 import { buildFlow } from '../../../../shared/build/flow.js';
 import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
-import { SPEC_DIRS, addTasks, finalCheck, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
+import {
+  SPEC_DIRS,
+  addTasks,
+  finalCheck,
+  skipFirstTask,
+  specTasks,
+  withDesign,
+} from '../../../../shared/build/specTasks.js';
 import { linkedParts, openTasks, taskPart } from '../../../../shared/build/taskPart.js';
 import { plural } from '../../../../shared/util.js';
 import { log } from '../../log.js';
@@ -51,11 +64,15 @@ import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
 import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
 import { BuildHelpers } from './helpers.js';
+import { DesignStep } from './design.js';
+import { DesignActs } from './designActs.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
 // A build starts no new task at this much of the 5-hour window.
 const STOP_PCT = 95;
+// The pauses Stop leaves as they are: nothing runs, and a button of their own goes on.
+const YOUR_START = [APPROVE, PAUSED_BY_YOU, CHOOSE_PATH, LOOK_AT_DESIGN];
 
 export class BuildLoop {
   private waitTimer: NodeJS.Timeout | null = null;
@@ -77,9 +94,21 @@ export class BuildLoop {
   // The number of helpers the agent was last told.
   private allowed = 0;
   readonly helpers: BuildHelpers;
+  private readonly design: DesignStep;
+  readonly designActs: DesignActs;
+  // The list of screens was asked for a second time.
+  private relisted = false;
 
   constructor(private s: AgentSession) {
     this.helpers = new BuildHelpers(s, (text) => this.send(text));
+    this.design = new DesignStep(s);
+    this.designActs = new DesignActs(s, this.design, {
+      run: () => this.run,
+      goOn: (run) => this.goOn(run),
+      take: (run, picked) => this.takePath(run, picked),
+      answered: (run) => this.answered(run),
+      resume: () => this.control('resume'),
+    });
   }
 
   private get run() {
@@ -146,8 +175,15 @@ export class BuildLoop {
       phase: args.spec ? 'task' : 'spec',
     });
     s.system(`Build started${args.auto ? ', no approval' : ''}${until ? `, keeps going until ${hhmm(until)}` : ''}`);
-    if (args.spec) void this.advance(null);
-    else this.send(buildSpecPrompt(args.request));
+    const run = this.run;
+    if (!run) return;
+    if (args.spec) void this.startSpec(run, args.spec);
+    else this.send(this.design.specPrompt(run));
+  }
+
+  private async startSpec(run: ChatRun, spec: string) {
+    this.design.fromSpec(run, await this.specText(spec));
+    return this.advance(null);
   }
 
   private change({ until: at, helpers }: BuildArgs) {
@@ -171,6 +207,7 @@ export class BuildLoop {
     if (!run) return;
     const { runs } = this.s;
     runs.update(run.id, { sessionId: this.s.state.session.sessionId ?? run.sessionId });
+    this.design.guard(run);
     // What ends in a build you paused is the turn you stopped or an answer to you, never a step.
     if (run.state === 'paused' && run.why === PAUSED_BY_YOU) return;
     if (this.resumed) return this.next();
@@ -178,6 +215,7 @@ export class BuildLoop {
     if (run.phase === 'recap') return this.recapped(run, failed, passing);
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
+    if (this.drawn(run, failed, interrupted)) return;
     if (run.phase === 'check' && run.spec && !failed && !interrupted) {
       if (!(await this.checked(run, run.spec))) return;
       // What it found is saved, so the check itself never waits for you.
@@ -185,6 +223,15 @@ export class BuildLoop {
     }
     if (run.state === 'running' && this.mustWait(run, failed, passing)) return;
     return this.afterTurn(run, outcome, failed, interrupted, reply);
+  }
+
+  // Read before a message that waited behind the turn goes out. True when the versions wait for you now.
+  private drawn(run: ChatRun, failed: boolean, interrupted: boolean) {
+    if (run.phase !== 'design' || failed || interrupted) return false;
+    if (run.state !== 'running' || this.s.usage.reset) return false;
+    this.design.drawn(run);
+    if (!run.auto) this.lookAtDesign(run);
+    return !run.auto;
   }
 
   // A recap cut off by a lost connection or a limit goes again; any other end of its turn ends the run.
@@ -213,13 +260,24 @@ export class BuildLoop {
       this.redo = true;
     if (this.redo && run.state === 'running') return this.again(run);
     this.redo = false;
-    if (run.phase === 'spec') return this.specWritten(run, failed);
+    const asked = outcome === 'blocked' || outcome === 'question';
+    if (run.phase === 'spec' || run.phase === 'design')
+      return this.planned(run, { asked: asked && !run.auto, failed, interrupted });
     // A message from you answers a blocked task or a failed turn, and the run goes on.
     if (run.state === 'paused' && (run.why === BLOCKED || run.why === FAILED))
       runs.update(run.id, { state: 'running', why: '' });
     if (run.state !== 'running') return;
     if (run.phase === 'more') await this.countIdle(run);
-    return this.advance({ asked: outcome === 'blocked' || outcome === 'question', failed, reply });
+    return this.advance({ asked, failed, reply });
+  }
+
+  // A turn before the tasks.
+  private planned(run: ChatRun, turn: { asked: boolean; failed: boolean; interrupted: boolean }) {
+    // A message you sent into the turn has the next one, and that one counts.
+    if (turn.interrupted && run.state === 'running') return this.next();
+    if (run.phase === 'spec') return this.specTurn(run, turn.failed, turn.asked);
+    if (run.state !== 'running') return;
+    return turn.failed ? this.s.runs.update(run.id, { state: 'paused', why: FAILED }) : this.proceed(run);
   }
 
   // Searches for more tasks that found none, in a row; one whose helpers still run has not ended.
@@ -322,8 +380,7 @@ export class BuildLoop {
   // Pauses at once, whatever the build does or waits for. True when that changed anything.
   pause() {
     const run = this.run;
-    // A spec that waits for Build all has not started, and its own button starts it.
-    if (!run || (run.state === 'paused' && (run.why === APPROVE || run.why === PAUSED_BY_YOU))) return false;
+    if (!run || (run.state === 'paused' && YOUR_START.includes(run.why))) return false;
     const { runs, state, waiting } = this.s;
     const cut = state.session.running && !run.clearing;
     this.stopped = this.redo = this.resumed = false;
@@ -385,7 +442,8 @@ export class BuildLoop {
     const run = this.run;
     if (run?.state === 'running' && !this.s.state.session.running) {
       if (!run.clearing) this.s.runs.update(run.id, { retry: 'restart' });
-      void (run.clearing ? this.sendStep(run) : this.advance(null));
+      if (run.clearing) void this.sendStep(run);
+      else this.proceed(run);
     }
     this.armWait();
   }
@@ -395,7 +453,8 @@ export class BuildLoop {
     this.held = null;
     const run = this.run;
     if (!held || run?.state !== 'running' || this.s.state.session.running) return;
-    void (held === 'step' ? this.sendStep(run) : this.advance(null));
+    if (held === 'step') void this.sendStep(run);
+    else this.proceed(run);
   }
 
   private armWait() {
@@ -415,6 +474,13 @@ export class BuildLoop {
   private resume() {
     const run = this.run;
     if (!run) return;
+    if (run.why === CHOOSE_PATH) {
+      if (run.design?.path) this.takePath(run, run.design.path);
+      else this.s.system('Choose first whether this build starts with a design');
+      return;
+    }
+    if (run.why === LOOK_AT_DESIGN && !this.design.isDrawing(run))
+      return this.s.system('The build waits for you to approve the design, or to say what to change');
     this.s.runs.update(run.id, { retries: 0, ...(run.sent && { sent: { ...run.sent, times: 0 } }) });
     this.goOn(run);
   }
@@ -434,10 +500,58 @@ export class BuildLoop {
   }
 
   private proceed(run: ChatRun) {
-    if (run.phase !== 'spec') return void this.advance(null);
-    // Stopped before the spec was written.
+    if (run.phase !== 'spec' && run.phase !== 'design') return void this.advance(null);
+    if (run.pausing) return this.s.runs.update(run.id, { state: 'paused', why: PAUSED_BY_YOU, pausing: false });
+    if (this.s.runs.holdSteps) {
+      this.held = 'advance';
+      return;
+    }
+    if (run.phase === 'spec') return this.askSpec(run);
+    if (this.design.isDrawing(run)) return this.draw(run);
+    if (this.design.isDone(run)) return this.askSpec(run);
+    if (!run.auto) return this.lookAtDesign(run);
+    if (this.design.round(run)) return this.draw(run);
+    return this.askSpec(run);
+  }
+
+  private askSpec(run: ChatRun) {
+    this.s.runs.update(run.id, { phase: 'spec' });
     this.s.waiting.follow();
-    this.send(buildSpecPrompt(run.what));
+    this.send(this.design.specPrompt(run));
+  }
+
+  private draw(run: ChatRun) {
+    this.s.waiting.follow();
+    // A message of yours that waited goes first, with what this turn would have drawn.
+    this.send(this.design.brief(run), () => !this.design.isTaken);
+  }
+
+  private lookAtDesign(run: ChatRun) {
+    this.s.runs.update(run.id, { state: 'paused', why: LOOK_AT_DESIGN, nextAt: null, pausing: false });
+  }
+
+  private startDesign(run: ChatRun) {
+    const draws = this.design.begin(run);
+    this.s.runs.update(run.id, { phase: 'design', spec: undefined });
+    if (!draws) return this.lookAtDesign(run);
+    // A build that did not wait is still in the turn before it.
+    if (run.state === 'running') this.proceed(run);
+    else this.goOn(run);
+  }
+
+  // Your choice on the card, or its picked path.
+  private takePath(run: ChatRun, picked: DesignPath) {
+    if (picked === 'design') return this.startDesign(run);
+    this.design.leave(run, picked);
+    this.s.runs.update(run.id, { phase: 'spec' });
+    if (run.spec) this.s.runs.update(run.id, { state: 'paused', why: APPROVE });
+    else this.goOn(run);
+  }
+
+  // A message of yours in the design step: its turn is a step of the build.
+  private answered(run: ChatRun) {
+    this.s.runs.update(run.id, { state: 'running', why: '', nextAt: null, pausing: false });
+    this.armWait();
   }
 
   // After the turn has ended, and after a message of yours that has the next one.
@@ -450,13 +564,53 @@ export class BuildLoop {
     });
   }
 
-  private async specWritten(run: ChatRun, failed: boolean) {
-    const spec = await this.newestSpec(run.startedAt);
-    if (run.why === PAUSED_BY_YOU) return;
+  // The first turn lists the screens and, when none needs a design, writes the spec too.
+  private specTurn(run: ChatRun, failed: boolean, asked: boolean) {
+    if (run.state === 'paused' && run.why === CHOOSE_PATH) return this.design.reread(run);
+    if (run.design) return this.specWritten(run, failed, asked);
+    const got = this.design.decide(run, failed || asked || !this.relisted);
+    if ('ask' in got) {
+      if (failed) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
+      if (asked) return this.s.runs.update(run.id, { state: 'paused', why: BLOCKED });
+      this.relisted = true;
+      return this.send(relistBrief(got.ask));
+    }
+    this.relisted = false;
+    const { path: picked } = got;
+    if (picked && picked !== 'design') this.s.system(NO_DESIGN[picked]);
+    else if (!run.auto) return this.s.runs.update(run.id, { state: 'paused', why: CHOOSE_PATH });
+    else if (picked) return this.startDesign(run);
+    return this.specWritten(run, failed, asked);
+  }
+
+  private noSpec(run: ChatRun, failed: boolean, asked: boolean) {
     // A failed or stopped spec turn waits for your next message, which writes the spec.
-    if (!spec && failed) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
-    if (!spec) return this.s.runs.end(run.id, 'no spec was written');
+    if (failed || asked) return this.s.runs.update(run.id, { state: 'paused', why: failed ? FAILED : BLOCKED });
+    // The turn stopped after the list.
+    if (run.design && !this.design.specFrom(run)) return this.askSpec(run);
+    if (run.design?.path === 'design') return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
+    return this.s.runs.end(run.id, 'no spec was written');
+  }
+
+  // Adds the "Design:" line the agent left out. True when the spec changes a screen nobody designed.
+  private async checkDesign(run: ChatRun, spec: string) {
+    const text = await this.specText(spec);
+    const dir = this.design.specDir(run);
+    const whole = dir ? withDesign(text, dir) : text;
+    if (whole !== text) await writeFile(this.abs(spec), whole);
+    return Boolean(run.design) && this.design.undesigned(run, text);
+  }
+
+  private async specWritten(run: ChatRun, failed: boolean, asked: boolean) {
+    const spec = await this.newestSpec(this.design.specFrom(run) ?? run.startedAt);
+    if (run.why === PAUSED_BY_YOU) return;
+    if (!spec) return this.noSpec(run, failed, asked);
+    const undesigned = await this.checkDesign(run, spec);
+    // You paused or stopped it while the spec was read.
+    if (run.why === PAUSED_BY_YOU || this.run?.id !== run.id) return;
     this.s.runs.update(run.id, { spec });
+    if (undesigned && !run.auto) return this.s.runs.update(run.id, { state: 'paused', why: CHOOSE_PATH });
+    if (undesigned) return this.startDesign(run);
     if (!run.auto) return this.s.runs.update(run.id, { state: 'paused', why: APPROVE });
     this.s.runs.update(run.id, { phase: 'task' });
     return this.advance(null);
@@ -559,7 +713,8 @@ export class BuildLoop {
     if (this.run?.state !== 'running' || this.s.state.session.running) return;
     if (this.needsCheck(run, text)) return this.fresh(run, 'check');
     const { proofs, unanswered, check, startedAt } = run;
-    const end = { proofs, unanswered, check, startedAt, why, uncommitted: files, now: Date.now() };
+    const unseen = this.design.unseen(run);
+    const end = { proofs, unanswered, check, startedAt, why, uncommitted: files, unseen, now: Date.now() };
     this.s.runs.update(run.id, { phase: 'recap', why: endLine(text, end) });
     this.send(recapBrief(spec, text, end));
   }
@@ -647,6 +802,7 @@ export class BuildLoop {
     const file = this.abs(spec);
     const notes = { path: notesPath(spec), text: await this.specText(notesPath(spec)) };
     const parts: { path: string; text: string }[] = [];
+    const screens = this.design.screens(text);
     for (const rel of linkedParts(text)) {
       const found = await readFile(path.join(path.dirname(file), rel), 'utf8').catch(() => '');
       if (found) parts.push({ path: path.join(path.dirname(spec), rel), text: found });
@@ -655,7 +811,7 @@ export class BuildLoop {
     try {
       await mkdir(dir, { recursive: true });
       for (const { n } of open)
-        await writeFile(path.join(dir, `${n}.md`), taskPart({ path: spec, text }, notes, parts, n));
+        await writeFile(path.join(dir, `${n}.md`), taskPart({ path: spec, text }, notes, parts, n, screens));
     } catch (err) {
       log('build', 'task parts', err);
       return undefined;
@@ -695,14 +851,14 @@ export class BuildLoop {
     };
   }
 
-  private send(text: string) {
+  private send(text: string, still = () => true) {
     const id = randomUUID();
     // After the turn has ended, so the brief is a new turn.
     setImmediate(() => {
       // You paused it meanwhile.
-      if (this.run?.state !== 'running') return;
+      if (this.run?.state !== 'running' || !still()) return;
       this.s.pushEvent({ id, kind: 'user', text, at: Date.now() });
-      this.s.enqueue(`${text}\n\n${ROUND_INSTRUCTION}`, id);
+      this.s.enqueue(`${text}\n\n${ROUND_INSTRUCTION}`, id, true);
     });
   }
 

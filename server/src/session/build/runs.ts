@@ -4,6 +4,7 @@ import { roundOf } from '../../../../shared/workspace/edits.js';
 import { addTokens } from '../../../../shared/finance/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';
 import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED, RETRYING } from '../../../../shared/build/build.js';
+import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN } from '../../../../shared/build/design.js';
 
 export const WAITING = 'waiting for your approval';
 export const READY = 'Ready for review';
@@ -52,13 +53,13 @@ export function roundResult(text: string, { failed = false } = {}): { outcome: R
   return parsed ?? { outcome: 'progress', line: firstSentence(text) };
 }
 
+// The pauses of a run that wait for you.
+const NEEDS_YOU = [WAITING, APPROVE, BLOCKED, FAILED, REPEATED, CHOOSE_PATH, LOOK_AT_DESIGN, LOOK_AT_BUILT];
+
 const mark = (r: ChatRun) => {
   r.needsYou =
     r.state !== 'done' &&
-    (Boolean(r.asked) ||
-      r.review === 'pending' ||
-      (r.state === 'paused' &&
-        (r.why === WAITING || r.why === APPROVE || r.why === BLOCKED || r.why === FAILED || r.why === REPEATED)));
+    (Boolean(r.asked) || r.review === 'pending' || (r.state === 'paused' && NEEDS_YOU.includes(r.why)));
 };
 
 // All runs of the host. Active ones and the latest ended ones are saved to file, each with its last rounds.
@@ -164,6 +165,7 @@ export class Runs {
         | 'spec'
         | 'specAt'
         | 'phase'
+        | 'design'
         | 'clearing'
         | 'pausing'
         | 'idle'

@@ -71,7 +71,7 @@ export function taskFiles(under: string[]) {
 }
 
 // The screens on the "Screens:" line under a task, each with the approved version it names: "Memory (design v3), Hub (small)".
-export function taskScreens(under: string[]): { name: string; version?: number }[] {
+export function taskScreens(under: string[]): { name: string; version?: number; small?: boolean }[] {
   return labelled(under, 'Screens')
     .split(/,(?![^()]*\))/)
     .flatMap((part) => {
@@ -79,8 +79,34 @@ export function taskScreens(under: string[]): { name: string; version?: number }
       const note = /\s*\(((?:design v\d+|new|layout|small)\b[^()]*)\)$/i.exec(text);
       const name = (note ? text.slice(0, note.index) : text).replace(/`/g, '').trim();
       const version = Number(/\bdesign v(\d+)/i.exec(note?.[1] ?? '')?.[1] ?? 0);
-      return name && !/^none$/i.test(name) ? [{ name, ...(version && { version }) }] : [];
+      const small = /^small\b/i.test(note?.[1] ?? '');
+      return name && !/^none$/i.test(name) ? [{ name, ...(version && { version }), ...(small && { small }) }] : [];
     });
+}
+
+// The screens of every task of a spec.
+export function specScreens(markdown: string) {
+  const tasks: string[][] = [];
+  let under: string[] | null = null;
+  for (const { line, m } of taskLines(markdown)) {
+    if (m) {
+      under = [];
+      tasks.push(under);
+    } else if (under && /^\s+\S/.test(line)) under.push(line);
+    else under = null;
+  }
+  return tasks.flatMap(taskScreens);
+}
+
+// The spec with its "Design:" line, put after "Final check:" or else after its title when the agent left it out.
+export function withDesign(markdown: string, dir: string) {
+  if (specDesign(markdown)) return markdown;
+  const lines = taskLines(markdown);
+  const place = (start: RegExp) => lines.findIndex((l) => !l.code && start.test(l.line));
+  const at = [place(/^\**Final check:/i), place(/^\**Goal:/i), place(/^#\s/)].find((i) => i >= 0) ?? -1;
+  const all = lines.map((l) => l.line);
+  all.splice(at + 1, 0, `Design: ${dir}`);
+  return all.join('\n');
 }
 
 // The slug on the "Design: .agentview/designs/<slug>" line of a spec.

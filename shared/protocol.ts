@@ -1,5 +1,5 @@
 import type { RetryWhy } from './build/build.js';
-import type { DesignPath } from './build/design.js';
+import type { DesignNote, DesignPath, DesignScreen, DesignState, DrawAsk } from './build/design.js';
 import type { TurnTokens } from './finance/prices.js';
 
 export type PendingQuestion = {
@@ -391,6 +391,60 @@ export type ChatRun = {
   setHelpers?: number;
 };
 
+// GET /api/build/design: the design of a chat's newest build, null without one. Read again when the run's `design.at` changes.
+export type BuildDesign = {
+  // The build's run; its state, why and nextAt say what it waits for.
+  run: string;
+  slug: string;
+  title: string;
+  at: number;
+  // choose: the card with the three paths waits.
+  step: 'choose' | 'design' | 'spec' | 'build' | 'compare' | 'done';
+  // The path the rules or you picked, null when the list of screens could not be read. reason: "3 new screens, 1 new layout".
+  path: DesignPath | null;
+  reason: string;
+  screens: BuildDesignScreen[];
+  // The version on show, which your next message changes.
+  shown?: { screen: string; version: number };
+  // The versions being drawn while the run is running. While it is paused, those its last turn did not finish: Resume tries again.
+  drawing?: { screen: string; version: number }[];
+};
+
+export type BuildDesignScreen = DesignScreen & {
+  // Whether this build designs it; a small change has no versions and nothing to approve.
+  designed: boolean;
+  versions: BuildDesignVersion[];
+  approved?: number;
+  // Approved by a build that does not wait for you.
+  unseen?: boolean;
+  // Pinned and not sent yet, on the version each belongs to.
+  notes: { version: number; notes: DesignNote[] }[];
+  // The `name` of the reference's picture for GET /api/build/design/file.
+  picture?: string;
+};
+
+export type BuildDesignVersion = {
+  version: number;
+  at: number;
+  summary: string;
+  // The states that have a button.
+  states: DesignState[];
+  // The `name` for GET /api/build/design/file.
+  file: string;
+  // Why it cannot be shown or approved: gone or too large.
+  problem?: string;
+};
+
+// POST /api/build/design, answered with { ok: true } once the build has taken it.
+export type DesignAct =
+  | { op: 'path'; path: DesignPath }
+  | { op: 'show'; screen: string; version: number }
+  // The unsent notes of one version, in place of those kept before.
+  | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
+  // Asks for the next version of this screen. Without notes, the unsent ones of that version go along.
+  | ({ op: 'send'; screen: string; version: number } & Pick<DrawAsk, 'text'> & Partial<Pick<DrawAsk, 'notes'>>)
+  | { op: 'approve'; screen: string; version: number };
+
 export type McpProp = {
   type?: string | string[];
   description?: string;
@@ -635,6 +689,8 @@ export type SpawnedBuild = {
   done: number;
   total: number;
   round?: string;
+  // What a build that needs you waits for.
+  why?: string;
   // The full path of the build's spec, for Open spec.
   spec?: string;
   provider?: Provider;

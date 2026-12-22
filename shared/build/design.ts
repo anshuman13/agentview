@@ -254,7 +254,7 @@ const LIST_FORMAT =
   '{ "title": string, "screens": [{ "id": kebab-case, "name": string, "app": "desktop" | "phone", "change": "new" | "layout" | "small", "why": string, "reference"?: { "name": string, "image": path } }] }';
 
 // The first thing a build does. buildStartPrompt puts it before the spec instructions.
-export const LIST_SCREENS = `First list the screens this request changes. Write ${DESIGN_DIR}/<slug>/${SCREENS_FILE}, with <slug> a short kebab-case name for the request that the spec gets too, as ${LIST_FORMAT}. "title" is a few words for the whole change. Name each screen as the app shows it, without commas, and give no two screens the same name or id. A screen that changes in both apps is listed once per app. "change" is "new" for a page, dialog or panel that does not exist, "layout" when parts of an existing one are moved, added or removed, and "small" when the layout stays: a label, an icon, a colour, one more row. When you are unsure, take the larger change. "why" says in a few words what changes there. "reference" names an existing screen it should look like, with the path of a picture of it; leave it out when there is none. When no screen changes, "screens" is an empty list.`;
+export const LIST_SCREENS = `First list the screens this request changes. Write ${DESIGN_DIR}/<slug>/${SCREENS_FILE}, with <slug> a short kebab-case name for the request that the spec gets too, as ${LIST_FORMAT}. "title" is a few words for the whole change. Name each screen as the app shows it, without commas, and give no two screens the same name or id. A screen that changes in both apps is listed once per app. "change" is "new" for a page, dialog or panel that does not exist, "layout" when parts of an existing one are moved, added or removed, and "small" when the layout stays: a label, an icon, a colour, one more row. When you are unsure, take the larger change. "why" says in a few words what changes there. "reference" names an existing screen it should look like, with the path of a picture of it inside this project: copy one from elsewhere into the same folder. Leave it out when there is none. When no screen changes, "screens" is an empty list.`;
 
 export const LIST_THEN =
   'When any screen is "new" or "layout", stop after the list: write no spec and draw nothing, because the design comes first. Otherwise go on in this turn and write the spec as follows.';
@@ -295,6 +295,10 @@ function drawingLine(slug: string, { screen: s, version, from }: Drawing) {
 
 const noteLine = (n: DesignNote, i: number) =>
   `${i + 1}. In the ${n.state} state, at ${Math.round(n.x)}% from the left and ${Math.round(n.y)}% from the top${n.under ? `, on ${JSON.stringify(n.under)}` : ''}: ${n.text}`;
+
+// The second round of a build that waits for nobody.
+export const CHECK_YOURSELF =
+  'Nobody looks at this design before the build, so check it yourself. Compare the last version with its reference and with every rule below, then write the next version with its weakest points fixed.';
 
 // What to change since the last version: the text of the box and the pinned notes.
 export type DrawAsk = { text: string; notes: DesignNote[] };

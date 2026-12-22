@@ -42,6 +42,7 @@ export class Prompts {
       !running ||
       compacting ||
       stopping ||
+      this.s.build.designActs.isOpen ||
       text.trim().startsWith('/') ||
       !this.s.driver.attached
     )

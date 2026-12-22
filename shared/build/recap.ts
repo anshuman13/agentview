@@ -48,6 +48,8 @@ export function withFixes(
 export type RunEnd = Pick<ChatRun, 'proofs' | 'unanswered' | 'check' | 'startedAt'> & {
   why: string;
   uncommitted: string[];
+  // The screens of a build without approval whose design nobody approved.
+  unseen?: string[];
   now: number;
 };
 
@@ -84,18 +86,19 @@ function took(ms: number) {
   return h ? `${h} h ${mins % 60} min` : `${mins} min`;
 }
 
-// Always the same parts in the same order, "None" where there is nothing.
+// Always the same parts in the same order, "None" where there is nothing. Only a design you did not see adds one.
 export function recapText(markdown: string, end: RunEnd) {
   const tasks = boxes(markdown);
   const ticked = new Set(tasks.filter((t) => t.done).map((t) => t.text));
   const aside = setAside(markdown);
   const open = specTasks(markdown).filter((t) => !t.done);
-  const { proofs = [], unanswered = [], check, startedAt, now, uncommitted } = end;
+  const { proofs = [], unanswered = [], check, startedAt, now, uncommitted, unseen = [] } = end;
   const hashes = (p: (typeof proofs)[number]) =>
     p.commits.map((c) => `\`${c.hash}\``).join(', ') || `no commit: ${p.why ?? 'no reason given'}`;
   const parts: [string, string[]][] = [
     ['Done', proofs.filter((p) => ticked.has(p.task)).map((p) => `${short(p.task)} · ${hashes(p)}`)],
     ['Skipped', [...aside.map((t) => `${short(t.text)}: ${t.why}`), ...open.map((t) => `${short(t.text)}: not done`)]],
+    ...(unseen.length ? [['Design not seen by you', unseen] satisfies [string, string[]]] : []),
     ['Not answered', unanswered.map((u) => `${u.what}${u.task ? ` (during: ${short(u.task)})` : ''}`)],
     ['Check', [checkLine(markdown, check)]],
     [

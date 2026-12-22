@@ -1,0 +1,75 @@
+import { z } from 'zod';
+import { errText } from '../../../shared/util.js';
+import { DESIGN_STATES } from '../../../shared/build/design.js';
+import type { DesignAct } from '../../../shared/protocol.js';
+import { failed } from '../../../shared/node/json.js';
+import { designFile, designView } from '../session/build/designFiles.js';
+import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
+
+const MAX_TEXT = 10_000;
+const MAX_NOTES = 50;
+
+const at = { screen: z.string().max(200), version: z.number().int().min(1) };
+const percent = z.number().min(0).max(100);
+const notes = z
+  .array(
+    z.object({
+      state: z.enum(DESIGN_STATES),
+      x: percent,
+      y: percent,
+      under: z.string().max(500),
+      text: z.string().trim().min(1).max(MAX_TEXT),
+    }),
+  )
+  .max(MAX_NOTES);
+const act: z.ZodType<DesignAct> = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('path'), path: z.enum(['design', 'picture', 'none']) }),
+  z.object({ op: z.literal('show'), ...at }),
+  z.object({ op: z.literal('notes'), ...at, notes }),
+  z.object({ op: z.literal('send'), ...at, text: z.string().max(MAX_TEXT), notes: notes.optional() }),
+  z.object({ op: z.literal('approve'), ...at }),
+]);
+
+// The file comes from an agent, so it runs no script and loads nothing, also when it is opened by itself.
+const GUARD = {
+  'content-security-policy':
+    "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'",
+  'x-content-type-options': 'nosniff',
+  'cache-control': 'no-cache',
+};
+
+export function designRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
+  // The named chat only: another chat's design is never shown or approved in its place.
+  const of = (url: URL) => {
+    const chat = d.chats().get(url.searchParams.get('chat') ?? '');
+    const run = d
+      .runs()
+      .filter((r) => r.kind === 'build' && r.chatId === chat?.id)
+      .at(-1);
+    return { chat, run, cwd: run?.cwd ?? chat?.cwd ?? '' };
+  };
+  return {
+    'GET /api/build/design': entry(({ url }) => {
+      const { chat, run, cwd } = of(url);
+      if (!chat) return failed(404, 'That chat is gone, reopen it');
+      return run ? designView(cwd, run) : null;
+    }),
+    'GET /api/build/design/file': entry(({ url }) => {
+      const { run, cwd } = of(url);
+      if (!run?.design) return failed(404, 'This chat has no build with a design');
+      const got = designFile(cwd, run.design.slug, url.searchParams.get('name') ?? '');
+      if ('problem' in got) return failed(404, got.problem);
+      return new Response(new Uint8Array(got.data), { headers: { ...GUARD, 'content-type': got.type } });
+    }),
+    'POST /api/build/design': entry(async ({ url, body }) => {
+      const { chat } = of(url);
+      if (!chat) return failed(404, 'That chat is gone, reopen it');
+      try {
+        await d.host.req({ op: 'design', id: chat.id, act: body });
+      } catch (err) {
+        return failed(409, errText(err));
+      }
+      return { ok: true };
+    }, act),
+  };
+}

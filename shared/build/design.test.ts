@@ -19,7 +19,7 @@ import {
   versionFile,
   type DesignScreen,
 } from './design';
-import { specDesign, taskFiles, taskScreens } from './specTasks';
+import { specDesign, specScreens, taskFiles, taskScreens, withDesign } from './specTasks';
 import { taskPart } from './taskPart';
 
 const memory: DesignScreen = {
@@ -198,12 +198,20 @@ describe('a spec with a design', () => {
     ).toEqual([
       { name: 'Memory', version: 3 },
       { name: 'Memory (phone)', version: 1 },
-      { name: 'Hub' },
+      { name: 'Hub', small: true },
       { name: 'Chats' },
     ]);
     expect(taskScreens(['  Screens: none'])).toEqual([]);
     expect(taskScreens(['  Files: a.ts'])).toEqual([]);
     expect(taskFiles(['  Files: a.ts', line])).toEqual(['a.ts']);
+  });
+
+  it('reads the screens of every task, and adds the design line a spec left out', () => {
+    const spec = '# A\nFinal check: `x`\n\n## Tasks\n- [ ] One\n  Screens: Hub (small)\n- [x] Two\n  Screens: Chats\n';
+    expect(specScreens(spec)).toEqual([{ name: 'Hub', small: true }, { name: 'Chats' }]);
+    const added = withDesign(spec, '.agentview/designs/a');
+    expect(added).toStartWith('# A\nFinal check: `x`\nDesign: .agentview/designs/a\n\n## Tasks');
+    expect(withDesign(added, '.agentview/designs/b')).toBe(added);
   });
 
   it("puts the approved file in the task's own part", () => {
