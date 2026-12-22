@@ -5,7 +5,7 @@ use gpui_kit::*;
 
 use super::{OpenFile, best_matches, fetch};
 use crate::net::Api;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 const SHOWN: usize = 50;
 
@@ -149,6 +149,11 @@ impl Render for Switcher {
                     .on_click(cx.listener(move |s, _, _, cx| s.choose(i, cx)))
             })
             .collect();
+        let none = (rows.is_empty() && !self.files.is_empty()).then(|| {
+            kit::meta("No files match", c.fg_muted)
+                .px(tokens::SPACE_8)
+                .py(tokens::SPACE_4)
+        });
         div()
             .w(px(560.))
             .max_h(px(420.))
@@ -175,6 +180,7 @@ impl Render for Switcher {
                     .track_scroll(&self.scroll)
                     .children(rows),
             )
+            .children(none)
     }
 }
 
