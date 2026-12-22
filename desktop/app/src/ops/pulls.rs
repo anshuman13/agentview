@@ -404,22 +404,14 @@ impl Render for Pulls {
                         .font_weight(FontWeight::MEDIUM)
                         .child(p.title.clone()),
                 ),
-            None => parts::title("GitHub pull requests", &c),
+            None => parts::title("Pull requests", &c)
+                .child(div().flex_1())
+                .when(!self.prs.is_empty(), |d| d.child(parts::count_pill(self.prs.len(), &c)))
+                .child(refresh),
         };
         let body = match &pr {
             Some(p) => self.detail_el(p, cx),
-            None => div()
-                .flex()
-                .flex_col()
-                .child(
-                    parts::section("gh-head", "Pull requests", None, &c)
-                        .group("gh-head")
-                        .child(div().invisible().group_hover("gh-head", |s| s.visible()).child(refresh))
-                        .when(!(self.loading && self.prs.is_empty()), |d| {
-                            d.child(parts::count_pill(self.prs.len(), &c))
-                        }),
-                )
-                .child(self.list_el(cx)),
+            None => div().child(self.list_el(cx)),
         };
         div()
             .id("pulls-page")
