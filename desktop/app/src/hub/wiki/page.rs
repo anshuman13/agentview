@@ -93,6 +93,8 @@ impl Wiki {
             .take(MENTIONS_SHOWN)
             .map(|m| format!("{}: {}", if m.kind == "task" { "Task" } else { "Meeting" }, m.title))
             .collect();
+        // Meetings of one series have one title.
+        shown.dedup();
         if found.len() > MENTIONS_SHOWN {
             shown.push(format!("{} more", found.len() - MENTIONS_SHOWN));
         }
@@ -121,7 +123,7 @@ impl Wiki {
         let settle = cx.listener(|w, mine, window, cx| w.act(cx, |d, cx| d.settle(*mine, window, cx)));
         let old: Vec<&Row> = claim.old.iter().collect();
         let mut under = self.desk.under(f, &old, settle, &c, cx);
-        if state(f) != Some("proposed") {
+        if on && state(f) != Some("proposed") {
             under.extend(Self::mentions_el(&data.mentions.of(f), &c));
         }
         let acts = self.claim_acts(f, title, data.stale.contains(&k), cx);

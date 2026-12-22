@@ -360,7 +360,7 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
 
-The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, or opening of a mentioned task or
+The desktop shows what mentions a claim only on the claim the keys are at. The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, or opening of a mentioned task or
 meeting. The phone also has Notes, Rename, Copy as Markdown, Open chat on a claim a chat proposed, and swipes to approve
 and reject. In read-only mode it hides every write.
 
