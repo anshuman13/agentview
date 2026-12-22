@@ -1,3 +1,4 @@
+import { neverStore } from '../wiki/neverStore.js';
 import { keyWords, overlap, SIMILAR } from '../wiki/claimMatch.js';
 import { proposalSource } from './proposalSource.js';
 
@@ -23,7 +24,12 @@ const NO_MOSTLY = new Set(['chat', 'agent', 'corrections']);
 const gateWords = (t: string) =>
   new Set([...keyWords(t.replace(/^as of [^,]*,\s*/i, ''))].filter((w) => !/^\d{4}$/.test(w)));
 
-export type SkipReason = 'Like a rejected claim' | 'Source mostly rejected' | 'Too narrow' | 'Like rejected claims';
+export type SkipReason =
+  | 'Like a rejected claim'
+  | 'Source mostly rejected'
+  | 'Too narrow'
+  | 'Like rejected claims'
+  | `Contains ${string}`;
 export type Decided = {
   text: string;
   words: Set<string>;
@@ -60,6 +66,8 @@ export function decisionHistory(rows: FactRow[]): Decided[] {
 }
 
 export function gateProposal(text: string, source: string, onPage: boolean, history: Decided[]): SkipReason | null {
+  const never = neverStore(text);
+  if (never) return `Contains ${never}`;
   const words = gateWords(text);
   const scored = history
     .map((h) => ({ h, score: overlap(words, h.words) }))

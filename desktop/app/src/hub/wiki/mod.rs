@@ -3,6 +3,7 @@
 // Review list (filter chips, pick, approve or reject with a reason). Escape goes back; the last edit can be undone.
 pub mod claims;
 pub(crate) mod index;
+mod never_store;
 mod page;
 mod review;
 pub mod rules;
@@ -26,6 +27,7 @@ use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
 use claims::{edited_claim_text, state};
 use index::{Hits, Library};
+use never_store::never_store;
 use page::PageData;
 use rules::{page_of, page_title};
 
@@ -401,6 +403,9 @@ impl Wiki {
         let View::Page(id) = self.view.clone() else { return };
         let Some(page) = self.page(&id, cx) else { return };
         let body = self.draft.text(cx).trim().to_string();
+        if let Some(kind) = never_store(&body) {
+            return self.say(format!("Not saved: it contains {kind}"), Vec::new(), cx);
+        }
         self.draft.clear(window, cx);
         self.drafting = false;
         self.focus.focus(window, cx);
@@ -479,6 +484,9 @@ impl Wiki {
             return cx.notify();
         }
         let typed = self.edit.text(cx);
+        if let Some(kind) = never_store(&typed) {
+            return self.say(format!("Not saved: it contains {kind}"), Vec::new(), cx);
+        }
         self.edit.clear(window, cx);
         if self.editing.take().is_some() {
             if let Some(next) = edited_claim_text(Some(&row), &typed) {

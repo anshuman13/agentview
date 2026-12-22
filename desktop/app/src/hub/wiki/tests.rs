@@ -2,6 +2,7 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
+use super::never_store::never_store;
 use super::rules::{Mentions, approve_all_changes, drift_facts, reject_changes, review_list, stale_facts};
 
 fn fixture(name: &str) -> Value {
@@ -37,6 +38,14 @@ fn claim_age() {
         let now = c["now"].as_i64().unwrap();
         assert_eq!(is_old(&f, now), c["expected"], "{}", c["name"]);
         assert_eq!(past_age(&f, now), c["stale"], "{}", c["name"]);
+    }
+}
+
+#[test]
+fn never_stored() {
+    for c in list(&fixture("never-store")) {
+        let got = never_store(c["text"].as_str().unwrap());
+        assert_eq!(json!(got), c["expected"], "{}", c["name"]);
     }
 }
 

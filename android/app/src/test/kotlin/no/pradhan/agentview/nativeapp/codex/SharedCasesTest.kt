@@ -170,6 +170,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.editedClaimText
 import no.pradhan.agentview.nativeapp.codex.wiki.givenPreferences
 import no.pradhan.agentview.nativeapp.codex.wiki.isOld
 import no.pradhan.agentview.nativeapp.codex.wiki.memoryClaim
+import no.pradhan.agentview.nativeapp.codex.wiki.neverStore
 import no.pradhan.agentview.nativeapp.codex.wiki.pastAge
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalSource
 import no.pradhan.agentview.nativeapp.codex.wiki.rejectChanges
@@ -1709,6 +1710,14 @@ class SharedCasesTest {
                 notDonePatch(c.prim("tags")?.contentOrNull, c.prim("text")?.contentOrNull)
             )
         }
+    }
+
+    @Test fun neverStore() {
+        for (c in cases("never-store")) assertEquals(
+            c.str("name"),
+            c.nullable("expected")?.jsonPrimitive?.content,
+            neverStore(c.str("text"))
+        )
     }
 
     @Test fun claimAge() {

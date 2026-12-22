@@ -152,7 +152,8 @@ private fun ReviewClaimRow(
             "Edit claim",
             fact.str("text") ?: "",
             "Save",
-            { editing = false }
+            { editing = false },
+            claim = true
         ) { ops.edit(fact, it) }
     }
 }

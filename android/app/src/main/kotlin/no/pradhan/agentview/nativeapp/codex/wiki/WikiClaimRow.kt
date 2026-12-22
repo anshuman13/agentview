@@ -192,7 +192,8 @@ internal fun ClaimRow(
                 "Edit claim",
                 f.str("text") ?: "",
                 "Save",
-                { editing = false }
+                { editing = false },
+                claim = true
             ) { text -> review.edit(f, text) }
         }
     }

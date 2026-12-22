@@ -36,9 +36,9 @@ test('wiki_search lists current claims before old ones and marks the old block',
   expect(text.indexOf('may be out of date')).toBeLessThan(text.indexOf('[old]'));
 });
 
-const propose = (text: string, profile: 'work' | 'personal' = 'work') =>
+const propose = (text: string, profile: 'work' | 'personal' = 'work', why?: string) =>
   wikiProposeTool.handler(
-    { text, sources: [], profile },
+    { text, sources: [], profile, why },
     {
       cwd: '/tmp',
       chatId: 'c1',
@@ -109,6 +109,12 @@ test('wiki_propose saves nothing for a rejected, narrow, already proposed or liv
   );
   expect(await propose('The importer retries failed uploads five times daily')).toBe(
     'Not proposed: Like a rejected claim. Do not propose it again.',
+  );
+  expect(await propose('The staging password is hunter2')).toBe(
+    'Not proposed: Contains a password. Do not propose it again.',
+  );
+  expect(await propose('Staging has its own login', 'work', 'It said password = hunter2')).toBe(
+    'Not proposed: The page, heading, why or sources contain a password. Leave it out.',
   );
   expect(await propose('Keep the intro short in this deck')).toBe('Not proposed: Too narrow. Do not propose it again.');
   expect(await propose('Deploys happen every Friday afternoon')).toMatch(/^Proposed /);

@@ -28,8 +28,10 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.nameHue
 import androidx.compose.foundation.layout.Row as LayoutRow
@@ -142,6 +144,7 @@ internal fun NoteSheet(r: Row, actions: TaskActions, onDismiss: () -> Unit) {
     }
 }
 
+// With `claim`, a text that is never stored (neverStore) stays in the open sheet with the reason.
 @Composable
 internal fun ClaimTextSheet(
     title: String,
@@ -151,18 +154,25 @@ internal fun ClaimTextSheet(
     placeholder: String = "What is true?",
     maxLength: Int = Int.MAX_VALUE,
     allowBlank: Boolean = false,
+    claim: Boolean = false,
     onSave: (String) -> Unit
 ) {
     var text by remember { mutableStateOf(initial) }
+    var never by remember { mutableStateOf<String?>(null) }
     Sheet(onDismiss, title, full = false) {
         TextField(text, {
             text = it.take(maxLength)
+            never = null
         }, Modifier.padding(vertical = Tokens.sp4), placeholder = placeholder, minLines = 2)
+        never?.let { Text("Not saved: it contains $it", style = Type.footnote, color = av.err) }
         LayoutRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
             Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
             Button(save, {
-                onDismiss()
-                onSave(text)
+                never = if (claim) neverStore(text) else null
+                if (never == null) {
+                    onDismiss()
+                    onSave(text)
+                }
             }, variant = ButtonVariant.Filled, enabled = allowBlank || text.isNotBlank())
         }
     }
@@ -177,7 +187,7 @@ internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
     var open by remember { mutableStateOf(false) }
     Button("Propose claim", { open = true }, variant = ButtonVariant.Filled, icon = "add")
     if (open) {
-        ClaimTextSheet("Propose claim", "", "Propose", { open = false }) { text ->
+        ClaimTextSheet("Propose claim", "", "Propose", { open = false }, claim = true) { text ->
             newFact(text, page?.id, proposalProfile(page, filter), System.currentTimeMillis())?.let {
                 actions.create(it, "Claim proposed")
             }
@@ -190,6 +200,15 @@ internal fun RememberClaim(onRemember: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Button("Remember", { open = true }, variant = ButtonVariant.Filled, icon = "add")
     if (open) {
-        ClaimTextSheet("Remember", "", "Save", { open = false }, "What to remember", REMEMBER_MAX, onSave = onRemember)
+        ClaimTextSheet(
+            "Remember",
+            "",
+            "Save",
+            { open = false },
+            "What to remember",
+            REMEMBER_MAX,
+            claim = true,
+            onSave = onRemember
+        )
     }
 }

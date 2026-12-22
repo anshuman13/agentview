@@ -75,5 +75,9 @@
       {"id": "learn:a2", "text": "Slides need dark palettes", "added_by": "claude:c1", "state": "live"}
     ],
     "text": "Slides want dark styling with charts and diagrams", "source": "chat", "onPage": false, "expected": null
+  },
+  {
+    "name": "a secret is skipped before anything else, on a page too", "history": [],
+    "text": "The test login is ola with password = hunter2", "source": "faq:help", "onPage": true, "expected": "Contains a password"
   }
 ]

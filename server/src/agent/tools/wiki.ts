@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { profileOf } from '../../settings.js';
 import { isOld as isOldClaim } from '../../../../shared/wiki/claimAge.js';
+import { neverStore } from '../../../../shared/wiki/neverStore.js';
 import { norm, samePage, similarClaim } from '../../../../shared/wiki/claimMatch.js';
 import { decisionHistory, gateProposal, type FactRow } from '../../../../shared/build/proposalGate.js';
 import { givenPreferences, preferenceLine, type Preference } from '../../../../shared/workspace/preferences.js';
@@ -163,6 +164,9 @@ export const wikiProposeTool = defineTool({
     const withText = facts.filter((r) => typeof r.text === 'string') as (HubRow & { text: string })[];
     const skip = gateProposal(a.text, 'agent', !!a.page, decisionHistory(withText as unknown as FactRow[]));
     if (skip) return `Not proposed: ${skip}. Do not propose it again.`;
+    const extra = [a.page, a.section, a.heading, a.why, ...a.sources.flatMap((s) => [s.label, s.url])];
+    const never = extra.map((t) => neverStore(t ?? '')).find(Boolean);
+    if (never) return `Not proposed: The page, heading, why or sources contain ${never}. Leave it out.`;
     const current = withText.filter((r) => !r.superseded_by && ['live', 'proposed'].includes(state(r)));
     const same = current.find((r) => norm(r.text) === norm(a.text));
     if (same) return `Already ${state(same) === 'live' ? 'live' : 'proposed'} as [${same.id}].`;

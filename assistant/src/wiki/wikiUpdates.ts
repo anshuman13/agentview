@@ -5,6 +5,7 @@ import os from 'node:os';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { decisionKey, keyWords, mayChange, norm, titleWords } from '../../../shared/wiki/claimMatch.js';
+import { neverStore } from '../../../shared/wiki/neverStore.js';
 import { examplesFor, proposalRun, type ProposalRun } from '../../../shared/build/proposalGate.js';
 import { errText } from '../../../shared/util.js';
 import { isLimited } from '../../../server/src/agent/claude/accounts.js';
@@ -190,7 +191,7 @@ function saveUpdates(
         state: 'proposed',
         replaces: old.id,
         added_by: o.by,
-        why: `A later decision: ${c.decisions.join(' ')}`.slice(0, 200),
+        why: neverStore(c.decisions.join(' ')) ? null : `A later decision: ${c.decisions.join(' ')}`.slice(0, 200),
         sources: JSON.stringify([o.source]),
       },
     });

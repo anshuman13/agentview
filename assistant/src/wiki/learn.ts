@@ -9,6 +9,7 @@ import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { ask } from '../core/claude.js';
 import { getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
+import { neverStore } from '../../../shared/wiki/neverStore.js';
 import { norm, samePage, similarClaim } from '../../../shared/wiki/claimMatch.js';
 import { decisionHistory, examplesFor, proposalRun, TICKET_OR_PR } from '../../../shared/build/proposalGate.js';
 import { searchWiki } from './wikiSearch.js';
@@ -17,7 +18,6 @@ const MAX_CLAIMS = 1;
 // Memory proposals from chats per profile per day, so Review gets a few good ones, not a pile.
 const DAILY_MEMORY = 2;
 const MAX_DECISIONS = 2;
-const SECRET = /[a-z0-9]{24,}|sk-|ghp_|xox|password/i;
 
 export type ChatEvent = { id: string; kind: string; text: string; at: number };
 export type LearnChat = { chat: string; title: string; folder?: string; profile: Profile; events: ChatEvent[] };
@@ -82,13 +82,13 @@ function learnedFact(c: LearnChat, text: string, page_id: string | null, why: st
       state: 'proposed',
       replaces: null,
       added_by: `claude:${c.chat}`,
-      why: why?.trim().slice(0, 200) || null,
+      why: (!neverStore(why ?? '') && why?.trim().slice(0, 200)) || null,
       sources: JSON.stringify([{ kind: 'chat', label: c.title, ...(c.folder && { folder: c.folder }) }]),
     },
   };
 }
 
-// Saves each claim as a proposed claim from the chat, unless a claim with the same text exists in any state, it looks like a secret or the proposal gate skips it. Preferences go to memory; a decision goes to its wiki page, which a new title creates as a proposed page.
+// Saves each claim as a proposed claim from the chat, unless a claim with the same text exists in any state, or the proposal gate skips it, which it does for a secret. A `why` with a secret is left out. Preferences go to memory; a decision goes to its wiki page, which a new title creates as a proposed page.
 function saveLearned(db: Database, c: LearnChat, claims: Taught[], decisions: LearnedDecision[], now = Date.now()) {
   const rows = known(db, c.profile);
   const seen = new Set(rows.map((f) => norm(f.text)));
@@ -104,7 +104,7 @@ function saveLearned(db: Database, c: LearnChat, claims: Taught[], decisions: Le
   ).length;
   const add = ({ text: raw, why }: Taught, page: LearnedDecision | null) => {
     const text = raw.trim().replace(/\s+/g, ' ');
-    if (!text || SECRET.test(text) || seen.has(norm(text)) || gate.skip(text, page != null)) return false;
+    if (!text || seen.has(norm(text)) || gate.skip(text, page != null) || neverStore(page?.page ?? '')) return false;
     let page_id: string | null = null;
     if (page) {
       page_id = decisionPage(c.profile, page, pages, changes, now);
