@@ -104,6 +104,9 @@ pub enum Bulk {
 // The hub's stamp, the query, whether Done is open and the groups shown in full.
 type Shown = ((u64, i64), Option<String>, bool, HashSet<String>);
 
+// A day in the strip: its start, its tasks and its meetings.
+type StripDay = (i64, usize, usize);
+
 // The week's columns with the rows they name.
 struct Week {
     board: rules::WeekBoard,
@@ -131,7 +134,7 @@ pub struct Tasks {
     week: Reveal,
     // What the page computes from all rows, by the hub's stamp and the choices that change it.
     shown: Memo<Shown, Vec<Section>>,
-    strip: Memo<(u64, i64), Vec<(i64, usize, usize)>>,
+    strip: Memo<(u64, i64), Vec<StripDay>>,
     titles: Memo<u64, HashMap<String, String>>,
     days: Memo<(u64, i64), Week>,
     // The width the page has in the window, set by the shell.
@@ -356,11 +359,11 @@ impl Tasks {
         week_board(&tasks, &meetings, now)
     }
 
-    pub fn strip(&self, cx: &App) -> Rc<Vec<(i64, usize, usize)>> {
+    pub fn strip(&self, cx: &App) -> Rc<Vec<StripDay>> {
         self.strip.get(self.hub.read(cx).stamp(), || self.make_strip(cx))
     }
 
-    fn make_strip(&self, cx: &App) -> Vec<(i64, usize, usize)> {
+    fn make_strip(&self, cx: &App) -> Vec<StripDay> {
         let now = now_ms();
         let s = split(self.hub.read(cx).rows("items"), now);
         let tasks: Vec<DayRow> = s
