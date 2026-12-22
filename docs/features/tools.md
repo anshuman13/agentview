@@ -123,7 +123,7 @@ drops it. Payslips are added on the phone or by an agent in a chat.
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
 stock without prices at most 6 times, and keeps the eye, tab, region, Log and folds in
 `gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry; a first load
-that fails shows the same line. Statement upload and refreshing options are on the phone only. The phone's search can also
+that fails shows the same line. Refreshing options is on the phone only. The phone's search can also
 open a hit that is not on the watchlist, and its page shows while its history loads.
 
 ### Syncs
@@ -131,7 +131,8 @@ open a hit that is not on the watchlist, and its page shows while its history lo
 - **Accounts**: once a day (the first 5-minute tick after 07:00, at most once per 10 minutes, also on Sync now) the mini
   runs one Agent SDK query on the personal account with only the IB connector's read tools allowed (`IB_READ_TOOLS`,
   `server/src/agent/claude/sync/ibSync.ts`). A failure keeps the old data and records the error on the account
-- **Older history** comes from IB activity statement CSVs posted to `/api/finance/upload`. Each transaction has a stable
+- **Older history** comes from IB activity statement CSVs, added with Add IB statement in the header's … menu (several at a
+  time, 20 MB each) and posted to `/api/finance/upload`. Each transaction has a stable
   key, so repeated uploads and syncs add no duplicates (`mergeImport`)
 - **Market**: on weekdays after 22:30 local, quotes, missing closes and earnings (at most once per 7 days per symbol)
   (`marketSync.ts`). Every IB query waits up to 60 s for the connector, aborts after 2 minutes and takes its numbers from

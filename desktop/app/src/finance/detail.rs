@@ -470,13 +470,18 @@ impl Finance {
         });
         let gap = if mine { trade_gap(&data, symbol) } else { None };
         let gap = gap.map(|d| {
-            note(
-                format!(
-                    "Trades before {} are not in the IB sync; upload an IB activity statement to add them",
-                    day_text(&d, now_ms())
-                ),
-                &c,
-            )
+            let text = format!(
+                "Trades before {} are not in the IB sync; an IB activity statement adds them",
+                day_text(&d, now_ms())
+            );
+            let add = kit::button("fn-gap-add", "Add IB statement", &c)
+                .on_click(cx.listener(|f, _, _, cx| f.add_statement(cx)));
+            div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_12)
+                .child(note(text, &c).flex_1().min_w_0())
+                .child(add)
         });
         let percent = |n: Option<f64>| n.map(|n| format!("{}%", nb(n, 2, 2)));
         let implied = if k.iv_from_options {

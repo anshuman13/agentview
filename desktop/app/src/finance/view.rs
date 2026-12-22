@@ -473,6 +473,12 @@ impl Finance {
                             f.sync(cx)
                         }),
                     ),
+                    page::menu_item("fn-statement", "file-add", "Add IB statement", &c).on_click(cx.listener(
+                        move |f, _, _, cx| {
+                            close(f);
+                            f.add_statement(cx)
+                        },
+                    )),
                 ],
                 cx.listener(|f, _: &MouseDownEvent, _, cx| {
                     f.menu = false;

@@ -28,7 +28,7 @@ mod watchlist;
 pub mod world;
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -52,10 +52,27 @@ actions!(finance, [Back]);
 
 const CONTEXT: &str = "Finance";
 const FILE: &str = "gpui-finance.json";
+// What the server takes.
+const MAX_STATEMENT: u64 = 20_000_000;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
     chart::init(cx);
+}
+
+// Sends one statement file, and says what came of it.
+fn send_statement(api: &Api, path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
+    let read = || -> std::io::Result<Vec<u8>> {
+        if std::fs::metadata(path)?.len() > MAX_STATEMENT {
+            return Err(std::io::Error::other("larger than 20 MB"));
+        }
+        std::fs::read(path)
+    };
+    let sent = read()
+        .map_err(|e| e.to_string())
+        .and_then(|csv| api.finance_upload(&name, &csv));
+    format!("{name}: {}", sent.unwrap_or_else(|e| e))
 }
 
 // One route's data, its error and whether a fetch runs.
@@ -518,6 +535,32 @@ impl Finance {
                     f.load(cx);
                 }
                 Err(e) => f.say(format!("Sync not started: {e}"), cx),
+            });
+        })
+        .detach();
+    }
+
+    // Asks for IB activity statements and adds them one after the other.
+    pub fn add_statement(&mut self, cx: &mut Context<Self>) {
+        let pick = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: Some("Add".into()),
+        });
+        let api = self.api.clone();
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = pick.await else { return };
+            let _ = this.update(cx, |f, cx| f.say("Adding the statement…", cx));
+            let said = cx
+                .background_spawn(async move {
+                    let said = paths.iter().map(|p| send_statement(&api, p));
+                    said.collect::<Vec<_>>().join("\n")
+                })
+                .await;
+            let _ = this.update(cx, |f, cx| {
+                f.say(said, cx);
+                f.load(cx);
             });
         })
         .detach();

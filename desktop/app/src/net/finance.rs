@@ -6,6 +6,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::Api;
+use super::api::{reply_text, wrote};
 
 const WAIT: Duration = Duration::from_secs(30);
 // The server gives a question to IB up after 2 minutes; a little more, so that its reason arrives.
@@ -40,6 +41,22 @@ impl Api {
     pub fn finance_watch(&self, hit: &Value) -> Result<bool, String> {
         let v = self.json_call("POST", "/api/finance/watchlist", &[], hit, WAIT)?;
         Ok(v["added"].as_array().is_some_and(|a| !a.is_empty()))
+    }
+
+    // POST /api/finance/upload?name=: an IB activity statement as CSV, answered with what was new in it.
+    pub fn finance_upload(&self, name: &str, csv: &[u8]) -> Result<String, String> {
+        let sent = self
+            .agent
+            .post(&self.url("/api/finance/upload", &[("name", name)]))
+            .config()
+            .http_status_as_error(false)
+            .timeout_global(Some(IB_WAIT))
+            .build()
+            .header("content-type", "text/csv")
+            .send(csv);
+        let text = wrote(sent).and_then(reply_text).map_err(|e| e.to_string())?;
+        let v: Value = serde_json::from_str(&text).unwrap_or_default();
+        Ok(v["message"].as_str().unwrap_or("Added").to_string())
     }
 
     // DELETE /api/finance/watchlist?symbol=

@@ -4,6 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::data::{Account, Bar, FinanceData};
+use super::edit::empty_with;
 use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
 use super::rules::{Share, dividends_and_fees, staleness, summary, sync_error_hint};
 use super::view::{
@@ -352,10 +353,9 @@ impl Finance {
         };
         let d = self.named(raw);
         if d.accounts.is_empty() {
-            return note(
-                "No finance data yet. The daily IB sync fills this page, or upload an activity statement in the phone app",
-                &c,
-            );
+            let add = kit::primary("fn-statement-add", "Add IB statement", "add", &c)
+                .on_click(cx.listener(|f, _, _, cx| f.add_statement(cx)));
+            return empty_with("No accounts yet. The daily IB sync adds them", add, &c);
         }
         if let Some(page) = self.page {
             let title = PAGES.iter().find(|(p, _)| *p == page).map_or("", |p| p.1);
