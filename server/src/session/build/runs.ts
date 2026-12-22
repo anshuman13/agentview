@@ -3,9 +3,7 @@ import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { roundOf } from '../../../../shared/workspace/edits.js';
 import { addTokens, type TurnTokens } from '../../../../shared/finance/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';
-import { APPROVE, BLOCKED, FAILED, REPEATED, STALLED } from '../../../../shared/build/build.js';
-
-const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
+import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED } from '../../../../shared/build/build.js';
 
 export const WAITING = 'waiting for your approval';
 export const READY = 'Ready for review';
@@ -172,6 +170,7 @@ export class Runs {
         | 'review'
         | 'pr'
         | 'spec'
+        | 'specAt'
         | 'phase'
         | 'clearing'
         | 'pausing'

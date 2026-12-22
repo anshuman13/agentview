@@ -7,7 +7,7 @@ static TASK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.+?)\s*$").unwrap());
 static SPEC_PATH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(^|/)\.(agentview|claude|kiro)/specs/.+\.(md|markdown|mdx)$").unwrap());
-const DOING: &str = " (in progress)";
+static DOING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" \(in progress(?::[^)]*)?\)$").unwrap());
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpecTask {
@@ -44,9 +44,9 @@ pub fn spec_tasks(markdown: &str) -> Vec<SpecTask> {
         if let Some(m) = TASK.captures(line) {
             let done = &m[1] != " ";
             let text = &m[2];
-            let doing = !done && text.ends_with(DOING);
+            let doing = !done && DOING.is_match(text);
             tasks.push(SpecTask {
-                text: text.strip_suffix(DOING).unwrap_or(text).to_owned(),
+                text: DOING.replace(text, "").into_owned(),
                 done,
                 doing,
             });

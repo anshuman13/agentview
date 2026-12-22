@@ -6,6 +6,7 @@ export type HostRequest =
   | { op: 'state'; id: string; limit?: number }
   | { op: 'events_before'; id: string; before: string; limit?: number }
   | { op: 'outline'; id: string }
+  | { op: 'build_flow'; id: string }
   | { op: 'crons' }
   | { op: 'cmd'; id: string; msg: ClientMessage }
   | { op: 'open'; sessionId: string }

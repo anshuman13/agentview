@@ -1,0 +1,161 @@
+import type { ChatRun, LiveAgent } from '../protocol.js';
+import { ANSWERED } from './build.js';
+import { DOING, taskLines } from './specTasks.js';
+
+export const FLOW_STEPS = ['build', 'test', 'evaluate', 'merge'] as const;
+export type FlowStep = (typeof FLOW_STEPS)[number];
+
+export type FlowTask = {
+  // Its place in the spec's list, set aside tasks counted.
+  n: number;
+  text: string;
+  // built: waits for its test.
+  state: 'merged' | 'working' | 'built' | 'blocked' | 'waiting';
+  // "Main agent" or "Helper 2", only while it works on the task.
+  agent?: string;
+  // The helper's subagent.
+  agentId?: string;
+  // Only when the spec line names it.
+  step?: FlowStep;
+  // "Round 2 of 3: 2 of 9 checks failed".
+  loop?: string;
+  // Why it is blocked.
+  why?: string;
+  // Blocked until you answer or resume; a task set aside with [~] is blocked without it.
+  needs?: boolean;
+};
+
+export type FlowLane = {
+  // The ### heading over its tasks, empty without one.
+  title: string;
+  merged: number;
+  // Starts when the other lanes are done.
+  alone?: boolean;
+  tasks: FlowTask[];
+};
+
+export type BuildFlow = {
+  lanes: FlowLane[];
+  merged: number;
+  total: number;
+  agents: number;
+  // The tasks being tested or evaluated, and those next in line for it.
+  testing: string[];
+  next: string[];
+};
+
+// A task goes back at most until this round, then it is blocked.
+const MAX_ROUNDS = 3;
+const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
+
+type Line = { lane: string; text: string; box: string; doing: boolean; built: boolean; step?: FlowStep; loop?: string };
+
+function readMarker(marker: string) {
+  const [first, ...rest] = marker.split(',').map((p) => p.trim().toLowerCase());
+  const step = FLOW_STEPS.find((s) => s === first);
+  const round = rest.map((p) => /^round (\d+)$/.exec(p)?.[1]).find(Boolean);
+  const failed = rest.map((p) => /^(\d+ of \d+) failed$/.exec(p)?.[1]).find(Boolean);
+  const loop = [
+    round && +round > 1 ? `Round ${round} of ${Math.max(MAX_ROUNDS, +round)}` : '',
+    failed ? `${failed} checks failed` : '',
+  ].filter(Boolean);
+  return { built: first === 'built', ...(step && { step }), ...(loop.length && { loop: loop.join(': ') }) };
+}
+
+function readLines(markdown: string): Line[] {
+  const out: Line[] = [];
+  let inTasks = false;
+  let lane = '';
+  for (const { line, m, code } of taskLines(markdown)) {
+    const h = code ? null : HEADING.exec(line);
+    if (h && h[1].length < 3) {
+      inTasks = /^tasks$/i.test(h[2]);
+      lane = '';
+    } else if (h && h[1].length === 3 && inTasks) lane = h[2];
+    if (!m) continue;
+    const marker = m[1] === ' ' ? DOING.exec(m[2]) : null;
+    out.push({
+      lane,
+      text: m[2].replace(DOING, ''),
+      box: m[1],
+      doing: Boolean(marker),
+      ...readMarker(marker?.[1] ?? ''),
+    });
+  }
+  return out;
+}
+
+const helperTask = (a: LiveAgent) => Number(/^Task (\d+)\b/i.exec(a.description)?.[1] ?? 0);
+
+// The open task the build chat itself is on: one past its build, else one marked in progress, else the first open one.
+function mainTask(lines: Line[], helped: Set<number>) {
+  const free = lines.map((l, i) => ({ l, i })).filter(({ l, i }) => l.box === ' ' && !helped.has(i + 1));
+  const at =
+    free.find(({ l }) => l.step && l.step !== 'build') ??
+    free.find(({ l }) => l.doing && !l.built) ??
+    free.find(({ i }) => i === lines.findIndex((l) => l.box === ' ') && !lines[i].built);
+  return at ? at.i : -1;
+}
+
+type FlowRun = Pick<ChatRun, 'state' | 'why' | 'phase'> & { rounds?: { outcome: string; line: string }[] };
+
+// What a blocked task waits for: the question its last round asked, else why the run paused.
+function blockedWhy(run: FlowRun, asks: boolean) {
+  const last = run.rounds?.at(-1);
+  if (asks) return 'Waits for your answer';
+  return last && (last.outcome === 'blocked' || last.outcome === 'question')
+    ? last.line
+    : run.why.replace(/^Needs you: /, '');
+}
+
+function setAside({ text }: Line, n: number): FlowTask {
+  const why = / \(([^()]*)\)$/.exec(text);
+  return {
+    n,
+    text: (why ? text.slice(0, why.index) : text).replace(DOING, ''),
+    state: 'blocked',
+    why: why?.[1] ?? 'Set aside',
+  };
+}
+
+// A build's spec, run and live agents as lanes of tasks. `asks`: the build chat waits for an answer from you.
+export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], asks = false): BuildFlow {
+  const lines = readLines(markdown);
+  const helpers = agents.filter((a) => helperTask(a) > 0).sort((a, b) => a.startedAt - b.startedAt);
+  const onTask = (run.phase ?? 'task') === 'task' && run.state !== 'done';
+  const stuck = onTask && (asks || (run.state === 'paused' && ANSWERED.includes(run.why)));
+  const main = onTask && (stuck || run.state === 'running') ? mainTask(lines, new Set(helpers.map(helperTask))) : -1;
+
+  const tasks = lines.map((l, i): FlowTask => {
+    if (l.box === '~') return setAside(l, i + 1);
+    const base = { n: i + 1, text: l.text };
+    if (l.box !== ' ') return { ...base, state: 'merged' };
+    const shown = { ...base, ...(l.step && { step: l.step }), ...(l.loop && { loop: l.loop }) };
+    const helper = helpers.findIndex((a) => helperTask(a) === i + 1);
+    if (helper >= 0) return { ...shown, state: 'working', agent: `Helper ${helper + 1}`, agentId: helpers[helper].id };
+    if (i !== main) return { ...shown, state: l.built ? 'built' : 'waiting' };
+    if (stuck) return { ...shown, state: 'blocked', needs: true, why: blockedWhy(run, asks) };
+    return { ...shown, state: 'working', agent: 'Main agent' };
+  });
+
+  const lanes = new Map<string, FlowTask[]>();
+  for (const t of tasks) {
+    const lane = lines[t.n - 1].lane;
+    lanes.set(lane, [...(lanes.get(lane) ?? []), t]);
+  }
+  const merged = (ts: FlowTask[]) => ts.filter((t) => t.state === 'merged').length;
+  const texts = (pick: (t: FlowTask) => boolean) => tasks.filter(pick).map((t) => t.text);
+  return {
+    lanes: [...lanes].map(([title, ts]) => ({
+      title,
+      merged: merged(ts),
+      ...(/\balone\b/i.test(title) && { alone: true }),
+      tasks: ts,
+    })),
+    merged: merged(tasks),
+    total: tasks.length,
+    agents: tasks.filter((t) => t.agent).length,
+    testing: texts((t) => t.state === 'working' && (t.step === 'test' || t.step === 'evaluate')),
+    next: texts((t) => t.state === 'built'),
+  };
+}

@@ -198,6 +198,7 @@ describe('taskBrief', () => {
       '5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: start up to 1 helper.',
     );
     expect(brief).toContain('isolation "worktree"');
+    expect(brief).toContain('" (in progress: build, round 2, 2 of 9 failed)"');
   });
 
   it('works alone when the projection is over target and says nothing without usage', () => {

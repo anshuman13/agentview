@@ -1,0 +1,559 @@
+[
+  {
+    "name": "lanes, a helper sent back, one waiting for its test",
+    "md": "# Plan\n\n### Not a lane\n\n- a rule\n\n## Tasks\n\n### Start\n\n- [x] Settle the edits\n\n### Chat\n\n- [x] Header\n- [ ] Outline (in progress: evaluate)\n- [ ] Composer\n\n### Codex\n\n```md\n### Fenced\n- [ ] not a task\n```\n- [ ] Remove unused (in progress: build, round 2, 2 of 9 failed)\n\n### Pages\n\n- [ ] Sessions (in progress: built)\n\n### Last, alone\n\n- [ ] Docs\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [
+      {
+        "id": "a1",
+        "description": "Task 5: Remove unused",
+        "type": "general-purpose",
+        "startedAt": 10
+      },
+      {
+        "id": "a2",
+        "description": "Find the callers",
+        "type": "general-purpose",
+        "startedAt": 5
+      }
+    ],
+    "want": {
+      "lanes": [
+        {
+          "title": "Start",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "Settle the edits",
+              "state": "merged"
+            }
+          ]
+        },
+        {
+          "title": "Chat",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 2,
+              "text": "Header",
+              "state": "merged"
+            },
+            {
+              "n": 3,
+              "text": "Outline",
+              "step": "evaluate",
+              "state": "working",
+              "agent": "Main agent"
+            },
+            {
+              "n": 4,
+              "text": "Composer",
+              "state": "waiting"
+            }
+          ]
+        },
+        {
+          "title": "Codex",
+          "merged": 0,
+          "tasks": [
+            {
+              "n": 5,
+              "text": "Remove unused",
+              "step": "build",
+              "loop": "Round 2 of 3: 2 of 9 checks failed",
+              "state": "working",
+              "agent": "Helper 1",
+              "agentId": "a1"
+            }
+          ]
+        },
+        {
+          "title": "Pages",
+          "merged": 0,
+          "tasks": [
+            {
+              "n": 6,
+              "text": "Sessions",
+              "state": "built"
+            }
+          ]
+        },
+        {
+          "title": "Last, alone",
+          "merged": 0,
+          "alone": true,
+          "tasks": [
+            {
+              "n": 7,
+              "text": "Docs",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 2,
+      "total": 7,
+      "agents": 2,
+      "testing": [
+        "Outline"
+      ],
+      "next": [
+        "Sessions"
+      ]
+    }
+  },
+  {
+    "name": "no headings is one lane, and the first open task is the main agent's",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "working",
+              "agent": "Main agent"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 1,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "helpers are numbered by start, and nothing says what the main agent does",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [
+      {
+        "id": "b",
+        "description": "Task 2: Two",
+        "type": "general-purpose",
+        "startedAt": 20
+      },
+      {
+        "id": "a",
+        "description": "task 3: Three",
+        "type": "general-purpose",
+        "startedAt": 10
+      }
+    ],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "working",
+              "agent": "Helper 2",
+              "agentId": "b"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "working",
+              "agent": "Helper 1",
+              "agentId": "a"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 2,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "a blocked task needs you and says what was asked",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "paused",
+      "why": "Needs you: a task is blocked",
+      "phase": "task",
+      "rounds": [
+        {
+          "outcome": "question",
+          "line": "Which colour?"
+        }
+      ]
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "blocked",
+              "needs": true,
+              "why": "Which colour?"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "a failed turn needs you",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "paused",
+      "why": "The last turn failed",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "blocked",
+              "needs": true,
+              "why": "The last turn failed"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "an open question in the chat needs you",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "asks": true,
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "blocked",
+              "needs": true,
+              "why": "Waits for your answer"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "waiting for Build all, nobody works",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "paused",
+      "why": "Approve the spec: Build all",
+      "phase": "spec",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "waiting"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "paused by you, the reported step stays",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two (in progress: test)\n- [ ] Three\n",
+    "run": {
+      "state": "paused",
+      "why": "Paused by you",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "step": "test",
+              "state": "waiting"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "a task set aside is counted and says why",
+    "md": "- [~] One (in progress: test) (skipped: sent 3 times, not done)\n- [ ] Two (in progress)\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 0,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "blocked",
+              "why": "skipped: sent 3 times, not done"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "working",
+              "agent": "Main agent"
+            }
+          ]
+        }
+      ],
+      "merged": 0,
+      "total": 2,
+      "agents": 1,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "an unknown step is left out",
+    "md": "- [ ] One (in progress: polish, round 1)\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 0,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "working",
+              "agent": "Main agent"
+            }
+          ]
+        }
+      ],
+      "merged": 0,
+      "total": 1,
+      "agents": 1,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "an ended build has no agents",
+    "md": "## Tasks\n\n- [x] One\n- [ ] Two\n- [ ] Three\n",
+    "run": {
+      "state": "done",
+      "why": "you stopped it",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [
+        {
+          "title": "",
+          "merged": 1,
+          "tasks": [
+            {
+              "n": 1,
+              "text": "One",
+              "state": "merged"
+            },
+            {
+              "n": 2,
+              "text": "Two",
+              "state": "waiting"
+            },
+            {
+              "n": 3,
+              "text": "Three",
+              "state": "waiting"
+            }
+          ]
+        }
+      ],
+      "merged": 1,
+      "total": 3,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  },
+  {
+    "name": "no tasks",
+    "md": "# Plan\n",
+    "run": {
+      "state": "running",
+      "why": "",
+      "phase": "task",
+      "rounds": []
+    },
+    "agents": [],
+    "want": {
+      "lanes": [],
+      "merged": 0,
+      "total": 0,
+      "agents": 0,
+      "testing": [],
+      "next": []
+    }
+  }
+]

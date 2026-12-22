@@ -32,6 +32,13 @@ and `/build helpers N` alone changes it for a running build from its next task; 
 at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
 resumes a minute after the reset.
 
+`GET /api/chat/build-flow` gives the chat's newest build as lanes (`shared/build/flow.ts`, cases in `build-flow.json`): the
+`###` headings under Tasks, with each task merged, being worked on, built (waits for its test), blocked or waiting. The
+task brief asks the agent to end the spec line with its step, " (in progress: build)", then test, evaluate and merge,
+" (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)"; a step nobody wrote is left out. A helper
+belongs to the task its description names ("Task 9: ..."). `specAt` on the run changes when a tool changed the spec, so
+clients read the flow again without polling. A new helper count or stop time does not count as your answer to a blocked build.
+
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
 `~/.agentview/spawned.json` (`server/src/session/build/spawned.ts`); a session gets one parent at most, a build started

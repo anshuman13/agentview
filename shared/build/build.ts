@@ -30,6 +30,12 @@ export function parseBuild(text: string): BuildArgs | 'usage' | null {
   return { ...flags, spec, request: spec ? '' : rest };
 }
 
+// `/build helpers N` or `/build until HH:MM` alone: a setting of the running build, not an answer to it.
+export function changesBuild(text: string) {
+  const b = parseBuild(text);
+  return b !== null && b !== 'usage' && !b.spec && !b.request;
+}
+
 function leadingFlags(text: string) {
   let rest = text;
   let auto = false;
@@ -151,6 +157,10 @@ function usageBrief(u: BuildUsage, now: number) {
   return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes.`;
 }
 
+// The marker buildFlow reads a task's step from.
+const STEP_MARKER =
+  'While a task is worked on, by you or a helper, keep its spec line ending in the step it is on: " (in progress: build)", then test, evaluate and merge, or " (in progress: built)" while it waits for its test. When a check sends it back, add the round and what failed, as in " (in progress: build, round 2, 2 of 9 failed)".';
+
 export function taskBrief(
   spec: string,
   n: number,
@@ -163,7 +173,7 @@ export function taskBrief(
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
     : 'If you cannot finish it or need a decision from me, say what you need and finish with ROUND: blocked or ROUND: question.';
-  return `Build run, task ${n} of ${of}. Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Then tick its box in the spec and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
+  return `Build run, task ${n} of ${of}. Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
 }
 
 export const moreBrief = (spec: string, until: number) =>
@@ -188,6 +198,8 @@ export const MAX_SENDS = 3;
 export const REPEATED = `Needs you: a task was sent ${MAX_SENDS} times and is not done`;
 export const STALL_RETRY =
   'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
+// Pauses that wait for your answer.
+export const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
 export const WAITING_RESET = 'Waiting for the 5-hour reset';
 
 export function nextStep(o: {

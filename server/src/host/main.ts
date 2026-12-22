@@ -25,6 +25,7 @@ import { liveList, broadcastLive, runs } from './listing.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { LAST, remember, saveAndExit } from './persist.js';
+import { runningAgents } from './restore.js';
 import { restoreChats } from './restoreChats.js';
 import { SOCK } from '../socket.js';
 import { pidLock } from '../../../shared/node/pidLock.js';
@@ -121,6 +122,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).before(req.before, req.limit);
     case 'outline':
       return get(req.id).outline();
+    case 'build_flow':
+      return get(req.id).build.flow(runningAgents(get(req.id)));
     case 'crons':
       return chatCrons(
         [...live.values()].map(({ chat }) => chat),

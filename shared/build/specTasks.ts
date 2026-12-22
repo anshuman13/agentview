@@ -1,7 +1,8 @@
 export type SpecTask = { n: number; text: string; done: boolean; doing: boolean };
 
-const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.+?)\s*$/;
-const DOING = / \(in progress\)$/;
+const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX~])\]\s+(.+?)\s*$/;
+// " (in progress)" or, with the step it is on, " (in progress: build, round 2, 2 of 9 failed)".
+export const DOING = / \(in progress(?::\s*([^)]*))?\)$/;
 // Where specs are written, newest folder first; the older .claude/specs stays readable.
 export const SPEC_DIRS = ['.agentview/specs', '.claude/specs'];
 const SPEC_PATH = /(^|\/)\.(agentview|claude|kiro)\/specs\/.+\.(md|markdown|mdx)$/i;
@@ -11,14 +12,15 @@ export const isSpecPath = (path: string) => SPEC_PATH.test(path);
 export const specSlug = (path: string) =>
   /(?:^|\/)\.kiro\/specs\/([^/]+)\//.exec(path)?.[1] ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
 
-// Each line of a spec with its checkbox match, fenced code never matching.
-function taskLines(markdown: string) {
-  const lines: { line: string; m: RegExpExecArray | null }[] = [];
+// Each line of a spec with its checkbox match, fenced code never matching. A [~] task is set aside.
+export function taskLines(markdown: string) {
+  const lines: { line: string; m: RegExpExecArray | null; code: boolean }[] = [];
   let fence = '';
   for (const line of markdown.split(/\r?\n/)) {
     const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
     if (mark) fence = !fence ? mark : mark[0] === fence[0] && mark.length >= fence.length ? '' : fence;
-    lines.push({ line, m: !fence && !mark ? TASK.exec(line) : null });
+    const code = Boolean(fence || mark);
+    lines.push({ line, m: code ? null : TASK.exec(line), code });
   }
   return lines;
 }
@@ -26,7 +28,7 @@ function taskLines(markdown: string) {
 export function specTasks(markdown: string): SpecTask[] {
   const tasks: SpecTask[] = [];
   for (const { m } of taskLines(markdown)) {
-    if (m) {
+    if (m && m[1] !== '~') {
       const done = m[1] !== ' ';
       const doing = !done && DOING.test(m[2]);
       tasks.push({ n: tasks.length + 1, text: m[2].replace(DOING, ''), done, doing });
@@ -42,7 +44,7 @@ export function skipFirstTask(markdown: string, reason: string) {
     .map(({ line, m }) => {
       if (skipped || m?.[1] !== ' ') return line;
       skipped = true;
-      return `${line.replace('[ ]', '[~]')} (${reason})`;
+      return `${line.trimEnd().replace('[ ]', '[~]').replace(DOING, '')} (${reason})`;
     })
     .join('\n');
 }

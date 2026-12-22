@@ -164,7 +164,7 @@ fun isMarkdown(path: String) = Regex("\\.(md|markdown|mdx)$", RegexOption.IGNORE
 // shared/build/specTasks.ts: the checkbox lines of a spec file, its progress and the prompts that start them.
 data class SpecTask(val n: Int, val text: String, val done: Boolean, val doing: Boolean)
 
-private val SPEC_DOING = Regex(" \\(in progress\\)$")
+private val SPEC_DOING = Regex(" \\(in progress(?::[^)]*)?\\)$")
 private val SPEC_PATH = Regex("(^|/)\\.(agentview|claude|kiro)/specs/.+\\.(md|markdown|mdx)$", RegexOption.IGNORE_CASE)
 private val SPEC_TASK = Regex("^\\s*(?:[-*+]|\\d+[.)])\\s+\\[([ xX])]\\s+(.+?)\\s*$")
 private val FENCE = Regex("^\\s*(`{3,}|~{3,})")

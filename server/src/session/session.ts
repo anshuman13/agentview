@@ -29,6 +29,7 @@ import { errText } from '../../../shared/util.js';
 import { outline } from '../../../shared/chat/outline.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/text/sketches.js';
 import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js';
+import { changesBuild } from '../../../shared/build/build.js';
 import { SPEC_REVIEW_COMMAND, specReviewPrompt } from '../../../shared/build/specTasks.js';
 import { RunLinks } from './build/runLinks.js';
 import { BuildLoop } from './build/build.js';
@@ -168,7 +169,7 @@ export class AgentSession implements AgentHost {
 
   pushEvent(ev: ChatEvent, opts?: { release?: boolean }) {
     this.log.add(ev);
-    if (ev.kind === 'user') this.runs.answer(this.id);
+    if (ev.kind === 'user' && !changesBuild(ev.text)) this.runs.answer(this.id);
     this.emit({ type: 'event', event: ev });
     this.noteTool(ev);
     if (ev.kind === 'tool_result' && !ev.parent && opts?.release !== false) this.waiting.release();
@@ -180,6 +181,7 @@ export class AgentSession implements AgentHost {
       this.reportFindings(ev.input);
     }
     if (ev.kind !== 'tool_result' || ev.parent) return;
+    void this.build.specChanged();
     const pr = PR_URL.exec(ev.text)?.[1];
     const use = pr ? this.log.get(ev.toolUseId) : undefined;
     if (pr && use && createsPr(use)) this.setSession({ pr: Number(pr) });

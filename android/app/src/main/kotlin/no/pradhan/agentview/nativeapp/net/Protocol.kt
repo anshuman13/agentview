@@ -276,6 +276,8 @@ data class ChatRun(
     val kind: String = "job",
     // A build's spec, relative to its folder.
     val spec: String? = null,
+    val specAt: Double? = null,
+    val setHelpers: Int? = null,
     val sessionId: String = "",
     val chatId: String = "",
     val title: String = "",

@@ -327,6 +327,8 @@ export type ChatRun = {
   pr?: string;
   // A build run: its spec, the stop time of Keep going, auto (no approval), the step it is on, "3 of 7" tasks done and the first open task.
   spec?: string;
+  // When the spec file last changed, so clients read the build flow again.
+  specAt?: number;
   until?: number | null;
   auto?: boolean;
   phase?: 'spec' | 'task' | 'more' | 'recap';

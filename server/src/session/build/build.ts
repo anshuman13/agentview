@@ -25,7 +25,8 @@ import {
   type BuildStep,
   type BuildUsage,
 } from '../../../../shared/build/build.js';
-import type { ChatRun, RoundOutcome } from '../../../../shared/protocol.js';
+import { buildFlow } from '../../../../shared/build/flow.js';
+import type { ChatRun, LiveAgent, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { SPEC_DIRS, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
 import { plural } from '../../../../shared/util.js';
@@ -60,6 +61,24 @@ export class BuildLoop {
 
   private abs(spec: string) {
     return path.resolve(this.s.cwd, spec);
+  }
+
+  // The chat's newest build as lanes, also when it has ended; null before it has a spec.
+  async flow(agents: LiveAgent[]) {
+    const run = this.s.runs
+      .list()
+      .filter((r) => r.kind === 'build' && r.chatId === this.s.id && r.spec)
+      .at(-1);
+    if (!run?.spec) return null;
+    return buildFlow(await readFile(this.abs(run.spec), 'utf8'), run, agents, this.s.state.pending.length > 0);
+  }
+
+  // After a tool ran: tells clients when it changed the spec, such as a task's step.
+  async specChanged() {
+    const run = this.run;
+    if (!run?.spec) return;
+    const at = (await stat(this.abs(run.spec)).catch(() => null))?.mtimeMs;
+    if (at && at !== run.specAt) this.s.runs.update(run.id, { specAt: at });
   }
 
   start(text: string, args: BuildArgs | 'usage', id: string = randomUUID()) {

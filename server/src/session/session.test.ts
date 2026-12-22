@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'bun:test';
+import { BLOCKED } from '../../../shared/build/build.js';
 import { READ_ONLY, type AgentSession } from './session.js';
 import { prFrom } from './build/pr.js';
 import { busy } from '../host/restore.js';
@@ -90,6 +91,22 @@ describe('AgentSession turns', () => {
     expect(s.state.events.slice(before).some((e) => e.kind === 'system')).toBe(false);
     result('r2');
     expect(s.state.session.running).toBe(false);
+  });
+
+  it('a new helper count leaves a blocked build waiting for you', () => {
+    const { s } = fakeSession();
+    s.runs.start({
+      kind: 'build',
+      sessionId: 's',
+      chatId: s.id,
+      title: 'Build',
+      what: 'x',
+      spec: 'x.md',
+      phase: 'task',
+    });
+    s.runs.update(s.runs.buildFor(s.id)?.id, { state: 'paused', why: BLOCKED });
+    s.build.start('/build helpers 3', { auto: false, until: null, helpers: 3, spec: null, request: '' });
+    expect(s.runs.buildFor(s.id)).toMatchObject({ state: 'paused', why: BLOCKED, setHelpers: 3 });
   });
 
   it('Stop cancels queued messages Claude has not read, Send now keeps them', async () => {
