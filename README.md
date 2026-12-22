@@ -26,6 +26,7 @@ installed and their logins.
 | `bun run test` | Unit tests only (server, shared and scripts) |
 | `bun run bump [minor\|major]` | Print the version both apps show, or raise it; the last number rises with every commit |
 | `bun run check:rust` | Format, clippy, tests and licence check of the desktop app |
+| `bun scripts/shots.ts <screen>` | Pictures of the desktop app in light and dark, from a hidden test copy |
 | `cd assistant && bun test` | Hub tests (bun test) |
 
 Both test runs load `test-setup.ts`, which points the agent config, usage limit and findings folders at a temp dir.
@@ -35,19 +36,26 @@ Restarting the server keeps running chats alive; see [architecture](docs/archite
 
 ## What it does
 
-- Chats in any repo under `~/workspace` and `~/workspace_personal`, running in the background, with a timeline of
-  replies, changed files, commands, commits and subagents
-- Steering while the agent works, editable next steps, permission and question cards, rewind and fork
+- Chats in any repo under `~/workspace` and `~/workspace_personal`, running in the background. A message shows the moment you
+  send it, a finished turn folds to one line above its reply, and a chat opens where you left it
+- Messages sent while the agent works wait above the box and survive Stop, a failure, a usage limit and a restart. Permission
+  and question cards take a typed reason or answer, a failed turn has Retry, and a chat can be rewound or forked
+- One list of what needs you, the same on the desktop, the phone, Home and an empty chat; seen on one is seen on all
+- Builds: `/build` writes a spec, then does its tasks one by one, each with only its part of the spec, with helper agents side by
+  side. It retries after a lost connection, can be paused at once, and ends with a check, a review and a recap ([runs](docs/features/runs.md))
+- Memory: rules you state in a chat are saved at once with Undo, shown on their own page and given to every new chat
 - Editor with diffs, Source Control, GitHub pull requests with review findings, a terminal, and your Chrome
-- Deploy and MCP server pages
 - The hub: Home, Tasks, Meetings, Library, Board and Routines, synced with an assistant hub that scans Slack, Gmail, the calendar
   and meeting transcripts ([details](docs/features/hub.md#codex)):
-  - Home with what needs you and the Today list
+  - Home with what needs you, the Today list and the Slack summary
   - Person pages with their Slack DM summary, open asks, your promises and unanswered mail
   - Related wiki claims, meetings and Slack tasks shown while you write
   - Urgent pushes held during a meeting and sent as one when it ends
-- Team and effort settings
-- Notifications on the Mac and the phone; works from a phone and across Macs over NetBird
+- Finance, Travel, Usage, Deploy, MCP server and Sketches pages
+- Sign-in to Claude and Codex from the app, with several Claude accounts, and a list of what setup still needs
+- Notifications on the Mac and the phone. The phone works over NetBird, also with other Macs, and takes its updates from any of them
+
+Both apps draw their colours from one source, `shared/design/colours.json`.
 
 ## Docs
 
