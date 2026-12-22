@@ -16,6 +16,7 @@ use crate::sidebar::parts;
 use crate::theme::{Colors, Theme, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 use crate::workspace::files::fetch;
+use crate::workspace::wide::wide_diff;
 
 const PAGE: usize = 200;
 const ROW_H: Pixels = px(24.);
@@ -57,6 +58,8 @@ pub struct History {
     note: Option<String>,
     scroll: UniformListScrollHandle,
     diff_pane: DiffPane,
+    // Where the diff is scrolled to with word wrap off.
+    wide: ScrollHandle,
     files_scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
@@ -93,6 +96,7 @@ impl History {
             note: None,
             scroll: UniformListScrollHandle::new(),
             diff_pane: DiffPane::default(),
+            wide: ScrollHandle::new(),
             files_scroll: ScrollHandle::new(),
             _subs: subs,
         }
@@ -240,7 +244,10 @@ impl History {
             },
             |h, r, cx| {
                 match r {
-                    Ok(p) => h.picked = Some(p),
+                    Ok(p) => {
+                        h.picked = Some(p);
+                        h.wide.set_offset(Point::default());
+                    }
                     Err(e) => h.note = Some(e.to_string()),
                 }
                 cx.notify();
@@ -423,7 +430,7 @@ impl History {
                     .children(files),
             )
             .child(div().flex_1().min_h_0().children(self.picked.as_ref().map(|p| {
-                diff_view(
+                let diff = diff_view(
                     "compare-diff",
                     &p.old,
                     &p.new,
@@ -432,7 +439,8 @@ impl History {
                     &self.diff_pane,
                     None,
                     cx,
-                )
+                );
+                wide_diff("compare-wide", diff, &p.old, &p.new, self.mode, &self.wide, cx)
             })))
             .into_any_element()
     }

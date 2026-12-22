@@ -4,6 +4,7 @@ pub mod changes;
 pub mod editor;
 pub mod files;
 pub mod terminal;
+mod wide;
 
 use gpui_kit::*;
 

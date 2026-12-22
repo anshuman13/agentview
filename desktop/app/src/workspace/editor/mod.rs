@@ -191,8 +191,10 @@ pub struct Editor {
     // Each group's tab strip scrolls to the shown tab when another one shows.
     strip: [ScrollHandle; 2],
     strip_shown: [Option<String>; 2],
-    // Where each group's table is scrolled to.
+    // Where each group's table, or its diff with word wrap off, is scrolled to.
     wide: [ScrollHandle; 2],
+    // Word wrap as the code views have it.
+    wrap: bool,
     _sub: Subscription,
 }
 
@@ -216,6 +218,7 @@ impl Editor {
             strip: Default::default(),
             strip_shown: [None, None],
             wide: Default::default(),
+            wrap: true,
             go_to,
             go_to_open: false,
             take_focus: false,
@@ -501,6 +504,19 @@ impl Editor {
                     self.docs.get_mut(&path).unwrap().md = Some((text, state));
                 }
             }
+        }
+    }
+
+    // Files that are open follow the word wrap setting too.
+    fn follow_wrap(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(wrap) = cx.try_global::<Prefs>().map(|p| p.word_wrap) else {
+            return;
+        };
+        if std::mem::replace(&mut self.wrap, wrap) == wrap {
+            return;
+        }
+        for view in self.docs.values().flat_map(|d| d.views.iter().flatten()) {
+            view.update(cx, |s, cx| s.set_soft_wrap(wrap, window, cx));
         }
     }
 

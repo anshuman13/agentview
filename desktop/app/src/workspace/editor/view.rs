@@ -15,6 +15,7 @@ use super::{CONTEXT, Editor, Problem, code_lang, csv, grammar, is_doc};
 use crate::diff::{DiffMode, diff_view};
 use crate::shell::swipe::watch_editor;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
+use crate::workspace::wide::wide_diff;
 
 fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_owned()
@@ -445,16 +446,20 @@ impl Editor {
                     .child(kit::failed(format!("Could not open the file: {why}"), Some(retry), &c))
                     .into_any_element()
             }
-            Some((p, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => diff_view(
-                ("diff", g),
-                &d.head,
-                &d.text(cx),
-                grammar(code_lang(p)),
-                self.groups[g].diff.unwrap(),
-                &self.diff_panes[g],
-                (g == self.focused).then_some(self.diff_at[g]),
-                cx,
-            ),
+            Some((p, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => {
+                let (mode, text) = (self.groups[g].diff.unwrap(), d.text(cx));
+                let diff = diff_view(
+                    ("diff", g),
+                    &d.head,
+                    &text,
+                    grammar(code_lang(p)),
+                    mode,
+                    &self.diff_panes[g],
+                    (g == self.focused).then_some(self.diff_at[g]),
+                    cx,
+                );
+                wide_diff(("diff-wide", g), diff, &d.head, &text, mode, &self.wide[g], cx)
+            }
             Some((_, Some(d))) if d.binary => notice("Binary file", &c),
             Some((p, Some(d))) if d.picture => match &d.image {
                 Some(image) => div()
@@ -618,6 +623,7 @@ impl Editor {
 
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_wrap(window, cx);
         self.show_views(window, cx);
         self.follow_caret(cx);
         self.show_markdown(cx);
@@ -625,6 +631,8 @@ impl Render for Editor {
             if self.strip_shown[g].as_deref() != tabs.shown() {
                 self.strip_shown[g] = tabs.shown().map(str::to_owned);
                 self.strip[g].scroll_to_item(tabs.active.unwrap_or(0));
+                // Another file starts at its left edge.
+                self.wide[g].set_offset(point(px(0.), self.wide[g].offset().y));
             }
         }
         let c = Theme::of(cx).c;
