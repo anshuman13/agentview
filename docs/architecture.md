@@ -128,6 +128,8 @@ real one first and mocks it back in `afterAll`; one that stubs globals calls `un
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
 Its design tokens come from `android/tokens.css`; `generateTokens` regenerates `Tokens.kt` from that file.
+The colours of both apps also stand in `shared/design/colours.json`, from which `scripts/tokens.ts` generates `colours.rs` and
+`Colors.kt`; see [One colour source](design-system.md#one-colour-source).
 
 ## GPUI desktop app
 

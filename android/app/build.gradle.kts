@@ -95,7 +95,7 @@ detekt {
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
-    exclude("**/ui/Tokens.kt", "**/ui/Codicons.kt")
+    exclude("**/ui/Tokens.kt", "**/ui/colors/Colors.kt", "**/ui/Codicons.kt")
     reports { html.required.set(false); sarif.required.set(false); md.required.set(false) }
 }
 

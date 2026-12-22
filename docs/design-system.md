@@ -10,7 +10,21 @@ meanings, the chart rules and the wording.
 | Shared parts | `theme/kit.rs`, gpui-component, a few page helpers | `nativeapp/ui/` |
 | Icons | `theme/icons.rs`, `theme/file_icon.rs` | `Codicons.kt`, from `@vscode/codicons` |
 
-The two token files are edited apart: a change to one never reaches the other.
+Sizes and type are edited apart, because the two apps have different densities. Colours are moving to one source.
+
+### One colour source
+
+`shared/design/colours.json` holds every colour token of both apps. `bun scripts/tokens.ts` writes them to
+`desktop/app/src/theme/colours.rs` and the phone's `ui/colors/Colors.kt`; commit all three. The apps do not read those two files yet:
+until they do, a colour changes in the JSON and in the app's own list (`tokens.rs`; `tokens.css` or `NATIVE_COLORS`).
+
+- `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
+  `{ "desktop": ..., "phone": ... }` where the apps still differ.
+- `contrast`: text and mark roles, the surfaces they sit on and the lowest ratio, 4.5 for text and 3 for marks. A surface is a
+  role (`page`), a see-through role on another (`selected over page`) or a wash (`own 16% over card`, where `own` is the text's
+  own colour). A pair is checked in each app that has both roles.
+- `apart`: the roles whose meanings must not be confused, with the lowest OKLab distance between two of them, and the lowest with
+  protanopia and deuteranopia.
 
 ## Guidelines
 
