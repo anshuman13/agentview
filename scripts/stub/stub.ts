@@ -2,8 +2,8 @@
 // (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running, STUB_LARGE=1 gives the
 // tool pages (large.ts), the hub pages (hubLarge.ts) and Sessions long lists.
 // The hub pages have the rows of hub.ts. POST /stub/hub with `empty` as the body clears them and `filled` brings them back.
-// POST /stub/finance with `empty` leaves Finance without any data of yours, `filled` brings back the first data. What the
-// page writes stays until then (finance.ts). A search for "slow" takes 8 seconds.
+// POST /stub/finance with `empty` leaves Finance without any data of yours, `stale` has no trades and no sync that
+// works, and `filled` brings back the first data. What the page writes stays until then (finance.ts). A search for "slow" takes 8 seconds.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
@@ -700,6 +700,7 @@ function closes(base: number, days: number) {
     }));
 }
 
+const LARGE_ON = process.env.STUB_LARGE === '1';
 const WATCH = [
   { symbol: 'AAPL', name: 'APPLE INC', source: 'holding', last: 231.4, dayAbs: 1.9, dayPct: 0.83, ytdPct: 12.1 },
   { symbol: 'MSFT', name: 'MICROSOFT CORP', source: 'holding', last: 418.6, dayAbs: -2.2, dayPct: -0.52, ytdPct: 9.4 },
@@ -735,6 +736,8 @@ const WATCH = [
     dayPct: -0.49,
     ytdPct: 7.3,
   },
+  // The second listing of a held company.
+  { symbol: 'APC', name: 'Apple Inc', source: 'user', last: 198.6, dayAbs: 1.2, dayPct: 0.61, ytdPct: 9.8 },
 ] as const;
 // A searched stock that is not on the watchlist: its page offers Add to watchlist.
 const SEARCHED = {
@@ -753,6 +756,7 @@ const LISTED: Record<string, [string, string]> = {
   EQNR: ['OSE', 'NOK'],
   VWCE: ['IBIS2', 'EUR'],
   XACT: ['OSE', 'NOK'],
+  APC: ['IBIS', 'EUR'],
 };
 
 const entry = (w: Watch) => ({
@@ -763,7 +767,8 @@ const entry = (w: Watch) => ({
   secType: 'STK',
   currency: LISTED[w.symbol]?.[1] ?? 'USD',
   added: '2026-01-05',
-  source: w.source,
+  // The small portfolio holds two of them.
+  source: LARGE_ON || smallPortfolio.some((h) => h.symbol === w.symbol) ? w.source : 'user',
 });
 const lastSunday = () => {
   const d = new Date();
@@ -1412,10 +1417,9 @@ const LONG: Record<string, (u: URL) => unknown> = {
 const large = largeGet(GET);
 const largeHoldings = (u: URL) =>
   (large['/api/finance']?.(u) as ReturnType<typeof financePage> | undefined)?.holdings ?? [];
-const LARGE: typeof GET =
-  process.env.STUB_LARGE === '1'
-    ? { ...large, '/api/finance/personal': (u) => personalPage(36, 3 * 365 + 1, nokOf(largeHoldings(u))) }
-    : {};
+const LARGE: typeof GET = LARGE_ON
+  ? { ...large, '/api/finance/personal': (u) => personalPage(36, 3 * 365 + 1, nokOf(largeHoldings(u))) }
+  : {};
 
 const financePages = (u: URL) => ({
   get: (path: string) => financeGet(path, (LARGE[path] ?? GET[path])?.(u)),
@@ -1480,7 +1484,7 @@ function record(req: Request, u: URL, body: string) {
 const scriptHub = (state: string) =>
   setHub(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
 const scriptFinance = (state: string) =>
-  setFinance(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
+  setFinance(state) ? json({ ok: true }) : json({ error: 'body: empty, stale or filled' }, 400);
 // What a test sends the stub itself, by path under /stub.
 const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   hub: (body) => scriptHub(body.trim()),

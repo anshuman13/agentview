@@ -263,6 +263,36 @@
    "currency": "USD",
    "amountNok": 54560,
    "source": "IB sync"
+  },
+  {
+   "key": "T12",
+   "accountId": "U1234567",
+   "date": "2026-12-15",
+   "type": "other",
+   "symbol": "USD.NOK",
+   "name": "United States dollar",
+   "quantity": 4.1,
+   "price": 10.21,
+   "amount": 41.86,
+   "fee": 0,
+   "currency": "NOK",
+   "amountNok": 41.86,
+   "source": "IB sync"
+  },
+  {
+   "key": "T13",
+   "accountId": "U1234567",
+   "date": "2025-11-28",
+   "type": "other",
+   "symbol": "USD.NOK",
+   "name": "United States dollar",
+   "quantity": 0.2,
+   "price": 10.05,
+   "amount": 2.01,
+   "fee": 0,
+   "currency": "NOK",
+   "amountNok": 2.01,
+   "source": "IB sync"
   }
  ],
  "snapshots": []
