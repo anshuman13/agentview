@@ -612,7 +612,11 @@ impl Render for Changes {
                     }),
             )
             // Under the files, so a refused write does not move the buttons the pointer is on.
-            .children(self.problem().map(|e| {
+            .children(self.unread().map(|e| {
+                let retry = kit::button("scm-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.refresh(cx)));
+                kit::failed(e, Some(retry), &c).flex_none().m(tokens::SPACE_8)
+            }))
+            .children(self.error.clone().map(|e| {
                 div()
                     .id("scm-error")
                     .flex_none()
