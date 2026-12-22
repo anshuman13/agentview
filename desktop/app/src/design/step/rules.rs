@@ -18,7 +18,7 @@ pub const STEPS: [(DesignStage, &str); 4] = [
 
 // The chat's width beside the design, none when only one of them fits.
 pub fn chat_width(room: f32) -> Option<f32> {
-    (room >= CHAT_MIN + AREA_MIN).then(|| (room * 0.3).clamp(CHAT_MIN, CHAT_MAX))
+    (room >= CHAT_MIN + AREA_MIN).then(|| (room * 3. / 10.).clamp(CHAT_MIN, CHAT_MAX))
 }
 
 // The design has a place beside the chat: the choice waits, or there are screens to show.
