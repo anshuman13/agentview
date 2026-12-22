@@ -103,7 +103,8 @@ place it is about. Each month splits the income into interest, principal, other 
 Budget. Income gives the newest year's net, compared with the year before only when both know the same months.
 
 - **Home**: equity, loan, value and the loan to value, the monthly payment, and the loan down to 0 with the interest still to
-  pay
+  pay. What if adds an extra payment each month or changes the rate, and shows the new line, payment, end and interest saved.
+  A new rate changes the payment and keeps the term; an extra payment ends the loan sooner. Nothing of it is stored
 - **Cash**: the total, the months of outgoings it covers, and the accounts, the largest first
 - **Income**: net in front of gross for the last 12 months, then each year's gross, tax, net and tax rate. A year from an
   annual statement has no net unless its 12 payslips are there

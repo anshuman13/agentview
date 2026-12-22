@@ -1,4 +1,7 @@
-// Home, behind Overview: what of it is yours, the monthly payment, and the loan down to 0.
+// Home, behind Overview: what of it is yours, the monthly payment, and the loan down to 0 with What if. What if is kept
+// only while the page is open.
+use gpui_kit::component::Sizable;
+use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -10,8 +13,53 @@ use super::portfolio::today;
 use super::view::{nb, nok, note, section, stat, stats};
 use crate::hub::now_ms;
 use crate::hub::time::day_text;
+use crate::hub::wiki::index::plural;
 use crate::theme::chart::{self, Series};
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+
+const OWN: &str = "own";
+const EXTRAS: [(&str, &str); 5] = [
+    ("0", "0"),
+    ("1000", "1 000"),
+    ("2500", "2 500"),
+    ("5000", "5 000"),
+    (OWN, "Other"),
+];
+const POINTS: [(&str, &str); 4] = [("-1", "−1"), ("0", "0"), ("1", "+1"), ("2", "+2")];
+
+// The chosen extra payment and change of the rate, as the keys of `EXTRAS` and `POINTS`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct WhatIf {
+    extra: &'static str,
+    points: &'static str,
+}
+
+impl Default for WhatIf {
+    fn default() -> Self {
+        Self {
+            extra: "0",
+            points: "0",
+        }
+    }
+}
+
+// The kroner in "2 500", "2.500" or "2 500,50", and 0 for what is no number.
+fn kroner(text: &str) -> f64 {
+    let whole = text.split(',').next().unwrap_or_default();
+    let digits: String = whole.chars().filter(char::is_ascii_digit).collect();
+    digits.parse().unwrap_or(0.0)
+}
+
+// "7 years 9 months".
+fn span(months: usize) -> String {
+    let parts = [(months / 12, "year"), (months % 12, "month")];
+    let words = parts
+        .into_iter()
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, word)| plural(n, word));
+    words.collect::<Vec<_>>().join(" ")
+}
 
 fn paid_off(l: &Loan, today: &str) -> String {
     months_on(today, l.months()).map_or("-".into(), |d| d.strftime("%b %Y").to_string())
@@ -20,6 +68,37 @@ fn paid_off(l: &Loan, today: &str) -> String {
 fn as_of(day: Option<&String>) -> Option<String> {
     let day = day.filter(|d| !d.is_empty())?;
     Some(format!("as of {}", day_text(day, now_ms())))
+}
+
+// What What if changes, beside the loan as it is.
+fn result(now: &Loan, then: &Loan, today: &str, c: &Colors) -> Div {
+    let more = then.payment - now.payment;
+    let sign = if more > 0.0 { "+" } else { "" };
+    let sooner = now.months().abs_diff(then.months());
+    let way = if then.months() < now.months() {
+        "sooner"
+    } else {
+        "later"
+    };
+    let saved = now.interest - then.interest;
+    let label = if saved < 0.0 { "More interest" } else { "Interest saved" };
+    stats([
+        stat(
+            "Each month",
+            nok(Some(then.payment)),
+            None,
+            Some(format!("{sign}{}", nok(Some(more)))),
+            c,
+        ),
+        stat(
+            "Paid off",
+            paid_off(then, today),
+            None,
+            (sooner > 0).then(|| format!("{} {way}", span(sooner))),
+            c,
+        ),
+        stat(label, nok(Some(saved.abs())), None, None, c),
+    ])
 }
 
 impl Finance {
@@ -82,8 +161,20 @@ impl Finance {
             return Some(kit::group(section("Loan", None, &c), note(text, &c)));
         };
         let today = today();
-        let line = Series::new("", c.chart2, loan_days(&now, &today));
-        let pointed = self.chart.read(cx).day().and_then(|day| line.read(Some(day)));
+        let extra = match self.what_if.extra {
+            OWN => kroner(&self.extra_text.read(cx).value()),
+            key => kroner(key),
+        };
+        let points: f64 = self.what_if.points.parse().unwrap_or(0.0);
+        let then = loan(m, extra, points).filter(|then| *then != now);
+        // The loan as it is keeps its colour beside the changed one.
+        let line = |name: &str, l: &Loan, color| {
+            let name = format!("{name}, paid off {}", paid_off(l, &today));
+            Series::new(name, color, loan_days(l, &today))
+        };
+        let mut lines = vec![line("Now", &now, c.chart2)];
+        let pointed = self.chart.read(cx).day().and_then(|day| lines[0].read(Some(day)));
+        lines.extend(then.as_ref().map(|then| line("What if", then, c.chart1)));
         let (left, words) = match pointed.and_then(|r| Some((r.value, r.day?))) {
             Some((value, day)) => (value, chart::day_text(day)),
             None => {
@@ -97,8 +188,98 @@ impl Finance {
             .flex_col()
             .gap(tokens::SPACE_16)
             .child(chart::head(nok(Some(left)), None, words, &c))
-            .child(chart::chart("fn-loan", &self.chart, vec![line], |n| nb(n, 0, 0)).within(0.0, now.left[0] * 1.04))
+            .child(chart::chart("fn-loan", &self.chart, lines, |n| nb(n, 0, 0)).within(0.0, now.left[0] * 1.04))
+            .child(
+                kit::card(&c)
+                    .child(self.what_if_el(m, cx))
+                    .children(then.map(|then| result(&now, &then, &today, &c))),
+            )
             .child(note("Annuity loan, fixed rate, before tax relief", &c).p_0());
         Some(kit::group(section("Loan", None, &c), body))
+    }
+
+    // The two choices: what to pay on top each month, and what the rate does.
+    fn what_if_el(&self, m: &Mortgage, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let own = self.what_if.extra == OWN;
+        let extras = EXTRAS.map(|(key, label)| {
+            kit::seg_item(
+                SharedString::from(format!("fn-extra-{key}")),
+                label,
+                key == self.what_if.extra,
+                &c,
+            )
+            .on_click(cx.listener(move |f, _, window, cx| {
+                f.what_if.extra = key;
+                if key == OWN {
+                    f.extra_text.update(cx, |i, cx| i.focus(window, cx));
+                }
+                cx.notify();
+            }))
+        });
+        let field = own.then(|| {
+            let input = Input::new(&self.extra_text).appearance(false).small();
+            kit::field(&c)
+                .h(tokens::H_CONTROL)
+                .w(px(120.))
+                .rounded(tokens::R_CONTROL)
+                .child(div().flex_1().min_w_0().child(input))
+        });
+        let points = self.seg(
+            "fn-points",
+            &POINTS,
+            self.what_if.points,
+            |f, v, cx| {
+                f.what_if.points = v;
+                cx.notify();
+            },
+            cx,
+        );
+        let changed = self.what_if.points.parse::<f64>().ok().filter(|p| *p != 0.0);
+        let rate = m.rate_pct.zip(changed).map(|(rate, points)| {
+            let text = format!("{}%", nb((rate + points).max(0.0), 0, 2));
+            div().text_color(c.fg_muted).child(text)
+        });
+        let line = |label: &'static str| {
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .child(div().flex_none().w(px(152.)).child(label))
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .p(tokens::SPACE_16)
+            .child(
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .child("What if"),
+            )
+            .child(
+                line("Extra each month")
+                    .child(div().flex().child(kit::segmented(extras, &c)))
+                    .children(field),
+            )
+            .child(line("Rate, points").child(points).children(rate))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Over the test macro that gpui_kit exports.
+    use core::prelude::v1::test;
+
+    use super::*;
+
+    #[test]
+    fn an_own_amount_is_read_as_it_is_written_here() {
+        let read = ["2500", "2 500", "2\u{a0}500 NOK", "2.500", "2 500,50", "", "some"].map(kroner);
+        assert_eq!(read, [2500.0, 2500.0, 2500.0, 2500.0, 2500.0, 0.0, 0.0]);
+        assert_eq!(span(93), "7 years 9 months");
+        assert_eq!(span(12), "1 year");
     }
 }

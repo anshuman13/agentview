@@ -123,6 +123,8 @@ pub struct Finance {
     pub range: &'static str,
     // Overview's period, which offers fewer than the portfolio's.
     pub worth_range: &'static str,
+    what_if: home_loan::WhatIf,
+    pub extra_text: Entity<InputState>,
     pub stock_range: &'static str,
     pub sector_range: &'static str,
     pub company_sort: Sort,
@@ -151,12 +153,20 @@ impl Finance {
             .unwrap_or_default();
         let view = rules::VIEWS.iter().map(|v| v.0).find(|v| *v == prefs.view);
         let txn_text = cx.new(|cx| InputState::new(window, cx).placeholder("Name or symbol"));
-        let subs = vec![cx.subscribe(&txn_text, |f, i, ev: &InputEvent, cx| {
-            if matches!(ev, InputEvent::Change) {
-                f.txn.text = i.read(cx).value().to_string();
-                cx.notify();
-            }
-        })];
+        let extra_text = cx.new(|cx| InputState::new(window, cx).placeholder("NOK a month"));
+        let subs = vec![
+            cx.subscribe(&txn_text, |f, i, ev: &InputEvent, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    f.txn.text = i.read(cx).value().to_string();
+                    cx.notify();
+                }
+            }),
+            cx.subscribe(&extra_text, |_, _, ev: &InputEvent, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    cx.notify();
+                }
+            }),
+        ];
         Self {
             api,
             focus: cx.focus_handle(),
@@ -183,6 +193,8 @@ impl Finance {
             watch_sort: Sort::up("name"),
             range: "1Y",
             worth_range: "1Y",
+            what_if: Default::default(),
+            extra_text,
             stock_range: "1Y",
             sector_range: "day",
             company_sort: Sort::down("cap"),
@@ -434,6 +446,7 @@ impl Finance {
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
         self.page = page;
         self.all_rows = false;
+        self.what_if = Default::default();
         self.scroll.set_offset(Point::default());
         self.load_indexes(cx);
         cx.notify();
