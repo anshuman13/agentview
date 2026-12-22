@@ -10,7 +10,7 @@
 - File and folder icons in file trees and lists are the exception: coloured in the file-icons theme's palette (`theme/file_icon.rs`).
 
 ## Sizes
-- Desktop: 16px in rows, buttons and menus, 14px in the composer's buttons and inline in text, 24px in the activity bar.
+- Desktop: 16px in rows, buttons and menus, 14px in the composer's buttons and inline in text, 21px of ink in the activity bar (a 24px box, or 21px for a glyph that fills its box).
   A hub row may lead with a small tinted tile (`kit::tile`).
 - Phone: 24dp as standard (IconBtn, nav, FAB, row leading, search, menu items), 20 inline in text and 18 in chips
   and buttons.

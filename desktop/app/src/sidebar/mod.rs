@@ -709,6 +709,11 @@ impl Sidebar {
     }
 
     fn activity(&self, id: &str, icon: &str, on: bool, c: &crate::theme::Colors) -> Stateful<Div> {
+        // These glyphs fill their box; the others leave a margin and show 21px of 24.
+        let size = match icon {
+            "files" | "git-branch" | "source-control" | "github" | "settings-gear" => px(21.),
+            _ => px(24.),
+        };
         div()
             .id(SharedString::from(format!("act-{id}")))
             .relative()
@@ -719,7 +724,7 @@ impl Sidebar {
             .h(px(48.))
             .flex_none()
             .cursor_pointer()
-            .child(Self::icon(icon, px(24.), if on { c.fg } else { c.fg_muted }))
+            .child(Self::icon(icon, size, if on { c.fg } else { c.fg_muted }))
             .when(on, |d| {
                 d.child(div().absolute().left_0().top_0().bottom_0().w(tokens::SPACE_2).bg(c.fg))
             })
