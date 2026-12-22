@@ -1,5 +1,8 @@
 // The series page (cadence, people, what is open across it, its occurrences) and the person page (commitments, open
 // questions, decisions with them, their meetings).
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
@@ -9,10 +12,11 @@ use hubstore::sync::{Row, text};
 use super::Meetings;
 use super::list::{back_bar, header, line, muted};
 use super::rules::{
-    State, cadence_of, commitments_of, day_label, decision_log, decisions_with, list_of, meeting_state, meetings_of,
-    name_of, next_in_series, open_questions, series_meetings, series_people, starts,
+    Decision, Question, State, cadence_of, commitments_of, day_label, decision_log, decisions_with, list_of,
+    meeting_state, meetings_of, name_of, next_in_series, open_questions, series_meetings, series_people, starts,
 };
 use super::text::decisions_markdown;
+use crate::hub::long::in_column;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::clock;
@@ -35,6 +39,24 @@ fn title(s: String, c: &Colors) -> Div {
         .child(s)
 }
 
+pub struct Series {
+    // Newest first, with how many open actions each has.
+    members: Vec<Row>,
+    left: Vec<usize>,
+    // The open actions with their meeting, oldest meeting first.
+    open: Vec<(Row, Row)>,
+    next: Option<Row>,
+    people: usize,
+}
+
+pub struct Person {
+    shown: String,
+    commitments: Vec<(Row, String)>,
+    questions: Vec<Question>,
+    decisions: Vec<Decision>,
+    mine: Vec<Row>,
+}
+
 impl Meetings {
     fn meeting_link(
         &self,
@@ -52,41 +74,86 @@ impl Meetings {
             .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&to, window, cx)))
     }
 
-    pub fn series_el(&self, profile: &str, series: &str, cx: &mut Context<Self>) -> Div {
+    fn series_of(&self, profile: &str, series: &str, cx: &App) -> Rc<Series> {
+        let key_ = (self.hub.read(cx).stamp(), profile.to_string(), series.to_string());
+        self.series.get(key_, || {
+            let (meetings, now) = (self.meetings(cx), now_ms());
+            let members = series_meetings(meetings, profile, series, now);
+            let mut by_meeting: HashMap<&str, Vec<&Row>> = HashMap::new();
+            for r in self.items(cx) {
+                if hubstore::sync::num(r, "deleted") == 0
+                    && text(r, "status") == "open"
+                    && text(r, "profile") == profile
+                    && !text(r, "meeting_id").is_empty()
+                {
+                    by_meeting.entry(text(r, "meeting_id")).or_default().push(r);
+                }
+            }
+            let mut open: Vec<(Row, Row)> = Vec::new();
+            for m in members.iter().rev() {
+                let mut rows = by_meeting.get(text(m, "id")).cloned().unwrap_or_default();
+                rows.sort_by_key(|r| hubstore::sync::num(r, "updated_at"));
+                open.extend(rows.into_iter().map(|r| (m.clone(), r.clone())));
+            }
+            Series {
+                left: members
+                    .iter()
+                    .map(|m| by_meeting.get(text(m, "id")).map_or(0, Vec::len))
+                    .collect(),
+                next: next_in_series(meetings, profile, series, now),
+                people: series_people(&members).len(),
+                open,
+                members,
+            }
+        })
+    }
+
+    // The series as a list: all above its occurrences in one row, then those.
+    pub fn series_list(&self, profile: String, series: String, cx: &mut Context<Self>) -> List {
+        let s = self.series_of(&profile, &series, cx);
+        let mut rows = vec![("page".to_string(), None)];
+        rows.extend(s.members.iter().map(|m| (key(m), None)));
+        let n = rows.len();
+        self.page.set(rows, None);
+        self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
+            let el = match i.checked_sub(1) {
+                None => in_column(p.series_head(&s, cx), px(36.)),
+                Some(i) => in_column(p.occurrence(&s, i, cx), px(0.)),
+            };
+            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+        }))
+    }
+
+    fn occurrence(&self, s: &Series, i: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+        let (m, left) = (&s.members[i], s.left[i]);
+        let decisions = list_of(text(m, "decisions")).len();
+        let meta: Vec<String> = [
+            (decisions > 0).then(|| plural(decisions, "decision")),
+            (left > 0).then(|| format!("{left} open")),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let at = starts(m).unwrap_or(0);
+        let label = format!("{}, {}", day_label(at), clock(at));
+        self.meeting_link(format!("occurrence-{i}"), label, Some(meta.join(", ")), m, cx)
+            .when(meeting_state(m, now_ms()) == State::Missing, |d| d.opacity(0.6))
+    }
+
+    fn series_head(&self, s: &Series, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let now = now_ms();
-        let meetings = self.meetings(cx);
-        let members = series_meetings(&meetings, profile, series, now);
         let page = div().flex().flex_col().child(back_bar(self.back_label(), cx));
-        let Some(first) = members.first() else {
+        let Some(first) = s.members.first() else {
             return page.child(muted("No meetings", &c));
         };
-        let mut open: Vec<(Row, Row)> = Vec::new();
-        for m in members.iter().rev() {
-            let mut rows: Vec<Row> = self
-                .items(cx)
-                .iter()
-                .filter(|r| {
-                    hubstore::sync::num(r, "deleted") == 0
-                        && text(r, "status") == "open"
-                        && text(r, "profile") == profile
-                        && text(r, "meeting_id") == text(m, "id")
-                })
-                .cloned()
-                .collect();
-            rows.sort_by_key(|r| hubstore::sync::num(r, "updated_at"));
-            open.extend(rows.into_iter().map(|r| (m.clone(), r)));
-        }
-        let next = next_in_series(&meetings, profile, series, now);
-        let people = series_people(&members);
-        let chips: Vec<String> = cadence_of(&members)
+        let chips: Vec<String> = cadence_of(&s.members)
             .map(str::to_string)
             .into_iter()
-            .chain((!people.is_empty()).then(|| {
-                if people.len() == 1 {
+            .chain((s.people > 0).then(|| {
+                if s.people == 1 {
                     "1 person".to_string()
                 } else {
-                    format!("{} people", people.len())
+                    format!("{} people", s.people)
                 }
             }))
             .collect();
@@ -94,14 +161,15 @@ impl Meetings {
             .flex()
             .items_center()
             .child(div().flex_1().child(title(meeting_title(first), &c)))
-            .children(next.map(|n| {
+            .children(s.next.clone().map(|n| {
                 Button::new("open-next")
                     .label("Open next")
                     .primary()
                     .xsmall()
                     .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&n, window, cx)))
             }));
-        let open_rows: Vec<_> = open
+        let open_rows: Vec<_> = s
+            .open
             .iter()
             .enumerate()
             .map(|(i, (m, r))| {
@@ -114,54 +182,55 @@ impl Meetings {
                 )
             })
             .collect();
-        let occurrences: Vec<_> = members
-            .iter()
-            .enumerate()
-            .map(|(i, m)| {
-                let decisions = list_of(text(m, "decisions")).len();
-                let left = open.iter().filter(|(x, _)| key(x) == key(m)).count();
-                let meta: Vec<String> = [
-                    (decisions > 0).then(|| plural(decisions, "decision")),
-                    (left > 0).then(|| format!("{left} open")),
-                ]
-                .into_iter()
-                .flatten()
-                .collect();
-                let s = starts(m).unwrap_or(0);
-                let el = self.meeting_link(
-                    format!("occurrence-{i}"),
-                    format!("{}, {}", day_label(s), clock(s)),
-                    Some(meta.join(", ")),
-                    m,
-                    cx,
-                );
-                if meeting_state(m, now) == State::Missing {
-                    el.opacity(0.6)
-                } else {
-                    el
-                }
-            })
-            .collect();
         page.child(head)
             .child(muted(chips.join(" · "), &c))
             .child(header("Open across the series", &c))
             .when(open_rows.is_empty(), |d| d.child(muted("Nothing open", &c)))
             .children(open_rows)
-            .child(header(format!("Occurrences ({})", members.len()), &c))
-            .children(occurrences)
+            .child(header(format!("Occurrences ({})", s.members.len()), &c))
     }
 
-    pub fn person_el(&self, person: &str, cx: &mut Context<Self>) -> Div {
+    fn person_of(&self, person: &str, cx: &App) -> Rc<Person> {
+        self.person.get((self.hub.read(cx).stamp(), person.to_string()), || {
+            let meetings = self.meetings(cx);
+            let mine = meetings_of(meetings, person);
+            Person {
+                shown: name_of(meetings, person),
+                commitments: commitments_of(meetings, person),
+                questions: open_questions(&mine, now_ms()),
+                decisions: decisions_with(decision_log(meetings), person),
+                mine,
+            }
+        })
+    }
+
+    // The person as a list: all above their meetings in one row, then those.
+    pub fn person_list(&self, person: String, cx: &mut Context<Self>) -> List {
+        let who = self.person_of(&person, cx);
+        let mut rows = vec![("page".to_string(), None)];
+        rows.extend(who.mine.iter().map(|m| (key(m), None)));
+        let n = rows.len();
+        self.page.set(rows, None);
+        self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
+            let el = match i.checked_sub(1) {
+                None => in_column(p.person_head(&person, &who, cx), px(36.)),
+                Some(i) => in_column(p.meeting_row(&who.mine[i], false, cx), px(0.)),
+            };
+            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+        }))
+    }
+
+    fn person_head(&self, person: &str, who: &Person, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let now = now_ms();
-        let meetings = self.meetings(cx);
-        let shown = name_of(&meetings, person);
-        let mine = meetings_of(&meetings, person);
+        let Person {
+            shown,
+            commitments,
+            questions,
+            decisions,
+            mine,
+        } = who;
         let email = person.contains('@').then(|| person.trim().to_string());
-        let commitments = commitments_of(&meetings, person);
-        let questions: Vec<_> = open_questions(&mine, now);
-        let decisions = decisions_with(decision_log(&meetings), person);
-        let md = decisions_markdown(&decisions);
+        let md = decisions_markdown(decisions);
         let sub = match &email {
             Some(e) => format!("{e} · {}", plural(mine.len(), "meeting")),
             None => plural(mine.len(), "meeting"),
@@ -198,12 +267,11 @@ impl Meetings {
                 )
             })
             .collect();
-        let meeting_rows: Vec<_> = mine.iter().map(|m| self.meeting_row(m, false, cx)).collect();
         div()
             .flex()
             .flex_col()
             .child(back_bar(self.back_label(), cx))
-            .child(title(shown, &c))
+            .child(title(shown.clone(), &c))
             .child(muted(sub, &c))
             .when(!commit_rows.is_empty(), |d| {
                 d.child(header(format!("Commitments ({})", commit_rows.len()), &c))
@@ -227,6 +295,5 @@ impl Meetings {
             })
             .child(header(format!("Meetings ({})", mine.len()), &c))
             .when(mine.is_empty(), |d| d.child(muted("No meetings", &c)))
-            .children(meeting_rows)
     }
 }

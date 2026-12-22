@@ -1,5 +1,8 @@
 // One meeting: title, time and state line, links, my actions, actions to review, summary, decisions, prep before it
 // starts, my notes with templates, people, the series, and the transcript with a search field.
+use std::ops::Range;
+use std::rc::Rc;
+
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
@@ -10,12 +13,13 @@ use serde_json::json;
 
 use super::list::{back_bar, header, line, muted};
 use super::rules::{
-    State, action_count, actions_of, countdown, day_label, display_name, in_series, is_event, is_solo, links_of,
-    list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta, people_of, pins_of,
-    prior_with, starts,
+    Prior, Question, State, action_count, actions_of, countdown, day_label, display_name, in_series, is_event, is_solo,
+    links_of, list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta, people_of,
+    pins_of, prior_with, starts,
 };
 use super::text::{agenda_markdown, notes_template_chips, to_markdown};
 use super::{Meetings, Transcript, View};
+use crate::hub::long::{card_row, in_column};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::tasks::search::match_hits;
@@ -40,6 +44,16 @@ fn body_text(s: &str, c: &Colors) -> Div {
         .line_height(px(23.))
         .text_color(c.fg)
         .children(s.lines().map(|l| div().min_h(px(18.)).child(l.to_string())))
+}
+
+// The last two meetings with the same people or title, and what is still open from them.
+pub struct Prep {
+    prior: Vec<Prior>,
+    questions: Vec<Question>,
+}
+
+pub struct Said {
+    lines: Vec<(Range<usize>, Vec<usize>)>,
 }
 
 impl Meetings {
@@ -107,12 +121,16 @@ impl Meetings {
     // people or title.
     fn prep_el(&self, m: &Row, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
-        let meetings = self.meetings(cx);
-        let prior = prior_with(m, &meetings, self.items(cx));
-        let questions: Vec<_> = open_questions(&meetings, now_ms())
-            .into_iter()
-            .filter(|q| prior.iter().any(|p| key(&p.meeting) == key(&q.meeting)))
-            .collect();
+        let prep = self.prep.get((self.hub.read(cx).stamp(), key(m)), || {
+            let meetings = self.meetings(cx);
+            let prior = prior_with(m, meetings, self.items(cx));
+            let questions = open_questions(meetings, now_ms())
+                .into_iter()
+                .filter(|q| prior.iter().any(|p| key(&p.meeting) == key(&q.meeting)))
+                .collect();
+            Prep { prior, questions }
+        });
+        let Prep { prior, questions } = &*prep;
         if prior.iter().all(|p| p.open.is_empty() && p.decisions.is_empty()) && questions.is_empty() {
             return None;
         }
@@ -209,26 +227,51 @@ impl Meetings {
             )
     }
 
-    fn transcript_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
+    // The transcript's lines as ranges of its text, with what the search found in each.
+    fn said(&self, m: &Row, cx: &App) -> Option<(Rc<Said>, &str)> {
+        let k = key(m);
+        let (_, got) = self
+            .transcript
+            .as_ref()
+            .filter(|(at, _)| *at == k && self.transcript_open)?;
+        let Transcript::Text(Some(t)) = got else { return None };
+        let q = self.transcript_query.read(cx).value().trim().to_string();
+        let said = self.said.get((k, t.len(), q.clone()), || {
+            let start = |l: &str| l.as_ptr() as usize - t.as_ptr() as usize;
+            let lines = t.lines().map(|l| {
+                let hits = if q.is_empty() { Vec::new() } else { match_hits(l, &q) };
+                (start(l)..start(l) + l.len(), hits)
+            });
+            Said { lines: lines.collect() }
+        });
+        Some((said, t))
+    }
+
+    // The card's head, and what stands in for the lines while there are none.
+    fn transcript_head(&self, m: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let open = self.transcript_open;
         let row = m.clone();
-        let mut sec = card_sec(
-            header("Transcript", &c).child(
-                Button::new("transcript-toggle")
-                    .label(if open { "Hide" } else { "Show" })
-                    .ghost()
-                    .xsmall()
-                    .on_click(cx.listener(move |p, _, _, cx| p.toggle_transcript(&row, cx))),
-            ),
-            &c,
+        let head = header("Transcript", &c).child(
+            Button::new("transcript-toggle")
+                .label(if open { "Hide" } else { "Show" })
+                .ghost()
+                .xsmall()
+                .on_click(cx.listener(move |p, _, _, cx| p.toggle_transcript(&row, cx))),
         );
+        let sec = div()
+            .id("transcript-head")
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+            .p(tokens::SPACE_8)
+            .child(head);
         if !open {
             return sec;
         }
         let k = key(m);
         let got = self.transcript.as_ref().filter(|(at, _)| *at == k).map(|t| &t.1);
-        sec = match got {
+        match got {
             None | Some(Transcript::Loading) => sec.child(muted("Loading", &c)),
             Some(Transcript::Failed(e)) => {
                 let row = m.clone();
@@ -243,49 +286,76 @@ impl Meetings {
                     )
             }
             Some(Transcript::Text(None)) => sec.child(muted("No transcript kept for this meeting", &c)),
-            Some(Transcript::Text(Some(t))) => {
-                let q = self.transcript_query.read(cx).value().trim().to_string();
-                let mut hits_n = 0;
-                let lines: Vec<Div> = t
-                    .lines()
-                    .map(|l| {
-                        let hits = if q.is_empty() { Vec::new() } else { match_hits(l, &q) };
-                        hits_n += usize::from(!hits.is_empty());
-                        div()
-                            .min_h(px(18.))
-                            .child(StyledText::new(l.to_string()).with_highlights(char_ranges(l, &hits, c.accent)))
-                    })
-                    .collect();
+            Some(Transcript::Text(Some(_))) => {
+                let searched = !self.transcript_query.read(cx).value().trim().is_empty();
+                let found = self.said(m, cx).filter(|_| searched).map(|(said, _)| {
+                    let n = said.lines.iter().filter(|(_, hits)| !hits.is_empty()).count();
+                    div()
+                        .text_size(tokens::TEXT_SMALL)
+                        .text_color(c.fg_muted)
+                        .child(format!("{n} lines"))
+                });
                 sec.child(
                     div()
                         .flex()
                         .items_center()
                         .gap(tokens::SPACE_8)
                         .px(tokens::SPACE_8)
-                        .pb(tokens::SPACE_8)
                         .child(div().flex_1().child(Input::new(&self.transcript_query).small()))
-                        .when(!q.is_empty(), |d| {
-                            d.child(
-                                div()
-                                    .text_size(tokens::TEXT_SMALL)
-                                    .text_color(c.fg_muted)
-                                    .child(format!("{hits_n} lines")),
-                            )
-                        }),
-                )
-                .child(
-                    div()
-                        .px(tokens::SPACE_8)
-                        .font_family(tokens::FONT_CODE)
-                        .text_size(tokens::TEXT_SMALL)
-                        .children(lines),
+                        .children(found),
                 )
             }
-        };
-        sec
+        }
     }
 
-    pub fn page_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
+    // The meeting as a list: all above the transcript in one row, then the transcript's lines.
+    pub fn page_list(&self, m: Row, cx: &mut Context<Self>) -> List {
+        let notes = self.notes.input.focus_handle(cx);
+        let mut rows = vec![("page".to_string(), Some(notes))];
+        let state = meeting_state(&m, now_ms());
+        let kept = !is_event(&m) && matches!(state, State::Done | State::Waiting | State::Missing);
+        if kept {
+            rows.push(("transcript".into(), Some(self.transcript_query.focus_handle(cx))));
+        }
+        let lines = self.said(&m, cx).filter(|_| kept).map_or(0, |(s, _)| s.lines.len());
+        rows.extend((0..lines).map(|i| (format!("line:{i}"), None)));
+        let n = rows.len();
+        self.page.set(rows, None);
+        self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
+            let c = Theme::of(cx).c;
+            let el = match i {
+                0 => in_column(p.page_el(&m, cx), px(36.)),
+                1 => {
+                    let head = p.transcript_head(&m, cx).into_any_element();
+                    in_column(card_row(head, true, n == 2, None, &c), tokens::SPACE_16)
+                }
+                _ => {
+                    let said = p.said(&m, cx);
+                    let line = said.as_ref().and_then(|(s, t)| {
+                        let (at, hits) = s.lines.get(i - 2)?;
+                        Some((&t[at.clone()], hits.as_slice()))
+                    });
+                    let (l, hits) = line.unwrap_or_default();
+                    let last = i + 1 == n;
+                    let line = div()
+                        .px(tokens::SPACE_16)
+                        .when(last, |d| d.pb(tokens::SPACE_8))
+                        .font_family(tokens::FONT_CODE)
+                        .text_size(tokens::TEXT_SMALL)
+                        .child(
+                            div()
+                                .min_h(px(18.))
+                                .child(StyledText::new(l.to_string()).with_highlights(char_ranges(l, hits, c.accent))),
+                        );
+                    in_column(card_row(line.into_any_element(), false, last, None, &c), px(0.))
+                }
+            };
+            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+        }))
+    }
+
+    // Everything of the meeting but its transcript.
+    fn page_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let items = self.items(cx);
@@ -304,7 +374,10 @@ impl Meetings {
         let decisions = list_of(text(m, "decisions"));
         let people = people_of(m);
         let others = others_of(m);
-        let series = in_series(&self.meetings(cx)).contains(&key(m));
+        let series = self
+            .in_series
+            .get(self.hub.read(cx).rev, || in_series(self.meetings(cx)))
+            .contains(&key(m));
         let link = Some(text(m, "calendar_url").to_string()).filter(|u| u.starts_with("https://"));
         let md = to_markdown(m, &all);
         let sub = [
@@ -441,9 +514,6 @@ impl Meetings {
                         .on_click(cx.listener(move |p, _, window, cx| p.open_series(&to, window, cx))),
                 ),
             );
-        }
-        if matches!(state, State::Done | State::Waiting | State::Missing) {
-            page = page.child(self.transcript_el(m, cx));
         }
         page
     }

@@ -10,6 +10,7 @@ mod tests;
 pub mod text;
 
 use std::collections::HashSet;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -18,10 +19,13 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
-use super::reveal::Reveal;
+use super::long::LongList;
+use super::memo::Memo;
 use super::rows::{key, live};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use page::{Prep, Said};
+use people::{Person, Series};
 use rules::{Entry, series_title};
 
 actions!(meetings, [NextRow, PrevRow, OpenRow, SearchMeetings, Back]);
@@ -75,8 +79,16 @@ pub struct Meetings {
     earlier_open: bool,
     folds: HashSet<String>,
     cursor: Option<String>,
-    reveal: Reveal,
-    page_scroll: ScrollHandle,
+    list: LongList,
+    // The rows of the open meeting, series or person.
+    page: LongList,
+    // What the views compute from all rows, by the hub's stamp and what they show.
+    shown: Memo<Shown, Vec<(String, Vec<ListRow>)>>,
+    in_series: Memo<u64, HashSet<String>>,
+    prep: Memo<((u64, i64), String), Prep>,
+    person: Memo<((u64, i64), String), Person>,
+    series: Memo<((u64, i64), String, String), Series>,
+    said: Memo<(String, usize, String), Said>,
     notes: Field<TextareaState>,
     notes_for: Option<String>,
     transcript: Option<(String, Transcript)>,
@@ -86,6 +98,9 @@ pub struct Meetings {
     _subs: Vec<Subscription>,
     _tick: Task<()>,
 }
+
+// The hub's stamp, the query, the chips, whether Earlier is open and the open folds.
+type Shown = ((u64, i64), String, Vec<&'static str>, bool, HashSet<String>);
 
 // One shown list row: a meeting, or a fold of routine meetings keyed by its first one.
 pub enum ListRow {
@@ -117,6 +132,7 @@ impl Meetings {
             cx.subscribe(&search, |m, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
                     m.cursor = None;
+                    m.list.top();
                     cx.notify();
                 }
             }),
@@ -149,8 +165,14 @@ impl Meetings {
             earlier_open: false,
             folds: HashSet::new(),
             cursor: None,
-            reveal: Reveal::default(),
-            page_scroll: ScrollHandle::new(),
+            list: LongList::default(),
+            page: LongList::default(),
+            shown: Memo::default(),
+            in_series: Memo::default(),
+            prep: Memo::default(),
+            person: Memo::default(),
+            series: Memo::default(),
+            said: Memo::default(),
             notes: Field::new(notes),
             notes_for: None,
             transcript: None,
@@ -162,8 +184,8 @@ impl Meetings {
         }
     }
 
-    fn meetings(&self, cx: &App) -> Vec<Row> {
-        self.hub.read(cx).rows("meetings").to_vec()
+    fn meetings<'a>(&self, cx: &'a App) -> &'a [Row] {
+        self.hub.read(cx).rows("meetings")
     }
 
     fn items<'a>(&self, cx: &'a App) -> &'a [Row] {
@@ -179,13 +201,24 @@ impl Meetings {
     }
 
     // The list rows in screen order: folds count as one row, folded meetings show only while their fold is open.
-    pub fn rows(&self, cx: &App) -> Vec<(String, Vec<ListRow>)> {
+    pub fn rows(&self, cx: &App) -> Rc<Vec<(String, Vec<ListRow>)>> {
+        let key = (
+            self.hub.read(cx).stamp(),
+            self.query(cx),
+            self.chips.clone(),
+            self.earlier_open,
+            self.folds.clone(),
+        );
+        self.shown.get(key, || self.make_rows(cx))
+    }
+
+    fn make_rows(&self, cx: &App) -> Vec<(String, Vec<ListRow>)> {
         let now = now_ms();
         let meetings = self.meetings(cx);
         let items = self.items(cx);
         let q = self.query(cx);
         if !q.is_empty() || !self.chips.is_empty() {
-            let filtered = rules::filter_meetings(&meetings, items, &self.chips, now);
+            let filtered = rules::filter_meetings(meetings, items, &self.chips, now);
             let found: Vec<Row> = if q.is_empty() {
                 filtered
             } else {
@@ -200,10 +233,10 @@ impl Meetings {
                 .map(|(label, rows)| (label, rows.into_iter().map(ListRow::One).collect()))
                 .collect();
         }
-        let series = rules::in_series(&meetings);
+        let series = rules::in_series(meetings);
         let counts = rules::action_counts(items);
         let facts = |m: &Row| rules::fold_facts(m, &counts, &series, now);
-        let days = rules::meeting_days(&meetings, now);
+        let days = rules::meeting_days(meetings, now);
         let mut out = vec![(
             "Today".to_string(),
             self.entries(rules::fold_by_day(&days.today, facts)),
@@ -261,7 +294,7 @@ impl Meetings {
     fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.transcript_open = false;
         self.transcript_query.update(cx, |i, cx| i.set_value("", window, cx));
-        self.page_scroll.set_offset(point(px(0.), px(0.)));
+        self.page.top();
         self.note = None;
         if let View::Meeting(k) = &self.view {
             let notes = self
@@ -325,7 +358,7 @@ impl Meetings {
             Some(i) => (i as isize + by).clamp(0, keys.len() as isize - 1) as usize,
         };
         self.cursor = Some(keys[i].clone());
-        self.reveal.ask();
+        self.list.ask();
         cx.notify();
     }
 
@@ -352,7 +385,7 @@ impl Meetings {
     }
 
     fn search_key(&mut self, _: &SearchMeetings, window: &mut Window, cx: &mut Context<Self>) {
-        self.reveal.top();
+        self.list.top();
         self.search.update(cx, |i, cx| i.focus(window, cx));
     }
 

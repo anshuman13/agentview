@@ -9,6 +9,7 @@ use hubstore::sync::{Row, text};
 
 use super::rules::{MEETING_CHIPS, fold_label, has_recording, is_live_now, meeting_meta, starts};
 use super::{ListRow, Meetings, View};
+use crate::hub::long::{card_row, in_column};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::{match_hits, parse_query};
@@ -58,6 +59,24 @@ pub fn back_bar(label: &'static str, cx: &mut Context<Meetings>) -> Div {
     )
 }
 
+#[derive(Clone, Copy)]
+enum Item {
+    Head,
+    Label(usize),
+    Row(usize, usize),
+    NoneToday,
+    NoMatch,
+}
+
+// Row `i` of the `n` rows in a card, 8 px under the card's label.
+fn row_in_card(row: Stateful<Div>, i: usize, n: usize, c: &Colors) -> Div {
+    let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
+    in_column(
+        card_row(row.into_any_element(), i == 0, i + 1 == n, Some(px(40.)), c),
+        above,
+    )
+}
+
 impl Meetings {
     // A meeting row: the kept dot, the title with search hits, the time and a Live badge.
     pub fn meeting_row(&self, m: &Row, no_day: bool, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -76,7 +95,7 @@ impl Meetings {
         let kept = has_recording(m) || !text(m, "notes").trim().is_empty();
         kit::row(SharedString::from(format!("meeting-{k}")), &c)
             .when(self.cursor.as_deref() == Some(k.as_str()), |d| {
-                self.reveal.mark(d.bg(c.list_focus_selected))
+                d.bg(c.list_focus_selected)
             })
             .child(
                 div().flex().flex_none().w(px(14.)).justify_center().child(
@@ -130,7 +149,7 @@ impl Meetings {
             .child(div().flex_1().text_color(c.fg).child(fold_label(rows.len())))
             .child(kit::meta(when, c.fg_muted))
             .when(self.cursor.as_deref() == Some(cursor.as_str()), |d| {
-                self.reveal.mark(d.bg(c.list_focus_selected))
+                d.bg(c.list_focus_selected)
             })
             .on_click(cx.listener(move |p, _, _, cx| p.toggle_fold(fold_key.clone(), cx)))
     }
@@ -145,75 +164,89 @@ impl Meetings {
         div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
     }
 
-    pub fn list_el(&self, cx: &mut Context<Self>) -> Div {
+    fn list_head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let plain = self.query(cx).is_empty() && self.chips.is_empty();
-        let sections = self.rows(cx);
-        let mut els: Vec<AnyElement> = Vec::new();
-        for (label, rows) in &sections {
-            let today = label == "Today";
-            let earlier = label.starts_with("Earlier");
-            let mut head = header(label.clone(), &c);
-            if earlier {
-                head = head.child(
-                    Button::new("earlier-toggle")
-                        .label(if self.earlier_open { "Hide" } else { "Show" })
-                        .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(|p, _, _, cx| {
-                            p.earlier_open = !p.earlier_open;
-                            cx.notify();
-                        })),
-                );
-            }
-            let items: Vec<AnyElement> = rows
-                .iter()
-                .map(|r| match r {
-                    ListRow::One(m) => self.meeting_row(m, !plain || today, cx).into_any_element(),
-                    ListRow::Fold(k, rs) => self.fold_row(k, rs, today, cx).into_any_element(),
-                })
-                .collect();
-            let body = if items.is_empty() {
-                (today && plain).then(|| kit::empty("No meetings today", &c))
-            } else {
-                Some(kit::list(items, px(40.), &c))
-            };
-            els.push(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_8)
-                    .child(head)
-                    .children(body)
-                    .into_any_element(),
-            );
-        }
-        if !plain && sections.is_empty() {
-            let hint = if self.query(cx).is_empty() {
-                "Try fewer filters"
-            } else {
-                "Search covers titles, people, notes, summaries and decisions"
-            };
-            els.push(kit::empty(format!("No meetings match. {hint}"), &c).into_any_element());
-        }
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_12)
+            .child(kit::title_bar("Meetings", None, &c))
             .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(tokens::SPACE_12)
-                    .child(kit::title_bar("Meetings", None, &c))
-                    .child(
-                        kit::field(&c)
-                            .child(kit::icon("search", px(14.), c.fg_muted))
-                            .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
-                    )
-                    .child(self.chips_el(cx)),
+                kit::field(&c)
+                    .child(kit::icon("search", px(14.), c.fg_muted))
+                    .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
             )
-            .children(els)
+            .child(self.chips_el(cx))
+    }
+
+    fn label_el(&self, label: &str, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        header(label, &c).when(label.starts_with("Earlier"), |d| {
+            d.child(
+                Button::new("earlier-toggle")
+                    .label(if self.earlier_open { "Hide" } else { "Show" })
+                    .ghost()
+                    .xsmall()
+                    .on_click(cx.listener(|p, _, _, cx| {
+                        p.earlier_open = !p.earlier_open;
+                        cx.notify();
+                    })),
+            )
+        })
+    }
+
+    fn list_el(&self, cx: &mut Context<Self>) -> List {
+        let plain = self.query(cx).is_empty() && self.chips.is_empty();
+        let sections = self.rows(cx);
+        let mut items = vec![(Item::Head, "head".to_string(), Some(self.search.focus_handle(cx)))];
+        let mut cursor = None;
+        for (i, (label, rows)) in sections.iter().enumerate() {
+            // The label without its count, which changes with the rows.
+            let name = label.split(" (").next().unwrap_or(label);
+            items.push((Item::Label(i), format!("label:{name}"), None));
+            for (j, r) in rows.iter().enumerate() {
+                let k = r.key();
+                if self.cursor.as_ref() == Some(&k) {
+                    cursor = Some(items.len());
+                }
+                items.push((Item::Row(i, j), k, None));
+            }
+            if rows.is_empty() && plain && label == "Today" {
+                items.push((Item::NoneToday, "none-today".into(), None));
+            }
+        }
+        if !plain && sections.is_empty() {
+            items.push((Item::NoMatch, "no-match".into(), None));
+        }
+        let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k, f)| (i, (k, f))).unzip();
+        self.list.set(rows, cursor);
+        self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
+            let c = Theme::of(cx).c;
+            let gap = px(28.);
+            let el = match items[i] {
+                Item::Head => in_column(p.list_head(cx), px(36.)),
+                Item::Label(i) => in_column(p.label_el(&sections[i].0, cx), gap),
+                Item::Row(i, j) => {
+                    let (label, rows) = &sections[i];
+                    let today = label == "Today";
+                    let row = match &rows[j] {
+                        ListRow::One(m) => p.meeting_row(m, !plain || today, cx),
+                        ListRow::Fold(k, rs) => p.fold_row(k, rs, today, cx),
+                    };
+                    row_in_card(row, j, rows.len(), &c)
+                }
+                Item::NoneToday => in_column(kit::empty("No meetings today", &c), tokens::SPACE_8),
+                Item::NoMatch => {
+                    let hint = if p.query(cx).is_empty() {
+                        "Try fewer filters"
+                    } else {
+                        "Search covers titles, people, notes, summaries and decisions"
+                    };
+                    in_column(kit::empty(format!("No meetings match. {hint}"), &c), gap)
+                }
+            };
+            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+        }))
     }
 }
 
@@ -221,15 +254,18 @@ impl Render for Meetings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.view.clone() {
-            View::List => self.list_el(cx),
+            View::List => self.list_el(cx).into_any_element(),
             View::Meeting(k) => match self.find(&k, cx) {
-                Some(m) => self.page_el(&m, cx),
-                None => div()
-                    .child(back_bar(self.back_label(), cx))
-                    .child(muted("This meeting is gone", &c)),
+                Some(m) => self.page_list(m, cx).into_any_element(),
+                None => {
+                    let gone = div()
+                        .child(back_bar(self.back_label(), cx))
+                        .child(muted("This meeting is gone", &c));
+                    kit::page("meeting-gone", kit::column().child(gone)).into_any_element()
+                }
             },
-            View::Series { profile, title } => self.series_el(&profile, &title, cx),
-            View::Person(name) => self.person_el(&name, cx),
+            View::Series { profile, title } => self.series_list(profile, title, cx).into_any_element(),
+            View::Person(name) => self.person_list(name, cx).into_any_element(),
         };
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("meetings-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
@@ -239,25 +275,20 @@ impl Render for Meetings {
             kit::note(n, c.fg_strong, vec![close], &c)
         });
         let paged = !matches!(self.view, View::List);
-        let column = kit::column().gap(tokens::SPACE_12).child(body);
         let scroll = div()
             .id(if paged { "meeting-page" } else { "meeting-list" })
             .track_focus(&self.focus)
             .size_full()
-            .overflow_y_scroll()
             .on_action(cx.listener(Self::back_key))
-            .when(paged, |d| {
-                d.key_context(super::PAGE_CONTEXT).track_scroll(&self.page_scroll)
-            })
+            .when(paged, |d| d.key_context(super::PAGE_CONTEXT))
             .when(!paged, |d| {
                 d.key_context(super::CONTEXT)
-                    .track_scroll(&self.reveal.scroll)
                     .on_action(cx.listener(Self::next_row))
                     .on_action(cx.listener(Self::prev_row))
                     .on_action(cx.listener(Self::open_row))
                     .on_action(cx.listener(Self::search_key))
             })
-            .child(column);
+            .child(body);
         div()
             .id("meetings")
             .size_full()
