@@ -120,7 +120,7 @@ test('a native build runs each task in a fresh context, pauses when blocked and 
   back.build.kick();
   expect(requests).toHaveLength(3);
   replies.push(task('two', 'dos', 'Second change', 'Edit second line'), say('Done.\nROUND: done second'));
-  replies.push(say('Recap: two commits.'));
+  replies.push(say('No problems found.\nROUND: done Reviewed.'), say('Recap: two commits.'));
   back.build.control('resume');
   await waitFor(() => expect(after.list().find((r) => r.id === run.id)?.state).toBe('done'), { timeout: 5000 });
   expect(userTexts(requests[3])).toHaveLength(1);

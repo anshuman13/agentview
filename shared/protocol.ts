@@ -306,6 +306,14 @@ export type Try = { n: number; chatId: string; sessionId: string; branch: string
 export type TaskCommit = { hash: string; subject: string };
 // task: its text in the spec. why: the reason there is no commit.
 export type TaskProof = { task: string; commits: TaskCommit[]; why?: string };
+// The final check of a build. result: what the recorded command gave, none when it did not run. A finding or a failed
+// command that became a task has its text in task. again: the command ran once more after those tasks.
+export type FinalCheck = {
+  result: 'passed' | 'failed' | 'none';
+  findings: { text: string; serious: boolean; task?: string }[];
+  fixes: number;
+  again?: boolean;
+};
 
 // One /tries or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
 export type ChatRun = {
@@ -342,7 +350,7 @@ export type ChatRun = {
   specAt?: number;
   until?: number | null;
   auto?: boolean;
-  phase?: 'spec' | 'task' | 'more' | 'recap';
+  phase?: 'spec' | 'task' | 'more' | 'check' | 'recap';
   clearing?: boolean;
   pausing?: boolean;
   idle?: number;
@@ -355,6 +363,9 @@ export type ChatRun = {
   work?: { head: string; known: string[]; asked?: boolean };
   // What each ticked task has to show.
   proofs?: TaskProof[];
+  // The commit the run started from.
+  base?: string;
+  check?: FinalCheck;
   // Requests of an unattended build nobody answered in time, so they were refused.
   unanswered?: { what: string; task?: string; at: number }[];
   // Why the open task goes again, for its next brief.

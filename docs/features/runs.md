@@ -18,7 +18,7 @@ the brief waits for the session to change, so a turn that ends before the clear 
 that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`. Without
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
-searches find nothing. It ends with a recap at the stop time, at 95% weekly usage or when the tasks are done; Pause
+searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause
 takes effect after the current task. A message from you in a blocked or failed build sets it Running at once. A running
 build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 10) is stopped and told to retry the step with a
 2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
@@ -33,8 +33,17 @@ A permission or question in a build started with auto is refused after 30 minute
 the answer, the chat says what was refused, and the recap lists it (`unanswered` on the run). A build without auto keeps waiting.
 The server notes the commit a task starts from (`work` on the run). When a box is ticked, the commits made since then are saved with that
 task (`proofs`, `session/build/proof.ts`); a reply line "Task 7: <commits>" says which belong to which when several were ticked. A tick with no
-new commit gets one question: name the commit, say why none was needed, or remove the tick. Then the run goes on. The recap brief lists the
+new commit gets one question: name the commit, say why none was needed, or remove the tick. Then the run goes on. The recap lists the
 commits per task and the uncommitted files, which never hold a run.
+
+The final check is one fresh turn (`checkBrief` in `shared/build/recap.ts`): it runs the command of the spec's line "Final check: `<command>`" and reviews
+the diff since the run's first commit (`base`), without changing code. "Final check: skip" leaves it out, for small builds; without the line there is only
+the review. The server never runs the command itself. It reads the result from the recorded call (`session/build/finalCheck.ts`), also when it ran in the
+background; only the command exactly as written counts, since a pipe hides its exit code, else the result is "not checked". A failed command
+and findings the reply marks "Finding (serious): ..." become at most 3 new tasks, once per run; past the stop time they stay findings. After those tasks the
+command runs once more, without a review or new tasks. The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
+and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
+"15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
  Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
 MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.

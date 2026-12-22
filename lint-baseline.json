@@ -35,7 +35,6 @@
  "style/noNonNullAssertion server/src/agent/codex/stream.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/tools/travel.test.ts": 2,
  "style/noNonNullAssertion server/src/e2e.test.ts": 1,
- "style/noNonNullAssertion server/src/session/build/build.ts": 1,
  "style/noProcessEnv assistant/src/jobs/jobs.ts": 1,
  "style/noProcessEnv assistant/src/slack/slack.ts": 1,
  "style/noProcessEnv server/src/agent/claude/sessions/history.ts": 1,

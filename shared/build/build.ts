@@ -1,4 +1,3 @@
-import type { ChatRun } from '../protocol.js';
 import { isSpecPath, specPrompt } from './specTasks.js';
 
 export const BUILD_COMMAND = {
@@ -73,7 +72,7 @@ export const hhmm = (t: number) => new Date(t).toTimeString().slice(0, 5);
 export const notesPath = (spec: string) => spec.replace(/\.(md|markdown|mdx)$/i, '.notes.md');
 
 export const buildSpecPrompt = (request: string) =>
-  `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like. Merge like changes into one task: the same change on desktop and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
+  `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like, and after it a line "Final check: \`<command>\`" with the one command that runs all of this repo's checks. It runs once when every task is done, together with a review of the whole diff; write "Final check: skip" when the build is one small task. Merge like changes into one task: the same change on desktop and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
 
 export function burnRate(samples: { at: number; fiveHour?: number }[]) {
   const pts = samples.filter((p): p is { at: number; fiveHour: number } => p.fiveHour !== undefined);
@@ -185,29 +184,11 @@ export const moreBrief = (spec: string, until: number) =>
 export const proofBrief = (tasks: { n: number; text: string }[]) =>
   `Build run: you ticked ${tasks.map((t) => `task ${t.n} ("${t.text}")`).join(' and ')}, but there is no new commit to show for ${tasks.length === 1 ? 'it' : 'them'}. Reply with one line per task, "Task ${tasks[0].n}: <commit hash>" when the work is committed elsewhere, or "Task ${tasks[0].n}: <why none was needed>", such as a task that only measures. If the work is done but not committed, commit it first. If a task is not done, remove its tick. Start nothing else.`;
 
-// What the server saw during the run, so the recap does not depend on the notes.
-export type RunFacts = Pick<ChatRun, 'proofs' | 'unanswered'> & { uncommitted: string[] };
-
-function factsBrief({ proofs = [], unanswered = [], uncommitted }: RunFacts) {
-  const done = proofs.map((p) => `- ${p.task}: ${p.commits.map((c) => c.hash).join(', ') || `no commit, ${p.why}`}`);
-  const refused = unanswered.map((u) => `- ${u.what}${u.task ? ` (during: ${u.task})` : ''}`);
-  const part = (title: string, lines: string[]) => (lines.length ? `\n\n${title}\n${lines.join('\n')}` : '');
-  return (
-    part('Commits per task:', done) +
-    part(`Refused because nobody answered within ${UNANSWERED_MINUTES} minutes, list them all:`, refused) +
-    part(
-      'Uncommitted files, list them; they may belong to someone else:',
-      uncommitted.map((f) => `- ${f}`),
-    )
-  );
-}
-
-export const recapBrief = (spec: string, why: string, facts: RunFacts = { uncommitted: [] }) =>
-  `Build run finished: ${why}. Read ${spec} and ${notesPath(spec)} and write a short recap: what was built with its commits, what was skipped and why, and anything I must decide, such as whether to push. Do not change any code.${factsBrief(facts)}`;
-
 // How long a permission or question of a build without approval waits for you.
 export const UNANSWERED_MINUTES = 30;
 export const UNANSWERED = `Nobody answered within ${UNANSWERED_MINUTES} minutes, so this was refused. Do not do the same thing another way. Go on with the parts of the task that do not need it. If the task cannot be done without the answer, set it aside: change its box to [~] with the reason after the task, and add that to the notes.`;
+
+export const ALL_DONE = 'all tasks done';
 
 export type BuildStep =
   | { kind: 'task' }
@@ -215,6 +196,7 @@ export type BuildStep =
   | { kind: 'recap'; why: string }
   | { kind: 'pause'; why: string };
 
+export const CHECKING = 'Final check and review';
 export const PAUSED_BY_YOU = 'Paused by you';
 export const BLOCKED = 'Needs you: a task is blocked';
 export const APPROVE = 'Approve the spec: Build all';
@@ -267,5 +249,5 @@ export function nextStep(o: {
   if (o.until !== null && o.now >= o.until) return { kind: 'recap', why: `reached ${hhmm(o.until)}` };
   if (o.open > 0) return { kind: 'task' };
   if (o.until !== null && o.idle < 2) return { kind: 'more' };
-  return { kind: 'recap', why: 'all tasks done' };
+  return { kind: 'recap', why: ALL_DONE };
 }

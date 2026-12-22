@@ -4,7 +4,9 @@ import path from 'node:path';
 import {
   APPROVE,
   BLOCKED,
+  BUILD_CAP_PCT,
   BUILD_USAGE,
+  CHECKING,
   FAILED,
   MAX_SENDS,
   PAUSED_BY_YOU,
@@ -24,7 +26,6 @@ import {
   moreBrief,
   nextStep,
   proofBrief,
-  recapBrief,
   taskBrief,
   untilAt,
   type BuildArgs,
@@ -32,16 +33,18 @@ import {
   type BuildUsage,
   type RetryWhy,
 } from '../../../../shared/build/build.js';
+import { checkBrief, endLine, recapBrief, withFixes } from '../../../../shared/build/recap.js';
 import { buildFlow } from '../../../../shared/build/flow.js';
 import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
-import { SPEC_DIRS, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
+import { SPEC_DIRS, addTasks, finalCheck, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
 import { plural } from '../../../../shared/util.js';
 import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
 import { after } from '../wakeups.js';
 import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
 import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
+import { readCheck } from './finalCheck.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
@@ -58,6 +61,9 @@ export class BuildLoop {
   private clearFrom: string | null = null;
   // A step not started because a host restart is pending.
   private held: 'advance' | 'step' | null = null;
+
+  // When the brief of the final check went out.
+  private checkFrom = 0;
 
   constructor(private s: AgentSession) {}
 
@@ -149,11 +155,22 @@ export class BuildLoop {
     const { runs } = this.s;
     runs.update(run.id, { sessionId: this.s.state.session.sessionId ?? run.sessionId });
     if (run.clearing) return this.cleared(run);
-    if (run.phase === 'recap') return runs.end(run.id, run.why || 'done');
+    if (run.phase === 'recap') return this.recapped(run, failed, passing);
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
+    if (run.phase === 'check' && run.spec && !failed && !interrupted) {
+      if (!(await this.checked(run, run.spec))) return;
+      // What it found is saved, so the check itself never waits for you.
+      outcome = 'done';
+    }
     if (run.state === 'running' && this.mustWait(run, failed, passing)) return;
     return this.afterTurn(run, outcome, failed, interrupted, reply);
+  }
+
+  // A recap cut off by a lost connection or a limit goes again; any other end of its turn ends the run.
+  private recapped(run: ChatRun, failed: boolean, passing?: string) {
+    if ((failed || this.s.usage.reset) && this.mustWait(run, failed, passing)) return;
+    return this.s.runs.end(run.id, run.why || 'done');
   }
 
   private mustWait(run: ChatRun, failed: boolean, passing?: string) {
@@ -171,7 +188,8 @@ export class BuildLoop {
   private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean, reply: string) {
     const { runs } = this.s;
     // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
-    if (interrupted && run.state === 'running' && run.phase === 'task' && !run.pausing) this.redo = true;
+    if (interrupted && run.state === 'running' && (run.phase === 'task' || run.phase === 'check') && !run.pausing)
+      this.redo = true;
     if (this.redo && run.state === 'running') return this.again(run);
     this.redo = false;
     if (run.phase === 'spec') return this.specWritten(run, failed);
@@ -199,7 +217,7 @@ export class BuildLoop {
   }
 
   private canRetry(run: ChatRun) {
-    return (run.phase === 'task' || run.phase === 'more') && !run.pausing && (run.retries ?? 0) < RETRY_MINUTES.length;
+    return run.phase !== 'spec' && !run.pausing && (run.retries ?? 0) < RETRY_MINUTES.length;
   }
 
   // A lost connection or a busy provider often passes: the task goes again after a wait, which a restart keeps.
@@ -371,26 +389,73 @@ export class BuildLoop {
       now: Date.now(),
     });
     if (step.kind !== 'pause' && (await this.asksProof(run, run.spec, turn?.reply ?? ''))) return;
-    return this.go(run, step);
+    return this.go(run, run.spec, step);
   }
 
-  private async go(run: ChatRun, step: BuildStep) {
+  private async go(run: ChatRun, spec: string, step: BuildStep) {
     const { runs } = this.s;
     if (step.kind === 'pause') return runs.update(run.id, { state: 'paused', why: step.why, pausing: false });
     if (runs.holdSteps) {
       this.held = 'advance';
       return;
     }
-    if (step.kind === 'recap') {
-      runs.update(run.id, { phase: 'recap', why: step.why });
-      const { proofs, unanswered } = run;
-      const files = await uncommitted(this.s.cwd);
-      return this.send(recapBrief(run.spec!, step.why, { proofs, unanswered, uncommitted: files }));
-    }
-    // Each task and each search for more starts from a fresh context.
-    runs.update(run.id, { phase: step.kind, clearing: true });
+    if (step.kind === 'recap') return this.finish(run, spec, step.why);
+    return this.fresh(run, step.kind);
+  }
+
+  // Each task, each search for more and the final check start from a fresh context.
+  private fresh(run: ChatRun, phase: 'task' | 'more' | 'check') {
+    this.s.runs.update(run.id, { phase, clearing: true, why: phase === 'check' ? CHECKING : '' });
     this.clearFrom = this.s.state.session.sessionId;
     this.s.enqueue('/clear');
+  }
+
+  private weekFull() {
+    return (this.s.state.session.usage?.week?.pct ?? 0) >= BUILD_CAP_PCT;
+  }
+
+  private specText(spec: string) {
+    return readFile(this.abs(spec), 'utf8').catch(() => '');
+  }
+
+  // Once per run, and the command once more after the tasks it led to.
+  private needsCheck(run: ChatRun, text: string) {
+    const { command, skip } = finalCheck(text);
+    if (skip || this.weekFull()) return false;
+    return !run.check || Boolean(run.check.fixes && !run.check.again && command);
+  }
+
+  private async finish(run: ChatRun, spec: string, why: string) {
+    const text = await this.specText(spec);
+    const files = await uncommitted(this.s.cwd);
+    // You stopped, paused or messaged the build meanwhile.
+    if (this.run?.state !== 'running' || this.s.state.session.running) return;
+    if (this.needsCheck(run, text)) return this.fresh(run, 'check');
+    const { proofs, unanswered, check, startedAt } = run;
+    const end = { proofs, unanswered, check, startedAt, why, uncommitted: files, now: Date.now() };
+    this.s.runs.update(run.id, { phase: 'recap', why: endLine(text, end) });
+    this.send(recapBrief(spec, text, end));
+  }
+
+  // Saves what the final check gave and adds its tasks to the spec. False while its command still runs.
+  // A paused build or one at its usage limit reads nothing: the check goes again.
+  private async checked(run: ChatRun, spec: string) {
+    if (run.state !== 'running' || this.s.usage.reset) return true;
+    const text = await this.specText(spec);
+    const { command } = finalCheck(text);
+    const read = readCheck(this.s, this.checkFrom, command);
+    if (!read) return false;
+    if (run.check) {
+      this.s.runs.update(run.id, { phase: 'task', check: { ...run.check, result: read.result, again: true } });
+      return true;
+    }
+    const { check, tasks } = withFixes(read.result, read.findings, command);
+    // Past the stop time or the weekly cap nobody would do them, so they stay findings.
+    const late = this.weekFull() || (run.until && Date.now() >= run.until);
+    if (tasks.length && !late) await writeFile(this.abs(spec), addTasks(text, tasks));
+    const kept = late ? { ...read, fixes: 0 } : check;
+    this.s.runs.update(run.id, { phase: 'task', check: kept });
+    return true;
   }
 
   private again(run: ChatRun) {
@@ -412,6 +477,11 @@ export class BuildLoop {
     if (retry) this.s.waiting.follow();
     this.s.runs.update(run.id, { retry: undefined });
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
+    if (run.phase === 'check') {
+      const { command } = finalCheck(await this.specText(run.spec));
+      this.checkFrom = Date.now();
+      return this.send(checkBrief(run.spec, command, run.base, Boolean(run.check)));
+    }
     return this.sendTask(run, run.spec, again, retry);
   }
 

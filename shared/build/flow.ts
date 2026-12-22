@@ -1,6 +1,6 @@
 import type { ChatRun, LiveAgent, TaskCommit, TaskProof } from '../protocol.js';
 import { ANSWERED } from './build.js';
-import { DOING, taskLines } from './specTasks.js';
+import { DOING, splitReason, taskLines } from './specTasks.js';
 
 export const FLOW_STEPS = ['build', 'test', 'evaluate', 'merge'] as const;
 export type FlowStep = (typeof FLOW_STEPS)[number];
@@ -111,16 +111,6 @@ function blockedWhy(run: FlowRun, asks: boolean) {
     : run.why.replace(/^Needs you: /, '');
 }
 
-function setAside({ text }: Line, n: number): FlowTask {
-  const why = / \(([^()]*)\)$/.exec(text);
-  return {
-    n,
-    text: (why ? text.slice(0, why.index) : text).replace(DOING, ''),
-    state: 'blocked',
-    why: why?.[1] ?? 'Set aside',
-  };
-}
-
 const shownProof = (p?: TaskProof) =>
   p && { ...(p.commits.length && { commits: p.commits }), ...(p.why && { noCommit: p.why }) };
 
@@ -133,7 +123,7 @@ export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], a
   const main = onTask && (stuck || run.state === 'running') ? mainTask(lines, new Set(helpers.map(helperTask))) : -1;
 
   const tasks = lines.map((l, i): FlowTask => {
-    if (l.box === '~') return setAside(l, i + 1);
+    if (l.box === '~') return { n: i + 1, state: 'blocked', ...splitReason(l.text) };
     const base = { n: i + 1, text: l.text };
     if (l.box !== ' ') return { ...base, state: 'merged', ...shownProof(run.proofs?.find((p) => p.task === l.text)) };
     const shown = { ...base, ...(l.step && { step: l.step }), ...(l.loop && { loop: l.loop }) };

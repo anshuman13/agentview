@@ -43,6 +43,36 @@ export const boxes = (markdown: string) =>
     .flatMap(({ m }) => (m ? [m] : []))
     .map((m, i) => ({ n: i + 1, text: m[2].replace(DOING, ''), done: m[1] !== ' ' && m[1] !== '~' }));
 
+// The tasks set aside as [~], with the reason in the brackets at the end.
+export function splitReason(text: string) {
+  const m = / \(([^()]*)\)$/.exec(text);
+  return { text: (m ? text.slice(0, m.index) : text).replace(DOING, ''), why: m?.[1] ?? 'Set aside' };
+}
+
+export const setAside = (markdown: string) =>
+  taskLines(markdown).flatMap(({ m }) => (m?.[1] === '~' ? [splitReason(m[2])] : []));
+
+// The "Final check: `bun run check`" line of a spec. "Final check: skip" leaves out the check and the review.
+export function finalCheck(markdown: string): { command?: string; skip?: boolean } {
+  for (const { line, code } of taskLines(markdown)) {
+    const value = code ? undefined : /^\**Final check:\**\s*(.+?)\s*$/i.exec(line)?.[1];
+    if (!value) continue;
+    const command = /^`([^`]+)`\.?$/.exec(value)?.[1].trim();
+    return command ? { command } : /^skip\b/i.test(value) ? { skip: true } : {};
+  }
+  return {};
+}
+
+// The spec with open tasks added after its last one.
+export function addTasks(markdown: string, tasks: string[]) {
+  const lines = taskLines(markdown);
+  let at = lines.map((l) => Boolean(l.m)).lastIndexOf(true) + 1;
+  while (at > 0 && at < lines.length && /^\s+\S/.test(lines[at].line)) at++;
+  const all = lines.map((l) => l.line);
+  all.splice(at || all.length, 0, ...tasks.map((t) => `- [ ] ${t}`));
+  return all.join('\n');
+}
+
 // The spec with its first unticked task set aside as [~] with the reason, so the run goes on to the next one.
 export function skipFirstTask(markdown: string, reason: string) {
   let skipped = false;

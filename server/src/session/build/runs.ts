@@ -185,6 +185,8 @@ export class Runs {
         | 'retries'
         | 'work'
         | 'proofs'
+        | 'base'
+        | 'check'
         | 'unanswered'
       >
     >,

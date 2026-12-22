@@ -74,7 +74,11 @@ export async function startWork(cwd: string, run: ChatRun, markdown: string, tas
   const kept = again || unproven(run, markdown).length ? run.work : undefined;
   if (kept) return { proofs, work: { head: kept.head, known: kept.known } };
   const known = boxes(markdown).filter((t) => t.done && !proofs?.some((p) => p.task === t.text));
-  return { proofs, work: { head: await headOf(cwd), known: known.map((t) => t.text) } };
+  const head = await headOf(cwd);
+  // A run that began before this was saved starts at the parent of its first commit.
+  const first = proofs?.find((p) => p.commits.length)?.commits[0].hash;
+  const base = run.base ?? (first ? `${first}^` : head);
+  return { proofs, work: { head, known: known.map((t) => t.text) }, ...(base && { base }) };
 }
 
 // A commit the reply names for one task is not also counted for another.
