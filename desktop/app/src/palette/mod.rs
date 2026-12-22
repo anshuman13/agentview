@@ -1,6 +1,7 @@
 // ⌘K, ⇧⌘P or F1: the one search, over every page. It opens on the last used rows (kept in `gpui-palette.json`) and the
 // pages. A typed text finds pages, workbench actions with their keys, open and saved chats, open tasks, meetings, Library
-// pages and routines. Its last row takes the text to the hub Search page, the only place that asks the hub for transcripts.
+// pages and routines. Under them one row takes the text to the hub Search page, the only place that asks the hub for
+// transcripts, and the last one adds it as a task.
 // Up/Down pick, Enter runs, Escape closes and gives the keys back.
 pub mod rules;
 
@@ -18,6 +19,8 @@ use crate::hub::meetings::rules::starts;
 use crate::hub::plan::split_estimate;
 use crate::hub::rows::{live, meeting_title, shown_title};
 use crate::hub::search::rules::{Kind as Hit, is_task};
+use crate::hub::tasks::capture::parse_capture;
+use crate::hub::time::local;
 use crate::hub::wiki::rules::page_title;
 use crate::sidebar::{ChatName, PAGES};
 use crate::theme::{Theme, kit, tokens};
@@ -26,11 +29,13 @@ use rules::{Command, Kind, MAX_ROWS, Row, rank_commands, remember};
 
 const FILE: &str = "gpui-palette.json";
 
-// The id of the last row, before the text to search for.
+// The ids of the last two rows, before the text to search for or to add.
 pub const EVERYTHING: &str = "everything:";
+pub const ADD: &str = "add:";
 
 // A picked command's id for the shell to run: `page:<name>`, `chat:<id>` of an open chat, `saved:<session>`,
-// `hit:<kind>:<profile>:<id>` of a hub row, `everything:<text>` or a workbench action.
+// `hit:<kind>:<profile>:<id>` of a hub row, `everything:<text>`, `add:<text>` or a
+// workbench action.
 pub struct Run(pub String);
 
 // The palette closed, picked or not.
@@ -85,6 +90,7 @@ pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
         act("file", "Go to file", "⌘P"),
         act("findInFiles", "Find in files", "⇧⌘F"),
         act("terminal", "Toggle terminal", "⌘J"),
+        cmd(Kind::Action, "addTask", "Add task", None),
         act("back", "Back", "⌘["),
         act("forward", "Forward", "⌘]"),
     ]);
@@ -190,6 +196,12 @@ impl Palette {
                 ),
                 hits: vec![],
             });
+            let now = crate::hub::now_ms();
+            let reads = parse_capture(query, &local(now)).reads(now).join(" · ");
+            self.shown.push(Row {
+                cmd: found(Kind::Add, format!("{ADD}{query}"), format!("Add task: {query}"), reads),
+                hits: vec![],
+            });
         }
         self.scroll.scroll_to_item(0);
     }
@@ -209,7 +221,7 @@ impl Palette {
         let Some(row) = self.shown.get(i).cloned() else {
             return;
         };
-        if !row.cmd.id.starts_with(EVERYTHING) {
+        if !matches!(row.cmd.kind, Kind::Everything | Kind::Add) {
             self.recent = remember(&self.recent, &row.cmd.id, MAX_ROWS);
             let _ = std::fs::write(&self.path, json!({ "recent": self.recent }).to_string());
         }
@@ -236,6 +248,7 @@ impl Palette {
             "query": self.input.read(cx).value().to_string(),
             "picked": self.picked,
             "rows": self.open.then(|| self.shown.iter().map(|r| &r.cmd.label).collect::<Vec<_>>()),
+            "notes": self.open.then(|| self.shown.iter().map(|r| r.cmd.note()).collect::<Vec<_>>()),
             "recent": self.recent,
         })
     }

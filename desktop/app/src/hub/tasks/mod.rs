@@ -3,7 +3,7 @@
 // menu, drag to another place or day, Undo in the note, and keys
 // (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape).
 pub(crate) mod actions;
-mod capture;
+pub(crate) mod capture;
 mod groups;
 pub(crate) mod parts;
 pub(crate) mod repeat;
@@ -23,7 +23,7 @@ use std::time::Duration;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, new_capture, text};
+use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::long::LongList;
@@ -33,7 +33,7 @@ use super::rows::{is_block, key, live, meeting_title};
 use super::search::recent::Recents;
 use super::search::rules::is_task;
 use super::time::{at_time, day_start, local};
-use super::undo::{Change, Note};
+use super::undo::Note;
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::Spot;
@@ -45,7 +45,6 @@ use groups::{day_label, groups, on_day, split};
 use rules::{DayRow, week_board, week_strip};
 use search::search_tasks;
 use sheet::{CloseSheet, Sheet};
-use when::due_when;
 
 actions!(
     tasks,
@@ -674,24 +673,28 @@ impl Tasks {
 
     fn capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(new) = self.typed(cx) else { return };
-        let now = now_ms();
-        let words = match &new.repeat {
-            Some(rule) => format!("{}\n{rule}", new.title),
-            None => new.title,
-        };
-        let id = uuid::Uuid::new_v4().to_string();
-        let row = new_capture(id, &words, "task", self.filter.unwrap_or("work"), now, new.at, None);
-        let tags = if new.tags.is_empty() {
-            json!({})
-        } else {
-            json!({ "tags": new.tags.join(" ") })
-        };
         self.add.clear(window, cx);
-        let said = new
-            .at
-            .map_or("Added".into(), |at| format!("Added \u{b7} {}", due_when(at, now)));
-        let changes = vec![Change::added("items", row, tags)];
-        self.run(Deed { said, changes }, cx);
+        self.run(actions::add(new, self.profile(), now_ms()), cx);
+    }
+
+    // The profile a new task gets.
+    fn profile(&self) -> &'static str {
+        self.filter.unwrap_or("work")
+    }
+
+    // What the command menu's typed line adds.
+    pub fn new_task(&self, typed: &str) -> Deed {
+        let now = now_ms();
+        actions::add(parse_capture(typed, &local(now)), self.profile(), now)
+    }
+
+    // The add field from another page, which an open task or a selection would hide.
+    pub fn open_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.picked = None;
+        if let Some(old) = self.sheet.take() {
+            old.update(cx, |s, cx| s.save(cx));
+        }
+        self.start_add(window, cx);
     }
 
     pub fn start_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {

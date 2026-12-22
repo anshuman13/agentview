@@ -21,7 +21,6 @@ use super::when::due_when;
 use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
-use crate::hub::plan::{estimate_min, minutes_text};
 use crate::hub::rows::{deleted, key};
 use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute};
 use crate::hub::{now_ms, sheet_alone};
@@ -298,17 +297,11 @@ impl Tasks {
     fn read_el(&self, cx: &App) -> Div {
         let c = Theme::of(cx).c;
         let new = self.typed(cx).unwrap_or_default();
-        let repeat = new.repeat.as_deref().and_then(|r| r.strip_prefix("Repeats: "));
-        let parts = [new.at.map(|at| due_when(at, now_ms())), repeat.map(str::to_string)]
-            .into_iter()
-            .flatten()
-            .chain(new.tags.iter().map(|t| format!("#{t}")))
-            .chain(estimate_min(&new.title).map(minutes_text));
         div()
             .flex()
             .flex_wrap()
             .gap(tokens::SPACE_6)
-            .children(parts.map(|p| kit::pill(p, c.accent)))
+            .children(new.reads(now_ms()).into_iter().map(|p| kit::pill(p, c.accent)))
     }
 
     fn query_el(&self, q: String, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -400,7 +393,7 @@ impl Tasks {
         if self.adding {
             items.push(Item::Add);
             let typed = self.typed(cx);
-            if typed.is_some_and(|t| t.at.is_some() || !t.tags.is_empty() || estimate_min(&t.title).is_some()) {
+            if typed.is_some_and(|t| !t.reads(now_ms()).is_empty()) {
                 items.push(Item::Read);
             }
         }

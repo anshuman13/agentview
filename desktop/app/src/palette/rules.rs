@@ -12,8 +12,9 @@ pub enum Kind {
     Meeting,
     Library,
     Routine,
-    // The last row, which searches the hub.
+    // The row that searches the hub, and the last one, which makes the text a task.
     Everything,
+    Add,
 }
 
 impl Kind {
@@ -26,7 +27,7 @@ impl Kind {
             Kind::Meeting => "Meeting",
             Kind::Library => "Library",
             Kind::Routine => "Routine",
-            Kind::Everything => "",
+            Kind::Everything | Kind::Add => "",
         }
     }
 }
@@ -37,16 +38,15 @@ pub struct Command {
     pub label: String,
     pub key: Option<&'static str>,
     pub kind: Kind,
-    // Shown after the kind: a chat's repo or a meeting's day.
+    // Shown after the kind: a chat's repo, a meeting's day or what was read from a new task.
     pub more: String,
 }
 
 impl Command {
     pub fn note(&self) -> String {
-        match self.more.as_str() {
-            "" => self.kind.name().to_owned(),
-            more => format!("{} · {more}", self.kind.name()),
-        }
+        let parts = [self.kind.name(), self.more.as_str()];
+        let parts: Vec<&str> = parts.into_iter().filter(|p| !p.is_empty()).collect();
+        parts.join(" · ")
     }
 }
 

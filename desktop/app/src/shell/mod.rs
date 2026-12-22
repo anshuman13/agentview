@@ -42,6 +42,7 @@ use crate::hub::search::{self, HubSearch};
 use crate::hub::setup::ShowSettings;
 use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
+use crate::hub::undo::Note;
 use crate::hub::wiki::{self, AskChat, OpenMemory, Wiki};
 use crate::needs::Needs;
 use crate::net::in_flight;
@@ -126,6 +127,8 @@ pub struct Shell {
     ask: Entity<AskBar>,
     sketches: Entity<Sketches>,
     palette: Entity<Palette>,
+    // What the palette added, until another page shows.
+    note: Note,
     page: Page,
     // The transcript is drawn, as `wake` was told.
     chat_shows: bool,
@@ -521,6 +524,7 @@ impl Shell {
             ask,
             sketches,
             palette,
+            note: Note::default(),
             page: Page::Chat,
             chat_shows: false,
             focus: cx.focus_handle(),
@@ -559,6 +563,7 @@ impl Shell {
         if std::mem::replace(&mut self.page, page) == page {
             return;
         }
+        self.note.clear();
         // The mic button goes off the screen with the chat, so the microphone closes.
         if page != Page::Chat && !page.is_workspace() {
             let composer = self.transcript.read(cx).composer.clone();
@@ -791,6 +796,8 @@ impl Shell {
             self.sidebar.update(cx, |s, cx| s.open_page(Page::HubSearch, cx));
             self.hub_search
                 .update(cx, |s, cx| s.set_query(text.to_owned(), window, cx));
+        } else if let Some(typed) = id.strip_prefix(palette::ADD) {
+            self.add_task(typed, cx);
         } else if let Some(hit) = id.strip_prefix("hit:") {
             let mut parts = hit.splitn(3, ':');
             let kind = parts.next().and_then(Kind::from_name);
@@ -817,11 +824,29 @@ impl Shell {
                 "settings" => self.open_settings(&OpenSettings, window, cx),
                 "newChat" => self.new_chat(&NewChat, window, cx),
                 "nextChat" => self.next_chat(&NextChat, window, cx),
+                "addTask" => {
+                    self.sidebar.update(cx, |s, cx| s.open_page(Page::Tasks, cx));
+                    // After the page took the focus.
+                    cx.defer_in(window, |s, window, cx| {
+                        s.tasks.update(cx, |t, cx| t.open_add(window, cx))
+                    });
+                }
                 "back" => self.travel(true, window, cx),
                 "forward" => self.travel(false, window, cx),
                 _ => {}
             }
         }
+    }
+
+    // Adds a task and stays on the page, which gets the line with its Undo.
+    fn add_task(&mut self, typed: &str, cx: &mut Context<Self>) {
+        let deed = self.tasks.read(cx).new_task(typed);
+        if self.page == Page::Tasks {
+            return self.tasks.update(cx, |t, cx| t.run(deed, cx));
+        }
+        self.hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
+        self.note.say(deed.said, deed.changes);
+        cx.notify();
     }
 
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
@@ -1053,6 +1078,7 @@ impl Shell {
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
+        state["note"] = json!(self.note.text);
         state["palette"] = self.palette.read(cx).bridge_state(cx);
         state["appUpdate"] = self.statusbar.read(cx).update.read(cx).state_json();
         state
@@ -1442,6 +1468,11 @@ impl Render for Shell {
         } else {
             switcher.read(cx).open.then(|| switcher.into_any_element())
         };
+        let close = cx.listener(|s, undo: &bool, _, cx| {
+            s.note.close(*undo, &s.hub, cx);
+            cx.notify();
+        });
+        let note = self.note.el("shell-note", close, &c);
         let overlay = shown.map(|over| {
             div()
                 .absolute()
@@ -1491,7 +1522,7 @@ impl Render for Shell {
                             .flex_col()
                             .flex_1()
                             .min_w_0()
-                            .child(div().flex_1().min_h_0().child(main))
+                            .child(div().flex_1().min_h_0().child(kit::noted(main, note)))
                             .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
                     )
                     .children(beside),

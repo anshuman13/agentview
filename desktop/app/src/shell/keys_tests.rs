@@ -58,14 +58,41 @@ fn the_palette_finds_pages_and_chats_and_ends_in_the_full_search(cx: &mut TestAp
     assert_eq!(rows("mcp servers")[0], "MCP servers");
     assert_eq!(rows("design system")[0], "Design system");
     assert_eq!(rows("slack summary")[0], "Slack summary");
-    assert_eq!(rows("old plan"), ["Old plan", "Search everything for “old plan”"]);
-    assert_eq!(rows("zzqx"), ["Search everything for “zzqx”"]);
+    assert_eq!(
+        rows("old plan"),
+        ["Old plan", "Search everything for “old plan”", "Add task: old plan"]
+    );
+    assert_eq!(rows("zzqx"), ["Search everything for “zzqx”", "Add task: zzqx"]);
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
     let now = state(&shell, cx);
     assert_eq!(now["page"], "hub-search");
     assert_eq!(now["hubSearch"]["query"], "zzqx");
     assert_eq!(now["palette"]["recent"], json!([]));
+}
+
+#[gpui_kit::test]
+fn the_palette_adds_a_task_and_stays_on_the_page(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Finance, cx);
+    cx.simulate_keystrokes("cmd-k");
+    cx.simulate_input("Call Ann tomorrow 10 #home");
+    cx.simulate_keystrokes("down enter");
+    cx.run_until_parked();
+    assert_eq!(page(&shell, cx), "finance");
+    let said = state(&shell, cx)["note"].clone();
+    assert!(said.as_str().unwrap().starts_with("Added · "), "{said}");
+    cx.simulate_keystrokes("cmd-k");
+    cx.simulate_input("add task");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    cx.simulate_input("Pay rent");
+    let now = state(&shell, cx);
+    assert_eq!(
+        (&now["page"], &now["tasks"]["typed"]),
+        (&json!("tasks"), &json!("Pay rent"))
+    );
 }
 
 #[gpui_kit::test]

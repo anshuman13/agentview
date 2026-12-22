@@ -3,6 +3,7 @@
 use hubstore::sync::{Row, fields, new_capture, reopen_patch, restore_toast, text};
 use serde_json::{Map, Value, json};
 
+use super::capture::Capture;
 use super::repeat::next_repeat;
 use super::rules::{drop_order, move_to, next_nine, snooze_later_at};
 use super::when::due_when;
@@ -24,6 +25,27 @@ fn one(row: &Row, patch: Value, said: impl Into<String>) -> Deed {
     Deed {
         said: said.into(),
         changes: vec![edit(row, patch)],
+    }
+}
+
+// A new task as it was typed.
+pub fn add(new: Capture, profile: &str, now: i64) -> Deed {
+    let words = match &new.repeat {
+        Some(rule) => format!("{}\n{rule}", new.title),
+        None => new.title,
+    };
+    let id = uuid::Uuid::new_v4().to_string();
+    let row = new_capture(id, &words, "task", profile, now, new.at, None);
+    let tags = if new.tags.is_empty() {
+        json!({})
+    } else {
+        json!({ "tags": new.tags.join(" ") })
+    };
+    Deed {
+        said: new
+            .at
+            .map_or("Added".into(), |at| format!("Added \u{b7} {}", due_when(at, now))),
+        changes: vec![Change::added("items", row, tags)],
     }
 }
 

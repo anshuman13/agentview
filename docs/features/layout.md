@@ -14,7 +14,7 @@ bottom, and the terminal opens over it.
 - **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
   they show, and it comes back on the next page. A view opened from the activity bar beside them stays until you leave the page
 - **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
-  pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's last row, the Slack summary from
+  pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's "Search everything", the Slack summary from
   its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four
 - **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New chat here (⌘N), Start a
   chat in a folder (the macOS folder panel), and a Bin fold with Restore. A chat is one line with its age at the right. A dot
@@ -42,8 +42,10 @@ bottom, and the terminal opens over it.
   is the fuller of the 5 hour and week limits; its tip has both, when they reset and when the prompt cache runs out
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A
   text finds pages first, then actions, open and saved chats, open tasks, meetings, Library pages and routines by title, at
-  most 4 of a kind and 12 rows. What a row is and its key stand muted at the right. The last row, "Search everything for
-  ...", takes the text to the [Search page](hub.md#search), the only one that asks the hub for transcripts.
+  most 4 of a kind and 12 rows. What a row is and its key stand muted at the right. Under them "Search everything for
+  ..." takes the text to the [Search page](hub.md#search), the only one that asks the hub for transcripts. The last row,
+  "Add task: ...", adds the text as a task and stays on the page, which says "Added" with Undo. The date, repeat, tags and
+  estimate it read stand at its right. The action "Add task" opens Tasks with its field focused.
   Text in files has its own search (⇧⌘F)
 
 Hub pages carry the Ask bar under them ([Codex](hub.md)).
