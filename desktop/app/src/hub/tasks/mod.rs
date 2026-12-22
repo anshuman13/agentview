@@ -2,7 +2,7 @@
 // one day of them, or the week board; search, a filter menu, a selection with the bulk bar, the editor sheet, a row
 // menu, drag to another place or day, Undo in the note, and keys
 // (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape; in the week also
-// Left/Right, with alt to move the task).
+// Left/Right, with alt to move the task). While the sheet is open d, s and Delete act on its task.
 pub(crate) mod actions;
 pub(crate) mod capture;
 mod groups;
@@ -509,16 +509,20 @@ impl Tasks {
             old.update(cx, |s, cx| s.save(cx));
         }
         let sheet = cx.new(|cx| Sheet::new(self.hub.clone(), row, window, cx));
-        self.sheet_sub = Some(cx.subscribe_in(&sheet, window, |t, _, close: &CloseSheet, window, cx| {
-            t.sheet = None;
-            if let Some(deed) = close.0.clone() {
-                t.take_cursor(cx);
-                t.run(deed, cx);
-            }
-            t.keep_card();
-            t.focus.focus(window, cx);
-            cx.notify();
-        }));
+        self.sheet_sub = Some(
+            cx.subscribe_in(&sheet, window, |t, sheet, close: &CloseSheet, window, cx| {
+                t.sheet = None;
+                if let Some(deed) = close.0.clone() {
+                    // The arrows may have moved on from the task of the sheet.
+                    t.cursor = Some(sheet.read(cx).key.clone());
+                    t.take_cursor(cx);
+                    t.run(deed, cx);
+                }
+                t.keep_card();
+                t.focus.focus(window, cx);
+                cx.notify();
+            }),
+        );
         self.sheet = Some(sheet);
         self.keep_card();
         cx.notify();
@@ -656,6 +660,14 @@ impl Tasks {
             self.bulk(Bulk::Done, cx);
             return;
         }
+        // The sheet stays, so a second press opens its task again.
+        if let Some(sheet) = self.sheet.clone() {
+            self.cursor = Some(sheet.read(cx).key.clone());
+            if let Some(r) = sheet.update(cx, |s, cx| s.saved(cx)) {
+                self.toggle_done(&r, cx);
+            }
+            return;
+        }
         let stays = self.searching;
         let keep = self.cursor.clone();
         if let Some(r) = self.take_cursor(cx) {
@@ -671,6 +683,9 @@ impl Tasks {
             self.bulk(Bulk::Snooze, cx);
             return;
         }
+        if let Some(sheet) = &self.sheet {
+            return sheet.update(cx, |s, cx| s.snooze(cx));
+        }
         let Some(r) = self.cursor_row(cx) else {
             return;
         };
@@ -685,6 +700,9 @@ impl Tasks {
         if self.picked.is_some() {
             self.bulk(Bulk::Delete, cx);
             return;
+        }
+        if let Some(sheet) = &self.sheet {
+            return sheet.update(cx, |s, cx| s.remove(cx));
         }
         if let Some(r) = self.take_cursor(cx) {
             self.run(actions::remove(&r), cx);

@@ -130,8 +130,8 @@ What both clients show:
 - Search over every task and note of the profile ([Search](#search))
 
 **Desktop** (`desktop/app/src/hub/tasks/`): the header has the number of open tasks, Search, the filter menu (All, Work or
-Personal), List or Week (`week-board.json`) and Add task. The keys are in [keyboard.md](keyboard.md); they act only on a
-listed task.
+Personal), List or Week (`week-board.json`) and Add task. The keys are in [keyboard.md](keyboard.md); they act on the
+task of the open sheet, else only on a listed task.
 
 - The strip over the list (`week-strip.json`) has the number of tasks per day, and a dot on a day with meetings. A click on
   a day shows only that day, and the week marks it; a second click or Escape shows all again

@@ -1,16 +1,40 @@
 // The keys and clicks that lead to a chat, a page or a search, in the window.
 use gpui_kit::{Entity, KeyContext, Modifiers, TestAppContext, VisualTestContext};
+use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::needs_tests::{live, saved};
 use super::open_file_tests::{go, state, window};
 use super::{OpenPalette, Shell, bindings};
-use crate::hub::home::OpenMeeting;
-use crate::hub::meetings;
+use crate::hub::home::{OpenMeeting, OpenTask};
+use crate::hub::rows::key;
+use crate::hub::{meetings, tasks};
 use crate::sidebar::Page;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     state(shell, cx)["page"].clone()
+}
+
+// Adds a task for each line and gives them back as rows.
+fn add_tasks(lines: &[&str], shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Row> {
+    let (hub, tasks) = shell.read_with(cx, |s, _| (s.hub.clone(), s.tasks.clone()));
+    for line in lines {
+        let deed = tasks.read_with(cx, |t, _| t.new_task(line));
+        hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
+        cx.run_until_parked();
+    }
+    let rows = hub.read_with(cx, |h, _| h.rows("items").to_vec());
+    let named = |line: &&str| rows.iter().find(|r| text(r, "title") == *line).cloned();
+    lines.iter().map(|line| named(line).expect("the task")).collect()
+}
+
+// How the task of `row` stands now.
+fn status(row: &Row, shell: &Entity<Shell>, cx: &mut VisualTestContext) -> String {
+    let hub = shell.read_with(cx, |s, _| s.hub.clone());
+    hub.read_with(cx, |h, _| {
+        let now = h.rows("items").iter().find(|r| key(r) == key(row));
+        now.map_or_else(String::new, |r| text(r, "status").to_string())
+    })
 }
 
 // The chats the key opened in a row.
@@ -200,4 +224,29 @@ fn escape_from_a_meeting_opened_on_home_shows_home(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
     assert_eq!(page(&shell, cx), "home");
+}
+
+// The cursor went on to the next task, so a second press ticked that one while the sheet showed the first.
+#[gpui_kit::test]
+fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        tasks::init(cx);
+    });
+    let rows = add_tasks(&["Buy milk", "Buy tea"], &shell, cx);
+    go(&shell, Page::Home, cx);
+    for (shown, other) in [(0, 1), (1, 0)] {
+        let home = shell.read_with(cx, |s, _| s.home.clone());
+        home.update(cx, |_, cx| cx.emit(OpenTask(rows[shown].clone())));
+        cx.run_until_parked();
+        for want in ["done", "open"] {
+            cx.simulate_keystrokes("d");
+            cx.run_until_parked();
+            assert_eq!(status(&rows[shown], &shell, cx), want);
+            assert_eq!(status(&rows[other], &shell, cx), "open");
+            assert_eq!(state(&shell, cx)["tasks"]["sheet"]["key"], key(&rows[shown]));
+        }
+        go(&shell, Page::Home, cx);
+    }
 }

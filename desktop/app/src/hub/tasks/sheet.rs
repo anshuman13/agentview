@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 
 use super::actions::{self, Deed, due_patch, due_today};
 use super::parts::{Sent, has_parts, join_note, join_title, note_of, plain_title, with_minutes};
+use super::pickable;
 use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, move_rule, skip_target, with_rule};
 use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
 use super::when::due_when;
@@ -214,7 +215,7 @@ impl Sheet {
     }
 
     // The row as it is once the save is written.
-    fn saved(&mut self, cx: &mut Context<Self>) -> Option<Row> {
+    pub fn saved(&mut self, cx: &mut Context<Self>) -> Option<Row> {
         self.check.stash(cx);
         let mut row = self.row(cx)?;
         let (old_title, old_text) = (text(&row, "title").to_string(), text(&row, "text").to_string());
@@ -323,6 +324,16 @@ impl Sheet {
         }
     }
 
+    pub fn snooze(&mut self, cx: &mut Context<Self>) {
+        if self.row(cx).is_some_and(|r| pickable(&r)) {
+            self.finish(|r, _| actions::snooze(r, now_ms()), cx);
+        }
+    }
+
+    pub fn remove(&mut self, cx: &mut Context<Self>) {
+        self.finish(|r, _| actions::remove(r), cx);
+    }
+
     fn reopen(&mut self, cx: &mut Context<Self>) {
         if let Some(row) = self.row(cx) {
             self.set(actions::reopen(&row).changes.remove(0).patch, cx);
@@ -414,7 +425,7 @@ impl Sheet {
                         .icon(icon("trash"))
                         .danger()
                         .on_click(move |_, _, cx| {
-                            let _ = me.update(cx, |s, cx| s.finish(|r, _| actions::remove(r), cx));
+                            let _ = me.update(cx, |s, cx| s.remove(cx));
                         }),
                 )
             })
