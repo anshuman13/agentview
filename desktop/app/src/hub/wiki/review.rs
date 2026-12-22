@@ -33,7 +33,7 @@ impl Wiki {
     }
 
     fn chosen(&self, cx: &App) -> Vec<Row> {
-        rules::proposals(self.rows("facts", cx))
+        rules::page_proposals(self.rows("facts", cx))
             .into_iter()
             .filter(|f| self.picked.contains(&key(f)))
             .cloned()

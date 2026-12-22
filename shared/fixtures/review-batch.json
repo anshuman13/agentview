@@ -1,6 +1,6 @@
 [
   {
-    "name": "chips per source label, sections by page with memory last",
+    "name": "chips per source label, sections by page, a page that is gone last, no memories",
     "pages": [{ "id": "p1", "title": "Billing" }, { "id": "p2", "title": "Search", "state": "proposed" }, { "id": "p3", "title": "Gone", "deleted": true }],
     "facts": [
       { "id": "learn:a", "page_id": "p1", "added_by": "claude:c1", "at": 6 },
@@ -14,19 +14,17 @@
     "filter": "all",
     "expected": {
       "filters": [
-        { "key": "all", "label": "All", "count": 6 },
+        { "key": "all", "label": "All", "count": 4 },
         { "key": "source:Chat learning", "label": "Chat learning", "count": 1 },
-        { "key": "source:Slack FAQ", "label": "Slack FAQ", "count": 2 },
+        { "key": "source:Slack FAQ", "label": "Slack FAQ", "count": 1 },
         { "key": "source:Agent proposal", "label": "Agent proposal", "count": 1 },
-        { "key": "source:You", "label": "You", "count": 1 },
-        { "key": "memory", "label": "Memory", "count": 3 },
         { "key": "new", "label": "New pages", "count": 1 }
       ],
       "filter": "all",
       "sections": [
         { "title": "Billing", "claims": ["learn:a", "h1"] },
         { "title": "Search (new page)", "claims": ["f1"] },
-        { "title": "Memory", "claims": ["f2", "g1", "y1"] }
+        { "title": "Page not found", "claims": ["g1"] }
       ]
     }
   },

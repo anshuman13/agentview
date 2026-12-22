@@ -284,7 +284,7 @@ People, Practices or Pages; claims without a page are Memory.
   claim, Retire or Restore, each with Undo. Contest is on the desktop only
 - **Memory** never expires by age: a memory over 90 days old stays in the list, with Confirm. It has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
   a proposal for Review
-- **Review** lists every proposal by page with filter chips per source; picked claims are approved, or rejected with a
+- **Review** lists every proposal for a page with filter chips per source, and leaves a proposed memory to the Memory page; picked claims are approved, or rejected with a
   reason, in one step (`review-batch.json`)
 - The hub proposes claims from meetings and Slack channel decisions of the last two weeks, and up to 3 stated preferences
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from

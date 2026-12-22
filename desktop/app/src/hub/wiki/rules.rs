@@ -90,6 +90,11 @@ pub fn proposals(facts: &[Row]) -> Vec<&Row> {
     out
 }
 
+// The proposals Review lists. Those without a page are memories, on the Memory page.
+pub fn page_proposals(facts: &[Row]) -> Vec<&Row> {
+    proposals(facts).into_iter().filter(|f| page_of(f).is_some()).collect()
+}
+
 pub struct Claim {
     pub fact: Row,
     pub old: Vec<Row>,
@@ -265,6 +270,9 @@ pub fn next_sort(sections: &[(String, Vec<Row>)]) -> f64 {
         + 1.0
 }
 
+// The section of the claims whose page is gone.
+const GONE: &str = "gone";
+
 #[derive(Debug, PartialEq)]
 pub struct ReviewFilter {
     pub key: String,
@@ -284,14 +292,13 @@ pub struct ReviewList {
     pub sections: Vec<ReviewSection>,
 }
 
-// The Review claims list: chips (All, one per source label, Memory, New pages; none at 0), the filter in use (All
-// when the asked one has no rows), and the shown claims by page, newest first, Memory last.
+// The Review claims list: chips (All, one per source label, New pages; none at 0), the filter in use (All when the
+// asked one has no rows), and the shown claims by page, newest first, those of a page that is gone last.
 pub fn review_list(pages: &[Row], facts: &[Row], filter: &str) -> ReviewList {
-    let list = proposals(facts);
+    let list = page_proposals(facts);
     let alive: HashMap<String, &Row> = pages.iter().filter(|p| !deleted(p)).map(|p| (key(p), p)).collect();
     let page_row = |f: &Row| page_of(f).and_then(|p| alive.get(&format!("{}:{p}", text(f, "profile"))).copied());
     let source_key = |f: &Row| proposal_source(f).map(|s| format!("source:{s}"));
-    let is_memory = |f: &Row| page_row(f).is_none();
     let is_new = |f: &Row| page_row(f).is_some_and(|p| state(p) == Some("proposed"));
     let mut filters = vec![ReviewFilter {
         key: "all".into(),
@@ -310,11 +317,6 @@ pub fn review_list(pages: &[Row], facts: &[Row], filter: &str) -> ReviewList {
         }
     }
     filters.push(ReviewFilter {
-        key: "memory".into(),
-        label: "Memory".into(),
-        count: list.iter().filter(|f| is_memory(f)).count(),
-    });
-    filters.push(ReviewFilter {
         key: "new".into(),
         label: "New pages".into(),
         count: list.iter().filter(|f| is_new(f)).count(),
@@ -328,20 +330,19 @@ pub fn review_list(pages: &[Row], facts: &[Row], filter: &str) -> ReviewList {
     .to_string();
     let matches = |f: &Row| match shown.as_str() {
         "all" => true,
-        "memory" => is_memory(f),
         "new" => is_new(f),
         s => source_key(f).as_deref() == Some(s),
     };
     let mut sections: Vec<ReviewSection> = Vec::new();
     for f in list.into_iter().filter(|f| matches(f)) {
         let page = page_row(f);
-        let k = page.map_or_else(|| "memory".to_string(), key);
+        let k = page.map_or_else(|| GONE.to_string(), key);
         match sections.iter_mut().find(|s| s.key == k) {
             Some(s) => s.claims.push(f.clone()),
             None => sections.push(ReviewSection {
                 key: k,
                 title: page.map_or_else(
-                    || "Memory".to_string(),
+                    || "Page not found".to_string(),
                     |p| {
                         let new = if state(p) == Some("proposed") {
                             " (new page)"
@@ -355,7 +356,7 @@ pub fn review_list(pages: &[Row], facts: &[Row], filter: &str) -> ReviewList {
             }),
         }
     }
-    sections.sort_by_key(|s| s.key == "memory");
+    sections.sort_by_key(|s| s.key == GONE);
     ReviewList {
         filters,
         filter: shown,

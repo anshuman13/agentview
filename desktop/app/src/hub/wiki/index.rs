@@ -129,7 +129,7 @@ impl Wiki {
                 sections: rules::sections(pages),
                 stats: rules::stats_by_page(facts),
                 proposed: rules::proposed_page_ids(facts),
-                waiting: rules::proposals(facts).len(),
+                waiting: rules::page_proposals(facts).len(),
                 archived: !rules::archived_pages(pages).is_empty(),
                 stale: rules::stale_facts(facts, pages, meetings, now),
                 drift: rules::drift_facts(facts, pages, meetings, now, 90),

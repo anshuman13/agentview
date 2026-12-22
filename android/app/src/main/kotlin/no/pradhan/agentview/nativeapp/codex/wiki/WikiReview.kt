@@ -208,7 +208,7 @@ private class ReviewLists(
     fun shown(filter: String) = (chips.firstOrNull { it.key == filter } ?: chips.first()).key
 
     // The proposals a selection can hold; none under the chips of the other claims.
-    fun waiting(shown: String) = if (shown in setOf(STALE, CHANGED, RECENT)) emptyList() else proposals(facts)
+    fun waiting(shown: String) = if (shown in setOf(STALE, CHANGED, RECENT)) emptyList() else reviewProposals(facts)
 }
 
 @Composable

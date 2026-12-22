@@ -136,20 +136,21 @@ data class ReviewFilter(val key: String, val label: String, val count: Int)
 class ReviewSection(val key: String, val title: String, val claims: List<Row>)
 class ReviewList(val filters: List<ReviewFilter>, val filter: String, val sections: List<ReviewSection>)
 
+// The section of the claims whose page is gone.
+private const val GONE = "gone"
+
 // The Review claims list, checked by shared/fixtures/review-batch.json.
 fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
-    val list = proposals(facts)
+    val list = reviewProposals(facts)
     val alive = pages.filter { !it.deleted }.associateBy { it.key }
     fun pageOf(f: Row) = f.str("page_id")?.ifEmpty { null }?.let { alive["${f.profile}:$it"] }
     fun sourceKey(f: Row) = proposalSource(f.id, f.str("added_by"))?.let { "source:${it.label}" }
-    fun isMemory(f: Row) = pageOf(f) == null
     fun isNew(f: Row) = pageOf(f)?.str("state") == "proposed"
     val bySource = LinkedHashMap<String, Int>()
     for (f in list) sourceKey(f)?.let { bySource[it] = (bySource[it] ?: 0) + 1 }
     val sourceChips = bySource.map { (key, n) -> ReviewFilter(key, key.removePrefix("source:"), n) }
     val chips = (
         listOf(ReviewFilter("all", "All", list.size)) + sourceChips +
-            ReviewFilter("memory", "Memory", list.count(::isMemory)) +
             ReviewFilter("new", "New pages", list.count(::isNew))
         )
         .filter { it.key == "all" || it.count > 0 }
@@ -158,12 +159,9 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
     for (f in list) {
         val page = pageOf(f)
         val keep = when (shown) { "all" -> true
-            "memory" -> isMemory(
-                f
-            )
             "new" -> isNew(f)
             else -> sourceKey(f) == shown }
-        if (keep) sections.getOrPut(page?.key ?: "memory") { page to ArrayList() }.second.add(f)
+        if (keep) sections.getOrPut(page?.key ?: GONE) { page to ArrayList() }.second.add(f)
     }
     return ReviewList(
         chips,
@@ -172,10 +170,10 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
             ReviewSection(
                 key,
                 v.first?.let { p -> pageTitle(p) + if (p.str("state") == "proposed") " (new page)" else "" }
-                    ?: "Memory",
+                    ?: "Page not found",
                 v.second
             )
-        }.sortedBy { it.key == "memory" }
+        }.sortedBy { it.key == GONE }
     )
 }
 

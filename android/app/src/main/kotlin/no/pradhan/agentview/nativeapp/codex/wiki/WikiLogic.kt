@@ -399,6 +399,9 @@ fun proposals(facts: List<Row>) = facts.filter {
     !it.deleted && it.str("state") == "proposed"
 }.sortedByDescending { it.long("at") ?: 0L }
 
+// The proposals Review lists. Those without a page are memories, on the Memory page.
+fun reviewProposals(facts: List<Row>) = proposals(facts).filter { !it.str("page_id").isNullOrEmpty() }
+
 // The proposed claims on the page; a null page id is Memory, the claims with no page (web WikiPage pending).
 fun pageProposals(facts: List<Row>, pageId: String?) = proposals(
     facts

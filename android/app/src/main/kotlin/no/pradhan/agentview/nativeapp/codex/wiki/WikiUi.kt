@@ -81,7 +81,7 @@ fun WikiIndexPage(
         notes,
         query
     ) { queryWords(query).let { w -> notes.filter { matchesWords(w, it.title, it.text) } } }
-    val waiting = remember(facts) { proposals(facts).size }
+    val waiting = remember(facts) { reviewProposals(facts).size }
     val askWiki = onAsk?.let { ask -> { q: String -> ask(wikiAskText(q, pages, facts, null, now)) } }
     LazyColumn(Modifier.fillMaxWidth()) {
         item {

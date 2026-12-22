@@ -617,7 +617,7 @@ impl Wiki {
                 if q.is_empty() {
                     json!({
                         "kind": "index",
-                        "toReview": rules::proposals(facts).len(),
+                        "toReview": rules::page_proposals(facts).len(),
                         "sections": rules::sections(pages).iter().map(|(n, ps)| json!({
                             "name": n, "pages": ps.iter().map(page_title).collect::<Vec<_>>(),
                         })).collect::<Vec<_>>(),
