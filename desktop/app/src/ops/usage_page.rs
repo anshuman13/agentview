@@ -196,7 +196,8 @@ impl UsagePage {
         if five.is_empty() && week.is_empty() {
             return None;
         }
-        let series = [("5-hour", c.chart1, five), ("Weekly", c.chart6, week)]
+        // The limits above say what is used now, these the highest of a day.
+        let series = [("Highest 5-hour", c.chart1, five), ("Highest weekly", c.chart6, week)]
             .into_iter()
             .filter(|(_, _, points)| !points.is_empty())
             // An overrun limit is full, not outside the chart.
@@ -204,7 +205,7 @@ impl UsagePage {
             .collect();
         Some(kit::group(
             kit::section("Last 7 days", c),
-            chart::chart("usage-week", &self.chart, series, |n| format!("{}%", nb(n, 0, 1))).within(0.0, 100.0),
+            chart::chart("usage-week", &self.chart, series, |n| format!("{}%", nb(n, 0, 0))).within(0.0, 100.0),
         ))
     }
 
