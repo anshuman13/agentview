@@ -8,7 +8,7 @@ import type { PullRequest } from '../../../shared/protocol.js';
 const realFsModule = { ...(await import('node:fs/promises')) };
 afterAll(() => vi.mock('node:fs/promises', () => realFsModule));
 vi.mock('node:fs/promises', () => ({ ...realFs, writeFile: vi.fn(async () => undefined) }));
-const { dismissAttention, fixCi, itemsFor, loadFixes, merge } = await import('./attention.js');
+const { fixCi, itemsFor, loadFixes, merge } = await import('./attention.js');
 
 const pr = (n: number, p: Partial<PullRequest> = {}): PullRequest => ({
   number: n,
@@ -55,21 +55,6 @@ describe('merge', () => {
     merge(one(), 0);
     merge([], 8 * 24 * 60 * 60_000);
     expect(merge(one(), 8 * 24 * 60 * 60_000 + 1)).toHaveLength(1);
-  });
-});
-
-describe('dismissals', () => {
-  it('survive a poll that misses the item and end when it has been gone for a week', () => {
-    const day = 24 * 60 * 60_000;
-    const item = () => itemsFor('/w/r', [pr(9, { checks: 'failure' })], []);
-    const id = item()[0].id;
-    expect(merge(item(), 0).map((i) => i.id)).toContain(id);
-    dismissAttention(id);
-    merge([], day);
-    merge(item(), 2 * day);
-    expect(merge(item(), 2 * day).map((i) => i.id)).not.toContain(id);
-    merge([], 10 * day);
-    expect(merge(item(), 10 * day).map((i) => i.id)).toContain(id);
   });
 });
 

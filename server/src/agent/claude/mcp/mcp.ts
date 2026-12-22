@@ -11,7 +11,7 @@ import type {
 } from '../../../../../shared/protocol.js';
 import { errText } from '../../../../../shared/util.js';
 import { configDir, loggedInAccounts } from '../accounts.js';
-import { callTool, probe, stop, text, type McpServerDef } from '../../../integrations/mcpClient.js';
+import { probe, stop, type McpServerDef } from '../../../integrations/mcpClient.js';
 import { readJson } from '../../../../../shared/node/json.js';
 import { exec, type ExecError } from '../../../../../shared/node/exec.js';
 import { cached } from '../../../cached.js';
@@ -243,43 +243,6 @@ export async function mcpProbe(cwd: string, refresh = false): Promise<McpServer[
       return probeCached(cwd, name, scope, def, refresh);
     }),
   );
-}
-
-export async function mcpCall(
-  cwd: string,
-  name: string,
-  def: McpServerDef,
-  tool: string,
-  args: Record<string, unknown>,
-  run = callTool,
-): Promise<{ text: string; isError: boolean } | { error: string }> {
-  const type = transportName(def);
-  if (type === 'claudeai' || type === 'sse')
-    return {
-      error: `${name} is ${type === 'sse' ? 'an SSE server' : 'a claude.ai connector'}, so the MCP tab cannot run its tools. Ask Claude to use it in the chat.`,
-    };
-  const key = `call:${cwd}:${name}:${JSON.stringify(def)}`;
-  try {
-    return { text: text(await run(key, def, tool, args, 60_000, cwd)), isError: false };
-  } catch (err) {
-    const msg = errText(err);
-    if (authError(msg) || /needs login/.test(msg))
-      return {
-        error: `${name} needs an OAuth login, so the MCP tab cannot run its tools. Ask Claude to use it in the chat.`,
-      };
-    return { text: msg, isError: true };
-  } finally {
-    stop(key);
-  }
-}
-
-// A tool call from the MCP page: only servers Claude Code would start in this folder.
-export async function claudeMcpCall(cwd: string, name: string, tool: string, args: Record<string, unknown>) {
-  const def = await configDef(cwd, name);
-  if (!def) return { error: `${name} is not in your MCP config`, status: 404 };
-  if (!(await inSettings(cwd, name)))
-    return { error: `${name} is not approved in Claude Code, so AgentView does not start it`, status: 403 };
-  return mcpCall(cwd, name, def, tool, args);
 }
 
 // claude.ai connector status per Claude account, from `claude mcp list`, so the page knows every account without a chat on each.

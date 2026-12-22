@@ -296,7 +296,7 @@ export async function callTool(
   return r;
 }
 
-export function text(r: McpResult) {
+function text(r: McpResult) {
   return (r.content ?? [])
     .filter((c) => c.type === 'text' && typeof c.text === 'string')
     .map((c) => c.text as string)

@@ -29,7 +29,6 @@ export const nativeStrategy: ProviderStrategy = {
     serversFile: '',
     config: async () => [],
     def: async () => undefined,
-    call: async () => ({ error: unavailable }),
   },
   settings: nativeSettings,
   modelSet: 'openrouter',

@@ -13,15 +13,7 @@ import {
 import { backfillOnce } from './sessions/backfill.js';
 import { claudeTranscript } from './sessions/chatMentions.js';
 import { claudeDriver } from './driver.js';
-import {
-  allowedServers,
-  claudeMcpCall,
-  configDef,
-  connectorGroups,
-  connectorStatus,
-  mcpConfig,
-  mcpProbe,
-} from './mcp/mcp.js';
+import { allowedServers, configDef, connectorGroups, connectorStatus, mcpConfig, mcpProbe } from './mcp/mcp.js';
 import { chatMemory, memoryDirs } from './memory.js';
 import { firstCommit, savedEvents } from './sessions/savedChat.js';
 import { searchMessages } from './sessions/search.js';
@@ -95,7 +87,6 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
       serversFile: '~/.claude.json',
       config: mcpConfig,
       def: configDef,
-      call: claudeMcpCall,
     },
     modelSet: 'claude',
     unattended: { limits: (worktree, settings) => ({ sandbox: sandboxOf(claudeRules(worktree, settings)) }) },

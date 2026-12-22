@@ -1,6 +1,6 @@
 import type { McpConfigEntry, McpServer } from '../../../../shared/protocol.js';
 import type { McpServerDef } from '../../integrations/mcpClient.js';
-import { mcpCall, probeCached } from '../claude/mcp/mcp.js';
+import { probeCached } from '../claude/mcp/mcp.js';
 import { agentviewServer } from './options.js';
 import { CodexRpc } from './rpc.js';
 
@@ -94,12 +94,6 @@ export const readCodexServers = async (cwd: string) => codexServers(await readCo
 export const codexMcpConfig = async (cwd: string) => codexConfigEntries(await readConfig(cwd));
 export const codexMcpDef = async (cwd: string, name: string): Promise<McpServerDef | undefined> =>
   (await readCodexServers(cwd))[name];
-
-export async function codexMcpCall(cwd: string, name: string, tool: string, args: Record<string, unknown>) {
-  const def = await codexMcpDef(cwd, name);
-  if (!def) return { error: `${name} is not an enabled server in ~/.codex/config.toml`, status: 404 };
-  return mcpCall(cwd, name, def, tool, args);
-}
 
 export async function codexMcpProbe(cwd: string, refresh = false): Promise<McpServer[]> {
   const servers = { agentview: agentviewServer('mcp-probe'), ...(await readCodexServers(cwd)) };

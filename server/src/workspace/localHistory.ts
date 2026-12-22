@@ -43,13 +43,7 @@ export function historyStore(root = ROOT) {
     return { kept: true };
   }
 
-  const remove = async (repo: string, rel: string, id: string) => {
-    if (!parse(id)) throw new Error('Unknown history entry');
-    await rm(path.join(dirOf(repo, rel), id), { force: true });
-    return { ok: true };
-  };
-
-  return { list, read, keep, remove };
+  return { list, read, keep };
 }
 
 export const localHistory = historyStore();

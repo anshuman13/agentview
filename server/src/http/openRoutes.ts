@@ -6,7 +6,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions, strategyOf } from '../agent/registry.js';
-import { cancelFocus, scheduleFocus } from '../integrations/focus.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/sessions/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
@@ -42,7 +41,6 @@ import { STOPPED_BY_YOU } from '../session/build/runs.js';
 import { clearFeatureUse, featureUse, recordRoute } from '../featureUse.js';
 import { loadSettings, publicSettings, saveSettings } from '../settings.js';
 import {
-  createFolder,
   createWorktree,
   isWorkspaceRepo,
   listRepos,
@@ -393,10 +391,6 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'POST /api/paste': entry(async ({ req, url }) => ({
       path: await savePaste(req, url.searchParams.get('name') ?? ''),
     })),
-    'POST /api/folders': entry(
-      async ({ body }) => ({ cwd: await createFolder(body.root ?? '', (body.name ?? '').trim()) }),
-      z.object({ root: z.string().optional(), name: z.string().optional() }),
-    ),
     'POST /api/open': entry(
       ({ body }) => {
         const target = body.url ?? '';
@@ -483,17 +477,6 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         hiddenFeatures: z.unknown(),
         macLabel: z.unknown(),
       }),
-    ),
-    'POST /api/client-error': entry(
-      ({ body }) => {
-        const at = body.stack
-          ?.split('\n')
-          .map((l) => l.trim())
-          .find((l) => /^at |@/.test(l));
-        log('client', `${body.message.slice(0, 300)}${at ? ` ${at.slice(0, 200)}` : ''}`);
-        return { ok: true };
-      },
-      z.object({ message: z.string(), stack: z.string().optional() }),
     ),
     'POST /api/feature-use': entry(
       ({ body }) => recordRoute(body.id, body.client),
@@ -589,17 +572,6 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const running = [...d.chats().values()].filter((c) => c.running).length;
       const { macs, problem } = url.searchParams.has('peer') ? { macs: [] } : await otherMacs(port, ip);
       return { hostname: macLabel(), urls: ips.map((ip) => `http://${ip}:${port}`), running, macs, netbird: problem };
-    }),
-    'POST /api/focus': entry(
-      ({ body }) => {
-        const r = scheduleFocus(body.title, body.end);
-        return 'error' in r ? { status: 400, body: r } : r;
-      },
-      z.object({ title: z.unknown(), end: z.unknown() }),
-    ),
-    'DELETE /api/focus': entry(() => {
-      cancelFocus();
-      return { ok: true };
     }),
   };
 }

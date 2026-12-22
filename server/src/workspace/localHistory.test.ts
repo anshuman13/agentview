@@ -22,8 +22,6 @@ it('keeps snapshots per repo and path, newest first, capped at 50 and 1 MB', asy
     expect(await h.list('/repo', 'b.ts')).toEqual([{ id: '5-agent', at: 5, kind: 'agent' }]);
     expect((await h.list('/other', 'a.ts')).map((e) => e.kind)).toEqual(['save']);
 
-    await h.remove('/repo', 'b.ts', '5-agent');
-    expect(await h.list('/repo', 'b.ts')).toEqual([]);
     expect(h.read('/repo', 'a.ts', '../x')).rejects.toThrow();
   } finally {
     rmSync(root, { recursive: true });

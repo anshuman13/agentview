@@ -183,8 +183,6 @@ export type Connectors = {
   signIn(id: string): Promise<string | null>;
 };
 
-export type McpCallResult = { text: string; isError: boolean } | { error: string; status?: number };
-
 // The MCP servers the provider's own config defines for a folder. Adding, toggling and logging in to one act on a
 // running chat, so they go through its driver.
 export type McpServers = {
@@ -196,7 +194,6 @@ export type McpServers = {
   config(cwd: string): Promise<McpConfigEntry[]>;
   // A configured server's definition, or undefined when the config has none by that name.
   def(cwd: string, name: string): Promise<McpServerDef | undefined>;
-  call(cwd: string, name: string, tool: string, args: Record<string, unknown>): Promise<McpCallResult>;
 };
 
 // The plan usage a provider samples: one key per signed-in account.

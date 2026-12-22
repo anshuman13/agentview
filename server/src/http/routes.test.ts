@@ -7,8 +7,6 @@ import type { LiveChat } from '../../../shared/protocol.js';
 const mocks = {
   helperWorktrees: vi.fn(async (_id: string) => [] as Array<{ path: string; branch: string }>),
   removeHelperWorktree: vi.fn(),
-  scheduleFocus: vi.fn(),
-  cancelFocus: vi.fn(),
   listRepos: vi.fn(),
   isWorkspaceRepo: vi.fn(),
   createWorktree: vi.fn(),
@@ -32,7 +30,6 @@ vi.mock('../agent/claude/sessions/savedChat.js', () => ({
   firstCommit: mocks.firstCommit,
 }));
 const real = {
-  '../integrations/focus.js': { ...(await import('../integrations/focus.js')) },
   '../workspace/worktrees.js': { ...(await import('../workspace/worktrees.js')) },
   '../agent/claude/sessions/sessions.js': { ...(await import('../agent/claude/sessions/sessions.js')) },
   '../agent/claude/sessions/pins.js': { ...(await import('../agent/claude/sessions/pins.js')) },
@@ -49,13 +46,11 @@ const real = {
 afterAll(() => {
   for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
 });
-vi.mock('../integrations/focus.js', () => ({ scheduleFocus: mocks.scheduleFocus, cancelFocus: mocks.cancelFocus }));
 vi.mock('../workspace/worktrees.js', () => ({
   listRepos: mocks.listRepos,
   isWorkspaceRepo: mocks.isWorkspaceRepo,
   listWorktrees: vi.fn(),
   createWorktree: mocks.createWorktree,
-  createFolder: vi.fn(),
   removeWorktree: vi.fn(),
   removeRunWorktree: vi.fn(),
   removeHelperWorktree: mocks.removeHelperWorktree,

@@ -5,7 +5,7 @@ import { codexConnectors } from './connectors.js';
 import { codexDriver } from './driver.js';
 import { codexInstructionFiles } from './instructions.js';
 import { codexRules, codexSandbox } from './unattended.js';
-import { codexMcpCall, codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './mcp.js';
+import { codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './mcp.js';
 import { codexInfo, codexTranscript, renameThread } from './threads.js';
 import { codexSignedIn, NOT_SIGNED_IN } from './binary.js';
 import { codexUsage } from './usage.js';
@@ -44,7 +44,6 @@ export const codexStrategy: ProviderStrategy = {
     serversFile: '~/.codex/config.toml',
     config: codexMcpConfig,
     def: codexMcpDef,
-    call: codexMcpCall,
   },
   modelSet: 'codex',
   unattended: { limits: (worktree, settings) => codexSandbox(codexRules(worktree, settings)) },

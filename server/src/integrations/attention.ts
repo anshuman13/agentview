@@ -135,11 +135,10 @@ export function deployItems(cwd: string, d: DeployStatus, now = Date.now()): Att
   });
 }
 
-type Saved = { seen: Record<string, number>; dismissed: string[]; autofix?: string[] | false };
+type Saved = { seen: Record<string, number>; autofix?: string[] | false };
 
 let items: AttentionItem[] = [];
 let seen = new Map<string, number>();
-let dismissed = new Set<string>();
 let autofix: string[] | false = false;
 let fixer: ((item: AttentionItem) => Promise<string>) | null = null;
 let loaded: Promise<void> | null = null;
@@ -152,7 +151,6 @@ async function load() {
   const saved: Saved | null = await readJson<Saved | null>(FILE, null);
   seeded = saved !== null;
   seen = new Map(Object.entries(saved?.seen ?? {}));
-  dismissed = new Set(saved?.dismissed ?? []);
   autofix = saved?.autofix ?? false;
   fixes = await loadFixes();
 }
@@ -166,7 +164,7 @@ function save() {
       // The previous write already failed and was reported to its caller; this write still runs.
     })
     .then(async () => {
-      await writeJson(FILE, { seen: Object.fromEntries(seen), dismissed: [...dismissed], autofix } satisfies Saved);
+      await writeJson(FILE, { seen: Object.fromEntries(seen), autofix } satisfies Saved);
     });
   return saving;
 }
@@ -190,16 +188,14 @@ export function merge(found: AttentionItem[], now = Date.now()) {
     } else it.since = since;
   }
   forgetGone(current, now);
-  items = [...current.values()]
-    .filter((it) => !dismissed.has(it.id))
-    .sort((a, b) => Number(LAST.has(a.kind)) - Number(LAST.has(b.kind)) || b.since - a.since);
+  items = [...current.values()].sort(
+    (a, b) => Number(LAST.has(a.kind)) - Number(LAST.has(b.kind)) || b.since - a.since,
+  );
   return fresh;
 }
 
 function forgetGone(current: Map<string, AttentionItem>, now: number) {
   for (const id of seen.keys()) if (!current.has(id) && now - (seen.get(id) ?? 0) > FORGET) seen.delete(id);
-  // A dismissal outlives a missed poll; it goes when the item has been gone for the forget period.
-  for (const id of dismissed) if (!current.has(id) && !seen.has(id)) dismissed.delete(id);
 }
 
 let fixes = new Map<string, string>();
@@ -276,21 +272,10 @@ async function poll(src: Sources) {
   }
   if (seeded)
     for (const it of fresh)
-      if (!dismissed.has(it.id))
-        post(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, it.number ? `#${it.number}` : it.repo, it.title);
+      post(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, it.number ? `#${it.number}` : it.repo, it.title);
   seeded = true;
   await save().catch(() => {
     // The state stays in memory and the next save writes it.
-  });
-  onChange(items);
-  return items;
-}
-
-export function dismissAttention(id: string) {
-  dismissed.add(id);
-  items = items.filter((it) => it.id !== id);
-  void save().catch(() => {
-    // The dismissal stays in memory and the next save writes it.
   });
   onChange(items);
   return items;

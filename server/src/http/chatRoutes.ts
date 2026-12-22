@@ -15,7 +15,7 @@ import {
   writeFileText,
 } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
-import { attention, dismissAttention, refreshAttention } from '../integrations/attention.js';
+import { attention, refreshAttention } from '../integrations/attention.js';
 import { dismissFinding, getFindings } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
 import { deployUrl } from '../settings.js';
@@ -26,11 +26,8 @@ import { lintFile } from '../workspace/language/lint.js';
 import { lintRule } from '../workspace/language/lintRule.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/language/tsserver.js';
-import { cssVarIndex } from '../workspace/language/cssVars.js';
-import { readJsonSchema } from '../workspace/language/jsonSchema.js';
 import { PY_FILE, pyRequest } from '../workspace/language/pyright.js';
 import { projectSnippets } from '../workspace/language/snippets.js';
-import { editorConfig } from '../workspace/editorConfig.js';
 import { localHistory } from '../workspace/localHistory.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage, LintDiagnostic } from '../../../shared/protocol.js';
@@ -179,15 +176,6 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
       ({ body, chat }) => dismissFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),
       z.object({ target: z.string().optional(), key: z.string().optional() }),
     ),
-    'POST /api/attention/dismiss': entry(({ body }) => dismissAttention(body.id), z.object({ id: z.string() })),
-    'POST /api/attention/ask': entry(
-      async ({ body, chat }) => {
-        const item = attention().find((it) => it.id === body.id);
-        if (!item) throw new Error('That item is gone');
-        return { id: await d.host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, from: chat.id }) };
-      },
-      z.object({ id: z.string() }),
-    ),
   };
 }
 
@@ -202,10 +190,6 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'DELETE /api/sketches': entry(({ url, chat }) => deleteSketch(chat.cwd, url.searchParams.get('name') ?? '')),
     'ANY /api/sketches': entry(({ chat }) => listSketches(chat.cwd)),
     'ANY /api/files': entry(({ chat }) => listFiles(codeDir(chat))),
-    'ANY /api/css-vars': entry(({ chat }) => cssVarIndex(codeDir(chat))),
-    'ANY /api/json-schema': entry(({ url, chat }) =>
-      readJsonSchema(codeDir(chat), url.searchParams.get('path') ?? '', url.searchParams.get('ref') ?? ''),
-    ),
     'ANY /api/search': entry(({ url, chat }) =>
       searchFiles(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
     ),
@@ -232,20 +216,6 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       });
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
     }),
-    'ANY /api/local-history': entry(({ url, chat }) => {
-      const q = url.searchParams;
-      const id = q.get('id');
-      return id
-        ? localHistory.read(codeDir(chat), q.get('path') ?? '', id)
-        : localHistory.list(codeDir(chat), q.get('path') ?? '').then((entries) => ({ entries }));
-    }),
-    'POST /api/local-history': entry(
-      ({ body, chat }) => localHistory.keep(codeDir(chat), body.path, body.text, 'agent'),
-      z.object({ path: z.string().min(1), text: z.string() }),
-    ),
-    'DELETE /api/local-history': entry(({ url, chat }) =>
-      localHistory.remove(codeDir(chat), url.searchParams.get('path') ?? '', url.searchParams.get('id') ?? ''),
-    ),
     'POST /api/format': entry(
       ({ body, chat }) =>
         body.list
@@ -259,7 +229,6 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       }),
     ),
     'ANY /api/snippets': entry(({ chat }) => projectSnippets(codeDir(chat))),
-    'ANY /api/editor-config': entry(({ url, chat }) => editorConfig(codeDir(chat), url.searchParams.get('path') ?? '')),
     'POST /api/lint': entry(
       ({ body, chat }) => lintFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),
@@ -410,14 +379,6 @@ export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
       return r;
     }),
     'ANY /api/mcp/probe': entry(({ url, chat }) => mcpOf(chat).probe(chat.cwd, url.searchParams.has('refresh'))),
-    'POST /api/mcp/call': entry(
-      async ({ body, chat }) => {
-        const r = await mcpOf(chat).call(chat.cwd, body.server, body.tool, body.args ?? {});
-        if ('error' in r && r.status) return failed(r.status, r.error);
-        return { status: 'error' in r ? 400 : 200, body: r };
-      },
-      z.object({ server: z.string(), tool: z.string(), args: z.record(z.string(), z.unknown()).optional() }),
-    ),
   };
 }
 

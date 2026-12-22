@@ -16,10 +16,6 @@ vi.mock('./rpc.js', () => ({
   codexAdmin: async () => ({ request: async () => reply }),
 }));
 vi.mock('../claude/mcp/mcp.js', () => ({
-  mcpCall: async (_cwd: string, name: string, def: { command?: string }, tool: string) => ({
-    text: `${name} ${def.command} ${tool}`,
-    isError: false,
-  }),
   probeCached: async (
     _cwd: string,
     name: string,
@@ -27,7 +23,7 @@ vi.mock('../claude/mcp/mcp.js', () => ({
     def: { command?: string; env?: Record<string, string> },
   ) => ({ name, scope, command: def.command, chat: def.env?.AGENTVIEW_CHAT }),
 }));
-const { codexMcpCall, codexServers } = await import('./mcp.js');
+const { codexServers } = await import('./mcp.js');
 
 describe('codexServers', () => {
   it('maps a config/read reply to server definitions and drops disabled servers', () => {
@@ -49,17 +45,6 @@ describe('codexServers', () => {
       grafana: { command: 'mcp-grafana', args: ['-t', 'stdio'], env: { GRAFANA_URL: 'https://g.example' } },
       remote: { type: 'http', url: 'https://mcp.example/mcp', headers: { 'x-key': 'k' } },
     });
-  });
-});
-
-describe('codexMcpCall', () => {
-  it('calls an enabled server and refuses a disabled or unknown one with 404', async () => {
-    expect(await codexMcpCall('/repo', 'grafana', 'search', {})).toEqual({
-      text: 'grafana mcp-grafana search',
-      isError: false,
-    });
-    expect(await codexMcpCall('/repo', 'off', 'x', {})).toMatchObject({ status: 404 });
-    expect(await codexMcpCall('/repo', 'nope', 'x', {})).toMatchObject({ status: 404 });
   });
 });
 

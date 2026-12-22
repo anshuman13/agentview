@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { listAll } from '../agent/allChats.js';
 import { STALE_MS, type Repo, type RepoKind, type Worktree } from '../../../shared/protocol.js';
@@ -105,19 +105,6 @@ async function scanRepos(): Promise<Repo[]> {
     }),
   );
   return repos;
-}
-
-export async function createFolder(root: string, name: string) {
-  const base = workspaceDirs().find((r) => path.basename(r) === root);
-  if (!base) throw new Error(`Unknown workspace: ${root}`);
-  if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) throw new Error('Use letters, numbers, dots, dashes and underscores');
-  const dir = path.join(base, name);
-  await mkdir(dir).catch((err) => {
-    throw new Error(err.code === 'EEXIST' ? `${name} already exists` : err.message);
-  });
-  await git(dir, 'init', '-b', 'main');
-  repos.clear();
-  return dir;
 }
 
 export const canRemove = (w: { open: boolean; dirty: number; lastActive: number; merged?: number }, now = Date.now()) =>

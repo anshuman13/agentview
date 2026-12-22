@@ -55,15 +55,6 @@ describe('allowedFolder', () => {
   });
 });
 
-describe('createFolder', () => {
-  it('rejects unknown workspaces and names that leave the workspace', async () => {
-    await expect(mod.createFolder('elsewhere', 'x')).rejects.toThrow('Unknown workspace');
-    await expect(mod.createFolder('work', '../evil')).rejects.toThrow('Use letters');
-    await expect(mod.createFolder('work', 'a/b')).rejects.toThrow('Use letters');
-    await expect(mod.createFolder('work', '.hidden')).rejects.toThrow('Use letters');
-  });
-});
-
 describe('canRemove', () => {
   const now = 100 * 3600_000;
   it('waits 12 idle hours unless the PR merged and nothing is uncommitted', () => {
