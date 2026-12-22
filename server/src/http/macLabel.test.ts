@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'bun:test';
+import type { z } from 'zod';
 import { SETTINGS_FILE, loadSettings, saveSettings } from '../settings.js';
 import { thisMac } from './macs.js';
 import { systemRoutes } from './openRoutes.js';
@@ -25,6 +26,13 @@ const post = (macLabel: unknown) =>
   routes['POST /api/settings'].run({ body: { macLabel } } as Ctx) as Promise<{ status?: number; macLabel?: string }>;
 
 describe('Mac label', () => {
+  it('a save may name one setting only', () => {
+    const accepts = (route: string, body: object) => (routes[route].body as z.ZodType).safeParse(body).success;
+    expect(accepts('POST /api/settings', { macLabel: 'Studio' })).toBe(true);
+    expect(accepts('POST /api/settings', { defaultProvider: 'claude' })).toBe(true);
+    expect(accepts('POST /api/openrouter', { key: 'k' })).toBe(true);
+  });
+
   afterEach(() => saveSettings({ ...loadSettings(), macLabel: '' }));
 
   it('refuses to save over a settings file that does not parse', async () => {

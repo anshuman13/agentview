@@ -472,10 +472,10 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         return { ...publicSettings(), providers: await providerOptions() };
       },
       z.object({
-        defaultProvider: z.unknown(),
-        featureUse: z.unknown(),
-        hiddenFeatures: z.unknown(),
-        macLabel: z.unknown(),
+        defaultProvider: z.unknown().optional(),
+        featureUse: z.unknown().optional(),
+        hiddenFeatures: z.unknown().optional(),
+        macLabel: z.unknown().optional(),
       }),
     ),
     'POST /api/feature-use': entry(
@@ -499,7 +499,11 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'POST /api/openrouter': entry(
       // biome-ignore lint/style/noNonNullAssertion: the OpenRouter provider always has settings
       ({ body }) => provider('openrouter', 'claude-sdk').settings!.save(body),
-      z.object({ key: z.unknown(), default: z.unknown(), models: z.unknown() }),
+      z.object({
+        key: z.unknown().optional(),
+        default: z.unknown().optional(),
+        models: z.unknown().optional(),
+      }),
     ),
     // biome-ignore lint/style/noNonNullAssertion: the OpenRouter provider always has settings
     'ANY /api/openrouter': entry(() => provider('openrouter', 'claude-sdk').settings!.view()),
