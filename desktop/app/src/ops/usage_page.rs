@@ -271,9 +271,12 @@ impl Render for UsagePage {
         let mut col = kit::column();
         match (&a, &self.error, &self.report) {
             (_, Some(e), _) => {
-                col = col
-                    .child(title)
-                    .child(kit::empty(format!("Usage could not be loaded: {e}"), &c))
+                col =
+                    col.child(title)
+                        .child(kit::empty(format!("Usage could not be loaded: {e}"), &c))
+                        .child(div().flex().child(
+                            kit::button("usage-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx))),
+                        ))
             }
             (_, None, None) => col = col.child(title).child(kit::empty("Loading usage…", &c)),
             (None, None, Some(_)) => {
