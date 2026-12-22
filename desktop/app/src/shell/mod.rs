@@ -119,6 +119,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     finance::init(cx);
     travel::init(cx);
     mcp::init(cx);
+    crate::ops::deploy::init(cx);
     pulls::init(cx);
     sketches::init(cx);
     crate::design::init(cx);

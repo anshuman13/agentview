@@ -18,6 +18,14 @@ use crate::store::Store;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
+actions!(deploy, [Cancel]);
+
+const CONTEXT: &str = "Deploy";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([KeyBinding::new("escape", Cancel, Some(CONTEXT))]);
+}
+
 const POLL: Duration = Duration::from_secs(3);
 
 // The latest deploy when it is not the one in place: running, failed, or done but not yet shown as deployed.
@@ -154,8 +162,19 @@ impl Deploy {
             let branch = s.head.branch.clone();
             self.reference.update(cx, |i, cx| i.set_value(branch, window, cx));
             self.reference.read(cx).focus_handle(cx).focus(window, cx);
+        } else {
+            self.focus.focus(window, cx);
         }
         self.ask = Some(ask);
+        cx.notify();
+    }
+
+    fn cancel(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ask.take().is_none() {
+            cx.propagate();
+            return;
+        }
+        self.focus.focus(window, cx);
         cx.notify();
     }
 
@@ -387,10 +406,11 @@ impl Deploy {
                     .flex()
                     .justify_end()
                     .gap(tokens::SPACE_4)
-                    .child(small("dp-ask-cancel", "Cancel").on_click(cx.listener(|d, _, _, cx| {
-                        d.ask = None;
-                        cx.notify();
-                    })))
+                    .child(
+                        small("dp-ask-cancel", "Cancel").on_click(cx.listener(|d, _, window, cx| {
+                            d.cancel(&Cancel, window, cx);
+                        })),
+                    )
                     .child(
                         Button::new("dp-ask-run")
                             .label(action)
@@ -502,7 +522,9 @@ impl Render for Deploy {
         }
         div()
             .id("deploy-page")
+            .key_context(CONTEXT)
             .track_focus(&self.focus)
+            .on_action(cx.listener(Self::cancel))
             .size_full()
             .child(frame("deploy-scroll", head, None, body, &c))
     }
