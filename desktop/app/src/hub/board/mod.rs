@@ -20,7 +20,7 @@ use super::reveal::Reveal;
 use super::rows::deleted;
 use super::{Hub, now_ms};
 use crate::held::Field;
-use rules::{BoardView, CARD, COLUMNS, Card, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
+use rules::{BoardView, CARD, COLUMNS, Card, Grid, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
 
 actions!(
     board,
@@ -409,37 +409,16 @@ impl Board {
         }
     }
 
-    // Where the cursor card is: its column's index among the shown ones and its place in that column.
-    fn at_cursor(&self, cols: &[(&'static str, Vec<Card>)]) -> Option<(usize, usize)> {
-        let id = self.cursor.as_ref()?;
-        cols.iter()
-            .enumerate()
-            .find_map(|(i, (_, cs))| cs.iter().position(|c| &c.id == id).map(|j| (i, j)))
-    }
-
     fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
         self.reveal.ask();
         let shown = self.shown(cx);
-        let cols = &shown.columns;
-        let Some((i, j)) = self.at_cursor(cols) else {
-            self.cursor = cols.iter().find_map(|(_, cs)| cs.first()).map(|c| c.id.clone());
-            cx.notify();
-            return;
+        let grid = Grid::new(&shown.columns, shown.view.has_lanes());
+        let next = match self.cursor.as_deref().filter(|id| grid.has(id)) {
+            Some(id) => grid.next(id, dx, dy),
+            None => grid.first(),
         };
-        if dy != 0 {
-            if let Some(c) = cols[i].1.get((j as i32 + dy).max(0) as usize) {
-                self.cursor = Some(c.id.clone());
-            }
-        } else {
-            let mut k = i as i32 + dx;
-            while k >= 0 && (k as usize) < cols.len() {
-                let other = &cols[k as usize].1;
-                if !other.is_empty() {
-                    self.cursor = Some(other[j.min(other.len() - 1)].id.clone());
-                    break;
-                }
-                k += dx;
-            }
+        if let Some(id) = next {
+            self.cursor = Some(id.to_string());
         }
         cx.notify();
     }
@@ -448,16 +427,11 @@ impl Board {
     fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
         self.reveal.ask();
         let shown = self.shown(cx);
-        let cols = &shown.columns;
-        let Some((i, j)) = self.at_cursor(cols) else { return };
-        let card = cols[i].1[j].clone();
-        if dy != 0 {
-            // The index counts the column without the card, so one down is past the next card.
-            self.move_card(&card, cols[i].0, (j as i32 + dy).max(0) as usize, cx);
-        } else if let Some(k) = i.checked_add_signed(dx as isize)
-            && let Some((to, list)) = cols.get(k)
-        {
-            self.move_card(&card, to, j.min(list.len()), cx);
+        let grid = Grid::new(&shown.columns, shown.view.has_lanes());
+        let Some(id) = self.cursor.as_deref() else { return };
+        if let Some((card, to, index)) = grid.drop_at(id, dx, dy) {
+            let card = card.clone();
+            self.move_card(&card, to, index, cx);
         }
     }
 

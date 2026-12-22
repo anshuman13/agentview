@@ -2,7 +2,8 @@ use gpui_kit::KeyContext;
 use serde_json::{Value, json};
 
 use super::rules::{
-    Card, column_of, drop_order, format_tokens, lanes, parse_tokens, read_view, sort_cards, token_chip, view_cards, wip,
+    Card, Grid, column_of, drop_order, format_tokens, lanes, parse_tokens, read_view, sort_cards, token_chip,
+    view_cards, wip,
 };
 
 fn fixture(name: &str) -> Value {
@@ -122,4 +123,39 @@ fn a_field_keeps_every_key_but_escape() {
         assert!(when.eval(&field[..1]), "{key} on the board");
         assert_eq!(when.depth_of(&field).is_some(), key == "escape", "{key} in a field");
     }
+}
+
+#[test]
+fn the_arrows_stay_in_a_lane() {
+    let col = |name: &'static str, cs: &[(&str, &str)]| {
+        let cs = cs
+            .iter()
+            .map(|(id, repo)| card(&json!({ "id": id, "repo": repo, "board": name })));
+        (name, cs.collect::<Vec<_>>())
+    };
+    let cols = [
+        col("ideas", &[("a1", "a"), ("b1", "b"), ("a2", "a"), ("b2", "b")]),
+        col("planned", &[("b3", "b")]),
+        col("building", &[("b4", "b"), ("a3", "a"), ("b5", "b")]),
+    ];
+    let lanes = Grid::new(&cols, true);
+    assert_eq!(lanes.first(), Some("a1"));
+    assert_eq!(lanes.next("a1", 0, 1), Some("a2"));
+    assert_eq!(lanes.next("a2", 0, 1), Some("b1"));
+    assert_eq!(lanes.next("a1", 0, -1), None);
+    assert_eq!(lanes.next("a2", 1, 0), Some("a3"));
+    assert_eq!(lanes.next("b2", 1, 0), Some("b3"));
+    let at = |g: &Grid, id: &str, dx, dy| g.drop_at(id, dx, dy).map(|(_, to, i)| (to, i));
+    assert_eq!(at(&lanes, "a1", 0, 1), Some(("ideas", 2)));
+    assert_eq!(at(&lanes, "b2", 0, -1), Some(("ideas", 1)));
+    assert_eq!(at(&lanes, "a2", 0, 1), None);
+    assert_eq!(at(&lanes, "a1", 1, 0), Some(("planned", 1)));
+    assert_eq!(at(&lanes, "b3", 1, 0), Some(("building", 0)));
+
+    let plain = Grid::new(&cols, false);
+    assert_eq!(plain.next("a1", 0, 1), Some("b1"));
+    assert_eq!(plain.next("b2", 1, 0), Some("b3"));
+    assert_eq!(at(&plain, "a1", 0, 1), Some(("ideas", 1)));
+    assert_eq!(at(&plain, "a2", 0, -1), Some(("ideas", 1)));
+    assert_eq!(at(&plain, "b2", 1, 0), Some(("planned", 1)));
 }

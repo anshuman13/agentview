@@ -370,3 +370,91 @@ pub fn token_total(t: Option<&Value>) -> f64 {
         .map(|k| t.get(*k).and_then(Value::as_f64).unwrap_or(0.0))
         .sum()
 }
+
+// How the arrows walk the shown cards. With lanes a column is a stack of its lanes' cards, as drawn, and left and right
+// stay in the lane.
+pub struct Grid<'a> {
+    columns: &'a [(&'static str, Vec<Card>)],
+    lanes: Option<Vec<Option<String>>>,
+}
+
+impl<'a> Grid<'a> {
+    pub fn new(columns: &'a [(&'static str, Vec<Card>)], by_lane: bool) -> Self {
+        let lanes = by_lane.then(|| {
+            let all: Vec<Card> = columns.iter().flat_map(|c| c.1.iter().cloned()).collect();
+            lanes(&all)
+        });
+        Self { columns, lanes }
+    }
+
+    fn mates(&self, column: usize, card: &Card) -> Vec<&'a Card> {
+        let cards = self.columns[column].1.iter();
+        cards.filter(|c| self.lanes.is_none() || c.repo == card.repo).collect()
+    }
+
+    fn drawn(&self, column: usize) -> Vec<&'a Card> {
+        let cards = &self.columns[column].1;
+        match &self.lanes {
+            None => cards.iter().collect(),
+            Some(lanes) => lanes
+                .iter()
+                .flat_map(|lane| cards.iter().filter(move |c| c.repo == *lane))
+                .collect(),
+        }
+    }
+
+    fn find(&self, id: &str) -> Option<(usize, &'a Card)> {
+        self.columns
+            .iter()
+            .enumerate()
+            .find_map(|(i, c)| c.1.iter().find(|c| c.id == id).map(|c| (i, c)))
+    }
+
+    pub fn has(&self, id: &str) -> bool {
+        self.find(id).is_some()
+    }
+
+    pub fn first(&self) -> Option<&'a str> {
+        (0..self.columns.len()).find_map(|i| self.drawn(i).first().map(|c| c.id.as_str()))
+    }
+
+    pub fn next(&self, id: &str, dx: i32, dy: i32) -> Option<&'a str> {
+        let (column, card) = self.find(id)?;
+        let place = |cards: &[&Card]| cards.iter().position(|c| c.id == id);
+        if dy != 0 {
+            let cards = self.drawn(column);
+            let to = place(&cards)?.checked_add_signed(dy as isize)?;
+            return cards.get(to).map(|c| c.id.as_str());
+        }
+        let at = place(&self.mates(column, card))?;
+        let mut to = column.checked_add_signed(dx as isize)?;
+        while to < self.columns.len() {
+            let cards = self.mates(to, card);
+            if let Some(c) = cards.get(at).or(cards.last()) {
+                return Some(&c.id);
+            }
+            to = to.checked_add_signed(dx as isize)?;
+        }
+        None
+    }
+
+    // Where the card goes: the column and its place among that column's other cards.
+    pub fn drop_at(&self, id: &str, dx: i32, dy: i32) -> Option<(&'a Card, &'static str, usize)> {
+        let (column, card) = self.find(id)?;
+        let at = self.mates(column, card).iter().position(|c| c.id == id)?;
+        let to = column.checked_add_signed(dx as isize)?;
+        let (name, cards) = self.columns.get(to)?;
+        let rest: Vec<&Card> = cards.iter().filter(|c| c.id != id).collect();
+        let mates: Vec<&Card> = self.mates(to, card).into_iter().filter(|c| c.id != id).collect();
+        let place = |c: &Card| rest.iter().position(|r| r.id == c.id);
+        let index = if dy > 0 {
+            place(mates.get(at)?)? + 1
+        } else {
+            match mates.get(at.checked_add_signed(dy as isize)?) {
+                Some(c) => place(c)?,
+                None => mates.last().and_then(|c| place(c)).map_or(rest.len(), |i| i + 1),
+            }
+        };
+        Some((card, name, index))
+    }
+}
