@@ -140,8 +140,8 @@ impl Finance {
             })
     }
 
-    // What was realised, what is not yet, the largest drop of the period and the tax on it all. A number that is not
-    // known is left out, since 0 would read as no gain.
+    // What was realised, what is not yet, the largest drop of the period and the tax on it all. Four fit in one row. A
+    // number that is not known is left out, since 0 would read as no gain.
     fn gains_el(&self, d: &FinanceData, p: &Period, today: &str, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let rows = holding_rows(d, "value");
@@ -153,7 +153,13 @@ impl Finance {
             .peak_day
             .as_deref()
             .zip(drop.trough_day.as_deref())
-            .map(|(from, to)| format!("{} to {}", day_text(from, now_ms()), day_text(to, now_ms())));
+            .map(|(from, to)| {
+                let days = format!("{} to {}", day_text(from, now_ms()), day_text(to, now_ms()));
+                match drop.current_pct {
+                    Some(n) if n < 0.0 => format!("{days}, now {}", pct1(n)),
+                    _ => days,
+                }
+            });
         let all = realised_gain(&d.txns);
         let year = today.get(..4).unwrap_or_default();
         // The number of the row that opens this page.
@@ -200,7 +206,6 @@ impl Finance {
                     &c,
                 )
             }),
-            drop.current_pct.map(|n| stat("From peak", pct1(n), Some(n), None, &c)),
             drop.max_pct
                 .map(|n| stat(&format!("Largest drop, {}", self.range), pct1(n), Some(n), days, &c)),
             held.then(|| {

@@ -79,8 +79,8 @@ and fees, and Accounts, which is marked only when one is late without a failed s
 
 Returns shows the portfolio, S&P 500 (SPY) and Nasdaq 100 (QQQ) in percent from the same first day; the portfolio line uses
 IB's time-weighted returns where they cover the range, so deposits are not gains. Under it are what was realised this year
-and in all years (sells against the average cost, fees included), the unrealised gain, the largest drop of the period and
-the tax estimate: net unrealised gain (at least 0) x 0.22 x 1.72, which ignores ASK and the shielding deduction. A number that
+and in all years (sells against the average cost, fees included), the unrealised gain, the largest drop of the period with its
+days and how far below its peak the portfolio is now, and the tax estimate: net unrealised gain (at least 0) x 0.22 x 1.72, which ignores ASK and the shielding deduction. A number that
 is not known, such as a realised gain without any sell, is left out and never shown as 0. Gain per
 holding has losses to the left and gains to the right of one line; folded, it keeps the seven largest of both together.
 Point at a chart, or click it and use Left and Right (with Shift a week), to read a day's value above it.
