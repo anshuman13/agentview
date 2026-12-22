@@ -13,7 +13,7 @@
 // POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
 // "wrong" fails and any other signs in: a Claude slot then holds sam@<slot>.example, or Personal's account after the code
 // "same". Codex is done once POST /stub/signin says so.
-// POST /stub/build with a state of build.ts (working, permission, question, round, approval, limit, retry, blocked, paused,
+// POST /stub/build with a state of build.ts (working, permission, command, question, round, approval, limit, retry, blocked, paused,
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';

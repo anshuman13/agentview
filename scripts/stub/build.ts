@@ -69,6 +69,14 @@ const BASH: PendingRequest = {
   input: { command: 'bun install' },
   canAlwaysAllow: true,
 };
+// Longer than the card shows at first.
+const LONG: PendingRequest = {
+  ...BASH,
+  id: 'ask-long',
+  input: {
+    command: `${Array.from({ length: 14 }, (_, i) => `bun run import --shop ${i + 1} &&`).join('\n')}\necho done`,
+  },
+};
 const QUESTION: PendingRequest = {
   id: 'ask-colour',
   kind: 'question',
@@ -100,6 +108,7 @@ const stopped = { 23: 'test', 30: 'build' };
 export const BUILD_STATES: Record<string, () => State> = {
   working: () => ({ helpers: [30, 33] }),
   permission: () => ({ helpers: [30, 33], asks: BASH }),
+  command: () => ({ helpers: [30, 33], asks: LONG }),
   question: () => ({ helpers: [30, 33], asks: QUESTION }),
   round: () => ({ md: spec(22, { ...DOING, 23: 'test, round 2, 2 of 9 failed' }), helpers: [30, 33] }),
   approval: () => ({
@@ -261,7 +270,7 @@ export function buildState(name: string, chats: { id: string }[], session: objec
     messages: [
       { type: 'session', session: { ...session, running, turn, shells: [DEV_SERVER] } },
       ...shown.flatMap((n) => work(n, Date.now() - 18 * MIN)).map((event) => ({ type: 'event', event })),
-      ...[BASH, QUESTION].filter((p) => p !== asks).map((p) => ({ type: 'resolved', id: p.id })),
+      ...[BASH, LONG, QUESTION].filter((p) => p !== asks).map((p) => ({ type: 'resolved', id: p.id })),
       ...(asks ? [{ type: 'pending', request: asks }] : []),
       {
         type: 'live',
