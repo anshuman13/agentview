@@ -261,7 +261,6 @@ pub fn group(children: impl IntoIterator<Item = impl IntoElement>) -> Div {
 const VALUE_ROW_H: Pixels = px(40.);
 
 // A section: its first item is the label row, everything after it sits in a card with hairline separators.
-// `section` starts another label and card.
 #[derive(IntoElement, Default)]
 pub struct Group {
     blocks: Vec<(Option<AnyElement>, Vec<AnyElement>)>,
@@ -275,11 +274,6 @@ pub fn card_group(children: impl IntoIterator<Item = impl IntoElement>) -> Group
 }
 
 impl Group {
-    pub fn section(mut self, head: impl IntoElement) -> Self {
-        self.blocks.push((Some(head.into_any_element()), vec![]));
-        self
-    }
-
     pub fn child(mut self, e: impl IntoElement) -> Self {
         if self.blocks.is_empty() {
             self.blocks.push((None, vec![]));

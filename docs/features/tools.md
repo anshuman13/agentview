@@ -73,6 +73,9 @@ Transactions has a card per day, the newest first, with 25 rows or a little more
 search looks in names and symbols, and the filter button holds one type and one account; what they find shows in full. A
 row opens the page of a stock you hold or watch.
 
+Dividends and fees has a bar per year for the last six, with the year's dividends over it; point at a year for its tax, fees
+and interest. Under it is what every holding paid in all years.
+
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add.
 
 **My finances** is your own snapshot: Income, Cash, Mortgage, Budget, Pension and Net worth. A net worth snapshot is stored

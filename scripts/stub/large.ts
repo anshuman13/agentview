@@ -30,6 +30,7 @@ const holding = (first: Row) => (i: number) => ({
 });
 
 const TYPES = ['buy', 'buy', 'dividend', 'sell', 'fee'];
+const paidIn = (i: number) => (['dividend', 'sell'].includes(TYPES[i % TYPES.length] ?? '') ? 1 : -1);
 const txn = (first: Row) => (i: number) => ({
   ...first,
   key: `L${i}`,
@@ -38,8 +39,8 @@ const txn = (first: Row) => (i: number) => ({
   symbol: symbol(i % 150),
   name: name(i % 150),
   quantity: 1 + (i % 20),
-  amount: -100 - i,
-  amountNok: -1100 - i,
+  amount: paidIn(i) * (100 + i),
+  amountNok: paidIn(i) * (1100 + i),
 });
 
 const watched = (i: number) => ({ ...held(i), source: 'user', added: '2026-01-05' });

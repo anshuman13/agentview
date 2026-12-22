@@ -938,13 +938,26 @@ const searchHits = [
   { symbol: 'NVDA', name: 'NVIDIA Corp', conid: 1002, exchange: 'NASDAQ', secType: 'STK' },
 ];
 
-// A weekly buy over 230 weeks, older than the fixture's, so the transaction list needs Show more twice.
+// A weekly buy over 230 weeks, older than the fixture's, so the transaction list needs Show all.
 const olderBuys = (now: number) =>
   Array.from({ length: 230 }, (_, i) => ({
     ...finance.txns[0],
     key: `OLD${i}`,
     date: ymd(now - (90 + i * 7) * 86_400_000),
   }));
+
+// Dividends, their tax and a fee in each of the five years before this one, less the further back.
+const olderDividends = (now: number) =>
+  [1, 2, 3, 4, 5].flatMap((back) => {
+    const year = new Date(now).getFullYear() - back;
+    const paid = (amount: number) => ({ amount, amountNok: amount });
+    const sum = 2610 - back * 380;
+    return [
+      { ...finance.txns[7], key: `OD${back}`, date: `${year}-06-12`, ...paid(sum) },
+      { ...finance.txns[7], key: `OT${back}`, date: `${year}-06-12`, type: 'tax', ...paid(-sum * 0.15) },
+      { ...finance.txns[4], key: `OF${back}`, date: `${year}-10-02` },
+    ];
+  });
 
 // The value of both accounts on every weekday of the last 400 days: up over the year, down over the last month, with
 // 20 000 paid in on the way. It ends at what the holdings are worth.
@@ -980,7 +993,7 @@ function financePage() {
   return {
     ...finance,
     accounts,
-    txns: [...finance.txns, ...olderBuys(now)],
+    txns: [...finance.txns, ...olderBuys(now), ...olderDividends(now)],
     holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })),
     snapshots: snapshotsOf(now),
     syncing: false,
