@@ -6,7 +6,8 @@ pub mod rules;
 mod tests;
 mod view;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::prelude::*;
@@ -14,6 +15,8 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Map, Value, json};
 
+use super::long::LongList;
+use super::memo::Memo;
 use super::rows::{deleted, key};
 use super::{Hub, now_ms};
 use crate::held::Field;
@@ -39,6 +42,8 @@ pub struct Jobs {
     runs_open: HashSet<String>,
     note: Option<String>,
     undo: Option<(Row, Map<String, Value>)>,
+    jobs: Memo<u64, Vec<(Row, Vec<Row>)>>,
+    list: LongList,
     _subs: Vec<Subscription>,
 }
 
@@ -113,6 +118,8 @@ impl Jobs {
             runs_open: HashSet::new(),
             note: None,
             undo: None,
+            jobs: Memo::default(),
+            list: LongList::default(),
             _subs: subs,
         }
     }
@@ -121,10 +128,21 @@ impl Jobs {
         self.hub.read(cx).rows(table)
     }
 
-    pub fn jobs(&self, cx: &App) -> Vec<Row> {
-        let mut out: Vec<Row> = self.rows("jobs", cx).iter().filter(|j| !deleted(j)).cloned().collect();
-        out.sort_by(|a, b| text(a, "name").cmp(text(b, "name")));
-        out
+    // The jobs by name, each with its own runs.
+    pub fn jobs(&self, cx: &App) -> Rc<Vec<(Row, Vec<Row>)>> {
+        self.jobs.get(self.hub.read(cx).rev, || {
+            let mut runs: HashMap<String, Vec<Row>> = HashMap::new();
+            for r in self.rows("runs", cx) {
+                let job = format!("{}:{}", text(r, "profile"), text(r, "job_id"));
+                runs.entry(job).or_default().push(r.clone());
+            }
+            let jobs = self.rows("jobs", cx).iter().filter(|j| !deleted(j));
+            let mut out: Vec<(Row, Vec<Row>)> = jobs
+                .map(|j| (j.clone(), runs.remove(&key(j)).unwrap_or_default()))
+                .collect();
+            out.sort_by(|a, b| text(&a.0, "name").cmp(text(&b.0, "name")));
+            out
+        })
     }
 
     pub fn job(&self, cx: &App) -> Option<Row> {
@@ -330,11 +348,11 @@ impl Jobs {
 
     pub fn bridge_state(&self, cx: &App) -> Value {
         let now = now_ms();
-        let (runs, paused) = (self.rows("runs", cx), &self.hub.read(cx).paused);
+        let (all, paused) = (self.rows("runs", cx), &self.hub.read(cx).paused);
         let jobs: Vec<Value> = self
             .jobs(cx)
             .iter()
-            .map(|j| {
+            .map(|(j, runs)| {
                 json!({
                     "name": job_name(j),
                     "schedule": rules::describe(j.get("schedule").and_then(Value::as_str)),
@@ -348,7 +366,7 @@ impl Jobs {
                 "name": job_name(&j),
                 "schedule": text(&j, "schedule"),
                 "typed": [self.name.text(cx), self.prompt.text(cx), self.time.text(cx), self.custom.text(cx)],
-                "runs": rules::runs_of(runs, &j).len(),
+                "runs": rules::runs_of(all, &j).len(),
                 "tasks": rules::tasks_of(self.rows("items", cx), &j).len(),
             })
         });

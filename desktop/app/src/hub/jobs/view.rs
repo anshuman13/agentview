@@ -12,6 +12,7 @@ use super::rules::{
     picked_account, row_note, run_meta, runs_of, tasks_of,
 };
 use super::{CONTEXT, Jobs, Part, time_of};
+use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{header, line, muted};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, shown_title};
@@ -64,11 +65,10 @@ fn run_badge(r: &Row, c: &Colors) -> Div {
 }
 
 impl Jobs {
-    fn job_row(&self, j: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn job_row(&self, j: &Row, runs: &[Row], cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let now = now_ms();
-        let hub = self.hub.read(cx);
-        let (runs, paused) = (hub.rows("runs"), &hub.paused);
+        let paused = &self.hub.read(cx).paused;
         let sched = describe(j.get("schedule").and_then(Value::as_str));
         let meta = [Some(sched), row_note(j, runs, now, paused)]
             .into_iter()
@@ -130,29 +130,34 @@ impl Jobs {
             .on_click(cx.listener(move |p, _, window, cx| p.open_job(&open, window, cx)))
     }
 
-    fn list_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
+    fn list_el(&self, cx: &mut Context<Self>) -> List {
         let jobs = self.jobs(cx);
-        let active = jobs.iter().filter(|j| num(j, "enabled") != 0).count();
-        let rows: Vec<AnyElement> = jobs.iter().map(|j| self.job_row(j, cx).into_any_element()).collect();
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(24.))
-            .child(
-                kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
+        let mut rows = vec![("head".to_string(), None)];
+        rows.extend(jobs.iter().map(|(j, _)| (key(j), None)));
+        if jobs.is_empty() {
+            rows.push(("none".into(), None));
+        }
+        let n = rows.len();
+        self.list.set(rows, None);
+        self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
+            let c = Theme::of(cx).c;
+            let el = if i == 0 {
+                let active = jobs.iter().filter(|(j, _)| num(j, "enabled") != 0).count();
+                let head = kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
                     kit::primary("job-new", "New job", "add", &c)
                         .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
-                ),
-            )
-            .child(if jobs.is_empty() {
-                kit::empty(
-                    "No jobs yet. A job runs a prompt on a schedule, can add tasks, and sends you the result",
-                    &c,
-                )
+                );
+                in_column(head, px(36.))
+            } else if let Some((j, runs)) = jobs.get(i - 1) {
+                let row = p.job_row(j, runs, cx).into_any_element();
+                let above = if i == 1 { px(24.) } else { px(0.) };
+                in_column(card_row(row, i == 1, i + 1 == n, Some(px(44.)), &c), above)
             } else {
-                kit::list(rows, px(44.), &c)
-            })
+                let none = "No jobs yet. A job runs a prompt on a schedule, can add tasks, and sends you the result";
+                in_column(kit::empty(none, &c), px(24.))
+            };
+            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+        }))
     }
 
     fn when_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
@@ -407,8 +412,12 @@ impl Render for Jobs {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.job(cx) {
-            Some(j) => self.page_el(&j, cx),
-            None => self.list_el(cx),
+            Some(j) => kit::page(
+                "job-page",
+                kit::column().gap(tokens::SPACE_12).child(self.page_el(&j, cx)),
+            )
+            .into_any_element(),
+            None => self.list_el(cx).into_any_element(),
         };
         let note = self.note.clone().map(|n| {
             let undo = self.undo.is_some().then(|| {
@@ -428,10 +437,7 @@ impl Render for Jobs {
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
             .size_full()
-            .child(kit::page(
-                if self.open.is_some() { "job-page" } else { "jobs-list" },
-                kit::column().gap(tokens::SPACE_12).child(body),
-            ))
+            .child(body)
             .children(note)
     }
 }
