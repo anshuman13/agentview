@@ -88,7 +88,7 @@
     <ID>CognitiveComplexMethod:MeetingsUi.kt$@Composable fun ColumnScope.ActionMenuItems( r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, close: () -&gt; Unit, onEdit: ((Row) -&gt; Unit)?, extra: @Composable ColumnScope.() -&gt; Unit = { } )</ID>
     <ID>CognitiveComplexMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
-    <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
+    <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, onPick: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
     <ID>CognitiveComplexMethod:PersonUi.kt$internal fun LazyListScope.seriesRows(prior: List&lt;Row&gt;, repeats: Repeats?, decisions: List&lt;Pair&lt;Row, String&gt;&gt;, undone: List&lt;Pair&lt;Row, Row&gt;&gt;, onMeeting: (Row) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:PersonalForm.kt$fun formChange(edit: PersonalEdit, form: PersonalForm): FormChange</ID>
@@ -272,7 +272,7 @@
     <ID>CyclomaticComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>CyclomaticComplexMethod:NoticeActions.kt$suspend fun runNoticeAction( remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -&gt; String = { UUID.randomUUID().toString() } ): ActionResult</ID>
     <ID>CyclomaticComplexMethod:OpsLogic.kt$fun mcpState(r: McpRow): Pair&lt;String, BadgeTone&gt;</ID>
-    <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
+    <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, onPick: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
     <ID>CyclomaticComplexMethod:PersonalForm.kt$fun formChange(edit: PersonalEdit, form: PersonalForm): FormChange</ID>
     <ID>CyclomaticComplexMethod:PersonalForm.kt$private fun sourceOf(edit: PersonalEdit, data: PersonalData): Map&lt;String, String&gt;</ID>

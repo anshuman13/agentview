@@ -31,21 +31,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
-import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.app.hub.setMode
-import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.transcript.editPairs
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.net.steerCmd
 import no.pradhan.agentview.nativeapp.ui.AskCard
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -139,7 +137,7 @@ fun PermissionAsk(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean =
     AskCard(p.title, trailing = more) {
         PermissionBody(p)
         if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, mode, hub, "Allow", "Deny")
+        Decision(p, mode, hub, "Allow", "Deny", "Why not, or what to do instead")
     }
 }
 
@@ -148,7 +146,6 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
     val paragraphs = remember(p.input) { planParagraphs(p.input.s("plan")) }
     var notes by remember(p.id) { mutableStateOf(emptyMap<Int, String>()) }
     var editing by remember(p.id) { mutableStateOf<Int?>(null) }
-    val chat = LocalCardChat.current
     val modes = planApproveModes(mode, provider)
     val more: (@Composable () -> Unit)? = if (modes.isNotEmpty()) {
         {
@@ -189,14 +186,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
             }
         }
         if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, mode, hub, "Approve", "Keep planning") {
-            val text = planFeedback(paragraphs, notes)
-            when {
-                text.isEmpty() -> hub.permission(p.id, false, chat = chat)
-                chat != null -> hub.post(steerCmd(text, java.util.UUID.randomUUID().toString()), chat)
-                else -> hub.submit(text, true) {}
-            }
-        }
+        Decision(p, mode, hub, "Approve", "Keep planning", "What to change") { planFeedback(paragraphs, notes) }
     }
     editing?.let { i ->
         CommentSheet(
@@ -214,6 +204,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
     }
 }
 
+// What is typed in its field goes with the refusal as the reason, after the comments made on a plan.
 @Composable
 private fun Decision(
     p: Pending.Permission,
@@ -221,17 +212,31 @@ private fun Decision(
     hub: Hub,
     yes: String,
     no: String,
-    onNo: (() -> Unit)? = null
+    hint: String,
+    comments: () -> String = { "" }
 ) {
+    var note by rememberSaveable(p.id) { mutableStateOf("") }
     val always = p.canAlwaysAllow && p.toolName != "ExitPlanMode"
     val chat = LocalCardChat.current
+    val refuse = { hub.permission(p.id, false, chat = chat, note = refusal(comments(), note)) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Primary(yes) { hub.permission(p.id, true, chat = chat) }
         if (always) Secondary("Always allow") { hub.permission(p.id, true, true, chat) }
-        Secondary(no) { if (onNo != null) onNo() else hub.permission(p.id, false, chat = chat) }
+        AnswerField(note, { note = it }, hint) { if (note.isNotBlank()) refuse() }
+        Secondary(no, onClick = refuse)
     }
     Hint(mode)
 }
+
+// The one text field of a card: a reason or a typed answer. Send on the keyboard sends it.
+@Composable
+private fun AnswerField(text: String, onText: (String) -> Unit, hint: String, onSend: () -> Unit) = TextField(
+    text,
+    onText,
+    placeholder = hint,
+    keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+    keyboardActions = KeyboardActions(onSend = { onSend() })
+)
 
 @Composable
 private fun PermissionBody(p: Pending.Permission) {
@@ -307,7 +312,7 @@ private fun QuestionAsk(q: Pending.Question, hub: Hub) {
     var step by remember(q.id) { mutableIntStateOf(0) }
     var answers by remember(q.id) { mutableStateOf(emptyMap<String, String>()) }
     var picked by remember(q.id) { mutableStateOf(emptyList<String>()) }
-    var other by remember(q.id) { mutableStateOf<String?>(null) }
+    var typed by rememberSaveable(q.id) { mutableStateOf("") }
     val chat = LocalCardChat.current
     val qq = q.questions.getOrNull(step) ?: return
     val total = q.questions.size
@@ -315,7 +320,7 @@ private fun QuestionAsk(q: Pending.Question, hub: Hub) {
     fun go(to: Int) {
         step = to
         picked = emptyList()
-        other = null
+        typed = ""
     }
     fun answer(value: String) {
         val next = answers + (qq.question to value)
@@ -329,7 +334,7 @@ private fun QuestionAsk(q: Pending.Question, hub: Hub) {
     fun pick(label: String) {
         if (!multi) answer(label) else picked = if (label in picked) picked - label else picked + label
     }
-    val result = (picked + listOfNotNull(other?.trim())).filter { it.isNotEmpty() }.joinToString(", ")
+    val result = (picked + typed.trim()).filter { it.isNotEmpty() }.joinToString(", ")
     AskCard(qq.header.ifEmpty { "Question" }, muted = true, meta = if (total > 1) "${step + 1} of $total" else "") {
         Text(qq.question, style = Type.body, color = av.fg)
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
@@ -342,24 +347,14 @@ private fun QuestionAsk(q: Pending.Question, hub: Hub) {
             ) {
                 pick(o.label)
             }
-            val text = other
-            if (text == null) {
-                OptionRow(multi, false, "Other…", "", null, muted = true) { other = "" }
-            } else {
-                TextField(
-                    value = text,
-                    onValueChange = { other = it },
-                    placeholder = "Type your answer",
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (result.isNotEmpty()) answer(result) }),
-                )
-            }
+            AnswerField(typed, { typed = it }, "Or type your answer") { if (result.isNotEmpty()) answer(result) }
         }
-        if (step > 0 || multi || other != null) {
+        val sends = multi || typed.isNotBlank()
+        if (step > 0 || sends) {
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                if (multi || other != null) {
+                if (sends) {
                     Secondary(
-                        if (step + 1 < total) "Next" else "Done",
+                        if (step + 1 < total) "Next" else "Send answer",
                         enabled = result.isNotEmpty()
                     ) {
                         answer(result)
@@ -378,7 +373,6 @@ private fun OptionRow(
     label: String,
     description: String,
     preview: String?,
-    muted: Boolean = false,
     onPick: () -> Unit
 ) {
     Row(
@@ -402,11 +396,11 @@ private fun OptionRow(
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
-            Text(label, style = Type.body, color = if (muted) av.fgMuted else av.fg)
+            Text(label, style = Type.body, color = av.fg)
             if (description.isNotEmpty()) Desc(description)
             if (preview != null) CodeBlock(preview, modifier = Modifier.heightIn(max = Tokens.scrollShort))
         }
-        if (!multi && !muted) {
+        if (!multi) {
             Text(
                 "Pick",
                 style = Type.label,

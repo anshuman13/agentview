@@ -208,7 +208,9 @@ class ProtocolTest {
     fun commandsMatchTheWebProtocol() {
         assertEquals("""{"type":"steer","text":"go","id":"i"}""", steerCmd("go", "i"))
         assertEquals("""{"type":"permission","id":"p","allow":true,"always":true}""", permissionCmd("p", true, true))
-        assertEquals("""{"type":"permission","id":"p","allow":false}""", permissionCmd("p", false))
+        assertEquals("""{"type":"permission","id":"p","allow":false}""", permissionCmd("p", false, note = " "))
+        val note = permissionCmd("p", false, note = "Use the copy ")
+        assertEquals("""{"type":"permission","id":"p","allow":false,"note":"Use the copy"}""", note)
         assertEquals(
             """{"type":"answer","id":"q","answers":{"Which?":"A, B"}}""",
             answerCmd("q", mapOf("Which?" to "A, B"))

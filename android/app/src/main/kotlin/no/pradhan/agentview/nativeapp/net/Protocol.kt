@@ -632,7 +632,8 @@ fun runCmd(run: String, op: String) = cmd("run") {
     put("op", op)
 }
 
-fun permissionCmd(id: String, allow: Boolean, always: Boolean = false) = cmd("permission") {
+// note is the reason that goes with a refusal.
+fun permissionCmd(id: String, allow: Boolean, always: Boolean = false, note: String = "") = cmd("permission") {
     put("id", id)
     put("allow", allow)
     if (always) put("always", true)
@@ -645,6 +646,7 @@ fun allowBlockedCmd(id: String) = cmd("allow_blocked") { put("id", id) }
 fun sendNowCmd(id: String) = cmd("send_now") { put("id", id) }
 fun setModelCmd(model: String) = cmd("set_model") { put("model", model) }
 fun setEffortCmd(effort: String) = cmd("set_effort") { put("effort", effort) }
+    if (!allow && note.isNotBlank()) put("note", note.trim())
 fun setOutputStyleCmd(style: String) = cmd("set_output_style") { put("style", style) }
 fun usageCmd() = cmd("usage")
 fun contextUsageCmd() = cmd("context_usage")

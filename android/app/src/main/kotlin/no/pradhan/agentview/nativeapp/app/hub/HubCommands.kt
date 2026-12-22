@@ -219,10 +219,13 @@ fun Hub.answer(id: String, answers: Map<String, String>, chat: String? = null) =
     chat ?: store.wanted
 )
 
-fun Hub.permission(id: String, allow: Boolean, always: Boolean = false, chat: String? = null) = post(
-    permissionCmd(id, allow, always),
-    chat ?: store.wanted
-)
+fun Hub.permission(
+    id: String,
+    allow: Boolean,
+    always: Boolean = false,
+    chat: String? = null,
+    note: String = ""
+) = post(permissionCmd(id, allow, always, note), chat ?: store.wanted)
 
 fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 

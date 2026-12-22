@@ -37,6 +37,10 @@ fun planFeedback(paragraphs: List<String>, notes: Map<Int, String>, on: String =
     return if (parts.isEmpty()) "" else "Comments on $on:\n\n" + parts.joinToString("\n\n")
 }
 
+// The reason that goes with a refusal: the comments on a plan, then what was typed.
+fun refusal(comments: String, note: String): String =
+    listOf(comments, note.trim()).filter(String::isNotEmpty).joinToString("\n\n")
+
 // web blockedRule: the command of a blocked Bash rule, unescaped; any other rule as it is.
 fun blockedRule(rule: String): String =
     if (rule.startsWith(

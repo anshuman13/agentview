@@ -170,9 +170,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   tries
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
-- **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning with comments sends one
-  message that quotes each commented paragraph
+- **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
+  that quotes each commented paragraph, then what is typed in the field
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
+- **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have one text field: the reason that goes
+  with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing
 - **Review each turn** (Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first
   edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a
