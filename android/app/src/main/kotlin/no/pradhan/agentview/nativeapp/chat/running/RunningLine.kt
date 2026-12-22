@@ -31,6 +31,7 @@ import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.openBuilds
 import no.pradhan.agentview.nativeapp.chat.rememberReading
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
+import no.pradhan.agentview.nativeapp.chat.work.Families
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -112,7 +113,7 @@ internal fun rememberRunningWork(hub: Hub, live: LiveChat, session: SessionInfo?
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val sessionId = live.sessionId ?: session?.sessionId
     val builds = rememberBuilds(hub, sessionId, view, chats)
-    val sides = remember(view.events) { sideSessions(view.events) }
+    val sides = remember(live, chats, ws.saved) { Families(ws.saved, chats).sidesOf(live) }
     val shells = session?.shells.orEmpty()
     val running = session?.running ?: live.running
     return remember(live, running, view.agents, view.checklist, shells, builds, runs, sides, chats, ws.seen) {

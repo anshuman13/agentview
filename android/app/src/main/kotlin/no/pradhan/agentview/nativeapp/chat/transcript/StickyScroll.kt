@@ -131,7 +131,7 @@ internal fun FollowNewest(
         val info = listState.layoutInfo
         val row = info.visibleItemsInfo.firstOrNull { it.index == at + lead }
         val inView = row != null && row.offset + row.size <= info.viewportEndOffset
-        val skip = at < 0 || !stick.value || turn != null
+        val skip = at < 0 || !stick.value || turn != null || hub.places.goesBack(chatId)
         if (skip || hub.findRequest.value != null || inView) {
             opened = true
             return@LaunchedEffect

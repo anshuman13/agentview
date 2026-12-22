@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,14 +26,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.forkReply
 import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.app.hub.rewindPreview
+import no.pradhan.agentview.nativeapp.chat.work.useInMain
 import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.providerLabel
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -81,27 +86,36 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
             Unit
         }
     }
+    val mainOf by hub.shell.mainOf.collectAsStateWithLifecycle()
+    val main = mainOf?.takeIf { r.answer }?.let { { text: String -> hub.useInMain(it, text) } }
     val more = @Composable { close: () -> Unit ->
+        if (main != null && !last) {
+            MenuItem("Use in main chat", "arrow-left", {
+                close()
+                main(r.text)
+            })
+        }
         ReplyMenuItems(hub, chat, r.item.id.takeIf { r.fork }, close, rewind)
     }
     OlderReplyMenu(r, enabled = !last, more = more) {
         Column {
             if (last) text() else DisableSelection(text)
-            if (last) ReplyButtons(r, more.takeIf { r.fork || rewind != null })
+            if (last) ReplyButtons(r, main, more.takeIf { r.fork || rewind != null })
         }
     }
     asking?.let { RewindDialog(hub, chat, it) { asking = null } }
 }
 
 @Composable
-private fun ReplyButtons(r: ReplyInfo, more: (@Composable (() -> Unit) -> Unit)?) {
+private fun ReplyButtons(r: ReplyInfo, main: ((String) -> Unit)?, more: (@Composable (() -> Unit) -> Unit)?) {
     val copyText = rememberCopyText()
-    Row(Modifier.offset(x = -Tokens.sp6)) {
+    Row(Modifier.offset(x = -Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
         if (r.answer) {
             IconBtn("copy", "Copy", { copyText(r.text, "Reply") }, iconSize = Tokens.icon)
             IconBtn(readIcon(r), readLabel(r), { r.read() }, on = r.reading, iconSize = Tokens.icon)
         }
         if (more != null) MoreButton("Reply actions") { more(it) }
+        main?.let { use -> Button("Use in main chat", { use(r.text) }, size = ButtonSize.Sm) }
     }
 }
 
@@ -166,7 +180,7 @@ private fun ReplyMenuItems(hub: Hub, chat: String, fork: String?, close: () -> U
         })
         MenuItem("Ask on the side", "comment-discussion", {
             close()
-            hub.askOnTheSide(chat)
+            hub.askSide.value = chat
         })
     }
     if (onRewind != null) {

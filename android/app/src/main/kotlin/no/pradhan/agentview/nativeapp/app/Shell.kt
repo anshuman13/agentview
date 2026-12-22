@@ -72,6 +72,7 @@ import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
+import no.pradhan.agentview.nativeapp.chat.work.SpecPage
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
@@ -119,6 +120,7 @@ import no.pradhan.agentview.nativeapp.workspace.SketchesScreen
 import no.pradhan.agentview.nativeapp.workspace.TerminalScreen
 
 private const val ORIGIN_ROUTE = "origin"
+private const val SPEC_ROUTE = "spec"
 
 internal fun icon(t: Tab): String = when (t) {
     Tab.Codex -> "sparkle"
@@ -151,7 +153,7 @@ private fun DestLabel(d: Dest) = Text(d.label, style = Type.label, color = Color
 
 private fun isMore(route: String?) = route != null && (route.startsWith("more/") || route == ORIGIN_ROUTE)
 
-private fun isAgent(route: String?) = route != null && (route.startsWith("agent/") || route.startsWith("work/"))
+private fun isAgent(route: String?) = route != null && (route.startsWith("agent/") || route.startsWith(SPEC_ROUTE))
 
 private fun NavHostController.popAgents() {
     while (isAgent(currentDestination?.route)) if (!popBackStack()) break
@@ -188,6 +190,12 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
         hub.undoable.collectLatest { u ->
             val action = if (u.undo != null) "Undo" else null
             if (show(u.text, action, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
+        }
+    }
+    LaunchedEffect(Unit) {
+        hub.shell.spec.filterNotNull().collect {
+            nav.navigate("$SPEC_ROUTE?path=${Uri.encode(it.path)}&chat=${Uri.encode(it.chat)}")
+            hub.shell.spec.value = null
         }
     }
     LaunchedEffect(link) {
@@ -330,7 +338,21 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
                 hub,
                 e.arguments?.getString("id") ?: "",
                 onBack = { nav.popBackStack() },
-                onOpenAgent = openAgent
+                onOpenAgent = openAgent,
+                onStep = { id ->
+                    nav.navigate("agent/${Uri.encode(id)}") { popUpTo("agent/{id}") { inclusive = true } }
+                }
+            )
+        }
+        composable(
+            "$SPEC_ROUTE?path={path}&chat={chat}",
+            arguments = listOf("path", "chat").map { navArgument(it) { type = NavType.StringType } }
+        ) { e ->
+            SpecPage(
+                hub,
+                e.arguments?.getString("path").orEmpty(),
+                e.arguments?.getString("chat").orEmpty(),
+                onBack = { nav.popBackStack() }
             )
         }
         (MORE_MAIN + MORE_TOOLS + MORE_OTHER).forEach { m ->

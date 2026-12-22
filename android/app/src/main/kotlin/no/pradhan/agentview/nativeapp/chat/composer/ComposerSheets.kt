@@ -80,7 +80,7 @@ internal fun ComposerSheets(
     onSheet: (Picker?) -> Unit
 ) {
     when (sheet) {
-        Picker.Add -> AddSheet(session, attach, onSheet)
+        Picker.Add -> AddSheet(session, attach, { hub.askSide.value = hub.store.wanted }, onSheet)
         Picker.Context -> ContextSheet(s, session, { onSheet(Picker.Add) }, onSheet)
         // The header's ring opens it over the chat, so Back closes it.
         Picker.Ring -> ContextSheet(s, session, null, onSheet)
@@ -140,6 +140,7 @@ internal fun ComposerSheets(
 private fun AddSheet(
     session: SessionInfo?,
     attach: Attach,
+    onSide: () -> Unit,
     onSheet: (Picker?) -> Unit
 ) {
     val c = av
@@ -173,6 +174,10 @@ private fun AddSheet(
                 })
                 Hairline(lead = true)
             }
+            SideRow(session, icon) {
+                onSheet(null)
+                onSide()
+            }
             ListRow("Chat settings", settings, leading = icon("settings-gear"), onClick = {
                 onSheet(Picker.Settings)
             }, trailing = { Chevron() })
@@ -205,6 +210,18 @@ private fun AddSheet(
             }
         }
     }
+}
+
+@Composable
+private fun SideRow(session: SessionInfo?, icon: (String) -> @Composable () -> Unit, onClick: () -> Unit) {
+    if (session?.capabilities?.forkAt == false) return
+    ListRow(
+        "Ask on the side",
+        "A copy of this chat answers",
+        leading = icon("comment-discussion"),
+        onClick = onClick
+    )
+    Hairline(lead = true)
 }
 
 @Composable

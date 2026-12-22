@@ -86,7 +86,11 @@ const second = {
 
 function stateOf(id: string | null, long: boolean) {
   if (id === 'c5' && long) return longChat();
-  return { c2: second, c3: diagram, c4: empty, c6: hostile }[id ?? ''] ?? chat;
+  const known = { c1: chat, c2: second, c3: diagram, c4: empty, c6: hostile }[id ?? 'c1'];
+  // A chat a test added with /stub/send: the first chat's messages under its own id, not running.
+  return (
+    known ?? { ...chat, pending: [], session: { ...chat.session, running: false, id: id ?? '', sessionId: `s${id}` } }
+  );
 }
 
 function initMessages(id: string | null, long = false) {

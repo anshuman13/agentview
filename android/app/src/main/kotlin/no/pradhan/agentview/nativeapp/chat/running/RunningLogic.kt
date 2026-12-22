@@ -1,6 +1,8 @@
 package no.pradhan.agentview.nativeapp.chat.running
 
+import no.pradhan.agentview.nativeapp.app.ChatGroup
 import no.pradhan.agentview.nativeapp.app.appCounts
+import no.pradhan.agentview.nativeapp.app.chatGroup
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.chat.ChatTone
 import no.pradhan.agentview.nativeapp.chat.build.BuildRow
@@ -14,7 +16,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.checklistDone
 import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
 import no.pradhan.agentview.nativeapp.chat.statusLine
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
-import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -32,7 +33,7 @@ data class RunningFacts(
     val builds: List<SpawnedBuild> = emptyList(),
     val runs: List<ChatRun> = emptyList(),
     val checklist: List<ChecklistItem>? = null,
-    val sideSessions: Set<String> = emptySet(),
+    val sides: List<LiveChat> = emptyList(),
     val chats: List<LiveChat> = emptyList(),
     val seen: Map<String, Long> = emptyMap()
 )
@@ -49,9 +50,17 @@ data class RunningAgent(
 
 data class RunningBuild(val row: BuildRow, val line: String, val needs: Boolean)
 
-data class SideChat(val id: String, val title: String, val state: String, val tone: ChatTone, val lastActive: Long) {
+data class SideChat(
+    val id: String,
+    val title: String,
+    val state: String,
+    val tone: ChatTone,
+    val lastActive: Long,
+    // Answered since you last looked.
+    val unread: Boolean = false
+) {
     val needs get() = tone == ChatTone.Needs
-    val open get() = needs || tone == ChatTone.Running
+    val open get() = needs || unread || tone == ChatTone.Running
 }
 
 // items is empty while the list itself is not loaded; the counts then come from the live chat.
@@ -76,27 +85,18 @@ data class RunningWork(
     val isEmpty get() = agents.isEmpty() && builds.isEmpty() && sides.isEmpty() && shells.isEmpty() && todo == null
 }
 
-private const val SUBTASK_STARTED = "Started the subtask"
-
-// The sessions this chat's /subtask messages started, from the server's line about each.
-fun sideSessions(events: List<ChatEvent>): Set<String> = events
-    .filter { it.kind == "system" && it.text.startsWith(SUBTASK_STARTED) }
-    .mapNotNullTo(mutableSetOf()) { it.from }
-
-private fun LiveChat.isOneOf(sessions: Set<String>) = sessionId in sessions || firstSession in sessions
-
 // The counts and groups for the line and the sheet. A build or side chat of this chat counts here, not among the
 // others.
 fun runningWork(f: RunningFacts): RunningWork {
     val children = f.builds.mapNotNull { it.chatId }.toSet()
-    val sides = f.chats.filter { it.id != f.chat.id && it.isOneOf(f.sideSessions) }
-    val mine = sides.map { it.id }.toSet() + children + f.chat.id
+    val mine = f.sides.map { it.id }.toSet() + children + f.chat.id
     val others = f.chats.filter { it.id !in mine }
     val counts = appCounts(others.map { countChat(it, f.seen) }, "", 0, emptyList(), emptyMap())
     val work = RunningWork(
         agents = runningAgents(f),
         builds = openBuilds(f.builds).map { runningBuild(it, f) }.sortedBy { !it.needs },
-        sides = sides.map(::sideChat).sortedWith(compareBy({ !it.needs }, { !it.open }, { -it.lastActive })),
+        sides = f.sides.map { sideChat(it, f.seen) }
+            .sortedWith(compareBy({ !it.needs }, { !it.open }, { -it.lastActive })),
         shells = f.shells.filter { it.endedAt == null },
         todo = toDo(f)
     )
@@ -151,14 +151,15 @@ private fun runningBuild(b: SpawnedBuild, f: RunningFacts): RunningBuild {
     return RunningBuild(row, (listOf(status) + rest).filter { it.isNotEmpty() }.joinToString(" · "), row.needs || asks)
 }
 
-private fun sideChat(c: LiveChat): SideChat {
+private fun sideChat(c: LiveChat, seen: Map<String, Long>): SideChat {
     val status = statusLine(c, null)
     return SideChat(
         c.id,
         c.title.ifBlank { "Side chat" },
         if (status.tone == ChatTone.Idle) "Answered" else status.text,
         status.tone,
-        c.lastActive
+        c.lastActive,
+        chatGroup(countChat(c, seen)) == ChatGroup.Done
     )
 }
 

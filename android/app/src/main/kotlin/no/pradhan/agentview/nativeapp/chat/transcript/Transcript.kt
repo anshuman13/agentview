@@ -174,6 +174,8 @@ fun Transcript(
     val lead = queued.size + (if (failed != null) 1 else 0) + (if (running) 1 else 0)
     TrackPrompt(listState, list, lead, atBottom, onPrompt)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
+    NotePlace(hub.places, chatId, list, listState, atBottom)
+    ReturnToPlace(hub, chatId, list, listState, settled, lead) { stick.value = false }
     JumpToTurn(hub, jump, list, listState, stick, pin, lead)
     val margin = with(LocalDensity.current) { Tokens.touch.roundToPx() }
     LaunchedEffect(subChats.hit) {

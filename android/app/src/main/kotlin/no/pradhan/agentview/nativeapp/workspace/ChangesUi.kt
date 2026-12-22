@@ -775,7 +775,8 @@ fun CommentSheet(
     onDismiss: () -> Unit,
     initial: String = "",
     sendLabel: String = "Send to composer",
-    onRevert: (() -> Unit)? = null
+    onRevert: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
     Sheet(onDismiss, title) {
@@ -796,6 +797,12 @@ fun CommentSheet(
                 enabled = text.isNotBlank(),
                 fill = true
             )
+            if (onRemove != null) {
+                Button("Remove comment", {
+                    onRemove()
+                    onDismiss()
+                }, fill = true)
+            }
             if (onRevert != null) {
                 Button(
                     "Revert this change",

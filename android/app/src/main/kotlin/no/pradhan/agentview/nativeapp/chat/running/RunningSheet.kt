@@ -1,9 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.running
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,27 +10,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.ChatTone
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
-import no.pradhan.agentview.nativeapp.chat.sheetHeight
+import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunActions
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunRows
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.loopNow
-import no.pradhan.agentview.nativeapp.codex.autopilot.openChatOf
 import no.pradhan.agentview.nativeapp.codex.autopilot.runLine
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.runCmd
 import no.pradhan.agentview.nativeapp.ops.Agent
-import no.pradhan.agentview.nativeapp.ops.AgentBody
 import no.pradhan.agentview.nativeapp.ops.AgentList
-import no.pradhan.agentview.nativeapp.ops.agentMeta
 import no.pradhan.agentview.nativeapp.ops.elapsed
 import no.pradhan.agentview.nativeapp.ops.withLiveAgents
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -55,7 +50,6 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -73,50 +67,14 @@ internal fun RunningSheet(
 ) {
     val agents = remember(loaded, live.agentList) { withLiveAgents(loaded, live.agentList) }
     val run by hub.store.state.select(live.id) { activeRun(it.runs, live.id) }
-    val shown = panels.shownAgent(agents)
     val canStop = session?.capabilities?.stopTask ?: true
     Sheet(
-        onDismiss = { panels.closeRunning() },
-        title = shown?.description ?: "Running in this chat",
+        onDismiss = { panels.running = false },
+        title = "Running in this chat",
         padded = false,
-        onBack = shown?.let { { panels.agent = null } },
-        action = { SheetAction(hub, shown, run, canStop) },
+        action = { run?.let { RunActions(hub, it) } },
     ) {
-        if (shown == null) {
-            RunningList(hub, live, work, run, agents, panels, canStop)
-        } else {
-            ShownAgent(hub, shown, session?.cwd ?: live.cwd, live.id) { id ->
-                if (agents.any { it.id == id }) {
-                    panels.agent = id
-                } else {
-                    panels.closeRunning()
-                    onOpenAgent(id)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SheetAction(hub: Hub, shown: Agent?, run: ChatRun?, canStop: Boolean) {
-    if (shown == null) {
-        run?.let { RunActions(hub, it) }
-    } else if (shown.status == "running" && shown.group == null && canStop) {
-        StopButton(hub, shown.id, "this agent")
-    }
-}
-
-@Composable
-private fun ShownAgent(hub: Hub, agent: Agent, cwd: String, chat: String, onOpen: (String) -> Unit) {
-    val now by rememberNow(agent.status == "running")
-    Column {
-        Text(
-            agentMeta(agent, now),
-            Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
-            style = Type.footnote,
-            color = av.fgMuted,
-        )
-        Box(Modifier.height(sheetHeight()).keepScrollInside()) { AgentBody(hub, agent, cwd, chat, onOpen) }
+        RunningList(hub, live, work, agents, canStop, { panels.running = false }, onOpenAgent)
     }
 }
 
@@ -125,27 +83,32 @@ private fun RunningList(
     hub: Hub,
     live: LiveChat,
     work: RunningWork,
-    run: ChatRun?,
     agents: List<Agent>,
-    panels: ChatPanels,
-    canStop: Boolean
+    canStop: Boolean,
+    close: () -> Unit,
+    onOpenAgent: (String) -> Unit
 ) {
+    val run by hub.store.state.select(live.id) { activeRun(it.runs, live.id) }
+    val openAgent = { id: String ->
+        close()
+        onOpenAgent(id)
+    }
     val clock = rememberNow(!work.isEmpty)
     val now = { clock.value }
     val scope = rememberCoroutineScope()
     val build = @Composable { b: RunningBuild ->
         BuildRow(hub, b, {
-            panels.closeRunning()
-            panels.openFile(it, null, live.id, live.sessionId)
+            close()
+            hub.shell.spec.value = SpecLink(it, b.row.chatId.orEmpty())
         }) {
-            panels.closeRunning()
-            scope.launch { hub.openChatOf(b.row.chatId.orEmpty(), b.row.sessionId) }
+            close()
+            b.row.chatId?.let { openWork(hub, it) } ?: scope.launch { hub.openSaved(b.row.sessionId) }
         }
     }
     val side = @Composable { s: SideChat ->
         SideRow(s, now) {
-            panels.closeRunning()
-            hub.open(s.id)
+            close()
+            openWork(hub, s.id)
         }
     }
     val earlier = remember(agents, live.agentList) { agents.filter { a -> live.agentList.none { it.id == a.id } } }
@@ -157,13 +120,13 @@ private fun RunningList(
         SectionHeader("Agents", work.agents.size.toString()) {
             if (stops.size > 1) StopAll(hub, stops)
         }
-        Group { Rows(work.agents) { a -> AgentRow(hub, a, now, canStop) { panels.agent = a.id } } }
+        Group { Rows(work.agents) { a -> AgentRow(hub, a, now, canStop) { openAgent(a.id) } } }
     }
     Section("Builds", work.builds.filter { !it.needs }) { build(it) }
     Section("Side chats", work.sides.filter { !it.needs }) { side(it) }
     Section("Commands", work.shells) { CommandRow(hub, it, now) }
     work.todo?.let { ToDoList(it) }
-    EarlierAgents(earlier, run == null && work.isEmpty, now) { panels.agent = it }
+    EarlierAgents(earlier, run == null && work.isEmpty, now, openAgent)
 }
 
 @Composable

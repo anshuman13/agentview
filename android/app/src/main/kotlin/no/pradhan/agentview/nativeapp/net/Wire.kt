@@ -20,6 +20,7 @@ data class SavedSession(
     val via: String? = null,
     val startedAt: Long? = null,
     val spawnedBy: String? = null,
+    val sideOf: String? = null,
     val nestedIn: String? = null,
     val section: String? = null,
     val subs: String? = null,

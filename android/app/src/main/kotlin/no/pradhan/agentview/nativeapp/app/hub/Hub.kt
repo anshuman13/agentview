@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
+import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.WORK
@@ -100,7 +101,6 @@ const val WORKSPACE_MIN_AGE_MS = 30_000L
 const val BUILD_RETRY_MS = 3_000L
 const val DEFAULT_CODE_FONT = 13
 private const val CHAT_KEY = "chat"
-private const val SIDE_COMMAND = "/subtask "
 private const val FLUSH_RETRY_MS = 15_000L
 private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
@@ -262,6 +262,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val jumpTurn = MutableStateFlow<String?>(null)
     val findRequest = MutableStateFlow<FindRequest?>(null)
     val shell = ShellState()
+
+    // Where each chat was being read, for the way back from an agent, build or side chat over it.
+    val places = ChatPlaces()
+
+    // The build chat that shows its tasks instead of its messages.
+    val buildTasks = MutableStateFlow<String?>(null)
+
+    // The chat a reply's Ask on the side asks in.
+    val askSide = MutableStateFlow<String?>(null)
 
     internal val pullCache = PullCache()
 
@@ -613,13 +622,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // Adds a sent prompt to the composer of a chat that is already on screen (web agentview:insert).
     fun useAgain(chat: String, text: String) {
         appendDraft(chat, text)
-        composerFocus.tryEmit(chat)
-    }
-
-    // Turns the chat's draft into a question for a copy of the chat (the server's /subtask) and opens the composer.
-    fun askOnTheSide(chat: String) {
-        if (!draft(chat).startsWith(SIDE_COMMAND)) setDraft(chat, SIDE_COMMAND + draft(chat))
-        draftChanged.tryEmit(chat)
         composerFocus.tryEmit(chat)
     }
 

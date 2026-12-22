@@ -28,13 +28,13 @@ fun planQuote(paragraph: String): String {
 }
 
 // web planFeedback: one message quoting each commented paragraph, then the comment; empty when there are none.
-fun planFeedback(paragraphs: List<String>, notes: Map<Int, String>): String {
+fun planFeedback(paragraphs: List<String>, notes: Map<Int, String>, on: String = "the plan"): String {
     val parts = paragraphs.mapIndexedNotNull { i, p ->
         notes[i]?.trim()?.takeIf {
             it.isNotEmpty()
         }?.let { "${planQuote(p)}\n$it" }
     }
-    return if (parts.isEmpty()) "" else "Comments on the plan:\n\n" + parts.joinToString("\n\n")
+    return if (parts.isEmpty()) "" else "Comments on $on:\n\n" + parts.joinToString("\n\n")
 }
 
 // web blockedRule: the command of a blocked Bash rule, unescaped; any other rule as it is.

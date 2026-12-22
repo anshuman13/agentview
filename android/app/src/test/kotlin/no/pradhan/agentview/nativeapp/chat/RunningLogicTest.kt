@@ -5,9 +5,8 @@ import no.pradhan.agentview.nativeapp.chat.running.RunningFacts
 import no.pradhan.agentview.nativeapp.chat.running.RunningWork
 import no.pradhan.agentview.nativeapp.chat.running.lastOutput
 import no.pradhan.agentview.nativeapp.chat.running.runningWork
-import no.pradhan.agentview.nativeapp.chat.running.sideSessions
+import no.pradhan.agentview.nativeapp.chat.work.Families
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
-import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -73,22 +72,19 @@ class RunningLogicTest {
         assertEquals("", work.elsewhere)
     }
 
-    @Test fun sideChatsComeFromTheSubtaskLines() {
-        val events = listOf(
-            ChatEvent("1", "system", text = "Started the subtask in a new chat", from = "s-a"),
-            ChatEvent("2", "system", text = "Forked from Trip", from = "s-b"),
-            ChatEvent("3", "system", text = "Started the subtask in a new chat", from = "s-c")
-        )
-        assertEquals(setOf("s-a", "s-c"), sideSessions(events))
+    @Test fun sideChatsCountWhileTheyRunOrHaveANewAnswer() {
         val chats = listOf(
-            LiveChat("a", "What does the cache cost?", sessionId = "s-a"),
+            LiveChat("a", "What does the cache cost?", sessionId = "s-a", sideOf = "s-me", lastActive = 9),
             LiveChat("b", sessionId = "s-b", running = true),
-            LiveChat("c", "Find slow lists", sessionId = "s-new", firstSession = "s-c", running = true)
+            LiveChat("c", "Find slow lists", sessionId = "s-c", sideOf = "s-me", running = true)
         )
-        val work = runningWork(RunningFacts(me, sideSessions = sideSessions(events), chats = chats))
+        val sides = Families(emptyList(), chats + me).sidesOf(me)
+        val work = runningWork(RunningFacts(me, sides = sides, chats = chats, seen = mapOf("s-a" to 20L)))
         assertEquals(listOf("c" to "Working", "a" to "Answered"), work.sides.map { it.id to it.state })
         assertEquals("1 side chat", work.here)
         assertEquals("1 chat running", work.elsewhere)
+        val unread = runningWork(RunningFacts(me, sides = sides, chats = chats, seen = mapOf("s-a" to 5L)))
+        assertEquals("2 side chats", unread.here)
     }
 
     @Test fun anotherChatThatNeedsYouGoesBeforeTheRunningOnes() {

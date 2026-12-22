@@ -152,6 +152,7 @@ data class LiveChat(
     val sessionId: String? = null,
     val firstSession: String? = null,
     val spawnedBy: String? = null,
+    val sideOf: String? = null,
     val stalled: Boolean = false,
     val model: String? = null,
     val edits: Edits? = null,
@@ -206,7 +207,9 @@ data class Round(
     val at: Long = 0,
     val outcome: String = "",
     val line: String = "",
-    val tokens: TurnTokens? = null
+    val tokens: TurnTokens? = null,
+    // The spec task a build's round worked on.
+    val task: String? = null
 )
 
 // One earlier session of a chat, as /api/chat/subchats returns it.

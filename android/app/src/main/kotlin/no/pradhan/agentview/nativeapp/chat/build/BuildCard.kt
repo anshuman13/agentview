@@ -20,10 +20,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.net.runCmd
@@ -32,7 +34,6 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -53,7 +54,6 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
     val card = buildCard(it.use.input.s("spec"), it.use.input.s("request"), it.result?.text, index, builds)
     val active = card.status != "Done" && card.status != "Stopped"
     val scope = rememberCoroutineScope()
-    val openFile = LocalOpenFile.current
 
     LaunchedEffect(sessionId, tick, active) {
         if (sessionId == null) return@LaunchedEffect
@@ -63,7 +63,7 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
 
     var sent by remember { mutableStateOf<String?>(null) }
     val resume = card.resume?.takeIf { r -> sent != "${r.run}:${card.status}" }
-    val actions = cardActions(hub, card, resume, openFile, scope) { sent = it }
+    val actions = cardActions(hub, card, resume, scope) { sent = it }
     val meta = listOf(card.tasks, card.round).filter { s -> s.isNotEmpty() }.joinToString(" · ")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
         ListRow(
@@ -103,12 +103,11 @@ private fun cardActions(
     hub: Hub,
     card: BuildCardText,
     resume: BuildCardResume?,
-    openFile: ((String, Int?) -> Unit)?,
     scope: CoroutineScope,
     onSent: (String) -> Unit
 ): List<CardAction> {
     val go: (() -> Unit)? = when (val open = card.open) {
-        is BuildCardOpen.Chat -> ({ hub.open(open.id) })
+        is BuildCardOpen.Chat -> ({ openWork(hub, open.id) })
         is BuildCardOpen.Session -> ({ scope.launch { hub.openSaved(open.id) } })
         null -> null
     }
@@ -120,7 +119,8 @@ private fun cardActions(
             }
         },
         card.spec?.let { spec ->
-            openFile?.let { f -> CardAction("Open spec", ButtonVariant.Plain) { f(spec, null) } }
+            val chat = (card.open as? BuildCardOpen.Chat)?.id.orEmpty()
+            CardAction("Open spec", ButtonVariant.Plain) { hub.shell.spec.value = SpecLink(spec, chat) }
         },
         go?.let { CardAction("Open", ButtonVariant.Plain, it) },
     )

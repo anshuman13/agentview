@@ -43,8 +43,8 @@ round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events c
 card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
 build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
 `build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
-([chats.md](chats.md#phone-transcript)). The build chat's header shows "Started from <parent title>",
-which opens the parent, and what the build does now: "Task n of N · <task> · until HH:MM".
+([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its tasks. A build typed
+in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec.
 
 The desktop app has the "Started from" line and its back arrow, but no build card or bar: open the build chat from the
 sidebar and answer there. The MCP tool `approve_build` works from the calling chat on either client: every paused build it

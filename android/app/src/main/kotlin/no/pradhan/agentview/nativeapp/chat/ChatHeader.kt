@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -22,7 +21,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +33,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
@@ -47,14 +44,13 @@ import no.pradhan.agentview.nativeapp.chat.composer.usageHigh
 import no.pradhan.agentview.nativeapp.chat.composer.usageText
 import no.pradhan.agentview.nativeapp.chat.outline.promptText
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
+import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
-import no.pradhan.agentview.nativeapp.sessions.StartedFrom
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
-import no.pradhan.agentview.nativeapp.sessions.startedFrom
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -97,7 +93,7 @@ internal fun ChatHeader(
         if (reading) {
             ReadingLine(hub, live, panels, facts.onStep)
         } else {
-            FullHeader(hub, live, session, panels, cwd, facts, onChats)
+            Column { FullHeader(hub, live, session, panels, cwd, facts, onChats) }
         }
     }
 }
@@ -139,8 +135,8 @@ private fun FullHeader(
 ) {
     val ws by hub.workspace.collectAsStateWithLifecycle()
     var newChat by remember { mutableStateOf(false) }
-    val from = rememberStartedFrom(hub, live, session, onChats)
-    val scope = rememberCoroutineScope()
+    val over = facts.over
+    if (over != null) OverLine(over, facts.what, facts.onParent) { facts.onSibling(it) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Tokens.sp2, vertical = Tokens.gapXs),
         verticalAlignment = Alignment.CenterVertically
@@ -161,10 +157,10 @@ private fun FullHeader(
                     panels.chats = true
                 })
             }
-            from?.let {
-                MenuItem(it.text, "arrow-left", {
+            facts.onTasks?.let { tasks ->
+                MenuItem("Tasks", "checklist", {
                     close()
-                    scope.launch { hub.openSaved(it.sessionId) }
+                    tasks()
                 })
             }
             facts.pr?.let { pr ->
@@ -224,34 +220,6 @@ private fun HeaderTitle(
     }
 }
 
-// The chat that started this one: a build chat's own link once its session is saved, before that the live link. Back in
-// a build chat returns to it, only on the one-chat route (onChats set), so the Sessions pane keeps its own Back on wide
-// windows; if the switch fails, Back goes to the list.
-@Composable
-private fun rememberStartedFrom(
-    hub: Hub,
-    live: LiveChat,
-    session: SessionInfo?,
-    onChats: (() -> Unit)?
-): StartedFrom? {
-    val ws by hub.workspace.collectAsStateWithLifecycle()
-    val from = remember(ws.saved, live.sessionId, session?.sessionId, live.spawnedBy) {
-        startedFrom(ws.saved, live.sessionId ?: session?.sessionId)
-            ?: live.spawnedBy?.let { StartedFrom("Started from another chat", it) }
-    }
-    val scope = rememberCoroutineScope()
-    var switching by remember { mutableStateOf(false) }
-    BackHandler(enabled = from != null && onChats != null && !switching) {
-        scope.launch {
-            switching = true
-            val ok = from != null && hub.openSaved(from.sessionId)
-            switching = false
-            if (!ok) onChats?.invoke()
-        }
-    }
-    return from
-}
-
 // How full the context is; amber from 80%. A tap opens the Context sheet.
 @Composable
 private fun ContextRing(pct: Int, onClick: () -> Unit) {
@@ -272,16 +240,22 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
 
-// The build chat's task line under the status, one line until a tap opens it, with Spec to read the spec and Build
-// all or Resume while the run is paused.
+// The build chat's task line under the status, one line until a tap opens it, with Tasks for the checklist, Spec to
+// read it and Build all or Resume while the run is paused.
 @Composable
-internal fun BuildHead(text: String, onSpec: (() -> Unit)?, resume: Pair<String, () -> Unit>?) {
+internal fun BuildHead(
+    text: String,
+    onTasks: (() -> Unit)?,
+    onSpec: (() -> Unit)?,
+    resume: Pair<String, () -> Unit>?
+) {
     Row(
         Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+        if (onTasks != null) Button("Tasks", onTasks, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         if (onSpec != null) Button("Spec", onSpec, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
     }

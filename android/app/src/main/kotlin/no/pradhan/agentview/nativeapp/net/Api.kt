@@ -245,7 +245,10 @@ class Api(
         "/api/chat/spawned?session=${enc(session)}",
         SpawnedBuild.serializer()
     )
-    suspend fun subChats(session: String) = list("/api/chat/subchats?session=${enc(session)}", SubChat.serializer())
+    suspend fun subChats(session: String, all: Boolean = false) = list(
+        "/api/chat/subchats?session=${enc(session)}" + if (all) "&all=1" else "",
+        SubChat.serializer()
+    )
     suspend fun subChatEvents(session: String, before: String = "", limit: Int = 150): Pair<List<ChatEvent>, Int> =
         parseEarlier(
             call(

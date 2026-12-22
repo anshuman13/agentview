@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.pulls
@@ -43,6 +44,13 @@ import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.work.AskSideSheet
+import no.pradhan.agentview.nativeapp.chat.work.BuildTasks
+import no.pradhan.agentview.nativeapp.chat.work.MessagesOnDemand
+import no.pradhan.agentview.nativeapp.chat.work.Over
+import no.pradhan.agentview.nativeapp.chat.work.buildRun
+import no.pradhan.agentview.nativeapp.chat.work.openWork
+import no.pradhan.agentview.nativeapp.chat.work.rememberParent
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
@@ -50,7 +58,6 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.providerLabel
-import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ops.PullRequest
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.branchPr
@@ -77,8 +84,6 @@ import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 class ChatPanels {
     var running by mutableStateOf(false)
 
-    // The agent open in the Running sheet; null shows the list.
-    var agent by mutableStateOf<String?>(null)
     var chats by mutableStateOf(false)
     var memory by mutableStateOf(false)
     var tools by mutableStateOf(false)
@@ -90,15 +95,12 @@ class ChatPanels {
     var file by mutableStateOf<FilePath?>(null)
     var dialog by mutableStateOf<String?>(null)
 
+    var askSide by mutableStateOf(false)
+
     // The fold whose steps the Steps sheet shows.
     var steps by mutableStateOf<String?>(null)
     internal var composerSheet by mutableStateOf<Picker?>(null)
 
-    fun shownAgent(list: List<Agent>): Agent? = agent?.let { id -> list.firstOrNull { it.id == id } }
-    fun closeRunning() {
-        running = false
-        agent = null
-    }
     fun openFile(
         path: String,
         line: Int?,
@@ -136,7 +138,13 @@ internal class HeaderFacts(
     val onReview: (() -> Unit)?,
     val onPr: (Int) -> Unit,
     // A swipe on the title: true for the next open chat, false for the previous one.
-    val onStep: (Boolean) -> Boolean
+    val onStep: (Boolean) -> Boolean,
+    // The chat this build or side chat stands over, and what it is.
+    val over: Over? = null,
+    val what: String = "",
+    val onParent: () -> Unit = {},
+    val onSibling: (String) -> Unit = {},
+    val onTasks: (() -> Unit)? = null
 )
 
 fun fileChat(f: FilePath, live: List<LiveChat>, fallback: String): String =
@@ -202,6 +210,12 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
     }
 
     val work = rememberRunningWork(hub, live, session, view)
+    val parent = rememberParent(hub, live, onChats)
+    val build by hub.store.state.select(live.id) { buildRun(it.runs, live.id) }
+    val tasksOf by hub.buildTasks.collectAsStateWithLifecycle()
+    val tasks = build?.takeIf { tasksOf == live.id && it.phase != "spec" }
+    val showTasks = build?.takeIf { tasks == null && it.phase != "spec" }?.let { { hub.buildTasks.value = live.id } }
+    MessagesOnDemand(hub, live.id, panels)
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
             hub,
@@ -216,11 +230,23 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                 prLoad.data,
                 onReview = if (left.isEmpty()) null else ({ review = 0 }),
                 onPr = { prOpen = it },
-                onStep = rememberChatStep(hub, live.id, work.others)
+                onStep = rememberChatStep(hub, live.id, work.others),
+                over = parent?.over,
+                what = if (build == null) "side chat" else "build",
+                onParent = { parent?.back?.invoke() },
+                onSibling = { openWork(hub, it) },
+                onTasks = showTasks.takeIf { parent != null }
             ),
             onChats
         )
-        HeaderExtra(hub, live, run, panels, offline = !connected && hasEvents)
+        HeaderExtra(
+            hub,
+            live,
+            // Over its chat a build has its line and its tasks, so its own row shows only when it waits for you.
+            run?.takeIf { tasks == null && (parent == null || it.state == "paused") },
+            showTasks,
+            offline = !connected && hasEvents
+        )
         Hairline()
         if (panels.find) {
             BackHandler { panels.find = false }
@@ -243,6 +269,18 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                 LocalRunShell provides runShell,
                 LocalDensity provides transcriptDensity()
             ) {
+                if (tasks != null) {
+                    BuildTasks(
+                        hub,
+                        live,
+                        tasks,
+                        view.items,
+                        running,
+                        onOpenAgent,
+                        Modifier.fillMaxSize()
+                    )
+                    return@CompositionLocalProvider
+                }
                 val failed = if (live.failed && !running && !hub.readOnly) {
                     failedLine(
                         view.events,
@@ -310,6 +348,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         OutlineSheet(hub, live, running, view.events, earlier) { panels.outline = false }
     }
     if (panels.running) RunningSheet(hub, live, session, view.agents, work, panels, onOpenAgent)
+    if (panels.askSide) AskSideSheet(hub, live.id) { panels.askSide = false }
     if (panels.chats) ChatsSheet(hub, work.others, cwd) { panels.chats = false }
     ChatSheets(hub, live, session, panels, cwd)
 }
@@ -320,10 +359,9 @@ private fun HeaderExtra(
     hub: Hub,
     live: LiveChat,
     run: ChatRun?,
-    panels: ChatPanels,
+    onTasks: (() -> Unit)?,
     offline: Boolean
 ) {
-    val openSpec = { spec: String -> panels.openFile(spec, null, live.id, live.sessionId) }
     val head = run?.let { buildHead(it) }
     when {
         offline -> Text(
@@ -334,7 +372,8 @@ private fun HeaderExtra(
         )
         run != null && head != null -> BuildHead(
             head,
-            run.spec?.let { spec -> { openSpec(spec) } },
+            onTasks,
+            run.spec?.let { spec -> { hub.shell.spec.value = SpecLink(spec, live.id) } },
             if (run.state == "paused") {
                 (if (run.why == BUILD_APPROVE) "Build all" else "Resume") to { hub.runControl(run, "resume") }
             } else {

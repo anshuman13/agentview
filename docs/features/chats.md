@@ -87,7 +87,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   `TimelineLogic.kt`, `shared/fixtures/timeline-rows.json`). While it runs the line names the current step
 - A tap on that line opens the Steps sheet over the chat (`StepsSheet.kt`), and a step opens there to its input and output.
   Three or more good reads and searches in a row show as "Explored 2 files, 1 search"
-- The last reply has Copy, Read aloud and a menu with Fork from here, Ask on the side (puts `/subtask` before the draft)
+- The last reply has Copy, Read aloud and a menu with Fork from here, Ask on the side
   and Rewind files. A long press on an older reply opens the same menu, with Select text (`Reply.kt`)
 - An edit shows as a line diff with its added and removed counts (`shared/fixtures/edit-marks.json`). Output longer than
   9 lines shows its first 3 and last 5 lines. A Bash step that pushes or opens a PR reads "Pushed <branch>" or
@@ -101,10 +101,20 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
-  chats (from `/subtask`, while they are open), Commands (time, last output line, Stop; a tap shows the command and its
+  chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands (time, last output line, Stop; a tap shows the command and its
   last 40 output lines) and To do. A chat on a run has the run's state on top, and agents that have ended are folded at
   the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both; the command rows
   are in `BackgroundShellsLogic.kt` (`shared/fixtures/shell-rows.json`)
+- **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap or
+  Back returns to where the parent was being read (`ChatPlace.kt`), the arrows go to the previous and next one of the
+  same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
+- A build opens on its **tasks**: the spec's list with each finished task's result and commit, and the newest steps under
+  the one being worked on. Messages shows its transcript, and Tasks in the menu goes back. A round records the task it
+  worked on, so results stay right when tasks are done out of order
+- **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
+  and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
+- **Ask on the side**, on a reply's menu and in the + sheet, sends a question to a copy of the chat (`/subtask`) and leaves
+  the draft alone. In the side chat, Use in main chat puts its reply in the main composer
 - **Chats sheet**: the other open chats, also under Other chats in the chat's menu: needs you (the longest wait first),
   finished since you looked, then running, with progress ("7 of 18 done") and what each does now. The first chat that asks
   something shows its permission, plan or question to answer there, and the next one takes its place after the answer.
@@ -155,7 +165,8 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   lists the files from a dry run (`/api/rewind/preview`) and offers Code only, Conversation only (a fork from the reply
   before the prompt) or both (`shared/fixtures/rewind-restore.json`)
 - `/subtask <task>` (Claude chats, either client) copies the chat into a new one titled from the task and sends the task
-  there; you stay on the parent. The server handles it however it is sent
+  there; you stay on the parent. The server handles it however it is sent, and records the parent in `spawned.json` with
+  kind `side`, which lists of builds leave out (`sideOf` on live and saved chats)
 - **Chat settings**: the models, permission modes, Account, Effort, Claude's Output style and this chat's Transcript
   view. The model you pick becomes the default for new chats. The Tools sheet has Memory and Continue in terminal, which
   copies the `claude --resume` line; stop the chat first so two processes do not write to it
