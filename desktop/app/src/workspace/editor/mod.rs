@@ -761,7 +761,7 @@ impl Editor {
     }
 
     // The files of both groups in tab order, each once, with whether it has unsaved text.
-    fn open_files(&self) -> Vec<(String, bool)> {
+    pub fn open_files(&self) -> Vec<(String, bool)> {
         let mut out: Vec<(String, bool)> = vec![];
         for f in self.groups.iter().flat_map(|g| &g.files) {
             if !out.iter().any(|(p, _)| p == f) {
@@ -876,7 +876,7 @@ impl Editor {
         self.close(&path, cx);
     }
 
-    fn close(&mut self, path: &str, cx: &mut Context<Self>) {
+    pub fn close(&mut self, path: &str, cx: &mut Context<Self>) {
         let elsewhere = self
             .groups
             .iter()

@@ -775,7 +775,7 @@ impl Shell {
     fn find_in_chat(&mut self, _: &FindInChat, window: &mut Window, cx: &mut Context<Self>) {
         let room = window.viewport_size().width - self.sidebar.read(cx).width();
         let beside = self.page.is_workspace() && beside_width(f32::from(room)).is_some();
-        if self.page != Page::Chat && !beside {
+        if !self.chat_alone(cx) && !beside {
             cx.propagate();
             return;
         }
@@ -784,6 +784,11 @@ impl Shell {
             t.uncover(cx);
             t.open_find(window, cx);
         });
+    }
+
+    // The chat has the whole page: its own, or a workspace page with nothing open.
+    fn chat_alone(&self, cx: &App) -> bool {
+        self.page == Page::Chat || (self.page.is_workspace() && self.workspace.read(cx).is_bare())
     }
 
     // New sketch: the chat's composer starts the command.
@@ -884,6 +889,7 @@ impl Shell {
             "running": store.chats.session.running == Some(true),
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
+            "chatAlone": self.chat_alone(cx),
             "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(RowState::name) })).collect::<Vec<_>>(),
             "sessions": self.sidebar.read(cx).bridge_state(cx),
             "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0.name())).collect::<Vec<_>>(),
@@ -1187,7 +1193,9 @@ impl Render for Shell {
         let c = Theme::of(cx).c;
         let side = self.sidebar.read(cx).width();
         let room = window.viewport_size().width - side;
+        let alone = self.chat_alone(cx);
         let main = match self.page {
+            _ if alone => self.transcript.clone().into_any_element(),
             Page::Sketches => self.sketches.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
@@ -1219,8 +1227,8 @@ impl Render for Shell {
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
         // Beside the editor the chat sits as a right panel, as in the desktop app.
-        let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace());
-        let shows = self.page == Page::Chat || width.is_some();
+        let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace() && !alone);
+        let shows = alone || width.is_some();
         if self.chat_shows != shows {
             self.chat_shows = shows;
             cx.defer(move |cx| wake::showing_chat(shows, cx));

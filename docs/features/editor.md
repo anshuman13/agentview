@@ -14,6 +14,7 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
 - The chat's agent opens a file with its `open_file` tool: it shows here at its line, or on the Sketches page for a sketch,
   and the keys stay in the composer. Only the open chat's files do, and only while the window is on the chat, its files or
   Sketches
+- With no file, terminal or history open, the chat takes the editor's place
 - Unsaved text and each chat's open tabs are kept in `gpui-editor.json` in the app data folder (last 20 chats), so a
   restart brings them back (`editor/drafts.rs`)
 - Open files, change bars and git marks are read again after a save, a git action, when the keys leave the terminal and

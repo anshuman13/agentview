@@ -35,6 +35,8 @@ pub struct Workspace {
     pub terminal: Entity<Terminal>,
     // The history graph shows in place of the editor.
     pub show_history: bool,
+    // No file is open and the terminal is folded.
+    empty: bool,
     focus: FocusHandle,
     // Chat events seen, and the read of git status and open files that a burst of edits waits for.
     events: usize,
@@ -128,7 +130,9 @@ impl Workspace {
             cx.observe(&editor, |w, editor, cx| {
                 let shown = editor.read(cx).shown().map(str::to_owned);
                 w.explorer.update(cx, |x, cx| x.set_shown(shown, cx));
+                w.see_empty(cx);
             }),
+            cx.observe(&terminal, |w, _, cx| w.see_empty(cx)),
             cx.subscribe_in(&editor, window, |w, _, _: &GitChanged, window, cx| {
                 w.changes.update(cx, |c, cx| c.refresh(cx));
                 w.explorer.update(cx, |e, cx| e.load_git(cx));
@@ -147,10 +151,23 @@ impl Workspace {
             history,
             terminal,
             show_history: false,
+            empty: true,
             focus: cx.focus_handle(),
             events: 0,
             status_soon: None,
             _subs: subs,
+        }
+    }
+
+    // Nothing to show beside the chat, so the chat takes the room.
+    pub fn is_bare(&self) -> bool {
+        self.empty && !self.show_history
+    }
+
+    fn see_empty(&mut self, cx: &mut Context<Self>) {
+        let empty = self.editor.read(cx).open_files().is_empty() && !self.terminal.read(cx).open;
+        if std::mem::replace(&mut self.empty, empty) != empty {
+            cx.notify();
         }
     }
 

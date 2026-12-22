@@ -429,9 +429,12 @@ impl Editor {
         let c = Theme::of(cx).c;
         let body = match self.groups[g].shown().map(|p| (p, self.docs.get(p))) {
             None => div()
-                .p(tokens::SPACE_16)
+                .flex()
+                .size_full()
+                .items_center()
+                .justify_center()
                 .text_color(c.fg_muted)
-                .child("No file open")
+                .child("No file open. ⌘P finds one")
                 .into_any_element(),
             Some((p, Some(d))) if d.error.is_some() => {
                 let path = p.to_owned();

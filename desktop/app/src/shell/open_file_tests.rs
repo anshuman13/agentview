@@ -99,3 +99,16 @@ fn a_file_opens_only_for_the_chat_that_is_shown(cx: &mut TestAppContext) {
     say(&shell, &open, cx);
     assert_eq!(state(&shell, cx)["page"], "chat");
 }
+
+#[gpui_kit::test]
+fn the_chat_takes_the_room_of_an_editor_with_no_file(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    go(&shell, Page::Files, cx);
+    assert_eq!(state(&shell, cx)["chatAlone"], true);
+    say(&shell, &json!({ "type": "open_file", "path": "src/a.ts" }), cx);
+    assert_eq!(state(&shell, cx)["chatAlone"], false);
+    let editor = shell.read_with(cx, |s, cx| s.workspace.read(cx).editor.clone());
+    editor.update(cx, |e, cx| e.close("src/a.ts", cx));
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["chatAlone"], true);
+}
