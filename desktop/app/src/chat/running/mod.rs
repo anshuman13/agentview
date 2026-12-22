@@ -31,6 +31,8 @@ pub struct Running {
     // The agents the build's line stands for.
     taken: HashSet<String>,
     open: bool,
+    // The chat asks something itself: its card says so, and this is one muted line.
+    quiet: bool,
     // The commands whose output shows.
     details: HashSet<String>,
     // The rows whose button was used, by `Item::state`.
@@ -46,7 +48,8 @@ pub struct Running {
 impl Running {
     pub fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
         let sub = cx.subscribe(&store, |r: &mut Self, _, changed: &Changed, cx| {
-            if changed.chat() || changed.live || changed.runs || changed.link || !changed.events.is_empty() {
+            let asks = changed.pending;
+            if changed.chat() || changed.live || asks || changed.runs || changed.link || !changed.events.is_empty() {
                 // What failed to load is read again once the server is back.
                 if changed.link && r.unread {
                     r.key = None;
@@ -64,6 +67,7 @@ impl Running {
             work: Vec::new(),
             taken: HashSet::new(),
             open: false,
+            quiet: false,
             details: HashSet::new(),
             used: HashSet::new(),
             failed: None,
@@ -89,6 +93,7 @@ impl Running {
             return;
         }
         let key = rules::builds_key(chats);
+        let quiet = !chats.pending.is_empty();
         if self.chat != chats.session.id {
             self.chat.clone_from(&chats.session.id);
             self.builds.clear();
@@ -98,6 +103,10 @@ impl Running {
             self.failed = None;
             self.details.clear();
             self.used.clear();
+        }
+        if self.quiet != quiet {
+            self.quiet = quiet;
+            cx.notify();
         }
         if self.key.as_ref() != Some(&key) {
             self.key = Some(key);

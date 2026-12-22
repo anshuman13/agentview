@@ -14,8 +14,8 @@ fn dot(color: Hsla) -> Div {
     div().flex().flex_none().w(px(14.)).justify_center().child(dot)
 }
 
-fn mark(i: &Item, c: &Colors) -> AnyElement {
-    let color = if i.needs { c.accent } else { c.fg_muted };
+fn mark(i: &Item, needs: bool, c: &Colors) -> AnyElement {
+    let color = if needs { c.accent } else { c.fg_muted };
     match i.kind {
         Kind::Agent => dot(c.agent).into_any_element(),
         Kind::Build => kit::icon("tasklist", px(14.), color).into_any_element(),
@@ -53,6 +53,8 @@ impl Running {
             .collect();
         let whole = SharedString::from(format!("{}\n{}", item.title, item.line));
         let clicks = item.kind != Kind::Agent;
+        let quiet = self.quiet && !self.open;
+        let needs = item.needs && !quiet;
         let text = div()
             .flex()
             .flex_1()
@@ -70,7 +72,7 @@ impl Running {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_color(if item.needs { c.accent } else { c.fg_muted })
+                    .text_color(if needs { c.accent } else { c.fg_muted })
                     .child(item.line.clone()),
             );
         let line = above::row()
@@ -81,7 +83,8 @@ impl Running {
                 d.cursor_pointer()
                     .on_click(cx.listener(move |r, _, _, cx| r.pick(at, cx)))
             })
-            .child(mark(item, c))
+            .when(quiet, |d| d.text_color(c.fg_muted))
+            .child(mark(item, needs, c))
             .child(text)
             .children(
                 self.times
@@ -91,7 +94,9 @@ impl Running {
             )
             .children(buttons);
         let detail = item.detail.as_ref().filter(|_| self.details.contains(&item.id));
-        let card = item.ask.as_ref().and_then(|ask| self.asks.of(ask, cx));
+        // One card at a time over the box.
+        let ask = item.ask.as_ref().filter(|_| !quiet);
+        let card = ask.and_then(|ask| self.asks.of(ask, cx));
         div()
             .flex()
             .flex_col()
@@ -122,9 +127,10 @@ impl Render for Running {
         let store = self.store.clone();
         self.asks.keep(asked, &store, window, cx);
         let head = (self.work.len() > 1).then(|| {
-            let needs = self.work.iter().any(|i| i.needs);
+            let needs = !self.quiet && self.work.iter().any(|i| i.needs);
             above::head("running-head", dot(c.agent).into_any_element())
                 .cursor_pointer()
+                .when(self.quiet, |d| d.text_color(c.fg_muted))
                 .on_click(cx.listener(|r, _, _, cx| {
                     r.open = !r.open;
                     cx.notify();

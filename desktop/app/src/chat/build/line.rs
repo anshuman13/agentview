@@ -27,6 +27,8 @@ struct Said {
     act: Option<(Act, bool)>,
     open: bool,
     failed: bool,
+    // The card of a question shows, which says what the build waits for.
+    asks: bool,
 }
 
 pub struct BuildLine {
@@ -76,13 +78,13 @@ fn said(b: &Build) -> Option<Said> {
             act: None,
             open,
             failed: true,
+            asks: false,
         });
     };
     let asks = b.asking();
     let notice = rules::notice(run, flow, asks);
     let failed = b.refused.clone().or_else(|| b.failed.clone()).filter(|_| !open);
     let mark = match &notice {
-        _ if asks => Mark::Needs,
         Some(n) if n.needs => Mark::Needs,
         _ if run.state == "running" => Mark::Working,
         _ => Mark::Rest,
@@ -98,11 +100,12 @@ fn said(b: &Build) -> Option<Said> {
         failed: failed.is_some(),
         rest: match failed {
             Some(why) => why,
-            None if open => String::new(),
+            None if open || asks => String::new(),
             None => rules::strip(run, flow, asks),
         },
         act,
         open,
+        asks,
     })
 }
 
@@ -148,7 +151,7 @@ impl BuildLine {
                 div()
                     .flex_none()
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
+                    .text_color(if s.asks { c.fg_muted } else { c.fg_strong })
                     .child(s.title),
             )
             .child(
