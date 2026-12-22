@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, it, vi } from 'bun:test';
 import type { AgentSession } from '../session/session.js';
 
@@ -18,7 +18,7 @@ it('keeps writing the crash save while a restart waits', async () => {
   saveSoon();
   vi.advanceTimersByTime(1000);
   vi.useRealTimers();
-  await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 200 && !existsSync(RESTORE); i++) await Bun.sleep(10);
   expect(JSON.parse(readFileSync(RESTORE, 'utf8')).chats).toEqual([
     { sessionId: 's1', provider: 'openrouter', runtime: 'claude-sdk', crons: [] },
   ]);
