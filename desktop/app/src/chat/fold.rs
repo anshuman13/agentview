@@ -294,6 +294,7 @@ fn fold_of(id: &str, run: &[Row], events: &[ChatEvent], live: bool, open: &HashS
         first: false,
         last: false,
         sending: false,
+        newest: false,
         fold: Some(Box::new(Fold {
             words: words(&steps),
             failed,

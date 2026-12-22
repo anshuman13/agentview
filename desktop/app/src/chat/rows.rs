@@ -35,6 +35,8 @@ pub struct Row {
     pub last: bool,
     // A prompt still on its way.
     pub sending: bool,
+    // The last reply, whose time and Copy always show.
+    pub newest: bool,
     // The line of a `Kind::Fold`.
     pub fold: Option<Box<Fold>>,
 }
@@ -55,8 +57,8 @@ impl Row {
 
     // Whether both draw alike, as long as their events are the same.
     pub fn reads_as(&self, other: &Row) -> bool {
-        (self.ver, self.result.is_some(), self.first, self.last)
-            == (other.ver, other.result.is_some(), other.first, other.last)
+        let looks = |r: &Row| (r.ver, r.result.is_some(), r.first, r.last, r.newest);
+        looks(self) == looks(other)
     }
 }
 
@@ -136,6 +138,7 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
             first: false,
             last: false,
             sending: e.sending(),
+            newest: false,
             fold: None,
         });
     }
@@ -147,6 +150,9 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
             r.last = !on.get(i + 1).copied().unwrap_or(false);
         }
         r.ver |= (r.kind as u64) << 60;
+    }
+    if let Some(r) = out.iter_mut().rfind(|r| r.kind == Kind::Reply) {
+        r.newest = true;
     }
     out
 }

@@ -11,6 +11,7 @@ use super::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
+use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, icons, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
@@ -236,7 +237,7 @@ pub fn file(store: &Entity<Store>, key: &str, path: &str, line: Option<usize>, c
     kit::list(vec![row.into_any_element()], px(0.), c).into_any_element()
 }
 
-// Claude's text in a turn. The turn's reply reads the same, with its copy button and time under it.
+// Claude's text in a turn. The turn's reply reads the same.
 pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     div().py(tokens::SPACE_8).child(
         div()
@@ -247,19 +248,39 @@ pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     )
 }
 
-pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &Colors) -> AnyElement {
+// A reply's Copy and time lie in the gap under it, so they take no line: on hover, while Copy has the keys (`keys`), and
+// always when `shows`.
+pub fn reply(
+    id: &str,
+    state: &Entity<TextViewState>,
+    text: &str,
+    at: i64,
+    shows: bool,
+    keys: &FocusHandle,
+    c: &Colors,
+) -> AnyElement {
+    const GROUP: &str = "reply";
     let copy = text.to_owned();
     note(state, c)
+        .relative()
+        .group(GROUP)
         .pb(tokens::SPACE_24)
         .child(
             div()
+                .absolute()
+                .bottom_0()
+                .left(-tokens::SPACE_2)
                 .flex()
                 .items_center()
-                .justify_between()
-                .mt(tokens::SPACE_4)
-                .ml(-tokens::SPACE_6)
+                .gap(tokens::SPACE_4)
+                .when(!shows, |d| d.opacity(0.).group_hover(GROUP, |s| s.opacity(1.)))
                 .child(
                     icon_button(ElementId::Name(format!("copy-{id}").into()), "copy", c.fg_muted, c)
+                        .track_focus(&keys.clone().tab_index(0).tab_stop(true))
+                        .focus(|d| d.bg(c.list_hover))
+                        // A click leaves the keys where they are.
+                        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                        .tip("Copy")
                         .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
                 )
                 .child(

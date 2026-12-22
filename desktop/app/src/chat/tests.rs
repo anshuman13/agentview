@@ -220,6 +220,9 @@ fn text_before_a_step_is_a_note_and_the_last_text_the_reply() {
     use Kind::*;
     assert_eq!(kinds, [Plain, Fold, Note, Step, Reply, Plain, Reply]);
     assert!(done[3].first && done[3].last);
+    // Only the last reply shows its time and Copy at rest.
+    assert_eq!(done.iter().position(|r| r.newest), Some(6));
+    assert_eq!(done.iter().filter(|r| r.newest).count(), 1);
     let live = rows(&events, true, &open);
     assert_eq!(live[6].kind, Note);
     assert_ne!(live[6].ver, done[6].ver);

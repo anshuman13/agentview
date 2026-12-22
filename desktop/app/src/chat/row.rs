@@ -17,6 +17,8 @@ pub struct RowView {
     text: Option<Entity<TextViewState>>,
     // The text is longer than the list last measured.
     grew: bool,
+    // The keys of a reply's Copy.
+    copy: FocusHandle,
     _sub: Option<Subscription>,
 }
 
@@ -36,6 +38,7 @@ impl RowView {
             key: row.key.clone(),
             text,
             grew: false,
+            copy: cx.focus_handle(),
             _sub: sub,
         }
     }
@@ -57,7 +60,7 @@ impl RowView {
 }
 
 impl Render for RowView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("row", cx);
         let c = Theme::of(cx).c;
         let Some(this) = self.list.upgrade() else { return div() };
@@ -99,7 +102,10 @@ impl Render for RowView {
             } => timeline::user(text, *already_read, *sending, &c),
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
                 Some(state) if row.kind == Kind::Note => timeline::note(state, &c).into_any_element(),
-                Some(state) => timeline::reply(id, state, text, *at, &c),
+                Some(state) => {
+                    let shows = row.newest || self.copy.is_focused(window);
+                    timeline::reply(id, state, text, *at, shows, &self.copy, &c)
+                }
                 None => div().into_any_element(),
             },
             ChatEvent::ToolUse { input, .. } if row.kind == Kind::File => {
