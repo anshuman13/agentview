@@ -67,7 +67,7 @@ function pick(all: Block[], keep: (ids: Ids, b: Block) => boolean, known: Set<st
   const isKnown = (id: string) => known.has(id);
   const kept = (b: Block) => {
     const own = [opens(b.lines[0]) ?? ''].filter(isKnown);
-    const section = path.findLast((h) => h.own.length)?.own ?? [];
+    const section = path.filter((h) => h.own.length).at(-1)?.own ?? [];
     const titles = path.filter((h) => h.b.heading > 1).map((h) => h.b.lines[0]);
     const named = mentions(b.lines.join('\n')).filter(isKnown);
     return keep({ own: own.length ? own : section, named, titles }, b);
