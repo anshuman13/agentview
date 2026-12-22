@@ -37,7 +37,7 @@ Finance shows the world's markets and the Interactive Brokers portfolio in NOK. 
 or in the `finance` tool places, drafts or changes an order. The tabs on the desktop are Overview, Portfolio, Watchlist and Markets, and the last one used
 opens again.
 
-**The eye** hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
+**The eye** (Hide amounts, Show amounts) hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and
 Portfolio are then one row with Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
 

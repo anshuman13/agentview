@@ -484,7 +484,7 @@ impl Finance {
         let mut out: Vec<AnyElement> = vec![];
         out.push(
             kit::icon_button("fn-mine", eye, &c)
-                .tip(if mine { "Hide portfolio" } else { "Show portfolio" })
+                .tip(if mine { "Hide amounts" } else { "Show amounts" })
                 .on_click(cx.listener(move |f, _, _, cx| f.set_mine(!mine, cx)))
                 .into_any_element(),
         );
