@@ -336,7 +336,7 @@ A planning board of cards in Ideas, Planned, Building, Check, Done and Dropped t
   moves it
 
 **Desktop** (`desktop/app/src/hub/board/`): the header has Board or List, the filter menu and Add card. The menu has the
-repo, the order, Lanes by repo and the Done period. The columns share the page's width down to 220 px each, then the board
+repo, the order, Lanes by repo and the Done period. The columns share the page's width down to 190 px each, then the board
 scrolls. One line at the foot names what is hidden, "Dropped and 2 cards hidden", with Show all, which also ends the repo
 filter and the Done period; an empty hidden Dropped column does not count. A card shows tokens once some are used. A column
 header has its count or limit, + and Hide, and only Building has a dot. Arrows move the cursor, ⌥ with an arrow moves the

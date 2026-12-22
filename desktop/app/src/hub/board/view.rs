@@ -15,7 +15,7 @@ use crate::hub::sheet_alone;
 use crate::theme::{Theme, kit, tokens};
 
 // The columns share the page's width down to this, then the board scrolls.
-const COLUMN_MIN: f32 = 220.;
+const COLUMN_MIN: f32 = 190.;
 const SHEET_W: Pixels = px(340.);
 
 // The least width of a row of columns: without it the row is as wide as the page, which then has nothing to scroll to.
@@ -244,7 +244,7 @@ impl Board {
             .group(kit::ROW_GROUP)
             .flex()
             .items_center()
-            .gap(tokens::SPACE_8)
+            .gap(tokens::SPACE_4)
             .h(px(28.))
             .px(tokens::SPACE_4)
             .when(col == "building", |d| {
