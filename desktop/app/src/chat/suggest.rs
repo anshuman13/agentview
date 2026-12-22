@@ -75,6 +75,15 @@ fn commands(session: &SessionInfo) -> Vec<(String, String)> {
         .collect()
 }
 
+// Without the quotes the agent reads the path up to its first space.
+fn file_mention(path: &str) -> String {
+    if path.contains(char::is_whitespace) {
+        format!("@\"{path}\"")
+    } else {
+        format!("@{path}")
+    }
+}
+
 #[derive(Default)]
 pub struct Suggest {
     trigger: Option<Trigger>,
@@ -141,7 +150,7 @@ impl Suggest {
                         name: path[base..].to_owned(),
                         hits: hits.into_iter().filter_map(|h| h.checked_sub(before)).collect(),
                         detail: path[..base].trim_end_matches('/').to_owned(),
-                        insert: format!("@{path}"),
+                        insert: file_mention(path),
                     }
                 })
                 .collect(),
@@ -259,7 +268,7 @@ impl Suggest {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, SavedSession, SessionInfo, Suggest, trigger_at};
+    use super::{Kind, SavedSession, SessionInfo, Suggest, file_mention, trigger_at};
     use serde_json::json;
 
     fn at(text: &str, caret: usize) -> Option<(Kind, usize, String)> {
@@ -338,6 +347,15 @@ mod tests {
         assert!(s.open());
         s.placed("see @src", 8);
         assert_eq!(s.follow("see @src/", 9, &session()), Some(Kind::File));
+    }
+
+    #[test]
+    fn a_path_with_a_space_is_quoted() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/file-mention.json");
+        let cases: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases {
+            assert_eq!(file_mention(c["path"].as_str().unwrap()), c["mention"], "{}", c["name"]);
+        }
     }
 
     #[test]

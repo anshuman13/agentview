@@ -51,7 +51,7 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Suggestions** (`suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
   chats with their folder, at most 8 by best match. Up and Down move, Enter, Tab or a click takes the row, Escape or a
   click elsewhere closes the list until the word changes. A recalled prompt or a draft opens it only once it is typed in.
-  Enter on a command typed in full sends it
+  A path with a space goes in as `@"my file.md"` (`file-mention.json`). Enter on a command typed in full sends it
 - **Sent prompts** (`history.rs`): Up in an empty box steps back through this chat's prompts, then the last 50 sent from
   any chat (`gpui-prompts.json` in the data folder), and Down comes forward to the empty box. Shift+Tab sets the next
   permission mode

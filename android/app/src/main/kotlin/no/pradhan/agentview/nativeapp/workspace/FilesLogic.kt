@@ -231,4 +231,7 @@ fun linesQuote(path: String, start: Int, end: Int, text: String): String {
 
 // The path as an @ mention for the composer, relative to the chat's
 // folder when it can be.
-fun mentionOf(path: String, cwd: String): String = pathCopies(path, cwd).let { "@" + (it.relative ?: it.absolute) }
+fun mentionOf(path: String, cwd: String): String = pathCopies(path, cwd).let { fileMention(it.relative ?: it.absolute) }
+
+// Without the quotes the agent reads the path up to its first space.
+fun fileMention(path: String): String = if (path.any { it.isWhitespace() }) "@\"$path\"" else "@$path"

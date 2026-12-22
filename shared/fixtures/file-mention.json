@@ -1,0 +1,5 @@
+[
+  { "name": "a plain path", "path": "src/a.ts", "mention": "@src/a.ts" },
+  { "name": "a space in the file name", "path": "notes/my plan.md", "mention": "@\"notes/my plan.md\"" },
+  { "name": "a space in a folder", "path": "/w/my app/a.ts", "mention": "@\"/w/my app/a.ts\"" }
+]

@@ -236,6 +236,7 @@ import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.filePath
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.workspace.fileDiff
+import no.pradhan.agentview.nativeapp.workspace.fileMention
 import no.pradhan.agentview.nativeapp.workspace.findingFixPrompt
 import no.pradhan.agentview.nativeapp.workspace.findingsFixPrompt
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
@@ -1582,6 +1583,10 @@ class SharedCasesTest {
                 mentionOf(c.str("path"), c.str("cwd"))
             )
         }
+    }
+
+    @Test fun fileMentions() {
+        for (c in cases("file-mention")) assertEquals(c.str("name"), c.str("mention"), fileMention(c.str("path")))
     }
 
     @Test fun sketchPath() {

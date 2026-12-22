@@ -95,6 +95,7 @@ import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.workspace.fileMention
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -413,7 +414,9 @@ private fun rememberSuggestions(s: ComposerState, trigger: Trigger?, session: Se
             },
             chatQ
         ).map { Suggestion(it.title, chatPlace(ws, it.cwd), "@chat:${it.sessionId}") }
-        trigger.file -> ranked.map { f -> Suggestion(f.substringAfterLast('/'), f.substringBeforeLast('/', ""), "@$f") }
+        trigger.file -> ranked.map { f ->
+            Suggestion(f.substringAfterLast('/'), f.substringBeforeLast('/', ""), fileMention(f))
+        }
         else -> rankCommands(session?.commands ?: emptyList(), trigger.query).map {
             Suggestion("/${it.name}", it.description, "/${it.name}")
         }
