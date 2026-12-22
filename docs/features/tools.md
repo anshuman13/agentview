@@ -130,8 +130,8 @@ self-contained HTML mockup in `.agentview/sketches/<name>.html`: inline CSS, no 
 `html[data-theme]`, working at 390px and 1280px.
 
 The Sketches page lists the `.html` files directly in that folder of the open chat, newest first, with a search, Rename and
-Delete, which asks first. An opened sketch has Desktop or Phone width and Light or Dark. It runs without scripts or access
-to the app: each client adds a policy that blocks every load but inline styles and data images
+Delete, which asks first. The desktop groups them by Today, This week and Earlier. An opened sketch has Desktop or Phone
+width and Light or Dark. It runs without scripts or access to the app: each client adds a policy that blocks every load but inline styles and data images
 (`shared/fixtures/sketch-doc.json`; names and search in `sketch-rename.json` and `sketch-filter.json`). A file that is gone
 or over 1 MB is not shown and the page says so (`sketch-problem.json`).
 

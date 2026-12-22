@@ -1,7 +1,10 @@
-// The framed document a sketch shows, its title, search and rename rules.
+// The framed document a sketch shows, its title, search and rename rules, and the groups of the list.
 use std::sync::LazyLock;
 
 use regex::Regex;
+
+use crate::hub::time::{at_hour, day_start, local};
+use crate::net::SketchFile;
 
 const GUARD: &str = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\"><base target=\"_blank\">";
 
@@ -76,6 +79,18 @@ pub fn sketch_matches(name: &str, query: &str) -> bool {
         .all(|w| title.contains(&spaced(w)))
 }
 
+// The list by when each changed last, in its own order; the week begins on Monday.
+pub fn by_age(list: Vec<SketchFile>, now: i64) -> Vec<(&'static str, Vec<SketchFile>)> {
+    let since_monday = i64::from(local(now).weekday().to_monday_zero_offset());
+    let (today, monday) = (day_start(now), at_hour(now, -since_monday, 0));
+    let (this_week, earlier): (Vec<_>, Vec<_>) = list.into_iter().partition(|f| f.mtime >= monday as f64);
+    let (new, this_week): (Vec<_>, Vec<_>) = this_week.into_iter().partition(|f| f.mtime >= today as f64);
+    [("Today", new), ("This week", this_week), ("Earlier", earlier)]
+        .into_iter()
+        .filter(|(_, files)| !files.is_empty())
+        .collect()
+}
+
 pub fn sketch_rename(input: &str) -> Option<String> {
     let title = sketch_title(input.trim()).trim();
     (!title.is_empty() && !title.starts_with('.') && !title.contains(['/', '\\', '\0']))
@@ -140,6 +155,28 @@ mod tests {
             let want: Vec<&str> = c["shown"].as_array().unwrap().iter().map(s).collect();
             assert_eq!(shown, want, "{}", c["name"]);
         }
+    }
+
+    #[test]
+    fn a_sketch_is_grouped_by_its_day() {
+        let at = |s: &str| crate::hub::time::parse(s).unwrap();
+        let file = |day: &str| SketchFile {
+            name: day.into(),
+            path: day.into(),
+            mtime: at(&format!("{day}T10:00:00")) as f64,
+        };
+        // 24 Dec 2026 is a Thursday.
+        let days = ["2026-12-24", "2026-12-23", "2026-12-21", "2026-12-20", "2026-01-02"];
+        let groups = |now: &str| -> Vec<(&str, usize)> {
+            let got = by_age(days.map(file).into(), at(now));
+            got.iter().map(|(label, files)| (*label, files.len())).collect()
+        };
+        assert_eq!(
+            groups("2026-12-24T18:00:00"),
+            [("Today", 1), ("This week", 2), ("Earlier", 2)]
+        );
+        // On a Monday nothing is left of the week but today.
+        assert_eq!(groups("2026-12-28T09:00:00"), [("Earlier", 5)]);
     }
 
     #[test]

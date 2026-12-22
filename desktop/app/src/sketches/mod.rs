@@ -1,5 +1,5 @@
-// Sketches: the open chat's HTML mockups (`.agentview/sketches`). The list (search over six, fold at five, rename
-// and delete), and a sketch's view with Desktop/Phone and Light/Dark. The sketch itself is HTML, so its preview is a
+// Sketches: the open chat's HTML mockups (`.agentview/sketches`). The list by day (search over six, seven of a group
+// until Show all, rename and delete), and a sketch's view with Desktop/Phone and Light/Dark. The sketch itself is HTML, so its preview is a
 // sandboxed web view loaded with the framed document; it is hidden whenever the page or the sketch is not shown.
 pub mod rules;
 
@@ -12,14 +12,16 @@ use gpui_kit::*;
 use gpui_webview::WebView;
 use serde_json::{Value, json};
 
+use crate::hub::now_ms;
 use crate::hub::wiki::index::ago;
 use crate::net::Api;
 use crate::net::SketchFile;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
+use crate::theme::dialog::Dialog;
 use crate::theme::in_view::list_in_view;
 use crate::theme::{Theme, keys, kit, tokens};
-use rules::{SEARCH_MIN, sketch_doc, sketch_matches, sketch_problem, sketch_rename, sketch_title};
+use rules::{SEARCH_MIN, by_age, sketch_doc, sketch_matches, sketch_problem, sketch_rename, sketch_title};
 
 actions!(sketches, [Back, NewSketch]);
 
@@ -28,8 +30,6 @@ const CONTEXT: &str = "Sketches";
 const DESKTOP: (f32, f32) = (1280., 800.);
 const PHONE: (f32, f32) = (390., 844.);
 const STAGE_PAD: Pixels = px(16.);
-// Where a row's separator starts: its padding, the 28px tile and the gap.
-const ROW_INSET: Pixels = px(54.);
 // Two lines: the title and when it changed.
 const ROW_H: Pixels = px(57.);
 // What the preview's document reports once loaded, for the test bridge: a native view is not in `shot`.
@@ -56,7 +56,10 @@ pub struct Sketches {
     stage: Size<Pixels>,
     probe: Arc<Mutex<Option<String>>>,
     renaming: Option<String>,
+    // The sketch the question before a delete is about.
     deleting: Option<String>,
+    // The groups that show all their rows.
+    unfolded: Vec<&'static str>,
     note: Option<String>,
     shown: bool,
     chat: String,
@@ -106,6 +109,7 @@ impl Sketches {
             probe: Arc::default(),
             renaming: None,
             deleting: None,
+            unfolded: vec![],
             note: None,
             shown: false,
             chat: String::new(),
@@ -296,7 +300,7 @@ impl Sketches {
     }
 
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        if self.renaming.take().is_some() || self.deleting.take().is_some() {
+        if self.renaming.take().is_some() {
             self.note = None;
             cx.notify();
         } else {
@@ -537,7 +541,7 @@ impl Sketches {
         }
     }
 
-    fn row_el(&self, i: usize, f: &SketchFile, cx: &mut Context<Self>) -> AnyElement {
+    fn row_el(&self, f: &SketchFile, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let name = f.name.clone();
         if self.renaming.as_deref() == Some(name.as_str()) {
@@ -548,7 +552,6 @@ impl Sketches {
                 .min_h(ROW_H)
                 .px(kit::ROW_PAD)
                 .py(tokens::SPACE_6)
-                .child(kit::tile("edit", c.accent))
                 .child(
                     kit::field(&c)
                         .flex_1()
@@ -567,54 +570,12 @@ impl Sketches {
                 )
                 .into_any_element();
         }
-        if self.deleting.as_deref() == Some(name.as_str()) {
-            return div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_12)
-                .min_h(ROW_H)
-                .px(kit::ROW_PAD)
-                .bg(c.err.opacity(0.08))
-                .child(kit::tile("trash", c.err))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_color(c.fg_strong)
-                        .child(format!("Delete {}? This cannot be undone.", sketch_title(&name))),
-                )
-                .child(
-                    div()
-                        .id("sk-delete-ok")
-                        .flex()
-                        .items_center()
-                        .h(px(28.))
-                        .px(tokens::SPACE_12)
-                        .rounded(tokens::R_CONTROL)
-                        .bg(c.err)
-                        .text_color(c.on_primary)
-                        .text_size(tokens::TEXT_SMALL)
-                        .font_weight(FontWeight::MEDIUM)
-                        .cursor_pointer()
-                        .hover(|d| d.opacity(0.9))
-                        .child("Delete")
-                        .on_click(cx.listener(|s, _, _, cx| s.do_delete(cx))),
-                )
-                .child(
-                    kit::action("sk-delete-cancel", "Cancel", "close", &c).on_click(cx.listener(|s, _, _, cx| {
-                        s.deleting = None;
-                        cx.notify();
-                    })),
-                )
-                .into_any_element();
-        }
         let (r, d, file) = (name.clone(), name.clone(), f.clone());
         let meta = (f.mtime > 0.).then(|| ago(f.mtime as i64));
-        kit::stop(kit::row(format!("sk-{i}"), &c), &c, cx)
-            .child(kit::tile("paintcan", c.accent))
+        kit::stop(kit::row(format!("sk-{name}"), &c), &c, cx)
             .child(kit::lines(sketch_title(&name).to_string(), meta, &c))
             .child(
-                kit::hover_button(format!("sk-rename-{i}"), "edit", &c).on_click(cx.listener(
+                kit::hover_button(format!("sk-rename-{name}"), "edit", &c).on_click(cx.listener(
                     move |s, _, window, cx| {
                         cx.stop_propagation();
                         s.start_rename(r.clone(), window, cx);
@@ -622,13 +583,15 @@ impl Sketches {
                 )),
             )
             .child(
-                kit::hover_button(format!("sk-delete-{i}"), "trash", &c).on_click(cx.listener(move |s, _, _, cx| {
-                    cx.stop_propagation();
-                    s.renaming = None;
-                    s.note = None;
-                    s.deleting = Some(d.clone());
-                    cx.notify();
-                })),
+                kit::hover_button(format!("sk-delete-{name}"), "trash", &c).on_click(cx.listener(
+                    move |s, _, _, cx| {
+                        cx.stop_propagation();
+                        s.renaming = None;
+                        s.note = None;
+                        s.deleting = Some(d.clone());
+                        cx.notify();
+                    },
+                )),
             )
             .child(kit::icon("chevron-right", px(14.), c.fg_muted))
             .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)))
@@ -673,17 +636,8 @@ impl Sketches {
             .filter(|s| sketch_matches(&s.name, &query))
             .cloned()
             .collect();
-        let n = shown.len();
-        let label = if query.is_empty() { "Newest first" } else { "Matches" };
-        let field = self
-            .renaming
-            .as_ref()
-            .and_then(|r| shown.iter().position(|f| f.name == *r));
-        let row = cx.processor(move |s, i: usize, _, cx| s.row_el(i, &shown[i], cx));
-        let card = list_in_view(n, ROW_H, ROW_INSET, field, &c, row);
-        column.child(if n == 0 {
-            kit::group(
-                kit::section(label, &c),
+        if shown.is_empty() {
+            return column.child(
                 kit::card(&c)
                     .items_center()
                     .gap(tokens::SPACE_8)
@@ -696,10 +650,51 @@ impl Sketches {
                             },
                         )),
                     ),
-            )
-        } else {
-            kit::group(kit::section(label, &c), card)
-        })
+            );
+        }
+        let groups = by_age(shown, now_ms())
+            .into_iter()
+            .map(|(label, files)| self.group_el(label, files, !query.is_empty(), cx));
+        column.children(groups.collect::<Vec<_>>())
+    }
+
+    // A group of the list; what was searched for shows in full.
+    fn group_el(&self, label: &'static str, files: Vec<SketchFile>, found: bool, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let n = files.len();
+        let all = found || self.unfolded.contains(&label);
+        let shown = if all { n } else { n.min(kit::FOLD) };
+        let renaming = self.renaming.as_ref();
+        let field = renaming.and_then(|r| files.iter().position(|f| f.name == *r));
+        let more = (shown < n).then(|| {
+            let more = kit::show_all(SharedString::from(format!("sk-all-{label}")), n, &c)
+                .pl(kit::ROW_PAD)
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    s.unfolded.push(label);
+                    cx.notify();
+                }));
+            div().border_t_1().border_color(c.border).child(more)
+        });
+        let row = cx.processor(move |s, i: usize, _, cx| s.row_el(&files[i], cx));
+        let card = list_in_view(shown, ROW_H, kit::ROW_PAD, field, &c, row).children(more);
+        kit::group(kit::section(label, &c), card)
+    }
+
+    // Asks before a sketch goes.
+    fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
+        let name = self.deleting.as_ref()?;
+        let ask = kit::dialog(
+            "sk-ask",
+            format!("Delete {}?", sketch_title(name)),
+            "This cannot be undone.",
+            "Delete sketch",
+            cx.listener(|s, _, _, cx| s.do_delete(cx)),
+            cx.listener(|s, _, _, cx| {
+                s.deleting = None;
+                cx.notify();
+            }),
+        );
+        Some(ask.deletes())
     }
 }
 
@@ -722,5 +717,6 @@ impl Render for Sketches {
         });
         let page = kit::page("sketches-body", self.list_el(cx)).track_scroll(&self.scroll);
         root.child(kit::noted(kit::held(self.head_el(cx), page), note))
+            .children(self.question(cx))
     }
 }

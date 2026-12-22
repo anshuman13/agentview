@@ -1229,6 +1229,12 @@ const GET: Record<string, (u: URL) => unknown> = {
   ],
   '/api/setup/accounts': () => ({ mac: 'Stub-Mac', accounts: claudeAccounts(claudeLogins()) }),
   '/api/travel': () => travel(),
+  '/api/sketches': () =>
+    ['order page', 'order page, narrow', 'checkout steps', 'empty basket', 'price tags', 'first ideas'].map((n, i) => ({
+      name: `${n}.html`,
+      path: `.agentview/sketches/${n}.html`,
+      mtime: Date.now() - [0.01, 0.1, 1, 9, 12, 60][i] * DAY,
+    })),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
   '/api/dir': (u) =>
