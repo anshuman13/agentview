@@ -225,7 +225,14 @@ impl Wiki {
             .flex()
             .flex_col()
             .size_full()
-            .child(div().flex_1().min_h_0().child(list))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(list)
+                    .children(self.note_el(cx)),
+            )
             .children(bar)
             .into_any_element()
     }

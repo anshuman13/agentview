@@ -671,17 +671,11 @@ impl Wiki {
             "clash": clash,
         })
     }
-}
 
-impl Render for Wiki {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    // What the last action did, with its Undo.
+    fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = crate::theme::Theme::of(cx).c;
-        let body = match self.view.clone() {
-            View::Index => self.index_el(cx),
-            View::Page(id) => self.page_el(&id, cx),
-            View::Review => self.review_el(cx),
-        };
-        let note = self.note.clone().map(|n| {
+        self.note.clone().map(|n| {
             let undo = (!self.undo.is_empty()).then(|| {
                 kit::action("wiki-undo", "Undo", "history", &c).on_click(cx.listener(|w, _, _, cx| w.undo_last(cx)))
             });
@@ -691,7 +685,19 @@ impl Render for Wiki {
                 cx.notify();
             }));
             kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
-        });
+        })
+    }
+}
+
+impl Render for Wiki {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let body = match self.view.clone() {
+            View::Index => self.index_el(cx),
+            View::Page(id) => self.page_el(&id, cx),
+            View::Review => self.review_el(cx),
+        };
+        // Review keeps it above its bar for the picked claims.
+        let note = (self.view != View::Review).then(|| self.note_el(cx)).flatten();
         div()
             .id("wiki")
             .key_context(CONTEXT)
