@@ -19,5 +19,4 @@ test('a chat that a run, a job or another chat writes in is scripted', () => {
   expect(isScripted(chat({ unattended: true }), [])).toBe(true);
   expect(isScripted(chat(), [run({ chatId: 'c1', state: 'done' })])).toBe(true);
   expect(isScripted(chat(), [run({ sessionId: 's1' })])).toBe(true);
-  expect(isScripted(chat(), [run({ tries: [{ n: 1, chatId: 'x', sessionId: 's1', branch: 'b' }] })])).toBe(true);
 });

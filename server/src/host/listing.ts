@@ -29,7 +29,6 @@ export const runs = new Runs(
     if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
     notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt));
   },
-  (run) => live.get(run.chatId)?.chat.links.compareTries(run),
 );
 
 export const learning = new LearnQueue({

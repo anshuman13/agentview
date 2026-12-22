@@ -184,14 +184,6 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
 - The Sessions search also searches every chat's prompts and replies from 3 characters (`/api/sessions/search`, newest
   first, at most 3 per chat). The phone shows the found text without its Markdown marks
 
-## Tries
-
-`/tries 3 <prompt>` (2 to 4) starts the prompt in that many new chats, each in its own worktree on a `tries/` branch off
-the default branch. Paseo makes the worktrees; without Paseo they are plain git worktrees in a hidden `.tries` folder
-next to the repo. The parent chat gets a `tries` run, and every try's report is a round. When all have reported, the
-parent gets one turn that compares them and recommends one, and the run ends. The tries are ordinary chats in Sessions; no
-client has a board for them.
-
 ## Memory
 
 The phone's Memory sheet lists the repo's instruction file, each account's CLAUDE.md and its memory files for the folder,

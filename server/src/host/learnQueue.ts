@@ -14,7 +14,7 @@ export function isScripted(chat: Pick<AgentSession, 'id' | 'driver' | 'spawnedBy
   const { sessionId } = chat.state.session;
   const own = (r: { chatId: string; sessionId: string }) =>
     r.chatId === chat.id || (!!sessionId && r.sessionId === sessionId);
-  return chat.driver.unattended || !!chat.spawnedBy || runs.some((r) => own(r) || r.tries?.some(own));
+  return chat.driver.unattended || !!chat.spawnedBy || runs.some(own);
 }
 
 export class LearnQueue {

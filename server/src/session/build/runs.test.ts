@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { dollars, type TurnTokens } from '../../../../shared/finance/prices.js';
-import { Runs, WAITING, firstSentence, openTries, roundResult } from './runs.js';
+import { Runs, WAITING, firstSentence, roundResult } from './runs.js';
 
 const usd = (n: number): TurnTokens => ({
   model: 'gpt-6-luna',
@@ -87,23 +87,5 @@ describe('Runs', () => {
     runs.update(id, { state: 'paused', why: WAITING });
     runs.flush();
     expect(new Runs(file).get(id)).toMatchObject({ state: 'running', why: '', needsYou: false });
-  });
-});
-
-describe('Runs tries', () => {
-  const tries = [1, 2, 3].map((n) => ({ n, chatId: `c${n}`, sessionId: `s${n}`, branch: `tries/x-${n}` }));
-
-  it('keeping a try drops the others and ends the run; send targets skip the dropped', () => {
-    const runs = new Runs();
-    const id = runs.start({ ...init, kind: 'tries', tries });
-    const run = () => {
-      const r = runs.get(id);
-      if (!r) throw new Error('no run');
-      return r;
-    };
-    expect(openTries(run()).map((t) => t.n)).toEqual([1, 2, 3]);
-    runs.keep(id, 2);
-    expect(openTries(run()).map((t) => t.n)).toEqual([2]);
-    expect(runs.get(id)).toMatchObject({ state: 'done', why: 'kept try 2' });
   });
 });

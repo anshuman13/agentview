@@ -16,9 +16,9 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
-// Tries and jobs.
+// Builds and jobs.
 
-private val KIND = mapOf("tries" to "Tries", "job" to "Job", "build" to "Build")
+private val KIND = mapOf("job" to "Job", "build" to "Build")
 
 fun activeRun(runs: List<ChatRun>, chatId: String?) = runs.lastOrNull { it.chatId == chatId && it.state != "done" }
 
@@ -29,7 +29,6 @@ fun askLine(
 
 fun runLine(run: ChatRun): String = when {
     run.state == "paused" -> if (run.why.isNotEmpty()) "Paused · ${run.why}" else "Paused"
-    run.kind == "tries" -> "Tries · ${run.tries.count { !it.dropped }} chats"
     run.kind == "build" -> buildLine(run)
     else -> "Job · ${run.branch}"
 }

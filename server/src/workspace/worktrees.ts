@@ -151,7 +151,8 @@ async function paseoSpaces(): Promise<Space[]> {
     }));
 }
 
-async function triesSpaces(): Promise<Space[]> {
+// The worktrees makeWorktree adds without Paseo.
+async function plainSpaces(): Promise<Space[]> {
   const dirs = await Promise.all(
     workspaceDirs().map(async (root) =>
       (await readdir(path.join(root, '.tries'), { withFileTypes: true }).catch(() => []))
@@ -172,7 +173,7 @@ async function triesSpaces(): Promise<Space[]> {
 }
 
 export async function listWorktrees(openCwds: string[]): Promise<Worktree[]> {
-  const spaces = [...(await paseoSpaces()), ...(await triesSpaces())];
+  const spaces = [...(await paseoSpaces()), ...(await plainSpaces())];
   if (!spaces.length) return [];
   const chats = await listAll();
   return Promise.all(
@@ -260,14 +261,14 @@ async function paseoProjects() {
   return JSON.parse(stdout) as Array<{ projectId: string; name: string; path: string }>;
 }
 
-export async function worktreeBase(repo: string) {
+async function worktreeBase(repo: string) {
   if (!(await paseoProjects()).some((p) => p.path === repo)) throw new Error('This repo is not a Paseo project');
   return (await defaultBase(repo)).replace(/^origin\//, '');
 }
 
-export async function createWorktree(repo: string, branch: string, base?: string) {
+export async function createWorktree(repo: string, branch: string) {
   if (branch.startsWith('-') || !/^[\w./-]+$/.test(branch)) throw new Error('Invalid branch name');
-  base ??= await worktreeBase(repo);
+  const base = await worktreeBase(repo);
   await git(repo, 'check-ref-format', '--branch', branch).catch(() => {
     throw new Error(`Invalid branch name: ${branch}`);
   });

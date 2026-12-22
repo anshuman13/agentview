@@ -50,7 +50,7 @@ import {
   removeRunWorktree,
   removeWorktree,
 } from '../workspace/worktrees.js';
-import { branchSlug, makeWorktree } from '../workspace/tries.js';
+import { branchSlug, makeWorktree } from '../workspace/makeWorktree.js';
 import { savePaste } from './body.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';

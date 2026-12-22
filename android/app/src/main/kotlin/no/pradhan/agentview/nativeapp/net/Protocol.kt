@@ -260,16 +260,6 @@ data class SpawnedBuild(
 @Serializable
 data class Continuation(val sessionId: String = "", val title: String = "", val lastActive: Long = 0)
 
-// shared/protocol.ts Try: one chat of a /tries run.
-@Serializable
-data class RunTry(
-    val n: Int = 0,
-    val chatId: String = "",
-    val sessionId: String = "",
-    val branch: String = "",
-    val dropped: Boolean = false
-)
-
 @Serializable
 data class ChatRun(
     val id: String,
@@ -291,7 +281,6 @@ data class ChatRun(
     val provider: String? = null,
     val tokens: TurnTokens? = null,
     val rounds: List<Round> = emptyList(),
-    val tries: List<RunTry> = emptyList(),
     val needsYou: Boolean = false,
     val branch: String = "",
     val review: String? = null,

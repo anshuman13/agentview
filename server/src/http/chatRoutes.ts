@@ -54,8 +54,6 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   set_dirs: true,
   review: true,
   run: true,
-  tries_send: true,
-  tries_keep: true,
   interrupt: true,
   rewind: true,
   stop_task: true,

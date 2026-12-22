@@ -52,9 +52,6 @@ vi.mock('../workspace/worktrees.js', () => ({
   removeWorktree: vi.fn(),
   removeRunWorktree: vi.fn(),
   removeHelperWorktree: mocks.removeHelperWorktree,
-  worktreeBase: async () => {
-    throw new Error('paseo is not installed');
-  },
 }));
 vi.mock('../agent/claude/sessions/sessions.js', () => ({
   listSessions: mocks.listSessions,

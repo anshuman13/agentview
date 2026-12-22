@@ -301,9 +301,6 @@ export type Round = {
   task?: string;
 };
 
-// One chat of a /tries run: its Claude session, and the worktree branch it works on.
-export type Try = { n: number; chatId: string; sessionId: string; branch: string; dropped?: boolean };
-
 export type TaskCommit = { hash: string; subject: string };
 // task: its text in the spec. why: the reason there is no commit.
 export type TaskProof = { task: string; commits: TaskCommit[]; why?: string };
@@ -316,10 +313,10 @@ export type FinalCheck = {
   again?: boolean;
 };
 
-// One /tries or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
+// One build or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
 export type ChatRun = {
   id: string;
-  kind: 'tries' | 'job' | 'build';
+  kind: 'job' | 'build';
   sessionId: string;
   chatId: string;
   title: string;
@@ -335,7 +332,6 @@ export type ChatRun = {
   tokens?: TurnTokens;
   rounds: Round[];
   asked?: boolean;
-  tries?: Try[];
   needsYou: boolean;
   cwd?: string;
   jobId?: string;
@@ -695,8 +691,6 @@ export type ClientMessage =
   | { type: 'set_dirs'; dirs: string[] }
   | { type: 'review'; id: string; action: 'keep' | 'undo'; file?: string; hunk?: number }
   | { type: 'run'; run: string; op: RunOp }
-  | { type: 'tries_send'; run: string; text: string }
-  | { type: 'tries_keep'; run: string; n: number }
   | { type: 'interrupt' }
   | { type: 'rewind'; id: string }
   | { type: 'stop_task'; toolUseId: string }

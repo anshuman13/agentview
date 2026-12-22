@@ -338,8 +338,8 @@ anything else.
 5. `SessionInfo` fields hold what differs by chat or model: `contextWindow`, `models[].efforts`, `resumeCommand`,
    `instructionFiles`.
 6. The session owns what is provider neutral (`session/`): `@chat` expansion, PR and findings pick-up, limits arrive as
-   `host.limit`, every driver calls `host.compacted`, and the command router owns `/tries`, `/compact`
-   and `/code-review`. Drivers only report raw facts.
+   `host.limit`, every driver calls `host.compacted`, and the command router owns `/build`, `/subtask`,
+   `/compact` and `/code-review`. Drivers only report raw facts.
 7. AgentView tools live once in `agent/tools/`. Claude and legacy OpenRouter get them through the in-process adapter, Codex
    through a stdio MCP server (`agent/tools/stdio.ts`) the host starts, named `agentview` so steps render the same.
 8. Words: text tied to one chat uses `providerLabel`; text that is not says "the agent". The hub Ask chat and other hub

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { roundOf } from '../../../../shared/workspace/edits.js';
-import { addTokens, type TurnTokens } from '../../../../shared/finance/prices.js';
+import { addTokens } from '../../../../shared/finance/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';
 import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED, RETRYING } from '../../../../shared/build/build.js';
 
@@ -22,7 +22,6 @@ type NewRun = Pick<ChatRun, 'kind' | 'sessionId' | 'chatId' | 'title' | 'what' |
       | 'round'
       | 'max'
       | 'nextAt'
-      | 'tries'
       | 'cwd'
       | 'jobId'
       | 'branch'
@@ -53,10 +52,6 @@ export function roundResult(text: string, { failed = false } = {}): { outcome: R
   return parsed ?? { outcome: 'progress', line: firstSentence(text) };
 }
 
-export const openTries = (run: ChatRun) => (run.tries ?? []).filter((t) => !t.dropped);
-
-const allReported = (run: ChatRun) => openTries(run).every((t) => run.rounds.some((r) => r.n === t.n));
-
 const mark = (r: ChatRun) => {
   r.needsYou =
     r.state !== 'done' &&
@@ -79,15 +74,12 @@ export class Runs {
     private file: string | null = null,
     private onChange: () => void = () => undefined,
     private onEnd: (run: ChatRun) => void = () => undefined,
-    private onReported: (run: ChatRun) => void = () => undefined,
   ) {
     const saved = file ? readJsonSync<unknown>(file, []) : [];
     this.runs = Array.isArray(saved)
       ? saved.filter(
           (r): r is ChatRun =>
-            typeof r?.id === 'string' &&
-            Array.isArray(r.rounds) &&
-            (r.kind === 'tries' || r.kind === 'job' || r.kind === 'build'),
+            typeof r?.id === 'string' && Array.isArray(r.rounds) && (r.kind === 'job' || r.kind === 'build'),
         )
       : [];
     // A restart drops every open permission card, so no answer can resume a run that waited on one.
@@ -204,11 +196,6 @@ export class Runs {
         r.sessionId = sessionId;
         changed = Boolean(sessionId);
       }
-      for (const t of r.tries ?? [])
-        if (t.chatId === chatId && !t.sessionId) {
-          t.sessionId = sessionId;
-          changed = Boolean(sessionId);
-        }
     }
     if (changed) this.touch();
   }
@@ -220,23 +207,6 @@ export class Runs {
     run.tokens = addTokens(run.tokens, round.tokens);
     // An unattended build goes on without your answer.
     run.asked = !run.auto && (round.outcome === 'blocked' || round.outcome === 'question');
-    this.touch();
-  }
-
-  reportTry(sessionId: string, report: { outcome: RoundOutcome; line: string; tokens?: TurnTokens }) {
-    const run = this.runs.find((r) => r.state !== 'done' && openTries(r).some((t) => t.sessionId === sessionId));
-    const n = run && openTries(run).find((t) => t.sessionId === sessionId)?.n;
-    if (!run || !n) return;
-    const before = allReported(run);
-    this.addRound(run.id, { n, ...report, line: `Try ${n}: ${report.line}` });
-    if (!before && allReported(run)) this.onReported(run);
-  }
-
-  keep(id: string | undefined, n: number) {
-    const run = this.get(id);
-    if (!run?.tries?.some((t) => t.n === n)) return;
-    for (const t of run.tries) t.dropped = t.n !== n;
-    this.end(id, `kept try ${n}`);
     this.touch();
   }
 

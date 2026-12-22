@@ -1,9 +1,7 @@
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
-import { parseTries } from '../workspace/tries.js';
 import { parseBuild } from '../../../shared/build/build.js';
-import { keepTry, runTries, sendToTries } from './tries.js';
 import { subtask } from './chats.js';
 import { parseSubtask } from '../session/commands.js';
 import { randomUUID } from 'node:crypto';
@@ -18,12 +16,13 @@ const notSent = (chat: AgentSession, sent: Promise<unknown>) =>
 function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
   if (typeof msg.text !== 'string') return;
   const id = shortId(msg.id);
-  if (triesCommand(chat, msg.text, id)) return;
+  if (ownCommand(chat, msg.text, id)) return;
   // The composer sends steer to stop Claude; a prompt during a run (Fix, Compact) waits its turn.
   notSent(chat, chat.prompt(msg.text, id, msg.voice === true));
 }
 
-function triesCommand(chat: AgentSession, text: string, id: string | undefined) {
+// The commands the host runs itself: /subtask and /build.
+function ownCommand(chat: AgentSession, text: string, id: string | undefined) {
   // Sent again by a client that did not hear the first one arrive.
   if (id && chat.log.get(id)) return true;
   const task = parseSubtask(text);
@@ -33,13 +32,11 @@ function triesCommand(chat: AgentSession, text: string, id: string | undefined) 
   }
   const build = parseBuild(text);
   if (build) chat.build.start(text, build, id);
-  const tries = build ? null : parseTries(text);
-  if (tries) runTries(chat, text, tries, id);
-  return Boolean(tries || build);
+  return Boolean(build);
 }
 
 function queueCommand(chat: AgentSession, msg: Msg<'queue'>) {
-  if (typeof msg.text !== 'string' || triesCommand(chat, msg.text, shortId(msg.id))) return;
+  if (typeof msg.text !== 'string' || ownCommand(chat, msg.text, shortId(msg.id))) return;
   notSent(chat, chat.queueNext(msg.text, shortId(msg.id), msg.voice === true));
 }
 
@@ -48,7 +45,7 @@ function sendNowCommand(chat: AgentSession, msg: Msg<'send_now'>) {
 }
 
 function steerCommand(chat: AgentSession, msg: Msg<'steer'>) {
-  if (typeof msg.text !== 'string' || triesCommand(chat, msg.text, shortId(msg.id))) return;
+  if (typeof msg.text !== 'string' || ownCommand(chat, msg.text, shortId(msg.id))) return;
   notSent(chat, chat.steer(msg.text, shortId(msg.id)));
 }
 
@@ -106,10 +103,6 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
       );
     case 'run':
       return chat.runControl(String(msg.run), msg.op);
-    case 'tries_send':
-      return sendToTries(msg.run, String(msg.text));
-    case 'tries_keep':
-      return keepTry(msg.run, Number(msg.n));
     case 'interrupt':
       console.log(`stop from a client: chat ${chat.id}`);
       return void chat.interrupt();
