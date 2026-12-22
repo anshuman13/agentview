@@ -48,7 +48,6 @@ actions!(finance, [Back]);
 
 const CONTEXT: &str = "Finance";
 const FILE: &str = "gpui-finance.json";
-const TXN_PAGE: usize = 100;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -120,7 +119,6 @@ pub struct Finance {
     pub stock_range: &'static str,
     pub sector_range: &'static str,
     pub txn: TxnFilter,
-    pub txn_limit: usize,
     pub txn_text: Entity<InputState>,
     pub note: Option<String>,
     pub menu: bool,
@@ -147,7 +145,6 @@ impl Finance {
         let subs = vec![cx.subscribe(&txn_text, |f, i, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::Change) {
                 f.txn.text = i.read(cx).value().to_string();
-                f.txn_limit = TXN_PAGE;
                 cx.notify();
             }
         })];
@@ -179,7 +176,6 @@ impl Finance {
             stock_range: "1Y",
             sector_range: "day",
             txn: TxnFilter::default(),
-            txn_limit: TXN_PAGE,
             txn_text,
             note: None,
             menu: false,
@@ -529,19 +525,6 @@ impl Finance {
 
     pub fn set_txn(&mut self, f: impl FnOnce(&mut TxnFilter), cx: &mut Context<Self>) {
         f(&mut self.txn);
-        self.txn_limit = TXN_PAGE;
-        cx.notify();
-    }
-
-    pub fn clear_txn(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.txn = TxnFilter::default();
-        self.txn_text.update(cx, |i, cx| i.set_value("", window, cx));
-        self.txn_limit = TXN_PAGE;
-        cx.notify();
-    }
-
-    pub fn more_txns(&mut self, cx: &mut Context<Self>) {
-        self.txn_limit += TXN_PAGE;
         cx.notify();
     }
 

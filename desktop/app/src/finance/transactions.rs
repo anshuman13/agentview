@@ -1,124 +1,218 @@
-// Transactions, behind Portfolio, with their search and filters.
-use gpui_kit::component::Selectable;
-use gpui_kit::component::input::Input;
+// Transactions, behind Portfolio: the search with its filter button, then a card of rows for every day.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
 use super::data::{FinanceData, Txn};
 use super::rules::{TXN_TYPES, filter_txns};
-use super::view::{Row, card_group, nb, nok, note, qty, value_row};
+use super::table::number;
+use super::view::{nb, qty, section, signed_nok};
+use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
-use crate::hub::time::day_text;
-use crate::hub::wiki::index::small;
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::hub::time;
+use crate::theme::in_view::list_in_view;
+use crate::theme::{Theme, kit, tokens};
 
-fn txn_row(t: &Txn, many: bool, c: &Colors) -> AnyElement {
+const ROW_H: Pixels = px(52.);
+const KIND_W: Pixels = px(76.);
+// The page is this one list, so it shows more of it than a group does.
+const FIRST: usize = 25;
+
+// "Buy" for "buy".
+fn word(kind: &str) -> String {
+    let mut c = kind.chars();
+    c.next()
+        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+}
+
+// "Fri 20 Nov" for 2026-11-20.
+fn heading(day: &str) -> String {
+    time::parse(&format!("{day}T00:00:00")).map_or_else(|| day.to_string(), |t| time::week_day(t, now_ms()))
+}
+
+// Rows in the order of their days as one list per day, up to the day that reaches `least` rows. No day is cut.
+fn by_day(rows: &[&Txn], least: usize) -> Vec<Vec<Txn>> {
+    let mut n = 0;
+    rows.chunk_by(|a, b| a.date == b.date)
+        .take_while(|day| {
+            let more = n < least;
+            n += day.len();
+            more
+        })
+        .map(|day| day.iter().map(|t| (*t).clone()).collect())
+        .collect()
+}
+
+// What stands under the name: the symbol, what was traded at which price, the fee and the account.
+fn details(t: &Txn, account: Option<String>) -> String {
     let money = |n: f64| format!("{} {}", nb(n, 0, 2), t.currency);
-    value_row(
-        SharedString::from(format!("fn-txn-{}", t.key)),
-        Row {
-            label: [&t.name, &t.symbol]
-                .into_iter()
-                .find(|s| !s.is_empty())
-                .cloned()
-                .unwrap_or_else(|| "-".into()),
-            meta: [
-                Some(format!("{} · {}", day_text(&t.date, now_ms()), t.kind)),
-                (t.quantity != 0.0).then(|| format!("{} units", qty(t.quantity))),
-                (t.fee > 0.0).then(|| format!("fee {}", money(t.fee))),
-                many.then(|| t.account_id.clone()),
-            ]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · "),
-            value: money(t.amount),
-            change: (t.currency != "NOK")
-                .then(|| nok(t.amount_nok))
-                .filter(|_| t.amount_nok.is_some()),
-            tone: t.amount_nok,
-        },
-        None,
-        c,
-    )
-    .into_any_element()
+    let traded = (t.quantity != 0.0).then(|| {
+        let n = qty(t.quantity.abs());
+        if t.price > 0.0 {
+            format!("{n} at {}", money(t.price))
+        } else {
+            format!("{n} units")
+        }
+    });
+    [
+        (!t.name.is_empty() && !t.symbol.is_empty()).then(|| t.symbol.clone()),
+        traded,
+        (t.fee > 0.0).then(|| format!("fee {}", money(t.fee))),
+        account,
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" · ")
 }
 
 impl Finance {
     pub(super) fn transactions_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
+        if d.txns.is_empty() {
+            return kit::empty("No transactions", &c).into_any_element();
+        }
         let rows = filter_txns(&d.txns, &self.txn);
-        let many = d.accounts.len() > 1;
-        let types: Vec<(&'static str, &'static str)> = std::iter::once(("", "All types"))
-            .chain(TXN_TYPES.iter().map(|t| (*t, *t)))
-            .collect();
-        let kind = self.seg(
-            "fn-ttype",
-            &types,
-            &self.txn.kind,
-            |f, v, cx| f.set_txn(|t| t.kind = v.into(), cx),
-            cx,
-        );
-        let accounts = many.then(|| {
-            let mut b = vec![
-                small("fn-tacct-all", "All accounts")
-                    .selected(self.txn.account.is_empty())
-                    .on_click(cx.listener(|f, _, _, cx| f.set_txn(|t| t.account.clear(), cx))),
-            ];
-            for a in &d.accounts {
-                let id = a.id.clone();
-                b.push(
-                    small(SharedString::from(format!("fn-tacct-{id}")), a.id.clone())
-                        .selected(self.txn.account == a.id)
-                        .on_click(cx.listener(move |f, _, _, cx| f.set_txn(|t| t.account = id.clone(), cx))),
-                );
-            }
-            div().flex().flex_wrap().gap(tokens::SPACE_4).children(b)
-        });
-        let filtered = self.txn.is_set();
-        let shown: Vec<Txn> = rows.iter().take(self.txn_limit).map(|t| (*t).clone()).collect();
-        let left = rows.len().saturating_sub(self.txn_limit);
-        card_group([div()
+        // What was searched for is shown in full.
+        let least = if self.all_rows || self.txn.is_set() {
+            rows.len()
+        } else {
+            FIRST
+        };
+        let days = by_day(&rows, least);
+        let shown: usize = days.iter().map(Vec::len).sum();
+        let more = (shown < rows.len()).then(|| self.all_row(rows.len(), cx).rounded(tokens::R_CONTROL));
+        let none = rows.is_empty().then(|| kit::empty("No transactions match", &c));
+        let mut list = div().flex().flex_col().gap(tokens::SPACE_16);
+        for day in days {
+            let head = section(heading(&day[0].date), None, &c);
+            let n = day.len();
+            let draw = cx.processor(move |f: &mut Self, i: usize, _, cx| f.txn_row(&day[i], cx));
+            list = list.child(kit::group(head, list_in_view(n, ROW_H, kit::ROW_PAD, None, &c, draw)));
+        }
+        let find = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .child(kit::search(&self.txn_text, &c))
+            .child(self.txn_filter(d, cx));
+        div()
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_8)
-            .child(div().w(px(260.)).child(Input::new(&self.txn_text)))
-            .children(accounts)
-            .child(kind)
-            .when(filtered, |el| {
-                el.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(tokens::SPACE_8)
-                        .child(note(format!("{} of {}", rows.len(), d.txns.len()), &c))
-                        .child(
-                            small("fn-tclear", "Clear")
-                                .on_click(cx.listener(|f, _, window, cx| f.clear_txn(window, cx))),
-                        ),
-                )
-            })])
-        .when(rows.is_empty(), |el| {
-            el.child(note(
-                if d.txns.is_empty() {
-                    "No transactions"
-                } else {
-                    "No transactions match"
-                },
+            .gap(tokens::SPACE_16)
+            .child(find)
+            .children(none)
+            .child(list)
+            .children(more)
+            .into_any_element()
+    }
+
+    // One type and one account at a time; the one that is on turns off again.
+    fn txn_filter(&self, d: &FinanceData, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let me = cx.entity();
+        let mut entries: Vec<Entry> = vec![];
+        for kind in TXN_TYPES {
+            let on = self.txn.kind == kind;
+            if !on && !d.txns.iter().any(|t| t.kind == kind) {
+                continue;
+            }
+            let me = me.clone();
+            entries.push(Entry::toggle(word(kind), on, move |_, cx| {
+                let next = if on { "" } else { kind };
+                me.update(cx, |f, cx| f.set_txn(|t| t.kind = next.into(), cx));
+            }));
+        }
+        for a in d.accounts.iter().filter(|_| d.accounts.len() > 1) {
+            let on = self.txn.account == a.id;
+            let (me, next) = (me.clone(), if on { String::new() } else { a.id.clone() });
+            entries.push(Entry::toggle(a.name.clone(), on, move |_, cx| {
+                me.update(cx, |f, cx| f.set_txn(|t| t.account = next.clone(), cx));
+            }));
+        }
+        menu::filter("fn-txn-filter", entries)
+    }
+
+    fn txn_row(&self, t: &Txn, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let accounts = self.data.data.as_ref().map_or(&[][..], |d| d.accounts.as_slice());
+        let account = accounts.iter().find(|a| accounts.len() > 1 && a.id == t.account_id);
+        let name = [&t.name, &t.symbol].into_iter().find(|s| !s.is_empty());
+        let local = format!(
+            "{}{} {}",
+            if t.amount > 0.0 { "+" } else { "" },
+            nb(t.amount, 0, 2),
+            t.currency
+        );
+        let amount = match t.amount_nok {
+            Some(_) if t.currency != "NOK" => number(signed_nok(t.amount_nok), c.fg_strong, Some(local), &c),
+            Some(_) => number(signed_nok(t.amount_nok), c.fg_strong, None, &c),
+            None => number(local, c.fg_strong, None, &c),
+        };
+        let row = div()
+            .id(SharedString::from(format!("fn-txn-{}", t.key)))
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_12)
+            .h(ROW_H)
+            .px(kit::ROW_PAD)
+            .child(div().flex_none().w(KIND_W).text_color(c.fg_muted).child(word(&t.kind)))
+            .child(kit::lines(
+                name.cloned().unwrap_or_else(|| "-".into()),
+                Some(details(t, account.map(|a| a.name.clone()))),
                 &c,
             ))
-        })
-        .rows(shown.len(), &c, move |i, _, _| txn_row(&shown[i], many, &c))
-        .when(left > 0, |el| {
-            el.child(
-                div().px(tokens::SPACE_8).child(
-                    small("fn-tmore", format!("Show {} more of {left}", left.min(100)))
-                        .on_click(cx.listener(|f, _, _, cx| f.more_txns(cx))),
-                ),
-            )
-        })
-        .into_any_element()
+            .child(div().flex_none().child(amount));
+        self.to_stock(row, &t.symbol, cx).into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Over the test macro that gpui_kit exports.
+    use core::prelude::v1::test;
+
+    use super::*;
+
+    fn txn(date: &str, key: &str) -> Txn {
+        Txn {
+            date: date.into(),
+            key: key.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_day_is_never_cut() {
+        let all = [
+            txn("2026-12-21", "a"),
+            txn("2026-12-21", "b"),
+            txn("2026-12-18", "c"),
+            txn("2026-12-18", "d"),
+            txn("2026-11-02", "e"),
+        ];
+        let rows: Vec<&Txn> = all.iter().collect();
+        let keys = |least| -> Vec<String> {
+            let days = by_day(&rows, least);
+            days.iter()
+                .map(|day| day.iter().map(|t| t.key.as_str()).collect())
+                .collect()
+        };
+        assert_eq!(keys(1), ["ab"]);
+        assert_eq!(keys(2), ["ab"]);
+        assert_eq!(keys(3), ["ab", "cd"]);
+        assert_eq!(keys(5), ["ab", "cd", "e"]);
+        assert!(keys(0).is_empty());
+    }
+
+    #[test]
+    fn a_row_says_what_was_traded() {
+        let mut t = txn("2026-11-20", "a");
+        (t.name, t.symbol, t.currency) = ("Example Corp".into(), "EXC".into(), "USD".into());
+        (t.quantity, t.price, t.fee) = (-10.0, 230.5, 1.0);
+        assert_eq!(details(&t, None), "EXC · 10 at 230,5 USD · fee 1 USD");
+        (t.quantity, t.fee) = (0.0, 0.0);
+        assert_eq!(details(&t, Some("Savings".into())), "EXC · Savings");
+        assert_eq!(word("dividend"), "Dividend");
+        assert_eq!(heading("no day"), "no day");
     }
 }

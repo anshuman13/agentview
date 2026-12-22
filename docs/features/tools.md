@@ -69,6 +69,10 @@ the tax estimate: net unrealised gain (at least 0) x 0.22 x 1.72, which ignores 
 holding has losses to the left and gains to the right of one line; folded, it keeps the seven largest of both together.
 Point at a chart, or click it and use Left and Right (with Shift a week), to read a day's value above it.
 
+Transactions has a card per day, the newest first, with 25 rows or a little more before Show all, since no day is cut. The
+search looks in names and symbols, and the filter button holds one type and one account; what they find shows in full. A
+row opens the page of a stock you hold or watch.
+
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add.
 
 **My finances** is your own snapshot: Income, Cash, Mortgage, Budget, Pension and Net worth. A net worth snapshot is stored
