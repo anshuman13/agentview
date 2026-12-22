@@ -10,4 +10,6 @@ fi
 if [ -z "$RUSTC_WRAPPER" ] && command -v sccache >/dev/null 2>&1; then
   export RUSTC_WRAPPER=sccache
 fi
+# Compiles in memory on a Mac that asks for it.
+[ "$1" != cargo ] || "$(dirname "$0")/../scripts/ram-target.sh"
 exec "$@"

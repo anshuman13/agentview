@@ -152,6 +152,17 @@ frame is saved to `gpui-window.json` and its single-instance socket is `gpui.soc
 It registers ⇧⌘Space system-wide (`desktop/app/src/shell/quick.rs`): the key raises the window and focuses the
 composer. When another app holds the key, the failure shows in the bridge `state`.
 
+**Compiling in memory.** On a Mac with the file `~/.agentview/ram-target` and 32 GB of memory or more, `desktop/target`
+is a link to a 10 GB disk in memory, so compiling does not wear the SSD. `desktop/env.sh` calls `scripts/ram-target.sh`
+before each cargo run: it makes the disk (`/Volumes/AgentViewTarget`), also after a restart, which empties it. When less
+than 14 GB is free or a step fails, it says so and cargo uses a folder on the SSD. A running compile keeps its folder. The
+SSD folder that was there is kept as `desktop/target.ssd` for that case; delete it when you want the space back.
+`scripts/prune-target.sh` empties the disk above 8 GB, a folder on the SSD above 15 GB. A worktree always uses its own
+folder. To go back, delete the file and the link.
+
+Written to the SSD after a one line edit, measured on 22 Dec 2026 for the whole Mac: `cargo check` 140 MB before and 3 MB
+in memory, one `shots.ts` picture 1,035 MB before and about 200 MB in memory (macOS alone wrote up to 180 MB in 30 s).
+
 Its test bridge is on 127.0.0.1:7778 (`desktop/app/src/shell/bridge.rs`, no token, localhost only; a test copy started
 with `AGENTVIEW_BRIDGE_PORT` and `AGENTVIEW_DATA_DIR` runs beside it, and the script reads the same variable), so agents can test
 the real app: `bun scripts/desktop.ts state` prints the page, chat rows, `sessions` (the saved chats with state and `unseen`, `needsYou` in order, bin, the name being typed, the chat whose ··· `menu` is open, the note and the `walk` of ⇧⌘N), open chat, transcript and composer

@@ -83,7 +83,7 @@ Time matters as much as quality.
 - Remove what you made once it is merged: worktrees, branches, test copies, build output in temp folders. A build's
   helper worktrees go by themselves after each task (`server/src/session/build/tidy.ts`).
 - A helper that does not change `desktop/` does not compile it: one Rust build output is gigabytes per worktree.
-- `bun run check:rust` clears `desktop/target` above 15 GB.
+- `bun run check:rust` clears `desktop/target` above 15 GB, or above 8 GB when it is in memory (`docs/macs.md`, Macs).
 
 ## Commits
 - Subject only: imperative, 50 characters or fewer, no trailing period, no body, no trailers. The `commit-msg` hook
