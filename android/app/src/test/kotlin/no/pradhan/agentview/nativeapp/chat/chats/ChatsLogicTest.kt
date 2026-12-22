@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.chats
 
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.LiveTodos
 import org.junit.Assert.assertEquals
@@ -44,6 +45,7 @@ class ChatsLogicTest {
         assertEquals("7 of 18 done · Draw the table, 1 more", line(build))
         val todos = runs("t").copy(status = "Reading list.ts", todos = LiveTodos(2, 5))
         assertEquals("2 of 5 done · Reading list.ts", line(todos))
+        assertEquals("7 of 18 done · Writing the tests", line(build.copy(now = LiveNow("Writing the tests"))))
         assertEquals("Working", line(runs("w")))
     }
 

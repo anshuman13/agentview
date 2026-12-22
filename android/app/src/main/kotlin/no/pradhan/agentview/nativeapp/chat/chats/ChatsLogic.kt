@@ -30,7 +30,9 @@ fun OpenChat.line(): String = when (group) {
 private fun progress(c: LiveChat): String? =
     c.run?.progress?.let { "$it done" } ?: c.todos?.let { "${it.done} of ${it.total} done" }
 
-private fun doing(c: LiveChat): String {
+private fun doing(c: LiveChat): String = c.now?.text?.ifBlank { null } ?: agentsOr(c)
+
+private fun agentsOr(c: LiveChat): String {
     val agent = c.agentList.firstOrNull { it.description.isNotEmpty() } ?: return runningText(c)
     val more = c.agentList.size - 1
     return if (more > 0) "${agent.description}, $more more" else agent.description
