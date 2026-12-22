@@ -13,7 +13,8 @@ Routines opens from the Status sheet.
 The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
 reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
 with Sync now and each scan. While the hub cannot be reached a banner says how old the data is. While a scan is held by
-an account's usage limit, a line names it and the time the limit ends. The desktop shows a sync error on Home.
+an account's usage limit, a line names it and the time the limit ends. The desktop's hub pages
+say "Not synced, your changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
 
 ### Home
 

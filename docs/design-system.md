@@ -115,6 +115,8 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
 | `check`, `toggle` | the round check of a task row, and the on/off switch |
 | `tile`, `empty` | a small icon tile leading a row, and the one-line empty state |
+| `failed` | the one line for what could not be loaded, with Retry; rows already shown stay below it |
+| `note` | what an action did ("Copied", "Not saved: ..."), over the foot of the page with a close button; it takes no room, so the page under the pointer does not move |
 | `primary`, `primary_off` | the page's one blue action, and the same while it cannot be used |
 | `action`, `button`, `more_row` | a quiet header action, a bordered capsule in a row, and the "Show N more" line |
 | `field` | the rounded field around a search input |
@@ -124,7 +126,8 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 ### Other pages
 
 Finance, Travel, Usage, Deploy, MCP servers and Pull requests use `ops::header`, `finance::view::section`, `ops::row`,
-`finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. gpui-component gives Button, Checkbox,
+`finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. What an action did goes in `kit::note`, a failed load in
+`kit::failed`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them the app blue for primary buttons, checked
 boxes, links and focus, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.
 

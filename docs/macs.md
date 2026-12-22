@@ -145,7 +145,11 @@ computer stay off the live server too. `GET /stub/writes` on the stub lists the 
 unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/send` passes server messages (one or a list, as JSON) to the
-windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body. `bun scripts/desktop-energy.ts <dir> <server> [state]...` puts a `--stub --idle`
+windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.
+`POST /stub/fail?path=/api/fs/*&status=500&method=POST` refuses the matching requests with the body as the error text (a path
+that ends in `*` is a prefix; status and method can be left out), and `DELETE /stub/fail[?path=]` ends that. For a server that is gone, stop the
+stub and start it again on its port. The state shows what a refusal left: the editor's `problem`, Travel's `unsavedNotes`, Deploy's
+`refused` and `lost`, Settings' `unread` and `typed`, and hub Search's `unsaid`. `bun scripts/desktop-energy.ts <dir> <server> [state]...` puts a `--stub --idle`
 copy in each energy state and samples frames, CPU, power and idle wakeups for 60 s; `as-is` samples it as it stands. It also
 needs an unlocked screen for the frames.
 

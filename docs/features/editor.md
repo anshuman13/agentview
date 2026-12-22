@@ -15,6 +15,8 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
   restart brings them back (`editor/drafts.rs`)
 - Open files, change bars and git marks are read again after a save, a git action and when the window comes back;
   unsaved text is never replaced
+- A failed save keeps the text and the unsaved mark and shows one line with Retry; a file that could not be read keeps its
+  unsaved text for the next good read
 
 ## Saving
 

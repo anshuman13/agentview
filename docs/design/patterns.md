@@ -1,7 +1,7 @@
 # Content patterns
 
 How a screen says it is empty, failed, loading or about to change something. Wording follows
-[Voice and tone](voice.md); the pieces are `kit::empty`, `note` and `error_line` on the desktop, and EmptyState, Loading, Progress,
+[Voice and tone](voice.md); the pieces are `kit::empty`, `kit::failed` and `kit::note` on the desktop, and EmptyState, Loading, Progress,
 ConfirmDialog and Toast on the phone.
 
 ## Empty states
