@@ -583,7 +583,11 @@ impl Render for Changes {
             .size_full()
             .text_size(tokens::TEXT_BODY)
             .child(self.title_row(&c, cx))
-            .child(self.sync_bar(&c, cx))
+            .children((self.status.is_some() || self.unread.is_none()).then(|| self.sync_bar(&c, cx)))
+            .children(self.unread().map(|e| {
+                let retry = kit::button("scm-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.refresh(cx)));
+                kit::failed(e, Some(retry), &c).flex_none().m(tokens::SPACE_8)
+            }))
             .children(commits.then(|| self.commit_box(&c, cx)))
             .children(self.question(cx))
             .child(
@@ -612,10 +616,6 @@ impl Render for Changes {
                     }),
             )
             // Under the files, so a refused write does not move the buttons the pointer is on.
-            .children(self.unread().map(|e| {
-                let retry = kit::button("scm-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.refresh(cx)));
-                kit::failed(e, Some(retry), &c).flex_none().m(tokens::SPACE_8)
-            }))
             .children(self.error.clone().map(|e| {
                 div()
                     .id("scm-error")

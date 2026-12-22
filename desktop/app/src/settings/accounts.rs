@@ -70,17 +70,25 @@ impl Settings {
 
     pub(super) fn accounts_card(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        if let Some(e) = &self.accounts_unread {
+        let unread = self.accounts_unread.as_ref().map(|e| {
             let retry = kit::button("st-accounts-retry", "Retry", &c)
                 .on_click(cx.listener(|s, _, window, cx| s.load_accounts(window, cx)));
-            return kit::failed(format!("Could not read the Claude accounts: {e}"), Some(retry), &c);
-        }
+            kit::failed(format!("Could not read the Claude accounts: {e}"), Some(retry), &c)
+        });
         let Some(v) = &self.accounts else {
-            let rows = kit::loading("st-accounts-loading", 2);
-            return kit::group(kit::section("Claude accounts", &c), rows);
+            return unread.unwrap_or_else(|| {
+                let rows = kit::loading("st-accounts-loading", 2);
+                kit::group(kit::section("Claude accounts", &c), rows)
+            });
         };
         let title = format!("Claude accounts on {}", v.mac);
         let rows = v.accounts.iter().map(|a| self.account(a, &c, cx)).collect();
-        kit::group(kit::section(title, &c), kit::list(rows, kit::ROW_PAD, &c))
+        let group = kit::group(kit::section(title, &c), kit::list(rows, kit::ROW_PAD, &c));
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .children(unread)
+            .child(group)
     }
 }

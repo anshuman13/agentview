@@ -52,6 +52,8 @@ pub struct Sketches {
     theme: &'static str,
     html: Option<String>,
     problem: Option<&'static str>,
+    // The reason of a "failed" one.
+    why: String,
     preview: Option<Entity<WebView>>,
     stage: Size<Pixels>,
     probe: Arc<Mutex<Option<String>>>,
@@ -104,6 +106,7 @@ impl Sketches {
             theme: "light",
             html: None,
             problem: None,
+            why: String::new(),
             preview: None,
             stage: Size::default(),
             probe: Arc::default(),
@@ -186,7 +189,10 @@ impl Sketches {
                         s.problem = sketch_problem(f.content.encode_utf16().count(), f.mtime, f.binary);
                         s.html = s.problem.is_none().then_some(f.content);
                     }
-                    Err(_) => s.problem = Some("failed"),
+                    Err(e) => {
+                        s.problem = Some("failed");
+                        s.why = e.to_string();
+                    }
                 }
                 s.sync_preview(window, cx);
                 cx.notify();
@@ -229,6 +235,7 @@ impl Sketches {
                 Err(e) => {
                     eprintln!("sketch preview: {e}");
                     self.problem = Some("failed");
+                    self.why = e.to_string();
                 }
             },
             (None, Some(v)) => v.update(cx, |w, _| w.hide()),
@@ -433,6 +440,13 @@ impl Sketches {
             ));
         let body =
             match (self.problem, &self.preview) {
+                (Some("failed"), _) => {
+                    let file = file.clone();
+                    let retry = kit::button("sk-retry", "Retry", &c)
+                        .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)));
+                    let line = format!("Could not load the sketch: {}", self.why);
+                    div().p(px(32.)).child(kit::failed(line, Some(retry), &c))
+                }
                 (Some(p), _) => {
                     let file = file.clone();
                     div().p(px(32.)).child(

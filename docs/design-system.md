@@ -161,7 +161,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `check`, `toggle` | the round check of a task row, and the on/off switch |
 | `tile`, `empty`, `empty_state` | a small icon tile leading a row, the one-line empty state, and that of a whole page |
 | `loading` | nothing for 300 ms, then the page's rows as muted bars |
-| `failed` | the one line for what could not be loaded, with Retry; a raw reason stands behind Details, and rows already shown stay below it |
+| `failed` | the one line for what could not be loaded, with Retry; the server's own reason after "Could not ...:" stands behind Details, and rows already shown stay below it |
 | `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
 | `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`, Escape cancels, the focus returns |
 | `menu_item` | a menu entry with its key at the right; `hub/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |

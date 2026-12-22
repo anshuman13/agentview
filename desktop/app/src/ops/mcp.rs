@@ -124,11 +124,11 @@ impl McpPage {
                 p.busy = false;
                 match probe {
                     Ok(rows) => p.probed = Some(rows),
-                    Err(e) => p.error = Some(e),
+                    Err(e) => p.error = Some(format!("Could not check the servers: {e}")),
                 }
                 match groups {
                     Ok(g) => p.connectors = g,
-                    Err(e) => p.error = p.error.take().or(Some(format!("Connectors not loaded: {e}"))),
+                    Err(e) => p.error = p.error.take().or(Some(format!("Could not load the connectors: {e}"))),
                 }
                 if let Some(h) = hidden.filter(Value::is_object) {
                     p.groups = h;
@@ -391,9 +391,9 @@ impl McpPage {
         let loading = rows.is_empty() && self.probed.is_none() && self.error.is_none();
         let mut body = kit::body().children(self.error.clone().map(|e| {
             let retry = kit::button("mcp-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
-            kit::failed(format!("Could not check the servers: {e}"), Some(retry), &c)
+            kit::failed(e, Some(retry), &c)
         }));
-        if self.probed.is_some() && rows.is_empty() {
+        if self.probed.is_some() && rows.is_empty() && self.error.is_none() {
             return (head, body.child(kit::empty("No MCP servers yet", &c)));
         }
         if rows.is_empty() && self.error.is_some() {

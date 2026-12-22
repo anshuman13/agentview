@@ -524,9 +524,21 @@ const RAW: [&str; 11] = [
     "HTTP ",
 ];
 
+// The reasons for a failed load that are ours and say what is wrong. Any other is the server's own text.
+const KNOWN: [&str; 3] = ["Not connected", "The server did not answer", "The hub is not answering"];
+
 // The line to show for "Could not load trips: <why>", and the reason alone when it is raw.
 fn plain(text: &str) -> (String, Option<String>) {
+    let loads = text.starts_with("Could not ");
     let raw = |s: &str| RAW.iter().any(|r| s.contains(r));
+    if let Some((what, why)) = text.split_once(": ").filter(|(what, _)| loads && !raw(what)) {
+        let known = KNOWN.iter().any(|k| why.starts_with(k)) && !raw(why);
+        return if known {
+            (text.to_owned(), None)
+        } else {
+            (what.to_owned(), Some(why.to_owned()))
+        };
+    }
     if !raw(text) {
         return (text.to_owned(), None);
     }
@@ -986,6 +998,15 @@ mod tests {
         // The line above it is not said twice.
         let why = "invalid type: null, expected a string at line 1 column 9";
         assert_eq!(plain(raw).1.as_deref(), Some(why));
+        assert_eq!(
+            shown("Could not load trips: no such table"),
+            ("Could not load trips".into(), true)
+        );
+        // What to change stays in view when the user's own edit was refused.
+        assert_eq!(
+            shown("Not saved: the name is taken"),
+            ("Not saved: the name is taken".into(), false)
+        );
         assert_eq!(shown("missing field `id`"), ("Could not load this".into(), true));
         assert_eq!(
             shown("Could not load usage: Server returned HTTP 500"),

@@ -378,7 +378,11 @@ impl Pulls {
             Some((at, Err(e))) if *at == n => {
                 let retry =
                     kit::button("gh-pr-retry", "Retry", &c).on_click(cx.listener(move |p, _, _, cx| p.open_pr(n, cx)));
-                return kit::body().child(kit::failed(format!("Could not load it: {e}"), Some(retry), &c));
+                return kit::body().child(kit::failed(
+                    format!("Could not load pull request {n}: {e}"),
+                    Some(retry),
+                    &c,
+                ));
             }
             _ => return kit::body().child(kit::loading("gh-pr-loading", 4)),
         };

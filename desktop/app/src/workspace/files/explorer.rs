@@ -793,14 +793,14 @@ impl Render for Explorer {
                     .into_any_element()
             })
             .collect();
-        let unfolded = |i: usize, id: &'static str| {
+        let unfolded = |i: usize, id: &'static str, what: &str| {
             let why = self.unfolded[i].clone()?;
             let retry = kit::button(id, "Retry", &c).on_click(cx.listener(move |e, _, _, cx| {
                 e.loaded[i].clear();
                 e.load_folds(cx);
             }));
             Some(
-                kit::failed(format!("Not loaded: {why}"), Some(retry), &c)
+                kit::failed(format!("Could not load the {what}: {why}"), Some(retry), &c)
                     .flex_none()
                     .mx(tokens::SPACE_8)
                     .mb(tokens::SPACE_4),
@@ -846,12 +846,12 @@ impl Render for Explorer {
             }))
             .child(tree)
             .child(fold("outline", "Outline", 0))
-            .when(self.folds[0], |d| match unfolded(0, "ex-outline-retry") {
+            .when(self.folds[0], |d| match unfolded(0, "ex-outline-retry", "outline") {
                 Some(failed) => d.child(failed),
                 None => d.child(fold_list(outline_rows, "No symbols")),
             })
             .child(fold("timeline", "Timeline", 1))
-            .when(self.folds[1], |d| match unfolded(1, "ex-timeline-retry") {
+            .when(self.folds[1], |d| match unfolded(1, "ex-timeline-retry", "timeline") {
                 Some(failed) => d.child(failed),
                 None => d.child(fold_list(timeline_rows, "No commits")),
             })

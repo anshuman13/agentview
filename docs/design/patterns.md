@@ -25,8 +25,9 @@ example: empty-prose
 - An error says what failed and what state things are in, in one line: "Could not save the note. Your text is
   still here." It sits where the thing failed (the row meta, the field hint, the page's empty line), not in a dialog.
 - A failed load offers one Retry action; a failed write keeps the user's input and offers Retry.
-- Never show raw codes, stack traces or "Something went wrong" alone. On the desktop a decoder's or system's own words stand
-  behind Details.
+- Never show raw codes, stack traces or "Something went wrong" alone. On the desktop a decoder's, system's or
+  server's own words stand behind Details.
+- A page whose load failed never shows its empty text. Rows from before stay, under the line.
 
 ```do
 Could not load tasks. Retry
