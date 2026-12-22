@@ -340,6 +340,16 @@ pub fn receipt_amount(r: &Receipt) -> String {
     }
 }
 
+// What Save sends for one field of the trip form: an untouched field keeps what the trip has now, and None means that
+// both changed since the form was filled from `base`.
+pub fn merged(base: &str, typed: &str, now: &str) -> Option<String> {
+    if typed == base {
+        Some(now.to_string())
+    } else {
+        (now == base || now == typed).then(|| typed.to_string())
+    }
+}
+
 // The trip, its receipts and their total, for Copy summary.
 pub fn summary(trip: &Trip, receipts: &[Receipt]) -> String {
     let mut sorted = receipts.to_vec();

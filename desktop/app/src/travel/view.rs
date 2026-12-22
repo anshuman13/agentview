@@ -157,12 +157,25 @@ impl Travel {
     fn sheet_el(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let (title, fields) = match sheet {
-            Sheet::Home => ("Home address", vec![Input::new(&self.home)]),
+            Sheet::Home => ("Home address", vec![&self.home]),
             Sheet::Trip(id) => (
                 if id.is_some() { "Edit trip" } else { "New trip" },
-                vec![Input::new(&self.name), Input::new(&self.from), Input::new(&self.to)],
+                vec![&self.name, &self.from, &self.to],
             ),
         };
+        const LINES: [&str; 3] = ["tv-line-0", "tv-line-1", "tv-line-2"];
+        let rows = self.sheet_rows();
+        let fields: Vec<_> = fields
+            .into_iter()
+            .zip(rows)
+            .enumerate()
+            .map(|(i, (field, row))| {
+                let settle = cx.listener(move |t, mine, window, cx| t.settle_sheet(i, *mine, window, cx));
+                div()
+                    .child(Input::new(&field.input))
+                    .children(field.line(LINES[i], &row, settle, &c, cx))
+            })
+            .collect();
         kit::card(&c)
             .gap(tokens::SPACE_8)
             .p(tokens::SPACE_16)
@@ -181,10 +194,8 @@ impl Travel {
                     .gap(tokens::SPACE_8)
                     .pt(tokens::SPACE_4)
                     .child(
-                        kit::button("tv-sheet-cancel", "Cancel", &c).on_click(cx.listener(|t, _, _, cx| {
-                            t.sheet = None;
-                            cx.notify();
-                        })),
+                        kit::button("tv-sheet-cancel", "Cancel", &c)
+                            .on_click(cx.listener(|t, _, window, cx| t.cancel_sheet(window, cx))),
                     )
                     .child(
                         kit::primary("tv-sheet-save", "Save", "check", &c)

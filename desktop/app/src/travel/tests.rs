@@ -104,3 +104,13 @@ fn trip_kind_and_ask() {
         assert_eq!(profile, s(&c["profile"]), "{n}");
     });
 }
+
+#[test]
+fn a_trip_form_saves_only_what_was_typed_and_never_over_a_change() {
+    let m = |base, typed, now| rules::merged(base, typed, now);
+    assert_eq!(m("Lyon", "Paris", "Lyon").as_deref(), Some("Paris"));
+    assert_eq!(m("Lyon", "Lyon", "Nice").as_deref(), Some("Nice"));
+    assert_eq!(m("Lyon", "Paris", "Nice"), None);
+    assert_eq!(m("Lyon", "Paris", "Paris").as_deref(), Some("Paris"));
+    assert_eq!(m("2026-01-02", "", "2026-01-02").as_deref(), Some(""));
+}

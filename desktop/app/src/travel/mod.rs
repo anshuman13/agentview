@@ -63,10 +63,10 @@ pub struct Travel {
     pub sheet: Option<Sheet>,
     // The sheet's save runs; it stays open until the server took it.
     saving: bool,
-    pub name: Entity<InputState>,
-    pub from: Entity<InputState>,
-    pub to: Entity<InputState>,
-    pub home: Entity<InputState>,
+    pub name: Field<InputState>,
+    pub from: Field<InputState>,
+    pub to: Field<InputState>,
+    pub home: Field<InputState>,
     pub notes: Field<TextareaState>,
     pub note: Option<String>,
     _subs: Vec<Subscription>,
@@ -92,10 +92,10 @@ impl Travel {
                 .auto_grow(8, 24)
                 .placeholder("Booking codes, addresses")
         });
-        let enter = |t: &mut Self, ev: &InputEvent, cx: &mut Context<Self>| {
-            if matches!(ev, InputEvent::PressEnter { .. }) {
-                t.save_sheet(cx);
-            }
+        let enter = |t: &mut Self, ev: &InputEvent, cx: &mut Context<Self>| match ev {
+            InputEvent::PressEnter { .. } => t.save_sheet(cx),
+            InputEvent::Blur => t.stash_sheet(cx),
+            _ => {}
         };
         let own = cx.entity();
         let subs = vec![
@@ -103,6 +103,10 @@ impl Travel {
             cx.observe_in(&own, window, |t, _, window, cx| {
                 if let Some(notes) = t.noted().map(|n| n.notes.clone()) {
                     t.notes.follow(&notes, window, cx);
+                }
+                let rows = t.sheet_rows();
+                for (field, row) in t.sheet_fields().into_iter().zip(rows) {
+                    field.follow(&row, window, cx);
                 }
             }),
             cx.subscribe(&name, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
@@ -132,10 +136,10 @@ impl Travel {
             menu: false,
             sheet: None,
             saving: false,
-            name,
-            from,
-            to,
-            home,
+            name: Field::new(name),
+            from: Field::new(from),
+            to: Field::new(to),
+            home: Field::new(home),
             notes: Field::new(notes),
             note: None,
             _subs: subs,
@@ -211,6 +215,7 @@ impl Travel {
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.save_notes(cx);
+        self.stash_sheet(cx);
         if self.sheet.take().is_none() && self.sub.take().is_none() {
             self.open = None;
             self.listed = true;
@@ -225,6 +230,8 @@ impl Travel {
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if std::mem::take(&mut self.menu) || std::mem::take(&mut self.confirm) {
             cx.notify();
+        } else if self.sheet.is_some() {
+            self.cancel_sheet(window, cx);
         } else {
             self.back(window, cx);
         }
@@ -273,27 +280,83 @@ impl Travel {
         );
     }
 
-    pub fn open_sheet(&mut self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) {
-        self.note = None;
-        match &sheet {
-            Sheet::Home => {
-                let home = self.data.as_ref().map(|d| d.home.clone()).unwrap_or_default();
-                self.home.update(cx, |i, cx| i.set_value(home, window, cx));
-                self.home.read(cx).focus_handle(cx).focus(window, cx);
-            }
-            Sheet::Trip(id) => {
-                let t = id
+    fn sheet_fields(&mut self) -> Vec<&mut Field<InputState>> {
+        match self.sheet {
+            None => vec![],
+            Some(Sheet::Home) => vec![&mut self.home],
+            Some(Sheet::Trip(_)) => vec![&mut self.name, &mut self.from, &mut self.to],
+        }
+    }
+
+    // What the open form's fields hold on the server, in the order of `sheet_fields`; all empty for a new trip.
+    pub fn sheet_rows(&self) -> Vec<String> {
+        let data = self.data.as_ref();
+        match &self.sheet {
+            None => vec![],
+            Some(Sheet::Home) => vec![data.map(|d| d.home.clone()).unwrap_or_default()],
+            Some(Sheet::Trip(id)) => {
+                let trip = id
                     .as_ref()
-                    .and_then(|id| self.data.as_ref()?.trips.iter().find(|t| &t.id == id))
+                    .and_then(|id| data?.trips.iter().find(|t| &t.id == id))
                     .cloned()
                     .unwrap_or_default();
-                for (input, v) in [(&self.name, t.name), (&self.from, t.from), (&self.to, t.to)] {
-                    input.update(cx, |i, cx| i.set_value(v, window, cx));
-                }
-                self.name.read(cx).focus_handle(cx).focus(window, cx);
+                vec![trip.name, trip.from, trip.to]
             }
         }
+    }
+
+    // Keeps what is typed in the open form.
+    fn stash_sheet(&mut self, cx: &mut App) {
+        for field in self.sheet_fields() {
+            field.stash(cx);
+        }
+    }
+
+    // Escape and Cancel give the form up.
+    pub fn cancel_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for field in self.sheet_fields() {
+            field.clear(window, cx);
+        }
+        self.sheet = None;
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    // Settles one field of the form; saving stays with Save.
+    pub fn settle_sheet(&mut self, i: usize, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let rows = self.sheet_rows();
+        if let (Some(field), Some(row)) = (self.sheet_fields().into_iter().nth(i), rows.get(i)) {
+            field.settle(row, mine, window, cx);
+            field.input.focus_handle(cx).focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    // The form was saved: it closes, unless another one is open by now.
+    fn sheet_saved(&mut self, sheet: &Sheet, keys: &[String], cx: &mut Context<Self>) {
+        for key in keys {
+            Unsaved::forget(key, cx);
+        }
+        if self.sheet.as_ref() == Some(sheet) {
+            self.sheet = None;
+        }
+    }
+
+    pub fn open_sheet(&mut self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) {
+        self.note = None;
+        self.stash_sheet(cx);
+        let of = match &sheet {
+            Sheet::Home => "home".to_string(),
+            Sheet::Trip(id) => format!("trip-form:{}", id.as_deref().unwrap_or("new")),
+        };
         self.sheet = Some(sheet);
+        let rows = self.sheet_rows();
+        for (i, (field, row)) in self.sheet_fields().into_iter().zip(rows).enumerate() {
+            field.fill(format!("{of}:{i}"), &row, window, cx);
+            if i == 0 {
+                field.input.focus_handle(cx).focus(window, cx);
+            }
+        }
         cx.notify();
     }
 
@@ -301,55 +364,84 @@ impl Travel {
         let Some(sheet) = self.sheet.clone().filter(|_| !self.saving) else {
             return;
         };
-        let value = |i: &Entity<InputState>, cx: &Context<Self>| i.read(cx).value().trim().to_string();
+        // By field: what it was filled from, what is typed, and the key it is kept under.
+        let fields: Vec<(String, String, String)> = self
+            .sheet_fields()
+            .into_iter()
+            .map(|f| (f.base().to_string(), f.text(cx).trim().to_string(), f.key().to_string()))
+            .collect();
+        let keys: Vec<String> = fields.iter().map(|f| f.2.clone()).collect();
+        // What to send given what the server has now, or None when a field changed there too.
+        let merge = move |now: &[String]| -> Option<Vec<String>> {
+            let each = fields.iter().zip(now);
+            each.map(|((base, typed, _), now)| rules::merged(base, typed, now))
+                .collect()
+        };
         match sheet {
             Sheet::Home => {
-                let home = value(&self.home, cx);
                 self.saving = true;
                 self.run(
-                    move |api| api.travel_home(&home),
-                    |t, got, cx| {
+                    move |api| match merge(&[api.travel()?.home]).as_deref() {
+                        Some([home]) => api.travel_home(home).map(Some),
+                        _ => Ok(None),
+                    },
+                    move |t, got, cx| {
                         t.saving = false;
-                        if got.is_ok() {
-                            t.sheet = None;
+                        match got {
+                            Ok(Some(())) => {
+                                t.sheet_saved(&Sheet::Home, &keys, cx);
+                                t.say("Home address saved", cx);
+                            }
+                            // The load that follows shows the other text.
+                            Ok(None) => {}
+                            Err(e) => t.say(format!("Home address not saved: {e}"), cx),
                         }
-                        t.say(
-                            got.map_or_else(
-                                |e| format!("Home address not saved: {e}"),
-                                |()| "Home address saved".into(),
-                            ),
-                            cx,
-                        );
                     },
                     cx,
                 );
             }
             Sheet::Trip(id) => {
-                let (name, from) = (value(&self.name, cx), value(&self.from, cx));
-                let to = value(&self.to, cx);
+                let [name, from, to] = [&self.name, &self.from, &self.to].map(|f| f.text(cx).trim().to_string());
                 let day = |d: &str| d.is_empty() || d.parse::<jiff::civil::Date>().is_ok();
                 if name.is_empty() || !day(&from) || !day(&to) {
                     self.say("A trip needs a name, and dates as YYYY-MM-DD", cx);
                     return;
                 }
-                let to = if to.is_empty() || to < from { from.clone() } else { to };
-                let mut body = json!({ "name": name, "from": from, "to": to });
-                if let Some(id) = &id {
-                    body["id"] = Value::from(id.clone());
-                }
                 self.saving = true;
+                let of = id.clone();
                 self.run(
-                    move |api| api.travel_save(&body),
-                    |t, got, cx| {
+                    move |api| {
+                        // The trips shown can be old, so the form is held against what the server has now.
+                        let now = match &of {
+                            None => Trip::default(),
+                            Some(id) => {
+                                let trip = api.travel()?.trips.into_iter().find(|t| &t.id == id);
+                                trip.ok_or("Trip not found")?
+                            }
+                        };
+                        let Some([name, from, to]) =
+                            merge(&[now.name, now.from, now.to]).and_then(|v| <[String; 3]>::try_from(v).ok())
+                        else {
+                            return Ok(None);
+                        };
+                        let to = if to.is_empty() || to < from { from.clone() } else { to };
+                        let mut body = json!({ "name": name, "from": from, "to": to });
+                        if let Some(id) = of {
+                            body["id"] = Value::from(id);
+                        }
+                        api.travel_save(&body).map(Some)
+                    },
+                    move |t, got, cx| {
                         t.saving = false;
                         match got {
-                            Ok(trip) => {
-                                t.sheet = None;
+                            Ok(Some(trip)) => {
+                                t.sheet_saved(&Sheet::Trip(id), &keys, cx);
                                 t.note = None;
                                 t.open = Some(trip.id);
                                 t.listed = false;
                                 cx.notify();
                             }
+                            Ok(None) => {}
                             Err(e) => t.say(format!("Trip not saved: {e}"), cx),
                         }
                     },
@@ -373,8 +465,14 @@ impl Travel {
         }
     }
 
+    // Keeps what a quit would lose: the open form and the notes.
+    pub fn hold_typed(&mut self, cx: &mut Context<Self>) {
+        self.stash_sheet(cx);
+        self.hold_notes(cx);
+    }
+
     // Keeps typed notes that the server does not have in the file, so Notes opened again shows them.
-    pub fn hold_notes(&mut self, cx: &mut Context<Self>) {
+    fn hold_notes(&mut self, cx: &mut Context<Self>) {
         if let Some(notes) = self.noted().map(|t| t.notes.clone()) {
             self.notes.hold(&notes, cx);
         }
@@ -515,6 +613,11 @@ impl Travel {
             "open": self.trip().map(|t| &t.name),
             "sub": self.sub,
             "sheet": self.sheet.as_ref().map(|s| match s { Sheet::Home => "home", Sheet::Trip(None) => "new", Sheet::Trip(Some(_)) => "edit" }),
+            "form": match &self.sheet {
+                None => vec![],
+                Some(Sheet::Home) => vec![self.home.text(cx)],
+                Some(Sheet::Trip(_)) => [&self.name, &self.from, &self.to].map(|f| f.text(cx)).to_vec(),
+            },
             "finding": self.finding,
             "error": self.error,
             "notes": (self.sub == Some("Notes")).then(|| self.notes.text(cx)),

@@ -27,7 +27,8 @@ field is left and when the app quits, and is back when the same field of the sam
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
 page has its own), and for a new task, a task's new checklist item
 and a new card's title (one per column and lane). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
-Keep mine, Enter saves.
+Keep mine, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
+its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
 
 ### Home
 

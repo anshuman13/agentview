@@ -406,7 +406,7 @@ impl Shell {
         self.wiki.update(cx, |p, cx| p.stash(cx));
         self.board.update(cx, |p, cx| p.save_typed(cx));
         self.jobs.update(cx, |p, cx| p.save(cx));
-        self.travel.update(cx, |p, cx| p.hold_notes(cx));
+        self.travel.update(cx, |p, cx| p.hold_typed(cx));
         self.settings.update(cx, |p, cx| p.hold_label(cx));
     }
 
