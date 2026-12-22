@@ -39,6 +39,11 @@ pub fn row_state(c: &LiveChat) -> Option<RowState> {
     }
 }
 
+// It runs, also when it stalled, or waits on you.
+pub fn busy(c: &LiveChat) -> bool {
+    c.running || matches!(row_state(c), Some(RowState::Needs | RowState::Running))
+}
+
 // A row's state and whether it is news to you.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Mark {

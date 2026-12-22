@@ -3,6 +3,7 @@
 mod folders;
 pub mod parts;
 mod projects;
+mod row_menu;
 mod rules;
 mod workspace;
 
@@ -20,6 +21,7 @@ use std::time::Duration;
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::menu::ContextMenuExt;
 use gpui_kit::component::tooltip::Tooltip;
 use serde_json::{Value, json};
 
@@ -228,6 +230,8 @@ pub struct Sidebar {
     ages: Vec<String>,
     // Counts what changed in `saved` since a read of it began, which may not have that change yet.
     edits: u64,
+    renaming: Option<row_menu::Renaming>,
+    note: Option<row_menu::Note>,
 }
 
 // What the sidebar shows of the open chat: its id, folder, and whether it is here and the stream is up.
@@ -280,6 +284,8 @@ struct ChatRow<'a> {
     under: usize,
     // Another chat started it.
     started: bool,
+    // It or one it started runs or waits on you.
+    busy: bool,
 }
 
 impl Sidebar {
@@ -331,6 +337,8 @@ impl Sidebar {
             now: Now::default(),
             ages: Vec::new(),
             edits: 0,
+            renaming: None,
+            note: None,
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -456,6 +464,8 @@ impl Sidebar {
             "saved": rows.collect::<Vec<_>>(),
             "needsYou": needs.collect::<Vec<_>>(),
             "bin": self.bin.iter().map(|b| &b.title).collect::<Vec<_>>(),
+            "renaming": self.renaming.as_ref().map(|r| r.text(cx)),
+            "note": self.note.as_ref().map(|n| &n.text),
         })
     }
 
@@ -824,11 +834,13 @@ impl Sidebar {
             live,
             under,
             started,
+            busy,
         } = row;
         let c = Theme::of(cx).c;
         let on = viewing == Some(chat.session_id.as_str()) && self.page == Page::Chat;
         let mark = Mark::of(Some(chat), live);
         let state = mark.state;
+        let renaming = self.renaming.as_ref().filter(|r| r.id == chat.session_id);
         let work = live.filter(|_| state == Some(RowState::Running)).map(work_lines);
         let last = live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified);
         let open = self.unfolded.contains(&chat.session_id);
@@ -884,8 +896,9 @@ impl Sidebar {
             div()
                 .flex_1()
                 .min_w_0()
-                .child(
-                    div()
+                .child(match renaming {
+                    Some(r) => r.field(cx).into_any_element(),
+                    None => div()
                         .line_clamp(2)
                         .text_ellipsis()
                         .when(mark.news(), |d| {
@@ -895,8 +908,9 @@ impl Sidebar {
                             "New chat".to_string()
                         } else {
                             chat.title.clone()
-                        }),
-                )
+                        })
+                        .into_any_element(),
+                })
                 .children(work.into_iter().flatten().map(|line| {
                     div()
                         .truncate()
@@ -915,11 +929,22 @@ impl Sidebar {
                 .text_color(c.fg_muted)
                 .child(projects::ago(now() - last)),
         );
+        if renaming.is_some() {
+            return row.into_any_element();
+        }
+        let menu = row_menu::Menu {
+            id: id.clone(),
+            title: chat.title.clone(),
+            mark,
+            alone: started,
+            busy,
+        };
         row.on_click(cx.listener(move |s, _, window, cx| {
             s.focus.focus(window, cx);
             s.cursor = Some(id.clone());
             s.open_saved(&id, cx);
         }))
+        .context_menu(menu.build(cx.entity()))
         .into_any_element()
     }
 
@@ -998,11 +1023,13 @@ impl Sidebar {
                 let of = |id: &str| live_of(&live, id);
                 let row_live = of(&row.chat.session_id);
                 let view = viewing.as_deref();
+                let busy = |id: &str| of(id).is_some_and(rules::busy);
                 let first = ChatRow {
                     chat: row.chat,
                     live: row_live,
                     under: row.under.len(),
                     started: false,
+                    busy: busy(&row.chat.session_id) || row.under.iter().any(|u| busy(&u.session_id)),
                 };
                 list = list.child(self.chat_row(&first, view, focused, cx));
                 for u in projects::under(row, &self.unfolded, |id| self.calls(id, &live)) {
@@ -1011,6 +1038,7 @@ impl Sidebar {
                         live: of(&u.session_id),
                         under: 0,
                         started: true,
+                        busy: busy(&u.session_id),
                     };
                     list = list.child(self.chat_row(&row, view, focused, cx));
                 }
@@ -1129,12 +1157,13 @@ impl Sidebar {
         let api = self.store.read(cx).api();
         cx.spawn(async move |this, cx| {
             let done = cx.background_spawn(async move { api.restore(&id).map(|_| id) }).await;
-            if let Ok(id) = done {
-                let _ = this.update(cx, |s, cx| {
+            let _ = this.update(cx, |s, cx| match done {
+                Ok(id) => {
                     s.bin.retain(|b| b.session_id != id);
-                    cx.notify();
-                });
-            }
+                    s.edited(cx);
+                }
+                Err(e) => s.say(format!("Not restored: {e}"), None, cx),
+            });
         })
         .detach();
     }
@@ -1178,18 +1207,25 @@ impl Render for Sidebar {
                 .border_r_1()
                 .border_color(c.border)
                 .child(
-                    div().relative().flex().flex_col().flex_1().min_h_0().child(
-                        div()
-                            .id("sidebar-rows")
-                            .flex_1()
-                            .overflow_y_scroll()
-                            .track_scroll(&self.scroll)
-                            .pb(tokens::SPACE_8)
-                            .child(match self.view {
-                                View::Codex => self.codex_view(focused, cx),
-                                _ => self.sessions_view(focused, cx),
-                            }),
-                    ),
+                    div()
+                        .relative()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_h_0()
+                        .child(
+                            div()
+                                .id("sidebar-rows")
+                                .flex_1()
+                                .overflow_y_scroll()
+                                .track_scroll(&self.scroll)
+                                .pb(tokens::SPACE_8)
+                                .child(match self.view {
+                                    View::Codex => self.codex_view(focused, cx),
+                                    _ => self.sessions_view(focused, cx),
+                                }),
+                        )
+                        .when(self.view == View::Sessions, |d| d.children(self.note_el(&c, cx))),
                 )
                 .when(!linked, |d| {
                     d.child(

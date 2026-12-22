@@ -1,6 +1,6 @@
 use super::Api;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::time::Duration;
 
 const WAIT: Duration = Duration::from_secs(15);
@@ -31,9 +31,25 @@ impl Api {
         serde_json::from_value(v).map_err(|e| e.to_string())
     }
 
-    // The chat is on screen now. Any session of its row will do.
-    pub fn mark_seen(&self, id: &str) -> Result<(), String> {
-        self.json_call("POST", "/api/sessions/seen", &[("id", id)], &Value::Null, WAIT)
+    // The chat is on screen now, or is marked as unread. Any session of its row will do.
+    pub fn mark_seen(&self, id: &str, unread: bool) -> Result<(), String> {
+        let q = [("id", id), ("unread", "1")];
+        let q = if unread { &q[..] } else { &q[..1] };
+        self.json_call("POST", "/api/sessions/seen", q, &Value::Null, WAIT)
+            .map(|_| ())
+    }
+
+    pub fn rename_chat(&self, id: &str, title: &str) -> Result<(), String> {
+        let body = json!({ "title": title });
+        self.json_call("POST", "/api/sessions/rename", &[("id", id)], &body, WAIT)
+            .map(|_| ())
+    }
+
+    // To the bin, with the builds it started; `only` takes one build and leaves the chat that started it.
+    pub fn archive(&self, id: &str, only: bool) -> Result<(), String> {
+        let q = [("id", id), ("archive", "1"), ("only", "1")];
+        let q = if only { &q[..] } else { &q[..2] };
+        self.json_call("DELETE", "/api/sessions", q, &Value::Null, WAIT)
             .map(|_| ())
     }
 }
