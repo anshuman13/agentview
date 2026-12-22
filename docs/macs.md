@@ -137,12 +137,16 @@ panel; without a pick the panel is cancelled. A normal start uses the Mac's own,
 `scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with
 seeded chats and hub rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned Finance, Usage and GitHub
 data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
-`--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window, and
+`--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window,
+`--large` adds the generated hub rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
+300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields), and
 `scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
 Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This
 computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
 `DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <dir> <page>...` counts frames and CPU per idle page; it needs an
 unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
+`bun scripts/desktop-steps.ts <dir> tasks meetings+earlier wiki+review` measures the CPU time of opening a hub page, a scroll
+step, a letter in its search field and, with `--hub=<sandbox hub>`, one changed row from the hub; it works behind the lock too.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/send` passes server messages (one or a list, as JSON) to the
 windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.

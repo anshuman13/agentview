@@ -1,7 +1,8 @@
 #!/bin/bash
 # Starts a server (and with --hub a hub) whose state all lives in a fresh temp dir, for audit measurements that must not
 # touch ~/.agentview, the live server on :7777 or the live hub on :7790.
-#   scripts/audit/sandbox.sh [--hub] [--seed]   start; prints the dir and ports, writes <dir>/sandbox.env
+#   scripts/audit/sandbox.sh [--hub] [--seed] [--large]   start; prints the dir and ports, writes <dir>/sandbox.env;
+#                                               --large adds the hub rows of a year of use (seed-large.ts)
 #   scripts/audit/sandbox.sh stop <dir>         stop the processes started for <dir>
 #   scripts/audit/sandbox.sh quit <dir>         stop them as the menu bar's Quit does, and check the host saved and left
 #
@@ -48,11 +49,12 @@ if [ "${1:-}" = quit ]; then
   exit 0
 fi
 
-hub=0 seed=0
+hub=0 seed=0 large=0
 for a in "$@"; do
   case "$a" in
     --hub) hub=1 ;;
     --seed) seed=1 ;;
+    --large) hub=1 seed=1 large=1 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -100,6 +102,7 @@ seen="$(bun -e 'console.log(require("node:os").homedir())')"
 if [ "$seed" = 1 ]; then
   args=()
   [ "$hub" = 1 ] && args+=(--hub-rows 500)
+  [ "$large" = 1 ] && args+=(--large)
   bun "$repo/scripts/audit/seed-chats.ts" "$dir" "${args[@]+"${args[@]}"}"
 fi
 

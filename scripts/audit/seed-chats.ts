@@ -1,9 +1,10 @@
 // Writes generated saved chats (and optionally hub rows) into an audit sandbox made by sandbox.sh. Every word comes from
 // a seeded generator, never from live data, so before and after runs see the same chats.
-//   HOME=<dir> bun scripts/audit/seed-chats.ts <dir> [--chats 150] [--hub-rows 500]
+//   HOME=<dir> bun scripts/audit/seed-chats.ts <dir> [--chats 150] [--hub-rows 500] [--large]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { largeRows, largeTranscripts } from './seed-large.ts';
 
 const [dir, ...rest] = process.argv.slice(2);
 const opt = (name: string, fallback: number) => {
@@ -133,7 +134,7 @@ function hubRows(now: number): [string, string, number, Record<string, string | 
   ];
 }
 
-async function seedHub(count: number) {
+async function seedHub(count: number, large: boolean) {
   const { openDb, nextVersion } = await import('../../assistant/src/core/db.ts');
   const file = path.join(home, '.agentview', 'assistant', 'assistant.db');
   const db = openDb(file);
@@ -143,17 +144,23 @@ async function seedHub(count: number) {
   db.transaction(() => {
     for (let i = 0; i < count; i++)
       insert.run(uuid(), i % 3 ? 'personal' : 'work', nextVersion(db), Date.now(), sentence(6), paragraph(), 'open');
-    const add = (table: string, id: string, updated: number, row: Record<string, string | number>) => {
+    const add = (table: string, id: string, updated: number, row: Record<string, string | number | null>) => {
       const fields = { id, profile: 'work', version: nextVersion(db), updated_at: updated, ...row };
       const names = Object.keys(fields);
       db.prepare(`INSERT INTO ${table} (${names}) VALUES (${names.map(() => '?')})`).run(...Object.values(fields));
     };
     for (const [table, id, daysAgo, row] of hubRows(Date.now())) add(table, id, Date.now() - daysAgo * DAY, row);
+    if (!large) return;
+    const words = { rand, sentence, paragraph };
+    for (const { table, id, daysAgo, row } of largeRows(Date.now(), words))
+      add(table, id, Math.floor(Date.now() - daysAgo * DAY), row);
+    const keep = db.prepare('INSERT INTO transcripts (profile, id, text, folded, updated_at) VALUES (?, ?, ?, ?, ?)');
+    for (const { id, text } of largeTranscripts(words)) keep.run('work', id, text, text.toLowerCase(), Date.now());
   })();
   db.close();
-  console.log(`wrote ${count} hub rows to ${file}`);
+  console.log(`wrote ${count} hub rows${large ? ' and a year of generated ones' : ''} to ${file}`);
 }
 
 seedChats(opt('--chats', 150));
 const rows = opt('--hub-rows', 0);
-if (rows > 0) await seedHub(rows);
+if (rows > 0) await seedHub(rows, rest.includes('--large'));

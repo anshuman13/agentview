@@ -1,9 +1,10 @@
 #!/bin/bash
 # Starts a release build of the desktop app as a test copy beside the installed one, with its own data folder and bridge
 # port, on a sandbox server and hub (scripts/audit/sandbox.sh) or on the stub (scripts/stub/stub.ts).
-#   scripts/desktop-test.sh [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build | --binary PATH]
+#   scripts/desktop-test.sh [--large | --stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build | --binary PATH]
 #   scripts/desktop-test.sh stop <dir>     stop everything the start began
-# --idle leaves no chat running on the stub. --at uses a sandbox or stub that is already up and leaves it running.
+# --large fills the sandbox hub with the rows of a year of use. --idle leaves no chat running on the stub. --at uses a
+# sandbox or stub that is already up and leaves it running.
 # --binary runs an older build, to compare the two. Prints the folder and ports. Then: AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop.ts state
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,11 +20,12 @@ if [ "${1:-}" = stop ]; then
   exit 0
 fi
 
-stub=0 idle=0 build=1 binary="$repo/desktop/target/release/agentview" at='' size=1440x900 theme=system
+stub=0 idle=0 large=0 build=1 binary="$repo/desktop/target/release/agentview" at='' size=1440x900 theme=system
 while [ $# -gt 0 ]; do
   case "$1" in
     --stub) stub=1 ;;
     --idle) idle=1 ;;
+    --large) large=1 ;;
     --no-build) build=0 ;;
     --binary) build=0; binary="${2:?--binary needs a path}"; shift ;;
     --at) at="${2:?--at needs a URL}"; shift ;;
@@ -62,7 +64,9 @@ elif [ "$stub" = 1 ]; then
   STUB_PORT="$port" STUB_IDLE="$idle" STUB_LOG=1 nohup bun "$repo/scripts/stub/stub.ts" >"$dir/stub.log" 2>&1 &
   echo $! >>"$dir/pids"
 else
-  "$sandbox" --hub --seed >"$dir/sandbox.log"
+  args=(--hub --seed)
+  [ "$large" = 0 ] || args+=(--large)
+  "$sandbox" "${args[@]}" >"$dir/sandbox.log"
   sed -n 's/^dir=//p' "$dir/sandbox.log" >"$dir/sandbox"
   server="$(sed -n 's/^server=//p' "$dir/sandbox.log")"
 fi
