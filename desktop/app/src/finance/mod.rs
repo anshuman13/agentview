@@ -1,8 +1,11 @@
-// Finance: Markets (macro, indexes, companies, movers, sectors), Portfolio (overview, accounts, holdings with returns,
-// transactions, dividends and fees), Watchlist, My finances and a stock or instrument page over the view it was opened
-// from. Data comes from the server's finance routes; the portfolio switch hides everything personal.
+// Finance: Overview (your own finances), Portfolio (its value line, holdings and allocation, with returns, transactions,
+// dividends and accounts behind it), Watchlist, Markets (macro, indexes, companies, movers, sectors) and a stock or
+// instrument page over the view it was opened from. Data comes from the server's finance routes; the portfolio switch
+// hides everything personal.
+mod allocation;
 pub mod data;
 mod detail;
+mod holdings;
 pub mod market;
 mod markets;
 pub mod page;
@@ -17,6 +20,7 @@ pub(crate) mod view;
 mod watchlist;
 pub mod world;
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -33,8 +37,9 @@ use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use crate::theme::chart;
-use data::{FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
+use data::{Bar, FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
 use rules::TxnFilter;
+use table::Sort;
 
 actions!(finance, [Back]);
 
@@ -69,6 +74,8 @@ impl<T> Default for Load<T> {
 #[serde(default)]
 struct Prefs {
     shown: bool,
+    // The last tab.
+    view: String,
     region: String,
     companies_table: bool,
     companies_open: bool,
@@ -82,7 +89,7 @@ pub struct Finance {
     path: PathBuf,
     prefs: Prefs,
     pub view: &'static str,
-    // A Portfolio sub page: accounts, holdings, transactions or dividends.
+    // A Portfolio sub page: returns, transactions, dividends or accounts.
     pub page: Option<&'static str>,
     // The open stock or instrument, over the view.
     pub detail: Option<String>,
@@ -92,7 +99,17 @@ pub struct Finance {
     pub personal: Load<PersonalPage>,
     pub stock: Load<StockPage>,
     pub instrument: Load<InstrumentPage>,
-    pub holding_sort: &'static str,
+    pub holding_sort: Sort,
+    // The account whose holdings show, empty for all.
+    pub account: String,
+    pub all_holdings: bool,
+    // What Allocation is split by.
+    pub split: &'static str,
+    // The index beside the portfolio's line, and whether its menu is open.
+    pub compare: Option<&'static str>,
+    pub comparing: bool,
+    // Every close of the indexes, which the market data has for 3 months only.
+    indexes: HashMap<&'static str, Vec<Bar>>,
     pub watch_sort: &'static str,
     pub range: &'static str,
     pub stock_range: &'static str,
@@ -116,10 +133,11 @@ impl EventEmitter<AskChat> for Finance {}
 impl Finance {
     pub fn new(api: Api, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let path = dir.join(FILE);
-        let prefs = std::fs::read_to_string(&path)
+        let prefs: Prefs = std::fs::read_to_string(&path)
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
+        let view = rules::VIEWS.iter().map(|v| v.0).find(|v| *v == prefs.view);
         let txn_text = cx.new(|cx| InputState::new(window, cx).placeholder("Name or symbol"));
         let subs = vec![cx.subscribe(&txn_text, |f, i, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::Change) {
@@ -133,7 +151,8 @@ impl Finance {
             focus: cx.focus_handle(),
             path,
             prefs,
-            view: "markets",
+            // Markets hides nothing on a device that starts hidden.
+            view: view.unwrap_or("markets"),
             page: None,
             detail: None,
             data: Load::default(),
@@ -142,7 +161,13 @@ impl Finance {
             personal: Load::default(),
             stock: Load::default(),
             instrument: Load::default(),
-            holding_sort: "value",
+            holding_sort: Sort::down("value"),
+            account: String::new(),
+            all_holdings: false,
+            split: "holdings",
+            compare: None,
+            comparing: false,
+            indexes: HashMap::new(),
             watch_sort: "symbol",
             range: "1Y",
             stock_range: "1Y",
@@ -173,7 +198,7 @@ impl Finance {
     pub fn set_mine(&mut self, on: bool, cx: &mut Context<Self>) {
         self.prefs.shown = on;
         self.save_prefs();
-        if on && self.view == "personal" {
+        if on && self.view == "overview" {
             self.load_personal(cx);
         }
         cx.notify();
@@ -291,12 +316,50 @@ impl Finance {
             |d: &WorldView| d.syncing,
             cx,
         );
-        if self.view == "personal" && self.mine() {
+        if self.view == "overview" && self.mine() {
             self.load_personal(cx);
         }
         if self.detail.is_some() {
             self.load_detail(cx);
         }
+        self.load_indexes(cx);
+    }
+
+    // The closes of the indexes that show: the compared one, or both on Returns. Without an answer the 3 months stay.
+    fn load_indexes(&mut self, cx: &mut Context<Self>) {
+        let returns = self.page == Some("returns");
+        for symbol in market::INDEX_SYMBOLS {
+            if !returns && self.compare != Some(symbol) {
+                continue;
+            }
+            let api = self.api.clone();
+            cx.spawn(async move |this, cx| {
+                let got = cx
+                    .background_spawn(async move {
+                        api.finance_get::<StockPage>("/api/finance/stock", &[("symbol", symbol)])
+                    })
+                    .await;
+                let Some(page) = got.ok().filter(|p| !p.bars.is_empty()) else {
+                    return;
+                };
+                let _ = this.update(cx, |f, cx| {
+                    f.indexes.insert(symbol, page.bars);
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
+    }
+
+    pub fn closes(&self, symbol: &str) -> &[Bar] {
+        let recent = || self.market.data.as_ref()?.closes.get(symbol);
+        self.indexes.get(symbol).or_else(recent).map_or(&[][..], Vec::as_slice)
+    }
+
+    pub fn set_compare(&mut self, symbol: Option<&'static str>, cx: &mut Context<Self>) {
+        self.compare = symbol;
+        self.load_indexes(cx);
+        cx.notify();
     }
 
     fn load_personal(&mut self, cx: &mut Context<Self>) {
@@ -339,10 +402,12 @@ impl Finance {
 
     pub fn set_view(&mut self, view: &'static str, cx: &mut Context<Self>) {
         self.view = view;
+        self.prefs.view = view.into();
+        self.save_prefs();
         self.page = None;
         self.note = None;
         self.scroll.set_offset(Point::default());
-        if view == "personal" && self.mine() && self.personal.data.is_none() {
+        if view == "overview" && self.mine() && self.personal.data.is_none() {
             self.load_personal(cx);
         }
         cx.notify();
@@ -351,6 +416,7 @@ impl Finance {
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
         self.page = page;
         self.scroll.set_offset(Point::default());
+        self.load_indexes(cx);
         cx.notify();
     }
 
@@ -374,7 +440,7 @@ impl Finance {
     }
 
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.menu) {
+        if std::mem::take(&mut self.menu) | std::mem::take(&mut self.comparing) {
             cx.notify();
         } else {
             self.back(window, cx);
@@ -486,10 +552,10 @@ impl Finance {
             };
         }
         match self.view {
+            "overview" | "portfolio" if !self.mine() => None,
+            "overview" => of("my finances", &self.personal),
             "portfolio" => of("the portfolio", &self.data),
             "watchlist" => of("the watchlist", &self.market),
-            "personal" if self.mine() => of("my finances", &self.personal),
-            "personal" => None,
             _ => of("markets", &self.world).or_else(|| of("the watchlist", &self.market)),
         }
     }

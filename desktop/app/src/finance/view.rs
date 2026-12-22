@@ -4,11 +4,12 @@ use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::market::period_from;
 use super::page;
 use super::rules::{VIEWS, jround};
 use super::{CONTEXT, Finance};
 use crate::hub::now_ms;
-use crate::hub::time::stamp;
+use crate::hub::time::{day_text, local, stamp};
 use crate::theme::in_view::card_rows;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
@@ -60,13 +61,23 @@ pub fn pct1(n: f64) -> String {
     format!("{}{}%", if n > 0.0 { "+" } else { "" }, nb(n, 1, 1))
 }
 
-// The words for a chart's period, after its change.
-pub fn period(range: &str) -> &'static str {
-    match range {
+// The words after a period's change: "past year", or "since 3 Mar" when the values start later than the period does.
+pub fn period_words(period: &str, first: Option<&str>) -> String {
+    let today = local(now_ms()).date().to_string();
+    let from = period_from(period, &today);
+    match first {
+        Some(day) if from.as_deref().is_none_or(|from| day > from) => format!("since {}", day_text(day, now_ms())),
+        _ => period_name(period).into(),
+    }
+}
+
+fn period_name(period: &str) -> &'static str {
+    match period {
         "1M" => "past month",
+        "3M" => "past 3 months",
         "6M" => "past 6 months",
+        "YTD" => "this year",
         "1Y" => "past year",
-        "2Y" => "past 2 years",
         "5Y" => "past 5 years",
         "10Y" => "past 10 years",
         _ => "all time",
@@ -462,16 +473,6 @@ impl Finance {
                             f.sync(cx)
                         }),
                     ),
-                    page::menu_item(
-                        "fn-mine-item",
-                        eye,
-                        if mine { "Hide portfolio" } else { "Show portfolio" },
-                        &c,
-                    )
-                    .on_click(cx.listener(move |f, _, _, cx| {
-                        close(f);
-                        f.set_mine(!mine, cx)
-                    })),
                 ],
                 cx.listener(|f, _: &MouseDownEvent, _, cx| {
                     f.menu = false;
@@ -515,7 +516,7 @@ impl Finance {
         match self.view {
             "portfolio" => self.portfolio_el(window, cx).into_any_element(),
             "watchlist" => self.watchlist_el(cx).into_any_element(),
-            "personal" => self.personal_el(cx).into_any_element(),
+            "overview" => self.personal_el(cx).into_any_element(),
             _ => self.markets_el(cx).into_any_element(),
         }
     }

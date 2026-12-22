@@ -44,6 +44,7 @@ pub fn menu(
     deferred(div().absolute().top_0().right_0().child(outside).child(list)).with_priority(1)
 }
 
+// An empty `lead` leaves the icon's room, so the labels of one menu line up.
 pub fn menu_item(id: impl Into<ElementId>, lead: &str, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
     let hover = c.list_focus_selected;
     div()
@@ -58,7 +59,11 @@ pub fn menu_item(id: impl Into<ElementId>, lead: &str, label: impl Into<SharedSt
         .hover(move |d| d.bg(hover))
         .text_color(c.fg)
         .whitespace_nowrap()
-        .child(icon(lead, px(16.), c.fg))
+        .child(if lead.is_empty() {
+            div().flex_none().size(px(16.)).into_any_element()
+        } else {
+            icon(lead, px(16.), c.fg).into_any_element()
+        })
         .child(label.into())
 }
 

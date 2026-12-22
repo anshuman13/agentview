@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 use super::data::{Account, FinanceData, Holding, Snapshot, Txn};
 
 pub const VIEWS: [(&str, &str); 4] = [
-    ("markets", "Markets"),
+    ("overview", "Overview"),
     ("portfolio", "Portfolio"),
     ("watchlist", "Watchlist"),
-    ("personal", "My finances"),
+    ("markets", "Markets"),
 ];
 pub const TXN_TYPES: [&str; 9] = [
     "buy",
@@ -23,8 +23,6 @@ pub const TXN_TYPES: [&str; 9] = [
     "tax",
     "other",
 ];
-pub const HOLDING_SORTS: [(&str, &str); 3] = [("value", "Value"), ("gain", "Gain"), ("weight", "Weight")];
-pub const SERIES_RANGES: [&str; 3] = ["1M", "1Y", "All"];
 
 // JS Math.round: halves go up.
 pub fn jround(n: f64) -> f64 {
@@ -51,7 +49,7 @@ fn plural(n: usize, word: &str) -> String {
     format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
-fn current_holdings(data: &FinanceData) -> Vec<&Holding> {
+pub(super) fn current_holdings(data: &FinanceData) -> Vec<&Holding> {
     let mut last: HashMap<&str, &str> = HashMap::new();
     for h in &data.holdings {
         let e = last.entry(&h.account_id).or_insert("");

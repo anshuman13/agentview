@@ -7,14 +7,18 @@ use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 
 use super::data::{Bar, Earnings, FinanceData, Gauge, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn};
-use super::rules::{HoldingRow, SeriesPoint, Share, add_days, holding_rows, jround, round2, summary};
+use super::rules::{
+    HoldingRow, SeriesPoint, Share, add_days, current_holdings, holding_rows, jround, round2, summary, value_series,
+};
 
 pub const VIX_SYMBOLS: [(&str, &str); 4] = [("VIX9D", "9D"), ("VIX", "30D"), ("VIX3M", "3M"), ("VIX6M", "6M")];
 pub const INDEX_SYMBOLS: [&str; 2] = ["SPY", "QQQ"];
 pub const TAX_RATE: f64 = 0.22 * 1.72;
 pub const TAX_NOTE: &str = "Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction";
 pub const STRESS_NOTE: &str = "Stress: short end above 3M";
-pub const STOCK_RANGES: [&str; 6] = ["1M", "6M", "1Y", "2Y", "5Y", "10Y"];
+// The periods under the desktop's charts.
+pub const PERIODS: [&str; 5] = ["1M", "3M", "YTD", "1Y", "All"];
+pub const STOCK_PERIODS: [&str; 6] = ["1M", "6M", "YTD", "1Y", "5Y", "10Y"];
 pub const WATCH_SORTS: [(&str, &str); 5] = [
     ("symbol", "Symbol"),
     ("price", "Price"),
@@ -164,40 +168,9 @@ fn range_from(range: &str, today: &str) -> String {
     add_days(today, -stock_range_days(range))
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PriceSeries {
-    pub points: Vec<Bar>,
-    pub change_abs: Option<f64>,
-    pub change_pct: Option<f64>,
-}
-
 fn by_day(mut bars: Vec<Bar>) -> Vec<Bar> {
     bars.sort_by(|a, b| a.day.cmp(&b.day));
     bars
-}
-
-pub fn price_series(bars: &[Bar], range: &str, today: &str) -> PriceSeries {
-    let from = range_from(range, today);
-    let points = by_day(
-        bars.iter()
-            .filter(|b| b.day >= from && b.day.as_str() <= today)
-            .cloned()
-            .collect(),
-    );
-    if points.len() < 2 {
-        return PriceSeries {
-            points,
-            change_abs: None,
-            change_pct: None,
-        };
-    }
-    let (first, last) = (points[0].close, points[points.len() - 1].close);
-    PriceSeries {
-        change_abs: Some(round2(last - first)),
-        change_pct: (first != 0.0).then(|| round2((last - first) / first * 100.0)),
-        points,
-    }
 }
 
 // The closes with the quote's price appended as today's point while its market trades (or traded after the close).
@@ -514,6 +487,124 @@ pub fn portfolio_line(snapshots: &[Snapshot], values: &[SeriesPoint], range: &st
     }
 }
 
+// The day the desktop measures a period from: the last one of the year before for YTD, none for All.
+pub fn period_from(period: &str, today: &str) -> Option<String> {
+    let days = match period {
+        "1M" => 30,
+        "3M" => 91,
+        "6M" => 182,
+        "1Y" => 365,
+        "5Y" => 1826,
+        "10Y" => 3652,
+        "YTD" => {
+            let year: i32 = today.get(..4)?.parse().ok()?;
+            return Some(format!("{}-12-31", year - 1));
+        }
+        _ => return None,
+    };
+    Some(add_days(today, -days))
+}
+
+// The points from `from` on. A `from` without a value starts with the last one before it.
+pub fn cut(points: &[Bar], from: Option<&str>) -> Vec<Bar> {
+    let points = by_day(points.to_vec());
+    let Some(from) = from else { return points };
+    let at = points.partition_point(|p| p.day.as_str() < from);
+    let mut out = points[at..].to_vec();
+    if at > 0 && out.first().is_some_and(|p| p.day != from) {
+        out.insert(
+            0,
+            Bar {
+                day: from.into(),
+                close: points[at - 1].close,
+            },
+        );
+    }
+    out
+}
+
+// The portfolio over one period: its value, and the line its return is read from, both from the same first day.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Period {
+    pub values: Vec<Bar>,
+    pub line: PortfolioLine,
+}
+
+impl Period {
+    pub fn new(snapshots: &[Snapshot], period: &str, today: &str) -> Self {
+        let bar = |p: SeriesPoint| Bar {
+            day: p.day,
+            close: p.value_nok,
+        };
+        let all: Vec<Bar> = value_series(snapshots, "All", today).into_iter().map(bar).collect();
+        let values = cut(&all, period_from(period, today).as_deref());
+        // "All" counts from the first of the values it gets.
+        let line = portfolio_line(snapshots, &points(&values), "All", today);
+        Self { values, line }.since(None)
+    }
+
+    // From `day` on, or from its own first day.
+    pub fn since(mut self, day: Option<&str>) -> Self {
+        self.values = cut(&self.values, day);
+        self.line.points = cut(&self.line.points, self.values.first().map(|p| p.day.as_str()));
+        self
+    }
+
+    pub fn is_twr(&self) -> bool {
+        self.line.source == "twr"
+    }
+
+    pub fn drawdown(&self) -> Drawdown {
+        drawdown(&points(&self.values))
+    }
+}
+
+fn points(bars: &[Bar]) -> Vec<SeriesPoint> {
+    bars.iter()
+        .map(|b| SeriesPoint {
+            day: b.day.clone(),
+            value_nok: b.close,
+        })
+        .collect()
+}
+
+// What the holdings gained or lost today in NOK, over those with a quote: `known` of all `held`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Today {
+    pub change_nok: f64,
+    pub pct: Option<f64>,
+    pub known: usize,
+    pub held: usize,
+    // When the newest of the quotes is from.
+    pub at: i64,
+}
+
+pub fn today_change(data: &FinanceData, quotes: &BTreeMap<String, Quote>) -> Option<Today> {
+    let mut out = Today {
+        change_nok: 0.0,
+        pct: None,
+        known: 0,
+        held: 0,
+        at: 0,
+    };
+    let mut value = 0.0;
+    for h in current_holdings(data).into_iter().filter(|h| h.quantity != 0.0) {
+        out.held += 1;
+        let quote = quotes.get(&h.symbol).and_then(|q| Some((q.at, q.day_abs?)));
+        let nok = h.value_nok.filter(|_| h.value_local != 0.0);
+        let (Some((at, day)), Some(nok)) = (quote, nok) else {
+            continue;
+        };
+        out.known += 1;
+        out.at = out.at.max(at);
+        out.change_nok += h.quantity * day * nok / h.value_local;
+        value += nok;
+    }
+    let before = value - out.change_nok;
+    out.pct = (before != 0.0).then(|| out.change_nok / before.abs() * 100.0);
+    (out.known > 0).then_some(out)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Drawdown {
@@ -667,10 +758,25 @@ pub struct Realised {
 // Gain on sells against the running average NOK cost per account and symbol (fees count as cost), oldest trade
 // first. Sells without a NOK amount or without earlier buys are skipped and counted.
 pub fn realised_gain(txns: &[Txn]) -> Realised {
+    realised(txns.iter())
+}
+
+// The gain on the sells of one year, none when it has no sell with a known cost.
+pub fn realised_in(txns: &[Txn], year: &str) -> Option<f64> {
+    fn of(t: &Txn) -> &str {
+        t.date.get(..4).unwrap_or_default()
+    }
+    let sold = txns.iter().filter(|t| t.kind == "sell" && of(t) == year).count();
+    let before = realised(txns.iter().filter(|t| of(t) < year));
+    let with = realised(txns.iter().filter(|t| of(t) <= year));
+    (sold > with.skipped - before.skipped).then(|| round2(with.total_nok - before.total_nok))
+}
+
+fn realised<'a>(txns: impl Iterator<Item = &'a Txn>) -> Realised {
     let mut pos: BTreeMap<(String, String), (f64, f64)> = BTreeMap::new();
     let mut gains: Vec<RealisedRow> = Vec::new();
     let mut skipped = 0;
-    let mut trades: Vec<&Txn> = txns.iter().filter(|t| t.kind == "buy" || t.kind == "sell").collect();
+    let mut trades: Vec<&Txn> = txns.filter(|t| t.kind == "buy" || t.kind == "sell").collect();
     trades.sort_by(|a, b| {
         a.date
             .cmp(&b.date)

@@ -55,7 +55,7 @@ fn finance_views() {
     let data: FinanceData = de(&v["data"]);
     check("summary", rules::summary(&data), &v["summary"]);
     let want = &v["holdingRows"];
-    for (sort, _) in rules::HOLDING_SORTS {
+    for sort in ["value", "gain", "weight"] {
         let got: Vec<String> = rules::holding_rows(&data, sort).into_iter().map(|r| r.symbol).collect();
         check(sort, got, &want[sort]);
     }
@@ -198,14 +198,6 @@ fn market_sessions() {
 fn market_series() {
     let m = fixture("market");
     let s = |c: &Value, k: &str| c[k].as_str().unwrap().to_string();
-    for c in cases(&m["priceSeries"]) {
-        let bars: Vec<Bar> = de(&c["bars"]);
-        check(
-            name(c),
-            market::price_series(&bars, &s(c, "range"), &s(c, "today")),
-            &c["expected"],
-        );
-    }
     for c in cases(&m["tradeMarkers"]) {
         let txns: Vec<Txn> = de(&c["txns"]);
         let got = market::trade_markers(&txns, &s(c, "symbol"), &s(c, "range"), &s(c, "today"));
@@ -395,4 +387,129 @@ fn a_stock_without_prices_stops_asking() {
         .count();
     assert_eq!(asks, 6);
     assert!(rules::ask_again("/api/finance/market", 1000));
+}
+
+#[test]
+fn a_period_starts_on_its_day() {
+    let from = |period| market::period_from(period, "2026-12-22");
+    let day = |d: &str| Some(d.to_string());
+    assert_eq!(from("1M"), day("2026-11-22"));
+    assert_eq!(from("3M"), day("2026-09-22"));
+    assert_eq!(from("6M"), day("2026-06-23"));
+    assert_eq!(from("YTD"), day("2025-12-31"));
+    assert_eq!(from("1Y"), day("2025-12-22"));
+    assert_eq!(from("5Y"), day("2021-12-22"));
+    assert_eq!(from("10Y"), day("2016-12-22"));
+    assert_eq!(from("All"), None);
+}
+
+#[test]
+fn a_period_starts_with_the_last_value_before_it() {
+    let bar = |day: &str, close| Bar { day: day.into(), close };
+    let bars = [
+        bar("2026-12-18", 10.0),
+        bar("2026-12-21", 12.0),
+        bar("2026-12-22", 11.0),
+    ];
+    let days = |from| -> Vec<(String, f64)> {
+        let cut = market::cut(&bars, from);
+        cut.into_iter().map(|b| (b.day, b.close)).collect()
+    };
+    let end = [("2026-12-21".to_string(), 12.0), ("2026-12-22".to_string(), 11.0)];
+    assert_eq!(days(Some("2026-12-20"))[0], ("2026-12-20".to_string(), 10.0));
+    assert_eq!(days(Some("2026-12-20"))[1..], end);
+    assert_eq!(days(Some("2026-12-21")), end);
+    // Longer than the values: all of them, from their own first day.
+    assert_eq!(days(Some("2026-01-01")).len(), 3);
+    assert_eq!(days(None).len(), 3);
+    assert!(days(Some("2026-12-23")).is_empty());
+}
+
+#[test]
+fn the_return_of_a_period_leaves_a_deposit_out() {
+    let snap = |day: &str, value_nok, twr| Snapshot {
+        account_id: "U1".into(),
+        day: day.into(),
+        value_nok,
+        twr,
+    };
+    let days = |twr: bool| {
+        let t = |n| twr.then_some(n);
+        [
+            snap("2026-10-01", 100.0, t(0.0)),
+            snap("2026-11-20", 110.0, t(0.1)),
+            snap("2026-12-22", 160.0, t(0.21)),
+        ]
+    };
+    let gain = |snapshots: &[Snapshot]| {
+        let p = market::Period::new(snapshots, "1M", "2026-12-22");
+        assert_eq!(p.values[0].day, "2026-11-22");
+        let (first, last) = (p.line.points[0].close, p.line.points[1].close);
+        (p.is_twr(), ((last / first - 1.0) * 100.0).round())
+    };
+    assert_eq!(gain(&days(true)), (true, 10.0));
+    assert_eq!(gain(&days(false)), (false, 45.0));
+}
+
+#[test]
+fn today_counts_only_holdings_with_a_price() {
+    let held = |symbol: &str, currency: &str, quantity, value_local, value_nok| Holding {
+        symbol: symbol.into(),
+        currency: currency.into(),
+        quantity,
+        value_local,
+        value_nok,
+        day: "2026-12-22".into(),
+        ..Default::default()
+    };
+    let quote = |day_abs, at| Quote {
+        day_abs,
+        at,
+        ..Default::default()
+    };
+    let data = FinanceData {
+        holdings: vec![
+            held("ONE", "USD", 10.0, 1000.0, Some(11_000.0)),
+            held("TWO", "NOK", 100.0, 5000.0, Some(5000.0)),
+            held("THREE", "EUR", 5.0, 900.0, Some(10_800.0)),
+            held("FOUR", "SEK", 5.0, 900.0, None),
+        ],
+        ..Default::default()
+    };
+    let quotes = BTreeMap::from([
+        ("ONE".to_string(), quote(Some(2.0), 7)),
+        ("TWO".to_string(), quote(Some(-0.5), 9)),
+        ("THREE".to_string(), quote(None, 11)),
+        ("FOUR".to_string(), quote(Some(1.0), 11)),
+    ]);
+    let t = market::today_change(&data, &quotes).unwrap();
+    // 10 x 2 USD at 11 NOK, and 100 x -0,5 NOK.
+    assert!((t.change_nok - 170.0).abs() < 1e-9);
+    assert!((t.pct.unwrap() - 170.0 / 15_830.0 * 100.0).abs() < 1e-9);
+    assert_eq!((t.known, t.held, t.at), (2, 4, 9));
+    assert_eq!(market::today_change(&data, &BTreeMap::new()), None);
+}
+
+#[test]
+fn realised_this_year_uses_the_cost_of_earlier_buys() {
+    let trade = |date: &str, kind: &str, quantity, amount| Txn {
+        date: date.into(),
+        kind: kind.into(),
+        symbol: "ONE".into(),
+        currency: "NOK".into(),
+        quantity,
+        amount,
+        amount_nok: Some(amount),
+        ..Default::default()
+    };
+    let txns = [
+        trade("2025-03-01", "buy", 10.0, -1000.0),
+        trade("2025-06-01", "sell", -5.0, 800.0),
+        trade("2026-06-01", "sell", -2.0, 260.0),
+    ];
+    assert_eq!(market::realised_in(&txns, "2025"), Some(300.0));
+    assert_eq!(market::realised_in(&txns, "2026"), Some(60.0));
+    assert_eq!(market::realised_in(&txns, "2024"), None);
+    // A sell whose buy is not there has no known gain.
+    assert_eq!(market::realised_in(&txns[2..], "2026"), None);
 }

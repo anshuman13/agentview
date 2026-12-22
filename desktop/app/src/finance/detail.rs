@@ -6,12 +6,13 @@ use gpui_kit::*;
 use super::Finance;
 use super::data::{Bar, InstrumentPage, StockPage};
 use super::market::{
-    AskInput, STOCK_RANGES, STRESS_NOTE, chart_closes, key_numbers, price_series, quote_session, stock_ask,
+    AskInput, STOCK_PERIODS, STRESS_NOTE, chart_closes, cut, key_numbers, period_from, quote_session, stock_ask,
     trade_markers, vix_term,
 };
 use super::rules::{add_days, holding_rows, trade_gap};
 use super::view::{
-    Row, card_group, chart_color, error_line, nb, nok, note, pct, pct1, period, price, qty, section, value_row, when,
+    Row, card_group, chart_color, error_line, nb, nok, note, pct, pct1, period_words, price, qty, section, value_row,
+    when,
 };
 use super::world::no_data_text;
 use crate::hub::now_ms;
@@ -91,8 +92,8 @@ impl Finance {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let c = Theme::of(cx).c;
-        let series = price_series(bars, self.stock_range, &today());
-        let ranges: Vec<(&'static str, &'static str)> = STOCK_RANGES.iter().map(|r| (*r, *r)).collect();
+        let points = cut(bars, period_from(self.stock_range, &today()).as_deref());
+        let ranges: Vec<(&'static str, &'static str)> = STOCK_PERIODS.iter().map(|p| (*p, *p)).collect();
         let picker = self.seg(
             "fn-srange",
             &ranges,
@@ -103,11 +104,13 @@ impl Finance {
             },
             cx,
         );
-        let many = series.points.len() > 1;
+        let many = points.len() > 1;
+        let words = period_words(self.stock_range, points.first().map(|p| p.day.as_str()));
+        let change = many.then(|| points[points.len() - 1].close - points[0].close);
         let line = Series::new(
             "",
-            chart_color(series.change_abs, &c),
-            series.points.into_iter().map(|p| (p.day, p.close)),
+            chart_color(change, &c),
+            points.into_iter().map(|p| (p.day, p.close)),
         );
         let head = line.read(self.chart.read(cx).day()).map(|r| {
             let sign = if r.change > 0.0 { "+" } else { "" };
@@ -119,8 +122,7 @@ impl Finance {
             chart::head(
                 format!("{}{cur}", price(Some(r.value))),
                 many.then(|| (change, super::view::tone(Some(r.change), &c))),
-                r.day
-                    .map_or_else(|| period(self.stock_range).to_string(), chart::day_text),
+                r.day.map_or(words, chart::day_text),
                 &c,
             )
         });
@@ -136,11 +138,12 @@ impl Finance {
             .gap(tokens::SPACE_16)
             .children(head)
             .child(plot)
+            .child(picker)
             .when(traded, |d| {
                 d.child(small("Triangles: up for a buy, down for a sell".into()))
             })
             .children(foot.map(small));
-        kit::group(section("Price", Some(picker.into_any_element()), &c), body).into_any_element()
+        body.into_any_element()
     }
 
     fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> (Div, Div) {
@@ -169,8 +172,10 @@ impl Finance {
             format!(" {}", s.entry.currency)
         };
         let bars = chart_closes(&s.bars, s.quote.as_ref(), &s.entry.currency);
-        let marks = trade_markers(&txns, &symbol, self.stock_range, &today())
+        let from = period_from(self.stock_range, &today()).unwrap_or_default();
+        let marks = trade_markers(&txns, &symbol, "10Y", &today())
             .into_iter()
+            .filter(|m| m.day >= from)
             .map(|m| (m.day, m.kind == "buy"))
             .collect();
         let gap = if mine { trade_gap(&data, &symbol) } else { None };

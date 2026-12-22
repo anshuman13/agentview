@@ -32,11 +32,12 @@ Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases 
 ## Finance
 
 Finance shows the world's markets and the Interactive Brokers portfolio in NOK. AgentView only reads: nothing on the page
-or in the `finance` tool places, drafts or changes an order. The views are Markets, Portfolio, Watchlist and My finances.
+or in the `finance` tool places, drafts or changes an order. The tabs on the desktop are Overview, Portfolio, Watchlist and Markets, and the last one used
+opens again. Overview shows My finances.
 
 **The eye** hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
-positions and your trade marks, and Ask the agent sends a markets prompt without them. Market data is never hidden. A new
-device starts hidden. The `finance` agent tool is not affected.
+positions and your trade marks, and Ask the agent sends a markets prompt without them. Portfolio is then one row with
+Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
 
 **Markets** has Macro, Indexes by region (US, Europe, Nordics, Asia, Other), then folded Biggest companies (heatmap or
 table), Movers (top 5 up and down of the latest session) and US sectors. The header shows the newest "as of"; a section
@@ -48,8 +49,20 @@ shares outstanding times last times the USD rate.
 and options (the regular monthly expiry nearest 91 days out). A change that starts before the stored history shows "-".
 The VIX page shows the term structure.
 
-**Portfolio** has the total in NOK with its line, Accounts, Holdings with Returns, Transactions with filters, and Dividends
-and fees. Returns shows the portfolio, SPY and QQQ in percent from the same first day; the portfolio line uses IB's time-weighted returns where they
+**Portfolio** starts with the total in NOK, its change over the period and Today, then the value line with the periods 1M,
+3M, YTD, 1Y and All. A period longer than the data shows all there is and says "since 3 Mar". The percentage is IB's
+time-weighted return where it covers the period, else the plain change, in which deposits count as gain; its tooltip says
+which. Today counts the holdings that have a price. "Line to 19 Dec" beside the period means the line ends before today and
+more than 1% from the total. Compare puts S&P 500 (SPY) or Nasdaq 100 (QQQ) beside the portfolio, both in percent from the
+first day they share.
+
+Under the chart are the holdings, the largest first: click a heading to sort by it, again to turn the order around, and a
+holding to open its stock page. A narrow window leaves out the 3-month line and Gain. With two accounts a filter stands
+above the table. From four holdings on, Allocation splits the value by holding, sector (when at least half of it has one),
+currency or account; with fewer, one line names the currencies. Below that are Returns, Transactions with filters, Dividends
+and fees, and Accounts, which is marked only when a sync failed or is late.
+
+Returns shows the portfolio, SPY and QQQ in percent from the same first day; the portfolio line uses IB's time-weighted returns where they
 cover the range, so deposits are not gains. The tax estimate is net unrealised gain (at least 0) x 0.22 x 1.72, which
 ignores ASK and the shielding deduction. Point at a chart, or click it and use Left and Right (with Shift a week), to read a
 day's value above it.
@@ -62,7 +75,7 @@ that one call and never stored. A re-import replaces a month unless it was edite
 Claude prompts.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
-stock without prices at most 6 times, and keeps the eye, region and folds in
+stock without prices at most 6 times, and keeps the eye, tab, region and folds in
 `gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry; a first load
 that fails shows the same line. Search and adding to the watchlist, statement upload, editing My finances, refreshing options and the
 log scale are on the phone only. There a search runs an IB contract search on the mini, up to 2 minutes, and a hit's page

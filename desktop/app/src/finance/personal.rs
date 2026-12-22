@@ -1,4 +1,5 @@
-// My finances: income, cash, mortgage, budget, pension and net worth, read only. Hidden with the portfolio.
+// Overview, your own finances: income, cash, mortgage, budget, pension and net worth, read only. Hidden with the
+// portfolio.
 use std::collections::BTreeMap;
 
 use gpui_kit::prelude::*;
