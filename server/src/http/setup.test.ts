@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
 import type { ScanHealth } from '../../../shared/hub/types.js';
 import { rememberAccount } from '../agent/claude/accounts.js';
-import { noteSignIn, signInState } from '../agent/claude/signIn.js';
+import { claudeLogins, noteSignIn, signInState } from '../agent/claude/signIn.js';
 import { claudeSession } from '../agent/claude/testSession.js';
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
 import { STATE_DIR } from '../config.js';
@@ -21,8 +21,8 @@ const good = { type: 'result', subtype: 'success', is_error: false, usage: { out
 
 const allOk = (over: Partial<Setup> = {}): Setup => ({
   logins: [
-    { id: 'claude:main', name: 'The Personal Claude account', state: 'in', command: 'claude auth login' },
-    { id: 'codex', name: 'Codex', state: 'none', command: 'codex login' },
+    { id: 'claude:main', name: 'The Personal Claude account', state: 'in', run: null },
+    { id: 'codex', name: 'Codex', state: 'none', run: null },
   ],
   folder: { found: true, root: '/tmp/work' },
   hub: { state: 'ok', here: true, scans: [{ scan: 'slack', ok: 5 }], paused: [] },
@@ -52,6 +52,15 @@ describe('Claude sign-in', () => {
     expect([signInState('main'), signInState('alt')]).toEqual(['in', 'lost']);
     noteSignIn('alt', good);
     expect(signInState('alt')).toBe('in');
+  });
+
+  it('is back at once after signing in again', () => {
+    noteSignIn('alt', refusal);
+    noteSignIn('alt2', refusal);
+    claudeLogins()
+      .find((l) => l.id === 'claude:alt')
+      ?.run?.done();
+    expect([signInState('alt'), signInState('alt2')]).toEqual(['in', 'lost']);
   });
 
   it('a login that is gone is lost only when chats have used the account', () => {
@@ -100,8 +109,8 @@ describe('setup rows', () => {
       phone: false,
     });
     expect(rows.map((r) => [r.id, r.state, r.action?.kind, r.action?.value])).toEqual([
-      ['claude:main', 'expired', 'terminal', 'claude auth login'],
-      ['codex', 'expired', 'terminal', 'codex login'],
+      ['claude:main', 'expired', 'signin', 'claude:main'],
+      ['codex', 'expired', 'signin', 'codex'],
       ['folder', 'missing', 'terminal', 'mkdir -p /tmp/work && open /tmp/work'],
       ['hub', 'failing', 'recheck', ''],
       ['phone', 'missing', 'page', 'macs'],

@@ -54,6 +54,8 @@ if (ownProfile()) {
 }
 
 process.on('uncaughtException', (err) => console.error('uncaught:', err));
+// A plain SIGTERM skips the exit hooks that stop child processes.
+process.on('SIGTERM', () => process.exit(143));
 process.on('unhandledRejection', (err) => console.error('unhandled:', err));
 // A signal skips the exit event, which stops the MCP servers in their own process groups; exit so it runs.
 for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.once(sig, () => process.exit(0));

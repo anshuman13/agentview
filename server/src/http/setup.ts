@@ -19,19 +19,20 @@ export type Setup = {
 };
 
 const terminal = (label: string, value: string): SetupAction => ({ label, kind: 'terminal', value });
+const signIn = (id: string): SetupAction => ({ label: 'Sign in', kind: 'signin', value: id });
 
 function providerRows(logins: ProviderLogin[]): SetupRow[] {
-  const rows = logins.flatMap(({ id, name, state, command }): SetupRow[] => {
+  const rows = logins.flatMap(({ id, name, state }): SetupRow[] => {
     if (state === 'none') return [];
     if (state === 'in') return [{ id, state: 'ok', text: `${name} is signed in` }];
-    return [{ id, state: 'expired', text: `${name} is signed out`, action: terminal('Sign in', command) }];
+    return [{ id, state: 'expired', text: `${name} is signed out`, action: signIn(id) }];
   });
   if (rows.length) return rows;
-  return logins.slice(0, 1).map(({ id, command }) => ({
+  return logins.slice(0, 1).map(({ id }) => ({
     id,
     state: 'missing',
     text: 'No provider is signed in, so chats cannot start',
-    action: terminal('Sign in', command),
+    action: signIn(id),
   }));
 }
 
@@ -154,15 +155,15 @@ async function readPhone(elsewhere: () => Promise<boolean>) {
   return seen;
 }
 
+const readLogins = async () => (await Promise.all(providerIds().map((id) => provider(id).logins()))).flat();
+
+export const loginOf = async (id: string) => (await readLogins()).find((l) => l.id === id && l.run);
+
 export async function readSetup(phoneElsewhere: () => Promise<boolean>): Promise<SetupRow[]> {
   const roots = workspaceDirs();
-  const [logins, hub, phone] = await Promise.all([
-    Promise.all(providerIds().map((id) => provider(id).logins())),
-    readHub(),
-    readPhone(phoneElsewhere),
-  ]);
+  const [logins, hub, phone] = await Promise.all([readLogins(), readHub(), readPhone(phoneElsewhere)]);
   return setupRows({
-    logins: logins.flat(),
+    logins,
     folder: { found: roots.some(hasProject), root: roots[0] ?? '~/workspace' },
     hub,
     phone,

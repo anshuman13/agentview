@@ -3,11 +3,12 @@ import { ACCOUNT_LABEL, type Account } from '../../../../shared/protocol.js';
 import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { STATE_DIR } from '../../config.js';
 import { log } from '../../log.js';
-import { accountLabels, shellPath } from '../../settings.js';
+import { accountLabels } from '../../settings.js';
 import type { ProviderLogin } from '../types.js';
 import { accountUsed, configDir, signedIn } from './accounts.js';
 
-// When each account's sign-in was refused. Only the agent host writes it; the API server reads it.
+// When each account's sign-in was refused. The agent host writes it; the API server reads it and clears
+// an account that signed in again.
 const FILE = path.join(STATE_DIR, 'claude-signin.json');
 type Refused = Partial<Record<Account, number>>;
 
@@ -27,9 +28,19 @@ export function claudeLogins(): ProviderLogin[] {
       id: `claude:${a}`,
       name: `The ${labels[a]} Claude account`,
       state: signInState(a),
-      command: `${dir ? `CLAUDE_CONFIG_DIR=${shellPath(dir)} ` : ''}claude auth login`,
+      run: {
+        cmd: ['claude', 'auth', 'login', '--claudeai'],
+        ...(dir && { env: { CLAUDE_CONFIG_DIR: dir } }),
+        paste: true,
+        done: () => clearRefused(a),
+      },
     };
   });
+}
+
+function clearRefused(a: Account) {
+  const { [a]: at, ...rest } = refused();
+  if (at !== undefined) writeJsonSync(FILE, rest);
 }
 
 type Message = {

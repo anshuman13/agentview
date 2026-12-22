@@ -98,6 +98,10 @@ phone and each failing hub scan. A Claude account is expired from a turn its sig
 (`~/.agentview/claude-signin.json`), or when its login is gone and chats have used it. Codex is expired when it is installed, chats ran on it
 and `codex login status` fails. A provider never set up has no row while another one works. The phone counts as set up once its
 app has connected to this Mac (`~/.agentview/phone-seen.json`) or to another Mac on NetBird; a readonly check does not count.
+An expired or missing provider has a `signin` action: `POST /api/signin` `{id}` runs the CLI's own login on the server
+(`server/src/agent/signIn.ts`) and answers with a link for the app to open. Claude's page shows a code that goes back with
+`POST /api/signin/code` `{id, code}`; Codex gives a `userCode` to type on its page, and `GET /api/signin?id=` tells when it is done.
+`DELETE` cancels. A login waits at most 15 minutes, and a good one clears the expired state at once.
 A scan's error is left out when it holds a key or an address.
 `/api/state` holds every event; the `init` the session broadcasts (queue changes, history replace) is a tail too. A tail `init`
 for the chat on screen keeps the older events already paged in while the count before its first id still adds up, else it

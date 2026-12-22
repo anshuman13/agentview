@@ -30,6 +30,10 @@ export function codexUsed() {
 const TTL = 30_000;
 let cached: { at: number; value: Promise<boolean> } | null = null;
 
+export const forgetCodexLogin = () => {
+  cached = null;
+};
+
 // `codex login status` exits 0 only when a login is stored; the answer is kept briefly since settings read it on each load.
 export function codexSignedIn(now = Date.now()): Promise<boolean> {
   if (cached && now - cached.at < TTL) return cached.value;

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions, strategyOf } from '../agent/registry.js';
+import { cancelSignIn, sendSignInCode, signInView, startSignIn } from '../agent/signIn.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/sessions/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
@@ -23,7 +24,7 @@ import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { macLabel, otherMacs, peerPhone, validMacLabel } from './macs.js';
-import { readSetup } from './setup.js';
+import { loginOf, readSetup } from './setup.js';
 import { phoneSeen } from '../presence.js';
 import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
@@ -413,6 +414,29 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // The menu bar watchdog's probe: answers without touching the host or the disk.
     'GET /api/health': entry(() => ({ ok: true })),
     'GET /api/setup': entry(() => readSetup(() => peerPhone(String(d.PORT)))),
+    'GET /api/signin': entry(({ url }) => signInView(url.searchParams.get('id') ?? '') ?? failed(404, 'No sign-in')),
+    'POST /api/signin': entry(
+      async ({ body }) => {
+        const login = await loginOf(body.id);
+        return login ? startSignIn(login) : failed(404, 'No such sign-in');
+      },
+      z.object({ id: z.string() }),
+    ),
+    'POST /api/signin/code': entry(
+      async ({ body }) =>
+        (await sendSignInCode(body.id, body.code)) ?? failed(409, 'This sign-in is over, start again'),
+      z.object({
+        id: z.string(),
+        code: z
+          .string()
+          .trim()
+          .regex(/^\S{1,4096}$/),
+      }),
+    ),
+    'DELETE /api/signin': entry(({ url }) => {
+      cancelSignIn(url.searchParams.get('id') ?? '');
+      return { ok: true };
+    }),
     'ANY /api/link-title': entry(({ url }) => linkTitleRoute(url)),
     'ANY /api/mcp/icon': entry(({ url }) => mcpIconRoute(url)),
     // The chat's (or provider's) ConnectorGroup[]; Claude when neither is given.
