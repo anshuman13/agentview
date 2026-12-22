@@ -283,6 +283,13 @@ class SharedCasesTest {
         )
     }
 
+    @Test fun question() {
+        for (c in cases("question")) {
+            val expected = c.getValue("expected").jsonPrimitive.boolean
+            assertEquals(c.str("name"), expected, isQuestion(c.str("text")))
+        }
+    }
+
     @Test fun guessProfile() {
         val now = 1_800_000_000_000
         for (c in cases("guess-profile")) {

@@ -1,0 +1,17 @@
+[
+  { "name": "starts with a question word", "text": "what is due", "expected": true },
+  { "name": "ends with a question mark", "text": "buy milk?", "expected": true },
+  { "name": "spaces around it", "text": "  buy milk?  ", "expected": true },
+  { "name": "spaces before the question word", "text": "  how long is the trip", "expected": true },
+  { "name": "any case", "text": "Can you move my dentist appointment", "expected": true },
+  { "name": "summarise", "text": "Summarise the week", "expected": true },
+  { "name": "summarize", "text": "summarize the week", "expected": true },
+  { "name": "explain", "text": "explain the outage", "expected": true },
+  { "name": "a contraction", "text": "what's next", "expected": true },
+  { "name": "a plain task", "text": "buy milk", "expected": false },
+  { "name": "a task with a time", "text": "call the bank tomorrow 10", "expected": false },
+  { "name": "a question word inside", "text": "ask Kim what is due", "expected": false },
+  { "name": "a word that only starts like one", "text": "island trip, book the ferry", "expected": false },
+  { "name": "a question mark inside", "text": "send \"ready?\" to Kim", "expected": false },
+  { "name": "nothing", "text": "", "expected": false }
+]

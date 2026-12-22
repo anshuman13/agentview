@@ -27,7 +27,8 @@ function promptText(text: string) {
   return clip(words || /\[(Image|File): /.exec(text)?.[1] || 'Message', PROMPT_MAX);
 }
 
-const isQuestion = (text: string) => text.endsWith('?') || ASK.test(text);
+// The same rule as the ask boxes; shared/fixtures/question.json.
+export const isQuestion = (text: string) => text.trimEnd().endsWith('?') || ASK.test(text.trim());
 
 const replyLine = (text: string) =>
   stripRound(text)

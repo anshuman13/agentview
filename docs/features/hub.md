@@ -58,7 +58,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
 
 ### Ask bar
 
-Text that ends in ? or starts with what, how, can and the like opens a new chat; anything else becomes a task. A chat gets
+Text that ends in ? or starts with what, how, can and the like opens a new chat; anything else becomes a task
+(`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
 guessed profile. Typed text shows the Task or Ask Claude and Work or Personal chips; an empty bar shows one recipe: Prep
 next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's

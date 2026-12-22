@@ -57,10 +57,16 @@ fn personal_text_lists_plans_from_today_to_today_plus_3() {
 }
 
 #[test]
-fn questions_and_profiles() {
-    assert!(is_question("what is due"));
-    assert!(is_question("buy milk?"));
-    assert!(!is_question("buy milk"));
+fn questions() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/question.json");
+    let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for c in cases {
+        assert_eq!(is_question(c["text"].as_str().unwrap()), c["expected"], "{}", c["name"]);
+    }
+}
+
+#[test]
+fn profiles() {
     assert_eq!(guess_profile("book a hotel", &[], "work", 0), "personal");
     assert_eq!(guess_profile("review the deploy", &[], "personal", 0), "work");
     assert_eq!(guess_profile("lunch", &[], "work", 0), "work");

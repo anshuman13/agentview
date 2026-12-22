@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.transcript.stripRound
+import no.pradhan.agentview.nativeapp.codex.isQuestion
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
@@ -30,11 +31,6 @@ private const val OUTCOME_MAX = 100
 private val MARK = Regex("\\[(Image|File): [^\\]]+]")
 private val SPACES = Regex("\\s+")
 private val LEAD = Regex("^[#>*\\-\\s]+")
-private val ASK = Regex(
-    "^(what|when|who|whom|why|how|which|where|did|does|is|are|was|were|can|could|should|will|would|summari[sz]e|" +
-        "explain)\\b",
-    RegexOption.IGNORE_CASE
-)
 
 private fun clip(s: String, max: Int) = if (s.length > max) "${s.take(max - 1).trimEnd()}…" else s
 
@@ -42,8 +38,6 @@ internal fun promptText(text: String): String {
     val words = text.replace(MARK, " ").replace(SPACES, " ").trim()
     return clip(words.ifEmpty { MARK.find(text)?.groupValues?.get(1) ?: "Message" }, PROMPT_MAX)
 }
-
-private fun isQuestion(text: String) = text.endsWith("?") || ASK.containsMatchIn(text)
 
 private fun replyLine(text: String) =
     stripRound(text).trim().substringBefore('\n').replace(LEAD, "").replace("**", "").replace("`", "").trim()
