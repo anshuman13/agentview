@@ -136,8 +136,8 @@ that is not on the watchlist, and its page shows while its history loads.
 
 **A failed sync** is said on the desktop in one line, on the page whose numbers are old because of it: Portfolio for an account,
 Watchlist for the quotes, Markets for a region. "IB is not connected. Prices from 21 Dec 22:41" has the time of the last good
-data, the tooltip says why, and Sync now tries again. Overview's line opens that page, and Accounts says per account when it was
-last tried.
+data, the tooltip says why, and Sync now tries again. Overview's line opens that page, and Accounts says it once above the
+accounts with what helps; an account that failed for another reason says that on its own row.
 
 ### Syncs
 

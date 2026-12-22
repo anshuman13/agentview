@@ -7,7 +7,7 @@ use super::data::{Account, Bar, FinanceData};
 use super::edit::empty_with;
 use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
 use super::rules::{
-    Share, YearTotals, accounts_failure, dividends_and_fees, last_txn, since_purchase, staleness, summary,
+    Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_txn, since_purchase, staleness, summary,
     sync_error_hint,
 };
 use super::view::{
@@ -346,7 +346,8 @@ impl Finance {
         kit::list(rows, kit::ROW_PAD, &c)
     }
 
-    fn account_row(&self, a: &Account, s: Option<&Share>, held: bool, c: &Colors) -> Div {
+    // `said` is the error in the line above the accounts, which a row does not repeat.
+    fn account_row(&self, a: &Account, s: Option<&Share>, held: bool, said: Option<&str>, c: &Colors) -> Div {
         let st = staleness(a.updated_at, now_ms());
         let label = if a.name == a.id {
             a.id.clone()
@@ -369,7 +370,8 @@ impl Finance {
             None,
             c,
         );
-        let failed = a.last_error.as_ref().map(|e| {
+        let own = a.last_error.as_ref().filter(|e| said != Some(e.message.as_str()));
+        let failed = own.map(|e| {
             let hint = sync_error_hint(&e.message);
             let hint = if hint.is_empty() {
                 String::new()
@@ -380,7 +382,7 @@ impl Finance {
         });
         div()
             .child(row)
-            .when(st.stale && failed.is_none(), |d| {
+            .when(st.stale && a.last_error.is_none(), |d| {
                 d.child(note("Not updated for over 3 days", c))
             })
             .children(failed)
@@ -425,12 +427,28 @@ impl Finance {
                 .child(back)
                 .child(head)
                 .child(match page {
-                    "accounts" => Group::default()
-                        .children(d.accounts.iter().map(|a| {
+                    "accounts" => {
+                        let failure = accounts_failure(&d.accounts, now_ms());
+                        let said = failure.as_ref().map(|f| f.error.as_str());
+                        let rows = Group::default().children(d.accounts.iter().map(|a| {
                             let held = d.holdings.iter().any(|h| h.account_id == a.id);
-                            self.account_row(a, s.by_account.iter().find(|x| x.key == a.id), held, &c)
-                        }))
-                        .into_any_element(),
+                            let share = s.by_account.iter().find(|x| x.key == a.id);
+                            self.account_row(a, share, held, said, &c)
+                        }));
+                        // Here the line also says what helps.
+                        let line = failure.clone().map(|f| {
+                            let sep = if f.why == f.error { ": " } else { ". " };
+                            let text = format!("{}{sep}{}", f.text, f.why);
+                            self.sync_failed_el(SyncFailure { text, ..f }, cx)
+                        });
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(tokens::SPACE_12)
+                            .children(line)
+                            .child(rows)
+                            .into_any_element()
+                    }
                     "returns" => self.returns_el(&d, cx),
                     "transactions" => self.transactions_el(&d, cx),
                     _ => self.dividends_el(&d, cx),

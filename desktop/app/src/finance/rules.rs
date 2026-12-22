@@ -236,6 +236,8 @@ pub fn sync_error_hint(message: &str) -> &'static str {
 pub struct SyncFailure {
     pub text: String,
     pub why: String,
+    // The server's own words.
+    pub error: String,
 }
 
 // `at` is when the data that still shows is from, 0 when there is none.
@@ -253,6 +255,7 @@ pub fn sync_failure(who: &str, error: &str, at: i64, now: i64) -> SyncFailure {
             what
         },
         why: if hint.is_empty() { error } else { hint }.into(),
+        error: error.into(),
     }
 }
 
