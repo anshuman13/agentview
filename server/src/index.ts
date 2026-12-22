@@ -16,6 +16,7 @@ import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';
 import { phoneApp } from './integrations/apkBuild.js';
+import { apkShare } from './integrations/apkShare.js';
 import { startSelfUpdate } from './integrations/selfUpdate.js';
 import { startFinanceSync } from './integrations/financeSync.js';
 import { startSampler } from './usage/sampler.js';
@@ -166,7 +167,13 @@ const fixChat = (item: AttentionItem) =>
 startAttention(attentionSources, fixChat);
 startBackupPull();
 // Also without a pull: the APK can be stale from an earlier run. Phones install a new build on app_update.
-phoneApp.onBuilt(() => broadcast({ type: 'app_update' }));
+const apk = apkShare({
+  apk: APK,
+  building: phoneApp.building,
+  peers: () => peerMacs(String(PORT)),
+  tell: () => broadcast({ type: 'app_update' }),
+});
+phoneApp.onBuilt(apk.built);
 void phoneApp.buildIfStale();
 startSelfUpdate(
   () => restart(false, false),
@@ -212,8 +219,7 @@ const { dispatch } = createRoutes({
   allowedPeer,
   networkInterfaces: os.networkInterfaces,
   PORT,
-  APK,
-  apkBuilding: phoneApp.building,
+  apk,
 });
 
 async function handle(req: Request, server: Bun.Server<SocketData>): Promise<Response | undefined> {

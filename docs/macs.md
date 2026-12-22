@@ -74,7 +74,8 @@ and the outbox is sent on every connect.
   stopped build sends one notification, "Phone app build failed, see ~/.agentview/apk-build.log", and the old APK stays
   served until the next pull or start. The count needs a full clone, since a shallow one counts low.
 - In-app updates (`app/update/` on the phone). After a good build the server sends `app_update` on `/api/events`, and
-  the app also asks `GET /api/apk/version` on start and each return to the foreground, at most once a minute. When the
+  the app also asks `GET /api/apk/version` on start and each return to the foreground, at most once a minute, and at once when you
+  switch to another Mac. When the
   Mac's `versionCode` is newer than the installed one, the app downloads `/api/app.apk` into its cache on its own
   (also in the background while its stream is connected; the banner reads "Downloading update 42%"), checks that the
   APK is this app, signed with the installed app's key ("Update is signed with another key" otherwise) and newer than
@@ -85,6 +86,14 @@ and the outbox is sent on every connect.
   reads "Allow installs from AgentView, then tap again" and its tap opens the "Install unknown apps" setting. A failed
   download or install shows the reason with Retry; the banner says "Building update" while the Mac builds, and is
   hidden in readonly mode.
+- Any Mac offers the update (`server/src/integrations/apkShare.ts`). `GET /api/apk/version` answers with the newest build
+  among this Mac and its NetBird peers; each peer gets 3 seconds, one that is offline is skipped, and their answers are
+  kept for 30 seconds. An APK without `AgentView.json` next to it counts as none. `/api/app.apk` serves that same
+  build: one from another Mac is first copied to `~/.agentview/apk-peer/` (only the last one is kept), because Bun
+  sends no content length with a streamed body and the phone needs it for its progress. It never serves an APK older
+  than the version just reported; when the Mac that has it stopped answering, the phone gets a 503 and Retry. Macs
+  ask each other with `?peer=1`, which answers from their own `dist/` only. After a good build the Mac posts
+  `/api/apk/built` to its peers, and each sends `app_update` to its own phones.
 - Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and

@@ -164,7 +164,8 @@ export type PublicSettings = {
   macLabel?: string;
 };
 
-// GET /api/apk/version: the phone APK in dist/ (versionCode null when none is built) and whether a rebuild runs.
+// GET /api/apk/version: the newest phone APK on this Mac or its peers (versionCode null when none is built) and whether
+// one of them is building.
 export type ApkVersion = {
   versionCode: number | null;
   versionName: string | null;
@@ -483,7 +484,7 @@ export type ServerMessage =
   | { type: 'attention'; items: AttentionItem[] }
   | { type: 'restarting'; waitingOn?: RestartWait[] }
   | { type: 'restart_cancelled'; text: string }
-  // A new phone APK is ready at /api/app.apk (server/src/integrations/apkBuild.ts); the phone app installs it.
+  // A new phone APK is ready at /api/app.apk (server/src/integrations/apkShare.ts); the phone app installs it.
   | { type: 'app_update' }
   // To one phone app: set this alarm. The phone answers with phone_alarm_result.
   | { type: 'phone_alarm'; id: string; time: string; day?: string; label?: string }

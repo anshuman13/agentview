@@ -3,6 +3,7 @@ import type os from 'node:os';
 import type { ChatRun, ClientMessage, LiveChat } from '../../../shared/protocol.js';
 import type { Host } from '../host/client.js';
 import type { Client } from './clients.js';
+import type { apkShare } from '../integrations/apkShare.js';
 import type { Sources } from '../integrations/attention.js';
 
 export type RouteDeps = {
@@ -21,9 +22,7 @@ export type RouteDeps = {
   allowedPeer: (addr?: string) => boolean;
   networkInterfaces: typeof os.networkInterfaces;
   PORT: number;
-  APK: string;
-  // Whether a background phone app build runs (apkBuild.ts).
-  apkBuilding: () => boolean;
+  apk: Pick<ReturnType<typeof apkShare>, 'version' | 'file' | 'peerBuilt'>;
 };
 
 // ip: the address the request comes from, as requester() works it out.

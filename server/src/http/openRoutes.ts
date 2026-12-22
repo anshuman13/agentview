@@ -32,7 +32,6 @@ import { hideableIds } from '../../../shared/workspace/featureUse.js';
 import {
   ACCOUNT_LABEL,
   type Account,
-  type ApkVersion,
   type BuildCardState,
   type ChatRun,
   type SavedSession,
@@ -558,24 +557,12 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'GET /api/update': entry(async () => ({ app: await desktopApp.state(), built: desktopApp.built() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
-    // The phone app asks this on start and resume; AgentView.json is written by android/build.sh next to the APK.
-    'GET /api/apk/version': entry(async (): Promise<ApkVersion> => {
-      const none: ApkVersion = { versionCode: null, versionName: null, commit: null, building: d.apkBuilding() };
-      const apk = Bun.file(d.APK);
-      const meta = Bun.file(path.join(path.dirname(d.APK), 'AgentView.json'));
-      if (!(await apk.exists()) || !(await meta.exists())) return none;
-      const j = (await meta.json().catch(() => ({}))) as Partial<ApkVersion>;
-      if (typeof j.versionCode !== 'number') return none;
-      return {
-        ...none,
-        versionCode: j.versionCode,
-        versionName: typeof j.versionName === 'string' ? j.versionName : null,
-        commit: typeof j.commit === 'string' ? j.commit : null,
-      };
-    }),
-    'ANY /api/app.apk': entry(async () => {
-      const file = Bun.file(d.APK);
-      if (!(await file.exists())) return failed(404, 'no phone app build here');
+    // The phone app asks these two on start and resume; ?peer=1 is another Mac asking for this Mac's own build.
+    'GET /api/apk/version': entry(({ url }) => d.apk.version(url.searchParams.has('peer'))),
+    'ANY /api/app.apk': entry(async ({ url }) => {
+      const found = await d.apk.file(url.searchParams.has('peer'));
+      if (!('file' in found)) return failed(found.status, found.error);
+      const file = Bun.file(found.file);
       return new Response(file, {
         headers: {
           'content-type': 'application/vnd.android.package-archive',
@@ -583,6 +570,10 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           'content-disposition': 'attachment; filename="AgentView.apk"',
         },
       });
+    }),
+    'POST /api/apk/built': entry(() => {
+      d.apk.peerBuilt();
+      return { ok: true };
     }),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
       const port =
