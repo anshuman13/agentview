@@ -38,13 +38,13 @@ its newer value for a field that was not typed in, and shows the line under a fi
 
 ### Home
 
-- **Order** (desktop): Needs you, Next, Today, the Slack summary, Running. A part without rows does not show, and a day
+- **Order** (desktop): Needs you, Next, Today, Finished, the Slack summary, Running. A part without rows does not show, and a day
   with nothing in it is one line. The header has the date and Plan your day
-- **Needs you and Running** (desktop, `desktop/app/src/needs/`): Needs you starts with what Setup still needs, such as a
+- **Needs you, Finished and Running** (desktop, `desktop/app/src/needs/`): Needs you starts with what Setup still needs, such as a
   calendar that does not sync, and how many Slack asks wait for a review. Then come up to 3 chats and builds of every
-  project that need you, failed or finished since you looked, in the order of [What needs you](layout.md#chat-lists).
-  A row has the title, the project and what the chat asks, "Failed" or its last line; a closed chat has no last line and
-  says "Finished". Running has one line for each of up to 3 running chats: the title, what it works on (a build's task,
+  project that need you or failed, in the order of [What needs you](layout.md#chat-lists), and under Finished up to 3 that
+  finished since you looked. A row has the title, the project and what the chat asks, "Failed" or its last line; a closed
+  chat has no last line and says "Finished". Running has one line for each of up to 3 running chats: the title, what it works on (a build's task,
   else what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
   the Sessions list. While the page is open rows keep their order and a new one goes last
 - **Next** (desktop): the meeting that runs or starts within 10 minutes, else the next one today, with its people and

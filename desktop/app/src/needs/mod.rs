@@ -1,5 +1,5 @@
-// What needs you, over every project: the chats that wait on you, failed or finished since you looked, and the
-// ones that run. Only Home draws it. It listens to the store and the sidebar and reads nothing.
+// What needs you, over every project: the chats that wait on you or failed, those that finished since you looked, and
+// the ones that run. Only Home draws it. It listens to the store and the sidebar and reads nothing.
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -23,6 +23,7 @@ pub struct Needs {
     sidebar: Entity<Sidebar>,
     home: bool,
     calls: List,
+    finished: List,
     running: List,
     _subs: [Subscription; 2],
 }
@@ -44,12 +45,15 @@ impl Needs {
             sidebar,
             home: false,
             calls: List::default(),
+            finished: List::default(),
             running: List::default(),
         }
     }
 
     fn shows(&self) -> bool {
-        !self.calls.rows.is_empty() || !self.running.rows.is_empty()
+        [&self.calls, &self.finished, &self.running]
+            .iter()
+            .any(|l| !l.rows.is_empty())
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
@@ -60,14 +64,16 @@ impl Needs {
             let rows = sidebar.needs_you(cx);
             lines.extend(rows.iter().map(|(r, state)| Line::of(r, *state, &chats.builds)));
         }
-        let (running, calls): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| l.state == RowState::Running);
+        let (running, rest): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| l.state == RowState::Running);
+        let (finished, calls): (Vec<_>, Vec<_>) = rest.into_iter().partition(|l| l.state == RowState::Finished);
         let shown = self.shows();
         if home != self.home {
             self.home = home;
             self.calls = List::default();
+            self.finished = List::default();
             self.running = List::default();
         }
-        let changed = self.calls.take(calls) | self.running.take(running);
+        let changed = self.calls.take(calls) | self.finished.take(finished) | self.running.take(running);
         if changed || shown != self.shows() {
             cx.notify();
         }
@@ -92,6 +98,7 @@ impl Needs {
         };
         json!({
             "calls": rows(&self.calls), "more": self.calls.more,
+            "finished": rows(&self.finished), "moreFinished": self.finished.more,
             "running": rows(&self.running), "moreRunning": self.running.more,
         })
     }

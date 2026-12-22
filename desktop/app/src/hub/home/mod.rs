@@ -1,5 +1,5 @@
 // The Home page over the hub copy: what needs you, what is next, the rest of today in time order with one column for the
-// times and checks, the Slack brief and the chats that run. Plan your day and an opened morning brief are cards between
+// times and checks, the chats that finished, the Slack brief and the chats that run. Plan your day and an opened morning brief are cards between
 // them. Rows that open a task or meeting go to its page.
 mod rules;
 #[cfg(test)]
@@ -252,7 +252,7 @@ impl Home {
             }))
     }
 
-    // Setup and syncs that fail, asks from Slack, then the chats that wait.
+    // Setup and syncs that fail, asks from Slack, then the chats that wait or failed.
     fn needs_you(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let mut rows = self.setup.update(cx, |s, cx| s.row_els(cx));
@@ -597,18 +597,16 @@ impl Render for Home {
             }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
-        let day: Vec<Div> = [
+        let parts = [
             self.next(&t, now, cx),
             self.morning_card(now, cx),
             Self::today_list(&t, now, cx),
-            self.summary.update(cx, |s, cx| s.home_card(cx)),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
+        ];
+        let day: Vec<Div> = parts.into_iter().flatten().collect();
+        let summary = self.summary.update(cx, |s, cx| s.home_card(cx));
         // Not before the hub copy was read.
         let read = self.hub.read(cx).stamp().0 > 0;
-        let empty = (day.is_empty() && read).then(|| {
+        let empty = (day.is_empty() && summary.is_none() && read).then(|| {
             let text = "Meetings from your calendar and tasks due today show here";
             kit::empty_state("calendar", "Nothing planned for today", text, &c)
         });
@@ -619,6 +617,8 @@ impl Render for Home {
                 .children(self.needs_you(cx))
                 .children(day)
                 .children(empty)
+                .children(self.needs.update(cx, |n, cx| n.finished_group(cx)))
+                .children(summary)
                 .children(self.needs.update(cx, |n, cx| n.running_group(cx))),
         );
         let page = kit::held(top, page.track_scroll(&self.scroll));

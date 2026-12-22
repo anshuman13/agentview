@@ -38,6 +38,30 @@ fn calls(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (String, u64) {
     (rows.join(" "), more)
 }
 
+fn finished(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (String, u64) {
+    let (rows, more) = list("finished", "moreFinished", shell, cx);
+    (rows.join(" "), more)
+}
+
+#[gpui_kit::test]
+fn finished_chats_stand_apart_from_those_that_wait_or_failed(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    saved(&shell, json!([]), cx);
+    go(&shell, Page::Home, cx);
+    let chat = |n: u32, key: &str, more: Value| json!({ "id": format!("c{n}"), "sessionId": format!("s{n}"), "lastActive": n, "unseen": true, key: more });
+    let mut chats: Vec<Value> = (1..6).map(|n| chat(n, "last", json!("Done"))).collect();
+    live(&shell, &json!(chats), cx);
+    assert_eq!(finished(&shell, cx), ("s5 s4 s3".into(), 2));
+    chats.extend([
+        chat(6, "failed", json!(true)),
+        chat(7, "pending", json!(1)),
+        chat(8, "pending", json!(1)),
+    ]);
+    live(&shell, &json!(chats), cx);
+    assert_eq!(calls(&shell, cx), ("s7 s8 s6".into(), 0));
+    assert_eq!(finished(&shell, cx), ("s5 s4 s3".into(), 2));
+}
+
 #[gpui_kit::test]
 fn home_lists_what_needs_you_and_what_runs(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
@@ -65,12 +89,13 @@ fn home_lists_what_needs_you_and_what_runs(cx: &mut TestAppContext) {
     live(&shell, &json!(chats), cx);
     chats[1] = chat(3, json!({ "pending": 1 }));
     live(&shell, &json!(chats), cx);
-    assert_eq!(calls(&shell, cx), ("s2 s3".into(), 0));
+    assert_eq!(calls(&shell, cx), ("s3".into(), 0));
+    assert_eq!(finished(&shell, cx), ("s2".into(), 0));
     assert_eq!(running(cx), ("s4 s5".into(), 0));
     go(&shell, Page::Tasks, cx);
     assert_eq!(calls(&shell, cx), (String::new(), 0));
     go(&shell, Page::Home, cx);
-    assert_eq!(calls(&shell, cx), ("s3 s2".into(), 0));
+    assert_eq!(calls(&shell, cx), ("s3".into(), 0));
 
     // At rest the page draws nothing.
     let mut frames = || {

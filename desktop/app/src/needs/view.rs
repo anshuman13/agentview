@@ -73,7 +73,7 @@ impl Needs {
         })
     }
 
-    // The chats that wait for you, as rows for Home's list, and the line under it that leads to the rest.
+    // The chats that wait for you or failed, as rows for Home's list, and the line under it that leads to the rest.
     pub fn call_rows(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, Option<Stateful<Div>>) {
         frames::drew("needs", cx);
         let c = Theme::of(cx).c;
@@ -83,11 +83,20 @@ impl Needs {
         )
     }
 
+    // The chats that finished since you looked.
+    pub fn finished_group(&self, cx: &mut Context<Self>) -> Option<Div> {
+        Self::group("Finished", &self.finished, cx)
+    }
+
     pub fn running_group(&self, cx: &mut Context<Self>) -> Option<Div> {
+        Self::group("Running", &self.running, cx)
+    }
+
+    fn group(label: &'static str, list: &List, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
-        let rows = Self::rows(&self.running, &c, cx);
-        let more = Self::more("running", &self.running, &c, cx);
+        let rows = Self::rows(list, &c, cx);
+        let more = Self::more(label, list, &c, cx);
         (!rows.is_empty())
-            .then(|| kit::group(kit::section("Running", &c), kit::list(rows, kit::LEAD_INSET, &c)).children(more))
+            .then(|| kit::group(kit::section(label, &c), kit::list(rows, kit::LEAD_INSET, &c)).children(more))
     }
 }
