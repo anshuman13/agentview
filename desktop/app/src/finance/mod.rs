@@ -114,7 +114,7 @@ pub struct Finance {
     pub comparing: bool,
     // Every close of the indexes, which the market data has for 3 months only.
     indexes: HashMap<&'static str, Vec<Bar>>,
-    pub watch_sort: &'static str,
+    pub watch_sort: Sort,
     pub range: &'static str,
     pub stock_range: &'static str,
     pub sector_range: &'static str,
@@ -173,7 +173,7 @@ impl Finance {
             compare: None,
             comparing: false,
             indexes: HashMap::new(),
-            watch_sort: "symbol",
+            watch_sort: Sort::up("name"),
             range: "1Y",
             stock_range: "1Y",
             sector_range: "day",

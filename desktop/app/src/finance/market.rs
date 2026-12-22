@@ -19,13 +19,6 @@ pub const STRESS_NOTE: &str = "Stress: short end above 3M";
 // The periods under the desktop's charts.
 pub const PERIODS: [&str; 5] = ["1M", "3M", "YTD", "1Y", "All"];
 pub const STOCK_PERIODS: [&str; 6] = ["1M", "6M", "YTD", "1Y", "5Y", "10Y"];
-pub const WATCH_SORTS: [(&str, &str); 5] = [
-    ("symbol", "Symbol"),
-    ("price", "Price"),
-    ("day", "Day"),
-    ("ytd", "YTD"),
-    ("fromHigh", "From high"),
-];
 
 // Full-day exchange holidays, as New York and Frankfurt dates.
 const NYSE_HOLIDAYS: [&str; 20] = [
@@ -318,16 +311,8 @@ pub struct WatchRow {
     pub from_high_pct: Option<f64>,
 }
 
-fn watch_key(sort: &str, r: &WatchRow) -> Option<f64> {
-    match sort {
-        "price" => r.last,
-        "day" => r.day_pct,
-        "ytd" => r.ytd_pct,
-        _ => r.from_high_pct,
-    }
-}
-
-pub fn watch_rows(market: &MarketData, sort: &str) -> Vec<WatchRow> {
+// The watchlist by symbol; its table sorts it further.
+pub fn watch_rows(market: &MarketData) -> Vec<WatchRow> {
     let mut rows: Vec<WatchRow> = market
         .watchlist
         .iter()
@@ -346,16 +331,7 @@ pub fn watch_rows(market: &MarketData, sort: &str) -> Vec<WatchRow> {
             }
         })
         .collect();
-    if sort == "symbol" {
-        rows.sort_by(|a, b| a.symbol.cmp(&b.symbol));
-        return rows;
-    }
-    rows.sort_by(|a, b| match (watch_key(sort, a), watch_key(sort, b)) {
-        (None, None) => a.symbol.cmp(&b.symbol),
-        (None, _) => std::cmp::Ordering::Greater,
-        (_, None) => std::cmp::Ordering::Less,
-        (Some(x), Some(y)) => y.total_cmp(&x).then_with(|| a.symbol.cmp(&b.symbol)),
-    });
+    rows.sort_by(|a, b| a.symbol.cmp(&b.symbol));
     rows
 }
 

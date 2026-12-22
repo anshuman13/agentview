@@ -7,6 +7,7 @@ use gpui_kit::component::ElementExt;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::hub::menu::{Entry, on_right_click};
 use crate::theme::in_view::card_rows;
 use crate::theme::tokens::{self, Colors};
 use crate::theme::{Theme, kit};
@@ -123,6 +124,7 @@ pub fn number(text: impl Into<SharedString>, color: Hsla, under: Option<String>,
 
 type Pick = Rc<dyn Fn(Sort, &mut Window, &mut App)>;
 type Draw = Box<dyn Fn(usize, &mut Window, &mut App) -> Row>;
+type Menu = Box<dyn Fn(usize) -> Option<(String, Vec<Entry>)>>;
 
 #[derive(IntoElement)]
 pub struct Table {
@@ -132,6 +134,7 @@ pub struct Table {
     pick: Pick,
     n: usize,
     draw: Draw,
+    menu: Option<Menu>,
     foot: Option<AnyElement>,
 }
 
@@ -152,11 +155,18 @@ pub fn table(
         pick: Rc::new(pick),
         n,
         draw: Box::new(draw),
+        menu: None,
         foot: None,
     }
 }
 
 impl Table {
+    // What a right click on a row offers, with a key of its own for each row.
+    pub fn menu(mut self, of: impl Fn(usize) -> Option<(String, Vec<Entry>)> + 'static) -> Self {
+        self.menu = Some(Box::new(of));
+        self
+    }
+
     // A last line in the card, such as "Show all 40".
     pub fn foot(mut self, el: Option<impl IntoElement>) -> Self {
         self.foot = el.map(IntoElement::into_any_element);
@@ -197,7 +207,7 @@ impl RenderOnce for Table {
         let c = Theme::of(cx).c;
         let wide = window.use_keyed_state(self.id.clone(), cx, |_, _| true);
         let is_wide = *wide.read(cx);
-        let (columns, draw) = (self.columns, self.draw);
+        let (columns, draw, menu, n) = (self.columns, self.draw, self.menu, self.n);
         let head = columns
             .iter()
             .filter(|col| is_wide || !col.wide_only)
@@ -209,14 +219,21 @@ impl RenderOnce for Table {
                 .zip(row.cells)
                 .filter(|(col, _)| is_wide || !col.wide_only)
                 .map(|(col, cell)| col.cell().child(cell));
-            row.frame
+            let row = row
+                .frame
                 .flex()
                 .items_center()
                 .gap(GAP)
                 .h(ROW_H)
                 .px(kit::ROW_PAD)
-                .children(cells)
-                .into_any_element()
+                .children(cells);
+            match menu.as_ref().and_then(|of| of(i)) {
+                // The card rounds only a row that stands in it by itself.
+                Some((key, entries)) => {
+                    on_right_click(&key, kit::round_ends(row, i == 0, i + 1 == n), Rc::new(entries))
+                }
+                None => row.into_any_element(),
+            }
         });
         div()
             .id(self.id)

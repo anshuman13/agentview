@@ -76,7 +76,9 @@ row opens the page of a stock you hold or watch.
 Dividends and fees has a bar per year for the last six, with the year's dividends over it; point at a year for its tax, fees
 and interest. Under it is what every holding paid in all years.
 
-**Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add.
+**Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add. On the
+desktop its headings sort like those of the holdings, From high being the distance from the 52-week high; a narrow window
+leaves that and the 3-month line out. The cross on hover, or a right click, removes a symbol.
 
 **My finances** is your own snapshot: Income, Cash, Mortgage, Budget, Pension and Net worth. A net worth snapshot is stored
 at most once per day. Payslips are SD Worx text files or password-protected PDFs read in memory; the password is used for
