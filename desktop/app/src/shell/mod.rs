@@ -403,6 +403,7 @@ impl Shell {
         self.hub.update(cx, |h, _| h.quitting = true);
         self.tasks.update(cx, |p, cx| p.save_sheet(cx));
         self.meetings.update(cx, |p, cx| p.save_notes(cx));
+        self.wiki.update(cx, |p, cx| p.stash(cx));
         self.board.update(cx, |p, cx| p.save_title(cx));
         self.jobs.update(cx, |p, cx| p.save(cx));
         self.travel.update(cx, |p, cx| p.hold_notes(cx));

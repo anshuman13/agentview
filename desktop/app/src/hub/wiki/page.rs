@@ -144,7 +144,14 @@ impl Wiki {
         let pick = k.clone();
         let mut under: Vec<Div> = Vec::new();
         if contesting {
-            under.push(div().px(px(14.)).child(Input::new(&self.edit).small()));
+            under.push(div().px(px(14.)).child(Input::new(&self.edit.input).small()));
+        }
+        if (editing || contesting)
+            && let Some((_, row)) = self.edited(cx)
+        {
+            let settle = cx.listener(|w, mine, window, cx| w.settle_edit(*mine, window, cx));
+            let line = self.edit.line("claim-line", &row, settle, &c, cx);
+            under.extend(line.map(|l| l.px(px(14.))));
         }
         for old in &claim.old {
             under.push(struck(text(old, "text"), "Replaces", &c));
@@ -204,7 +211,7 @@ impl Wiki {
                         cx.notify();
                     }))
                     .child(if editing {
-                        div().child(Input::new(&self.edit).small()).into_any_element()
+                        div().child(Input::new(&self.edit.input).small()).into_any_element()
                     } else {
                         div()
                             .text_color(if state(f) == Some("retired") {
@@ -314,10 +321,10 @@ impl Wiki {
         let summary = text(&page, "summary").to_string();
         let mut items = vec![(Item::Head, "head".to_string(), None)];
         if self.drafting {
-            items.push((Item::Draft, "draft".into(), Some(self.draft.focus_handle(cx))));
+            items.push((Item::Draft, "draft".into(), Some(self.draft.input.focus_handle(cx))));
         }
         if self.asking {
-            items.push((Item::Ask, "ask".into(), Some(self.ask.focus_handle(cx))));
+            items.push((Item::Ask, "ask".into(), Some(self.ask.input.focus_handle(cx))));
         }
         if !summary.is_empty() {
             items.push((Item::Summary, "summary".into(), None));
@@ -328,7 +335,7 @@ impl Wiki {
         // The claim with the open edit field is drawn while that has the focus.
         let field = |k: &String| {
             let open = self.editing.as_ref() == Some(k) || self.contesting.as_ref() == Some(k);
-            open.then(|| self.edit.focus_handle(cx))
+            open.then(|| self.edit.input.focus_handle(cx))
         };
         for (g, group) in data.groups.iter().enumerate() {
             items.push((Item::Heading(g), format!("heading:{}", group.heading), None));
@@ -371,11 +378,11 @@ impl Wiki {
                 }
                 Item::Draft => {
                     let icon = kit::icon("add", px(14.), c.fg_muted);
-                    in_column(w.field_el(icon, &w.draft, &c), GAP)
+                    in_column(w.field_el(icon, &w.draft.input, &c), GAP)
                 }
                 Item::Ask => {
                     let icon = kit::icon("sparkle", px(14.), c.accent);
-                    in_column(w.field_el(icon, &w.ask, &c), GAP)
+                    in_column(w.field_el(icon, &w.ask.input, &c), GAP)
                 }
                 Item::Summary => in_column(
                     div()

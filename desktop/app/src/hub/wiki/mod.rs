@@ -22,6 +22,7 @@ use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{deleted, key};
 use super::{Hub, now_ms};
+use crate::held::{Field, Unsaved};
 use crate::theme::kit;
 use claims::{edited_claim_text, state};
 use index::{Hits, Library};
@@ -68,16 +69,16 @@ pub struct Wiki {
     pub focus: FocusHandle,
     pub view: View,
     search: Entity<InputState>,
-    new_page: Entity<InputState>,
+    new_page: Field<InputState>,
     adding: bool,
     sheet: Option<Sheet>,
-    ask: Entity<InputState>,
+    ask: Field<InputState>,
     asking: bool,
-    // The question is on its way to a chat.
-    sending: bool,
-    draft: Entity<InputState>,
+    // The field whose question is on its way to a chat.
+    sending: Option<String>,
+    draft: Field<InputState>,
     drafting: bool,
-    edit: Entity<InputState>,
+    edit: Field<InputState>,
     // The claim being edited or contested, by row key.
     editing: Option<String>,
     // The claim whose actions show.
@@ -112,7 +113,12 @@ impl Wiki {
         let draft = cx.new(|cx| InputState::new(window, cx).placeholder("New claim (Enter to save)"));
         let edit = cx.new(|cx| InputState::new(window, cx).placeholder("What is wrong or out of date?"));
         let subs = vec![
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe_in(&hub, window, |w, _, window, cx| {
+                if let Some((_, row)) = w.edited(cx) {
+                    w.edit.follow(&row, window, cx);
+                }
+                cx.notify();
+            }),
             cx.subscribe(&search, |w, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
                     w.list.top();
@@ -123,20 +129,20 @@ impl Wiki {
                 InputEvent::PressEnter { .. } | InputEvent::Blur => w.create_page(window, cx),
                 _ => {}
             }),
-            cx.subscribe(&ask, |w, _, ev: &InputEvent, cx| {
-                if let InputEvent::PressEnter { .. } = ev {
-                    w.send_ask(cx);
-                }
+            cx.subscribe(&ask, |w, _, ev: &InputEvent, cx| match ev {
+                InputEvent::PressEnter { .. } => w.send_ask(cx),
+                InputEvent::Blur => w.stash(cx),
+                _ => {}
             }),
-            cx.subscribe_in(&draft, window, |w, _, ev: &InputEvent, window, cx| {
-                if let InputEvent::PressEnter { .. } = ev {
-                    w.save_draft(window, cx);
-                }
+            cx.subscribe_in(&draft, window, |w, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => w.save_draft(window, cx),
+                InputEvent::Blur => w.stash(cx),
+                _ => {}
             }),
-            cx.subscribe_in(&edit, window, |w, _, ev: &InputEvent, window, cx| {
-                if let InputEvent::PressEnter { .. } = ev {
-                    w.save_edit(window, cx);
-                }
+            cx.subscribe_in(&edit, window, |w, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => w.save_edit(window, cx),
+                InputEvent::Blur => w.stash(cx),
+                _ => {}
             }),
         ];
         Self {
@@ -144,15 +150,15 @@ impl Wiki {
             focus: cx.focus_handle(),
             view: View::Index,
             search,
-            new_page,
+            new_page: Field::new(new_page),
             adding: false,
             sheet: None,
-            ask,
+            ask: Field::new(ask),
             asking: false,
-            sending: false,
-            draft,
+            sending: None,
+            draft: Field::new(draft),
             drafting: false,
-            edit,
+            edit: Field::new(edit),
             editing: None,
             cursor: None,
             contesting: None,
@@ -207,8 +213,46 @@ impl Wiki {
             .cloned()
     }
 
+    // Keeps what is typed in the open fields, for when they are left and when the app quits.
+    pub fn stash(&self, cx: &mut App) {
+        for field in [&self.new_page, &self.ask, &self.draft, &self.edit] {
+            field.stash(cx);
+        }
+    }
+
+    // Escape closes every open field and gives up the text of the one it is pressed in.
+    fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for field in [&mut self.new_page, &mut self.ask, &mut self.draft, &mut self.edit] {
+            field.escape(window, cx);
+        }
+        self.back(window, cx);
+    }
+
+    fn page_key(&self) -> String {
+        match &self.view {
+            View::Page(id) => format!("page:{id}"),
+            View::Index | View::Review => "wiki".into(),
+        }
+    }
+
+    // The claim that is edited or contested, with the text it has where the field writes.
+    fn edited(&self, cx: &App) -> Option<(Row, String)> {
+        let k = self.editing.as_ref().or(self.contesting.as_ref())?;
+        let f = self.find_fact(k, cx)?;
+        let row = if self.editing.is_some() {
+            text(&f, "text").to_string()
+        } else {
+            rules::contest_of(&f).map(|c| c.note).unwrap_or_default()
+        };
+        Some((f, row))
+    }
+
     pub fn go(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
+        self.stash(cx);
         self.view = view;
+        if self.view == View::Index && self.sheet == Some(Sheet::Ask) {
+            self.fill_ask(window, cx);
+        }
         self.drafting = false;
         self.asking = false;
         self.editing = None;
@@ -228,6 +272,7 @@ impl Wiki {
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.stash(cx);
         if self.editing.is_some() || self.contesting.is_some() || self.drafting || self.asking {
             self.editing = None;
             self.contesting = None;
@@ -248,7 +293,7 @@ impl Wiki {
     }
 
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.back(window, cx);
+        self.escape(window, cx);
     }
 
     pub fn set_query(&mut self, q: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -328,8 +373,8 @@ impl Wiki {
             return;
         }
         self.adding = false;
-        let title = self.new_page.read(cx).value().trim().to_string();
-        self.new_page.update(cx, |i, cx| i.set_value("", window, cx));
+        let title = self.new_page.text(cx).trim().to_string();
+        self.new_page.clear(window, cx);
         if title.is_empty() {
             cx.notify();
             return;
@@ -343,23 +388,25 @@ impl Wiki {
 
     pub fn start_adding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.adding = true;
-        self.new_page.update(cx, |i, cx| i.focus(window, cx));
+        self.new_page.fill("wiki:page".into(), "", window, cx);
+        self.new_page.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
     fn start_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.stash(cx);
         self.drafting = true;
-        self.draft.update(cx, |i, cx| {
-            i.set_value("", window, cx);
-            i.focus(window, cx);
-        });
+        self.draft.fill(format!("{}:claim", self.page_key()), "", window, cx);
+        self.draft.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
     // Proposes the draft on a page, or saves it to Memory replacing a claim it restates.
     fn save_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let View::Page(id) = self.view.clone() else { return };
-        let body = self.draft.read(cx).value().trim().to_string();
+        let Some(page) = self.page(&id, cx) else { return };
+        let body = self.draft.text(cx).trim().to_string();
+        self.draft.clear(window, cx);
         self.drafting = false;
         self.focus.focus(window, cx);
         if body.is_empty() {
@@ -368,7 +415,6 @@ impl Wiki {
         }
         let new_id = uuid::Uuid::new_v4().to_string();
         if id != MEMORY {
-            let Some(page) = self.page(&id, cx) else { return };
             let fact = rules::new_fact(new_id, &body, Some(&id), text(&page, "profile"), now_ms());
             self.edit_one("facts", &fact, json!({}), json!({ "deleted": 1 }), "Claim proposed", cx);
             return;
@@ -401,15 +447,7 @@ impl Wiki {
     }
 
     fn start_edit(&mut self, f: &Row, contest: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let value = if contest {
-            String::new()
-        } else {
-            text(f, "text").to_string()
-        };
-        self.edit.update(cx, |i, cx| {
-            i.set_value(value, window, cx);
-            i.focus(window, cx);
-        });
+        self.stash(cx);
         if contest {
             self.contesting = Some(key(f));
             self.editing = None;
@@ -417,6 +455,20 @@ impl Wiki {
             self.editing = Some(key(f));
             self.contesting = None;
         }
+        if let Some((_, row)) = self.edited(cx) {
+            let field = if contest { "contest" } else { "text" };
+            self.edit.fill(format!("claim:{}:{field}", key(f)), &row, window, cx);
+        }
+        self.edit.input.update(cx, |i, cx| i.focus(window, cx));
+        cx.notify();
+    }
+
+    // The text wins or gives way in the open field; saving stays with Enter.
+    fn settle_edit(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, row)) = self.edited(cx) {
+            self.edit.settle(&row, mine, window, cx);
+        }
+        self.edit.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
@@ -425,20 +477,27 @@ impl Wiki {
     }
 
     fn save_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.edit.read(cx).value().to_string();
-        if let Some(f) = self.editing.take().and_then(|k| self.find_fact(&k, cx))
-            && let Some(next) = edited_claim_text(Some(text(&f, "text")), &typed)
-        {
-            let old = json!({ "text": text(&f, "text") });
-            self.edit_one("facts", &f, json!({ "text": next }), old, "Claim updated", cx);
+        let Some((f, row)) = self.edited(cx) else {
+            return self.say("Not saved: this claim is gone", Vec::new(), cx);
+        };
+        self.edit.follow(&row, window, cx);
+        if !self.edit.may_save(&row, cx) {
+            return cx.notify();
         }
-        if let Some(f) = self.contesting.take().and_then(|k| self.find_fact(&k, cx)) {
+        let typed = self.edit.text(cx);
+        self.edit.clear(window, cx);
+        if self.editing.take().is_some() {
+            if let Some(next) = edited_claim_text(Some(&row), &typed) {
+                let old = json!({ "text": row });
+                self.edit_one("facts", &f, json!({ "text": next }), old, "Claim updated", cx);
+            }
+        } else if self.contesting.take().is_some() && (row.is_empty() || typed.trim() != row) {
             let c = json!({ "by": "you", "at": now_ms(), "note": typed.trim() }).to_string();
             self.edit_one(
                 "facts",
                 &f,
                 json!({ "contested": c }),
-                json!({ "contested": null }),
+                json!({ "contested": f.get("contested").cloned().unwrap_or(Value::Null) }),
                 "Claim contested",
                 cx,
             );
@@ -488,17 +547,25 @@ impl Wiki {
         }
     }
 
+    // Each page and the Library's own Ask have their own question.
+    fn fill_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.stash(cx);
+        self.ask.fill(format!("{}:ask", self.page_key()), "", window, cx);
+    }
+
     fn start_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.asking = true;
-        self.ask.update(cx, |i, cx| i.focus(window, cx));
+        self.fill_ask(window, cx);
+        self.ask.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
     fn send_ask(&mut self, cx: &mut Context<Self>) {
-        let q = self.ask.read(cx).value().trim().to_string();
-        if q.is_empty() || std::mem::replace(&mut self.sending, true) {
+        let q = self.ask.text(cx).trim().to_string();
+        if q.is_empty() || self.sending.is_some() {
             return;
         }
+        self.sending = Some(self.ask.key().to_string());
         let page = match &self.view {
             View::Page(id) if id != MEMORY => Some(id.clone()),
             _ => None,
@@ -523,14 +590,18 @@ impl Wiki {
 
     // The question leaves its box once a chat has it.
     pub fn asked(&mut self, sent: Result<(), String>, window: &mut Window, cx: &mut Context<Self>) {
-        self.sending = false;
+        let from = self.sending.take().unwrap_or_default();
         if let Err(e) = sent {
             return self.say(e, Vec::new(), cx);
         }
-        self.ask.update(cx, |i, cx| i.set_value("", window, cx));
-        self.asking = false;
-        if self.sheet == Some(Sheet::Ask) {
-            self.sheet = None;
+        Unsaved::forget(&from, cx);
+        // Another page's question may be in the field by now.
+        if self.ask.key() == from {
+            self.ask.clear(window, cx);
+            self.asking = false;
+            if self.sheet == Some(Sheet::Ask) {
+                self.sheet = None;
+            }
         }
         cx.notify();
     }
@@ -592,7 +663,13 @@ impl Wiki {
                 })
             }
         };
-        json!({ "view": view, "query": self.query(cx), "note": self.note, "undo": !self.undo.is_empty() })
+        let clash = self.edited(cx).is_some_and(|(_, row)| self.edit.clash(&row, cx));
+        json!({
+            "view": view, "query": self.query(cx), "note": self.note, "undo": !self.undo.is_empty(),
+            "typed": { "page": self.new_page.text(cx), "ask": self.ask.text(cx),
+                "claim": self.draft.text(cx), "edit": self.edit.text(cx) },
+            "clash": clash,
+        })
     }
 }
 
@@ -620,7 +697,7 @@ impl Render for Wiki {
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
-            .on_action(cx.listener(|w, _: &gpui_kit::component::input::Escape, window, cx| w.back(window, cx)))
+            .on_action(cx.listener(|w, _: &gpui_kit::component::input::Escape, window, cx| w.escape(window, cx)))
             .size_full()
             .child(body)
             .children(note)

@@ -146,7 +146,8 @@ impl Wiki {
                 .on_click(cx.listener(move |w, _, window, cx| {
                     w.sheet = if w.sheet == Some(s) { None } else { Some(s) };
                     if w.sheet == Some(Sheet::Ask) {
-                        w.ask.update(cx, |i, cx| i.focus(window, cx));
+                        w.fill_ask(window, cx);
+                        w.ask.input.update(cx, |i, cx| i.focus(window, cx));
                     }
                     cx.notify();
                 }))
@@ -192,7 +193,7 @@ impl Wiki {
                         .gap(tokens::SPACE_8)
                         .px(tokens::SPACE_8)
                         .child(kit::icon("sparkle", px(14.), c.accent))
-                        .child(div().flex_1().child(Input::new(&self.ask).appearance(false))),
+                        .child(div().flex_1().child(Input::new(&self.ask.input).appearance(false))),
                 )
             }
             Sheet::Feed => {
@@ -469,11 +470,11 @@ impl Wiki {
         let mut items = vec![(Item::Head, "head".to_string(), Some(self.search.focus_handle(cx)))];
         // Restoring the last archived page takes the Archived button away, so its sheet goes too.
         if let Some(s) = self.sheet.filter(|s| *s != Sheet::Archived || lib.archived) {
-            let focus = (s == Sheet::Ask).then(|| self.ask.focus_handle(cx));
+            let focus = (s == Sheet::Ask).then(|| self.ask.input.focus_handle(cx));
             items.push((Item::Sheet(s), format!("{s:?}"), focus));
         }
         if self.adding {
-            items.push((Item::NewPage, "new".into(), Some(self.new_page.focus_handle(cx))));
+            items.push((Item::NewPage, "new".into(), Some(self.new_page.input.focus_handle(cx))));
         }
         let hits = self.hits.get((self.hub.read(cx).rev, q.clone()), || {
             let (pages, claims) = rules::search_wiki(self.rows("pages", cx), self.rows("facts", cx), &q);
@@ -531,7 +532,7 @@ impl Wiki {
                 Item::Sheet(s) => in_column(w.sheet_el(s, cx), gap),
                 Item::NewPage => {
                     let icon = kit::icon("add", px(14.), c.fg_muted);
-                    in_column(w.field_el(icon, &w.new_page, &c), gap)
+                    in_column(w.field_el(icon, &w.new_page.input, &c), gap)
                 }
                 Item::ToReview => in_column(w.to_review(lib.waiting, cx), gap),
                 Item::Top => in_column(w.top_el(cx), gap),

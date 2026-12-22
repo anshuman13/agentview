@@ -1,7 +1,8 @@
 // A field filled from a row that another device can change while the field is open. It remembers the text it was filled
 // with, so an untouched field follows the row and is never written, a typed one is written, and when both changed the
 // typed text stays, unwritten, under a line with "Keep mine" and "Use the other". Text that cannot be written yet waits
-// in `gpui-unsaved.json`, also over a restart.
+// in `gpui-unsaved.json`, also over a restart. So does the text of a form with its own Save or Enter, which is never
+// written by itself: `stash` when the form is left, `clear` on Save, Escape or Cancel.
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -80,6 +81,17 @@ impl Held {
         }
         self.sent.push((typed.to_owned(), written.clone()));
         Some(written)
+    }
+
+    // Whether a form that is left has text to keep. An emptied field has none.
+    fn worth_keeping(&self, typed: &str) -> bool {
+        !typed.trim().is_empty() && typed != self.field
+    }
+
+    // Whether Save may write a form's text over the row, which another device may have changed since.
+    fn may_save(&mut self, typed: &str, row: &str) -> bool {
+        self.settle(typed, row);
+        self.step(typed, row) != Step::Clash
     }
 
     // The typed text wins over what the row holds now, so the next save writes it.
@@ -244,7 +256,41 @@ impl<S: TextInput> Field<S> {
         self.held.step(&self.text(cx), row) == Step::Write
     }
 
-    fn clash(&self, row: &str, cx: &App) -> bool {
+    // Keeps a form's typed text for when the same field opens again.
+    pub fn stash(&self, cx: &mut App) {
+        let typed = self.text(cx);
+        if self.held.worth_keeping(&typed) {
+            self.keep(&typed, cx);
+        } else {
+            Unsaved::forget(&self.key, cx);
+        }
+    }
+
+    // Empties a form's field that was saved or given up.
+    pub fn clear(&mut self, window: &mut Window, cx: &mut App) {
+        Unsaved::forget(&self.key, cx);
+        self.show("", window, cx);
+    }
+
+    // Escape gives up the text of the field it is pressed in; another open field keeps its own.
+    pub fn escape(&mut self, window: &mut Window, cx: &mut App)
+    where
+        S: Focusable,
+    {
+        if self.input.focus_handle(cx).is_focused(window) {
+            self.clear(window, cx);
+        } else {
+            self.stash(cx);
+        }
+    }
+
+    // False when the row changed too, which the line under the field then asks about.
+    pub fn may_save(&mut self, row: &str, cx: &App) -> bool {
+        let typed = self.text(cx);
+        self.held.may_save(&typed, row)
+    }
+
+    pub fn clash(&self, row: &str, cx: &App) -> bool {
         self.held.step(&self.text(cx), row) == Step::Clash
     }
 
@@ -383,6 +429,27 @@ mod tests {
         let mut h = filled("a");
         assert_eq!(save(&mut h, "a ", "a"), None);
         assert_eq!(h.step("a ", "theirs"), Step::Follow);
+    }
+
+    #[test]
+    fn a_form_keeps_what_was_typed_unless_it_was_emptied() {
+        let h = filled("old");
+        assert!(h.worth_keeping("typed"));
+        assert!(!h.worth_keeping("old"));
+        assert!(!h.worth_keeping(" "));
+        assert!(filled("").worth_keeping("new claim"));
+        assert!(!filled("").worth_keeping(""));
+    }
+
+    #[test]
+    fn a_form_is_not_saved_over_a_row_that_changed() {
+        let mut h = filled("old");
+        assert!(h.may_save("mine", "old"));
+        assert!(!h.may_save("mine", "theirs"));
+        h.keep_mine("theirs");
+        assert!(h.may_save("mine", "theirs"));
+        // The same text typed here and there.
+        assert!(filled("old").may_save("same", "same"));
     }
 
     #[test]

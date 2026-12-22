@@ -22,6 +22,12 @@ from another device and is never written. When both changed, the typed text stay
 "Changed elsewhere: ..." with Keep mine and Use the other; until one is clicked it is kept in `gpui-unsaved.json` in the
 data folder, also over a restart. Travel's notes and the Mac name in Settings follow the same rule.
 
+A field with its own Save or Enter is never written by itself. What was typed in it is kept in the same file when the
+field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
+and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
+page has its own). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
+Keep mine, Enter saves.
+
 ### Home
 
 - **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
