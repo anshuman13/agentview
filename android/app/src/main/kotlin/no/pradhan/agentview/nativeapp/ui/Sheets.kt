@@ -152,8 +152,8 @@ private fun SheetBody(
                 ).verticalScroll(scroll).padding(bottom = Tokens.sp8)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().height(
-                        Tokens.rowOne
+                    Modifier.fillMaxWidth().heightIn(
+                        min = Tokens.rowOne
                     ).padding(
                         start = if (onBack != null) Tokens.sp2 else Tokens.listPad,
                         end = if (action != null) Tokens.sp2 else Tokens.listPad

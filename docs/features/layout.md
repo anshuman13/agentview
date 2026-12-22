@@ -111,9 +111,16 @@ On the phone:
 ## Chat transcript
 
 Opening a chat sends its last 150 events; older ones are paged in on demand, 150 at a time, with the scroll held on the
-same row. The desktop app loads them when you scroll to the top. The phone has a "Show earlier (N hidden)" row, loads
-up to 3 pages by itself when a chat opens with fewer than 3 replies, and folds a prompt of more than 6 lines behind Show
-more.
+same row. The desktop app and the phone load them when you scroll to the top. The phone also loads up to 3 pages by
+itself when a chat opens with fewer than 3 replies, keeps a "Show earlier (N hidden)" row to tap after a page failed, and
+folds a prompt of more than 6 lines behind Show more.
+
+On the phone a tap on the chat's title opens the outline: one row per prompt, newest first, with what came of it
+(Claude's "done" lines, else the first line of the reply, or the question it waits on), the files changed and the time.
+It has day headings, a search and the chips All, Questions and Changed files. A tap goes to that turn and loads the pages
+up to it first. The host builds it for the whole chat (`shared/chat/outline.ts`, `GET /api/chat/outline`, cases in
+`shared/fixtures/outline.json`); when the host cannot, the phone lists the loaded messages and says "Loaded messages
+only".
 
 ## Specs
 

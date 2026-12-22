@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -89,8 +90,18 @@ internal fun ChatHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onChats != null) IconBtn("menu", "Chats", onChats, tint = av.fg) else Spacer(Modifier.width(Tokens.sp6))
-        Column(Modifier.weight(1f).padding(horizontal = Tokens.sp2)) {
-            OneLine(live.title.ifBlank { UNTITLED }, style = Type.headline.copy(fontWeight = FontWeight.Medium))
+        // The outline has the full title.
+        Column(
+            Modifier.weight(1f).heightIn(min = Tokens.touch)
+                .clickable(onClickLabel = "Outline") { panels.outline = true }.padding(horizontal = Tokens.sp2),
+            verticalArrangement = Arrangement.Center
+        ) {
+            OneLine(
+                live.title.ifBlank { UNTITLED },
+                style = Type.headline.copy(fontWeight = FontWeight.Medium),
+                inRow = true,
+                popup = false
+            )
             ChatSubtitle(chatPlace(ws, cwd), live, session, facts.replyAt)
         }
         contextPercent(session?.context, session?.contextWindow)?.takeIf { session?.readOnly != true }?.let { pct ->
@@ -222,7 +233,9 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, r
             if (usage != null) withStyle(SpanStyle(color = warn)) { append(" \u00b7 ${usageText(usage)}") }
         },
         style = Type.footnote,
-        color = av.fgMuted
+        color = av.fgMuted,
+        inRow = true,
+        popup = false
     )
 }
 

@@ -437,6 +437,19 @@ fun docCardIds(items: List<Item>): Set<String> {
     return latest.values.toSet()
 }
 
+fun dayName(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String {
+    val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val day = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+    return when {
+        day == today -> "Today"
+        day == today.minusDays(1) -> "Yesterday"
+        day.year == today.year ->
+            java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH).format(day)
+        else ->
+            java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).format(day)
+    }
+}
+
 fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone): Map<String, String> {
     val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val out = HashMap<String, String>()
@@ -445,14 +458,7 @@ fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone
         if (it !is Item.User || it.at <= 0) continue
         val day = java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate()
         if (day != prev && (prev != null || day != today)) {
-            out[it.id] = when {
-                day == today -> "Today"
-                day == today.minusDays(1) -> "Yesterday"
-                day.year == today.year ->
-                    java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH).format(day)
-                else ->
-                    java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).format(day)
-            }
+            out[it.id] = dayName(it.at, now, zone)
         }
         prev = day
     }

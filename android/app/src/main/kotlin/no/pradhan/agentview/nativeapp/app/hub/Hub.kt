@@ -250,6 +250,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val undoable = MutableSharedFlow<Undoable>(extraBufferCapacity = 1)
 
     val showTurn = MutableStateFlow<String?>(null)
+
+    // The prompt an outline tap goes to: set while its messages load, cleared once the transcript shows it.
+    val jumpTurn = MutableStateFlow<String?>(null)
     val findRequest = MutableStateFlow<FindRequest?>(null)
     val shell = ShellState()
 

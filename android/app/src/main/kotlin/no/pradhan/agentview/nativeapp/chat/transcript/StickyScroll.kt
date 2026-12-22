@@ -83,7 +83,7 @@ internal fun FollowNewest(
         val at = list.indexOfFirst { it.key == turn || (it is FoldRow.Fold && it.hidden.any { h -> h.id == turn }) }
         if (at >= 0) {
             stick.value = false
-            listState.animateScrollToItem(at)
+            listState.animateScrollToItem(at + lead)
         }
         if (turn != null && list.isNotEmpty()) hub.showTurn.value = null
     }
@@ -132,6 +132,30 @@ internal fun FollowNewest(
     }
 }
 
+// Shows the turn an outline tap asked for at the top, once the transcript has it.
+@Composable
+internal fun JumpToTurn(
+    hub: Hub,
+    turn: String?,
+    list: List<FoldRow>,
+    listState: LazyListState,
+    stick: MutableState<Boolean>,
+    pin: MutableState<Boolean>,
+    lead: Int
+) {
+    LaunchedEffect(turn, list) {
+        if (turn == null) return@LaunchedEffect
+        stick.value = false
+        pin.value = false
+        val at = list.indexOfFirst { it.key == turn }
+        if (at < 0) return@LaunchedEffect
+        listState.scrollToTop(at + lead)
+        hub.jumpTurn.value = null
+    }
+}
+
+// Whether older messages load now: a chat that opened on too few replies, or one read to its top. A page that failed
+// is not asked for again until a tap.
 @Composable
 internal fun rememberEarlierDue(
     hub: Hub,
@@ -139,15 +163,18 @@ internal fun rememberEarlierDue(
     replies: Int,
     loading: Boolean,
     earlier: Int,
-    settled: Boolean
+    settled: Boolean,
+    nearTop: Boolean
 ): Boolean {
     var tried by remember(chatId) { mutableStateOf(-1) }
     var autoLoads by remember(chatId) { mutableIntStateOf(0) }
-    val due = settled && !loading && earlier != tried && needsEarlier(replies, earlier, autoLoads)
+    LaunchedEffect(earlier) { if (earlier != tried) tried = -1 }
+    val few = needsEarlier(replies, earlier, autoLoads)
+    val due = settled && !loading && earlier > 0 && earlier != tried && (few || nearTop)
     LaunchedEffect(due, earlier) {
         if (due) {
             tried = earlier
-            autoLoads++
+            if (few) autoLoads++
             hub.loadEarlier()
         }
     }

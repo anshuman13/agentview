@@ -88,6 +88,7 @@ block. The client adds an append only when the offset fits the text it has; the 
 The `init` for a client opening a chat is a tail: the host `state` op takes a `limit` and `Session.view(limit)` returns the
 last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Older events come from
 `GET /api/chat/events?chat=&before=<event id>&limit=` (host op `events_before`, `Session.before`), at most 500 per page.
+`GET /api/chat/outline?chat=` (host op `outline`) lists all its prompts with what came of each.
 `/api/state` holds every event; the `init` the session broadcasts (queue changes, history replace) is a tail too. A tail `init`
 for the chat on screen keeps the older events already paged in while the count before its first id still adds up, else it
 stands alone; older events changed in place by a history replace keep their old copy until paged again (`mergeTail` in Android's `chat/ChatStore.kt` and the desktop app's `store/rules.rs`, cases in `shared/fixtures/merge-tail.json`).

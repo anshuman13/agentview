@@ -89,6 +89,9 @@ internal fun Modifier.gap(d: Dp?) = if (d == null) this else padding(top = d)
 private const val WIDE_MAX_STEPS = 30
 private const val TOP_SLACK_PX = 80
 private const val BADGE_MAX = 9
+
+// Older messages load once this many rows from the top come into view.
+private const val TOP_ROWS = 4
 private const val HIT_WAIT_MS = 2000L
 private val WIDE_MAX = Tokens.sp20 * WIDE_MAX_STEPS
 
@@ -149,19 +152,27 @@ fun Transcript(
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < TOP_SLACK_PX }
     }
     HideNavOnScroll(hub, listState, atBottom)
-    DisposableEffect(atBottom, finding) {
-        hub.store.atLatest = atBottom && !finding
+    val jump by hub.jumpTurn.collectAsStateWithLifecycle()
+    DisposableEffect(atBottom, finding, jump) {
+        hub.store.atLatest = atBottom && !finding && jump == null
         onDispose { hub.store.atLatest = false }
     }
     var leftId by remember(chatId) { mutableStateOf<String?>(null) }
     LaunchedEffect(atBottom) { leftId = if (atBottom) null else leftId ?: rows.firstOrNull()?.id }
     val replies = remember(items, leftId) { leftId?.let { newReplies(items, it) } ?: 0 }
     val blank = rows.isEmpty() && earlier > 0
-    val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled)
+    val nearTop by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - TOP_ROWS
+        }
+    }
+    val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
     val open = remember(items, newId, newKey) { if (openAtNew(items, newId) != null) newKey else null }
     val pin = remember(chatId) { mutableStateOf(false) }
     val lead = queued.size + (if (failed != null) 1 else 0) + (if (running) 1 else 0)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
+    JumpToTurn(hub, jump, list, listState, stick, pin, lead)
     val margin = with(LocalDensity.current) { Tokens.touch.roundToPx() }
     LaunchedEffect(subChats.hit) {
         if (subChats.hit == null) return@LaunchedEffect
@@ -243,8 +254,8 @@ fun Transcript(
                     ) {
                         Text(
                             if (loading) "Loading earlier…" else "Show earlier ($earlier hidden)",
-                            style = Type.callout,
-                            color = av.accentText
+                            style = if (loading) Type.footnote else Type.callout,
+                            color = if (loading) av.fgMuted else av.accentText
                         )
                     }
                 }

@@ -26,6 +26,7 @@ import { Review } from './build/review.js';
 import { Prompts } from './prompts.js';
 import { PR_URL, createsPr } from './build/pr.js';
 import { errText } from '../../../shared/util.js';
+import { outline } from '../../../shared/chat/outline.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/text/sketches.js';
 import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js';
 import { SPEC_REVIEW_COMMAND, specReviewPrompt } from '../../../shared/build/specTasks.js';
@@ -146,6 +147,10 @@ export class AgentSession implements AgentHost {
 
   before(id: string, limit?: number) {
     return this.log.before(id, limit);
+  }
+
+  outline() {
+    return outline(this.state.events);
   }
 
   onMessage(fn: (m: ServerMessage) => void) {

@@ -142,6 +142,13 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
         return failed(404, errText(err));
       }
     }),
+    'ANY /api/chat/outline': entry(async ({ chat }) => {
+      try {
+        return await d.host.req({ op: 'outline', id: chat.id });
+      } catch (err) {
+        return failed(404, errText(err));
+      }
+    }),
     'ANY /api/state': entry(({ url, chat }) => {
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
       return d.host.req({ op: 'state', id: chat.id, ...(!Number.isNaN(limit) && { limit }) });

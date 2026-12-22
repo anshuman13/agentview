@@ -4,6 +4,8 @@
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
+// POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging and the outline
+// read the rest.
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
 // for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
@@ -19,6 +21,9 @@ import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
+import { outline } from '../../shared/chat/outline';
+import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
+import { pageBefore } from '../../server/src/session/eventLog';
 import { largeGet } from './large';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -91,8 +96,10 @@ function initMessages(id: string | null, long = false) {
   const cache = { at: base, ttlMs: 3_600_000, readTokens: 1, writeTokens: 2 };
   const session = IDLE ? { ...state.session, running: false } : { ...state.session, cache };
   const idle = IDLE ? { status: 'Idle', running: false } : {};
+  const page =
+    held && state === chat ? pageBefore(held, '') : { events: shift(state.events, base), earlier: state.earlier };
   return [
-    { type: 'init', state: { ...state, ...idle, session, events: shift(state.events, base) }, boot: 1 },
+    { type: 'init', state: { ...state, ...idle, session, ...page }, boot: 1 },
     { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, ...idle, lastActive: Date.now() })) },
     { type: 'runs', runs: IDLE ? [] : [buildRun(base)] },
     { type: 'attention', items: [] },
@@ -120,6 +127,8 @@ const buildRun = (at: number) => ({
   progress: '2 of 9',
   task: 'Clean up the session list (user, 27 Nov 21:52, compare the list in the reference shots): (1) a chat subtitle shows a helper branch, (2) idle rows need a ring dot, (3) build rows show Running',
 });
+
+let held: ChatEvent[] | null = null;
 
 const frame = (m: unknown) => enc.encode(`data: ${JSON.stringify(m)}\n\n`);
 
@@ -971,7 +980,11 @@ const GET: Record<string, (u: URL) => unknown> = {
       },
     ],
   }),
-  '/api/chat/events': () => ({ ...earlier, events: shift(earlier.events, Date.now() - 60_000) }),
+  '/api/chat/events': (u) =>
+    held
+      ? pageBefore(held, u.searchParams.get('before') ?? '', Number(u.searchParams.get('limit') ?? ROW_WINDOW))
+      : { ...earlier, events: shift(earlier.events, Date.now() - 60_000) },
+  '/api/chat/outline': () => outline(held ?? (chat.events as ChatEvent[])),
   '/api/chat/spawned': (u) =>
     u.searchParams.get('session') === 's1'
       ? spawned.map((b, i) => ({
@@ -1168,6 +1181,12 @@ const LARGE = process.env.STUB_LARGE === '1' ? largeGet(GET) : {};
 // With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
 
+function keep(u: URL, body: unknown) {
+  if (u.pathname === '/stub/hold') held = body as ChatEvent[];
+  else canned.set(u.searchParams.get('path') ?? '', body);
+  return json({ ok: true });
+}
+
 const canned = new Map<string, unknown>();
 let failing: { path: string; method: string; status: number; error: string }[] = [];
 const failFor = (method: string, path: string) =>
@@ -1196,10 +1215,7 @@ async function recorded(req: Request) {
     for (const m of [JSON.parse(body)].flat()) send(m);
     return json({ ok: true, watching: watching.size });
   }
-  if (u.pathname === '/stub/get') {
-    canned.set(u.searchParams.get('path') ?? '', JSON.parse(body));
-    return json({ ok: true });
-  }
+  if (u.pathname === '/stub/hold' || u.pathname === '/stub/get') return keep(u, JSON.parse(body));
   if (u.pathname === '/stub/fail') return setFail(req, u, body);
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
   const fail = failFor(req.method, u.pathname);

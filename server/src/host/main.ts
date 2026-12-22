@@ -118,6 +118,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).view(req.limit);
     case 'events_before':
       return get(req.id).before(req.before, req.limit);
+    case 'outline':
+      return get(req.id).outline();
     case 'cmd':
       await command(get(req.id), req.msg);
       return null;

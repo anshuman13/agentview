@@ -7,8 +7,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -122,6 +124,45 @@ fun Hub.loadEarlier() {
         loadingEarlier.value = false
     }
 }
+
+// Goes to a prompt of the shown chat. Older pages are fetched until it is there and added in one go, so the transcript
+// is built once.
+fun Hub.jumpTo(chat: String, turn: String) {
+    if (jumpTurn.value != null) return
+    jumpTurn.value = turn
+    viewModelScope.launch {
+        attempt {
+            loadingEarlier.first { !it }
+            loadingEarlier.value = true
+            try {
+                loadUntil(chat, turn)
+            } finally {
+                loadingEarlier.value = false
+            }
+        }.onFailure { notify("Could not load earlier messages: ${it.message}") }
+            .onSuccess { withTimeoutOrNull(JUMP_WAIT_MS) { jumpTurn.first { it == null } } }
+        // Still set when the load failed or another chat was opened meanwhile.
+        jumpTurn.value = null
+    }
+}
+
+private suspend fun Hub.loadUntil(chat: String, turn: String) {
+    val s = store.state.value
+    val first = s.events.firstOrNull()?.id ?: error("no messages")
+    if (s.events.any { it.id == turn }) return
+    var older = emptyList<ChatEvent>()
+    var left = s.earlier
+    while (left > 0 && older.none { it.id == turn }) {
+        val (page, earlier) = api.earlier(chat, older.firstOrNull()?.id ?: first, JUMP_PAGE)
+        older = page + older
+        left = earlier
+    }
+    check(older.any { it.id == turn }) { "that prompt is gone" }
+    store.prepend(chat, first, older, left)
+}
+
+private const val JUMP_PAGE = 500
+private const val JUMP_WAIT_MS = 3000L
 
 fun Hub.rename(sessionId: String, title: String) = write("Could not rename the chat. The old title is kept.") {
     api.rename(sessionId, title)

@@ -5,6 +5,7 @@ export type HostRequest =
   | { op: 'tool_call'; id: string; name: string; args: unknown }
   | { op: 'state'; id: string; limit?: number }
   | { op: 'events_before'; id: string; before: string; limit?: number }
+  | { op: 'outline'; id: string }
   | { op: 'cmd'; id: string; msg: ClientMessage }
   | { op: 'open'; sessionId: string }
   | {

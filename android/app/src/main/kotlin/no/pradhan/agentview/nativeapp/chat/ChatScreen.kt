@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.chat.build.BuildBar
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
+import no.pradhan.agentview.nativeapp.chat.outline.OutlineSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.StepsSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
@@ -74,6 +75,7 @@ class ChatPanels {
     var memory by mutableStateOf(false)
     var tools by mutableStateOf(false)
     var find by mutableStateOf(false)
+    var outline by mutableStateOf(false)
     var file by mutableStateOf<FilePath?>(null)
     var dialog by mutableStateOf<String?>(null)
 
@@ -269,6 +271,9 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                 onOpenAgent(agent)
             }) { panels.steps = null }
         }
+    }
+    if (panels.outline) {
+        OutlineSheet(hub, live, running, view.events, earlier) { panels.outline = false }
     }
     ChatSheets(hub, live, session, withLiveAgents(view.agents, live.agentList), panels, cwd, onOpenAgent, run)
 }
