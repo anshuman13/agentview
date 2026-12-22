@@ -906,6 +906,7 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             match to {
                 WindowTo::Minimise => window.minimize_window(),
                 WindowTo::Hide => cx.hide(),
+                WindowTo::Size(w, h) => window.resize(size(px(w), px(h))),
                 WindowTo::Show => {
                     cx.activate(true);
                     window.activate_window();

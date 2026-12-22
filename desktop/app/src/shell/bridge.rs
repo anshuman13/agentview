@@ -41,6 +41,7 @@ pub enum WindowTo {
     Minimise,
     Hide,
     Show,
+    Size(f32, f32),
 }
 
 fn window_to(body: &str) -> Option<WindowTo> {
@@ -48,7 +49,7 @@ fn window_to(body: &str) -> Option<WindowTo> {
         "minimise" => Some(WindowTo::Minimise),
         "hide" => Some(WindowTo::Hide),
         "show" => Some(WindowTo::Show),
-        _ => None,
+        size => numbers(size.strip_prefix("size ")?).map(|[w, h]| WindowTo::Size(w, h)),
     }
 }
 
@@ -347,6 +348,8 @@ mod tests {
         assert_eq!(window_to("minimise\n"), Some(WindowTo::Minimise));
         assert_eq!(window_to("hide"), Some(WindowTo::Hide));
         assert_eq!(window_to("show"), Some(WindowTo::Show));
+        assert_eq!(window_to("size 800 600"), Some(WindowTo::Size(800., 600.)));
+        assert_eq!(window_to("size 800"), None);
         assert_eq!(window_to("close"), None);
     }
 }

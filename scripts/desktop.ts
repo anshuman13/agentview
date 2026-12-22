@@ -5,7 +5,7 @@
 //   bun scripts/desktop.ts hover 120 340
 //   bun scripts/desktop.ts scroll 120 340 400       (window points at x y; a negative last number scrolls up)
 //   bun scripts/desktop.ts drag 120 340 120 500
-//   bun scripts/desktop.ts window minimise | hide | show
+//   bun scripts/desktop.ts window minimise | hide | show | size 800 600
 //   bun scripts/desktop.ts shot /tmp/app.png
 //   bun scripts/desktop.ts clipboard text <s> | clipboard image /tmp/a.png   (a test copy's own clipboard)
 //   bun scripts/desktop.ts pick /tmp/a.txt /tmp/b.txt   (answers its next file panel; without one the panel is cancelled)
@@ -21,14 +21,14 @@ const routes: Record<string, () => string> = {
   hover: () => args.join(' '),
   scroll: () => args.join(' '),
   drag: () => args.join(' '),
-  window: () => args[0] ?? '',
+  window: () => args.join(' '),
   shot: () => args[0] ?? '',
   clipboard: () => args.join(' '),
   pick: () => args.join('\n'),
 };
 if (!cmd || !routes[cmd]) {
   console.error(
-    'usage: desktop.ts state | frames | keys <key>... | click <x> <y> [right] [double] | hover <x> <y> | scroll <x> <y> <dy> | drag <x1> <y1> <x2> <y2> | window minimise|hide|show | shot <absolute .png path> | clipboard text <s> | clipboard image <path> | pick <path>...',
+    'usage: desktop.ts state | frames | keys <key>... | click <x> <y> [right] [double] | hover <x> <y> | scroll <x> <y> <dy> | drag <x1> <y1> <x2> <y2> | window minimise|hide|show|size <w> <h> | shot <absolute .png path> | clipboard text <s> | clipboard image <path> | pick <path>...',
   );
   process.exit(2);
 }

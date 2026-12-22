@@ -124,7 +124,7 @@ window draw since its last call (count, seconds covered, seconds since the last 
 something else asked for, `drew` with how often the chat rows, message box, sidebar, title bar, status bar and working line rendered, and p50, p95 and max in ms of the last 600; a fade counts for the page it is on), and `shot /abs/path.png` saves GPUI's last rendered frame without
 the sketch preview's pixels. `hover 120 340`
 moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up). `drag 120 340 120 500` drags between two points, and
-`window minimise`, `window hide` and `window show` do that to the window (`state.window` has `active` and `visible`; `show`
+`window minimise`, `window hide`, `window show` and `window size 800 600` do that to the window (`state.window` has `active` and `visible`; `show`
 takes the focus). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
