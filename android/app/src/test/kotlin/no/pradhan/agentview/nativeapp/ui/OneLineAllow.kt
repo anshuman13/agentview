@@ -11,10 +11,10 @@ private const val CHIP = "chip: a tap opens the sheet that shows its full text"
 private const val BADGE = "badge: fixed short status words"
 private const val BUTTON = "button: fixed short labels"
 private const val FIELD = "input field: the editable text scrolls inside the field"
-private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, More rows)"
+private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, tasks, chats, meetings)"
 
 internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
-    "ui/Components.kt: maxLines = if (open) Int.MAX_VALUE else 1," to ONE_LINE,
+    "ui/Components.kt: maxLines = if (open) Int.MAX_VALUE else lines," to ONE_LINE,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to ONE_LINE,
     "ui/Components.kt: maxLines = clamp," to CLAMP,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,

@@ -97,3 +97,10 @@ fun withLive(own: AgentNames, known: Boolean, live: AgentNames?): AgentNames = i
         if (known) own.type else live.type.ifEmpty { own.type },
     )
 }
+
+private const val STEPS_FULL = 6
+private const val STEPS_SHOWN = 5
+
+// How many steps of a turn hide behind "Show N earlier steps": a turn of up to 6 shows them all, a longer one its last
+// 5, so the newest step and the reply under it stay on the screen.
+fun earlierSteps(count: Int): Int = if (count > STEPS_FULL) count - STEPS_SHOWN else 0

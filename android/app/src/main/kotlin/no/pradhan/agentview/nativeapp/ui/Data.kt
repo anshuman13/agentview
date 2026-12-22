@@ -371,7 +371,10 @@ private fun TimelineRail(icon: String?, last: Boolean) {
     }
 }
 
-// One line of a chat's step timeline (web .tr-tl-row): an 8dp status dot, centred on the first touch-high line, on a
+// The least height of a step in the timeline: below the 48dp touch size, since a turn has many and they are secondary.
+val railRowH = 40.dp
+
+// One line of a chat's step timeline (web .tr-tl-row): an 8dp status dot, centred on the first railRowH line, on a
 // hairline rail that runs the row's height, a still ring around a running dot (never a pulse), then the row's content.
 @Composable
 fun RailRow(
@@ -385,7 +388,7 @@ fun RailRow(
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Box(Modifier.width(Tokens.dot + Tokens.sp2).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.fillMaxHeight().width(Tokens.hairline).background(c.border))
-            Box(Modifier.height(Tokens.touch), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(railRowH), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(Tokens.dot + Tokens.sp2).clip(CircleShape).background(ring ?: Color.Transparent)
                         .semantics { contentDescription = label },

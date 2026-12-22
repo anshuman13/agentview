@@ -51,6 +51,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeSide
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -251,6 +252,7 @@ fun TaskRowView(
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = meta,
+                clamp = ROW_TITLE_LINES,
                 leading = if (row.status == "note") {
                     null
                 } else if (picking) {

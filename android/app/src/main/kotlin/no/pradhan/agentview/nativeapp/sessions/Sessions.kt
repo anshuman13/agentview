@@ -67,6 +67,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.ShowAll
@@ -342,7 +343,7 @@ private fun OfflineSessions(rows: ChatRows) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.fabClear)) {
             item(key = "saved-head") { SectionHeader("Saved on this phone", offline.size.toString(), caps = true) }
             lazyGroup(offline, { "sv-${it.first}" }) { c ->
-                ListRow(c.second.ifBlank { "Untitled" }, "Offline", onClick = {
+                ListRow(c.second.ifBlank { "Untitled" }, "Offline", clamp = ROW_TITLE_LINES, onClick = {
                     hub.open(c.first)
                     rows.onOpen()
                 })
@@ -575,6 +576,7 @@ private fun ResumeRow(rows: ChatRows) {
         folderName(folderKey(chat.cwd, ws.repos, ws.trees)),
         leading = { AvIcon("history", tint = av.fgMuted) },
         trailing = { RowAge(chat.at) },
+        clamp = ROW_TITLE_LINES,
         onClick = {
             val id = chat.liveId
             if (id != null) {

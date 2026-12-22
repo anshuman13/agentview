@@ -35,6 +35,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lineDiff
+import no.pradhan.agentview.nativeapp.ui.railRowH
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.langOf
@@ -101,7 +102,7 @@ internal fun RailLine(
     var open by rememberSaveable(key) { mutableStateOf(false) }
     RailRow(dotColor(state)(), if (state == StepState.Running) av.accentSoft else null, STATE_WORD.getValue(state)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Tokens.touch).then(
+            Modifier.fillMaxWidth().heightIn(min = railRowH).then(
                 if (body != null) Modifier.clickable { open = !open } else Modifier
             ),
             verticalAlignment = Alignment.CenterVertically,
@@ -244,8 +245,19 @@ private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Bool
 private fun TurnStepRows(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenAgent: (String) -> Unit) {
     val rows = remember(fold.hidden, live) { timelineRows(timelineInput(fold.hidden, live)) }
     val byId = remember(fold.hidden) { fold.hidden.associateBy { it.id } }
+    var all by rememberSaveable(fold.id) { mutableStateOf(false) }
+    val earlier = if (all) 0 else earlierSteps(rows.size)
     Column {
-        for (r in rows) {
+        if (earlier > 0) {
+            Text(
+                "Show $earlier earlier steps",
+                Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { all = true }
+                    .padding(start = Tokens.dot + Tokens.sp4, top = Tokens.sp6),
+                style = Type.subheadline,
+                color = av.fgMuted
+            )
+        }
+        for (r in rows.drop(earlier)) {
             val items = r.ids.mapNotNull { byId[it] }
             when (r) {
                 is TimelineRow.Agents -> TurnAgents(hub, items.filterIsInstance<Item.Agent>(), onOpenAgent)

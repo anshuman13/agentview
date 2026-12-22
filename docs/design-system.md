@@ -307,7 +307,7 @@ never import material3.
 
 **Text and icons**
 - `Text`, `Heading`, `Link`: text in the type roles; all wrap
-- `OneLine`: the one way to keep text on one line. A tap opens a cut text and a second tap folds it; inside a clickable
+- `OneLine`: the one way to keep text on one line, or on two for a page title (`lines`). A tap opens a cut text and a second tap folds it; inside a clickable
   row (`inRow`) a long press shows it in a popup. Every cut is listed with its route in `OneLineAllow.kt`, and
   `OneLineTest.kt` fails on one that is not
 - `Markdown`, `CodeBlock`: rendered Markdown, and a code block with Copy and, for shell, Run in the terminal

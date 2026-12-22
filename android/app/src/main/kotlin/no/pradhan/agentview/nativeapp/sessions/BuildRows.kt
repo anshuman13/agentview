@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -96,6 +97,7 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
                     )
                 }
             },
+            clamp = ROW_TITLE_LINES,
             onClick = { openBuild(hub, b, scope, onOpen) },
         )
         for (c in b.continuations) ContinuationRow(c, { scope.launch { if (hub.openSaved(c.sessionId)) onOpen() } })
@@ -119,6 +121,7 @@ fun ContinuationRow(c: Continuation, onClick: () -> Unit, modifier: Modifier = M
     leadMin = Tokens.sp4,
     trailing = { RowAge(c.lastActive) },
     modifier = modifier.background(av.groupCard).padding(start = Tokens.leadWidth),
+    clamp = ROW_TITLE_LINES,
     onClick = onClick,
 )
 

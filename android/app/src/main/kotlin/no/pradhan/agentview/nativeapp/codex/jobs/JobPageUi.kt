@@ -52,6 +52,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -229,6 +230,7 @@ private fun LazyListScope.jobTasksSection(job: Row, tasks: List<Row>, now: Long,
                         agoText(t.madeAt, now)
                     ).joinToString(" · "),
                     strike = t.status == "done",
+                    clamp = ROW_TITLE_LINES,
                     onClick = {
                         onTask(t)
                     }

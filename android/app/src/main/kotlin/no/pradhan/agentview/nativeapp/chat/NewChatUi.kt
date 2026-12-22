@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
@@ -137,6 +138,7 @@ fun NewChatSheet(
                             s.lastModified
                         ),
                         leading = { AvIcon("history") },
+                        clamp = ROW_TITLE_LINES,
                         onClick = {
                             scope.launch {
                                 if (hub.openSaved(

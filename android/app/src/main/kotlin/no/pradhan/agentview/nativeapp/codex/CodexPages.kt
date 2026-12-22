@@ -61,6 +61,7 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.ShowAll
@@ -491,6 +492,7 @@ internal fun SearchPage(
                                     ""
                                 ),
                                 muted = h.done,
+                                clamp = ROW_TITLE_LINES,
                                 onClick = {
                                     note(kind, h.row.key)
                                     when (kind) { "task" -> onOpen(
@@ -522,6 +524,7 @@ internal fun SearchPage(
                             bolded(h.title, plain),
                             hitMeta(h, profile == null, plain),
                             muted = h.done,
+                            clamp = ROW_TITLE_LINES,
                             onClick = { open.getValue(g.key)(h) }
                         )
                     }

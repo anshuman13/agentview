@@ -111,5 +111,6 @@ Refresh, New, Filter, Collapse, Sort, Settings
 A turn's tool steps, one line per step on a hairline rail with a dot (`chat/timeline.rs` on the desktop, `TurnSteps` in
 `chat/transcript/Timeline.kt` on `RailRow` on the phone). A line is the tool name in muted text, then what it did, then
 the number of lines; it opens in place to its input and output. The desktop also puts Claude's text between the steps; the
-phone keeps a summary line above them. Do: one line per step, the command on open. Don't: a second line for the command,
+phone keeps a summary line above them, its lines are 40dp high, and a turn with more than 6 steps shows its last 5 under
+"Show N earlier steps". Do: one line per step, the command on open. Don't: a second line for the command,
 or a pulsing dot.

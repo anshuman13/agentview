@@ -67,6 +67,7 @@ private const val CODE_FONT_MIN = 11
 private const val CODE_FONT_MAX = 16
 private const val CODE_FONT_DEFAULT = 13
 private const val OPEN_ROTATION = 90f
+private const val TITLE_LINES = 2
 
 // The shared components, one per web primitive. Screens build only from
 // these and the tokens.
@@ -121,11 +122,11 @@ fun PageHeader(
             ) {
                 // A greeting reads as the Claude apps' home: serif type after the accent spark.
                 if (greeting && !tile) AvIcon("sparkle", null, tint = av.accent)
-                Text(
+                OneLine(
                     title,
+                    Modifier.weight(1f, fill = false),
                     style = if (greeting || serif) SerifTitle else Type.title,
-                    color = av.fg,
-                    modifier = Modifier.weight(1f, fill = false)
+                    lines = TITLE_LINES
                 )
                 if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted)
             }
@@ -294,10 +295,13 @@ fun SwipeLabel(
     }
 }
 
+// How many lines a task, chat, meeting or pull request title gets in a list; a tap opens it with the full title.
+const val ROW_TITLE_LINES = 2
+
 // List row (web Row): leading slot, a title and a meta line that wrap, a fixed-width state slot, trailing content and
 // a More menu. Text centres in the row's minimum height; once it wraps the row grows and the slots stay in that first
 // band. oneLine keeps title and meta to one line each through OneLine (file paths in tree rows); clamp cuts the
-// title only where a tap on the row shows it all (wiki claims, More rows).
+// title only where a tap on the row shows it all (wiki claims; tasks, chats and meetings at ROW_TITLE_LINES).
 // The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
 // width. fitState drops the minimum. A long press opens the menu unless onLongClick is set. With toggle the whole row
 // is a switch with the Switch at its end; TalkBack reads it as one item.
@@ -456,7 +460,7 @@ private fun CharSequence.toAnnotated() = this as? AnnotatedString ?: AnnotatedSt
 // Text that must stay on one line: a tab, a status item, a chip, a chart label, a file path in a tree row. A cut
 // text opens to wrap on tap and folds on a second tap. In a clickable row (inRow) the row keeps its tap and a
 // long-press shows the full text in a popup; popup = false where the row's long-press is its menu. Text that fits is
-// plain text.
+// plain text. lines is how many show before it is cut: 1, or 2 for a page title.
 @Composable
 fun OneLine(
     text: CharSequence,
@@ -466,6 +470,8 @@ fun OneLine(
     deco: TextDecoration? = null,
     inRow: Boolean = false,
     popup: Boolean = inRow,
+    lines: Int = 1,
+    align: TextAlign? = null,
 ) {
     val full = text.toAnnotated()
     var cut by remember(full) { mutableStateOf(false) }
@@ -482,10 +488,11 @@ fun OneLine(
             act,
             style = style,
             color = color,
-            maxLines = if (open) Int.MAX_VALUE else 1,
+            maxLines = if (open) Int.MAX_VALUE else lines,
             overflow = TextOverflow.Ellipsis,
             textDecoration = deco,
-            onTextLayout = { r -> if (!open) cut = r.hasVisualOverflow || r.isLineEllipsized(0) },
+            onTextLayout = { r -> if (!open) cut = r.hasVisualOverflow || r.isLineEllipsized(r.lineCount - 1) },
+            textAlign = align,
         )
         if (shown) FullTextPopup(full, style) { shown = false }
     }

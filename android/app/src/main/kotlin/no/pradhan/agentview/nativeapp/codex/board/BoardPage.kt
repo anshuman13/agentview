@@ -56,6 +56,7 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextDialog
@@ -300,6 +301,7 @@ private fun CardRow(s: BoardScope, c: ItemRow) {
                 if (chip != null) Text(chip.text, style = Type.meta, color = if (chip.over) av.warn else av.fgMuted)
                 MoreButton { dismiss -> CardMenu(c, s.readOnly, s.ops, dismiss) }
             },
+            clamp = ROW_TITLE_LINES,
             onClick = { s.ops.open(c) }
         )
     }

@@ -54,6 +54,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateIcon
@@ -316,6 +317,7 @@ class ChatRows(
                     c.title.ifBlank { "Untitled" },
                     leading = { AvIcon("indent", tint = av.fgMuted) },
                     trailing = { RowAge(c.lastModified) },
+                    clamp = ROW_TITLE_LINES,
                     onClick = { openSaved(c.sessionId) },
                     menu = if (hub.readOnly) {
                         null
@@ -433,7 +435,7 @@ internal fun ChatListRow(
     val unread = row.shown == ChatState.Done || row.shown == ChatState.Needs
     ListRow(
         boldIf(unread, row.title),
-        null, selected = row.selected, onClick = onClick,
+        null, clamp = ROW_TITLE_LINES, selected = row.selected, onClick = onClick,
         onLongClick = if (actions.canPin) actions.onRename else null,
         leading = { StateIcon(row.shown?.row()) }, leadMin = Tokens.sp4,
         state = rowState(row, actions.muted),

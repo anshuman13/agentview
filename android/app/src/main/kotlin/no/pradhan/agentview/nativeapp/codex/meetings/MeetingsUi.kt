@@ -59,6 +59,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.StatusDot
@@ -105,6 +106,7 @@ internal fun MeetingListRow(
             else -> null
         },
         fitState = !live,
+        clamp = ROW_TITLE_LINES,
         onClick = onClick,
         menu = { close ->
             if (calendar != null) {
@@ -512,6 +514,7 @@ fun ActionLine(
         } else {
             null
         },
+        clamp = if (onTask == null) Int.MAX_VALUE else ROW_TITLE_LINES,
         onClick = onTask?.let { { it(r) } },
         trailing = {
             if (primary != null) {

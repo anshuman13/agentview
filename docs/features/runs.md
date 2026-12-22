@@ -41,7 +41,8 @@ spec name, the state (Writing spec, Waiting for approval, Running, Paused, Needs
 round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events change and every 30 s until the build ends. A
 card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
 build the chat started is open, a bar under the chat header (`BuildBar.kt`, `build-rows.json`) shows one wrapped line per
-build with the same buttons, three builds and then Show all. The build chat's header shows "Started from <parent title>",
+build with the same buttons, three builds and then Show all. It is folded to one line until a build waits on you or a tap
+opens it. The build chat's header shows "Started from <parent title>",
 which opens the parent, and what the build does now: "Task n of N · <task> · until HH:MM".
 
 The desktop app has the "Started from" line and its back arrow, but no build card or bar: open the build chat from the

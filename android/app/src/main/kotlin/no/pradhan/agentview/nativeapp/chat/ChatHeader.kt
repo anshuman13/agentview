@@ -55,6 +55,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -89,15 +90,10 @@ internal fun ChatHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                live.title.ifBlank {
-                    UNTITLED
-                },
-                style = Type.headline.copy(
-                    fontWeight = FontWeight.Medium
-                ),
-                color = av.fg,
-                textAlign = TextAlign.Center
+            OneLine(
+                live.title.ifBlank { UNTITLED },
+                style = Type.headline.copy(fontWeight = FontWeight.Medium),
+                align = TextAlign.Center
             )
             Text(
                 chatPlace(ws, cwd),
@@ -193,7 +189,7 @@ internal fun ChatStatus(
     }
 }
 
-// The build chat's task line under the status, in full, with Spec to read the spec and Build
+// The build chat's task line under the status, one line until a tap opens it, with Spec to read the spec and Build
 // all or Resume while the run is paused.
 @Composable
 internal fun BuildHead(text: String, onSpec: (() -> Unit)?, resume: Pair<String, () -> Unit>?) {
@@ -202,7 +198,7 @@ internal fun BuildHead(text: String, onSpec: (() -> Unit)?, resume: Pair<String,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Text(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+        OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
         if (onSpec != null) Button("Spec", onSpec, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
     }

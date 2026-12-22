@@ -48,6 +48,7 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.ShowAll
@@ -231,6 +232,7 @@ private fun WaitingAsk(r: Row, now: Long, readOnly: Boolean, actions: TaskAction
                 })
             }
         },
+        clamp = ROW_TITLE_LINES,
         onClick = { onTask(r) },
     )
 }

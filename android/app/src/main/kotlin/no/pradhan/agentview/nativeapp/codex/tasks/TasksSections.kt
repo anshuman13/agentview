@@ -42,6 +42,7 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -278,6 +279,7 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
                         ListRow(
                             shownTitle(r),
                             meta,
+                            clamp = ROW_TITLE_LINES,
                             onClick = { onOpen(r) },
                             state = { Badge("To review", BadgeTone.Waiting) },
                             menu = { close ->

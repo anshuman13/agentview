@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Tag
@@ -165,6 +166,7 @@ private fun PrRow(pr: PullRequest, now: Long, onClick: () -> Unit) {
             " · ${agoShort(isoMillis(pr.updatedAt), now)}",
         leading = { StatusDot(checkDot(pr.checks)) },
         trailing = { PrState(pr) },
+        clamp = ROW_TITLE_LINES,
         onClick = onClick,
     )
 }
