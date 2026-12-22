@@ -18,6 +18,8 @@ const REPO: Record<string, string> = {
   'scripts/job.test.ts': "run('job.sh')",
   'desktop/app/src/hub/ask/tests.rs': 'fixture("outline")',
   'desktop/app/src/chat/find.rs': '',
+  'desktop/app/src/chat/find.js': '',
+  'scripts/find.test.ts': "run('chat/find.js')",
   'desktop/hubstore/src/db.rs': '',
   [`${KT_TEST}/chat/OutlineTest.kt`]: 'class OutlineTest { File("../../shared/fixtures/outline.json") }',
   [`${KT_TEST}/ui/RulesTest.kt`]: 'class RulesTest { File("src/main/kotlin") }',
@@ -69,6 +71,8 @@ describe('plan', () => {
     expect(run('desktop/app/src/chat/find.rs')['rust tests']).toEndWith('-- chat:: shell::wake');
     expect(run('desktop/hubstore/src/db.rs')['rust tests']).toEndWith('-p hubstore');
     expect(run('desktop/Cargo.toml')['rust tests']).not.toContain('-p');
+    // A script the app embeds, with a test of its own.
+    expect(run('desktop/app/src/chat/find.js').tests).toBe('./scripts/find.test.ts');
   });
 
   it('runs the nearest Android package that has tests, and the tests that read the sources', () => {

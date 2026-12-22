@@ -236,7 +236,15 @@ export function plan(changed: string[], repo: Repo): Check[] {
         if (f.startsWith(RS_APP)) modules.add('shell::wake');
       },
     ],
-    [(f) => f.startsWith('desktop/'), wholeRust],
+    [
+      (f) => f.startsWith('desktop/'),
+      (f) => {
+        wholeRust(f);
+        // A script the app embeds has its test here.
+        const found = f.endsWith('.js') ? users(ts.filter(isTest), f) : [];
+        if (found.length) addTests(found, 'scripts', f);
+      },
+    ],
     [(f) => f.endsWith('.kt') && (f.startsWith(KT_MAIN) || f.startsWith(KT_TEST)), kotlin],
     [(f) => f.startsWith('android/'), wholeAndroid],
     [(f) => f.startsWith('app/menubar/'), (f) => because('menubar', f)],
