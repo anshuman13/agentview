@@ -682,8 +682,10 @@ export type ClientMessage =
   | { type: 'send_now'; id: string }
   | { type: 'unqueue'; id: string }
   | { type: 'steer'; text: string; id?: string }
+  // Answers by question text: the picked labels, or what the user typed instead.
   | { type: 'answer'; id: string; answers: Record<string, string> }
-  | { type: 'permission'; id: string; allow: boolean; always?: boolean }
+  // note: why it is denied, or what to do instead.
+  | { type: 'permission'; id: string; allow: boolean; always?: boolean; note?: string }
   | { type: 'allow_blocked'; id: string }
   | { type: 'set_model'; model: string }
   | { type: 'set_effort'; effort: string }

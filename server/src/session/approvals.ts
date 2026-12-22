@@ -98,10 +98,13 @@ export class Approvals {
     w?.resolve({ behavior: 'allow', updatedInput: { ...w.input, answers } });
   }
 
-  answerPermission(id: string, allow: boolean, always?: boolean) {
+  answerPermission(id: string, allow: boolean, always?: boolean, note = '') {
     const w = this.finish(id);
     if (!w) return;
-    if (!allow) w.resolve({ behavior: 'deny', message: 'User denied this action in the AgentView UI.' });
+    const said = note.trim();
+    if (!allow && said)
+      w.resolve({ behavior: 'deny', message: `The user declined this and wrote: ${said}`, note: said });
+    else if (!allow) w.resolve({ behavior: 'deny', message: 'User denied this action in the AgentView UI.' });
     else
       w.resolve({ behavior: 'allow', updatedInput: w.input, updatedPermissions: always ? w.suggestions : undefined });
   }

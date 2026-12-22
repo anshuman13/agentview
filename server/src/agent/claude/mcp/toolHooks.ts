@@ -38,7 +38,7 @@ export class ToolHooks {
     const req = bigBroRequest(input);
     if (!req) return inBackground(input);
     const r = await this.host.ask(req.toolName, req.toolInput, { signal, title: req.title });
-    return bigBroVerdict(r.behavior);
+    return bigBroVerdict(r);
   }
 
   // Marks a subagent's set_status call, so its steps stay out of the chat's status line.

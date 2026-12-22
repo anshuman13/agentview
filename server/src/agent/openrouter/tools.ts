@@ -87,6 +87,7 @@ export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
       suppressAlwaysAllowRule: true,
     });
     signal.throwIfAborted();
+    if (decision.behavior === 'deny' && decision.note) return failed(decision.message);
     if (
       decision.behavior !== 'allow' ||
       JSON.stringify(decision.updatedInput) !== JSON.stringify(input) ||

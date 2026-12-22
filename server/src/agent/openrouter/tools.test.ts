@@ -90,6 +90,8 @@ test('read-only, denial and stale approvals leave the target untouched', async (
   host.state.session.permissionMode = 'default';
   host.ask = async () => ({ behavior: 'deny', message: 'no' });
   expect((await call('Edit', change)).isError).toBeTrue();
+  host.ask = async () => ({ behavior: 'deny', message: 'The user wrote: Use pnpm', note: 'Use pnpm' });
+  expect(await call('Edit', change)).toMatchObject({ isError: true, text: 'The user wrote: Use pnpm' });
   host.ask = async () => ({ behavior: 'allow', updatedInput: file });
   expect((await call('Edit', change)).isError).toBeTrue();
   expect(readFileSync(path(), 'utf8')).toBe('one\n');

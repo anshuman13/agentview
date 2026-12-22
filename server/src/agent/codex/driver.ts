@@ -325,6 +325,8 @@ export class CodexDriver implements AgentDriver {
         description: ask.detail,
         ...(always && { suggestions: [{ type: 'acceptForSession' }] }),
       });
+      // Codex takes a refusal without a reason, so the user's words follow as a message in the same turn.
+      if (d.behavior === 'deny' && d.note) this.send(d.message, undefined, 'next');
       return { d, cancelled: ac.signal.aborted };
     } finally {
       this.asks.delete(ac);

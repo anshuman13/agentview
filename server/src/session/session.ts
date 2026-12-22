@@ -374,8 +374,8 @@ export class AgentSession implements AgentHost {
     return this.approvals.ask(toolName, input, opts);
   }
 
-  answerPermission(id: string, allow: boolean, always?: boolean) {
-    this.approvals.answerPermission(id, allow, always);
+  answerPermission(id: string, allow: boolean, always?: boolean, note?: string) {
+    this.approvals.answerPermission(id, allow, always, note);
   }
 
   eventById(id: string) {

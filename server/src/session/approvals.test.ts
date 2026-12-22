@@ -40,6 +40,23 @@ describe('Approvals', () => {
     expect(await always).toMatchObject({ behavior: 'allow', updatedPermissions: suggestions });
   });
 
+  it('gives the agent the reason typed with Deny, and the fixed text without one', async () => {
+    const { a, ask, state } = setup();
+    const answer = (note?: string) => {
+      const decision = ask('ExitPlanMode', { plan: 'x' });
+      a.answerPermission(state.pending[0].id, false, false, note);
+      return decision;
+    };
+    expect(await answer(' Use pnpm ')).toEqual({
+      behavior: 'deny',
+      message: 'The user declined this and wrote: Use pnpm',
+      note: 'Use pnpm',
+    });
+    const plain = { behavior: 'deny' as const, message: 'User denied this action in the AgentView UI.' };
+    expect(await answer()).toEqual(plain);
+    expect(await answer('  ')).toEqual(plain);
+  });
+
   it('denyAll answers every open card', async () => {
     const { a, ask, state } = setup();
     const one = ask('Bash', { command: 'ls' });

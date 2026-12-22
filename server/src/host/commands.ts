@@ -73,7 +73,12 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
     case 'answer':
       return void chat.approvals.answerQuestion(msg.id, msg.answers);
     case 'permission':
-      return void chat.answerPermission(msg.id, msg.allow, msg.always);
+      return void chat.answerPermission(
+        msg.id,
+        msg.allow,
+        msg.always,
+        typeof msg.note === 'string' ? msg.note : undefined,
+      );
     case 'retry':
       return chat.retryLast();
     case 'allow_blocked':

@@ -1,4 +1,5 @@
 import type { HookInput, HookJSONOutput } from '@anthropic-ai/claude-agent-sdk';
+import type { PermissionDecision } from '../../types.js';
 import { BIG_BRO } from '../../../../../shared/protocol.js';
 
 export const bigBroRequest = (input: HookInput) => {
@@ -9,10 +10,11 @@ export const bigBroRequest = (input: HookInput) => {
     : null;
 };
 
-export const bigBroVerdict = (behavior: string): HookJSONOutput => ({
+export const bigBroVerdict = (d: PermissionDecision): HookJSONOutput => ({
   hookSpecificOutput: {
     hookEventName: 'PreToolUse',
-    permissionDecision: behavior === 'allow' ? 'allow' : 'deny',
-    permissionDecisionReason: behavior === 'allow' ? undefined : 'The user declined to ask Fable. Continue without it.',
+    permissionDecision: d.behavior,
+    permissionDecisionReason:
+      d.behavior === 'allow' ? undefined : d.note ? d.message : 'The user declined to ask Fable. Continue without it.',
   },
 });

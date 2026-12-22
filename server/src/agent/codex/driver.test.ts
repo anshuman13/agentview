@@ -62,6 +62,27 @@ describe('deliver', () => {
   });
 });
 
+describe('a refusal with a note', () => {
+  it('declines, then steers the running turn with the note', async () => {
+    const { d, calls } = setup(true, () => Promise.resolve({}));
+    d.start = () => undefined;
+    d.titled = true;
+    d.stream = { files: new Map() };
+    const decide = (decision: object) => {
+      d.host.ask = async () => decision;
+      return d.onRequest('item/commandExecution/requestApproval', { itemId: 'i', command: 'npm install' });
+    };
+    expect(await decide({ behavior: 'deny', message: 'no' })).toEqual({ decision: 'decline' });
+    await d.queue;
+    expect(calls).toEqual([]);
+    const message = 'The user declined this and wrote: Use pnpm';
+    expect(await decide({ behavior: 'deny', message, note: 'Use pnpm' })).toEqual({ decision: 'decline' });
+    await d.queue;
+    expect(calls.map((c) => c.method)).toEqual(['turn/steer']);
+    expect(JSON.stringify(calls[0].params.input)).toContain(message);
+  });
+});
+
 describe('unattended', () => {
   it('starts the thread with the job profile and keeps it on every turn', async () => {
     const { d, calls } = setup(false, () => Promise.resolve());

@@ -22,7 +22,8 @@ import type {
 
 export type PermissionDecision =
   | { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] }
-  | { behavior: 'deny'; message: string };
+  // note: the user's own words, which message also holds, for a provider whose refusal has no text.
+  | { behavior: 'deny'; message: string; note?: string };
 
 export type AskOptions = {
   suggestions?: unknown[];
