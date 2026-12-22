@@ -12,7 +12,7 @@ mod sheet;
 #[cfg(test)]
 mod tests;
 mod view;
-mod when;
+pub(crate) mod when;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;

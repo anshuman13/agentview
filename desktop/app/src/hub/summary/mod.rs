@@ -341,6 +341,7 @@ impl Render for Summary {
                         kind: Kind::Task,
                         profile: text(&l.row, "profile").to_string(),
                         id: text(&l.row, "id").to_string(),
+                        said: None,
                     };
                     let late = !done && l.at < now;
                     kit::row(SharedString::from(format!("sm-{}-{i}", g.name)), &c)

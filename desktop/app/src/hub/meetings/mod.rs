@@ -1,6 +1,8 @@
 // The Meetings page over the hub copy: the list (Today, Next 7 days, Earlier with routine meetings folded, or search
 // results by day with filter chips), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
-// a series and a person. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
+// a series and a person. What a page changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
+mod acts;
+mod deeds;
 pub(crate) mod list;
 mod page;
 mod people;
@@ -9,7 +11,7 @@ pub mod rules;
 mod tests;
 pub mod text;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -19,9 +21,13 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::heard::Heard;
+use super::home::OpenTask;
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{key, live};
+use super::tasks::search::parse_query;
+use super::undo::Note;
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::wake::{self, Every, Scope};
@@ -93,18 +99,28 @@ pub struct Meetings {
     person: Memo<((u64, i64), String), Person>,
     series: Memo<((u64, i64), String, String), Series>,
     said: Memo<(String, usize, String), Said>,
+    // Who the open meeting's points can be raised with.
+    near: Memo<((u64, i64), String), Vec<String>>,
+    heard: Entity<Heard>,
+    // The fields that add an action to the open meeting and a point for the open person.
+    action: Field<InputState>,
+    point: Field<InputState>,
     notes: Field<TextareaState>,
     notes_for: Option<String>,
     transcript: Option<(String, Transcript)>,
     transcript_open: bool,
     transcript_query: Entity<InputState>,
-    note: Option<String>,
+    // Scroll to the first line with these words once the transcript is there.
+    jump: Option<String>,
+    note: Note,
     _subs: Vec<Subscription>,
     _tick: Entity<Every>,
 }
 
-// The hub's stamp, the query, the chips, whether Earlier is open and the open folds.
-type Shown = ((u64, i64), String, Vec<&'static str>, bool, HashSet<String>);
+impl EventEmitter<OpenTask> for Meetings {}
+
+// The hub's stamp, the query, how many transcripts have its words, the chips, whether Earlier is open and the open folds.
+type Shown = ((u64, i64), String, usize, Vec<&'static str>, bool, HashSet<String>);
 
 // One shown list row: a meeting, or a fold of routine meetings keyed by its first one.
 pub enum ListRow {
@@ -126,7 +142,22 @@ impl Meetings {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search meetings (words, @person)"));
         let notes = cx.new(|cx| TextareaState::new(window, cx).auto_grow(4, 24).placeholder("My notes"));
         let transcript_query = cx.new(|cx| InputState::new(window, cx).placeholder("Search transcript"));
+        let action =
+            cx.new(|cx| InputState::new(window, cx).placeholder("Add an action, like: send the slides friday"));
+        let point = cx.new(|cx| InputState::new(window, cx).placeholder("Add a point for your next meeting"));
+        let heard = cx.new(|_| Heard::new(hub.clone()));
         let subs = vec![
+            cx.observe(&heard, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&action, window, |m, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => m.add_action(window, cx),
+                InputEvent::Blur => m.action.stash(cx),
+                _ => {}
+            }),
+            cx.subscribe_in(&point, window, |m, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { .. } => m.add_point(window, cx),
+                InputEvent::Blur => m.point.stash(cx),
+                _ => {}
+            }),
             cx.observe_in(&hub, window, |m, _, window, cx| {
                 if let Some(row) = m.noted(cx) {
                     m.notes.follow(text(&row, "notes"), window, cx);
@@ -137,6 +168,8 @@ impl Meetings {
                 if let InputEvent::Change = ev {
                     m.cursor = None;
                     m.list.top();
+                    let words = m.words(cx);
+                    m.heard.update(cx, |h, cx| h.ask(words, cx));
                     cx.notify();
                 }
             }),
@@ -173,12 +206,17 @@ impl Meetings {
             person: Memo::default(),
             series: Memo::default(),
             said: Memo::default(),
+            near: Memo::default(),
+            heard,
+            action: Field::new(action),
+            point: Field::new(point),
             notes: Field::new(notes),
             notes_for: None,
             transcript: None,
             transcript_open: false,
             transcript_query,
-            note: None,
+            jump: None,
+            note: Note::default(),
             _subs: subs,
             _tick: tick,
         }
@@ -196,6 +234,33 @@ impl Meetings {
         self.search.read(cx).value().trim().to_string()
     }
 
+    // The search's plain words, without its @people.
+    fn words(&self, cx: &App) -> String {
+        parse_query(&self.query(cx)).words.join(" ")
+    }
+
+    // What the hub's transcripts have for the search, by meeting key.
+    fn heard_in(&self, cx: &App) -> HashMap<String, String> {
+        self.heard.read(cx).hits(&self.words(cx)).iter().cloned().collect()
+    }
+
+    // The words of the search as said in this meeting, for its row in the list.
+    fn heard_line(&self, m: &Row, cx: &App) -> Option<String> {
+        if self.view != View::List {
+            return None;
+        }
+        let k = key(m);
+        let heard = self.heard.read(cx);
+        let hit = heard.hits(&self.words(cx)).iter().find(|(at, _)| *at == k)?;
+        Some(hit.1.clone())
+    }
+
+    fn is_series(&self, m: &Row, cx: &App) -> bool {
+        self.in_series
+            .get(self.hub.read(cx).rev, || rules::in_series(self.meetings(cx)))
+            .contains(&key(m))
+    }
+
     pub fn find(&self, k: &str, cx: &App) -> Option<Row> {
         live(self.hub.read(cx).rows("meetings")).find(|m| key(m) == k).cloned()
     }
@@ -205,6 +270,7 @@ impl Meetings {
         let key = (
             self.hub.read(cx).stamp(),
             self.query(cx),
+            self.heard.read(cx).hits(&self.words(cx)).len(),
             self.chips.clone(),
             self.earlier_open,
             self.folds.clone(),
@@ -222,11 +288,8 @@ impl Meetings {
             let found: Vec<Row> = if q.is_empty() {
                 filtered
             } else {
-                let parsed = super::tasks::search::parse_query(&q);
-                rules::rank_meetings(&filtered, &parsed.words, &parsed.people, now)
-                    .into_iter()
-                    .cloned()
-                    .collect()
+                let parsed = parse_query(&q);
+                rules::search_meetings(&filtered, &parsed.words, &parsed.people, &self.heard_in(cx), now)
             };
             return rules::group_meetings(&found, now)
                 .into_iter()
@@ -284,7 +347,7 @@ impl Meetings {
     }
 
     pub fn go(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
-        self.save_notes(cx);
+        self.save_typed(cx);
         if self.view != view {
             self.back.push(std::mem::replace(&mut self.view, view));
         }
@@ -296,7 +359,14 @@ impl Meetings {
         self.transcript_query.update(cx, |i, cx| i.set_value("", window, cx));
         self.page.top();
         self.all_decisions = false;
-        self.note = None;
+        self.jump = None;
+        self.note.clear();
+        self.mark_raised(cx);
+        match &self.view {
+            View::Meeting(k) => self.action.fill(format!("meeting:{k}:action"), "", window, cx),
+            View::Person(name) => self.point.fill(format!("person:{name}:point"), "", window, cx),
+            View::List | View::Series { .. } => {}
+        }
         if let View::Meeting(k) = &self.view {
             let notes = self
                 .find(k, cx)
@@ -316,6 +386,25 @@ impl Meetings {
         self.go(View::Meeting(key(m)), window, cx);
     }
 
+    // Opens a meeting by key, at the first line of its transcript with the words of a hit there.
+    pub fn open_at(&mut self, k: String, said: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let m = self.find(&k, cx);
+        self.go(View::Meeting(k), window, cx);
+        if let (Some(m), Some(words)) = (m, said) {
+            self.transcript_query
+                .update(cx, |i, cx| i.set_value(words.clone(), window, cx));
+            self.jump = Some(words);
+            self.toggle_transcript(&m, cx);
+        }
+    }
+
+    // Opens a row of the list, at the words of the search when its transcript has them.
+    pub(super) fn open_found(&mut self, m: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        let said = self.heard_line(m, cx).map(|_| self.words(cx));
+        self.cursor = Some(key(m));
+        self.open_at(key(m), said, window, cx);
+    }
+
     pub fn open_series(&mut self, m: &Row, window: &mut Window, cx: &mut Context<Self>) {
         let view = View::Series {
             profile: text(m, "profile").into(),
@@ -325,7 +414,7 @@ impl Meetings {
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.save_notes(cx);
+        self.save_typed(cx);
         if self.view == View::List {
             if !self.query(cx).is_empty() {
                 self.search.update(cx, |i, cx| i.set_value("", window, cx));
@@ -379,7 +468,7 @@ impl Meetings {
             Some(f) => self.toggle_fold(f.to_string(), cx),
             None => {
                 if let Some(m) = self.find(&k, cx) {
-                    self.open_meeting(&m, window, cx);
+                    self.open_found(&m, window, cx);
                 }
             }
         }
@@ -414,15 +503,8 @@ impl Meetings {
     }
 
     fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
-        self.note = Some(text.into());
+        self.note.say(text, Vec::new());
         cx.notify();
-    }
-
-    fn patch_item(&mut self, row: &Row, patch: Value, cx: &mut Context<Self>) {
-        let row = row.clone();
-        if let Ok(p) = serde_json::from_value(patch) {
-            self.hub.update(cx, |h, cx| h.update(row, p, cx));
-        }
     }
 
     // The meeting whose notes the field shows.
@@ -438,7 +520,14 @@ impl Meetings {
         }
     }
 
-    pub fn save_notes(&mut self, cx: &mut Context<Self>) {
+    // Saves the notes and keeps what the add fields have, before the page is left or the app quits.
+    pub fn save_typed(&mut self, cx: &mut Context<Self>) {
+        self.save_notes(cx);
+        self.action.stash(cx);
+        self.point.stash(cx);
+    }
+
+    fn save_notes(&mut self, cx: &mut Context<Self>) {
         let Some(m) = self.noted(cx) else {
             return;
         };
@@ -546,7 +635,11 @@ impl Meetings {
             "chips": self.chips,
             "sections": sections,
             "cursor": self.cursor,
-            "note": self.note,
+            "note": self.note.text,
+            "undo": self.note.can_undo(),
+            "heard": self.heard.read(cx).hits(&self.words(cx)).len(),
+            "unheard": self.heard.read(cx).failed,
+            "typed": { "action": self.action.text(cx), "point": self.point.text(cx) },
         })
     }
 }

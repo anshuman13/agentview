@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 use super::rules::{
     Entry, FoldFacts, action_count, attends, decision_log, decisions_with, display_name, filter_meetings,
-    fold_meetings, group_meetings, in_series, meeting_state, page_meta, rank_meetings, same_name, series_title,
+    fold_meetings, group_meetings, in_series, meeting_state, page_meta, rank_meetings, same_name, search_meetings,
+    series_title,
 };
 use super::text::{
     SUMMARY_TEMPLATES, decisions_markdown, notes_template_caret, notes_template_chips, notes_template_text,
@@ -196,6 +197,26 @@ fn meeting_search() {
         let m = row(json!({ "people": c["meeting"] }));
         assert_eq!(attends(&m, &strings(&c["people"])), c["out"], "{}", c["name"]);
     }
+}
+
+#[test]
+fn a_meeting_found_only_by_its_transcript_comes_last_and_once() {
+    let m = |id: &str, title: &str, people: &str| {
+        row(json!({ "id": id, "profile": "work", "title": title, "people": people, "starts_at": now() }))
+    };
+    let rows = [
+        m("said", "Sync", "[\"Kim\"]"),
+        m("title", "Budget", "[\"Kim\"]"),
+        m("other", "Lunch", "[\"Ola\"]"),
+    ];
+    let heard = ["work:said", "work:title", "work:other"].map(|k| (k.to_string(), "the budget".to_string()));
+    let find = |people: &[&str]| -> Vec<String> {
+        let people: Vec<String> = people.iter().map(|p| (*p).to_string()).collect();
+        let found = search_meetings(&rows, &["budget".into()], &people, &heard.clone().into(), now());
+        found.iter().map(|r| text(r, "id").to_string()).collect()
+    };
+    assert_eq!(find(&[]), ["title", "said", "other"]);
+    assert_eq!(find(&["kim"]), ["title", "said"]);
 }
 
 #[test]

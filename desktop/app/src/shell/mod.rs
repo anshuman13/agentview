@@ -304,6 +304,10 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
                 s.tasks.update(cx, |t, cx| t.open(&open.0, window, cx));
             }),
+            cx.subscribe_in(&meetings, window, |s, _, open: &OpenTask, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                s.tasks.update(cx, |t, cx| t.open(&open.0, window, cx));
+            }),
             cx.subscribe_in(&wiki, window, |s, _, ask: &AskChat, window, cx| {
                 s.ask_chat(ask, window, cx, |s, sent, window, cx| {
                     s.wiki.update(cx, |p, cx| p.asked(sent, window, cx));
@@ -409,7 +413,7 @@ impl Shell {
     fn save_typed(&mut self, cx: &mut Context<Self>) {
         self.hub.update(cx, |h, _| h.quitting = true);
         self.tasks.update(cx, |p, cx| p.save_typed(cx));
-        self.meetings.update(cx, |p, cx| p.save_notes(cx));
+        self.meetings.update(cx, |p, cx| p.save_typed(cx));
         self.wiki.update(cx, |p, cx| p.stash(cx));
         self.board.update(cx, |p, cx| p.save_typed(cx));
         self.jobs.update(cx, |p, cx| p.save(cx));
@@ -567,8 +571,8 @@ impl Shell {
             }
             Kind::Meeting => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
-                self.meetings
-                    .update(cx, |m, cx| m.go(meetings::View::Meeting(k), window, cx));
+                let said = open.said.clone();
+                self.meetings.update(cx, |m, cx| m.open_at(k, said, window, cx));
             }
             Kind::Wiki => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Wiki, cx));

@@ -9,13 +9,14 @@ use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
-use serde_json::json;
 
+use super::acts::with_menu;
+use super::deeds::{points_for, said_line};
 use super::list::{back_bar, header, line, muted};
 use super::rules::{
-    Prior, Question, State, action_count, actions_of, countdown, day_label, display_name, in_series, is_event, is_solo,
-    links_of, list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta, people_of,
-    pins_of, prior_with, starts,
+    Prior, Question, State, action_count, actions_of, countdown, day_label, display_name, first_name, is_event,
+    is_solo, links_of, list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta,
+    people_of, pins_of, prior_with, starts,
 };
 use super::text::{agenda_markdown, notes_template_chips, to_markdown};
 use super::{Meetings, Transcript, View};
@@ -50,6 +51,8 @@ fn body_text(s: &str, c: &Colors) -> Div {
 pub struct Prep {
     prior: Vec<Prior>,
     questions: Vec<Question>,
+    // Points that wait for this meeting.
+    points: Vec<Row>,
 }
 
 pub struct Said {
@@ -57,57 +60,6 @@ pub struct Said {
 }
 
 impl Meetings {
-    fn action_row(&self, r: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
-        let c = Theme::of(cx).c;
-        let done = text(r, "status") == "done";
-        let row = r.clone();
-        let due = crate::hub::time::at_time(r.get("at")).map(|a| crate::hub::time::when(a, now_ms()));
-        line(
-            SharedString::from(format!("action-{}", key(r))),
-            shown_title(r),
-            due,
-            &c,
-        )
-        .child(
-            div()
-                .id(SharedString::from(format!("action-done-{}", key(r))))
-                .flex_none()
-                .cursor_pointer()
-                .child(kit::check(done, &c))
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    let to = if text(&row, "status") == "done" { "open" } else { "done" };
-                    p.patch_item(&row, json!({ "status": to }), cx);
-                    p.say(if to == "done" { "Done" } else { "Reopened" }, cx);
-                })),
-        )
-    }
-
-    fn review_row(&self, r: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
-        let c = Theme::of(cx).c;
-        let k = key(r);
-        let (yes, no) = (r.clone(), r.clone());
-        line(SharedString::from(format!("review-{k}")), shown_title(r), None, &c)
-            .child(
-                Button::new(SharedString::from(format!("accept-{k}")))
-                    .label("Accept")
-                    .xsmall()
-                    .on_click(cx.listener(move |p, _, _, cx| {
-                        p.patch_item(&yes, json!({ "status": "open" }), cx);
-                        p.say("Accepted", cx);
-                    })),
-            )
-            .child(
-                Button::new(SharedString::from(format!("dismiss-{k}")))
-                    .label("Dismiss")
-                    .xsmall()
-                    .ghost()
-                    .on_click(cx.listener(move |p, _, _, cx| {
-                        p.patch_item(&no, json!({ "status": "dismissed" }), cx);
-                        p.say("Dismissed", cx);
-                    })),
-            )
-    }
-
     fn open_line(&self, id: String, label: String, meta: String, m: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let to = m.clone();
@@ -128,10 +80,21 @@ impl Meetings {
                 .into_iter()
                 .filter(|q| prior.iter().any(|p| key(&p.meeting) == key(&q.meeting)))
                 .collect();
-            Prep { prior, questions }
+            Prep {
+                points: points_for(m, self.items(cx), meetings),
+                prior,
+                questions,
+            }
         });
-        let Prep { prior, questions } = &*prep;
-        if prior.iter().all(|p| p.open.is_empty() && p.decisions.is_empty()) && questions.is_empty() {
+        let Prep {
+            prior,
+            questions,
+            points,
+        } = &*prep;
+        if prior.iter().all(|p| p.open.is_empty() && p.decisions.is_empty())
+            && questions.is_empty()
+            && points.is_empty()
+        {
             return None;
         }
         let meta = |pm: &Row| {
@@ -141,30 +104,39 @@ impl Meetings {
                 starts(pm).map(day_label).unwrap_or_default()
             )
         };
-        let mut rows: Vec<Stateful<Div>> = Vec::new();
+        let raise_to = self.raise_to(m, None, cx);
+        let mut rows: Vec<AnyElement> = Vec::new();
         for (i, p) in prior.iter().enumerate() {
             for (j, r) in p.open.iter().enumerate() {
-                rows.push(self.open_line(
-                    format!("prep-a{i}-{j}"),
-                    shown_title(r),
-                    meta(&p.meeting),
-                    &p.meeting,
-                    cx,
-                ));
+                let id = format!("prep-a{i}-{j}");
+                let row = self.open_line(id.clone(), shown_title(r), meta(&p.meeting), &p.meeting, cx);
+                rows.push(with_menu(&id, row, self.action_menu(r, &p.meeting, cx)));
             }
         }
         for (i, p) in prior.iter().enumerate() {
             for (j, d) in p.decisions.iter().enumerate() {
                 let first = d.lines().next().unwrap_or("").to_string();
-                rows.push(self.open_line(format!("prep-d{i}-{j}"), first, meta(&p.meeting), &p.meeting, cx));
+                let id = format!("prep-d{i}-{j}");
+                let row = self.open_line(id.clone(), first, meta(&p.meeting), &p.meeting, cx);
+                rows.push(self.said_row(&id, row, d, m, &raise_to, cx));
             }
         }
         for (i, q) in questions.iter().enumerate() {
-            rows.push(self.open_line(format!("prep-q{i}"), q.text.clone(), meta(&q.meeting), &q.meeting, cx));
+            let id = format!("prep-q{i}");
+            let row = self.open_line(id.clone(), q.text.clone(), meta(&q.meeting), &q.meeting, cx);
+            rows.push(self.said_row(&id, row, &q.text, m, &raise_to, cx));
         }
         let actions: Vec<String> = prior.iter().flat_map(|p| p.open.iter().map(shown_title)).collect();
         let asked: Vec<String> = questions.iter().map(|q| q.text.clone()).collect();
-        let agenda = agenda_markdown(m, &actions, &asked);
+        let to_raise: Vec<String> = points
+            .iter()
+            .map(|r| {
+                let who = first_name(&display_name(text(r, "people")));
+                format!("{who}: {}", shown_title(r))
+            })
+            .collect();
+        let agenda = agenda_markdown(m, &to_raise, &actions, &asked);
+        let points = self.point_rows(points, false, cx);
         Some(
             card_sec(
                 header("Prep", &c).child(
@@ -176,7 +148,8 @@ impl Meetings {
                 ),
                 &c,
             )
-            .children(rows),
+            .children(rows)
+            .when(!points.is_empty(), |d| d.child(header("To raise", &c)).children(points)),
         )
     }
 
@@ -212,18 +185,24 @@ impl Meetings {
             .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.notes.input)))
             .children(line)
             .child(
-                div().flex().px(tokens::SPACE_4).pt(tokens::SPACE_4).child(
-                    Button::new("save-notes")
-                        .label("Save notes")
-                        .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(move |p, _, _, cx| {
-                            p.save_notes(cx);
-                            if !clash {
-                                p.say("Notes saved", cx);
-                            }
-                        })),
-                ),
+                div()
+                    .flex()
+                    .gap(tokens::SPACE_4)
+                    .px(tokens::SPACE_4)
+                    .pt(tokens::SPACE_4)
+                    .child(
+                        Button::new("save-notes")
+                            .label("Save notes")
+                            .ghost()
+                            .xsmall()
+                            .on_click(cx.listener(move |p, _, _, cx| {
+                                p.save_notes(cx);
+                                if !clash {
+                                    p.say("Notes saved", cx);
+                                }
+                            })),
+                    )
+                    .children(self.unmade_el(m, cx)),
             )
     }
 
@@ -309,7 +288,7 @@ impl Meetings {
     }
 
     // The meeting as a list: all above the transcript in one row, then the transcript's lines.
-    pub fn page_list(&self, m: Row, cx: &mut Context<Self>) -> List {
+    pub fn page_list(&mut self, m: Row, cx: &mut Context<Self>) -> List {
         let notes = self.notes.input.focus_handle(cx);
         let mut rows = vec![("page".to_string(), Some(notes))];
         let state = meeting_state(&m, now_ms());
@@ -317,10 +296,19 @@ impl Meetings {
         if kept {
             rows.push(("transcript".into(), Some(self.transcript_query.focus_handle(cx))));
         }
-        let lines = self.said(&m, cx).filter(|_| kept).map_or(0, |(s, _)| s.lines.len());
+        let said = self.said(&m, cx).filter(|_| kept);
+        let lines = said.as_ref().map_or(0, |(s, _)| s.lines.len());
+        // The line a hit opens at, below the two rows above the transcript.
+        let at = said
+            .zip(self.jump.as_ref())
+            .map(|((_, t), words)| said_line(t, words).map(|i| i + 2));
+        if at.is_some() {
+            self.jump = None;
+            self.page.ask();
+        }
         rows.extend((0..lines).map(|i| (format!("line:{i}"), None)));
         let n = rows.len();
-        self.page.set(rows, None);
+        self.page.set(rows, at.flatten());
         self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
             let el = match i {
@@ -374,10 +362,8 @@ impl Meetings {
         let decisions = list_of(text(m, "decisions"));
         let people = people_of(m);
         let others = others_of(m);
-        let series = self
-            .in_series
-            .get(self.hub.read(cx).rev, || in_series(self.meetings(cx)))
-            .contains(&key(m));
+        let series = self.is_series(m, cx);
+        let raise_to = self.raise_to(m, None, cx);
         let link = Some(text(m, "calendar_url").to_string()).filter(|u| u.starts_with("https://"));
         let md = to_markdown(m, &all);
         let sub = [
@@ -425,7 +411,7 @@ impl Meetings {
             });
             page = page.child(section("Links", &c).children(rows));
         }
-        if event || !mine.is_empty() || review.is_empty() {
+        {
             let mut sec = section("My actions", &c);
             if count.total > 0 {
                 sec = card_sec(
@@ -436,18 +422,18 @@ impl Meetings {
                     &c,
                 );
             }
-            if mine.is_empty() {
+            if mine.is_empty() && review.is_empty() {
                 let (title, hint) = meeting_empty(state, false);
                 sec = sec.child(muted(format!("{title}. {hint}"), &c));
             }
-            let rows: Vec<_> = mine.iter().map(|r| self.action_row(r, cx)).collect();
-            page = page.child(sec.children(rows));
+            let rows: Vec<_> = mine.iter().map(|r| self.action_row(r, m, cx)).collect();
+            page = page.child(sec.children(rows).child(self.add_action_el(&c)));
         }
         if event {
             return page.child(self.notes_el(m, cx));
         }
         if !review.is_empty() {
-            let rows: Vec<_> = review.iter().map(|r| self.review_row(r, cx)).collect();
+            let rows: Vec<_> = review.iter().map(|r| self.review_row(r, m, cx)).collect();
             page = page.child(section(format!("To review ({})", review.len()), &c).children(rows));
         }
         let summary = text(m, "summary").trim().to_string();
@@ -458,22 +444,14 @@ impl Meetings {
             section("Summary", &c).child(body_text(&summary, &c))
         });
         if !pins.is_empty() {
-            page = page.child(
-                section("Pinned", &c).children(
-                    pins.iter()
-                        .enumerate()
-                        .map(|(i, r)| line(("pin", i), shown_title(r), None, &c)),
-                ),
-            );
+            page = page.child(section("Pinned", &c).children(pins.iter().map(|r| self.pin_row(r, &c, cx))));
         }
         if !decisions.is_empty() {
             page = page.child(
-                section("Decisions", &c).children(
-                    decisions
-                        .iter()
-                        .enumerate()
-                        .map(|(i, d)| line(("decision", i), d.clone(), None, &c)),
-                ),
+                section("Decisions", &c).children(decisions.iter().enumerate().map(|(i, d)| {
+                    let row = line(("decision", i), d.clone(), None, &c);
+                    self.said_row(&format!("decision-{i}"), row, d, m, &raise_to, cx)
+                })),
             );
         }
         if matches!(state, State::Upcoming | State::Live) && !is_solo(m) {
@@ -481,14 +459,13 @@ impl Meetings {
         }
         page = page.child(self.notes_el(m, cx));
         if !others.is_empty() {
-            page = page.child(
-                section("They took on", &c).children(
-                    others
-                        .iter()
-                        .enumerate()
-                        .map(|(i, (who, what))| line(("other", i), what.clone(), Some(display_name(who)), &c)),
-                ),
-            );
+            page = page.child(section("They took on", &c).children(others.iter().enumerate().map(
+                |(i, (who, what))| {
+                    let row = line(("other", i), what.clone(), Some(display_name(who)), &c);
+                    let to = self.raise_to(m, Some(who), cx);
+                    self.said_row(&format!("other-{i}"), row, what, m, &to, cx)
+                },
+            )));
         }
         if !people.is_empty() {
             let rows: Vec<_> = people

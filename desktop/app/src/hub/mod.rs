@@ -2,6 +2,7 @@
 // shown rows of every synced table, and syncs with the hub once a minute in the active window and after each edit. Hub pages observe it.
 pub mod ask;
 pub mod board;
+pub mod heard;
 pub mod home;
 pub mod jobs;
 pub mod long;

@@ -16,6 +16,7 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use super::Hub;
+use super::heard::Heard;
 use super::now_ms;
 use super::reveal::Reveal;
 use crate::hub::tasks::search::parse_query;
@@ -51,6 +52,8 @@ pub struct Open {
     pub kind: Kind,
     pub profile: String,
     pub id: String,
+    // The words a transcript hit was found by.
+    pub said: Option<String>,
 }
 
 impl EventEmitter<Open> for HubSearch {}
@@ -78,11 +81,7 @@ pub struct HubSearch {
     cursor: Option<usize>,
     reveal: Reveal,
     recent: Entity<Recents>,
-    // The transcript hits and the words they were asked for.
-    said: (String, Vec<(String, String)>),
-    // Why the last transcript search has no answer.
-    unsaid: Option<String>,
-    _asking: Option<Task<()>>,
+    heard: Entity<Heard>,
     _remembering: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -91,8 +90,10 @@ impl HubSearch {
     pub fn new(hub: Entity<Hub>, recent: Entity<Recents>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let field =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search tasks, meetings, transcripts, wiki and jobs"));
+        let heard = cx.new(|_| Heard::new(hub.clone()));
         let subs = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe(&heard, |_, _, cx| cx.notify()),
             cx.observe(&recent, |_, _, cx| cx.notify()),
             cx.subscribe_in(&field, window, |s, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::Change => s.changed(cx),
@@ -109,9 +110,7 @@ impl HubSearch {
             cursor: None,
             reveal: Reveal::default(),
             recent,
-            said: (String::new(), Vec::new()),
-            unsaid: None,
-            _asking: None,
+            heard,
             _remembering: None,
             _subs: subs,
         }
@@ -141,7 +140,8 @@ impl HubSearch {
         if q.trim().is_empty() {
             self.scope = "all";
         }
-        self.ask_transcripts(&q, cx);
+        let words = parse_query(&q).words.join(" ");
+        self.heard.update(cx, |h, cx| h.ask(words, cx));
         // A query that found something is remembered once it has stood for 2 seconds.
         self._remembering = (!q.trim().is_empty()).then(|| {
             cx.spawn(async move |this, cx| {
@@ -157,35 +157,7 @@ impl HubSearch {
     }
 
     pub fn ask_again(&mut self, cx: &mut Context<Self>) {
-        self.said = Default::default();
-        let q = self.query(cx);
-        self.ask_transcripts(&q, cx);
-    }
-
-    fn ask_transcripts(&mut self, q: &str, cx: &mut Context<Self>) {
-        let plain = parse_query(q).words.join(" ");
-        if plain.is_empty() {
-            self.said = (String::new(), Vec::new());
-            self.unsaid = None;
-            self._asking = None;
-            return;
-        }
-        if plain == self.said.0 {
-            return;
-        }
-        let api = self.hub.read(cx).api();
-        self._asking = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_millis(300)).await;
-            let words = plain.clone();
-            let hits = cx
-                .background_spawn(async move { api.hub_transcript_search(&words, None) })
-                .await;
-            let _ = this.update(cx, |s, cx| {
-                s.unsaid = hits.as_ref().err().cloned();
-                s.said = (plain, hits.unwrap_or_default());
-                cx.notify();
-            });
-        }));
+        self.heard.update(cx, Heard::again);
     }
 
     pub fn clear_recent(&mut self, queries: bool, cx: &mut Context<Self>) {
@@ -207,10 +179,12 @@ impl HubSearch {
     fn transcripts(&self, cap: usize, cx: &App) -> Group {
         let q = parse_query(&self.query(cx));
         let plain = q.words.join(" ");
-        if self.said.0 != plain {
-            return Group::default();
-        }
-        let hits = transcript_hits(&self.said.1, self.hub.read(cx).rows("meetings"), &plain, &q.people);
+        let hits = transcript_hits(
+            self.heard.read(cx).hits(&plain),
+            self.hub.read(cx).rows("meetings"),
+            &plain,
+            &q.people,
+        );
         Group {
             total: hits.len(),
             hits: hits.into_iter().take(cap).collect(),
@@ -356,6 +330,7 @@ impl HubSearch {
 
     // Opens a hit through the shell and remembers the query and what was opened.
     pub fn pick(&mut self, p: Pick, window: &mut Window, cx: &mut Context<Self>) {
+        let mut said = None;
         let (kind, h) = match p {
             Pick::Query(q) => return self.set_query(q, window, cx),
             Pick::Opened(kind, h) => (kind, h),
@@ -370,6 +345,10 @@ impl HubSearch {
                     },
                 ),
                 ("jobs", _) => (Kind::Job, h),
+                ("transcripts", _) => {
+                    said = Some(parse_query(&self.query(cx)).words.join(" "));
+                    (Kind::Meeting, h)
+                }
                 _ => (Kind::Meeting, h),
             },
         };
@@ -382,6 +361,7 @@ impl HubSearch {
             kind,
             profile: h.profile,
             id: h.id,
+            said,
         });
     }
 
@@ -398,7 +378,7 @@ impl HubSearch {
             "groups": groups,
             "cursor": self.cursor,
             "recent": self.recent.read(cx).list.queries,
-            "unsaid": self.unsaid,
+            "unsaid": self.heard.read(cx).failed,
             "opened": self.opened(cx).len(),
         })
     }

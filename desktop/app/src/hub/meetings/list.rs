@@ -10,9 +10,10 @@ use hubstore::sync::{Row, text};
 use super::rules::{MEETING_CHIPS, fold_label, has_recording, is_live_now, meeting_meta, starts};
 use super::{ListRow, Meetings, View};
 use crate::hub::long::{card_row, in_column};
+use crate::hub::menu;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
-use crate::hub::tasks::search::{match_hits, parse_query};
+use crate::hub::tasks::search::match_hits;
 use crate::hub::time::clock;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -68,28 +69,45 @@ enum Item {
     NoMatch,
 }
 
-// Row `i` of the `n` rows in a card, 8 px under the card's label.
+// Row `i` of the `n` rows in a card.
 fn row_in_card(row: Stateful<Div>, i: usize, n: usize, c: &Colors) -> Div {
-    let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
-    in_column(
-        card_row(row.into_any_element(), i == 0, i + 1 == n, Some(px(40.)), c),
-        above,
-    )
+    card_row(row.into_any_element(), i == 0, i + 1 == n, Some(px(40.)), c)
 }
 
 impl Meetings {
-    // A meeting row: the kept dot, the title with search hits, the time and a Live badge.
+    // A meeting row: the kept dot, the title with search hits, the time and a Live badge. When the
+    // transcript has the words of the search, what was said stands under the title.
     pub fn meeting_row(&self, m: &Row, no_day: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let k = key(m);
         let title = meeting_title(m);
-        let words = parse_query(&self.query(cx)).words.join(" ");
-        let hits = if words.is_empty() {
-            Vec::new()
+        let words = if self.view == View::List {
+            self.words(cx)
         } else {
-            match_hits(&title, &words)
+            String::new()
         };
+        let marked = |s: String| {
+            let hits = if words.is_empty() {
+                Vec::new()
+            } else {
+                match_hits(&s, &words)
+            };
+            let marks = char_ranges(&s, &hits, c.accent);
+            StyledText::new(s).with_highlights(marks)
+        };
+        let said = self.heard_line(m, cx).map(|s| {
+            // On one line, as the snippet can hold line breaks.
+            let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+            div()
+                .id(SharedString::from(format!("said-{k}")))
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(marked(s))
+        });
         let past = starts(m).is_some_and(|s| super::rules::ends(m).unwrap_or(s) <= now);
         let open = m.clone();
         let kept = has_recording(m) || !text(m, "notes").trim().is_empty();
@@ -115,18 +133,25 @@ impl Meetings {
             )
             .child(
                 div()
+                    .flex()
+                    .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .text_color(if past { c.fg } else { c.fg_strong })
-                    .child(StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent))),
+                    .child(
+                        div()
+                            .overflow_hidden()
+                            .text_ellipsis()
+                            .whitespace_nowrap()
+                            .text_color(if past { c.fg } else { c.fg_strong })
+                            .child(marked(title)),
+                    )
+                    .children(said),
             )
             .when(kept, |d| d.child(kit::icon("edit", px(13.), c.fg_muted)))
             .child(kit::meta(meeting_meta(m, now, no_day), c.fg_muted))
             .when(is_live_now(m, now), |d| d.child(kit::pill("Live", c.ok)))
-            .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&open, window, cx)))
+            .child(menu::button(&format!("meeting-{k}"), self.meeting_menu(m, cx)))
+            .on_click(cx.listener(move |p, _, window, cx| p.open_found(&open, window, cx)))
     }
 
     fn fold_row(&self, k: &str, rows: &[Row], no_day: bool, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -177,6 +202,13 @@ impl Meetings {
                     .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
             )
             .child(self.chips_el(cx))
+            .children(self.heard.read(cx).failed.clone().map(|e| {
+                let again = |p: &mut Self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>| {
+                    p.heard.update(cx, crate::hub::heard::Heard::again);
+                };
+                let retry = kit::button("heard-retry", "Retry", &c).on_click(cx.listener(again));
+                kit::failed(format!("Transcripts were not searched: {e}"), Some(retry), &c)
+            }))
     }
 
     fn label_el(&self, label: &str, cx: &mut Context<Self>) -> Div {
@@ -230,17 +262,22 @@ impl Meetings {
                     let (label, rows) = &sections[i];
                     let today = label == "Today";
                     let row = match &rows[j] {
-                        ListRow::One(m) => p.meeting_row(m, !plain || today, cx),
-                        ListRow::Fold(k, rs) => p.fold_row(k, rs, today, cx),
+                        ListRow::One(m) => {
+                            let row = row_in_card(p.meeting_row(m, !plain || today, cx), j, rows.len(), &c);
+                            menu::on_right_click(&format!("meeting-{}", key(m)), row, p.meeting_menu(m, cx))
+                        }
+                        ListRow::Fold(k, rs) => {
+                            row_in_card(p.fold_row(k, rs, today, cx), j, rows.len(), &c).into_any_element()
+                        }
                     };
-                    row_in_card(row, j, rows.len(), &c)
+                    in_column(row, if j == 0 { tokens::SPACE_8 } else { px(0.) })
                 }
                 Item::NoneToday => in_column(kit::empty("No meetings today", &c), tokens::SPACE_8),
                 Item::NoMatch => {
                     let hint = if p.query(cx).is_empty() {
                         "Try fewer filters"
                     } else {
-                        "Search covers titles, people, notes, summaries and decisions"
+                        "Search covers titles, people, notes, summaries, decisions and transcripts"
                     };
                     in_column(kit::empty(format!("No meetings match. {hint}"), &c), gap)
                 }
@@ -267,13 +304,8 @@ impl Render for Meetings {
             View::Series { profile, title } => self.series_list(profile, title, cx).into_any_element(),
             View::Person(name) => self.person_list(name, cx).into_any_element(),
         };
-        let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("meetings-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
-                p.note = None;
-                cx.notify();
-            }));
-            kit::note(n, c.fg_strong, vec![close], &c)
-        });
+        let close = cx.listener(|p, undo: &bool, _, cx| p.close_note(*undo, cx));
+        let note = self.note.el("meetings-note", close, &c);
         let paged = !matches!(self.view, View::List);
         let scroll = div()
             .id(if paged { "meeting-page" } else { "meeting-list" })
@@ -291,6 +323,7 @@ impl Render for Meetings {
             .child(body);
         div()
             .id("meetings")
+            .relative()
             .size_full()
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
             .child(scroll)

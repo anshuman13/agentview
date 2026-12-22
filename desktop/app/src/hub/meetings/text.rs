@@ -276,13 +276,17 @@ pub fn decisions_markdown(rows: &[Decision]) -> String {
     parts.join("\n\n") + "\n"
 }
 
-pub fn agenda_markdown(m: &Row, actions: &[String], questions: &[String]) -> String {
+pub fn agenda_markdown(m: &Row, points: &[String], actions: &[String], questions: &[String]) -> String {
     let mut out = vec![format!("# Agenda: {}", dated(m, " (", ")"))];
     let people = people_of(m);
     if !people.is_empty() {
         out.push(format!("Attendees: {}", people.join(", ")));
     }
-    for (head, lines) in [("Open actions", actions), ("Open questions", questions)] {
+    for (head, lines) in [
+        ("To raise", points),
+        ("Open actions", actions),
+        ("Open questions", questions),
+    ] {
         if !lines.is_empty() {
             let l: Vec<String> = lines.iter().map(|x| format!("- [ ] {x}")).collect();
             out.push(format!("## {head}\n\n{}", l.join("\n")));

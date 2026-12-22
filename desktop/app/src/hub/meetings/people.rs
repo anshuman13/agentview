@@ -10,6 +10,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
 use super::Meetings;
+use super::deeds::points_of;
 use super::list::{back_bar, header, line, muted};
 use super::rules::{
     Decision, Question, State, cadence_of, commitments_of, day_label, decision_log, decisions_with, list_of,
@@ -17,6 +18,7 @@ use super::rules::{
 };
 use super::text::decisions_markdown;
 use crate::hub::long::in_column;
+use crate::hub::menu;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::clock;
@@ -66,6 +68,7 @@ pub struct Person {
     questions: Vec<Question>,
     decisions: Vec<Decision>,
     mine: Vec<Row>,
+    points: Vec<Row>,
 }
 
 impl Meetings {
@@ -210,9 +213,16 @@ impl Meetings {
                 commitments: commitments_of(meetings, person),
                 questions: open_questions(&mine, now_ms()),
                 decisions: decisions_with(decision_log(meetings), person),
+                points: points_of(self.items(cx), meetings, person, now_ms()),
                 mine,
             }
         })
+    }
+
+    // Points for a person go to the profile of their newest meeting.
+    pub(super) fn person_profile(&self, person: &str, cx: &App) -> String {
+        let who = self.person_of(person, cx);
+        who.mine.first().map_or("work", |m| text(m, "profile")).to_string()
     }
 
     // The person as a list: all above the decisions in one row, then those and their meetings.
@@ -245,8 +255,10 @@ impl Meetings {
                 PersonItem::Decision(i) => {
                     let d = &who.decisions[i];
                     let title = Some(meeting_title(&d.meeting));
-                    let row = p.meeting_link(format!("pdecision-{i}"), d.text.clone(), title, &d.meeting, cx);
-                    in_column(row, px(0.))
+                    let id = format!("pdecision-{i}");
+                    let row = p.meeting_link(id.clone(), d.text.clone(), title, &d.meeting, cx);
+                    let to = [person.clone()];
+                    in_column(p.said_row(&id, row, &d.text, &d.meeting, &to, cx), px(0.))
                 }
                 PersonItem::AllDecisions => {
                     let more = kit::more_row("all-decisions", format!("Show all {total}"), &c)
@@ -264,7 +276,12 @@ impl Meetings {
                         .when(who.mine.is_empty(), |d| d.child(muted("No meetings", &c))),
                     px(0.),
                 ),
-                PersonItem::Meeting(i) => in_column(p.meeting_row(&who.mine[i], false, cx), px(0.)),
+                PersonItem::Meeting(i) => {
+                    let m = &who.mine[i];
+                    let row = p.meeting_row(m, false, cx);
+                    let menu = p.meeting_menu(m, cx);
+                    in_column(menu::on_right_click(&format!("meeting-{}", key(m)), row, menu), px(0.))
+                }
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         }))
@@ -278,7 +295,9 @@ impl Meetings {
             questions,
             decisions,
             mine,
+            points,
         } = who;
+        let to = [person.to_string()];
         let email = person.contains('@').then(|| person.trim().to_string());
         let md = decisions_markdown(decisions);
         let sub = match &email {
@@ -288,19 +307,19 @@ impl Meetings {
         let commit_rows: Vec<_> = commitments
             .iter()
             .enumerate()
-            .map(|(i, (m, what))| self.meeting_link(format!("commit-{i}"), what.clone(), Some(meeting_title(m)), m, cx))
+            .map(|(i, (m, what))| {
+                let id = format!("commit-{i}");
+                let row = self.meeting_link(id.clone(), what.clone(), Some(meeting_title(m)), m, cx);
+                self.said_row(&id, row, what, m, &to, cx)
+            })
             .collect();
         let question_rows: Vec<_> = questions
             .iter()
             .enumerate()
             .map(|(i, q)| {
-                self.meeting_link(
-                    format!("question-{i}"),
-                    q.text.clone(),
-                    Some(meeting_title(&q.meeting)),
-                    &q.meeting,
-                    cx,
-                )
+                let (id, m) = (format!("question-{i}"), &q.meeting);
+                let row = self.meeting_link(id.clone(), q.text.clone(), Some(meeting_title(m)), m, cx);
+                self.said_row(&id, row, &q.text, m, &to, cx)
             })
             .collect();
         div()
@@ -313,6 +332,7 @@ impl Meetings {
                 d.child(header(format!("Commitments ({})", commit_rows.len()), &c))
                     .children(commit_rows)
             })
+            .child(self.raise_el(shown, points, cx))
             .when(!question_rows.is_empty(), |d| {
                 d.child(header(format!("Open questions ({})", question_rows.len()), &c))
                     .children(question_rows)

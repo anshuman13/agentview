@@ -503,7 +503,7 @@ pub fn meeting_empty(state: State, summary: bool) -> (&'static str, &'static str
     match (summary, state) {
         (true, State::Missing) => ("No summary", "There is no transcript to write it from"),
         (true, _) => ("No summary yet", "Written from the transcript after the meeting"),
-        (false, State::Missing) => ("No transcript", "Add actions in the phone app"),
+        (false, State::Missing) => ("No transcript", "Add actions yourself"),
         (false, State::Done) => ("Nothing for you", "The transcript gave you no actions"),
         (false, _) => (
             "No actions yet",
@@ -787,6 +787,22 @@ pub fn rank_meetings<'a>(rows: &'a [Row], words: &[String], people: &[String], n
             .then(if a.2 == 2 { b.3.cmp(&a.3) } else { a.3.cmp(&b.3) })
     });
     scored.into_iter().map(|s| s.0).collect()
+}
+
+// The ranked meetings, then those that only have the words in their transcript, in `heard` by meeting key.
+pub fn search_meetings(
+    rows: &[Row],
+    words: &[String],
+    people: &[String],
+    heard: &HashMap<String, String>,
+    now: i64,
+) -> Vec<Row> {
+    let found = rank_meetings(rows, words, people, now);
+    let keys: HashSet<String> = found.iter().map(|m| key(m)).collect();
+    let only_said = rows
+        .iter()
+        .filter(|m| heard.contains_key(&key(m)) && !keys.contains(&key(m)) && attends(m, people));
+    found.into_iter().chain(only_said).cloned().collect()
 }
 
 pub struct Question {

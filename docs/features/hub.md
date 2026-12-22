@@ -158,8 +158,8 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
 - A blank field shows Recent searches and Recently opened, 5 each with Clear (`search-recent.json`), kept per device. The
   desktop keeps them in `gpui-search.json`, which Search and Tasks share
 
-On the desktop Enter in the field moves into the hits, and / or Escape goes back. A transcript hit opens the meeting; on
-the phone it opens at the match.
+On the desktop Enter in the field moves into the hits, and / or Escape goes back. A transcript hit opens the meeting at the
+match.
 
 ### Related while writing
 
@@ -186,9 +186,22 @@ Markdown checklist without a model call.
 **Person**: their commitments, open questions, decisions with Copy (20 until Show all), and meetings. Questions stay
 listed until resolved; resolved keys are kept in `~/.agentview/questions-resolved.json` (newest 500).
 
-**Desktop** (`desktop/app/src/hub/meetings/`): the list search ranks as Search does and groups by day. Notes are saved on
-leaving the field or with Save notes; a click on a person opens their page. It has no transcript hits in the list search,
-topics, row menus, Log, Load or Week views, Raise points, adding actions, Undo or a person's inbox and Slack parts.
+**Points to raise** with a person wait for the first meeting with them after they were raised, show in its Prep and on the
+person's page, and count as raised once that meeting ends.
+
+**Desktop** (`desktop/app/src/hub/meetings/`): the list search ranks as Search does and groups by day. A meeting whose
+transcript has the words shows the line and opens at it. Notes are saved on leaving the field or with Save notes; a click
+on a person opens their page.
+
+- My actions ends with a field that adds an action and reads a due time from it. Unticked `- [ ]` lines in saved notes
+  get an Add actions button
+- An action's row menu has Edit (opens it on Tasks), Snooze, Not mine, Assign, New Linear issue, Copy as message and Delete
+- The row menu of a decision, an open question, or what someone took on has Make task and Raise with a person. A pinned text
+  has Make task and Unpin
+- A meeting's row menu has Open, Open calendar, Open series and Copy as Markdown
+- Each change shows a line with Undo until another change or page replaces it
+
+It has no topics, Log, Load or Week views, Unassigned and Not mine lists, or a person's inbox and Slack parts.
 
 **Phone**, in addition:
 
@@ -197,8 +210,6 @@ topics, row menus, Log, Load or Week views, Raise points, adding actions, Undo o
   form in the browser), Copy as message and Delete with Undo
 - More on a meeting has Add an action, Context (talk time, earlier meetings, attendees), Unassigned, Others took, Not mine,
   the Transcript and Ask about this meeting (`meeting-ask-text.json`). Ask Claude and Copy as Markdown are in the header
-- Prep also has points to raise with the attendees. A point waits for the first meeting with that person after it was
-  raised and counts as raised once that meeting ends
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and has the claims
   that name them
 - The Meetings menu has the decision log, filtered by person, and Series value: meetings, hours, decisions and my actions
