@@ -122,19 +122,13 @@ export async function createChat(
   chat.approveBuild = approveBuilds;
   chat.phoneAlarm = phoneAlarm;
   await chat.loadHistory();
-  await chat.hooks.load();
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();
-  const watcher = gone
-    ? { close: () => undefined }
-    : watchFiles(cwd, (rel) => chat.fileChangedExternally(rel, othersRunning(chat)));
+  const watcher = gone ? { close: () => undefined } : watchFiles(cwd, (rel) => chat.noteFile(rel, 'watcher'));
   live.set(chat.id, { chat, watcher });
   broadcastLive();
   return chat;
 }
-
-const othersRunning = (chat: AgentSession) =>
-  [...live.values()].some((l) => l.chat !== chat && l.chat.cwd === chat.cwd && l.chat.state.session.running);
 
 export function closeChat(chat: AgentSession) {
   learning.forget(chat.id);

@@ -5,8 +5,6 @@ import type { TurnResult } from '../agent/types.js';
 import type { UserEvent } from './messageQueue.js';
 import type { AgentSession } from './session.js';
 
-const COMPACT = Symbol('compact');
-
 export class Turn {
   count = 0;
   lastResult = '';
@@ -108,11 +106,10 @@ export class Turn {
     }
     const failed = this.lastError || s.usage.reset !== null;
     const tookBack = this.settleWaiting(idle, failed);
-    const next = idle ? this.followUp(failed) : null;
-    s.setSession({ running: this.count > 0 || next !== null, compacting: false, stopping: false });
+    const compact = idle && this.compactOrDequeue(failed);
+    s.setSession({ running: this.count > 0 || compact, compacting: false, stopping: false });
     if (tookBack) this.cancelHanded();
-    if (next === COMPACT) s.compact();
-    else if (next) s.sendPrompt(next);
+    if (compact) s.compact();
     else if (stopped) {
       // Messages typed while the stop was in flight go on in a fresh turn.
       s.waiting.dequeue();
@@ -158,11 +155,12 @@ export class Turn {
       .finally(() => (this.expectTurn = false));
   }
 
-  private followUp(failed: boolean) {
-    // After a failed turn or a usage limit the hooks wait for the next good turn, which still sees the edits.
-    if (!failed && this.s.compaction.due(this.s.state.session.context ?? 0, this.s.state.session.contextWindow))
-      return COMPACT;
-    return this.s.waiting.dequeue() || failed ? null : this.s.hooks.afterTurn();
+  // True when the context is compacted first; the waiting messages go after that.
+  private compactOrDequeue(failed: boolean) {
+    const { context, contextWindow } = this.s.state.session;
+    if (!failed && this.s.compaction.due(context ?? 0, contextWindow)) return true;
+    this.s.waiting.dequeue();
+    return false;
   }
 
   exited() {

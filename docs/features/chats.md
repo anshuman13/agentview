@@ -157,11 +157,6 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a
   new file deletes it; binary files and files over 1 MB can only be kept. The setting and the before-texts live in the
   host's memory, so a host restart ends both
-- **Prompt hooks** come from `~/.agentview/hooks.json`, keyed by repo folder name:
-  `{"myrepo": [{"name": "tests", "on": "stop", "prompt": "Run the tests"}, {"name": "lint", "on": "save", "glob": "src/**/*.ts", "prompt": "Lint it"}]}`.
-  `save` queues the prompt with the path when a matching file changes between turns (once per 30 s per hook), `stop`
-  queues it when a turn that changed files ends. The prompt shows as "Hook: <name>". A hook turn never triggers stop
-  hooks, and nothing fires while a permission or question waits
 - `@chat:<session id>` in a prompt adds that chat's transcript path, so Claude can read it. The phone composer lists the
   chats after `@chat:`
 - An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 50 MB

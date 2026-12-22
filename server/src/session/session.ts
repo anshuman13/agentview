@@ -15,7 +15,6 @@ import type { AgentDriver, AgentHost, AskOptions, Cron, DriverFactory, History, 
 import { resumePrompt, type Stopped } from './resume.js';
 import { Approvals } from './approvals.js';
 import { EventLog } from './eventLog.js';
-import { Hooks } from './hooks.js';
 import { blockedRule } from './events.js';
 import { expandChatMentions } from './chatMentions.js';
 import { Mcp } from './mcp.js';
@@ -85,7 +84,6 @@ export class AgentSession implements AgentHost {
   readonly compaction = new Compaction(this);
   readonly prompts = new Prompts(this);
   readonly stopper = new Stopper(this);
-  readonly hooks = new Hooks(this);
   readonly review = new Review(this);
   private listeners = new Set<(m: ServerMessage) => void>();
   // PR number or "local" of the last /code-review, so a ReportFindings call knows what it reviewed.
@@ -285,16 +283,10 @@ export class AgentSession implements AgentHost {
     const rel = path.relative(this.codeDir, abs);
     this.state.recentFiles = [rel, ...this.state.recentFiles.filter((f) => f !== rel)].slice(0, 30);
     this.emit({ type: 'file_changed', path: rel, source });
-    if (source === 'tool') this.hooks.noteEdit();
   }
 
   captureEdit(file: string) {
     this.review.capture(file);
-  }
-
-  fileChangedExternally(rel: string, othersRunning = false) {
-    this.noteFile(rel, 'watcher');
-    this.hooks.saved(rel, othersRunning);
   }
 
   watchHistory(on: boolean) {
