@@ -85,6 +85,9 @@ const QUESTION: PendingRequest = {
 };
 
 type State = {
+  // The build's title and its own events, when it is not the build of the new look.
+  title?: string;
+  events?: object[];
   md?: string;
   run?: Partial<ChatRun>;
   // The tasks with a live helper.
@@ -221,8 +224,9 @@ const DEV_SERVER = {
 const START = Date.now() - 124 * MIN;
 
 // The flow the route answers with, and the messages that bring the window to the state. `chats` is the live list.
-export function buildState(name: string, chats: { id: string }[], session: object) {
-  const { md = spec(22, DOING), run: more = {}, helpers = [], asks, running = true } = BUILD_STATES[name]();
+export function buildState(state: State, chats: { id: string }[], session: object) {
+  const { title = 'New look', events = [], md = spec(22, DOING), run: more = {}, helpers = [], asks } = state;
+  const { running = true } = state;
   const run = {
     id: 'b1',
     kind: 'build',
@@ -257,10 +261,14 @@ export function buildState(name: string, chats: { id: string }[], session: objec
   const turn = running ? { startedAt: Date.now() - 6 * MIN, tokens: 1200 } : null;
   const shown = helpers.length ? [29, ...helpers] : [];
   return {
-    flow: buildFlow(md, run, agents, Boolean(asks)),
+    // No flow before there is a spec, as on the server.
+    flow: md ? buildFlow(md, run, agents, Boolean(asks)) : null,
     messages: [
       { type: 'session', session: { ...session, running, turn, shells: [DEV_SERVER] } },
-      ...shown.flatMap((n) => work(n, Date.now() - 18 * MIN)).map((event) => ({ type: 'event', event })),
+      ...[...events, ...shown.flatMap((n) => work(n, Date.now() - 18 * MIN))].map((event) => ({
+        type: 'event',
+        event,
+      })),
       ...[BASH, QUESTION].filter((p) => p !== asks).map((p) => ({ type: 'resolved', id: p.id })),
       ...(asks ? [{ type: 'pending', request: asks }] : []),
       {
@@ -269,7 +277,7 @@ export function buildState(name: string, chats: { id: string }[], session: objec
           c.id === 'c1'
             ? {
                 ...c,
-                title: 'New look',
+                title,
                 running,
                 pending: asks ? 1 : 0,
                 agents: agents.length,

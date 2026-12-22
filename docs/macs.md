@@ -233,7 +233,12 @@ The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp
 pages the sandbox (`changes+diff explorer+many editor+big`).
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
-`permission`, `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the
+`permission`, `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. For a build with
+a design (`scripts/stub/design.ts`) the states are `design-choose`, `design-drawing`, `design-waiting` (three versions,
+notes, an approved screen and a version whose file is gone), `design-redraw`, `design-spec`, `design-approval`,
+`design-build`, `design-comparing`, `design-compare` (screens that wait, are accepted, sent back, not designed or without
+a picture) and `design-done`. There the server's own design code answers `/api/build/design`, so every act, Resume, Stop
+and typed message has its real effect, and a turn it starts ends after a second. `POST /stub/send` passes server messages (one or a list, as JSON) to the
 windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.
 `POST /stub/fail?path=/api/fs/*&status=500&method=POST` refuses the matching requests with the body as the error text (a path
 that ends in `*` is a prefix; status and method can be left out), and `DELETE /stub/fail[?path=]` ends that. For a server that is gone, stop the
@@ -245,6 +250,7 @@ needs an unlocked screen for the frames.
 `bun scripts/stub/buildRun.ts` runs a test build with three tasks and two helpers in about 11 seconds, without the desktop app or an account: the
 server's real build code on a scripted Claude (`scripts/stub/claude.ts`), in a temp home and repo. It prints when each task
 ran and what Stop and a typed "pause" stopped, and fails when a free helper gets no next task or a pause leaves one running.
+A build with a design runs beside it, from the choice over a pinned note and an approval to a screen sent back from Compare.
 
 A Mac cannot reach its own NetBird address, so the Mac you are on is recognised by its address and opens on
 localhost.
