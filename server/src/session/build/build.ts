@@ -285,6 +285,7 @@ export class BuildLoop {
     const { runs } = this.s;
     if (op === 'stop') {
       runs.end(run.id, STOPPED_BY_YOU);
+      this.helpers.pause();
       if (this.s.state.session.running) void this.s.interrupt();
     } else if (op === 'pause') {
       if (!this.inTask) return void this.pause();

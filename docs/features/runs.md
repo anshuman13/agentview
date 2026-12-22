@@ -27,6 +27,7 @@ writes the spec, waits for a retry or a reset, or is in the final check or recap
 It stays paused, also after a restart and after messages you send meanwhile, until Resume starts the open step again in a fresh context
 and tells the agent you stopped it. Queued messages wait and follow the task sent after Resume. The pause stops the helpers too, and a turn
 that a helper's end starts in the paused build is stopped at its first output (the CLI ignores an earlier interrupt).
+Stop on the run itself ends the build and stops its helpers and such a turn the same way.
 A task stays open while its helpers run (`session/build/helpers.ts`): the turn ends, the status says "Waiting for 2 helpers", and no next task,
 usage pause or "Pause after this task" takes effect until the last one has ended and the chat has had its turn for it. Claude starts a turn by itself
 when a helper ends; when none has started after 5 seconds, the server sends "Helper ended: ...". Helpers with no activity for 8 minutes are stopped,

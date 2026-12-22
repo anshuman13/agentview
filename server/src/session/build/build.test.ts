@@ -689,6 +689,19 @@ describe('a task with helpers', () => {
     expect(sent()).toEqual([]);
   });
 
+  test('Stop on the run stops the helpers, and the turn their end starts is stopped too', async () => {
+    const { s, run, text, result, helperEnds, sent, stopTask, interrupt } = await helped(['2', '3']);
+    await result();
+    s.build.control('stop');
+    expect(run()).toMatchObject({ state: 'done', why: 'you stopped it' });
+    expect(stopTask.mock.calls.map((c) => c[0])).toEqual(['t2', 't3']);
+    helperEnds('2', 'stopped');
+    text();
+    expect(interrupt).toHaveBeenCalledTimes(1);
+    await result('error_during_execution');
+    expect(sent()).toEqual([]);
+  });
+
   test('a helper you start in a paused build may report back', async () => {
     const { s, handle, text, result, helperEnds, interrupt } = await helped([]);
     await result();

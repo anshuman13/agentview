@@ -6,13 +6,13 @@ import type { AgentSession } from '../session.js';
 // Claude starts a turn by itself when a helper ends. When none has started after this long, the server sends one.
 const WAKE_MS = 5000;
 
-// The helpers of a build's task: the task stays open while they run, one that ends wakes the chat, and Pause stops them.
+// The helpers of a build's task: the task stays open while they run, one that ends wakes the chat, and Pause or Stop stops them.
 export class BuildHelpers {
   // The turn has ended and the task has not, because helpers still run.
   waiting = false;
   private ended = new Map<string, string>();
   private timer: NodeJS.Timeout | null = null;
-  // Since a pause and until your next message, a turn that a background task starts is stopped.
+  // Since a pause or stop and until your next message, a turn that a background task starts is stopped.
   private quiet = false;
   private stopNext = false;
 
