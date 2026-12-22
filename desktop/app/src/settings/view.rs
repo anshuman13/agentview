@@ -13,7 +13,7 @@ use crate::finance::view::note;
 use crate::hub::home::Go;
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
 type Pick = Box<dyn Fn(&mut Settings, &str, &mut Window, &mut Context<Settings>)>;
 
@@ -68,17 +68,6 @@ fn footnote(text: impl Into<SharedString>, c: &Colors) -> Div {
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .child(text.into())
-}
-
-pub(super) fn loading(c: &Colors) -> AnyElement {
-    div()
-        .flex()
-        .items_center()
-        .min_h(kit::ROW_MIN)
-        .px(kit::ROW_PAD)
-        .text_color(c.fg_muted)
-        .child("Loading…")
-        .into_any_element()
 }
 
 fn group_look(group: &str, c: &Colors) -> (&'static str, Hsla) {
@@ -158,7 +147,7 @@ impl Settings {
     fn models(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(public) = self.public.clone() else {
-            return self.unread().is_none().then(|| loading(&c)).into_iter().collect();
+            return vec![];
         };
         let mut out = vec![];
         let router_btn = kit::button("st-router", if self.router_open { "Close" } else { "Configure" }, &c)
@@ -327,7 +316,7 @@ impl Settings {
     fn macs(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(connect) = self.connect.clone() else {
-            return self.unread().is_none().then(|| loading(&c)).into_iter().collect();
+            return vec![];
         };
         let base = self.api.base().to_string();
         let mut out = vec![setting(
@@ -413,7 +402,7 @@ impl Render for Settings {
             .map(|&g| {
                 let (icon, tone) = group_look(g, &c);
                 let on = g == self.group;
-                div()
+                let row = div()
                     .id(SharedString::from(format!("st-group-{g}")))
                     .flex()
                     .items_center()
@@ -432,8 +421,8 @@ impl Render for Settings {
                             .when(on, |d| d.font_weight(FontWeight::MEDIUM))
                             .child(g),
                     )
-                    .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)))
-                    .into_any_element()
+                    .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)));
+                kit::stop(row, &c, cx).into_any_element()
             })
             .collect();
         let rows = match self.group {
@@ -444,6 +433,11 @@ impl Render for Settings {
             "Tools" => self.tools(cx),
             _ => self.about(cx),
         };
+        let waits = match self.group {
+            "Models" => self.public.is_none(),
+            "Macs" => self.connect.is_none(),
+            _ => false,
+        } && self.unread().is_none();
         let notes = if self.group == "Macs" {
             self.macs_notes(&c)
         } else {
@@ -477,6 +471,7 @@ impl Render for Settings {
                 kit::failed(format!("Could not load these settings: {e}"), Some(retry), &c)
             }))
             .when(self.group == "Models", |d| d.child(self.accounts_card(cx)))
+            .when(waits, |d| d.child(kit::loading("st-loading", 3)))
             .when(!rows.is_empty(), |d| d.child(kit::list(rows, kit::ROW_PAD, &c)))
             .children(notes);
         let tone = if self.note_ok { c.fg_strong } else { c.err };
@@ -493,27 +488,29 @@ impl Render for Settings {
             .p(tokens::SPACE_4)
             .gap(px(2.))
             .children(groups);
-        div()
-            .id("settings-page")
+        let scroll = self.scroll.show(self.group, true);
+        keys::over(div().id("settings-page"), "Settings", Some(scroll))
             .track_focus(&self.focus)
             .size_full()
-            .child(kit::held(
-                kit::title_bar("Settings", Some("Preferences for this Mac and the server".into()), &c),
-                kit::page(
-                    self.group,
-                    kit::body().child(
-                        // In a narrow window the picked group goes below the list.
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .items_start()
-                            .gap(px(24.))
-                            .child(list)
-                            .child(pane),
-                    ),
-                )
-                .track_scroll(self.scroll.show(self.group, true)),
+            .child(kit::noted(
+                kit::held(
+                    kit::title_bar("Settings", None, &c),
+                    kit::page(
+                        self.group,
+                        kit::body().child(
+                            // In a narrow window the picked group goes below the list.
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .items_start()
+                                .gap(px(24.))
+                                .child(list)
+                                .child(pane),
+                        ),
+                    )
+                    .track_scroll(scroll),
+                ),
+                note,
             ))
-            .children(note)
     }
 }

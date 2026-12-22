@@ -287,7 +287,7 @@ pub fn reply(
                     div()
                         .text_size(tokens::TEXT_META)
                         .text_color(c.fg_muted)
-                        .child(clock(at)),
+                        .child(crate::hub::time::clock(at)),
                 ),
         )
         .into_any_element()
@@ -362,16 +362,6 @@ pub fn meter(ms: i64, tokens_out: u64) -> String {
         n if n < 10_000 => format!("{time} · {:.1}k tokens", n as f64 / 1000.),
         n => format!("{time} · {}k tokens", (n as f64 / 1000.).round()),
     }
-}
-
-fn clock(at: i64) -> String {
-    jiff::Timestamp::from_millisecond(at)
-        .map(|t| {
-            t.to_zoned(jiff::tz::TimeZone::system())
-                .strftime("%-I:%M %p")
-                .to_string()
-        })
-        .unwrap_or_default()
 }
 
 pub fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {

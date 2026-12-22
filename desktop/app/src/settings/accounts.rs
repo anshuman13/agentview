@@ -4,7 +4,6 @@ use gpui_kit::*;
 
 use super::Settings;
 use super::data::ClaudeAccount;
-use super::view::loading;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -76,13 +75,12 @@ impl Settings {
                 .on_click(cx.listener(|s, _, window, cx| s.load_accounts(window, cx)));
             return kit::failed(format!("Could not read the Claude accounts: {e}"), Some(retry), &c);
         }
-        let (title, rows) = match &self.accounts {
-            Some(v) => (
-                format!("Claude accounts on {}", v.mac),
-                v.accounts.iter().map(|a| self.account(a, &c, cx)).collect(),
-            ),
-            None => ("Claude accounts".into(), vec![loading(&c)]),
+        let Some(v) = &self.accounts else {
+            let rows = kit::loading("st-accounts-loading", 2);
+            return kit::group(kit::section("Claude accounts", &c), rows);
         };
+        let title = format!("Claude accounts on {}", v.mac);
+        let rows = v.accounts.iter().map(|a| self.account(a, &c, cx)).collect();
         kit::group(kit::section(title, &c), kit::list(rows, kit::ROW_PAD, &c))
     }
 }

@@ -18,13 +18,12 @@ use crate::net::SketchFile;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
 use crate::theme::in_view::list_in_view;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 use rules::{SEARCH_MIN, sketch_doc, sketch_matches, sketch_problem, sketch_rename, sketch_title};
 
 actions!(sketches, [Back, NewSketch]);
 
 const CONTEXT: &str = "Sketches";
-const FOLD: usize = 5;
 // The sizes a sketch is laid out at.
 const DESKTOP: (f32, f32) = (1280., 800.);
 const PHONE: (f32, f32) = (390., 844.);
@@ -46,7 +45,6 @@ pub struct Sketches {
     error: Option<String>,
     pub query: Entity<InputState>,
     rename: Entity<InputState>,
-    all: bool,
     open: Option<SketchFile>,
     device: &'static str,
     theme: &'static str,
@@ -96,7 +94,6 @@ impl Sketches {
             error: None,
             query,
             rename,
-            all: false,
             open: None,
             device: "desktop",
             theme: "light",
@@ -498,7 +495,7 @@ impl Sketches {
                             ),
                         )
                 }
-                _ => div().p(px(32.)).child(kit::empty("Loading…", &c)),
+                _ => div().p(px(32.)).child(kit::loading("sk-one-loading", 4)),
             };
         div()
             .flex()
@@ -611,7 +608,7 @@ impl Sketches {
         }
         let (r, d, file) = (name.clone(), name.clone(), f.clone());
         let meta = (f.mtime > 0.).then(|| ago(f.mtime as i64));
-        kit::row(format!("sk-{i}"), &c)
+        kit::stop(kit::row(format!("sk-{i}"), &c), &c, cx)
             .child(kit::tile("paintcan", c.accent))
             .child(kit::lines(sketch_title(&name).to_string(), meta, &c))
             .child(
@@ -638,16 +635,18 @@ impl Sketches {
 
     fn head_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let sub = self.list.as_ref().map(|l| match l.len() {
-            1 => "1 sketch".to_string(),
-            n => format!("{n} sketches"),
-        });
-        kit::title_bar("Sketches", sub, &c).child(kit::primary("sk-new", "New sketch", "add", &c).on_click(
-            cx.listener(|s, _, window, cx| {
-                s.focus.focus(window, cx);
-                window.dispatch_action(Box::new(NewSketch), cx);
-            }),
-        ))
+        let new = kit::primary("sk-new", "New sketch", "add", &c).on_click(cx.listener(|s, _, window, cx| {
+            s.focus.focus(window, cx);
+            window.dispatch_action(Box::new(NewSketch), cx);
+        }));
+        let many = self.list.as_ref().is_some_and(|l| l.len() > SEARCH_MIN);
+        let searched = many || !self.query.read(cx).value().is_empty();
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .child(kit::title_bar("Sketches", None, &c).child(new))
+            .when(searched, |d| d.child(kit::search(&self.query, &c)))
     }
 
     fn list_el(&self, cx: &mut Context<Self>) -> Div {
@@ -661,7 +660,7 @@ impl Sketches {
         let waits = failed.is_none();
         let column = column.children(failed);
         let Some(list) = list else {
-            return column.when(waits, |d| d.child(kit::empty("Loading…", &c)));
+            return column.when(waits, |d| d.child(kit::loading("sk-loading", 6)));
         };
         if list.is_empty() {
             return column.child(kit::empty("No sketches yet. Ask for one with /sketch <what>", &c));
@@ -673,67 +672,38 @@ impl Sketches {
             .cloned()
             .collect();
         let n = shown.len();
-        let take = if self.all || !query.is_empty() { n } else { FOLD };
-        let label = if query.is_empty() {
-            "Newest first".to_string()
+        let label = if query.is_empty() { "Newest first" } else { "Matches" };
+        let field = self
+            .renaming
+            .as_ref()
+            .and_then(|r| shown.iter().position(|f| f.name == *r));
+        let row = cx.processor(move |s, i: usize, _, cx| s.row_el(i, &shown[i], cx));
+        let card = list_in_view(n, kit::ROW_MIN, ROW_INSET, field, &c, row);
+        column.child(if n == 0 {
+            kit::group(
+                kit::section(label, &c),
+                kit::card(&c)
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .py(tokens::SPACE_16)
+                    .child(div().text_color(c.fg_muted).child("No sketches match"))
+                    .child(
+                        kit::action("sk-clear", "Clear search", "close", &c).on_click(cx.listener(
+                            |s, _, window, cx| {
+                                s.query.update(cx, |i, cx| i.set_value("", window, cx));
+                            },
+                        )),
+                    ),
+            )
         } else {
-            format!("{n} of {}", list.len())
-        };
-        let card = if take < n {
-            let mut rows: Vec<AnyElement> = (0..take).map(|i| self.row_el(i, &shown[i], cx)).collect();
-            rows.push(
-                kit::more_row("sk-all", format!("Show all {n}"), &c)
-                    .pl(ROW_INSET)
-                    .on_click(cx.listener(|s, _, _, cx| {
-                        s.all = true;
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            );
-            kit::list(rows, ROW_INSET, &c)
-        } else {
-            let field = self
-                .renaming
-                .as_ref()
-                .and_then(|r| shown.iter().position(|f| f.name == *r));
-            let row = cx.processor(move |s, i: usize, _, cx| s.row_el(i, &shown[i], cx));
-            list_in_view(n, kit::ROW_MIN, ROW_INSET, field, &c, row)
-        };
-        column
-            .when(list.len() > SEARCH_MIN || !query.is_empty(), |d| {
-                d.child(
-                    kit::field(&c)
-                        .child(kit::icon("search", px(14.), c.fg_muted))
-                        .child(div().flex_1().child(Input::new(&self.query).appearance(false))),
-                )
-            })
-            .child(if n == 0 {
-                kit::group(
-                    kit::section(label, &c),
-                    kit::card(&c)
-                        .items_center()
-                        .gap(tokens::SPACE_8)
-                        .py(tokens::SPACE_16)
-                        .child(div().text_color(c.fg_muted).child("No sketches match"))
-                        .child(
-                            kit::action("sk-clear", "Clear search", "close", &c).on_click(cx.listener(
-                                |s, _, window, cx| {
-                                    s.query.update(cx, |i, cx| i.set_value("", window, cx));
-                                },
-                            )),
-                        ),
-                )
-            } else {
-                kit::group(kit::section(label, &c), card)
-            })
+            kit::group(kit::section(label, &c), card)
+        })
     }
 }
 
 impl Render for Sketches {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let root = div()
-            .id("sketches")
-            .key_context(CONTEXT)
+        let root = keys::over(div().id("sketches"), CONTEXT, Some(&self.scroll))
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back))
             .size_full();
@@ -748,10 +718,7 @@ impl Render for Sketches {
             }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
-        root.child(kit::held(
-            self.head_el(cx),
-            kit::page("sketches-body", self.list_el(cx)).track_scroll(&self.scroll),
-        ))
-        .children(note)
+        let page = kit::page("sketches-body", self.list_el(cx)).track_scroll(&self.scroll);
+        root.child(kit::noted(kit::held(self.head_el(cx), page), note))
     }
 }
