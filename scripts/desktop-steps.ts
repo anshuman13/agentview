@@ -80,7 +80,7 @@ const PAGES: Record<string, Page> = {
     name: 'Travel',
     parts: { list: ['key Escape'], trip: ['key Escape', '880 541'], old: ['key Escape', '584 652'] },
   },
-  usage: { name: 'Usage', parts: { tokens: ['880 663'] } },
+  usage: { name: 'Usage', parts: { tokens: ['"Tokens per day"'] } },
   mcp: { name: 'MCP', search: '1190 64', parts: { tools: ['900 150'] } },
   sketches: { name: 'Sketches', search: '890 172', parts: { all: ['640 541'] } },
   pulls: { side: '23 260', at: '200 560', parts: { pull: ['200 130'] } },

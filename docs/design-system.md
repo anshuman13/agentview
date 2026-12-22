@@ -223,6 +223,7 @@ The desktop's line chart (`theme/chart.rs`, shown on the Design page under Line 
 - x is the real date. More than 7 days without data leaves a hole, with a 2px dash of `chartGrid` across. One point is a dot, and no points say "No values for this period" in the chart's height.
 - A stock's or index's line takes `gain` or `loss` by its period's change. The portfolio's stays `chart1`, and the change above it takes the colour.
 - In percent mode the 0% line is drawn and always labelled, and the area lies between it and the line on both sides.
+- `.within(0.0, 100.0)` fixes the lowest and highest value, for a share of a whole such as Usage's limits.
 - `.log(true)` puts a price on a log scale, where equal heights are equal percentages. The value lines are then three of 1, 2 and 5 times a power of ten, or even steps where the prices span less. The page offers it on 5Y and 10Y only.
 - Under the mouse, a 1px `fgMuted` line marks the nearest day with an 8px dot on each series; within 6px of a trade's triangle it marks the trade's day, and the page adds the trade to the date ("Bought 10 at 128,40"). The number above the chart (`chart::head`), its change and the period's name turn into that day's value, change since the start and date. With the chart focused, Left and Right move a day, Shift with them a week, and Escape ends it. Nothing floats over the line.
 - Sparklines (`chart::spark`) are 64x24px.

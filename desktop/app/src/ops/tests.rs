@@ -62,6 +62,27 @@ fn usage_fixture() {
 }
 
 #[test]
+fn a_limit_says_when_its_pace_fills_it() {
+    let hour = 3_600_000;
+    // The window began at 0, so it resets after five hours.
+    let at = |pct: f64, hours: f64| {
+        let now = (hours * hour as f64) as i64;
+        usage::full_at(pct, Some(usage::FIVE_HOURS), usage::FIVE_HOURS, now)
+    };
+    assert_eq!(at(50.0, 2.0), Some(4 * hour));
+    // It lasts until the reset, or exactly that long.
+    assert_eq!(at(30.0, 2.0), None);
+    assert_eq!(at(40.0, 2.0), None);
+    // A few minutes say nothing yet, and a full one is full.
+    assert_eq!(at(20.0, 0.2), None);
+    assert_eq!(at(100.0, 2.0), None);
+    assert_eq!(at(0.0, 2.0), None);
+    // The reset is past or not known.
+    assert_eq!(at(90.0, 6.0), None);
+    assert_eq!(usage::full_at(50.0, None, usage::FIVE_HOURS, hour), None);
+}
+
+#[test]
 fn mcp_groups() {
     let labels = default_labels();
     for c in cases("mcp-groups") {

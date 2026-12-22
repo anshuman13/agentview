@@ -1100,6 +1100,25 @@ const pullDetail = () => ({
 
 const usageWindow = (pct: number, hours: number) => ({ pct, resetsAt: Date.now() + hours * 3_600_000 });
 
+// The use of a week, sampled every half hour, and 30 days of tokens.
+const usageSeries = () =>
+  Array.from({ length: 7 * 48 }, (_, i) => ({
+    at: Date.now() - (7 * 48 - i) * 1_800_000,
+    fiveHour: Math.round((i % 10) * (4 + 4 * Math.abs(Math.sin(i / 60)))),
+    week: Math.round((i < 200 ? 20 + i / 4 : (i - 200) * 0.43) * 10) / 10,
+  }));
+const usageDays = () =>
+  Array.from({ length: 30 }, (_, i) => {
+    const part = 1 + Math.sin(i / 2);
+    return {
+      day: ymd(Date.now() - (29 - i) * DAY),
+      input: 90_000 * part,
+      output: 60_000 * part,
+      cacheWrite: 400_000 * part,
+      cacheRead: 5_000_000 * part,
+    };
+  });
+
 const mcpServer = (name: string, status: string, more: object = {}) => ({
   name,
   status,
@@ -1130,8 +1149,8 @@ const GET: Record<string, (u: URL) => unknown> = {
         account: 'main',
         name: 'Account 1',
         latest: { at: Date.now(), fiveHour: usageWindow(42, 2.8), week: usageWindow(59, 102), models: [] },
-        series: [],
-        days: [],
+        series: usageSeries(),
+        days: usageDays(),
       },
       {
         account: 'codex',

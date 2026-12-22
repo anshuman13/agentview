@@ -290,6 +290,7 @@ pub struct Chart {
     format: fn(f64) -> String,
     percent: bool,
     baseline: Option<f64>,
+    within: Option<(f64, f64)>,
     log: bool,
     marks: Vec<(i64, bool)>,
 }
@@ -308,6 +309,7 @@ pub fn chart(
         format,
         percent: false,
         baseline: None,
+        within: None,
         log: false,
         marks: vec![],
     }
@@ -324,6 +326,12 @@ impl Chart {
     // A value that is always in view, with a line.
     pub fn baseline(mut self, value: f64) -> Self {
         self.baseline = Some(value);
+        self
+    }
+
+    // The lowest and highest value it shows, whatever the values are: a share of a limit is read against the whole.
+    pub fn within(mut self, lo: f64, hi: f64) -> Self {
+        self.within = Some((lo, hi));
         self
     }
 
@@ -396,6 +404,7 @@ impl RenderOnce for Chart {
                 format: self.format,
                 percent: self.percent,
                 baseline: self.baseline,
+                within: self.within,
                 log: self.log,
                 marks: self.marks,
                 c,
@@ -578,6 +587,7 @@ struct Plot {
     format: fn(f64) -> String,
     percent: bool,
     baseline: Option<f64>,
+    within: Option<(f64, f64)>,
     log: bool,
     marks: Vec<(i64, bool)>,
     c: Colors,
@@ -694,7 +704,7 @@ impl Element for Plot {
         let shown: Vec<f64> = points.chain(self.baseline).collect();
         let on_log = self.log.then(|| log_range(shown.iter().copied())).flatten();
         let log = on_log.is_some();
-        let (lo, hi) = on_log.or_else(|| range(shown, self.percent))?;
+        let (lo, hi) = on_log.or(self.within).or_else(|| range(shown, self.percent))?;
         let lines = if log {
             log_steps(lo, hi)
         } else {

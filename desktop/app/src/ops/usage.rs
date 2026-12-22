@@ -5,6 +5,7 @@ use jiff::tz::TimeZone;
 use super::data::{UsageAccount, UsageDay, UsageLatest, UsagePoint, UsageWindow};
 
 const HOUR: i64 = 3_600_000;
+pub const FIVE_HOURS: i64 = 5 * HOUR;
 const WEEK: i64 = 7 * 24 * HOUR;
 pub const TOKEN_KINDS: [(&str, &str); 4] = [
     ("input", "Input"),
@@ -23,6 +24,8 @@ pub struct LimitRow {
     pub label: String,
     pub pct: f64,
     pub text: String,
+    // When it is used up at the pace so far, if that is before the reset.
+    pub full: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -64,11 +67,25 @@ pub fn reset_text(resets_at: Option<i64>, now: i64) -> String {
     }
 }
 
-fn window_row(label: &str, w: &UsageWindow, now: i64) -> LimitRow {
+// When a window of the length `window` is used up if the use goes on as since it began. None when it lasts until the
+// reset, is used up already, or began too short ago to tell.
+pub fn full_at(pct: f64, resets_at: Option<i64>, window: i64, now: i64) -> Option<i64> {
+    let reset = resets_at?;
+    let from = reset - window;
+    let passed = now - from;
+    if passed < window / 10 || pct <= 0.0 || pct >= 100.0 {
+        return None;
+    }
+    let full = from + (passed as f64 * 100.0 / pct) as i64;
+    (full > now && full < reset).then_some(full)
+}
+
+fn window_row(label: &str, w: &UsageWindow, window: i64, now: i64) -> LimitRow {
     LimitRow {
         label: label.into(),
         pct: jround(w.pct),
         text: reset_text(w.resets_at, now),
+        full: full_at(w.pct, w.resets_at, window, now),
     }
 }
 
@@ -84,13 +101,13 @@ pub fn limit_rows(latest: Option<&UsageLatest>, now: i64) -> Vec<LimitRow> {
     let Some(l) = latest else { return vec![] };
     let mut rows = vec![];
     if let Some(w) = &l.five_hour {
-        rows.push(window_row("5-hour", w, now));
+        rows.push(window_row("5-hour", w, FIVE_HOURS, now));
     }
     if let Some(w) = &l.week {
-        rows.push(window_row("Weekly", w, now));
+        rows.push(window_row("Weekly", w, WEEK, now));
     }
     for m in &l.models {
-        rows.push(window_row(model_label(&m.name), m, now));
+        rows.push(window_row(model_label(&m.name), m, WEEK, now));
     }
     if let Some(x) = &l.extra {
         let text = match (x.enabled, x.used, x.limit) {
@@ -105,6 +122,7 @@ pub fn limit_rows(latest: Option<&UsageLatest>, now: i64) -> Vec<LimitRow> {
             label: "Extra usage".into(),
             pct: jround(x.pct.unwrap_or(0.0)),
             text,
+            full: None,
         });
     }
     rows
