@@ -50,7 +50,7 @@ impl HubSearch {
         };
         let on = self.cursor == Some(i);
         kit::row(("hit", i), &c)
-            .when(on, |d| self.reveal.mark(d.bg(c.list_selected)))
+            .when(on, |d| self.reveal.mark(d.bg(c.list_focus_selected)))
             .when(past, |d| d.opacity(0.6))
             .child(
                 div()

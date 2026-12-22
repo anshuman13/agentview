@@ -107,7 +107,7 @@ The values are in `shared/design/colours.json`, and the Colour page of the Desig
 | Field fill | `field` |
 | Hovered row | `list_hover` |
 | Selected row | `list_selected` |
-| Selected row in the focused list | `list_focus_selected` |
+| Selected row in the focused list, and on a card, where `list_selected` hardly shows in dark | `list_focus_selected` |
 | Hub card and its hover | `card`, `card_hover` |
 | Text | `fg`, `fg_strong` |
 | Secondary text | `fg_muted` |

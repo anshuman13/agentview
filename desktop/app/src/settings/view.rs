@@ -414,7 +414,7 @@ impl Render for Settings {
                     .px(tokens::SPACE_6)
                     .rounded(px(8.))
                     .cursor_pointer()
-                    .when(on, |d| d.bg(c.list_selected))
+                    .when(on, |d| d.bg(c.list_focus_selected))
                     .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
                     .child(kit::tile(icon, tone).size(px(24.)).rounded(px(6.)))
                     .child(
