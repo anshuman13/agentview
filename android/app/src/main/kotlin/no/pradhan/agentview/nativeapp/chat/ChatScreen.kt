@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.gitStatus
@@ -68,6 +69,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.ui.transcriptDensity
 import no.pradhan.agentview.nativeapp.workspace.ChangesPager
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
@@ -231,7 +233,11 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         }
         SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
             val openFile = remember(panels, live.id, live.sessionId) { pathOpener(hub, panels, live) }
-            CompositionLocalProvider(LocalOpenFile provides openFile, LocalRunShell provides runShell) {
+            CompositionLocalProvider(
+                LocalOpenFile provides openFile,
+                LocalRunShell provides runShell,
+                LocalDensity provides transcriptDensity()
+            ) {
                 val failed = if (live.failed && !running && !hub.readOnly) {
                     failedLine(
                         view.events,

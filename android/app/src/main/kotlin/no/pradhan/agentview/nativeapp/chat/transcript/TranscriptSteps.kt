@@ -67,6 +67,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.ui.plural
@@ -255,7 +256,7 @@ internal fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         if (command.isNotEmpty()) {
-            Pre(shellText(remember(command) { shellTokens(command) }), wrap = false)
+            Pre(shellText(remember(command) { shellTokens(command) }), wrap = codeWrap)
         } else {
             Pre(
                 codeColors(
@@ -264,7 +265,7 @@ internal fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
                     },
                     "json"
                 ),
-                wrap = false
+                wrap = codeWrap
             )
         }
         if (result != null) {
