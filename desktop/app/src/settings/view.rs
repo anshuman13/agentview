@@ -88,18 +88,6 @@ fn group_look(group: &str, c: &Colors) -> (&'static str, Hsla) {
     }
 }
 
-// What a group is for.
-fn group_line(group: &str) -> &'static str {
-    match group {
-        "Appearance" => "How the app looks",
-        "Editor" => "How files and diffs read",
-        "Models" => "The accounts and models for chats",
-        "Macs" => "The Mac this window works on",
-        "Tools" => "What agents can call, and the design system",
-        _ => "This app and the connected Mac",
-    }
-}
-
 impl Settings {
     fn appearance(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
@@ -558,7 +546,10 @@ impl Render for Settings {
             div()
                 .flex_none()
                 .pb(tokens::SPACE_12)
-                .child(kit::heading(self.group, group_line(self.group), &c))
+                .text_size(tokens::TEXT_TITLE)
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg_strong)
+                .child(self.group)
         });
         let part = if searches { "search" } else { self.group };
         let scroll = self.scroll.show(part, true);
