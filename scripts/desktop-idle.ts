@@ -46,11 +46,12 @@ async function raiseWhenUnused() {
 
 // The command palette finds a page by its title; the pages not listed here are found by their name.
 const TITLES: Record<string, string> = {
+  files: 'Explorer',
   wiki: 'Library',
   jobs: 'Routines',
   'hub-search': 'Search hub',
   summary: 'Slack summary',
-  changes: 'Source Control',
+  changes: 'Source control',
   github: 'Pull requests',
 };
 console.log('| Page | Frames in 30 s | CPU % | Active |\n| --- | --- | --- | --- |');
