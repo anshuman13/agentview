@@ -94,6 +94,11 @@ class WorkLogicTest {
         assertEquals(listOf("Start", "Chat", 2, 3, 4), shape(flowRows(flow, setOf("Chat"))).take(5))
     }
 
+    @Test fun aFoldedLaneKeepsEveryStartedTask() {
+        val flow = flow("every task a live agent is on works, and one whose helper ended is started")
+        assertEquals(listOf("", 2, 3, 4), shape(flowRows(flow, emptySet())))
+    }
+
     @Test fun aMergedTaskShowsItsCommitsOrWhyThereAreNone() {
         val tasks = flow("a merged task shows its commits, or why there are none").tasks
         assertEquals("1a2b3c4 Add the header\n5d6e7f8 Test the header", proofText(tasks.first { it.text == "Header" }))

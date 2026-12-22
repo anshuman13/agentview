@@ -12,7 +12,7 @@ import no.pradhan.agentview.nativeapp.net.SubChatCommit
 data class FlowTask(
     val n: Int,
     val text: String,
-    // merged, working, built (waits for its test), blocked or waiting.
+    // merged, working, started (nobody on it now), built (waits for its test), blocked or waiting.
     val state: String,
     val agent: String? = null,
     val agentId: String? = null,
@@ -25,7 +25,7 @@ data class FlowTask(
     val noCommit: String? = null
 ) {
     val merged get() = state == "merged"
-    val active get() = needs || state == "working" || state == "built"
+    val active get() = needs || state in setOf("working", "started", "built")
 }
 
 @Serializable

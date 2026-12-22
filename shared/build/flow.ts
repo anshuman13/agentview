@@ -9,8 +9,8 @@ export type FlowTask = {
   // Its place in the spec's list, set aside tasks counted.
   n: number;
   text: string;
-  // built: waits for its test.
-  state: 'merged' | 'working' | 'built' | 'blocked' | 'waiting';
+  // working: a live agent is on it. started: marked in progress, nobody on it now. built: waits for its test.
+  state: 'merged' | 'working' | 'started' | 'built' | 'blocked' | 'waiting';
   // "Main agent" or "Helper 2", only while it works on the task.
   agent?: string;
   // The helper's subagent.
@@ -100,6 +100,12 @@ function mainTask(lines: Line[], helped: Set<number>) {
   return at ? at.i : -1;
 }
 
+// An open task no live agent is on.
+function idleState(l: Line) {
+  if (l.built) return 'built';
+  return l.doing ? 'started' : 'waiting';
+}
+
 type FlowRun = Pick<ChatRun, 'state' | 'why' | 'phase' | 'proofs'> & { rounds?: { outcome: string; line: string }[] };
 
 // What a blocked task waits for: the question its last round asked, else why the run paused.
@@ -129,7 +135,7 @@ export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], a
     const shown = { ...base, ...(l.step && { step: l.step }), ...(l.loop && { loop: l.loop }) };
     const helper = helpers.findIndex((a) => helperTask(a) === i + 1);
     if (helper >= 0) return { ...shown, state: 'working', agent: `Helper ${helper + 1}`, agentId: helpers[helper].id };
-    if (i !== main) return { ...shown, state: l.built ? 'built' : 'waiting' };
+    if (i !== main) return { ...shown, state: idleState(l) };
     if (stuck) return { ...shown, state: 'blocked', needs: true, why: blockedWhy(run, asks) };
     return { ...shown, state: 'working', agent: 'Main agent' };
   });

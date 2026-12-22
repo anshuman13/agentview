@@ -182,7 +182,7 @@ impl Flow {
         let edge = match t.state {
             _ if t.needs => c.warn,
             FlowState::Working => c.agent,
-            FlowState::Built => c.fg_muted,
+            FlowState::Built | FlowState::Started => c.fg_muted,
             _ => c.border,
         };
         let title = format!("{}. {}", t.n, t.text);

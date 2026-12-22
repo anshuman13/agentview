@@ -77,6 +77,7 @@ private fun taskMeta(facts: BuildFacts, t: FlowTask, result: TaskResult?, helper
     val lines = when (t.state) {
         "merged" -> listOf(result?.line, proofText(t) ?: result?.commit)
         "working" -> listOf(workLine(facts, t, helper) { now.value }, t.loop)
+        "started" -> listOf("Started, no agent on it now", t.loop)
         "built" -> listOf("Built, waits for its test")
         "blocked" -> listOf(t.why, t.loop)
         else -> listOf(t.loop)

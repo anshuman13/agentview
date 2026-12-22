@@ -33,6 +33,8 @@ pub enum FlowStep {
 pub enum FlowState {
     Merged,
     Working,
+    // Marked in progress, but no agent is on it now.
+    Started,
     // Waits for its test.
     Built,
     Blocked,

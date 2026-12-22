@@ -40,6 +40,7 @@ internal fun TaskDot(t: FlowTask) {
         when {
             t.needs -> dot.background(av.warn)
             t.state == "working" -> dot.background(av.agent)
+            t.state == "started" -> dot.border(Tokens.hairline, av.fgMuted, CircleShape)
             t.merged -> dot.background(av.fgMuted)
             t.state == "built" -> dot.dashedBorder(Tokens.hairline, av.fgMuted, Tokens.sp6)
             else -> dot.border(Tokens.hairline, av.borderStrong, CircleShape)

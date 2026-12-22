@@ -55,7 +55,7 @@ at once, one Agent subagent per task in its own worktree, and cherry-picks their
 resumes a minute after the reset.
 
 `GET /api/chat/build-flow` gives the chat's newest build as lanes (`shared/build/flow.ts`, cases in `build-flow.json`): the
-`###` headings under Tasks, with each task merged, being worked on, built (waits for its test), blocked or waiting. The
+`###` headings under Tasks, with each task merged, being worked on by a live agent, started (marked in progress, but no agent is on it now), built (waits for its test), blocked or waiting. The
 task brief asks the agent to end the spec line with its step, " (in progress: build)", then test, evaluate and merge,
 " (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)"; a step nobody wrote is left out. A helper
 belongs to the task its description names ("Task 9: ..."). `specAt` on the run changes when a tool changed the spec, so
@@ -73,7 +73,7 @@ card waiting for approval has Build all, a paused or blocked one Resume, and onc
 build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
 `build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
 ([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its lanes (`chat/work/BuildTasks.kt`):
-a dot per task, then only the tasks being worked on, each with its agent, latest step, time, round and the four steps
+a dot per task, then only the tasks started and not merged, each with its agent, latest step, time, round and the four steps
 when one was reported. A lane that needs you is first, with the answer or Resume in the blocked task. A tap on a lane
 shows all its tasks with results and commits, a tap on a helper's task its agent page, on the main agent's its messages.
 "Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed

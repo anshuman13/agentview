@@ -18,6 +18,7 @@ pub fn line(t: &FlowTask) -> String {
             let agent = t.agent.as_deref().unwrap_or("Agent");
             t.step.map_or_else(|| agent.to_owned(), |s| format!("{agent} · {s:?}"))
         }
+        FlowState::Started => "Started, no agent on it now".into(),
         FlowState::Built => "Built, next to test".into(),
         FlowState::Blocked => t.why.clone().unwrap_or_default(),
         FlowState::Waiting => String::new(),
@@ -147,6 +148,9 @@ mod tests {
         assert_eq!(titles, ["Codex", "Start", "Chat", "Pages", "Last, alone"]);
 
         let paused = flow("paused by you, the reported step stays");
-        assert_eq!(card(paused, 2), (String::new(), Some([Done, Now, Open, Open])));
+        assert_eq!(
+            card(paused, 2),
+            ("Started, no agent on it now".into(), Some([Done, Now, Open, Open]))
+        );
     }
 }
