@@ -812,7 +812,7 @@ impl Render for Composer {
             session.compacting == Some(true),
             running,
         );
-        let context = context_percent(session);
+        let context = context_percent(session).filter(|p| *p > 0);
         let attachments = can(session, "attachments");
         let stops = stops(running, &self.text(cx));
         if self.hint != hint {
