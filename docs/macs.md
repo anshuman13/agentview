@@ -50,9 +50,9 @@ and the outbox is sent on every connect.
   in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile. It holds
   `~/.android-keys/build.lock` while it runs, a lock Novel Reader's build shares, so two phone builds on one Mac queue
   instead of running at once.
-- The unit tests compare the chat screen and the Board page with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
+- The unit tests compare the chat screen, the session rows and the Board page with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
   change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-  ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or `'*BoardScreenshotTest'`), look at the images and
+  ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or another `'*ScreenshotTest'`), look at the images and
   commit them.
 - Phone installs are done from Labrat. A release build signs with `~/.android-keys/agentview.keystore` (store and key
   password `android`, alias `androiddebugkey`; override the path with `-PagentviewKeystore=<path>`). On Labrat it is a
