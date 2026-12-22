@@ -687,18 +687,6 @@ impl Render for Changes {
             .child(self.sync_bar(&c, cx))
             .child(self.commit_box(&c, cx))
             .children(self.ask_bar(&c, cx))
-            .children(self.problem().map(|e| {
-                div()
-                    .id("scm-error")
-                    .flex_none()
-                    .max_h(px(160.))
-                    .overflow_y_scroll()
-                    .px(tokens::SPACE_12)
-                    .pb(tokens::SPACE_6)
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.err)
-                    .child(e)
-            }))
             .child(
                 div()
                     .id("scm-files")
@@ -723,5 +711,18 @@ impl Render for Changes {
                         )
                     }),
             )
+            // Under the files, so a refused write does not move the buttons the pointer is on.
+            .children(self.problem().map(|e| {
+                div()
+                    .id("scm-error")
+                    .flex_none()
+                    .max_h(px(160.))
+                    .overflow_y_scroll()
+                    .px(tokens::SPACE_12)
+                    .py(tokens::SPACE_6)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.err)
+                    .child(e)
+            }))
     }
 }
