@@ -62,12 +62,12 @@ fun appCounts(
     )
 }
 
-enum class AgentGroup(val label: String) { Input("Needs input"), Working("Working"), Review("Ready for review") }
+enum class ChatGroup(val label: String) { Needs("Needs you"), Done("Finished since you looked"), Running("Running") }
 
-// Duet's task groups for live chats.
-fun agentGroup(c: CountChat) = when {
-    c.waits -> AgentGroup.Input
-    c.tone == ChatTone.Running -> AgentGroup.Working
-    c.state == ChatState.Done -> AgentGroup.Review
+// The group of an open chat in the Chats sheet, by the same tests as the counts; null for one that is idle.
+fun chatGroup(c: CountChat) = when {
+    c.waits -> ChatGroup.Needs
+    c.tone == ChatTone.Running -> ChatGroup.Running
+    c.state == ChatState.Done -> ChatGroup.Done
     else -> null
 }

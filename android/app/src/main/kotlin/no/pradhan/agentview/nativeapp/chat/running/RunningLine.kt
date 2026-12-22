@@ -43,22 +43,13 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The line above the composer for everything that runs, and the sheet its left part opens. onChats is null where the
-// Sessions list is already beside the chat.
+// The line above the composer for everything that runs. withChats is false where the Sessions list is already beside
+// the chat.
 @Composable
-internal fun Running(
-    hub: Hub,
-    live: LiveChat,
-    session: SessionInfo?,
-    view: ChatView,
-    panels: ChatPanels,
-    onOpenAgent: (String) -> Unit,
-    onChats: (() -> Unit)?
-) {
-    val work = rememberRunningWork(hub, live, session, view)
+internal fun Running(hub: Hub, work: RunningWork, panels: ChatPanels, withChats: Boolean) {
     val reading = rememberReading(hub)
     val here = work.here.isNotEmpty()
-    val elsewhere = onChats != null && work.elsewhere.isNotEmpty()
+    val elsewhere = withChats && work.elsewhere.isNotEmpty()
     if (here || elsewhere) {
         val needsYou = work.needsHere || (elsewhere && work.needsElsewhere)
         AnimatedVisibility(
@@ -66,10 +57,9 @@ internal fun Running(
             enter = expandVertically(tween(Tokens.dur * 2)),
             exit = shrinkVertically(tween(Tokens.dur * 2))
         ) {
-            RunningLine(work, { panels.running = true }, onChats.takeIf { elsewhere })
+            RunningLine(work, { panels.running = true }, if (elsewhere) ({ panels.chats = true }) else null)
         }
     }
-    if (panels.running) RunningSheet(hub, live, session, view.agents, work, panels, onOpenAgent)
 }
 
 @Composable
@@ -116,7 +106,7 @@ private fun Elsewhere(work: RunningWork, onClick: () -> Unit) = Row(
 }
 
 @Composable
-private fun rememberRunningWork(hub: Hub, live: LiveChat, session: SessionInfo?, view: ChatView): RunningWork {
+internal fun rememberRunningWork(hub: Hub, live: LiveChat, session: SessionInfo?, view: ChatView): RunningWork {
     val chats by hub.store.state.select { it.live }
     val runs by hub.store.state.select { it.runs }
     val ws by hub.workspace.collectAsStateWithLifecycle()

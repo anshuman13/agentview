@@ -194,6 +194,7 @@ data class LiveRun(
     val nextAt: Long? = null,
     val round: Int = 0,
     val needsYou: Boolean = false,
+    val progress: String? = null,
     val outcome: String? = null,
     val line: String? = null,
 )

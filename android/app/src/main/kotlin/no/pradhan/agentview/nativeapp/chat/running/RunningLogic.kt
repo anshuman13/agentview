@@ -7,6 +7,8 @@ import no.pradhan.agentview.nativeapp.chat.build.BuildRow
 import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.build.openBuilds
 import no.pradhan.agentview.nativeapp.chat.build.taskText
+import no.pradhan.agentview.nativeapp.chat.chats.OpenChat
+import no.pradhan.agentview.nativeapp.chat.chats.openChats
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.checklistDone
 import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
@@ -65,6 +67,8 @@ data class RunningWork(
     val here: String = "",
     // The right part, empty when no other chat needs you or runs.
     val elsewhere: String = "",
+    // The other chats behind the right part, as the Chats sheet lists them.
+    val others: List<OpenChat> = emptyList(),
     val needsHere: Boolean = false,
     val needsElsewhere: Boolean = false
 ) {
@@ -87,8 +91,8 @@ fun runningWork(f: RunningFacts): RunningWork {
     val children = f.builds.mapNotNull { it.chatId }.toSet()
     val sides = f.chats.filter { it.id != f.chat.id && it.isOneOf(f.sideSessions) }
     val mine = sides.map { it.id }.toSet() + children + f.chat.id
-    val others = f.chats.filter { it.id !in mine }.map { countChat(it, f.seen) }
-    val counts = appCounts(others, "", 0, emptyList(), emptyMap())
+    val others = f.chats.filter { it.id !in mine }
+    val counts = appCounts(others.map { countChat(it, f.seen) }, "", 0, emptyList(), emptyMap())
     val work = RunningWork(
         agents = runningAgents(f),
         builds = openBuilds(f.builds).map { runningBuild(it, f) }.sortedBy { !it.needs },
@@ -104,6 +108,7 @@ fun runningWork(f: RunningFacts): RunningWork {
             counts.running > 0 -> "${plural(counts.running, "chat")} running"
             else -> ""
         },
+        others = openChats(others, f.seen),
         needsHere = work.builds.any { it.needs } || work.sides.any { it.needs },
         needsElsewhere = counts.waiting > 0
     )

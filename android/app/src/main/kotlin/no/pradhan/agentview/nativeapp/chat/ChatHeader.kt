@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
+import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
@@ -94,7 +95,7 @@ internal fun ChatHeader(
     val reading = rememberReading(hub)
     Box(Modifier.fillMaxWidth().animateContentSize(tween(Tokens.dur * 2))) {
         if (reading) {
-            ReadingLine(hub, live, panels)
+            ReadingLine(hub, live, panels, facts.onStep)
         } else {
             FullHeader(hub, live, session, panels, cwd, facts, onChats)
         }
@@ -102,11 +103,11 @@ internal fun ChatHeader(
 }
 
 @Composable
-private fun ReadingLine(hub: Hub, live: LiveChat, panels: ChatPanels) {
+private fun ReadingLine(hub: Hub, live: LiveChat, panels: ChatPanels, onStep: (Boolean) -> Boolean) {
     val prompt = panels.prompt
     OneLine(
         prompt?.let { promptText(it.text) } ?: live.title.ifBlank { UNTITLED },
-        Modifier.fillMaxWidth()
+        Modifier.fillMaxWidth().titleSwipe(onStep)
             .clickable(onClickLabel = if (prompt == null) "Outline" else TO_PROMPT) {
                 if (prompt == null) panels.outline = true else hub.toPrompt(live, prompt)
             }
@@ -145,7 +146,7 @@ private fun FullHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onChats != null) IconBtn("menu", "Chats", onChats, tint = av.fg) else Spacer(Modifier.width(Tokens.sp6))
-        HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts.replyAt, Modifier.weight(1f))
+        HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts, Modifier.weight(1f))
         contextPercent(session?.context, session?.contextWindow)?.takeIf { session?.readOnly != true }?.let { pct ->
             ContextRing(pct) { panels.composerSheet = Picker.Ring }
         }
@@ -154,6 +155,12 @@ private fun FullHeader(
                 close()
                 newChat = true
             })
+            if (onChats != null) {
+                MenuItem("Other chats", "comment-discussion", {
+                    close()
+                    panels.chats = true
+                })
+            }
             from?.let {
                 MenuItem(it.text, "arrow-left", {
                     close()
@@ -166,8 +173,8 @@ private fun FullHeader(
                     facts.onPr(pr.number)
                 })
             }
-            if (facts.agents > 0 || facts.hasRun) {
-                MenuItem(if (facts.agents > 0) "Agents \u00b7 ${facts.agents}" else "Run", "sparkle", {
+            facts.work?.let { label ->
+                MenuItem(label, "sparkle", {
                     close()
                     panels.running = true
                 })
@@ -186,12 +193,12 @@ private fun HeaderTitle(
     session: SessionInfo?,
     panels: ChatPanels,
     place: String,
-    replyAt: Long?,
+    facts: HeaderFacts,
     modifier: Modifier = Modifier
 ) {
     // The outline has the full title.
     Column(
-        modifier.heightIn(min = Tokens.touch)
+        modifier.heightIn(min = Tokens.touch).titleSwipe(facts.onStep)
             .clickable(onClickLabel = "Outline") { panels.outline = true }.padding(horizontal = Tokens.sp2),
         verticalArrangement = Arrangement.Center
     ) {
@@ -203,7 +210,7 @@ private fun HeaderTitle(
         )
         val prompt = panels.prompt
         if (prompt == null) {
-            ChatSubtitle(place, live, session, replyAt)
+            ChatSubtitle(place, live, session, facts.replyAt)
         } else {
             OneLine(
                 promptText(prompt.text),
@@ -258,7 +265,7 @@ private fun ContextRing(pct: Int, onClick: () -> Unit) {
 private const val CONTEXT_HIGH = 80
 
 @Composable
-private fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
+internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     val chats by hub.store.state.select { it.live }
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val (here, choices) = newChatChoices(groupByRepo(chats, ws), ws, cwd)

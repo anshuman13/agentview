@@ -27,11 +27,15 @@ import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.app.sketchLink
+import no.pradhan.agentview.nativeapp.chat.chats.ChatsSheet
+import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.outline.OutlineSheet
 import no.pradhan.agentview.nativeapp.chat.running.Running
+import no.pradhan.agentview.nativeapp.chat.running.RunningSheet
+import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.StepsSheet
@@ -75,6 +79,7 @@ class ChatPanels {
 
     // The agent open in the Running sheet; null shows the list.
     var agent by mutableStateOf<String?>(null)
+    var chats by mutableStateOf(false)
     var memory by mutableStateOf(false)
     var tools by mutableStateOf(false)
     var find by mutableStateOf(false)
@@ -125,11 +130,13 @@ private fun pathOpener(hub: Hub, panels: ChatPanels, live: LiveChat): (String, I
 internal class HeaderFacts(
     val running: Boolean,
     val replyAt: Long?,
-    val agents: Int,
-    val hasRun: Boolean,
+    // The menu item that opens the Running sheet: "Agents · 3" or "Run".
+    val work: String?,
     val pr: PullRequest?,
     val onReview: (() -> Unit)?,
-    val onPr: (Int) -> Unit
+    val onPr: (Int) -> Unit,
+    // A swipe on the title: true for the next open chat, false for the previous one.
+    val onStep: (Boolean) -> Boolean
 )
 
 fun fileChat(f: FilePath, live: List<LiveChat>, fallback: String): String =
@@ -194,6 +201,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         return
     }
 
+    val work = rememberRunningWork(hub, live, session, view)
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
             hub,
@@ -204,11 +212,11 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             HeaderFacts(
                 running,
                 remember(view.events) { lastReplyAt(view.events) },
-                view.agents.size,
-                run != null,
+                if (view.agents.isEmpty()) run?.let { "Run" } else "Agents \u00b7 ${view.agents.size}",
                 prLoad.data,
                 onReview = if (left.isEmpty()) null else ({ review = 0 }),
-                onPr = { prOpen = it }
+                onPr = { prOpen = it },
+                onStep = rememberChatStep(hub, live.id, work.others)
             ),
             onChats
         )
@@ -283,7 +291,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             }
         }
         run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
-        Running(hub, live, session, view, panels, onOpenAgent, onChats)
+        Running(hub, work, panels, withChats = onChats != null)
         if (session?.readOnly == true) {
             EmptyState("Folder missing: this chat is read-only")
         } else {
@@ -301,6 +309,8 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
     if (panels.outline) {
         OutlineSheet(hub, live, running, view.events, earlier) { panels.outline = false }
     }
+    if (panels.running) RunningSheet(hub, live, session, view.agents, work, panels, onOpenAgent)
+    if (panels.chats) ChatsSheet(hub, work.others, cwd) { panels.chats = false }
     ChatSheets(hub, live, session, panels, cwd)
 }
 

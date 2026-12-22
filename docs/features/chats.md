@@ -97,14 +97,20 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   Claude chats only and cost a small cached fork of the agent every 30 s
 - **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build, 3
   commands", or "To do 2 of 5" when only Claude's list is open), with "needs you" when a build or side chat waits. The
-  right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens Sessions. A
-  build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
+  right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
+  sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open), Commands (time, last output line, Stop; a tap shows the command and its
   last 40 output lines) and To do. A chat on a run has the run's state on top, and agents that have ended are folded at
   the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both; the command rows
   are in `BackgroundShellsLogic.kt` (`shared/fixtures/shell-rows.json`)
+- **Chats sheet**: the other open chats, also under Other chats in the chat's menu: needs you (the longest wait first),
+  finished since you looked, then running, with progress ("7 of 18 done") and what each does now. The first chat that asks
+  something shows its permission, plan or question to answer there, and the next one takes its place after the answer.
+  Answer on another row shows that one instead, a tap on a row opens the chat, and New chat is at the top (`chat/chats/`)
+- A swipe left on the chat title goes to the next of these chats, right to the previous one, also from the low line shown
+  while reading. It passes each chat once before it starts over (`stepChat` in `ChatsLogic.kt`)
 - A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there.
   When Claude reported finished tasks meanwhile it says "3 things done", and a tap lists them (`doneWhileAway`). Leaving the app counts as leaving the chat
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
