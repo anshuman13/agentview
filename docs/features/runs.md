@@ -39,6 +39,8 @@ a restart keeps the time and the count, queued messages stay behind the retry, a
 fourth failure in a row, a lost sign-in or a refused request waits for you. A task that goes again after a failure, a
 usage limit, a restart, a stall, a process exit or an unticked box gets a brief that says which (`retryNote`) and asks the agent to look at uncommitted
 changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too.
+After each task and at the end the server removes the worktree and branch of every helper whose commits are on the checkout
+(`session/build/tidy.ts`). It keeps one with uncommitted files or an unmerged commit, and removes none while a helper runs.
 A permission or question in a build started with auto is refused after 30 minutes without an answer (`UNANSWERED_MINUTES`,
 `BuildLoop.unanswered`), never allowed: the agent is told not to do the same thing another way and to set the task aside if it needs
 the answer, the chat says what was refused, and the recap lists it (`unanswered` on the run). A build without auto keeps waiting.

@@ -1,8 +1,10 @@
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import { mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+
+import { sh } from './testRepo.js';
 
 const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
 
@@ -63,5 +65,45 @@ describe('canRemove', () => {
     expect(mod.canRemove({ open: false, dirty: 2, lastActive: now - 1000, merged: 7 }, now)).toBe(false);
     expect(mod.canRemove({ open: true, dirty: 0, lastActive: 0, merged: 7 }, now)).toBe(false);
     expect(mod.canRemove({ open: false, dirty: 3, lastActive: 0 }, now)).toBe(true);
+  });
+});
+
+describe('removeMergedHelper', () => {
+  function helper(repo: string, name: string) {
+    const dir = path.join(repo, '.claude/worktrees', name);
+    sh(repo, 'worktree', 'add', '-q', '-b', `worktree-${name}`, dir);
+    return { path: dir, branch: `worktree-${name}` };
+  }
+  const commit = (dir: string, text: string, subject: string) => {
+    writeFileSync(path.join(dir, 'a.txt'), text);
+    sh(dir, 'add', '-A');
+    sh(dir, 'commit', '-q', '-m', subject);
+  };
+
+  it('removes a merged helper, also one picked with a conflict, and keeps unmerged or uncommitted work', async () => {
+    const repo = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'helpers-')));
+    sh(repo, 'init', '-q', '-b', 'main');
+    writeFileSync(path.join(repo, '.gitignore'), '.claude\n');
+    commit(repo, 'one\n', 'Start');
+    const [picked, solved, unmerged, open] = ['picked', 'solved', 'unmerged', 'open'].map((n) => helper(repo, n));
+    commit(picked.path, 'two\n', 'Two');
+    commit(solved.path, 'three\n', 'Three');
+    commit(unmerged.path, 'four\n', 'Four');
+    writeFileSync(path.join(open.path, 'new.txt'), 'x');
+    sh(repo, 'cherry-pick', picked.branch);
+    expect(() => sh(repo, 'cherry-pick', solved.branch)).toThrow();
+    writeFileSync(path.join(repo, 'a.txt'), 'two\nthree\n');
+    sh(repo, 'add', '-A');
+    sh(repo, '-c', 'core.editor=true', 'cherry-pick', '--continue');
+
+    const gone: boolean[] = [];
+    for (const w of [picked, solved, unmerged, open]) gone.push(await mod.removeMergedHelper(repo, w));
+    expect(gone).toEqual([true, true, false, false]);
+    expect([picked, solved, unmerged, open].map((w) => existsSync(w.path))).toEqual([false, false, true, true]);
+    expect(sh(repo, 'branch', '--list', 'worktree-*').match(/worktree-\w+/g)).toEqual([
+      'worktree-open',
+      'worktree-unmerged',
+    ]);
+    rmSync(repo, { recursive: true, force: true });
   });
 });

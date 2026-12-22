@@ -178,6 +178,7 @@ export class Runs {
         | 'work'
         | 'proofs'
         | 'base'
+        | 'sessions'
         | 'check'
         | 'unanswered'
       >

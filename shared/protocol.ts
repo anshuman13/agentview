@@ -372,6 +372,8 @@ export type ChatRun = {
   proofs?: TaskProof[];
   // The commit the run started from.
   base?: string;
+  // Every session of the run, one per task: their helpers' worktrees go once merged.
+  sessions?: string[];
   check?: FinalCheck;
   // Requests of an unattended build nobody answered in time, so they were refused.
   unanswered?: { what: string; task?: string; at: number }[];

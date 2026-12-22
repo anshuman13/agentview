@@ -256,6 +256,35 @@ export async function removeHelperWorktree(w: { path: string; branch: string }) 
     });
 }
 
+const STAMP = '--format=%at %s';
+
+// A commit picked with a conflict solved is another patch, but keeps its author time and subject.
+async function isMerged(cwd: string, branch: string) {
+  const picked = await safeGit(cwd, ['cherry', 'HEAD', branch]);
+  const left = [...picked.matchAll(/^\+ (\S+)/gm)].map((m) => m[1]);
+  if (!left.length) return true;
+  const base = (await safeGit(cwd, ['merge-base', 'HEAD', branch])).trim();
+  const ours = new Set((await safeGit(cwd, ['log', STAMP, `${base}..HEAD`])).split('\n'));
+  const theirs = await safeGit(cwd, ['log', '--no-walk', STAMP, ...left]);
+  return theirs
+    .trim()
+    .split('\n')
+    .every((l) => ours.has(l));
+}
+
+// Removes a helper's worktree and branch once its commits are on the checkout. git refuses one with uncommitted or untracked files.
+export async function removeMergedHelper(cwd: string, w: { path: string; branch: string }) {
+  if (!w.path.includes(`${path.sep}.claude${path.sep}worktrees${path.sep}`) || !existsSync(w.path)) return false;
+  try {
+    if (!(await isMerged(cwd, w.branch))) return false;
+    await safeGit(cwd, ['worktree', 'remove', w.path]);
+    await safeGit(cwd, ['branch', '-D', w.branch]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function paseoProjects() {
   const { stdout } = await paseo(['project', 'ls', '--json'], 30_000).catch(notInstalled);
   return JSON.parse(stdout) as Array<{ projectId: string; name: string; path: string }>;

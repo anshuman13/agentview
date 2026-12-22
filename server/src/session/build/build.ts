@@ -49,6 +49,7 @@ import { after } from '../wakeups.js';
 import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
 import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
 import { readCheck } from './finalCheck.js';
+import { tidyHelpers } from './tidy.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
@@ -179,6 +180,7 @@ export class BuildLoop {
   // A recap cut off by a lost connection or a limit goes again; any other end of its turn ends the run.
   private recapped(run: ChatRun, failed: boolean, passing?: string) {
     if ((failed || this.s.usage.reset) && this.mustWait(run, failed, passing)) return;
+    void tidyHelpers(this.s, run);
     return this.s.runs.end(run.id, run.why || 'done');
   }
 
@@ -478,6 +480,7 @@ export class BuildLoop {
   private fresh(run: ChatRun, phase: 'task' | 'more' | 'check') {
     this.s.runs.update(run.id, { phase, clearing: true, why: phase === 'check' ? CHECKING : '' });
     this.clearFrom = this.s.state.session.sessionId;
+    void tidyHelpers(this.s, run);
     this.s.enqueue('/clear');
   }
 
