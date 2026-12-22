@@ -345,8 +345,10 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
             }),
             cx.subscribe_in(&setup, window, |s, _, show: &ShowSettings, window, cx| {
-                s.sidebar.update(cx, |b, cx| b.open_page(Page::Settings, cx));
-                s.settings.update(cx, |p, cx| p.open(show.0, window, cx));
+                s.show_settings(show.0, window, cx)
+            }),
+            cx.subscribe_in(&statusbar, window, |s, _, show: &ShowSettings, window, cx| {
+                s.show_settings(show.0, window, cx)
             }),
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
@@ -696,6 +698,11 @@ impl Shell {
     fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Settings, cx));
+    }
+
+    fn show_settings(&mut self, group: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |b, cx| b.open_page(Page::Settings, cx));
+        self.settings.update(cx, |p, cx| p.open(group, window, cx));
     }
 
     fn run_command(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {

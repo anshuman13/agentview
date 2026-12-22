@@ -94,3 +94,16 @@ fn the_terminal_keeps_its_clear_key() {
     assert!(palette(&["Composer", "Input"]));
     assert!(!palette(&["Terminal"]));
 }
+
+// It opened Settings on the group last shown, so with Settings open a click did nothing.
+#[gpui_kit::test]
+fn the_mac_button_opens_the_list_of_macs(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    go(&shell, Page::Settings, cx);
+    assert_eq!(state(&shell, cx)["settings"]["group"], "Appearance");
+    let at = cx.debug_bounds("status-macs").expect("the button").center();
+    cx.simulate_click(at, Modifiers::default());
+    cx.run_until_parked();
+    assert_eq!(page(&shell, cx), "settings");
+    assert_eq!(state(&shell, cx)["settings"]["group"], "Macs");
+}

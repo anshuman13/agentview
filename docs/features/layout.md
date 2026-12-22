@@ -30,8 +30,9 @@ bottom, and the terminal opens over it.
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel with tabs, New and Clear, in the open chat's folder
-- **Status bar**: the chat's folder and turn state on the left; the update item, running chats (opens Sessions), how
-  many need you (opens the next one, as ⇧⌘N), usage strip, prompt cache countdown and the Mac on the right
+- **Status bar**: the chat's folder and turn state on the left, with the turn's time while it works; the update
+  item, running chats (opens Sessions), how many need you (opens the next one, as ⇧⌘N), usage strip, prompt cache
+  countdown and the Mac button (opens Settings, Macs) on the right
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search: every page in `sidebar::PAGES`, the actions, open and saved chats,
   open tasks, meetings, Library pages and routines by title, at most 4 of a kind and 12 rows. The last row, "Search
   everything for ...", takes the text to the [Search page](hub.md#search), the only one that asks the hub for transcripts.

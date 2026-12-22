@@ -9,12 +9,14 @@ use serde_json::Value;
 use super::frames;
 use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
+use crate::hub::setup::ShowSettings;
 use crate::net::{Api, server};
 use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
 use crate::protocol::LiveChat;
 use crate::sidebar::{Page, RowState, Sidebar, row_state};
 use crate::store::{Changed, Store};
+use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, icons, tokens};
 
 const USAGE_EVERY: Duration = Duration::from_secs(5 * 60);
@@ -109,6 +111,8 @@ pub struct StatusBar {
     _poll: Entity<Every>,
     _subs: Vec<Subscription>,
 }
+
+impl EventEmitter<ShowSettings> for StatusBar {}
 
 impl StatusBar {
     pub fn new(store: Entity<Store>, sidebar: Entity<Sidebar>, cx: &mut Context<Self>) -> Self {
@@ -334,8 +338,10 @@ impl Render for StatusBar {
             .children(cache)
             .child(
                 Self::press(Self::item("macs", &c), &c)
+                    .debug_selector(|| "status-macs".into())
+                    .tip("Switch Mac")
                     .child(Self::icon("vm", c.fg_muted))
-                    .on_click(cx.listener(|s, _, _, cx| s.open(Page::Settings, cx))),
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowSettings("Macs")))),
             )
     }
 }
