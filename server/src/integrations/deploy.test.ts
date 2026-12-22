@@ -22,7 +22,7 @@ describe('summarize', () => {
   });
 
   it('finds the deployed sha and the rollback target', () => {
-    const env = summarize('precio/prod:no', 'precio', true, [
+    const env = summarize('shop/prod:no', 'shop', true, [
       d(4, 'd', 'failure'),
       d(3, 'c', 'success'),
       d(2, 'c', 'inactive'),
