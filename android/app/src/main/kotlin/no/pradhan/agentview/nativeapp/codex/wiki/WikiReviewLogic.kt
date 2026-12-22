@@ -179,6 +179,26 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
     )
 }
 
+const val STALE = "stale"
+const val CHANGED = "changed"
+const val RECENT = "recent"
+
+// The chips of the Review page: the proposal filters while a proposal waits, then the stale and the maybe changed claims
+// and the newest ones.
+fun reviewChips(list: ReviewList, stale: Int, changed: Int, recent: Int): List<ReviewFilter> = buildList {
+    if (list.sections.isNotEmpty()) addAll(list.filters)
+    add(ReviewFilter(STALE, "Stale", stale))
+    add(ReviewFilter(CHANGED, "Maybe changed", changed))
+    add(ReviewFilter(RECENT, "Recent", recent))
+}.filter { it.count > 0 }
+
+// What waits on the Review page, for its row on the Library index; null when nothing does.
+fun reviewMeta(proposed: Int, stale: Int, changed: Int): String? = listOfNotNull(
+    if (proposed > 0) "${plural(proposed, "claim")} to review" else null,
+    if (stale > 0) "$stale stale" else null,
+    if (changed > 0) "$changed maybe changed" else null
+).joinToString(" · ").ifEmpty { null }
+
 class ReviewOps(private val store: CodexStore, private val snack: (String, (() -> Unit)?) -> Unit) {
     private fun run(changes: List<Change>, text: String) {
         var any = false

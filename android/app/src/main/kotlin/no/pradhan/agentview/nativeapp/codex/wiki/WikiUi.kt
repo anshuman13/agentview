@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SearchField
@@ -45,7 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 // Which sheet or dialog the wiki index has open; at most one at a time.
-private enum class IndexSheet { Ask, Create, Feed, Archived, Notes }
+private enum class IndexSheet { Ask, Create, Notes }
 
 @Composable
 fun WikiIndexPage(
@@ -71,12 +72,8 @@ fun WikiIndexPage(
     val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
     val stale = remember(pages, facts, meetings, now / MINUTE_MS) { staleFacts(facts, pages, meetings, now) }
     val drift = remember(pages, facts, meetings, now / MINUTE_MS) { driftFacts(facts, pages, meetings, now) }
-    var lookOpen by remember { mutableStateOf(false) }
-    var allStale by rememberSaveable { mutableStateOf(false) }
-    var allDrift by rememberSaveable { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<IndexSheet?>(null) }
-    val archived = remember(pages) { archivedPages(pages) }
-    LaunchedEffect(archived.isEmpty()) { if (archived.isEmpty() && sheet == IndexSheet.Archived) sheet = null }
+    val archived = remember(pages, query) { searchArchived(pages, query) }
     var claimsShown by rememberSaveable(query) { mutableStateOf(CLAIMS_SHOWN) }
     var note by remember { mutableStateOf<Row?>(null) }
     val notes = remember(st.items, profile) { split(st.items, profile, now).notes }
@@ -93,7 +90,6 @@ fun WikiIndexPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SearchField(query, { query = it }, "Search the wiki", Modifier.weight(1f))
-                IconBtn("history", "Feed", { sheet = IndexSheet.Feed })
                 IconBtn("note", "Notes", { sheet = IndexSheet.Notes })
                 if (onAsk != null) IconBtn("sparkle", "Ask", { sheet = IndexSheet.Ask })
             }
@@ -102,7 +98,7 @@ fun WikiIndexPage(
             wikiSearchSection(
                 query, hits, titles, claimsShown, {
                     claimsShown += CLAIMS_SHOWN
-                }, noteHits, now, actions, readOnly, onOpen, onClaim, { note = it },
+                }, noteHits, archived, now, actions, readOnly, onOpen, onClaim, { note = it },
                 askWiki?.let { ask -> { ask(query.trim()) } }
             )
             return@LazyColumn
@@ -118,17 +114,17 @@ fun WikiIndexPage(
                 }
             }
         }
-        if (waiting > 0) {
-            item {
-                Group(
-                    Modifier.padding(top = Tokens.sp4)
-                ) { ListRow("${plural(waiting, "claim")} to review", onClick = onReview, trailing = { Chevron() }) }
-            }
-        }
         item {
             Group(
                 Modifier.padding(top = Tokens.sp4)
             ) {
+                ListRow(
+                    "Review",
+                    reviewMeta(waiting, stale.size, drift.size),
+                    onClick = onReview,
+                    trailing = { Chevron() }
+                )
+                Hairline()
                 ListRow(
                     "Memory",
                     plural(stats[null]?.claims ?: 0, "claim"),
@@ -137,29 +133,7 @@ fun WikiIndexPage(
                 )
             }
         }
-        needsLookSection(
-            stale, drift, titles, now,
-            LookOpen(
-                lookOpen,
-                allStale,
-                allDrift
-            ),
-            { lookOpen = !lookOpen }, { allStale = true }, { allDrift = true }, actions, onClaim
-        )
         pageSections(overview, sections, facts, readOnly, actions, onOpen) { sheet = IndexSheet.Create }
-        if (archived.isNotEmpty()) {
-            item {
-                Group(
-                    Modifier.padding(top = Tokens.sp4)
-                ) {
-                    ListRow(
-                        "Archived pages",
-                        trailing = { Chevron("${archived.size}") },
-                        onClick = { sheet = IndexSheet.Archived }
-                    )
-                }
-            }
-        }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
     val close = { sheet = null }
@@ -176,11 +150,6 @@ fun WikiIndexPage(
                 onOpen(it)
             }
         }, close, maxLength = 120)
-        IndexSheet.Feed -> FeedSheet(facts, pages, now, close) {
-            close()
-            onClaim(it)
-        }
-        IndexSheet.Archived -> ArchivedSheet(archived, now, actions, readOnly, close)
         IndexSheet.Notes -> NotesSheet(
             notes,
             now,

@@ -56,7 +56,7 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route.startsWith("meeting:") -> "Meeting"
     route.startsWith("person:") -> "Person"
     route.startsWith("series:") -> "Series"
-    route == "review" -> "Review claims"
+    route == "review" -> "Review"
     route == "autopilot" -> "Reply for me in Slack"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
     route == "jobs" -> "Routines"
@@ -131,6 +131,8 @@ fun ExtraContent(
         route == "review" -> ReviewListPage(
             st,
             profile,
+            now,
+            actions,
             ops.review,
             hub.readOnly,
             pop,

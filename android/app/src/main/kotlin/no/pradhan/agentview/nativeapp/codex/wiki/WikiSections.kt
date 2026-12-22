@@ -37,7 +37,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SerifTitle
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -46,7 +45,6 @@ import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
-private const val LOOK_SHOWN = 3
 private const val SUMMARY_LINES = 3
 
 internal const val CLAIMS_SHOWN = 50
@@ -58,6 +56,7 @@ internal fun LazyListScope.wikiSearchSection(
     claimsShown: Int,
     onMoreClaims: () -> Unit,
     noteHits: List<Row>,
+    archived: List<Row>,
     now: Long,
     actions: TaskActions,
     readOnly: Boolean,
@@ -67,7 +66,7 @@ internal fun LazyListScope.wikiSearchSection(
     onAsk: (() -> Unit)?
 ) {
     val plain = parseQuery(query).words.joinToString(" ")
-    if (hits.pages.isEmpty() && hits.claims.isEmpty()) {
+    if (hits.pages.isEmpty() && hits.claims.isEmpty() && archived.isEmpty()) {
         item {
             EmptyState(
                 "Nothing in the wiki matches “$query”",
@@ -127,72 +126,72 @@ internal fun LazyListScope.wikiSearchSection(
         item { SectionHeader("Notes", noteHits.size.toString()) }
         lazyGroup(noteHits, key = { "note:${it.key}" }) { NoteRow(it, now, actions, readOnly, onNote) }
     }
+    if (archived.isNotEmpty()) {
+        item { SectionHeader("Archived", archived.size.toString()) }
+        lazyGroup(archived, key = { "archived:${it.key}" }) { ArchivedRow(it, now, actions, readOnly) }
+    }
 }
 
-// Which parts of Needs a look are open: the section, and all stale or all drifting claims instead of the first 3.
-internal class LookOpen(val open: Boolean, val allStale: Boolean, val allDrift: Boolean)
-
-// Needs a look: claims gone stale (Confirm or Retire) and claims a later decision may have changed.
-internal fun LazyListScope.needsLookSection(
+// Claims untouched for 90 days, each with Confirm and Retire.
+internal fun LazyListScope.staleClaims(
     stale: List<Row>,
-    drift: List<Drift>,
     titles: Map<String, String>,
     now: Long,
-    look: LookOpen,
-    onToggle: () -> Unit,
-    onAllStale: () -> Unit,
-    onAllDrift: () -> Unit,
     actions: TaskActions,
+    readOnly: Boolean,
+    onClaim: (Row) -> Unit
+) = lazyGroup(stale, key = { "stale:${it.key}" }) { f ->
+    ListRow(
+        f.str("text") ?: "",
+        staleMeta(f, titles[f.str("page_id")], now),
+        onClick = { onClaim(f) },
+        trailing = if (readOnly) {
+            null
+        } else {
+            { Button("Confirm", { actions.confirmClaim(f) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }
+        },
+        menu = if (readOnly) {
+            null
+        } else {
+            { dismiss ->
+                MenuItem("Retire", "archive", {
+                    dismiss()
+                    actions.retireClaim(f)
+                }, danger = true)
+            }
+        }
+    )
+}
+
+// Claims a later decision may have changed.
+internal fun LazyListScope.changedClaims(
+    changed: List<Drift>,
+    titles: Map<String, String>,
+    now: Long,
+    onClaim: (Row) -> Unit
+) = lazyGroup(changed, key = { "changed:${it.fact.key}" }) { r ->
+    ListRow(
+        r.fact.str("text") ?: "",
+        driftMeta(r, titles[r.fact.str("page_id")], now),
+        onClick = { onClaim(r.fact) }
+    )
+}
+
+// The newest current claims with their page, source or contester and age.
+internal fun LazyListScope.recentClaims(
+    recent: List<FeedEntry>,
+    pages: List<Row>,
+    now: Long,
     onClaim: (Row) -> Unit
 ) {
-    if (stale.isNotEmpty() || drift.isNotEmpty()) {
-        item {
-            SectionHeader("Needs a look", (stale.size + drift.size).toString(), look.open, onToggle)
-        }
-    }
-    if (look.open && stale.isNotEmpty()) {
-        item { SectionHeader("Stale", stale.size.toString()) }
-        lazyGroup(if (look.allStale) stale else stale.take(LOOK_SHOWN), key = { "stale:${it.key}" }) { f ->
-            ListRow(
-                f.str("text") ?: "",
-                staleMeta(f, titles[f.str("page_id")], now),
-                onClick = { onClaim(f) },
-                trailing = {
-                    Button(
-                        "Confirm",
-                        { actions.confirmClaim(f) },
-                        variant = ButtonVariant.Tinted,
-                        size = ButtonSize.Sm
-                    )
-                },
-                menu = { dismiss ->
-                    MenuItem("Retire", "archive", {
-                        dismiss()
-                        actions.retireClaim(f)
-                    }, danger = true)
-                }
-            )
-        }
-        if (!look.allStale && stale.size > LOOK_SHOWN) {
-            item {
-                ShowAll(stale.size, onAllStale)
-            }
-        }
-    }
-    if (look.open && drift.isNotEmpty()) {
-        item { SectionHeader("Maybe changed", drift.size.toString()) }
-        lazyGroup(if (look.allDrift) drift else drift.take(LOOK_SHOWN), key = { "drift:${it.fact.key}" }) { r ->
-            ListRow(
-                r.fact.str("text") ?: "",
-                driftMeta(r, titles[r.fact.str("page_id")], now),
-                onClick = { onClaim(r.fact) }
-            )
-        }
-        if (!look.allDrift && drift.size > LOOK_SHOWN) {
-            item {
-                ShowAll(drift.size, onAllDrift)
-            }
-        }
+    val titles = pages.associate { it.key to pageTitle(it) }
+    lazyGroup(recent, key = { "recent:${it.fact.key}" }) { e ->
+        ListRow(
+            e.fact.str("text") ?: "",
+            feedMeta(e, titles, now),
+            onClick = { onClaim(e.fact) },
+            state = if (e.kind == FeedKind.Contested) ({ Badge("Contested", BadgeTone.Waiting) }) else null
+        )
     }
 }
 

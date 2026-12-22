@@ -60,6 +60,12 @@ fun archivedPages(pages: List<Row>) = pages.filter {
     !it.deleted && it.str("state") == "retired"
 }.sortedByDescending { it.updatedAt }
 
+// The archived pages a Library search finds. The word "archived" lists them all.
+fun searchArchived(pages: List<Row>, query: String): List<Row> {
+    val w = queryWords(query)
+    return if (w.isEmpty()) emptyList() else archivedPages(pages).filter { matchesWords(w, "archived", it.title, it.str("summary")) }
+}
+
 fun currentClaims(facts: List<Row>): (Row) -> Boolean {
     val alive = liveRows(facts).map { it.key }.toSet()
     return { f -> f.str("superseded_by").isNullOrEmpty() || "${f.profile}:${f.str("superseded_by")}" !in alive }
@@ -332,7 +338,7 @@ fun claimActions(f: Row, stale: Boolean): ClaimActions {
     val menu = buildList {
         add("edit")
         add("cite")
-        add(if (contestOf(f) == null) "contest" else "resolve")
+        if (contestOf(f) != null) add("resolve")
         add(if (f.str("state") == "retired") "restore" else "retire")
     }
     return when {

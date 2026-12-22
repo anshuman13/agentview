@@ -5,6 +5,8 @@ import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WikiViewLogicTest {
@@ -30,7 +32,6 @@ class WikiViewLogicTest {
         )
         assertEquals("Team: We ship Fridays (#eng, PR 4, yesterday)", citeText("Team", f, now))
         assertEquals("Team: x", citeText("Team", row("facts", "g", "text" to "x"), now))
-        assertEquals("""{"by":"you","at":5,"note":"stale"}""", contestJson(" stale ", 5))
         val titles = mapOf("$WORK:p" to "Team")
         assertEquals(
             "Team · #eng",
@@ -41,6 +42,31 @@ class WikiViewLogicTest {
             "Memory · by Kim",
             feedMeta(FeedEntry(contested, FeedKind.Contested, now), titles, now).substringBeforeLast(" · ")
         )
+    }
+
+    @Test fun reviewHoldsEveryListOfClaimsUnderItsChip() {
+        val facts = listOf(row("facts", "a", "state" to "proposed", "page_id" to "p"), row("facts", "b"))
+        val waiting = reviewList(listOf(row("pages", "p")), facts, "all")
+        assertEquals(
+            listOf("all" to 1, STALE to 2, RECENT to 5),
+            reviewChips(waiting, 2, 0, 5).map { it.key to it.count }
+        )
+        val none = reviewList(emptyList(), emptyList(), "all")
+        assertEquals(listOf(CHANGED), reviewChips(none, 0, 1, 0).map { it.key })
+        assertTrue(reviewChips(none, 0, 0, 0).isEmpty())
+        assertEquals("1 claim to review · 2 stale · 3 maybe changed", reviewMeta(1, 2, 3))
+        assertNull(reviewMeta(0, 0, 0))
+    }
+
+    @Test fun aLibrarySearchFindsArchivedPages() {
+        val pages = listOf(
+            row("pages", "a", "title" to "Billing", "state" to "retired", updatedAt = 1),
+            row("pages", "b", "title" to "Launch", "state" to "retired", updatedAt = 2),
+            row("pages", "c", "title" to "Billing now")
+        )
+        assertEquals(listOf("a"), searchArchived(pages, "billing").map { it.id })
+        assertEquals(listOf("b", "a"), searchArchived(pages, "Archived").map { it.id })
+        assertTrue(searchArchived(pages, " ").isEmpty())
     }
 
     @Test fun proposalsAndStaleIds() {

@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.wiki
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,15 +26,12 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -75,8 +71,6 @@ internal fun ClaimRow(
         contest?.let { part("Contested by ${it.by} - ${agoText(it.at, now)}", warn) }
         sourcesOf(f).firstOrNull()?.let { part(it.label) }
     }
-    var contesting by remember(f.key) { mutableStateOf(false) }
-    var note by remember(f.key) { mutableStateOf("") }
     var editing by remember(f.key) { mutableStateOf(false) }
     val retired = f.str("state") == "retired"
     val acts = claimActions(f, stale)
@@ -98,7 +92,6 @@ internal fun ClaimRow(
                 }
             )
         }
-        if ("contest" in acts.menu) MenuItem("Contest", "report", pick { contesting = true })
         if ("resolve" in acts.menu) {
             MenuItem(
                 "Resolve",
@@ -201,41 +194,6 @@ internal fun ClaimRow(
                 "Save",
                 { editing = false }
             ) { text -> review.edit(f, text) }
-        }
-        if (contesting) {
-            ContestSheet(note, { note = it }, { contesting = false }, {
-                contesting = false
-                note = ""
-            }) {
-                contesting = false
-                actions.change(f, mapOf("contested" to contestJson(note, now)), "Claim contested")
-                note = ""
-            }
-        }
-    }
-}
-
-// Asks why the claim is wrong; the note outlives a swipe-away and Cancel clears it.
-@Composable
-private fun ContestSheet(
-    note: String,
-    onNote: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onCancel: () -> Unit,
-    onContest: () -> Unit
-) {
-    Sheet(onDismiss, "Contest claim", full = false) {
-        FieldLabel("Why is this claim wrong?")
-        TextField(
-            note,
-            onNote,
-            Modifier.padding(vertical = Tokens.sp4),
-            placeholder = "What is wrong or out of date? Link a source if you have one.",
-            minLines = 2
-        )
-        LayoutRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
-            Button("Cancel", onCancel, variant = ButtonVariant.Plain)
-            Button("Contest", onContest, variant = ButtonVariant.Filled)
         }
     }
 }

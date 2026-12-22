@@ -248,14 +248,16 @@ only Open.
 The wiki is built from claims with sources (Slack, Linear, PR, Doc, Meeting, Chat). A page belongs to Teams, Projects,
 People, Practices or Pages; claims without a page are Memory.
 
-- **Index**: a search over pages and claims, New page, Feed (the newest current claims), Ask (a new chat with the claims),
-  Archived with Restore, "N claims to review", Memory, the sections with Needs review marks, and a folded Needs a look:
-  claims untouched for 90 days (Stale) and claims a later decision may have changed (Maybe changed, `drift-claims.json`).
-  Each part shows 3 until Show all
+- **Index**: a search over pages and claims, New page, Ask (a new chat with the claims), Review, Memory and the sections
+  with Needs review marks
+- **Claims to look at**: claims untouched for 90 days (Stale), claims a later decision may have changed (Maybe changed,
+  `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
+  Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
+  on a stale claim, and a search lists the archived pages it matches with Restore ("archived" lists all of them)
 - **Page**: claims by heading, with what they replaced, similar claims (`similar-claim.json`) and the tasks and meetings
   that mention the page (`claim-mentions.json`), and a folded Older. A page with proposals has Approve all and Reject all
-- **Claim actions**: Approve, Reject or Replace it on a proposal; else Confirm when stale, Edit, Cite, Contest or Resolve,
-  Retire or Restore, each with Undo
+- **Claim actions**: Approve, Reject or Replace it on a proposal; else Confirm when stale, Edit, Cite, Resolve on a contested
+  claim, Retire or Restore, each with Undo. Contest is on the desktop only
 - **Memory** has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
   a proposal for Review
 - **Review** lists every proposal by page with filter chips per source; picked claims are approved, or rejected with a

@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,12 +24,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.TaskActions
+import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -188,12 +190,16 @@ private fun ReviewSelectionBar(
     }
 }
 
-// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once.
-@OptIn(ExperimentalLayoutApi::class)
+private const val RECENT_SHOWN = 20
+
+// The claims to look at: every proposal by page with source chips and a selection to decide many at once, then the
+// stale, the maybe changed and the newest claims, each under its own chip.
 @Composable
 fun ReviewListPage(
     st: CodexState,
     profile: String?,
+    now: Long,
+    actions: TaskActions,
     ops: ReviewOps,
     readOnly: Boolean,
     onBack: () -> Unit,
@@ -205,13 +211,22 @@ fun ReviewListPage(
     val pages = remember(st.pages, profile) { st.pages.filter { matchesProfile(profile, it) } }
     val facts = remember(st.facts, profile) { st.facts.filter { matchesProfile(profile, it) } }
     val view = remember(pages, facts, filter) { reviewList(pages, facts, filter) }
-    if (view.sections.isEmpty()) {
+    val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
+    val minute = now / MINUTE_MS
+    val stale = remember(pages, facts, meetings, minute) { staleFacts(facts, pages, meetings, now) }
+    val changed = remember(pages, facts, meetings, minute) { driftFacts(facts, pages, meetings, now) }
+    val recent = remember(facts) { wikiFeed(facts).take(RECENT_SHOWN) }
+    val titles = remember(pages) { pages.associate { it.id to pageTitle(it) } }
+    val chips = reviewChips(view, stale.size, changed.size, recent.size)
+    if (chips.isEmpty()) {
         EmptyState("Nothing waits for review", icon = "check", small = false, action = {
             Button("Back", onBack, size = ButtonSize.Sm)
         })
         return
     }
-    val chosen = proposals(facts).filter { it.key in picked }
+    val shown = (chips.firstOrNull { it.key == filter } ?: chips.first()).key
+    val proposing = shown !in setOf(STALE, CHANGED, RECENT)
+    val chosen = if (proposing) proposals(facts).filter { it.key in picked } else emptyList()
     fun decide(act: (List<Row>) -> Unit) {
         act(chosen)
         picked = emptySet()
@@ -219,42 +234,45 @@ fun ReviewListPage(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth()) {
             item {
-                FlowRow(
-                    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    view.filters.forEach { c ->
+                ChipRow {
+                    chips.forEach { c ->
                         Chip(
-                            "${c.label} ${c.count}",
+                            if (c.key == RECENT) c.label else "${c.label} ${c.count}",
                             { filter = c.key },
-                            on = view.filter == c.key
+                            on = shown == c.key
                         )
                     }
                 }
             }
-            view.sections.forEach { s ->
-                item(key = "head:${s.key}") {
-                    SectionHeader(
-                        s.title,
-                        s.claims.size.toString(),
-                        action = if (readOnly) {
-                            null
-                        } else {
-                            (
-                                {
-                                    Button("Select", {
-                                        picked = picked + s.claims.map { it.key }
-                                    }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                                }
-                                )
-                        }
-                    )
-                }
-                lazyGroup(s.claims, key = { it.key }) { f ->
-                    ReviewClaimRow(st, f, ops, readOnly, f.key in picked, {
-                        picked = if (f.key in picked) picked - f.key else picked + f.key
-                    }, onClaim, onOpenChat)
+            when (shown) {
+                STALE -> staleClaims(stale, titles, now, actions, readOnly, onClaim)
+                CHANGED -> changedClaims(changed, titles, now, onClaim)
+                RECENT -> recentClaims(recent, pages, now, onClaim)
+            }
+            if (proposing) {
+                view.sections.forEach { s ->
+                    item(key = "head:${s.key}") {
+                        SectionHeader(
+                            s.title,
+                            s.claims.size.toString(),
+                            action = if (readOnly) {
+                                null
+                            } else {
+                                (
+                                    {
+                                        Button("Select", {
+                                            picked = picked + s.claims.map { it.key }
+                                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                                    }
+                                    )
+                            }
+                        )
+                    }
+                    lazyGroup(s.claims, key = { it.key }) { f ->
+                        ReviewClaimRow(st, f, ops, readOnly, f.key in picked, {
+                            picked = if (f.key in picked) picked - f.key else picked + f.key
+                        }, onClaim, onOpenChat)
+                    }
                 }
             }
             // Always clear the page's end, as the other Codex lists do, and the selection bar while it shows.

@@ -1,12 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.plural
 
@@ -51,16 +47,6 @@ fun citeText(page: String, f: Row, now: Long): String {
     val at = f.long("at")?.let { ", ${shortDate(it, now)}" } ?: ""
     return "$page: ${f.str("text") ?: ""}" + if (srcs.isNotEmpty()) " (${srcs.joinToString(", ")}$at)" else ""
 }
-
-fun contestJson(note: String, now: Long): String =
-    protocolJson.encodeToString(
-        JsonObject.serializer(),
-        buildJsonObject {
-            put("by", "you")
-            put("at", now)
-            put("note", note.trim())
-        }
-    )
 
 fun olderHeading(toConfirm: Int) = "Not used by Claude" + if (toConfirm > 0) " · $toConfirm to confirm" else ""
 

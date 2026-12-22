@@ -17,8 +17,6 @@ import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.splitTitle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -32,52 +30,31 @@ import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.nameHue
 import androidx.compose.foundation.layout.Row as LayoutRow
 
-private const val FEED_SHOWN = 5
 private const val REMEMBER_MAX = 400
 
 @Composable
 internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")), nameHue(p.id, av))
 
-// Retired pages, newest first, each with Restore.
+// A retired page with Restore, as a Library search lists it.
 @Composable
-internal fun ArchivedSheet(
-    pages: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    onDismiss: () -> Unit
-) {
-    Sheet(onDismiss, "Archived pages", padded = false, count = pages.size.toString()) {
-        Group {
-            pages.forEachIndexed { i, p ->
-                if (i > 0) Hairline()
-                ListRow(
-                    pageTitle(p),
-                    "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoShort(p.updatedAt, now)}",
-                    leading = {
-                        PageIcon(p)
-                    },
-                    trailing = if (readOnly) {
-                        null
-                    } else {
-                        (
-                            {
-                                Button("Restore", {
-                                    actions.change(p, mapOf("state" to null), "Restored ${pageTitle(p)}")
-                                }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                            }
-                            )
-                    }
-                )
-            }
+internal fun ArchivedRow(p: Row, now: Long, actions: TaskActions, readOnly: Boolean) = ListRow(
+    pageTitle(p),
+    "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoText(p.updatedAt, now)}",
+    leading = { PageIcon(p) },
+    trailing = if (readOnly) {
+        null
+    } else {
+        {
+            Button("Restore", {
+                actions.change(p, mapOf("state" to null), "Restored ${pageTitle(p)}")
+            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         }
     }
-}
+)
 
 private const val NOTES_SHOWN = 20
 
@@ -161,35 +138,6 @@ internal fun NoteSheet(r: Row, actions: TaskActions, onDismiss: () -> Unit) {
             splitTitle(
                 t
             ).let { (title, body) -> actions.edit(r, mapOf("title" to title, "text" to body)) }
-        }
-    }
-}
-
-// Recently updated: the 5 newest current claims with their page, source or contester and age.
-@Composable
-internal fun FeedSheet(facts: List<Row>, pages: List<Row>, now: Long, onDismiss: () -> Unit, onClaim: (Row) -> Unit) {
-    val entries = remember(facts) { wikiFeed(facts) }
-    val titles = remember(pages) { pages.associate { it.key to pageTitle(it) } }
-    Sheet(onDismiss, "Recently updated", padded = false, count = entries.size.toString()) {
-        if (entries.isEmpty()) {
-            EmptyState(
-                "No claims yet",
-                "New and changed claims show here",
-                icon = "book",
-                hue = av.cKnowledge
-            )
-        } else {
-            Group {
-                entries.take(FEED_SHOWN).forEachIndexed { i, e ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        e.fact.str("text") ?: "",
-                        feedMeta(e, titles, now),
-                        onClick = { onClaim(e.fact) },
-                        state = if (e.kind == FeedKind.Contested) ({ Badge("Contested", BadgeTone.Waiting) }) else null
-                    )
-                }
-            }
         }
     }
 }
