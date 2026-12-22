@@ -3,10 +3,12 @@
 mod composer;
 mod fitted;
 mod head;
+mod history;
 mod pending;
 mod review;
 mod row;
 mod rows;
+mod suggest;
 mod timeline;
 mod voice;
 

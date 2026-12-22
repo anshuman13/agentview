@@ -1,6 +1,9 @@
-// The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
+// The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn, Up and Down step
+// through sent prompts and Shift+Tab changes the permission mode. `suggest.rs` is the list for `/` and `@`.
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Enter, Escape, IndentInline, InputEvent, Paste, Textarea, TextareaState};
+use gpui_kit::component::input::{
+    Enter, Escape, IndentInline, InputEvent, MoveDown, MoveUp, OutdentInline, Paste, Textarea, TextareaState,
+};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
@@ -8,8 +11,10 @@ use gpui_kit::*;
 
 use super::head::{
     Model, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
-    model_label, model_row, newest_models, provider_label,
+    model_label, model_row, newest_models, next_mode, provider_label,
 };
+use super::history::{self, Past};
+use super::suggest::{Kind, Suggest};
 use super::timeline::icon;
 use super::voice::{self, Heard, Listening, Words};
 use crate::net::{Api, by_reason, server};
@@ -17,6 +22,7 @@ use crate::protocol::ClientMessage;
 use crate::shell::{RunInTerminal, frames};
 use crate::store::{Changed, Drafts, Store};
 use crate::theme::{Theme, tokens};
+use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
 
 // What sending `text` posts: a new turn when idle. While a turn runs it stops the turn and sends with `stop`, else it
@@ -79,6 +85,8 @@ pub struct Composer {
     hint: String,
     voice: Option<Voice>,
     note: Option<String>,
+    suggest: Suggest,
+    past: Option<Past>,
     // What has the keys of each control, by `Control`.
     keys: [FocusHandle; CONTROLS.len()],
     _subs: Vec<Subscription>,
@@ -99,11 +107,17 @@ impl Composer {
                 cx.subscribe_in(&store, window, |c, _, changed: &Changed, window, cx| {
                     if changed.chat() || changed.pending || changed.link {
                         c.follow(window, cx);
+                        if changed.chat() {
+                            c.rank(cx);
+                        }
                         cx.notify();
                     }
                 }),
                 // The box is as high as its text.
-                cx.observe(&input, |_, _, cx| cx.notify()),
+                cx.observe(&input, |c, _, cx| {
+                    c.look(cx);
+                    cx.notify();
+                }),
                 cx.subscribe(&input, |c, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         c.edited(cx);
@@ -118,6 +132,8 @@ impl Composer {
             hint: String::new(),
             voice: None,
             note: None,
+            suggest: Suggest::default(),
+            past: None,
             keys: std::array::from_fn(|_| cx.focus_handle()),
         }
     }
@@ -136,6 +152,7 @@ impl Composer {
             self.note = None;
         }
         let same = chat == self.chat || self.chat.is_empty();
+        self.past = None;
         let from = std::mem::replace(&mut self.key, key.clone());
         self.chat = chat;
         let text = self.drafts.update(cx, |d, cx| {
@@ -167,6 +184,113 @@ impl Composer {
                 d.save_soon(cx);
             }
         });
+    }
+
+    fn caret(&self, cx: &App) -> usize {
+        self.input.read(cx).selected_range().end
+    }
+
+    // Follows the word at the caret, and loads what its list needs when one begins.
+    fn look(&mut self, cx: &mut Context<Self>) {
+        let (text, caret) = (self.text(cx), self.caret(cx));
+        let session = &self.store.read(cx).chats.session;
+        let Some(kind) = self.suggest.follow(&text, caret, session) else {
+            return;
+        };
+        let (api, chat) = (self.store.read(cx).api(), session.id.clone());
+        match kind {
+            Kind::Command => {}
+            Kind::File => {
+                let folder = session.cwd.clone().unwrap_or_default();
+                fetch(
+                    cx,
+                    move || api.files(&chat),
+                    |c, files, cx| {
+                        // Without an answer the last list stays; a path typed by hand works too.
+                        if let Ok(files) = files {
+                            (c.suggest.folder, c.suggest.files) = (folder, files);
+                            c.rank(cx);
+                        }
+                    },
+                );
+            }
+            Kind::Chat => {
+                let places = api.clone();
+                fetch(
+                    cx,
+                    move || api.saved_sessions(),
+                    |c, chats, cx| {
+                        if let Ok(chats) = chats {
+                            c.suggest.chats = chats;
+                            c.rank(cx);
+                        }
+                    },
+                );
+                fetch(
+                    cx,
+                    move || (places.repos().unwrap_or_default(), places.worktrees()),
+                    |c, places, cx| {
+                        (c.suggest.repos, c.suggest.trees) = places;
+                        c.rank(cx);
+                    },
+                );
+            }
+        }
+    }
+
+    fn rank(&mut self, cx: &mut Context<Self>) {
+        self.suggest.rank(&self.store.read(cx).chats.session);
+        cx.notify();
+    }
+
+    // The list takes keys only while the text has them.
+    fn listed(&self, window: &Window, cx: &App) -> bool {
+        self.suggest.open() && self.input.focus_handle(cx).is_focused(window) && !self.input.read(cx).is_composing()
+    }
+
+    pub fn close_list(&mut self, cx: &mut Context<Self>) {
+        self.suggest.dismiss();
+        cx.notify();
+    }
+
+    // Puts the suggestion at `i`, or the picked one, in place of the word at the caret.
+    pub fn choose(&mut self, i: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((start, text)) = self.suggest.choice(i) else {
+            return;
+        };
+        let end = self.caret(cx);
+        self.input.update(cx, |i, cx| {
+            i.set_selected_range(start..end, cx);
+            i.replace(text, window, cx);
+        });
+        self.edited(cx);
+    }
+
+    // Up or Down: moves in the list, or steps through the sent prompts. Otherwise the caret moves.
+    fn up_down(&mut self, up: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.listed(window, cx) {
+            self.suggest.turn(up);
+            cx.stop_propagation();
+            return cx.notify();
+        }
+        if self.input.read(cx).is_composing() {
+            return;
+        }
+        let (text, caret) = (self.text(cx), self.caret(cx));
+        let list = || history::prompts(&self.store.read(cx).chats.events, self.drafts.read(cx).prompts());
+        if let Some(text) = Past::step(&mut self.past, up, &text, caret, list) {
+            cx.stop_propagation();
+            self.stop_voice(cx);
+            self.put(text, window, cx);
+            self.keep(cx);
+        }
+    }
+
+    fn cycle_mode(&mut self, cx: &mut Context<Self>) {
+        let session = &self.store.read(cx).chats.session;
+        let mode = next_mode(session.provider.as_deref(), session.permission_mode.as_deref());
+        let msg = ClientMessage::SetPermissionMode { mode: mode.into() };
+        self.store.update(cx, |s, cx| s.send(msg, cx));
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -289,6 +413,7 @@ impl Composer {
     // An edit by hand ends voice; before the microphone opens, voice takes the typed text as its start.
     fn edited(&mut self, cx: &mut Context<Self>) {
         self.keep(cx);
+        self.past = None;
         let now = self.text(cx);
         if self
             .voice
@@ -321,6 +446,7 @@ impl Composer {
             "effort": effort,
             "action": if stops(self.running(cx), &self.text(cx)) { "stop" } else { "send" },
             "focus": focus,
+            "suggestions": self.listed(window, cx).then(|| self.suggest.state()),
         })
     }
 
@@ -420,6 +546,7 @@ impl Composer {
     fn submit(&mut self, stop: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.voice = None;
         self.note = None;
+        self.past = None;
         let text = self.text(cx);
         if let Some(cmd) = shell_command(&text) {
             window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
@@ -435,6 +562,7 @@ impl Composer {
         };
         self.drafts.update(cx, |d, cx| {
             d.send(&self.key, &id, text);
+            d.remember(text);
             d.save_soon(cx);
         });
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
@@ -700,23 +828,47 @@ impl Render for Composer {
             .px(tokens::SPACE_16)
             .pt(tokens::SPACE_8)
             .pb(tokens::SPACE_12)
+            .capture_action(cx.listener(|c, _: &MoveUp, window, cx| c.up_down(true, window, cx)))
+            .capture_action(cx.listener(|c, _: &MoveDown, window, cx| c.up_down(false, window, cx)))
+            .capture_action(cx.listener(|c, _: &Escape, window, cx| {
+                if c.listed(window, cx) {
+                    cx.stop_propagation();
+                    c.close_list(cx);
+                }
+            }))
+            .capture_action(cx.listener(|c, e: &Enter, window, cx| {
+                if !e.shift && c.listed(window, cx) && !c.suggest.exact() {
+                    cx.stop_propagation();
+                    c.choose(None, window, cx);
+                }
+            }))
             .on_action(cx.listener(|c, _: &Escape, _, cx| c.stop(cx)))
             // The field passes on each Enter that adds no line; left unhandled it would type one.
             .on_action(cx.listener(|c, e: &Enter, window, cx| c.submit(e.secondary, window, cx)))
-            // Tab goes on to the controls; the field would type it.
-            .capture_action(|_: &IndentInline, window, cx| {
+            // Tab takes a suggestion or goes on to the controls; the field would type it.
+            .capture_action(cx.listener(|c, _: &IndentInline, window, cx| {
                 cx.stop_propagation();
-                window.focus_next(cx);
-            })
+                if c.listed(window, cx) {
+                    c.choose(None, window, cx);
+                } else {
+                    window.focus_next(cx);
+                }
+            }))
+            .capture_action(cx.listener(|c, _: &OutdentInline, _, cx| {
+                cx.stop_propagation();
+                c.cycle_mode(cx);
+            }))
             .capture_action(cx.listener(|c, _: &Paste, window, cx| c.paste_image(window, cx)))
             .child(
                 div()
+                    .relative()
                     .flex()
                     .flex_col()
                     .rounded(tokens::R_MENU)
                     .border_1()
                     .border_color(c.border)
                     .bg(c.field)
+                    .children(self.listed(window, cx).then(|| self.suggest.list(&c, cx)))
                     .child(
                         Textarea::new(&self.input)
                             .appearance(false)

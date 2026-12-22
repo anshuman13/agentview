@@ -229,6 +229,34 @@ fn a_hidden_window_draws_nothing_and_catches_up(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn keys_pick_a_command_and_step_through_prompts(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    let commands = json!([{ "name": "review", "description": "" }, { "name": "rewind", "description": "" }]);
+    b.say(&json!({ "type": "session", "session": { "id": "c1", "commands": commands } }));
+    b.say(&json!({ "type": "event", "event": { "id": "p1", "kind": "user", "text": "Sent before", "at": 1 } }));
+    b.pass(500);
+    let composer = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).composer.clone());
+    b.cx.update(|window, cx| composer.update(cx, |c, cx| c.focus(window, cx)));
+    b.cx.run_until_parked();
+    let mut keys = |keys: &str| {
+        b.cx.simulate_keystrokes(keys);
+        b.cx.run_until_parked();
+        b.cx.update(|window, cx| {
+            let c = composer.read(cx);
+            (c.text(cx), c.box_state(window, cx)["suggestions"]["picked"].as_u64())
+        })
+    };
+    assert_eq!(keys("/ r e"), ("/re".into(), Some(0)));
+    assert_eq!(keys("down"), ("/re".into(), Some(1)));
+    assert_eq!(keys("up up"), ("/re".into(), Some(1)));
+    assert_eq!(keys("escape"), ("/re".into(), None));
+    assert_eq!(keys("v"), ("/rev".into(), Some(0)));
+    assert_eq!(keys("tab"), ("/review ".into(), None));
+    assert_eq!(keys("cmd-a backspace up"), ("Sent before".into(), None));
+    assert_eq!(keys("down"), (String::new(), None));
+}
+
+#[gpui_kit::test]
 fn tab_goes_from_the_text_to_each_control(cx: &mut TestAppContext) {
     let b = Bench::new(cx);
     let composer = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).composer.clone());

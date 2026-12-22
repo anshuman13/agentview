@@ -6,6 +6,7 @@ mod projects;
 mod rules;
 mod workspace;
 
+pub use folders::chat_place;
 pub use rules::{RowState, row_state, step};
 
 use gpui_kit::prelude::*;

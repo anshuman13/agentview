@@ -47,6 +47,12 @@ Redacted blocks arrive empty and Codex chats send none.
   mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
 - **Attach and paste**: a file that cannot be read or uploaded is named under the box with the reason ("Not attached:
   a.txt (permission denied)"); the others still get their marks
+- **Suggestions** (`suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
+  chats with their folder, at most 8 by best match. Up and Down move, Enter, Tab or a click takes the row, Escape or a
+  click elsewhere closes the list until the word changes. Enter on a command typed in full sends it
+- **Sent prompts** (`history.rs`): Up in an empty box steps back through this chat's prompts, then the last 50 sent from
+  any chat (`gpui-prompts.json` in the data folder), and Down comes forward to the empty box. Shift+Tab sets the next
+  permission mode
 - **Ask**: a question sent again unchanged after a failure keeps its id, and the server opens the chat it already started
   for that id (`newInFolder` in `server/src/host/chats.ts`). Without an id, as from the phone, each Ask starts a chat
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
@@ -57,9 +63,8 @@ Redacted blocks arrive empty and Codex chats send none.
   and the microphone the first time; a refusal, a missing microphone or an unavailable recognizer shows on that line.
   Only the installed app can ask (`voice.rs`)
 
-Not in the desktop app: suggestions for `/`, `@` and `@chat:`, prompt history, find in chat, removing a queued message,
-fork, rewind, the agents and memory lists, a running subagent's progress and the context panel. Typing `/build`,
-`/tries` and other commands in full works, since the server reads them.
+Not in the desktop app: the rest of an earlier prompt shown while typing, find in chat, removing a queued message, fork,
+rewind, the agents and memory lists, a running subagent's progress and the context panel.
 
 ## Phone transcript
 

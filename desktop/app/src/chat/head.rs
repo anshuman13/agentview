@@ -101,6 +101,13 @@ pub fn mode_choices(provider: Option<&str>) -> &'static [&'static str] {
     }
 }
 
+// The mode after this one in the menu, for Shift+Tab.
+pub fn next_mode(provider: Option<&str>, mode: Option<&str>) -> &'static str {
+    let modes = mode_choices(provider);
+    let at = modes.iter().position(|m| *m == mode.unwrap_or("default"));
+    modes[at.map_or(0, |i| (i + 1) % modes.len())]
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Model {
     pub value: String,

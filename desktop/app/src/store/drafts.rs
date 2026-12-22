@@ -1,4 +1,5 @@
-// Text typed and not sent, per chat, in a file that outlives the app; the Ask bar keeps its own under `ASK`.
+// Text typed and not sent, per chat, in a file that outlives the app; the Ask bar keeps its own under `ASK`. The last
+// prompts sent are kept beside it.
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -7,6 +8,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "gpui-drafts.json";
+const PROMPTS: &str = "gpui-prompts.json";
+const MAX_PROMPTS: usize = 50;
 // As `MAX_DRAFTS` on Android.
 const MAX_DRAFTS: usize = 30;
 const SAVE_AFTER: Duration = Duration::from_millis(500);
@@ -33,6 +36,8 @@ pub struct Drafts {
     held: Vec<Draft>,
     // Sent and not answered yet, by chat: a quit before the answer saves them as drafts.
     flying: Vec<(String, Sent)>,
+    // Prompts sent from any chat, oldest first.
+    prompts: Vec<String>,
     save: Option<Task<()>>,
 }
 
@@ -43,6 +48,16 @@ pub fn restore_unsent(current: &str, sent: &str) -> String {
     } else {
         format!("{sent}\n{current}")
     }
+}
+
+// Android's `rememberPrompt`: a repeated prompt moves to the end.
+fn remember(text: &str, stored: &mut Vec<String>) {
+    if text.trim().is_empty() {
+        return;
+    }
+    stored.retain(|t| t != text);
+    stored.push(text.to_owned());
+    stored.drain(..stored.len().saturating_sub(MAX_PROMPTS));
 }
 
 fn put(held: &mut Vec<Draft>, chat: &str, text: &str, sent: Option<Sent>) {
@@ -97,8 +112,18 @@ impl Drafts {
             path,
             held,
             flying: Vec::new(),
+            prompts: read_list(&dir.join(PROMPTS)),
             save: None,
         }
+    }
+
+    pub fn prompts(&self) -> &[String] {
+        &self.prompts
+    }
+
+    pub fn remember(&mut self, text: &str) {
+        remember(text, &mut self.prompts);
+        write_list(&self.path.with_file_name(PROMPTS), &self.prompts);
     }
 
     pub fn get(&self, chat: &str) -> &str {
@@ -209,6 +234,23 @@ mod tests {
         let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         for c in cases {
             assert_eq!(restore_unsent(&c.current, &c.sent), c.expected, "{}", c.name);
+        }
+    }
+
+    #[test]
+    fn prompt_history_cases() {
+        #[derive(Deserialize)]
+        struct Case {
+            name: String,
+            text: String,
+            stored: Vec<String>,
+            expected: Vec<String>,
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/prompt-history.json");
+        let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for mut c in cases {
+            remember(&c.text, &mut c.stored);
+            assert_eq!(c.stored, c.expected, "{}", c.name);
         }
     }
 

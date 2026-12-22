@@ -96,6 +96,23 @@ pub fn build(repos: &[Repo], trees: &[Worktree], chats: &[SavedSession]) -> Vec<
     out
 }
 
+// A chat's folder by name: its repo, with the worktree it works in.
+pub fn chat_place(repos: &[Repo], trees: &[Worktree], cwd: &str) -> String {
+    let last = |path: &str| {
+        path.rsplit('/')
+            .next()
+            .filter(|n| !n.is_empty())
+            .unwrap_or(path)
+            .to_owned()
+    };
+    if let Some(w) = trees.iter().find(|w| inside(cwd, &w.cwd)) {
+        let repo = if w.repo.is_empty() { &w.cwd } else { &w.repo };
+        return format!("{} · {}", last(repo), last(&w.name));
+    }
+    let repo = repos.iter().filter(|r| inside(cwd, &r.cwd)).max_by_key(|r| r.cwd.len());
+    last(repo.map_or(cwd, |r| &r.cwd))
+}
+
 // The folders that match the search: a name or branch match keeps everything, else only the matching chats.
 pub fn filter(folders: Vec<Folder>, q: &str) -> Vec<Folder> {
     let q = q.trim().to_lowercase();
@@ -212,6 +229,27 @@ mod tests {
             g[0].items.iter().map(|i| i.0.name.as_str()).collect::<Vec<_>>(),
             ["a", "z"]
         );
+    }
+
+    #[test]
+    fn chat_place_cases() {
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            cwd: String,
+            expected: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct World {
+            repos: Vec<Repo>,
+            trees: Vec<Worktree>,
+            cases: Vec<Case>,
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/chat-place.json");
+        let w: World = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in w.cases {
+            assert_eq!(chat_place(&w.repos, &w.trees, &c.cwd), c.expected, "{}", c.name);
+        }
     }
 
     #[test]
