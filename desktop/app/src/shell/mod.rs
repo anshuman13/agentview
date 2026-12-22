@@ -222,7 +222,13 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         .detach();
         let requests = bridge::start();
         while let Ok(Request { route, reply }) = requests.recv().await {
-            let out = handle.update(cx, |_, window, cx| answer(&shell, route, window, cx));
+            let out = match route {
+                Route::Keys(keys) => keys
+                    .iter()
+                    .try_for_each(|k| press(handle, k, cx))
+                    .map(|()| (200, format!("sent {} keys", keys.len()))),
+                route => handle.update(cx, |_, window, cx| answer(&shell, route, window, cx)),
+            };
             let _ = reply.send(out.unwrap_or((500, "window closed".to_string())));
         }
     })
@@ -928,24 +934,28 @@ fn on_desk(f: impl FnOnce(&system::Desk)) -> (u16, String) {
     }
 }
 
-// Keys go through the window, outside any update of the shell, so the views they reach can update.
+// Each key in an update of its own: what it changed, such as the page, is in place before the frame that gives its views
+// the focus and before the next key.
+fn press(handle: AnyWindowHandle, k: &Keystroke, cx: &mut AsyncApp) -> Result<()> {
+    let moved = handle.update(cx, |_, window, cx| {
+        let before = window.focused(cx);
+        window.dispatch_keystroke(k.clone(), cx);
+        // A focused button acts when Space or Enter is let go.
+        window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke: k.clone() }), cx);
+        window.focused(cx) != before
+    })?;
+    // What took the keys hears them once it is drawn.
+    if moved {
+        handle.update(cx, |_, window, cx| window.draw(cx).clear(cx))?;
+    }
+    Ok(())
+}
+
+// Outside any update of the shell, so the views it reaches can update.
 fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App) -> (u16, String) {
     match route {
         Route::State => (200, shell.read(cx).state(window, cx).to_string()),
-        Route::Keys(keys) => {
-            let n = keys.len();
-            for k in keys {
-                let before = window.focused(cx);
-                window.dispatch_keystroke(k.clone(), cx);
-                // A focused button acts when Space or Enter is let go.
-                window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke: k }), cx);
-                // What took the keys hears them once it is drawn.
-                if window.focused(cx) != before {
-                    window.draw(cx).clear(cx);
-                }
-            }
-            (200, format!("sent {n} keys"))
-        }
+        Route::Keys(_) => unreachable!("pressed one by one"),
         Route::Click(c) => {
             let button = if c.right { MouseButton::Right } else { MouseButton::Left };
             let modifiers = Modifiers::default();
