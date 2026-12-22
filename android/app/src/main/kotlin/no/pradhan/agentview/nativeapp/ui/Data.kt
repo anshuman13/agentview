@@ -42,39 +42,49 @@ import androidx.compose.material3.Text as M3Text
 
 data class TabItem(val id: String, val label: String)
 
+// With plain the open tab is only darker and heavier: no line under it and none under the row.
 @Composable
-fun Tabs(items: List<TabItem>, selected: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val c = av
+fun Tabs(
+    items: List<TabItem>,
+    selected: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    plain: Boolean = false
+) {
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = Tokens.listPad),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp8)
         ) {
             for (t in items) {
-                val on = t.id == selected
-                Column(
-                    Modifier.width(
-                        IntrinsicSize.Max
-                    ).heightIn(min = Tokens.touch).selectable(on, role = Role.Tab, onClick = { onSelect(t.id) }),
-                    verticalArrangement = Arrangement.Bottom,
-                ) {
-                    Box(
-                        Modifier.weight(1f, fill = false).padding(vertical = Tokens.sp6),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        M3Text(t.label, style = Type.subheadline, color = if (on) c.fg else c.fgMuted, maxLines = 1)
-                    }
-                    Box(
-                        Modifier.fillMaxWidth().height(
-                            Tokens.strokeBold
-                        ).clip(CircleShape).background(if (on) c.accent else c.bg.copy(alpha = 0f))
-                    )
-                }
+                OneTab(t, t.id == selected, plain) { onSelect(t.id) }
             }
         }
-        HorizontalDivider(thickness = Tokens.hairline, color = c.border)
+        if (!plain) HorizontalDivider(thickness = Tokens.hairline, color = av.border)
     }
 }
+
+@Composable
+private fun OneTab(t: TabItem, on: Boolean, plain: Boolean, onClick: () -> Unit) {
+    val c = av
+    val style = if (!plain) Type.subheadline else if (on) Type.headline else Type.body
+    Column(
+        Modifier.width(IntrinsicSize.Max).heightIn(min = Tokens.touch)
+            .selectable(on, role = Role.Tab, onClick = onClick),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Box(Modifier.weight(1f, fill = false).padding(vertical = Tokens.sp6), contentAlignment = Alignment.Center) {
+            M3Text(t.label, style = style, color = if (on) c.fg else c.fgMuted, maxLines = 1)
+        }
+        if (!plain) TabLine(on)
+    }
+}
+
+@Composable
+private fun TabLine(on: Boolean) = Box(
+    Modifier.fillMaxWidth().height(Tokens.strokeBold).clip(CircleShape)
+        .background(if (on) av.accent else av.bg.copy(alpha = 0f))
+)
 
 enum class ColumnAlign { Start, End, Center }
 data class TableColumn(val header: String, val weight: Float = 1f, val align: ColumnAlign = ColumnAlign.Start)
@@ -271,6 +281,22 @@ fun Meter(
             }
         }
         if (meta != null) Text(meta, style = Type.caption, color = c.fgMuted)
+    }
+}
+
+class BarPart(val color: Color, val share: Float)
+
+// A small part still shows as a sliver.
+private const val LEAST_PART = 0.005f
+
+// The parts of a whole side by side in one thin bar. It says nothing on its own: rows or a legend under it name them.
+@Composable
+fun PartBar(parts: List<BarPart>, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().height(Tokens.sp4).clip(CircleShape),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs)
+) {
+    parts.forEach { p ->
+        Box(Modifier.weight(p.share.coerceAtLeast(LEAST_PART)).fillMaxHeight().background(p.color))
     }
 }
 

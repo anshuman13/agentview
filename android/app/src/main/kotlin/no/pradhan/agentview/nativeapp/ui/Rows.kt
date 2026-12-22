@@ -351,7 +351,8 @@ fun MoreRow(
 // How many of a group's rows show: all when it is open, else the first few.
 fun shownRows(total: Int, open: Boolean, limit: Int = GROUP_ROWS): Int = if (open) total else minOf(total, limit)
 
-// A heading and its first rows, then "Show N more", or what more says. A group without rows is not shown.
+// A heading and its first rows, then "Show N more", or what more says, whose text begins at start. A group without rows
+// is not shown.
 fun <T> LazyListScope.itemGroup(
     title: String,
     rows: List<T>,

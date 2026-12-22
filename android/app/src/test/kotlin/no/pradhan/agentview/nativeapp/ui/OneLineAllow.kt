@@ -45,7 +45,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Charts.kt: maxLines = 1" to HEAT,
     "ui/Charts.kt: maxLines = 1" to "legend tick: a fixed label such as -2%, never longer",
     "ui/Components.kt: fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.label, color = color, maxLines = 1)" to "status word: fixed short words at a row end, such as Done or Failed",
-    "ui/Data.kt: M3Text(t.label, style = Type.subheadline, color = if (on) c.fg else c.fgMuted, maxLines = 1)" to "tab: fixed short segment labels",
+    "ui/Data.kt: M3Text(t.label, style = style, color = if (on) c.fg else c.fgMuted, maxLines = 1)" to "tab: fixed short segment labels",
     "ui/Data.kt: maxLines = 1" to "timeline time: a fixed HH:MM stamp",
     "ui/Fields.kt: singleLine = singleLine, minLines = minLines, maxLines = maxLines," to FIELD,
     "ui/Fields.kt: maxLines = if (singleLine) 1 else Int.MAX_VALUE," to FIELD,

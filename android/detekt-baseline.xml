@@ -32,7 +32,6 @@
     <ID>CognitiveComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
     <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun ColumnScope.RunSettings(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:Data.kt$@Composable fun Tabs(items: List&lt;TabItem&gt;, selected: String?, onSelect: (String) -&gt; Unit, modifier: Modifier = Modifier)</ID>
     <ID>CognitiveComplexMethod:DeployUi.kt$@Composable fun DeployScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:DeployUi.kt$private fun LazyListScope.deployJobSection(j: DeployJob, link: (String) -&gt; Unit, onClose: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:DocEdit.kt$fun docBlocks(text: String): List&lt;DocBlock&gt;</ID>
@@ -46,8 +45,6 @@
     <ID>CognitiveComplexMethod:FinanceLogic.kt$fun financeText(data: FinanceData, now: Long): String</ID>
     <ID>CognitiveComplexMethod:FinanceLogic.kt$fun holdingRows(data: FinanceData, sort: String = "value"): List&lt;HoldingRow&gt;</ID>
     <ID>CognitiveComplexMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:FinanceUi.kt$private fun LazyListScope.accounts(data: FinanceData, s: Summary, mine: Boolean, now: Long)</ID>
     <ID>CognitiveComplexMethod:FindingsUi.kt$@Composable fun Findings(hub: Hub, target: String, onOpen: ((Finding) -&gt; Unit)? = null)</ID>
     <ID>CognitiveComplexMethod:Folders.kt$fun groupByRepo(live: List&lt;LiveChat&gt;, ws: Workspace, filter: String = "", held: HeldOrder? = null): List&lt;RepoGroup&gt;</ID>
     <ID>CognitiveComplexMethod:Highlight.kt$LineScan$private fun keySyn(j: Int): Syn?</ID>
@@ -132,7 +129,6 @@
     <ID>CognitiveComplexMethod:TravelUi.kt$@Composable private fun TripView( hub: Hub, trip: Trip, receipts: List&lt;Receipt&gt;, home: String, onBack: () -&gt; Unit, reload: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:UserRow.kt$@Composable internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = false)</ID>
     <ID>CognitiveComplexMethod:VoiceMode.kt$@Composable fun VoicePanel( s: VoiceState, level: Float, onFinish: () -&gt; Unit, onPause: () -&gt; Unit, onResume: () -&gt; Unit, onCancel: () -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:WatchlistUi.kt$@Composable fun WatchlistView( hub: Hub, market: MarketData?, error: String, mine: Boolean, onChanged: () -&gt; Unit, onOpen: (String) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:WikiClaimRow.kt$@Composable internal fun ClaimRow( c: Claim, now: Long, actions: TaskActions, review: ReviewOps, page: String, onOpenChat: (String) -&gt; Unit, stale: Boolean = false, flash: Boolean = false, mentions: List&lt;Row&gt; = emptyList(), onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>CognitiveComplexMethod:WikiReview.kt$@Composable fun ReviewListPage( st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: ReviewOps, readOnly: Boolean, nav: ReviewNav )</ID>
     <ID>CognitiveComplexMethod:WikiReview.kt$@Composable private fun ReviewClaimRow( st: CodexState, fact: Row, ops: ReviewOps, readOnly: Boolean, picked: Boolean, toggle: () -&gt; Unit, onClaim: (Row) -&gt; Unit, onOpenChat: (String) -&gt; Unit )</ID>
@@ -225,7 +221,6 @@
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun financeText(data: FinanceData, now: Long): String</ID>
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun holdingRows(data: FinanceData, sort: String = "value"): List&lt;HoldingRow&gt;</ID>
     <ID>CyclomaticComplexMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Folders.kt$fun chatState(live: LiveChat?, saved: SavedSession?, seen: Map&lt;String, Long&gt;, builds: ChatState? = null): ChatState?</ID>
     <ID>CyclomaticComplexMethod:Folders.kt$fun groupByRepo(live: List&lt;LiveChat&gt;, ws: Workspace, filter: String = "", held: HeldOrder? = null): List&lt;RepoGroup&gt;</ID>
     <ID>CyclomaticComplexMethod:Highlight.kt$LineScan$private fun keySyn(j: Int): Syn?</ID>
@@ -339,7 +334,6 @@
     <ID>LongMethod:FilesUi.kt$@Composable fun FileScreen( hub: Hub, path: String, onBack: () -&gt; Unit, diffFirst: Boolean = true, line: Int? = null, chat: String = hub.pageChat )</ID>
     <ID>LongMethod:FilesUi.kt$@Composable fun FilesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
-    <ID>LongMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>LongMethod:PagesLogicTest.kt$PagesLogicTest$@Test fun mcpMergesLiveStateAndGroups()</ID>
@@ -409,7 +403,6 @@
     <ID>MagicNumber:Attach.kt$180f</ID>
     <ID>MagicNumber:Attach.kt$270f</ID>
     <ID>MagicNumber:Attach.kt$90f</ID>
-    <ID>MagicNumber:Charts.kt$0.005f</ID>
     <ID>MagicNumber:Charts.kt$0.14f</ID>
     <ID>MagicNumber:Charts.kt$0.55</ID>
     <ID>MagicNumber:Charts.kt$0.5f</ID>
@@ -576,7 +569,6 @@
     <ID>MaxLineLength:FeatureUseLogic.kt$private</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$}</ID>
     <ID>MaxLineLength:FeatureUseUi.kt$// Every feature the Mac has counted (web FeatureUseSheet), split into never used and used, for the last 7 or 30 days; hidden features are listed apart.</ID>
-    <ID>MaxLineLength:FinanceUi.kt$private</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$" // Thin outline glyphs (shared/text/lineIcons.ts) that replace the codicon of the same name: SVG path data in a 20 x 20 box, and whether it is filled."</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$" val codepoints: Map&lt;String, Int&gt; = TABLE.trim().lines().associate { l -&gt; l.substringBefore(' ') to l.substringAfter(' ').toInt(16) }"</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$"// Generated by ./gradlew generateIcons from @vscode/codicons codicon.css and shared/text/lineIcons.ts. Do not edit."</ID>
@@ -592,7 +584,6 @@
     <ID>MaximumLineLength:Codicons.kt$Codicons$ </ID>
     <ID>MaximumLineLength:FeatureUseLogic.kt$ </ID>
     <ID>MaximumLineLength:FeatureUseLogic.kt$private</ID>
-    <ID>MaximumLineLength:FinanceUi.kt$private</ID>
     <ID>MaximumLineLength:IconGen.kt$IconGen$ </ID>
     <ID>MaximumLineLength:MacsLogicTest.kt$MacsLogicTest$ </ID>
     <ID>MaximumLineLength:McpUi.kt$private</ID>
@@ -690,7 +681,6 @@
     <ID>ModifierMissing:Voice.kt$ListeningRing</ID>
     <ID>ModifierMissing:Voice.kt$VoiceButton</ID>
     <ID>ModifierMissing:VoiceMode.kt$VoicePanel</ID>
-    <ID>ModifierMissing:WatchlistUi.kt$WatchlistView</ID>
     <ID>ModifierMissing:WikiReview.kt$ReviewListPage</ID>
     <ID>ModifierMissing:WikiUi.kt$WikiIndexPage</ID>
     <ID>ModifierMissing:WikiUi.kt$WikiPageView</ID>
@@ -737,7 +727,6 @@
     <ID>ParameterNaming:StockUi.kt$onWatched</ID>
     <ID>ParameterNaming:TerminalUi.kt$onGone</ID>
     <ID>ParameterNaming:TravelSheets.kt$onSaved</ID>
-    <ID>ParameterNaming:WatchlistUi.kt$onChanged</ID>
     <ID>ReturnCount:AgentsLogic.kt$fun agentSummary(it: Item.Agent): String</ID>
     <ID>ReturnCount:AgentsLogic.kt$fun reportText(a: Agent): String</ID>
     <ID>ReturnCount:AlarmLogic.kt$fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan</ID>

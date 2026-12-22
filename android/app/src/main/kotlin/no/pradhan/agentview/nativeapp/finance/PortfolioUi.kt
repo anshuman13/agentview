@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,10 +18,15 @@ import androidx.compose.ui.text.TextStyle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.BarChart
 import no.pradhan.agentview.nativeapp.ui.BarRow
+import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ChartPoint
 import no.pradhan.agentview.nativeapp.ui.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.ChipRow
+import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.LineChart
+import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SettingsRow
 import no.pradhan.agentview.nativeapp.ui.ShareBar
@@ -32,8 +38,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
-import no.pradhan.agentview.nativeapp.ui.statChange
-import no.pradhan.agentview.nativeapp.workspace.Hint
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -41,7 +45,7 @@ import java.util.Locale
 
 private const val REBASE_START = 100
 
-// Value chart and portfolio detail.
+// The Portfolio tab, and the allocation and returns of its Holdings page.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
@@ -59,39 +63,72 @@ private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
 
-@Composable
-fun Overview(data: FinanceData, now: Long, modifier: Modifier = Modifier) {
-    var range by rememberSaveable { mutableStateOf("1Y") }
-    val today = localDay(now)
-    val s = remember(data) { summary(data) }
-    val pts = remember(data.snapshots, range, today) { valueSeries(data.snapshots, range, today) }
-    val change = if (pts.size > 1) pts.last().valueNok - pts.first().valueNok else null
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        StatTile(
-            "Total",
-            nok(s.totalNok),
-            change = if (pts.size > 1) statChange(pts.last().valueNok, pts.first().valueNok) else null,
-            note = listOfNotNull(change?.let { "${signedNok(it)} in $range" }, s.note.ifEmpty { null })
-                .joinToString(" · ")
-                .ifEmpty { null }
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            SERIES_RANGES.forEach { r -> Chip(r, { range = r }, on = r == range) }
+// What the Portfolio tab and its pages read. While mine is false no amount is shown.
+internal class PortfolioView(
+    val load: Loaded<FinanceData>,
+    val market: MarketData?,
+    val mine: Boolean,
+    val now: Long
+)
+
+internal class PortfolioActs(
+    val onPage: (FinancePage) -> Unit,
+    val onShow: () -> Unit,
+    val onUpload: () -> Unit,
+    val onRetry: () -> Unit
+)
+
+// The Interactive Brokers portfolio: its value with the line, then a row for each page.
+internal fun LazyListScope.portfolio(view: PortfolioView, acts: PortfolioActs) {
+    val data = view.load.data
+    if (data == null) {
+        item(key = "wait") { Waiting("your portfolio", view.load.error, acts.onRetry) }
+        return
+    }
+    if (view.load.error.isNotEmpty()) item(key = "old") { NotUpdated(acts.onRetry) }
+    if (data.accounts.isEmpty()) {
+        item(key = "none") {
+            EmptyState("No portfolio yet", small = false, action = { Button("Upload statement", acts.onUpload) })
         }
-        if (pts.isEmpty()) {
-            Hint("No values in this range")
-        } else {
+        return
+    }
+    item(key = "value") {
+        if (view.mine) ValueOverTime(data, localDay(view.now)) else HiddenNumber(acts.onShow)
+    }
+    item(key = "rows") { PortfolioRows(data, view.mine, acts.onPage) }
+}
+
+@Composable
+private fun ValueOverTime(data: FinanceData, today: String) {
+    var range by rememberSaveable { mutableStateOf("1Y") }
+    val s = remember(data) { summary(data) }
+    val line = remember(data.snapshots, range, today) {
+        valueSeries(data.snapshots, range, today).map { ChartPoint(it.day, it.valueNok) }
+    }
+    Column {
+        BigNumber(kroner(s.totalNok), changeSince(line, today), lineChange(line), s.note.ifEmpty { null })
+        Column(Modifier.padding(horizontal = Tokens.listPad)) {
             LineChart(
-                listOf(
-                    ChartSeries("value", color = chartColor(0), points = pts.map { ChartPoint(it.day, it.valueNok) })
-                ),
+                listOf(ChartSeries("value", color = chartColor(0), points = line)),
                 ::nok,
                 "Total value in NOK, $range"
             )
         }
+        ChipRow { SERIES_RANGES.forEach { r -> Chip(r, { range = r }, on = r == range) } }
+    }
+}
+
+@Composable
+private fun PortfolioRows(data: FinanceData, mine: Boolean, onPage: (FinancePage) -> Unit) = Column {
+    val row = @Composable { page: FinancePage, value: String ->
+        FactRow(page.title, value, leads = true, onClick = { onPage(page) })
+    }
+    val failed = data.accounts.any { it.lastError != null }
+    row(FinancePage.Accounts, if (failed) "Sync failed" else "${data.accounts.size}")
+    if (mine) {
+        row(FinancePage.Holdings, "${holdingRows(data).size}")
+        row(FinancePage.Transactions, "${data.txns.size}")
+        if (dividendsAndFees(data).years.isNotEmpty()) row(FinancePage.Dividends, "")
     }
 }
 

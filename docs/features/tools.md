@@ -32,17 +32,18 @@ Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases 
 ## Finance
 
 Finance shows the world's markets and the Interactive Brokers portfolio in NOK. AgentView only reads: nothing on the page
-or in the `finance` tool places, drafts or changes an order. The views are Markets, Portfolio, Watchlist and My finances.
+or in the `finance` tool places, drafts or changes an order. On the desktop the views are Markets, Portfolio, Watchlist and
+My finances; on the phone the tabs are Overview, Portfolio and Markets.
 
 **The eye** hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Market data is never hidden. A new
 device starts hidden. The `finance` agent tool is not affected.
 
-**Markets** has Macro, Indexes by region (US, Europe, Nordics, Asia, Other), then folded Biggest companies (heatmap or
-table), Movers (top 5 up and down of the latest session) and US sectors. The header shows the newest "as of"; a section
-names its own when it is over an hour from that. An index IB has no data for falls back to its proxy ETF ("via EWZ (ETF)");
-an instrument with neither is named under "No data" with the reason, never with a number from elsewhere. Market cap is
-shares outstanding times last times the USD rate.
+**Markets** on the desktop has Macro, Indexes by region (US, Europe, Nordics, Asia, Other), then folded Biggest
+companies (heatmap or table), Movers (top 5 up and down of the latest session) and US sectors. The header shows the
+newest "as of"; a section names its own when it is over an hour from that. An index IB has no data for falls back to its
+proxy ETF ("via EWZ (ETF)"); an instrument with neither is named under "No data" with the reason, never with a number
+from elsewhere. Market cap is shares outstanding times last times the USD rate.
 
 **An instrument** opens its own page with a price chart, key numbers, and for stocks and ETFs your buys and sells, earnings
 and options (the regular monthly expiry nearest 91 days out). A change that starts before the stored history shows "-".
@@ -59,6 +60,16 @@ ignores ASK and the shielding deduction.
 at most once per day. Payslips are SD Worx text files or password-protected PDFs read in memory; the password is used for
 that one call and never stored. A re-import replaces a month unless it was edited by hand. These numbers never go into Ask
 Claude prompts.
+
+**On the phone** Finance opens on Overview: the net worth, how far it moved since the first stored day, its line, and the
+four parts (Home, Cash, Investments, Pension) as one bar with a row each, then what is Left over this month. The line ends
+in today's number, and with no earlier day there is no change and no line yet. A part's row opens its page, Investments
+opens Portfolio, and Left over opens the budget, with Pay under it. A failed IB sync is a red line on Investments, with the
+day its number is from. Hidden, Overview and Portfolio keep their shape with dots for the numbers and one Show button; Hide
+amounts is in the More menu, and with amounts hidden the phone does not ask for `/api/finance/personal`. Markets has the
+first five rows of the watchlist, the first index of each region and three macro numbers, each with the rest one tap away,
+then Biggest companies, Movers and US sectors as pages. The Watchlist page sorts, adds and removes. A link with
+`view=watchlist` opens Markets, and `view=personal` opens Overview.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
 stock without prices at most 6 times, and keeps the eye, region and folds in

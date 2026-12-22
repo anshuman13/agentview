@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.finance.FINANCE_VIEWS
+import no.pradhan.agentview.nativeapp.finance.financeTab
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -40,7 +40,7 @@ fun parseDeepLink(uri: String?): DeepLink? {
     fun get(k: String) = params[k]?.takeIf { it.isNotEmpty() }
     val page = get("page")?.takeIf { it in PAGE_IDS }
     val finance = page == "finance"
-    val financeView = get("view")?.takeIf { finance && it in FINANCE_VIEWS }
+    val financeView = financeTab(get("view")).takeIf { finance }
     val link = DeepLink(
         get("view").takeIf {
             !finance

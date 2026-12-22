@@ -388,8 +388,8 @@ never import material3.
 - `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
   `stateLine` puts the state's word in its colour on the muted line
 - `itemGroup`, `GroupHeading`, `MoreRow`: a muted heading without a count, the first three rows, then "Show N more". A
-  group without rows is not shown. A long press on the heading offers what `hold` does to the whole group, also as
-  TalkBack actions
+  group without rows is not shown. `start` is where the text of "Show N more" begins. A long press on the heading offers
+  what `hold` does to the whole group, also as TalkBack actions
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
@@ -409,7 +409,7 @@ never import material3.
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
 - `InlineField`: text edited where it stands on a page, with no box around it
 - `FieldLabel`: a muted label over a group of controls in a sheet
-- `Tabs`: two to five views of one place
+- `Tabs`: two to five views of one place; `plain` marks the open one with weight and colour only, without lines
 
 **Overlays**
 - `Menu`, `MenuItem`, `MenuSeparator`, `MenuLabel`: a menu, its items, and a muted heading or fact line in it
@@ -444,6 +444,7 @@ never import material3.
 - `LineChart`, `CurveChart`: change over time, and evenly spaced categories
 - `BarChart`, `PairBars`: signed bars from one zero line, and one thin bar per series
 - `ShareBar`, `Sparkline`, `Treemap`, `HeatLegend`: shares of a whole, a trend in a row, tiles by size, and its legend
+- `PartBar`: the thin bar of `ShareBar` alone, over rows that name its parts
 - `Axis`, `Legend`, `ChartTooltip`, `ChartEmpty`, `ChartLoading`, `Swatch`: the parts every chart uses
 
 ### Worked example: Wiki page
