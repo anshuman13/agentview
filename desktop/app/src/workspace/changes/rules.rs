@@ -16,6 +16,46 @@ pub fn letter(f: &GitFile) -> String {
     }
 }
 
+// The folder a row shows after the name in `path`: its first and last part, as in `src/…/session`. Of `all` the changed
+// paths, those with the same name make the parts show where they part, as in `…/web/…/session`, and the second value true.
+pub fn short_folder<'a>(path: &str, all: impl Iterator<Item = &'a str>) -> (String, bool) {
+    let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+    if dir.is_empty() {
+        return (String::new(), false);
+    }
+    let parts: Vec<&str> = dir.split('/').collect();
+    let last = parts.len() - 1;
+    let mut keep = vec![last];
+    let mut twin = false;
+    for other in all {
+        let (folder, file) = other.rsplit_once('/').unwrap_or(("", other));
+        if file != name || folder == dir {
+            continue;
+        }
+        twin = true;
+        let same = parts.iter().zip(folder.split('/')).take_while(|(a, b)| *a == b).count();
+        keep.push(same.min(last));
+    }
+    if keep.iter().all(|i| *i == last) {
+        keep.push(0);
+    }
+    keep.sort_unstable();
+    keep.dedup();
+    let mut out = String::new();
+    let mut next = 0;
+    for i in keep {
+        if i > next {
+            out.push_str("…/");
+        }
+        out.push_str(parts[i]);
+        if i < last {
+            out.push('/');
+        }
+        next = i + 1;
+    }
+    (out, twin)
+}
+
 pub fn status_name(letter: &str) -> &'static str {
     match letter {
         "!" => "Conflict",
@@ -113,6 +153,29 @@ mod tests {
         let mut c = f("a", "M");
         c.conflict = true;
         assert_eq!(letter(&c), "!");
+    }
+
+    #[test]
+    fn a_short_folder_tells_files_of_one_name_apart() {
+        let short = |path: &str, all: &[&str]| short_folder(path, all.iter().copied());
+        assert_eq!(short("notes.md", &[]), ("".into(), false));
+        assert_eq!(short("src/login.ts", &[]), ("src".into(), false));
+        assert_eq!(
+            short("src/chat/session/store.ts", &["src/login.ts"]),
+            ("src/…/session".into(), false)
+        );
+        let twins = ["apps/web/src/session/store.ts", "apps/phone/src/session/store.ts"];
+        assert_eq!(short(twins[0], &twins), ("…/web/…/session".into(), true));
+        assert_eq!(short(twins[1], &twins), ("…/phone/…/session".into(), true));
+        // They part at the end, which shows anyway.
+        let twins = ["src/shops/north/hours.ts", "src/shops/south/hours.ts"];
+        assert_eq!(short(twins[0], &twins), ("src/…/north".into(), true));
+        // One folder lies in the other.
+        let twins = ["src/a/store.ts", "src/a/b/c/store.ts"];
+        assert_eq!(short(twins[0], &twins), ("src/a".into(), true));
+        assert_eq!(short(twins[1], &twins), ("…/b/c".into(), true));
+        // Staged and changed again: one file, no twin.
+        assert_eq!(short(twins[0], &[twins[0], twins[0]]), ("src/a".into(), false));
     }
 
     #[test]

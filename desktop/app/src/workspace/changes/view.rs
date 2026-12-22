@@ -425,7 +425,9 @@ impl Changes {
         let idle = self.busy.is_none();
         let letter = rules::letter(f);
         let tint = tone(&letter, c);
-        let (dir, name) = f.path.rsplit_once('/').unwrap_or(("", f.path.as_str()));
+        let name = f.path.rsplit('/').next().unwrap_or(&f.path);
+        let all = self.status.iter().flat_map(|s| &s.files).map(|f| f.path.as_str());
+        let (folder, twin) = rules::short_folder(&f.path, all);
         let key = if staged { "scm-s" } else { "scm-w" };
         let group: SharedString = format!("{key}-{n}").into();
         let on = self
@@ -436,10 +438,15 @@ impl Changes {
         let deleted = letter == "D";
         let hover_acts = {
             let (open, flip, gone) = (path.clone(), path.clone(), path.clone());
+            // Over the end of the folder, which has the room until the pointer comes.
             div()
+                .absolute()
+                .top_0()
+                .right(tokens::SPACE_8 + tokens::SPACE_16)
+                .h_full()
                 .flex()
-                .flex_none()
                 .items_center()
+                .bg(if on { c.list_selected } else { c.list_hover })
                 .invisible()
                 .group_hover(group.clone(), |s| s.visible())
                 .when(!deleted, |d| {
@@ -479,6 +486,7 @@ impl Changes {
         div()
             .id((key, n))
             .group(group)
+            .relative()
             .flex()
             .flex_none()
             .items_center()
@@ -501,8 +509,8 @@ impl Changes {
                     .overflow_hidden()
                     .child(
                         div()
-                            .flex_none()
-                            .max_w_full()
+                            // A long name leaves room for the folder that tells it from its twin.
+                            .map(|d| if twin { d.min_w_0() } else { d.flex_none().max_w_full() })
                             .overflow_hidden()
                             .text_ellipsis()
                             .text_color(c.fg)
@@ -511,12 +519,18 @@ impl Changes {
                     )
                     .child(
                         div()
-                            .min_w_0()
+                            .map(|d| {
+                                if twin {
+                                    d.flex_none().max_w(relative(0.6))
+                                } else {
+                                    d.min_w_0()
+                                }
+                            })
                             .overflow_hidden()
-                            .text_ellipsis()
+                            .text_ellipsis_middle()
                             .text_size(tokens::TEXT_SMALL)
                             .text_color(c.fg_muted)
-                            .child(dir.to_owned()),
+                            .child(folder),
                     ),
             )
             .child(hover_acts)
