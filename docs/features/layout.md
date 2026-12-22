@@ -30,7 +30,7 @@ bottom, and the terminal opens over it.
   runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
   `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
 - **Workspace view**: the title with Start a chat in a folder and New chat here, a search, and Work or Personal when both
-  have repos. Then each repo, with its colour on the icon, its branch chip, New chat in this folder, its worktrees and 5
+  have repos. Then each repo, with its colour on the icon, its branch chip, New chat in this folder, its worktrees and 7
   chats before Show all. The chats look and sort as in Sessions
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden

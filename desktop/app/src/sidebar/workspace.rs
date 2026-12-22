@@ -21,7 +21,7 @@ use crate::theme::{Theme, kit, tokens};
 // Where the icon of a repo, a worktree or a chat's state starts.
 const LEAD: Pixels = px(23.);
 // Chats shown under a folder before "Show all".
-const PAGE: usize = 5;
+const PAGE: usize = kit::FOLD;
 
 pub enum WorkspaceEvent {
     Open(String),
@@ -45,6 +45,8 @@ pub struct WorkspaceView {
     full: Vec<String>,
     data: Data,
     loaded: bool,
+    // Why the last read failed; the rows before it stay.
+    failed: Option<String>,
     _subs: [Subscription; 2],
     _poll: Entity<Every>,
 }
@@ -85,6 +87,7 @@ impl WorkspaceView {
             full: vec![],
             data: Data::default(),
             loaded: false,
+            failed: None,
         }
     }
 
@@ -93,16 +96,24 @@ impl WorkspaceView {
         cx.spawn(async move |this, cx| {
             let got = cx
                 .background_spawn(async move {
-                    Data {
-                        repos: api.repos().unwrap_or_default(),
+                    Ok::<_, String>(Data {
+                        repos: api.repos()?,
+                        chats: api.saved_sessions()?,
                         trees: api.worktrees(),
-                        chats: api.saved_sessions().unwrap_or_default(),
                         root: api.personal_root(),
-                    }
+                    })
                 })
                 .await;
             let _ = this.update(cx, |s, cx| {
-                if s.data != got || !s.loaded {
+                let (got, failed) = match got {
+                    Ok(data) => (Some(data), None),
+                    Err(e) => (None, Some(e)),
+                };
+                if s.failed != failed {
+                    s.failed = failed;
+                    cx.notify();
+                }
+                if let Some(got) = got.filter(|got| s.data != *got || !s.loaded) {
                     s.loaded = true;
                     s.data = got;
                     cx.notify();
@@ -382,13 +393,14 @@ impl Render for WorkspaceView {
                     let on = current.as_deref() == Some(id.as_str());
                     let open = live_of(&states, &id);
                     let mark = Mark::of(Some(s), open);
+                    let last = open.map_or(0.0, |l| l.last_active as f64).max(s.last_modified);
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-chat-{id}").into(),
                             parts::chat_state(mark.state, &c),
                             &s.title,
                             open.and_then(|l| rules::doing(l, mark.state)),
-                            ago(now - s.last_modified),
+                            ago(now - last),
                             &c,
                         )
                         .when(on, |d| d.bg(c.list_selected))
@@ -437,6 +449,12 @@ impl Render for WorkspaceView {
             .child(self.head(cwd, &c, cx))
             .child(parts::search(&self.filter, &c).mb(tokens::SPACE_8))
             .children(both.then(|| self.switch(&c, cx)))
+            .children(self.failed.clone().map(|e| {
+                let retry = kit::button("ws-retry", "Retry", &c).on_click(cx.listener(|w, _, _, cx| w.load(cx)));
+                kit::failed(format!("Could not load the repos: {e}"), Some(retry), &c)
+                    .flex_none()
+                    .mx(tokens::SPACE_8)
+            }))
             .child(
                 div()
                     .id("ws-scroll")
