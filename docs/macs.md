@@ -137,7 +137,7 @@ and the outbox is sent on every connect.
 
 The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under Settings > Mac address.
 The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:
-the desktop app restarts on it, the phone reconnects. The list comes from the Mac in use; on the desktop a This computer row
+both change over in place, without a restart. The list comes from the Mac in use; on the desktop a This computer row
 stays when that Mac stops answering, and the phone shows the error with Retry and an address field that also takes a NetBird
 IP. The server probes the other Macs at most every 5 s and answers with its last list while a new probe runs, so a sleeping
 Mac does not hold the list for the probe timeout of 6 s. A peer NetBird is still connecting to is not asked at all.
@@ -146,7 +146,7 @@ The desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app
 (or `bun run --cwd desktop dev`) builds and opens a dev build; `build` makes a release binary. `cargo` comes from
 `desktop/env.sh`, so run cargo as `./env.sh cargo ...` from `desktop/`. It talks to `http://127.0.0.1:7777` unless
 Settings > Macs picked another Mac: the pick is saved as `mac` in `gpui-settings.json` (with the theme and editor
-options) and the app restarts on it; This computer goes back to localhost. A second launch raises the open window. Its
+options) and the window changes over to it in place (`shell/root.rs`); This computer goes back to localhost. A second launch raises the open window. Its
 frame is saved to `gpui-window.json` and its single-instance socket is `gpui.sock`, both in
 `~/Library/Application Support/no.pradhan.agentview`.
 It registers ⇧⌘Space system-wide (`desktop/app/src/shell/quick.rs`): the key raises the window and focuses the

@@ -11,7 +11,6 @@ const SERVER: &str = if cfg!(test) {
 } else {
     "http://127.0.0.1:7777"
 };
-static CHOSEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 // This Mac's server. A test copy sets AGENTVIEW_SERVER, so nothing in it reaches the live one.
 pub fn local() -> &'static str {
@@ -25,16 +24,15 @@ fn local_from(set: Option<String>) -> String {
         .unwrap_or_else(|| SERVER.to_owned())
 }
 
-// The server this window talks to, set once at start from the saved Mac; this Mac's when none is set.
-pub fn server() -> &'static str {
-    CHOSEN.get().map_or_else(local, String::as_str)
-}
-
-pub fn set_server(base: &str) {
-    if !base.is_empty() {
-        let _ = CHOSEN.set(base.trim_end_matches('/').to_owned());
+// The server of the saved Mac; this Mac's when none is saved.
+pub fn server_of(mac: &str) -> &str {
+    if mac.is_empty() {
+        local()
+    } else {
+        mac.trim_end_matches('/')
     }
 }
+
 // What a command says that got no answer, as on Android.
 pub const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
 pub const NO_SERVER: &str = "Not connected to the server";

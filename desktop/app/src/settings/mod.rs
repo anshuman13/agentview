@@ -52,6 +52,10 @@ pub struct Settings {
 
 impl EventEmitter<Go> for Settings {}
 
+// Another Mac was picked and saved.
+pub struct UseMac;
+impl EventEmitter<UseMac> for Settings {}
+
 fn not_saved(e: String) -> String {
     format!("Not saved: {e}")
 }
@@ -337,14 +341,14 @@ impl Settings {
         self.router_load(Some(patch), false, window, cx);
     }
 
-    // Saves the Mac and opens the app again on it; every view holds the old address.
+    // Saves the Mac; `shell::root` then puts it in the window.
     pub fn use_mac(&mut self, mac: &Mac, window: &mut Window, cx: &mut Context<Self>) {
         let url = rules::saved_mac(mac);
         if url == Prefs::of(cx).mac {
             return;
         }
         self.set_prefs(|p| p.mac = url, window, cx);
-        cx.restart();
+        cx.emit(UseMac);
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

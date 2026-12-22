@@ -26,7 +26,7 @@ pub fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext
         wake::stand(true, true, cx);
         Store::connect(Api::new(NOWHERE), "", cx)
     });
-    let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(store, QuickEntry::none(), dir, window, cx));
+    let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(store, QuickEntry::default(), dir, window, cx));
     say(
         &shell,
         &json!({ "type": "init", "state": {

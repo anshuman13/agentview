@@ -6,6 +6,7 @@ pub mod frames;
 pub mod instance;
 pub mod link;
 mod quick;
+mod root;
 mod settle;
 mod statusbar;
 pub mod system;
@@ -40,7 +41,7 @@ use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, OpenMemory, Wiki};
 use crate::needs::Needs;
-use crate::net::{Api, in_flight, server, set_server};
+use crate::net::in_flight;
 use crate::ops::OpenChat;
 use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
@@ -59,6 +60,7 @@ use bridge::{Click, Label, Request, Route, WindowTo};
 use frame::Rect;
 use frames::{Cause, Frames};
 use quick::QuickEntry;
+use root::Root;
 use settle::{Seen, Settle};
 use statusbar::StatusBar;
 use titlebar::TitleBar;
@@ -120,6 +122,7 @@ pub struct Shell {
     // The transcript is drawn, as `wake` was told.
     chat_shows: bool,
     focus: FocusHandle,
+    drafts: Entity<Drafts>,
     quick: QuickEntry,
     dir: PathBuf,
     save: Option<Task<()>>,
@@ -173,7 +176,6 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.set_global(Unsaved::open(&dir));
     let prefs = Prefs::load(&dir);
-    set_server(&prefs.mac);
     prefs::apply(prefs, cx);
     Theme::follow(cx.window_appearance(), cx);
     let (quick, presses) = QuickEntry::register();
@@ -199,8 +201,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         ..Default::default()
     };
     let opened = open_window(options, cx, move |window, cx| {
-        let store = Store::connect(Api::new(server()), "", cx);
-        cx.new(|cx| Shell::new(store, quick, dir, window, cx))
+        cx.new(|cx| Root::new(quick, dir, window, cx))
     });
     cx.on_window_closed(|cx, _| cx.quit()).detach();
     cx.spawn(async move |cx| {
@@ -210,29 +211,30 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     })
     .detach();
     cx.spawn(async move |cx| {
-        let Ok((handle, shell)) = opened.await else {
+        let Ok((handle, root)) = opened.await else {
             return;
         };
         if !system::hidden() {
             cx.update(|cx| cx.activate(true));
         }
         // Holds the shell, since a closed window drops its views before the app quits.
-        let typed = shell.clone();
+        let typed = root.clone();
         cx.update(|cx| {
             cx.on_app_quit(move |cx| {
-                typed.update(cx, |s, cx| s.save_typed(cx));
+                let shell = typed.read(cx).shell.clone();
+                shell.update(cx, |s, cx| s.save_typed(cx));
                 async {}
             })
             .detach();
         });
         // Links that arrive before the window is open wait in the channel.
-        let linked = shell.clone();
+        let linked = root.clone();
         cx.spawn(async move |cx| {
             while let Ok(chat) = raises.recv().await {
                 cx.update(|cx| {
                     raise(false, cx);
                     if let Some(id) = chat {
-                        let sidebar = linked.read(cx).sidebar.clone();
+                        let sidebar = linked.read(cx).shell.read(cx).sidebar.clone();
                         sidebar.update(cx, |b, cx| b.open_chat(&id, cx));
                     }
                 });
@@ -246,8 +248,11 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
                     .iter()
                     .try_for_each(|k| press(handle, k, cx))
                     .map(|()| (200, format!("sent {} keys", keys.len()))),
-                Route::Settle => settled(&shell, handle, cx).await,
-                route => handle.update(cx, |_, window, cx| answer(&shell, route, window, cx)),
+                Route::Settle => settled(&root, handle, cx).await,
+                route => handle.update(cx, |_, window, cx| {
+                    let shell = root.read(cx).shell.clone();
+                    answer(&shell, route, window, cx)
+                }),
             };
             let _ = reply.send(out.unwrap_or((500, "window closed".to_string())));
         }
@@ -276,14 +281,7 @@ impl Shell {
     fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), window, cx));
         let statusbar = cx.new(|cx| StatusBar::new(store.clone(), sidebar.clone(), cx));
-        let drafts = cx.new(|cx| {
-            cx.on_app_quit(|d: &mut Drafts, _| {
-                d.write();
-                async {}
-            })
-            .detach();
-            Drafts::open(&dir)
-        });
+        let drafts = cx.new(|_| Drafts::open(&dir));
         let needs = cx.new(|cx| Needs::new(store.clone(), sidebar.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), needs.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
@@ -311,7 +309,7 @@ impl Shell {
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
-        let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts, window, cx));
+        let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts.clone(), window, cx));
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -468,6 +466,7 @@ impl Shell {
             page: Page::Chat,
             chat_shows: false,
             focus: cx.focus_handle(),
+            drafts,
             quick,
             dir,
             save: None,
@@ -476,8 +475,9 @@ impl Shell {
         }
     }
 
-    // Fields save when they lose the focus, which a quit does not wait for.
+    // Fields save when they lose the focus, which a quit or another Mac does not wait for.
     fn save_typed(&mut self, cx: &mut Context<Self>) {
+        self.drafts.update(cx, |d, _| d.write());
         self.hub.update(cx, |h, _| h.quitting = true);
         self.tasks.update(cx, |p, cx| p.save_typed(cx));
         self.meetings.update(cx, |p, cx| p.save_typed(cx));
@@ -1012,7 +1012,7 @@ fn press(handle: AnyWindowHandle, k: &Keystroke, cx: &mut AsyncApp) -> Result<()
 }
 
 // Answers once the window is at rest. A hidden window gets no frames from macOS, so each look draws one.
-async fn settled(shell: &Entity<Shell>, handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(u16, String)> {
+async fn settled(root: &Entity<Root>, handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(u16, String)> {
     let start = Instant::now();
     let mut settle = Settle::default();
     loop {
@@ -1020,7 +1020,7 @@ async fn settled(shell: &Entity<Shell>, handle: AnyWindowHandle, cx: &mut AsyncA
             let frame = window.simulate_next_frame(cx) > 0;
             window.draw(cx).clear(cx);
             Seen {
-                linked: shell.read(cx).store.read(cx).linked,
+                linked: root.read(cx).shell.read(cx).store.read(cx).linked,
                 requests: in_flight(),
                 frame,
                 layout: words::layout(window),

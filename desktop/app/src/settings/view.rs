@@ -358,11 +358,7 @@ impl Settings {
 
     fn macs_notes(&self, c: &Colors) -> Vec<Div> {
         let problem = self.connect.as_ref().and_then(|x| x.netbird.clone());
-        problem
-            .into_iter()
-            .chain(Some("Switching opens the app again on that Mac.".to_string()))
-            .map(|t| footnote(t, c))
-            .collect()
+        problem.into_iter().map(|t| footnote(t, c)).collect()
     }
 
     fn about(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {

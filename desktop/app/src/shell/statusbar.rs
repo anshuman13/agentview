@@ -11,7 +11,6 @@ use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
 use crate::chat::{head, timeline};
 use crate::hub::setup::ShowSettings;
-use crate::net::{Api, server};
 use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
 use crate::protocol::LiveChat;
@@ -118,7 +117,7 @@ impl EventEmitter<ShowSettings> for StatusBar {}
 impl StatusBar {
     pub fn new(store: Entity<Store>, sidebar: Entity<Sidebar>, cx: &mut Context<Self>) -> Self {
         let update = cx.new(AppUpdate::new);
-        let poll = wake::every(USAGE_EVERY, Scope::Window, cx, |_, cx| Self::load_usage(cx));
+        let poll = wake::every(USAGE_EVERY, Scope::Window, cx, |s, cx| s.load_usage(cx));
         Self {
             _subs: vec![
                 cx.subscribe(&store, |s, _, changed: &Changed, cx| {
@@ -137,8 +136,8 @@ impl StatusBar {
         }
     }
 
-    fn load_usage(cx: &mut Context<Self>) {
-        let api = Api::new(server());
+    fn load_usage(&self, cx: &mut Context<Self>) {
+        let api = self.store.read(cx).api();
         cx.spawn(async move |this, cx| {
             if let Ok(r) = cx.background_spawn(async move { api.usage() }).await {
                 let _ = this.update(cx, |s, cx| {

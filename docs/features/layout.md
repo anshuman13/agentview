@@ -212,7 +212,7 @@ swipes through the changed files with Keep and Revert, where Revert restores the
 
 **Desktop** (`desktop/app/src/settings/`): Appearance (Theme System, Light or Dark), Editor (code font size, tab size,
 insert spaces, word wrap), Models (the Claude accounts of the connected Mac, OpenRouter key, model search, favourites and default, Codex status, the New chats
-provider), Macs (pick the server Mac; the app restarts on it), Tools (opens MCP servers and Design system) and About (version, Mac name).
+provider), Macs (pick the server Mac; the window changes over to it in place), Tools (opens MCP servers and Design system) and About (version, Mac name).
 Saved in `gpui-settings.json` in the app data folder.
 
 **Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).

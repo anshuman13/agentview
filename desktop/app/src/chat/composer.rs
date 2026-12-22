@@ -19,7 +19,7 @@ use super::history::{self, Past};
 use super::suggest::{Kind, Suggest};
 use super::timeline::icon;
 use super::voice::{self, Heard, Listening, Restarts, Words};
-use crate::net::{Api, by_reason, server};
+use crate::net::by_reason;
 use crate::protocol::ClientMessage;
 use crate::shell::{RunInTerminal, frames};
 use crate::store::{Changed, Drafts, Store};
@@ -385,7 +385,7 @@ impl Composer {
     fn upload(&mut self, files: Vec<Picked>, window: &mut Window, cx: &mut Context<Self>) {
         self.note = None;
         self.store.update(cx, |s, cx| s.clear_failure(cx));
-        let api = Api::new(server());
+        let api = self.store.read(cx).api();
         let key = self.key.clone();
         cx.spawn_in(window, async move |this, cx| {
             let (marks, failed) = cx
