@@ -54,7 +54,6 @@ usage the same way chats do (see [features/models.md](features/models.md#persona
 | facts | Memory and wiki claims: one-sentence statements with their sources, page and heading; a contradicting fact supersedes the old one, and a claim can be contested |
 | pages | Wiki pages grouped in sections |
 | meetings | Calendar meetings with my notes, the summary and decisions |
-| shipped_prs | Pull requests the server's auto-merge merged, with repo, URL and time; hub only, kept 14 days, one row per URL, read by the wiki update pass |
 | slack_decisions | Decisions the Slack scan saw in watched channels, with channel, permalink and time; hub only, kept 14 days, read by the wiki update pass |
 | transcripts | The Gemini transcript text of each summarized meeting, kept on the hub only (not synced; the apps search it and read it through the hub) |
 | actions | Proposed Slack messages and Linear issues from a meeting; synced but unused, since meeting actions are items with `meeting_id` |
@@ -125,11 +124,11 @@ Once a day (work on weekdays only, personal every day), at the first minute tick
 more try at least an hour later, two tries a day at most, and a pass cut off by a hub restart (started before this hub process or over 30 minutes ago) counts as failed at its start, for the retry and the brief's wait), skipped while its account is at the
 usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It starts at 07:00 so it runs before the morning brief, which waits for it until 09:00 at the latest. It picks up to 40 open and suggested tasks of every source but
 calendar and points, and unassigned meeting actions changed in the last 30 days (a done verdict dismisses them with `auto-done` and `was-unassigned`, which keeps them out of Done today and the brief's Closed by Codex list, and Restore puts them back to unassigned), that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
-task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model, and so does one holding a
-GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED (one call per URL, reason "PR merged:
+task id to time). A task whose source or text holds a
+GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED closes without the model (one call per URL, reason "PR merged:
 <title>"; a failing call leaves the task for the model); the rest go to
 one Haiku pass with read-only Slack, Gmail and Linear tools of the profile's account and a local `task_context` tool (up
-to 3 current wiki claims, Slack decisions and shipped PRs of the last 14 days sharing two key words, up to 3 decision or
+to 3 current wiki claims and Slack decisions of the last 14 days sharing two key words, up to 3 decision or
 summary lines sharing two key words from meetings that started after the task was made (last 14 days, not the task's own
 meeting) with each meeting's `calendar_url`, and my notes on the task). The prompt names only the sources whose claude.ai connector the profile's account loads (`connectedServers` in
 `core/claude.ts`): my Slack messages as `from:<@ID>` with the id from `slack.json` (only with Slack connected and that

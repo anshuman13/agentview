@@ -1,5 +1,4 @@
 import { NotFound, parseObject } from '../../../shared/node/http.js';
-import type { AutoMerge } from './automerge.js';
 import type { BranchPr, CheckState, PullRequest, PullRequestDetail } from '../../../shared/protocol.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -162,10 +161,6 @@ export async function branchPrs(cwd: string): Promise<BranchPr[]> {
   return prs.map((p) => ({ branch: p.branch, number: p.number, url: p.url, state: p.draft ? 'draft' : 'open' }));
 }
 
-let auto: AutoMerge | undefined;
-export const useAutoMerge = (a: AutoMerge) => {
-  auto = a;
-};
 export const forgetPrs = changedHere;
 
 const polled = new Map<string, number>();
@@ -274,7 +269,7 @@ const REVIEW: Record<string, string> = {
   request_changes: '--request-changes',
 };
 const MERGE = { squash: '--squash', merge: '--merge', rebase: '--rebase' };
-export type Method = keyof typeof MERGE;
+type Method = keyof typeof MERGE;
 const isMethod = (m: unknown): m is Method => typeof m === 'string' && Object.hasOwn(MERGE, m);
 
 async function act(cwd: string, n: string, verb: string, ...flags: string[]) {
@@ -351,9 +346,7 @@ async function prList(cwd: string, fresh: boolean) {
     detail(cwd, p).catch(() => {
       // A failed prefetch is loaded again when the PR is opened.
     });
-  const armed = await auto?.state(cwd);
-  if (!armed?.size) return prs;
-  return prs.map((p) => ({ ...p, ...(armed.has(p.number) && { autoMerge: armed.get(p.number) }) }));
+  return prs;
 }
 
 async function prAction(
@@ -365,7 +358,6 @@ async function prAction(
 ) {
   if (action === 'review') return review(cwd, n, body);
   if (action === 'merge') return act(cwd, n, 'merge', isMethod(body.method) ? MERGE[body.method] : '--squash');
-  if (action === 'automerge') return turnAutoMerge(cwd, n, body);
   if (action === 'fix') return fixChat(cwd, n, body);
   if (action === 'checkout') return act(cwd, n, 'checkout');
   throw new NotFound(`Unknown GitHub route ${pathname}`);
@@ -377,12 +369,6 @@ function review(cwd: string, n: string, body: Record<string, unknown>) {
   if (!flag) throw new Error('Review event must be approve, comment or request_changes');
   if (!text && body.event !== 'approve') throw new Error('Write a comment first');
   return act(cwd, n, 'review', flag, ...(text ? ['--body', text] : []));
-}
-
-function turnAutoMerge(cwd: string, n: string, body: Record<string, unknown>) {
-  if (!auto) throw new Error('Auto-merge is not running');
-  if (!isMethod(body.method)) throw new Error('Method must be squash, merge or rebase');
-  return auto.turn(cwd, Number(n), body.on === true, body.method);
 }
 
 export async function mergedPrNumber(cwd: string, branch: string) {

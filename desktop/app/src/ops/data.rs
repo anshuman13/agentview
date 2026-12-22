@@ -120,12 +120,6 @@ pub enum CheckState {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct AutoMerge {
-    pub note: String,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PullRequest {
     pub number: u64,
@@ -146,7 +140,6 @@ pub struct PullRequest {
     #[serde(default)]
     pub review_requested: bool,
     pub repo: Option<String>,
-    pub auto_merge: Option<AutoMerge>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

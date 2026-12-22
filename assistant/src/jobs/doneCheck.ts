@@ -102,19 +102,7 @@ const ghPr: GhRunner = async (url) => {
 };
 const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 
-export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr, dry?: DryRow[]) {
-  const prs = new Map<string, { title: string; url: string }[]>();
-  const shipped = (p: Profile) => {
-    let list = prs.get(p);
-    if (!list) {
-      list = db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as {
-        title: string;
-        url: string;
-      }[];
-      prs.set(p, list);
-    }
-    return list;
-  };
+export async function closeMerged(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr, dry?: DryRow[]) {
   const states = new Map<string, Promise<PrState | null>>();
   const stateOf = (url: string) => {
     let state = states.get(url);
@@ -127,9 +115,7 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
   const rest: CheckTask[] = [];
   for (const t of tasks) {
     const hay = `${t.source_url ?? ''} ${t.text ?? ''}`;
-    const pr =
-      shipped(t.profile).find((p) => new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay)) ??
-      (await mergedPr(hay, stateOf));
+    const pr = await mergedPr(hay, stateOf);
     if (pr && dry)
       dry.push({
         id: t.id,
@@ -199,7 +185,7 @@ export function checkPrompt(
   return [
     `Today is ${localDate(now)}. For each of my tasks below, find out whether I have already done it or the thing it waits for has happened.`,
     `Only read: never send, reply, comment, create or change anything in ${names} or anywhere else.`,
-    `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it.${search ? ` ${search}.` : ''}`,
+    `Use task_context for a task to see wiki claims, Slack decisions and my notes on it.${search ? ` ${search}.` : ''}`,
     "A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result's link as url and one short line as reason. Never make up a link.",
     ...(has.slack
       ? [
@@ -398,13 +384,13 @@ export async function doneCheck(
   dry?: DryRow[],
 ): Promise<Counts> {
   const picked = pickTasks(db, profile, now);
-  const rest = await closeShipped(db, picked, now, gh, dry);
-  const shipped = picked.length - rest.length;
-  if (!rest.length) return { checked: picked.length, closed: shipped, saved: 0, unsaved: 0 };
+  const rest = await closeMerged(db, picked, now, gh, dry);
+  const merged = picked.length - rest.length;
+  if (!rest.length) return { checked: picked.length, closed: merged, saved: 0, unsaved: 0 };
   const servers = (await model.servers?.(profile)) ?? ALL_SERVERS;
   const has = checkSources(servers);
   if (!has.slack && !has.linear && !has.gmail)
-    return { checked: picked.length, closed: shipped, saved: 0, unsaved: rest.length, connectors: 0 };
+    return { checked: picked.length, closed: merged, saved: 0, unsaved: rest.length, connectors: 0 };
   const sent = new Set(rest.map((t) => t.id));
   const saved = new Map<string, Verdict>();
   const save = tool(
@@ -431,7 +417,7 @@ export async function doneCheck(
   if (!saved.size) throw new Error('Haiku did not save the done check');
   return {
     checked: picked.length,
-    closed: shipped + closed,
+    closed: merged + closed,
     saved: saved.size,
     unsaved: rest.length - saved.size,
     rejected,

@@ -880,7 +880,6 @@ export type PullRequest = {
   reviewRequested: boolean;
   // The repository the PR list was read in (repoKey), to match it with a chat's prRepo.
   repo?: string;
-  autoMerge?: { note: string; error?: string };
 };
 
 export type PullRequestDetail = {

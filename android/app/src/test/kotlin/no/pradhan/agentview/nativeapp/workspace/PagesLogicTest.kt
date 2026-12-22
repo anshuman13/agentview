@@ -17,9 +17,6 @@ import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.McpRow
 import no.pradhan.agentview.nativeapp.ops.agentMeta
 import no.pradhan.agentview.nativeapp.ops.agentRowMeta
-import no.pradhan.agentview.nativeapp.ops.autoMergeBody
-import no.pradhan.agentview.nativeapp.ops.autoMergeMeta
-import no.pradhan.agentview.nativeapp.ops.autoMergeOn
 import no.pradhan.agentview.nativeapp.ops.buildAgents
 import no.pradhan.agentview.nativeapp.ops.checkDot
 import no.pradhan.agentview.nativeapp.ops.elapsed
@@ -125,17 +122,6 @@ class PagesLogicTest {
             )
         assertEquals(listOf(1, 1, 2), prGroups(prs).map { it.prs.size })
         assertEquals("Approved" to Status.Ok, reviewLabel("APPROVED"))
-        val armed =
-            parsePulls(
-                """[{"number":3,"autoMerge":{"note":"Waiting for checks"}},{"number":4,"autoMerge":{"note":"x",""" +
-                    """"error":"boom"}},{"number":5}]"""
-            )
-        assertEquals(listOf(true, false, false), armed.map { it.autoMergeOn })
-        assertEquals(
-            listOf("Waiting for checks", "Merge failed · boom"),
-            armed.take(2).map { it.autoMerge!!.autoMergeMeta() }
-        )
-        assertEquals("""{"on":true,"method":"squash"}""", autoMergeBody(true, "squash"))
         assertNull(reviewLabel("WHATEVER"))
         assertEquals(DotState.Ok, checkDot(prs[0].checks))
         val diff = "diff --git a/x.kt b/x.kt\nindex 1..2\n--- a/x.kt\n+++ b/x.kt\n@@ -1 +1 @@\n-a\n+b\n" +

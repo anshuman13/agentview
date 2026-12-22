@@ -242,7 +242,6 @@ class ChatRows(
             if (open) BuildRows(hub, builds, onOpen)
         }
     }
-
 }
 
 class RowActions(

@@ -20,10 +20,9 @@ const WITHIN = 14 * DAY;
 const MAX_CLAIMS = 20;
 const MAX_TRIES = 3;
 
-type ShippedPr = { id: string; title: string; repo: string; url: string; at: number };
 type Meeting = { id: string; title: string | null; starts_at: number; calendar_url: string | null; decisions: string };
 type SlackDecision = { id: string; text: string; channel: string; url: string; at: number };
-// A meeting, a Slack message or a merged pull request whose decisions may change claims. id keys the done mark; by is the claim's added_by.
+// A meeting or a Slack message whose decisions may change claims. id keys the done mark; by is the claim's added_by.
 export type Origin = {
   id: string;
   by: string;
@@ -31,7 +30,7 @@ export type Origin = {
   at: number;
   decisions: string[];
   what: string;
-  source: { kind: 'meeting' | 'slack' | 'pr'; label: string; url?: string };
+  source: { kind: 'meeting' | 'slack'; label: string; url?: string };
 };
 type Claim = {
   id: string;
@@ -72,35 +71,6 @@ const fromSlack = (d: SlackDecision): Origin => ({
   source: { kind: 'slack', label: d.channel, url: d.url },
 });
 
-const fromPr = (p: ShippedPr): Origin => ({
-  id: `pr:${p.id}`,
-  by: `pr:${p.id}`,
-  title: p.repo,
-  at: p.at,
-  decisions: [p.title],
-  what: `The pull request "${p.title}" merged in ${p.repo} on ${dateOf(p.at)}`,
-  source: { kind: 'pr', label: p.title, url: p.url },
-});
-
-export function saveShippedPr(
-  db: Database,
-  profile: Profile,
-  pr: { title: string; repo: string; url: string },
-  now = Date.now(),
-) {
-  db.prepare('DELETE FROM shipped_prs WHERE at < ?').run(now - WITHIN);
-  if (db.prepare('SELECT 1 FROM shipped_prs WHERE profile = ? AND url = ?').get(profile, pr.url)) return false;
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
-    profile,
-    hashId(pr.url),
-    pr.title,
-    pr.repo,
-    pr.url,
-    now,
-  );
-  return true;
-}
-
 function pendingOrigins(db: Database, profile: Profile, now = Date.now()): Origin[] {
   const meetings = db
     .prepare(
@@ -110,10 +80,7 @@ function pendingOrigins(db: Database, profile: Profile, now = Date.now()): Origi
   const slack = db
     .prepare('SELECT id, text, channel, url, at FROM slack_decisions WHERE profile = ? AND at >= ? AND at <= ?')
     .all(profile, now - WITHIN, now) as SlackDecision[];
-  const prs = db
-    .prepare('SELECT id, title, repo, url, at FROM shipped_prs WHERE profile = ? AND at >= ? AND at <= ?')
-    .all(profile, now - WITHIN, now) as ShippedPr[];
-  return [...meetings.map(fromMeeting), ...slack.map(fromSlack), ...prs.map(fromPr)]
+  return [...meetings.map(fromMeeting), ...slack.map(fromSlack)]
     .filter((o) => getMeta(db, doneKey(profile, o)) == null && getMeta(db, legacyKey(profile, o.id)) == null)
     .sort((a, b) => a.at - b.at);
 }

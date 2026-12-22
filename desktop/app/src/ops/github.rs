@@ -1,5 +1,5 @@
 // The GitHub page's rules.
-use super::data::{AutoMerge, CheckState, PullRequest};
+use super::data::{CheckState, PullRequest};
 
 pub struct Setup {
     pub title: &'static str,
@@ -62,14 +62,6 @@ pub fn review_chip(state: &str) -> Option<(&'static str, bool)> {
         "PENDING" => ("Pending", true),
         _ => return None,
     })
-}
-
-pub fn auto_merge_meta(armed: Option<&AutoMerge>) -> String {
-    match armed {
-        None => "Off".into(),
-        Some(AutoMerge { error: Some(e), .. }) => format!("Merge failed · {e}"),
-        Some(a) => a.note.clone(),
-    }
 }
 
 // The chat that made a PR: the same number in the same repository (both carry the server's repoKey).

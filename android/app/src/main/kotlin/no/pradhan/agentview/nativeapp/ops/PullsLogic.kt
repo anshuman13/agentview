@@ -10,8 +10,6 @@ import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Status
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
-@Serializable data class PrAutoMerge(val note: String = "", val error: String = "")
-
 // shared/protocol.ts PullRequest and PullRequestDetail.
 @Serializable
 data class PullRequest(
@@ -29,13 +27,7 @@ data class PullRequest(
     val deletions: Int = 0,
     val mine: Boolean = false,
     val reviewRequested: Boolean = false,
-    val autoMerge: PrAutoMerge? = null,
 )
-
-// Armed and not stopped by a failed merge.
-val PullRequest.autoMergeOn get() = autoMerge != null && autoMerge.error.isEmpty()
-
-fun PrAutoMerge.autoMergeMeta() = if (error.isNotEmpty()) "Merge failed · $error" else note
 
 @Serializable data class PrCheck(val name: String, val state: String = "none", val url: String = "")
 
@@ -120,11 +112,6 @@ fun reviewBody(event: String, text: String) = buildJsonObject {
     put("body", text)
 }.toString()
 fun mergeBody(method: String) = buildJsonObject { put("method", method) }.toString()
-
-fun autoMergeBody(on: Boolean, method: String) = buildJsonObject {
-    put("on", on)
-    put("method", method)
-}.toString()
 fun fixBody(check: PrCheck) = buildJsonObject {
     put("name", check.name)
     put("url", check.url)

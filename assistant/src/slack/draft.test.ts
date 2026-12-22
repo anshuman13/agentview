@@ -121,7 +121,7 @@ test('askContext ranks a Support FAQ claim first on a tie and keeps its link; li
   expect(liveClaims(db, ['f1', 'f3', 'nope'])).toEqual(['f1']);
 });
 
-test('taskContext returns live claims, recent decisions and shipped PRs for a task, and its notes', () => {
+test('taskContext returns live claims, recent decisions and notes for a task', () => {
   const db = openDb(':memory:');
   const at = new Date(2026, 11, 2, 12).getTime();
   const row = (table: string, id: string, fields: Record<string, unknown>) => ({
@@ -143,14 +143,10 @@ test('taskContext returns live claims, recent decisions and shipped PRs for a ta
   );
   slack.run('work', 'd1', 'We merge 412 today', 'eng', 'https://example.com/d1', at - 86400000);
   slack.run('work', 'd2', 'We merge 412 next week', 'eng', 'https://example.com/d2', at - 20 * 86400000);
-  const pr = db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)');
-  pr.run('work', 'r1', 'Merge 412 into main', 'app', 'https://example.com/pr/412', at - 86400000);
-  pr.run('work', 'r2', 'Merge 412 hotfix', 'app', 'https://example.com/pr/1', at - 20 * 86400000);
   expect(taskContext(db, 't1', at)).toEqual({
     title: 'Merge PR #412',
     claims: [{ id: 'f1', line: 'Releases: As of 1 Dec 2026, PR #412 shipped', url: null, at }],
     decisions: ['We merge 412 today (#eng, 2026-12-01, see https://example.com/d1)'],
-    prs: ['Merge 412 into main (app, merged 2026-12-01, https://example.com/pr/412)'],
     meetings: [],
     notes: 'Waiting on review from Mira',
   });

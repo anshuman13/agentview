@@ -230,16 +230,6 @@ export async function hubPush(changes: HubChange[]) {
   applyPage((await resp.json()) as Page, asked);
 }
 
-// Posted once per merged PR, so a locked hub must not drop it; a repeat is safe, the hub keeps one row per url.
-export async function hubShipped(post: { profile: string; title: string; repo: string; url: string }) {
-  const resp = await hubFetch('/wiki/shipped', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(post),
-  });
-  if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
-}
-
 // Tells the hub which claims a chat was shown; the use count only feeds the stale rule, so a failure is dropped.
 export function hubUsed(profile: string, ids: string[]) {
   if (!ids.length) return;

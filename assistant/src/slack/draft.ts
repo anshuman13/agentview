@@ -247,9 +247,6 @@ export function taskContext(db: Database, id: string, now = Date.now(), profile:
         ),
     )
     .slice(0, MAX);
-  const prs = db
-    .prepare('SELECT title, repo, url, at FROM shipped_prs WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC')
-    .all(profile, now - SLACK_RECENT, now) as { title: string; repo: string; url: string; at: number }[];
   return {
     title,
     claims: claimsFor(db, title, want, want.size < 4 ? 1 : 2, words, profile),
@@ -257,10 +254,6 @@ export function taskContext(db: Database, id: string, now = Date.now(), profile:
       .filter((d) => shares(d.text))
       .slice(0, MAX)
       .map((d) => `${d.text} (#${d.channel}, ${ymd(d.at)}, see ${d.url})`),
-    prs: prs
-      .filter((p) => shares(p.title))
-      .slice(0, MAX)
-      .map((p) => `${p.title} (${p.repo}, merged ${ymd(p.at)}, ${p.url})`),
     meetings,
     notes: task.text?.trim() ?? '',
   };
@@ -275,7 +268,6 @@ export function taskContextText(c: ReturnType<typeof taskContext>, now: number) 
         `Wiki [${x.id}]: ${x.line}${now - x.at > RECENT ? ` (as of ${ymd(x.at)})` : ''}${x.url ? ` (see ${x.url})` : ''}`,
     ),
     ...c.decisions.map((d) => `Decided: ${d}`),
-    ...c.prs.map((p) => `Shipped PR: ${p}`),
     ...c.meetings.map((m) => `Later meeting: ${m}`),
     ...(c.notes ? [`My notes: ${c.notes}`] : []),
   ].join('\n');
@@ -284,7 +276,7 @@ export function taskContextText(c: ReturnType<typeof taskContext>, now: number) 
 export const taskContextTool = (db: Database, now = Date.now(), profile: string = PROFILE) =>
   tool(
     'task_context',
-    'For one task: current wiki claims, Slack decisions, shipped PRs and decisions or summary lines of meetings held after the task was made, of the last 14 days and matching its title, and my notes on it.',
+    'For one task: current wiki claims, Slack decisions, and decisions or summary lines of meetings held after the task was made, of the last 14 days and matching its title, and my notes on it.',
     { id: z.string().describe('The task id') },
     async ({ id }) => {
       return { content: [{ type: 'text' as const, text: taskContextText(taskContext(db, id, now, profile), now) }] };

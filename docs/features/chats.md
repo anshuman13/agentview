@@ -214,11 +214,6 @@ and keeps dismissed findings hidden. The desktop app does not list findings.
 A pull request Claude opened with `gh pr create` stays linked to its chat. The row matches by PR number and `repoKey`, so
 two repos with the same PR number never open each other's chat.
 
-Merge when checks pass is a per-PR switch in the phone's pull request menu. The server (`integrations/automerge.ts`,
-entries in `~/.agentview/automerge.json`) checks each armed PR every 60 s and runs
-`gh pr merge --match-head-commit <head>` once nothing is draft, conflicting or waiting for review, no check failed or is
-pending and at least one passed. A failed merge posts "Auto-merge failed" and stops until you turn it on again.
-
 ## Context
 
 The meter shows the share of the context in use. Past 200k tokens, or past 80% of the model's window when the agent

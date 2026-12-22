@@ -4,7 +4,7 @@ import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY, HOUR } from '../../../shared/time.js';
 import {
-  closeShipped,
+  closeMerged,
   doneCheck,
   doneCheckScan,
   doneCheckTries,
@@ -110,27 +110,15 @@ test('sends unchecked tasks first, then the oldest check, at most the cap', () =
   expect(pickTasks(db, 'work', NOW, 3).map((t) => t.id)).toEqual(['d', 'b', 'a']);
 });
 
-test('closes a task whose source or text holds a shipped PR URL, with no model call', async () => {
+test('closes a task whose source or text holds the URL of a merged PR, not of a longer one', async () => {
   const db = openDb(':memory:');
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
-    'work',
-    'p1',
-    'Add the gateway',
-    'org/api',
-    'https://github.com/org/api/pull/41',
-    NOW - DAY,
-  );
   item(db, 'by-url', { source_url: 'https://github.com/org/api/pull/41', tags: 'review' });
   item(db, 'by-text', { status: 'suggested', text: 'Look at https://github.com/org/api/pull/41 today' });
   item(db, 'longer', { text: 'https://github.com/org/api/pull/412' });
-  item(db, 'other-profile', { source_url: 'https://github.com/org/api/pull/41' }, OLD, 'personal');
-  const rest = await closeShipped(
-    db,
-    [...pickTasks(db, 'work', NOW), ...pickTasks(db, 'personal', NOW)],
-    NOW,
-    async () => ({ state: 'OPEN', title: 'x' }),
+  const rest = await closeMerged(db, pickTasks(db, 'work', NOW), NOW, async (url) =>
+    url.endsWith('/41') ? { state: 'MERGED', title: 'Add the gateway' } : { state: 'OPEN', title: 'x' },
   );
-  expect(rest.map((t) => t.id).sort()).toEqual(['longer', 'other-profile']);
+  expect(rest.map((t) => t.id)).toEqual(['longer']);
   expect(get(db, 'by-url')).toEqual({
     status: 'done',
     text: 'Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41',
@@ -156,7 +144,7 @@ test('closes a task whose PR gh reports merged, leaving open PRs and failing cal
     'https://github.com/org/api/pull/7': { state: 'MERGED', title: 'Fix the importer' },
     'https://github.com/org/web/pull/3': { state: 'OPEN', title: 'Draft' },
   };
-  const rest = await closeShipped(db, pickTasks(db, 'work', NOW), NOW, async (url) => {
+  const rest = await closeMerged(db, pickTasks(db, 'work', NOW), NOW, async (url) => {
     calls.push(url);
     if (!states[url]) throw new Error('gh failed');
     return states[url];
@@ -488,15 +476,6 @@ test('no more than two tries a day', async () => {
 
 test('a dry run answers every verdict and leaves the db unchanged', async () => {
   const db = openDb(':memory:');
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
-    'work',
-    'p1',
-    'Add the gateway',
-    'org/api',
-    'https://github.com/org/api/pull/41',
-    NOW - DAY,
-  );
-  item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
   item(db, 'shown', {});
   item(db, 'madeup', {});
   item(db, 'silent', {});
@@ -528,10 +507,9 @@ test('a dry run answers every verdict and leaves the db unchanged', async () => 
     dry: { closed: number; rows: { id: string; verdict: string; kept: boolean }[] };
   };
   expect(dump()).toBe(before);
-  expect(dry.closed).toBe(2);
+  expect(dry.closed).toBe(1);
   expect(dry.rows.map((x) => [x.id, x.verdict, x.kept]).sort()).toEqual([
     ['madeup', 'done', false],
-    ['pr', 'done', true],
     ['shown', 'done', true],
     ['silent', 'unsaved', false],
   ]);

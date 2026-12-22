@@ -145,11 +145,10 @@ impl Pulls {
         let live = &self.store.read(cx).chats.live;
         let chat = github::pr_chat(live, pr, chat_pr).map(|c| (c.id.clone(), c.title.clone()));
         let meta = format!(
-            "#{} · {} · {}{} · {}",
+            "#{} · {} · {} · {}",
             pr.number,
             pr.author,
             pr.branch,
-            if pr.auto_merge.is_some() { " · Auto-merge" } else { "" },
             small_ago(&pr.updated_at)
         );
         let (check, check_color) = match pr.checks {
@@ -275,14 +274,13 @@ impl Pulls {
         let c = Theme::of(cx).c;
         let (url, n) = (pr.url.clone(), pr.number);
         let summary = format!(
-            "#{} · {} · {} · +{} −{} · {} · Auto-merge: {}",
+            "#{} · {} · {} · +{} −{} · {}",
             pr.number,
             pr.author,
             pr.branch,
             pr.additions,
             pr.deletions,
-            github::check_text(pr.checks),
-            github::auto_merge_meta(pr.auto_merge.as_ref())
+            github::check_text(pr.checks)
         );
         let head = div()
             .flex()

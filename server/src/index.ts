@@ -5,13 +5,10 @@ import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { attachTerminal, closeTerminals } from './workspace/terminal.js';
 import { ownProfile } from './chrome/launch.js';
-import { hubShipped } from './integrations/assistant.js';
 import { errText } from '../../shared/util.js';
-import { post } from './integrations/notify.js';
 import { ntfyToken, ntfyTopic, topicWarning } from '../../shared/node/ntfy.js';
 import { askFolder } from './workspace/files.js';
-import { createAutoMerge } from './integrations/automerge.js';
-import { forgetPrs, gh, onPrsChanged, useAutoMerge } from './integrations/github.js';
+import { onPrsChanged } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';
@@ -30,7 +27,7 @@ import { Peer, type SocketData } from './peer.js';
 import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../../shared/node/access.js';
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';
-import { applyAccountLabels, askSettings, expandHome, profileOf } from './settings.js';
+import { applyAccountLabels, askSettings, expandHome } from './settings.js';
 import { createPresence, isPhone, notePhone } from './presence.js';
 import type { Hello } from './host/protocol.js';
 import { protocolHash } from './http/protocolHash.js';
@@ -193,17 +190,6 @@ startChatUpkeep(
   closeSession,
 );
 onPrsChanged((cwd) => host.notify({ op: 'prs_changed', cwd }));
-const autoMerge = createAutoMerge({
-  gh,
-  post,
-  file: path.join(os.homedir(), '.agentview/automerge.json'),
-  changed: forgetPrs,
-  shipped: ({ cwd, ...pr }) =>
-    hubShipped({ ...pr, profile: profileOf(cwd) }).catch((err) => console.error('hub shipped:', errText(err))),
-});
-useAutoMerge(autoMerge);
-autoMerge.start();
-
 const { dispatch } = createRoutes({
   host,
   chats: () => live.chats,

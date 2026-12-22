@@ -162,8 +162,7 @@ private fun PrState(pr: PullRequest) {
 private fun PrRow(pr: PullRequest, now: Long, onClick: () -> Unit) {
     ListRow(
         pr.title,
-        "#${pr.number} · ${pr.author} · ${pr.branch}" + (if (pr.autoMerge != null) " · Auto-merge" else "") +
-            " · ${agoShort(isoMillis(pr.updatedAt), now)}",
+        "#${pr.number} · ${pr.author} · ${pr.branch} · ${agoShort(isoMillis(pr.updatedAt), now)}",
         leading = { StatusDot(checkDot(pr.checks)) },
         trailing = { PrState(pr) },
         clamp = ROW_TITLE_LINES,
@@ -256,23 +255,6 @@ private fun PullMenu(c: PullCtx, d: PullRequestDetail?, onBack: () -> Unit) {
             link(pr.url)
         })
         MenuSeparator()
-        val on = pr.autoMergeOn
-        // Web picks the method in the pane; here each method has its own item, as for Merge below.
-        if (on) {
-            MenuItem("Merge when checks pass", "git-merge", {
-                close()
-                c.act("automerge", "automerge", autoMergeBody(false, MERGE_METHODS.first().first))
-            }, enabled = c.ui.idle && !hub.readOnly, checked = true)
-        } else {
-            MERGE_METHODS.forEach { (m, label) ->
-                MenuItem("Merge when checks pass: $label", "git-merge", {
-                    close()
-                    c.ui.confirm = "Merge #${pr.number} (${label.lowercase()}) when its checks pass?" to {
-                        c.act("automerge", "automerge", autoMergeBody(true, m))
-                    }
-                }, enabled = c.ui.idle && !hub.readOnly)
-            }
-        }
         MERGE_METHODS.forEach { (m, label) ->
             MenuItem(if (m == "merge") "Merge with a merge commit" else "Merge: $label", "git-merge", {
                 close()
@@ -362,10 +344,6 @@ private fun PullSummary(pr: PullRequest, now: Long) {
             withStyle(SpanStyle(color = av.diffDel)) { append("-${pr.deletions}") }
         }
         ListRow(pr.title, meta, leading = { StatusDot(checkDot(pr.checks)) }, trailing = { PrState(pr) })
-        pr.autoMerge?.let {
-            Hairline(lead = true)
-            ListRow("Auto-merge", it.autoMergeMeta())
-        }
     }
 }
 
