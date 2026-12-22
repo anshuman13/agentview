@@ -140,7 +140,10 @@ impl LongList {
             let top = self.state.logical_scroll_top();
             let new = range.start..range.start + n;
             self.state.splice_focusable(range.clone(), handles.drain(new));
-            if range.contains(&top.item_ix)
+            if old.is_empty() {
+                // The list counts a place in no rows as after the new ones.
+                self.state.scroll_to(ListOffset::default());
+            } else if range.contains(&top.item_ix)
                 && let Some(top) = kept_top(&old, &keys, top)
             {
                 self.state.scroll_to(top);
@@ -226,7 +229,7 @@ pub fn card_row(mut row: AnyElement, first: bool, last: bool, inset: Option<Pixe
 
 #[cfg(test)]
 mod tests {
-    use super::{ListOffset, changed, kept_top, px};
+    use super::{ListOffset, LongList, changed, kept_top, px};
 
     fn keys(s: &str) -> Vec<String> {
         s.chars().map(String::from).collect()
@@ -243,6 +246,15 @@ mod tests {
         assert_eq!(at("aaa", "aa"), Some((2..3, 0)));
         assert_eq!(at("abc", ""), Some((0..3, 0)));
     }
+
+    #[test]
+    fn a_page_opened_at_its_top_shows_its_first_row() {
+        let list = LongList::default();
+        list.top();
+        list.set(vec![("page".into(), None), ("series".into(), None)], None);
+        assert_eq!(list.at().row, 0);
+    }
+
     #[test]
     fn the_row_at_the_top_stays_there_when_rows_around_it_change() {
         let at = |a: &str, b: &str, i: usize| {
