@@ -277,7 +277,8 @@ class FoldedDays(
 
 fun foldedDays(meetings: List<Row>, items: List<Row>, now: Long): FoldedDays {
     val series = inSeries(meetings)
-    val facts = { m: Row -> foldFactsOf(m, items, series, now) }
+    val actions = items.groupBy { it.profile to it.meetingId }
+    val facts = { m: Row -> foldFactsOf(m, actions[m.profile to m.id].orEmpty(), series, now) }
     val d = meetingDays(meetings, now)
     return FoldedDays(foldByDay(d.today, facts), foldByDay(d.week, facts), foldByDay(d.earlier, facts), d.earlier.size)
 }

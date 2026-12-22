@@ -212,11 +212,15 @@ fun actionMeta(r: Row, now: Long, vararg extra: String?) = listOfNotNull(
     *extra,
 ).joinToString(" · ")
 
-fun sameName(a: String, b: String) = words(a).joinToString(" ").lowercase() == words(b).joinToString(" ").lowercase()
+private fun nameKey(s: String) = words(s).joinToString(" ").lowercase()
 
-fun sharesGuests(people: List<String>, other: List<String>): Boolean {
+fun sameName(a: String, b: String) = nameKey(a) == nameKey(b)
+
+fun sharesGuests(people: List<String>, other: List<String>) = sharesKeys(people.map(::nameKey), other.map(::nameKey))
+
+private fun sharesKeys(people: List<String>, other: List<String>): Boolean {
     if (people.isEmpty() || other.isEmpty()) return people.size == other.size
-    return people.count { p -> other.any { sameName(p, it) } } * 2 >= minOf(people.size, other.size)
+    return people.count { it in other } * 2 >= minOf(people.size, other.size)
 }
 
 fun inSeries(meetings: List<Row>): Set<String> {
@@ -228,9 +232,9 @@ fun inSeries(meetings: List<Row>): Set<String> {
     }.groupBy { it.profile + "\n" + seriesTitle(it.title) }
     for (group in buckets.values) {
         if (group.size < 2) continue
-        val guests = group.map { peopleOf(it) }
+        val guests = group.map { m -> peopleOf(m).map(::nameKey) }
         group.forEachIndexed { i, m ->
-            if (group.indices.any { j -> j != i && sharesGuests(guests[i], guests[j]) }) {
+            if (group.indices.any { j -> j != i && sharesKeys(guests[i], guests[j]) }) {
                 out.add(
                     m.key
                 )
