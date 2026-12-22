@@ -179,7 +179,7 @@ button with a tooltip; and `chat_row`, the inset, rounded chat row.
 ### Other pages
 
 Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_bar`. Times and dates are written by `hub/time.rs`: 24 hours, the day before the month, the year only when it is not this one. They also use `finance::view::section`, `ops::row`,
-`finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. What an action did goes in `kit::note`, a failed load in
+`finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
 buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.

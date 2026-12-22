@@ -10,6 +10,7 @@ mod personal;
 pub mod personal_rules;
 mod portfolio;
 pub mod rules;
+pub mod table;
 #[cfg(test)]
 mod tests;
 pub(crate) mod view;
