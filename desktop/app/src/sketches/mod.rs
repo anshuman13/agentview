@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::hub::wiki::index::ago;
 use crate::net::Api;
 use crate::net::SketchFile;
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use crate::theme::in_view::list_in_view;
 use crate::theme::{Theme, kit, tokens};
 use rules::{SEARCH_MIN, sketch_doc, sketch_matches, sketch_rename, sketch_title};
@@ -78,7 +78,7 @@ impl Sketches {
                 }
             }),
             // Another chat has other sketches: the list reloads and an open sketch closes.
-            cx.observe_in(&store, window, |s, store, window, cx| {
+            cx.subscribe_in(&store, window, |s, store, _: &Changed, window, cx| {
                 let chat = store.read(cx).chat_id().to_owned();
                 if s.shown && chat != s.chat {
                     s.close(window, cx);

@@ -1,0 +1,134 @@
+// One transcript row as its own view, so new content redraws the row it belongs to and no other.
+use gpui_kit::component::button::Button;
+use gpui_kit::component::text::TextViewState;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use super::rows::{Kind, step_label};
+use super::{Transcript, head, note, review, timeline};
+use crate::protocol::{ChatEvent, ClientMessage};
+use crate::shell::frames;
+use crate::theme::{Theme, tokens};
+
+pub struct RowView {
+    list: WeakEntity<Transcript>,
+    key: String,
+    // A reply's text, parsed off the foreground thread as it grows. The row draws again when that is done.
+    text: Option<Entity<TextViewState>>,
+    // The text is longer than the list last measured.
+    grew: bool,
+    _sub: Option<Subscription>,
+}
+
+impl RowView {
+    pub fn new(list: WeakEntity<Transcript>, key: String, event: &ChatEvent, cx: &mut Context<Self>) -> Self {
+        let text = match event {
+            ChatEvent::Assistant { text, .. } => Some(cx.new(|cx| TextViewState::markdown(text, cx))),
+            _ => None,
+        };
+        let sub = text
+            .as_ref()
+            .map(|text| cx.observe(text, |r: &mut Self, _, cx| r.parsed(cx)));
+        Self {
+            list,
+            key,
+            text,
+            grew: false,
+            _sub: sub,
+        }
+    }
+
+    // Takes over the reply's text as it is now.
+    pub fn read(&mut self, event: &ChatEvent, cx: &mut Context<Self>) {
+        if let (Some(state), ChatEvent::Assistant { text, .. }) = (&self.text, event) {
+            self.grew = true;
+            state.update(cx, |s, cx| s.set_text(text, cx));
+        }
+    }
+
+    fn parsed(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
+        if std::mem::take(&mut self.grew) {
+            let _ = self.list.update(cx, |t, cx| t.measure(&self.key, cx));
+        }
+    }
+}
+
+impl Render for RowView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        frames::drew("row", cx);
+        let c = Theme::of(cx).c;
+        let Some(this) = self.list.upgrade() else { return div() };
+        let t = this.read(cx);
+        let store = t.store.read(cx);
+        let events = &store.chats.events;
+        let Some(ix) = t.rows.iter().rposition(|r| r.key == self.key) else {
+            return div();
+        };
+        let row = &t.rows[ix];
+        let Some(event) = events.get(row.event) else {
+            return div();
+        };
+        let open = t.open.contains(&row.key);
+        let result = row.result.and_then(|i| events.get(i));
+        let session = &store.chats.session;
+        let label = head::provider_label(session.provider.as_deref());
+        let body = match event {
+            ChatEvent::User { id, text, queued, .. } => timeline::user(&this, id, text, *queued, label, &c),
+            ChatEvent::Assistant { id, text, at, .. } => match &self.text {
+                Some(state) if row.kind == Kind::Note => timeline::note(row, state, &c),
+                Some(state) => timeline::reply(id, state, text, *at, &c),
+                None => div().into_any_element(),
+            },
+            ChatEvent::ToolUse {
+                name, summary, input, ..
+            } => {
+                let cwd = session.cwd.as_deref().unwrap_or_default();
+                let label = step_label(name, input, summary, cwd);
+                let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
+                timeline::step(&this, row, open, label, result, input, &c)
+            }
+            ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
+            ChatEvent::Result { text, .. } => note(text.clone(), c.err),
+            ChatEvent::Blocked {
+                id, reason, allowed, ..
+            } => {
+                let id = id.clone();
+                let entity = this.clone();
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .text_color(c.warn)
+                    .child(div().flex_1().child(format!("Blocked: {reason}")))
+                    .when(!allowed, |d| {
+                        d.child(
+                            Button::new(ElementId::Name(format!("allow-{id}").into()))
+                                .label("Allow")
+                                .on_click(move |_, _, cx| {
+                                    let id = id.clone();
+                                    entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
+                                }),
+                        )
+                    })
+                    .into_any_element()
+            }
+            ChatEvent::Review { id, files, result, .. } => review::card(&this, id, files, result.as_deref(), &c),
+            ChatEvent::ToolResult { .. }
+            | ChatEvent::Thinking { .. }
+            | ChatEvent::Status { .. }
+            | ChatEvent::Agent(_)
+            | ChatEvent::Other => div().into_any_element(),
+        };
+        let gap = match event {
+            ChatEvent::User { .. } => px(0.),
+            _ if row.kind.timeline() => px(0.),
+            _ => tokens::SPACE_4,
+        };
+        let unpaged = store.unpaged().filter(|_| ix == 0);
+        div()
+            .w_full()
+            .children(unpaged.map(|why| Transcript::unpaged(&this, why, cx)))
+            .child(div().px(tokens::SPACE_16).py(gap).child(body))
+    }
+}

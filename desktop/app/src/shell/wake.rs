@@ -9,6 +9,8 @@ use super::frames;
 use crate::sidebar::{Page, View};
 
 const SECOND: Duration = Duration::from_secs(1);
+// The least time between two redraws for new content in the active window.
+const BATCH: Duration = Duration::from_millis(100);
 
 // What has to show for a timer to run. All but `Clock` also need the window to be the active one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,6 +110,23 @@ pub fn window(window: &Window, cx: &mut App) {
 
 pub fn showing(page: Page, panel: Option<View>, cx: &mut App) {
     set(cx, |p| (p.page, p.panel) = (page, panel));
+}
+
+pub fn visible(cx: &mut App) -> bool {
+    place(cx).read(cx).visible
+}
+
+// Runs `f` when the window comes into view or to the front, and when it leaves.
+pub fn on_sight<T: 'static>(cx: &mut Context<T>, f: impl Fn(&mut T, &mut Context<T>) + 'static) -> Subscription {
+    let place = place(cx);
+    let was = std::cell::Cell::new((false, false));
+    cx.observe(&place, move |t, place, cx| {
+        let p = place.read(cx);
+        let now = (p.visible, p.active);
+        if was.replace(now) != now {
+            f(t, cx);
+        }
+    })
 }
 
 pub struct Every {
@@ -232,6 +251,40 @@ pub fn ticking<T: 'static>(cx: &mut Context<T>, f: impl Fn(&mut T, &mut Context<
         _sub: cx.subscribe(&ticker, move |t, _, _: &Tick, cx| f(t, cx)),
         _ticker: ticker,
     }
+}
+
+// Holds back the next redraw for new content.
+pub enum Hold {
+    Batch { _timer: Task<()> },
+    Tick { _tick: Ticking },
+}
+
+// Runs `f` when new content may draw again, until the handle is dropped: a batch later in the active window, and behind
+// another on the tick the clocks share, so both come in one frame a second.
+pub fn hold<T: 'static>(cx: &mut Context<T>, f: impl Fn(&mut T, &mut Context<T>) + 'static) -> Hold {
+    if place(cx).read(cx).active {
+        return Hold::Batch {
+            _timer: cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(BATCH).await;
+                let _ = this.update(cx, |t, cx| f(t, cx));
+            }),
+        };
+    }
+    let from = cx.background_executor().now();
+    Hold::Tick {
+        _tick: ticking(cx, move |t, cx| {
+            // A new ticker ticks at once, and a shared one may tick at any moment.
+            if cx.background_executor().now().saturating_duration_since(from) >= SECOND * 9 / 10 {
+                f(t, cx);
+            }
+        }),
+    }
+}
+
+// A test's window that shows and is the active one, or not.
+#[cfg(test)]
+pub fn stand(visible: bool, active: bool, cx: &mut App) {
+    set(cx, |p| (p.visible, p.active) = (visible, active));
 }
 
 #[cfg(test)]

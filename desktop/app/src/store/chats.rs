@@ -1,3 +1,4 @@
+use super::Changed;
 use super::rules::{append_to, held_order, merge_tail, trim_held, with_new};
 use crate::net::ROW_WINDOW;
 use crate::protocol::{ChatEvent, Earlier, LiveChat, PendingRequest, ServerMessage, SessionInfo};
@@ -28,8 +29,9 @@ impl Chats {
         }
     }
 
-    // Applies one message; false when it changed nothing the window shows.
-    pub fn apply(&mut self, msg: ServerMessage) -> bool {
+    // Applies one message and says what it changed of what the window shows.
+    pub fn apply(&mut self, msg: ServerMessage) -> Changed {
+        let mut changed = Changed::default();
         match msg {
             ServerMessage::Init { state, .. } => {
                 let state = *state;
@@ -44,31 +46,48 @@ impl Chats {
                 self.status = state.status;
                 self.pending = state.pending;
                 self.settled = true;
+                changed.all = true;
             }
-            ServerMessage::Event { event } => return self.event(event),
+            ServerMessage::Event { event } => changed.events.extend(self.event(event)),
             ServerMessage::Append { id, offset, text } => {
-                let Some(i) = self.find(&id) else { return false };
+                let Some(i) = self.find(&id) else { return changed };
                 let Some(ev) = append_to(&self.events[i], offset, &text) else {
-                    return false;
+                    return changed;
                 };
                 self.events[i] = ev;
+                changed.grown.push(id);
             }
             ServerMessage::Status { text } => self.status = text,
             ServerMessage::Pending { request } => {
                 self.pending.retain(|p| p.id() != request.id());
                 self.pending.push(request);
+                changed.pending = true;
             }
-            ServerMessage::Resolved { id } => self.pending.retain(|p| p.id() != id),
-            ServerMessage::Session { session } => self.session.merge(*session),
+            ServerMessage::Resolved { id } => {
+                let held = self.pending.len();
+                self.pending.retain(|p| p.id() != id);
+                changed.pending = self.pending.len() != held;
+            }
+            ServerMessage::Session { session } => {
+                let held = self.session.clone();
+                self.session.merge(*session);
+                changed.session = self.session != held;
+            }
             ServerMessage::Live { chats } => {
                 let ids: Vec<String> = chats.iter().map(|c| c.id.clone()).collect();
                 with_new(&mut self.order, &ids);
-                self.order = held_order(&self.order, &ids);
+                let order = held_order(&self.order, &ids);
+                changed.live = order != self.order || !same_live(&self.live, &chats);
+                self.order = order;
                 self.live = chats;
             }
-            _ => return false,
+            _ => {}
         }
-        true
+        changed
+    }
+
+    pub fn get(&self, id: &str) -> Option<&ChatEvent> {
+        self.find(id).map(|i| &self.events[i])
     }
 
     // The live chats in sidebar order.
@@ -97,23 +116,32 @@ impl Chats {
         self.events.iter().rposition(|e| e.id() == Some(id))
     }
 
-    fn event(&mut self, event: ChatEvent) -> bool {
-        let Some(id) = event.id().filter(|_| self.settled) else {
-            return false;
-        };
-        if let Some(i) = self.find(id) {
+    // The id of the event when it was taken in.
+    fn event(&mut self, event: ChatEvent) -> Option<String> {
+        let id = event.id().filter(|_| self.settled)?.to_owned();
+        if let Some(i) = self.find(&id) {
             self.events[i] = event;
-            return true;
+            return Some(id);
         }
         // An event older than the first held one belongs to a page not loaded yet.
         if self.earlier > 0 && self.events.first().is_some_and(|first| event.at() < first.at()) {
-            return false;
+            return None;
         }
         self.events.push(event);
         // At the latest event the held list trims back to two windows once past four, as on web.
         if self.at_latest {
             trim_held(&mut self.events, &mut self.earlier, 4 * ROW_WINDOW, 2 * ROW_WINDOW);
         }
-        true
+        Some(id)
     }
+}
+
+// Whether the lists read the same; when a chat was last active is not shown and changes with every event.
+fn same_live(a: &[LiveChat], b: &[LiveChat]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| {
+            let mut a = a.clone();
+            a.last_active = b.last_active;
+            a == *b
+        })
 }

@@ -19,7 +19,7 @@ pub struct ServerState {
 }
 
 // SessionInfo, and the SessionUpdate merge: a field left out stays as held.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {
     #[serde(default)]
@@ -111,7 +111,7 @@ pub struct PendingOption {
     pub preview: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveChat {
     pub id: String,

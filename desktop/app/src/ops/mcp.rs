@@ -16,7 +16,7 @@ use crate::finance::view::{error_line, group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::ClientMessage;
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, icons, kit, tokens};
@@ -56,7 +56,11 @@ impl McpPage {
     pub fn new(api: Api, store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let query = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
         let subs = vec![
-            cx.observe(&store, |_, _, cx| cx.notify()),
+            cx.subscribe(&store, |_, _, changed: &Changed, cx| {
+                if changed.chat() {
+                    cx.notify();
+                }
+            }),
             cx.subscribe(&query, |_, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::Change) {
                     cx.notify();

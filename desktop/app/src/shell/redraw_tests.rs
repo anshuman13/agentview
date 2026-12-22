@@ -1,0 +1,229 @@
+// What a frame draws again: the window's parts laid out as the shell does, fed messages, and the renders counted.
+use std::time::Duration;
+
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AppContext, Context, Entity, IntoElement, Render, StyleRefinement, Subscription, TestAppContext, VisualTestContext,
+    Window, WindowAppearance, div,
+};
+use serde_json::{Value, json};
+
+use super::frames::Frames;
+use super::statusbar::{self, StatusBar};
+use super::titlebar::{self, TitleBar};
+use super::wake;
+use crate::chat::Transcript;
+use crate::net::{Api, StreamEvent, local};
+use crate::protocol::parse_message;
+use crate::sidebar::Sidebar;
+use crate::store::{Changed, Drafts, Store};
+use crate::theme::Theme;
+
+struct Root {
+    titlebar: Entity<TitleBar>,
+    sidebar: Entity<Sidebar>,
+    transcript: Entity<Transcript>,
+    statusbar: Entity<StatusBar>,
+    frames: Frames,
+    // How often the store said that something changed.
+    words: usize,
+    _sub: Subscription,
+}
+
+impl Render for Root {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let side = self.sidebar.read(cx).width();
+        let room = window.viewport_size().width - side;
+        self.transcript.update(cx, |t, _| t.room = room);
+        let fixed = || StyleRefinement::default().flex_none();
+        let content = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(self.titlebar.clone().cached(fixed().w_full().h(titlebar::H)))
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.sidebar.clone().cached(fixed().w(side).h_full()))
+                    .child(div().flex_1().min_w_0().h_full().child(self.transcript.clone())),
+            )
+            .child(self.statusbar.clone().cached(fixed().w_full().h(statusbar::H)));
+        self.frames.wrap(content)
+    }
+}
+
+struct Bench<'a> {
+    cx: &'a mut VisualTestContext,
+    store: Entity<Store>,
+    root: Entity<Root>,
+    frames: Frames,
+}
+
+impl<'a> Bench<'a> {
+    // A running chat with a page of text, at rest.
+    fn new(cx: &'a mut TestAppContext) -> Self {
+        cx.executor().allow_parking();
+        let frames = Frames::default();
+        let store = cx.update(|cx| {
+            gpui_kit::init(cx);
+            Theme::follow(WindowAppearance::Dark, cx);
+            cx.set_global(frames.clone());
+            wake::stand(true, true, cx);
+            Store::connect(Api::new(local()), "", cx)
+        });
+        let (s, f) = (store.clone(), frames.clone());
+        let dir = std::env::temp_dir().join(format!("agentview-redraws-{}", uuid::Uuid::new_v4()));
+        let (root, cx) = cx.add_window_view(move |window, cx| {
+            let sidebar = cx.new(|cx| Sidebar::new(s.clone(), window, cx));
+            let drafts = cx.new(|_| Drafts::open(&dir));
+            Root {
+                words: 0,
+                _sub: cx.subscribe(&s, |r: &mut Root, _, _: &Changed, _| r.words += 1),
+                titlebar: cx.new(|cx| TitleBar::new(&s, cx)),
+                statusbar: cx.new(|cx| StatusBar::new(s.clone(), sidebar.clone(), cx)),
+                transcript: cx.new(|cx| Transcript::new(s, drafts, window, cx)),
+                sidebar,
+                frames: f,
+            }
+        });
+        let mut bench = Self {
+            cx,
+            store,
+            root,
+            frames,
+        };
+        let now = jiff::Timestamp::now().as_millisecond();
+        let events: Vec<Value> = (0..40)
+            .map(|i| reply(i, "A line of text.\n\nAnother line of text."))
+            .collect();
+        bench.say(&json!({ "type": "init", "state": {
+            "session": {
+                "id": "c1", "cwd": "/tmp/repo", "running": true, "turn": { "startedAt": now, "tokens": 0 },
+                "cache": { "at": now, "ttlMs": 3_600_000 },
+            },
+            "events": events, "earlier": 0,
+        } }));
+        bench.pass(3000);
+        bench.frames.take();
+        bench
+    }
+
+    fn say(&mut self, msg: &Value) {
+        let msg = parse_message(&msg.to_string()).expect("message");
+        self.store
+            .update(self.cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
+        self.cx.run_until_parked();
+    }
+
+    // Lets the clock run, with the display's frames in between.
+    fn pass(&mut self, ms: u64) {
+        for _ in 0..ms / 10 {
+            self.cx.executor().advance_clock(Duration::from_millis(10));
+            self.cx.run_until_parked();
+            self.cx.update(|window, cx| window.simulate_next_frame(cx));
+            self.cx.run_until_parked();
+        }
+    }
+
+    // The frames since the last call and how often each view was drawn in them.
+    fn drew(&mut self) -> (u64, Value) {
+        let v = self.frames.take();
+        (v["frames"].as_u64().unwrap(), v["drew"].clone())
+    }
+}
+
+fn reply(id: usize, text: &str) -> Value {
+    json!({ "kind": "assistant", "id": format!("a{id}"), "text": text, "streaming": true, "at": id })
+}
+
+fn append(offset: usize, text: &str) -> Value {
+    json!({ "type": "append", "id": "a39", "offset": offset, "text": text })
+}
+
+const HELD: usize = "A line of text.\n\nAnother line of text.".len();
+
+#[gpui_kit::test]
+fn a_tick_draws_only_the_clocks(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    b.pass(5000);
+    let (frames, drew) = b.drew();
+    assert_eq!(frames, 5);
+    assert_eq!(drew, json!({ "working": 5, "statusbar": 5 }));
+}
+
+#[gpui_kit::test]
+fn an_append_draws_its_row_and_no_other(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    b.say(&append(HELD, " More."));
+    let (frames, drew) = b.drew();
+    assert!((1..=2).contains(&frames), "{frames} frames");
+    assert!(drew["row"].as_u64().is_some_and(|n| n <= 2), "{drew}");
+    b.pass(200);
+    b.drew();
+    // A new line moves the rows above it, and GPUI draws what moved again.
+    b.say(&append(HELD + 6, "\n\nA new paragraph."));
+    for _ in 0..50 {
+        // The scrollbar's fade runs on the real clock.
+        std::thread::sleep(Duration::from_millis(8));
+        b.cx.update(|window, cx| window.simulate_next_frame(cx));
+        b.cx.run_until_parked();
+    }
+    let (frames, drew) = b.drew();
+    assert!((1..=2).contains(&frames), "{frames} frames");
+    for other in ["sidebar", "titlebar", "statusbar", "composer"] {
+        assert!(drew[other].is_null(), "{drew}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_streamed_reply_draws_ten_times_a_second(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    let mut held = HELD;
+    for i in 0..60 {
+        let more = if i % 7 == 0 { "\n\nmore" } else { " more" };
+        b.say(&append(held, more));
+        held += more.len();
+        b.pass(50);
+    }
+    let (frames, drew) = b.drew();
+    // Three seconds: ten a second, the three ticks and the first append.
+    assert!((25..=34).contains(&frames), "{frames} frames");
+    assert!(drew["sidebar"].is_null() && drew["composer"].is_null(), "{drew}");
+    b.store.read_with(b.cx, |s, _| assert!(s.chats.at_latest));
+}
+
+#[gpui_kit::test]
+fn a_window_behind_another_draws_once_a_second(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    b.cx.update(|_, cx| wake::stand(true, false, cx));
+    b.pass(1000);
+    let from = b.root.read_with(b.cx, |r, _| r.words);
+    let mut held = HELD;
+    for _ in 0..100 {
+        b.say(&append(held, " more"));
+        held += 5;
+        b.pass(50);
+    }
+    let words = b.root.read_with(b.cx, |r, _| r.words) - from;
+    assert!((4..=6).contains(&words), "{words} redraws for content in 5 s");
+}
+
+#[gpui_kit::test]
+fn a_hidden_window_draws_nothing_and_catches_up(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    b.cx.update(|_, cx| wake::stand(false, false, cx));
+    b.drew();
+    b.say(&append(HELD, "\n\nUnseen."));
+    b.say(&json!({ "type": "event", "event": reply(40, "Also unseen.") }));
+    b.pass(5000);
+    assert_eq!(b.drew().0, 0);
+    b.cx.update(|_, cx| wake::stand(true, true, cx));
+    b.pass(500);
+    let (frames, drew) = b.drew();
+    assert!((1..=3).contains(&frames), "{frames} frames");
+    assert!(drew["row"].as_u64().is_some_and(|n| n >= 2), "{drew}");
+    b.root
+        .read_with(b.cx, |r, cx| assert_eq!(r.transcript.read(cx).row_count(), 41));
+}

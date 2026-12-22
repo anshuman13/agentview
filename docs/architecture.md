@@ -138,7 +138,7 @@ Folders by feature: `protocol/` (serde types for the `shared/protocol.ts` messag
 logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` resume and Android's backoff,
 `POST /api/cmd`, the earlier-events fetch, and one `impl Api` file per route group: `files.rs`, `language.rs`, `git.rs`,
 `terms.rs` with the terminal WebSocket; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
-entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
+entity, with Rust ports of the append rule, `mergeTail`, held order and session order; it never notifies but emits `Changed` with the parts that changed, 100 ms apart, once a second behind another window and nothing while hidden, and each view redraws only for the parts it shows), `shell/` (single instance,
 saved frame, ⇧⌘Space, test bridge, and `wake.rs`, which owns every repeating timer: a poll runs only while its page or
 panel shows in the visible, active window, running clocks share one tick a second while the window is visible, and all
 catch up once when it shows again; a test fails on a repeating timer or animation elsewhere), `sidebar/`, `chat/` (transcript, pending and review cards, composer), `diff/` (Rust ports of

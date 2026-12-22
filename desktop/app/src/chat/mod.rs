@@ -1,9 +1,11 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
 // events in at the top, with answer buttons for pending questions and permissions.
 mod composer;
+mod fitted;
 mod head;
 mod pending;
 mod review;
+mod row;
 mod rows;
 mod timeline;
 mod voice;
@@ -20,10 +22,14 @@ use gpui_kit::component::{Disableable, Selectable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use fitted::Fitted;
+use row::RowView;
+
 use crate::net::SavedSession;
-use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
+use crate::protocol::{ClientMessage, PendingRequest};
+use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
-use crate::store::{Drafts, Store};
+use crate::store::{Changed, Drafts, Store};
 use crate::theme::{Theme, kit, tokens};
 
 // Longest tool input or result text an open tool row shows.
@@ -33,16 +39,22 @@ pub struct Transcript {
     store: Entity<Store>,
     scroller: Entity<MessageScrollerState>,
     pub composer: Entity<Composer>,
+    box_: Fitted<Composer>,
+    working: Entity<Working>,
+    // The width the shell gives the chat, which the heights of its rows and box belong to.
+    pub room: Pixels,
     rows: Vec<Row>,
+    // The rows drawn so far, by key.
+    views: HashMap<String, Fitted<RowView>>,
     chat: String,
+    // What the rows show of the session: whether it runs, its agent and its folder.
+    shown: (bool, Option<String>, Option<String>),
     // Tool and thinking rows shown open.
     open: HashSet<String>,
     // Options picked per pending question request.
     picks: HashMap<String, Picks>,
-    // Whether the first row was last measured with the line for older events that did not load.
-    unpaged: bool,
-    // Repaints the working line's clock each second while a turn runs.
-    tick: Option<Ticking>,
+    // The line for older events that did not load, over the first row.
+    unpaged: Option<String>,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
@@ -53,7 +65,7 @@ impl Transcript {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
         let subs = vec![
-            cx.observe(&store, |t, _, cx| t.sync(cx)),
+            cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
                 let latest = !scroller.read(cx).is_scrolled_up();
                 t.store.update(cx, |s, _| s.chats.at_latest = latest);
@@ -61,19 +73,23 @@ impl Transcript {
             }),
         ];
         let mut t = Self {
+            working: cx.new(|cx| Working::new(store.clone(), cx)),
             store,
             scroller,
+            box_: Fitted::new(composer.clone(), cx),
             composer,
+            room: px(0.),
             rows: Vec::new(),
+            views: HashMap::new(),
             chat: String::new(),
+            shown: (false, None, None),
             open: HashSet::new(),
             picks: HashMap::new(),
-            unpaged: false,
-            tick: None,
+            unpaged: None,
             saved: Vec::new(),
             _subs: subs,
         };
-        t.sync(cx);
+        t.sync(&Changed::default(), cx);
         t
     }
 
@@ -81,15 +97,77 @@ impl Transcript {
         self.rows.len()
     }
 
-    // Brings the list in line with the held events: a new chat starts over, the same chat splices.
-    fn sync(&mut self, cx: &mut Context<Self>) {
-        let store = self.store.read(cx);
+    fn follow(&mut self, changed: &Changed, cx: &mut Context<Self>) {
+        let grew = changed.grown.iter().all(|id| self.grow(id, cx));
+        if !grew || changed.chat() || changed.link || !changed.events.is_empty() {
+            self.sync(changed, cx);
+        }
+        if changed.pending || changed.live {
+            let pending = &self.store.read(cx).chats.pending;
+            self.picks.retain(|id, _| pending.iter().any(|p| p.id() == id));
+            cx.notify();
+        }
+    }
+
+    // A reply got longer: only its row changes. False when it has no row yet.
+    fn grow(&mut self, id: &str, cx: &mut Context<Self>) -> bool {
+        let Some(ix) = self.rows.iter().rposition(|r| r.key == id) else {
+            return false;
+        };
+        let store = self.store.clone();
+        let Some(event) = store.read(cx).chats.get(id).cloned() else {
+            return false;
+        };
+        self.rows[ix].grew(&event);
+        match self.views.get(id) {
+            // It asks for `measure` once its text is parsed.
+            Some(row) => row.view.clone().update(cx, |r, cx| r.read(&event, cx)),
+            None => self.remeasure(ix, cx),
+        }
+        true
+    }
+
+    fn measure(&self, key: &str, cx: &mut Context<Self>) {
+        if let Some(ix) = self.rows.iter().rposition(|r| r.key == key) {
+            self.remeasure(ix, cx);
+        }
+    }
+
+    fn remeasure(&self, ix: usize, cx: &mut Context<Self>) {
+        self.scroller.update(cx, |s, cx| s.remeasure_items(ix..ix + 1, cx));
+    }
+
+    // The element of a row, whose view is made when it first comes near the screen.
+    fn row(&mut self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
+        let Some(row) = self.rows.get(ix) else {
+            return div().into_any_element();
+        };
+        if !self.views.contains_key(&row.key) {
+            let store = self.store.clone();
+            let Some(event) = store.read(cx).chats.events.get(row.event).cloned() else {
+                return div().into_any_element();
+            };
+            let (list, key) = (cx.weak_entity(), row.key.clone());
+            let view = cx.new(|cx| RowView::new(list, key, &event, cx));
+            self.views.insert(row.key.clone(), Fitted::new(view, cx));
+        }
+        self.views[&row.key].element(self.room)
+    }
+
+    // Brings the list in line with the held events: a new chat starts over, the same chat splices. The rows of the
+    // changed events draw again.
+    fn sync(&mut self, changed: &Changed, cx: &mut Context<Self>) {
+        let entity = self.store.clone();
+        let store = entity.read(cx);
         if !store.chats.settled {
             return;
         }
         let chat = store.chat_id().to_owned();
-        let running = store.chats.session.running == Some(true);
+        let session = &store.chats.session;
+        let running = session.running == Some(true);
+        let shown = (running, session.provider.clone(), session.cwd.clone());
         let new = rows(&store.chats.events, running);
+        let unpaged = store.unpaged().map(str::to_owned);
         let ops = if chat == self.chat {
             plan(&self.rows, &new)
         } else {
@@ -107,6 +185,7 @@ impl Transcript {
         if chat != self.chat {
             self.open.clear();
             self.picks.clear();
+            self.views.clear();
             self.chat = chat;
             let api = self.store.read(cx).api();
             cx.spawn(async move |this, cx| {
@@ -121,15 +200,34 @@ impl Transcript {
             })
             .detach();
         }
-        let pending = &self.store.read(cx).chats.pending;
-        self.picks.retain(|id, _| pending.iter().any(|p| p.id() == id));
-        self.rows = new;
-        let unpaged = self.store.read(cx).unpaged().is_some();
-        if std::mem::replace(&mut self.unpaged, unpaged) != unpaged && !self.rows.is_empty() {
-            self.scroller.update(cx, |s, cx| s.remeasure_items(0..1, cx));
+        let first = std::mem::replace(&mut self.unpaged, unpaged) != self.unpaged;
+        if first && !self.rows.is_empty() {
+            self.remeasure(0, cx);
         }
-        if running != self.tick.is_some() {
-            self.tick = running.then(|| wake::ticking(cx, |_, cx| cx.notify()));
+        let all = std::mem::replace(&mut self.shown, shown) != self.shown || changed.all;
+        let old: HashMap<String, Row> = self.rows.drain(..).map(|r| (r.key.clone(), r)).collect();
+        self.rows = new;
+        self.views.retain(|key, _| self.rows.iter().any(|r| r.key == *key));
+        let events = &entity.read(cx).chats.events;
+        let mut anew = Vec::new();
+        for (ix, row) in self.rows.iter().enumerate() {
+            let Some(view) = self.views.get(&row.key) else { continue };
+            let result = row.result.and_then(|i| events.get(i)?.id());
+            let named = |id: &str| changed.events.iter().any(|e| e == id);
+            if all
+                || (first && ix < 2)
+                || named(&row.key)
+                || result.is_some_and(named)
+                || old.get(&row.key).is_none_or(|o| !o.reads_as(row))
+            {
+                anew.push((view.view.clone(), events[row.event].clone()));
+            }
+        }
+        for (view, event) in anew {
+            view.update(cx, |r, cx| {
+                r.read(&event, cx);
+                cx.notify();
+            });
         }
         cx.notify();
     }
@@ -138,10 +236,10 @@ impl Transcript {
         if !self.open.remove(key) {
             self.open.insert(key.to_owned());
         }
-        if let Some(i) = self.rows.iter().position(|r| r.key == key) {
-            self.scroller.update(cx, |s, cx| s.remeasure_items(i..i + 1, cx));
+        self.measure(key, cx);
+        if let Some(row) = self.views.get(key) {
+            row.view.update(cx, |_, cx| cx.notify());
         }
-        cx.notify();
     }
 
     fn send(&self, msg: ClientMessage, cx: &mut Context<Self>) {
@@ -196,70 +294,6 @@ impl Transcript {
             .px(tokens::SPACE_16)
             .pb(tokens::SPACE_8)
             .child(kit::failed(why.to_owned(), Some(retry), &c))
-    }
-
-    fn row(this: &Entity<Self>, ix: usize, cx: &App) -> AnyElement {
-        let t = this.read(cx);
-        let c = Theme::of(cx).c;
-        let events = &t.store.read(cx).chats.events;
-        let Some((row, event)) = t.rows.get(ix).and_then(|r| Some((r, events.get(r.event)?))) else {
-            return div().into_any_element();
-        };
-        let open = t.open.contains(&row.key);
-        let result = row.result.and_then(|i| events.get(i));
-        let session = &t.store.read(cx).chats.session;
-        let label = head::provider_label(session.provider.as_deref());
-        let body = match event {
-            ChatEvent::User { id, text, queued, .. } => {
-                return div()
-                    .px(tokens::SPACE_16)
-                    .child(timeline::user(this, id, text, *queued, label, &c))
-                    .into_any_element();
-            }
-            ChatEvent::Assistant { id, text, .. } if row.kind == Kind::Note => timeline::note(row, id, text, &c),
-            ChatEvent::Assistant { id, text, at, .. } => timeline::reply(id, text, *at, &c),
-            ChatEvent::ToolUse {
-                name, summary, input, ..
-            } => {
-                let cwd = session.cwd.as_deref().unwrap_or_default();
-                let label = step_label(name, input, summary, cwd);
-                let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
-                timeline::step(this, row, open, label, result, input, &c)
-            }
-            ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
-            ChatEvent::Result { text, .. } => note(text.clone(), c.err),
-            ChatEvent::Blocked {
-                id, reason, allowed, ..
-            } => {
-                let id = id.clone();
-                let entity = this.clone();
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .text_color(c.warn)
-                    .child(div().flex_1().child(format!("Blocked: {reason}")))
-                    .when(!allowed, |d| {
-                        d.child(
-                            Button::new(ElementId::Name(format!("allow-{id}").into()))
-                                .label("Allow")
-                                .on_click(move |_, _, cx| {
-                                    let id = id.clone();
-                                    entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
-                                }),
-                        )
-                    })
-                    .into_any_element()
-            }
-            ChatEvent::Review { id, files, result, .. } => review::card(this, id, files, result.as_deref(), &c),
-            ChatEvent::ToolResult { .. }
-            | ChatEvent::Thinking { .. }
-            | ChatEvent::Status { .. }
-            | ChatEvent::Agent(_)
-            | ChatEvent::Other => div().into_any_element(),
-        };
-        let gap = if row.kind.timeline() { px(0.) } else { tokens::SPACE_4 };
-        div().px(tokens::SPACE_16).py(gap).child(body).into_any_element()
     }
 
     fn pending(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -394,6 +428,47 @@ fn note(text: String, color: Hsla) -> AnyElement {
         .into_any_element()
 }
 
+// The line under a running turn. Its clock ticks each second and redraws this line alone.
+struct Working {
+    store: Entity<Store>,
+    tick: Option<Ticking>,
+    _sub: Subscription,
+}
+
+impl Working {
+    fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+        let sub = cx.subscribe(&store, |w: &mut Self, _, changed: &Changed, cx| {
+            if changed.chat() {
+                w.follow(cx);
+            }
+        });
+        Self {
+            store,
+            tick: None,
+            _sub: sub,
+        }
+    }
+
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let running = self.store.read(cx).chats.session.running == Some(true);
+        if running != self.tick.is_some() {
+            self.tick = running.then(|| wake::ticking(cx, |_, cx| cx.notify()));
+        }
+        cx.notify();
+    }
+}
+
+impl Render for Working {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        frames::drew("working", cx);
+        let (started, out) = head::turn(&self.store.read(cx).chats.session).unzip();
+        let now = jiff::Timestamp::now().as_millisecond();
+        div()
+            .px(tokens::SPACE_16)
+            .child(timeline::working(started, out.unwrap_or(0), now, &Theme::of(cx).c))
+    }
+}
+
 impl Render for Transcript {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
@@ -408,26 +483,16 @@ impl Render for Transcript {
             cx.defer(move |cx| store.update(cx, |s, cx| s.load_earlier(cx)));
         }
         let this = cx.entity();
+        // Pinned to the latest message the list has no scrollbar: it would fade in, at the display's full rate, each time
+        // a line is added.
+        let scrollbar = self.scroller.read(cx).is_scrolled_up();
         let list = MessageScroller::new("transcript", self.scroller.clone(), move |ix, _, cx| {
-            let row = Transcript::row(&this, ix, cx);
-            match this.read(cx).store.read(cx).unpaged().filter(|_| ix == 0) {
-                Some(why) => div()
-                    .child(Transcript::unpaged(&this, why, cx))
-                    .child(row)
-                    .into_any_element(),
-                None => row,
-            }
+            this.update(cx, |t, cx| t.row(ix, cx))
         })
+        .scrollbar(scrollbar)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
-        let session = &self.store.read(cx).chats.session;
-        let working = (session.running == Some(true)).then(|| {
-            let (started, out) = head::turn(session).unzip();
-            let now = jiff::Timestamp::now().as_millisecond();
-            div()
-                .px(tokens::SPACE_16)
-                .child(timeline::working(started, out.unwrap_or(0), now, &c))
-        });
+        let working = self.shown.0.then(|| self.working.clone());
         div()
             .flex()
             .flex_col()
@@ -437,7 +502,7 @@ impl Render for Transcript {
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)
             .children(self.pending(cx))
-            .child(self.composer.clone())
+            .child(self.box_.element(self.room))
     }
 }
 

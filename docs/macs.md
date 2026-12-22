@@ -121,7 +121,7 @@ files, the terminal panel's tabs and shown screen lines, Home's Today entries, d
 names capitalised, PageUp, PageDown, Home, End, Delete and F1 to F12 included), `click 120 340 [right] [double]` clicks at a point in
 window points (a 2x shot's pixels halved), `frames` gives every
 window draw since its last call (count, seconds covered, seconds since the last input, the draws the store, a clock, a page or
-something else asked for, and p50, p95 and max in ms of the last 600; a fade counts for the page it is on), and `shot /abs/path.png` saves GPUI's last rendered frame without
+something else asked for, `drew` with how often the chat rows, message box, sidebar, title bar, status bar and working line rendered, and p50, p95 and max in ms of the last 600; a fade counts for the page it is on), and `shot /abs/path.png` saves GPUI's last rendered frame without
 the sketch preview's pixels. `hover 120 340`
 moves the pointer there and `scroll 120 340 400` scrolls what is under that point down 400 points (negative goes up). `drag 120 340 120 500` drags between two points, and
 `window minimise`, `window hide` and `window show` do that to the window (`state.window` has `active` and `visible`; `show`

@@ -7,7 +7,7 @@ pub mod terminal;
 
 use gpui_kit::*;
 
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory, Wrote};
 use editor::{Editor, GitChanged};
@@ -52,9 +52,11 @@ impl Workspace {
         let terminal = cx.new(|_| Terminal::new(api.clone()));
         let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
         let subs = vec![
-            cx.observe_in(&store, window, |w, _, window, cx| {
+            cx.subscribe_in(&store, window, |w, _, changed: &Changed, window, cx| {
                 w.follow_chat(cx);
-                w.follow_edits(window, cx);
+                if changed.all || !changed.events.is_empty() {
+                    w.follow_edits(window, cx);
+                }
             }),
             cx.observe_window_activation(window, |w, window, cx| {
                 if window.is_window_active() {

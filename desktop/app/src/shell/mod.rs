@@ -45,7 +45,7 @@ use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, Sidebar};
 use crate::sketches::{self, Sketches};
-use crate::store::{Drafts, Store};
+use crate::store::{Changed, Drafts, Store};
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
@@ -54,6 +54,7 @@ use frame::Rect;
 use frames::{Cause, Frames};
 use quick::QuickEntry;
 use statusbar::StatusBar;
+use titlebar::TitleBar;
 
 actions!(
     shell,
@@ -77,6 +78,7 @@ pub struct RunInTerminal {
 
 pub struct Shell {
     store: Entity<Store>,
+    titlebar: Entity<TitleBar>,
     sidebar: Entity<Sidebar>,
     statusbar: Entity<StatusBar>,
     transcript: Entity<Transcript>,
@@ -268,10 +270,7 @@ impl Shell {
         let frames = Frames::default();
         cx.set_global(frames.clone());
         let mut subs = vec![
-            cx.observe(&store, |s, _, cx| {
-                s.frames.ask(Cause::Store);
-                cx.notify();
-            }),
+            cx.subscribe(&store, |s, _, _: &Changed, _| s.frames.ask(Cause::Store)),
             cx.intercept_keystrokes({
                 let frames = frames.clone();
                 move |_, _, _| frames.input()
@@ -347,7 +346,8 @@ impl Shell {
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
                     Theme::sync_components(window, cx);
-                    cx.notify();
+                    // Also the views kept from the frame before.
+                    window.refresh();
                 }
             }),
         ];
@@ -363,6 +363,7 @@ impl Shell {
         wake::window(window, cx);
         wake::showing(Page::Chat, sidebar.read(cx).panel(), cx);
         Self {
+            titlebar: cx.new(|cx| TitleBar::new(&store, cx)),
             store,
             sidebar,
             statusbar,
@@ -931,7 +932,8 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let room = window.viewport_size().width - self.sidebar.read(cx).width();
+        let side = self.sidebar.read(cx).width();
+        let room = window.viewport_size().width - side;
         let main = match self.page {
             Page::Sketches => self.sketches.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
@@ -964,6 +966,8 @@ impl Render for Shell {
         };
         // Beside the editor the chat sits as a right panel, as in the desktop app.
         let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace());
+        let chat = width.map_or(room, px);
+        self.transcript.update(cx, |t, _| t.room = chat);
         let beside = width.map(|w| {
             div()
                 .flex_none()
@@ -989,13 +993,8 @@ impl Render for Shell {
                 .justify_center()
                 .child(over)
         });
-        let title = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
-        let title = title
-            .trim_end_matches('/')
-            .rsplit('/')
-            .next()
-            .unwrap_or_default()
-            .to_string();
+        // Drawn again only when they change themselves.
+        let fixed = || StyleRefinement::default().flex_none();
         let content = div()
             .flex()
             .flex_col()
@@ -1014,13 +1013,13 @@ impl Render for Shell {
             .on_action(cx.listener(Self::open_settings))
             // Its own element, so a click beside a control does not take the focus from the page.
             .child(div().absolute().track_focus(&self.focus))
-            .child(titlebar::titlebar(title, cx))
+            .child(self.titlebar.clone().cached(fixed().w_full().h(titlebar::H)))
             .child(
                 div()
                     .flex()
                     .flex_1()
                     .min_h_0()
-                    .child(self.sidebar.clone())
+                    .child(self.sidebar.clone().cached(fixed().w(side).h_full()))
                     .child(
                         div()
                             .flex()
@@ -1032,7 +1031,7 @@ impl Render for Shell {
                     )
                     .children(beside),
             )
-            .child(self.statusbar.clone())
+            .child(self.statusbar.clone().cached(fixed().w_full().h(statusbar::H)))
             .children(overlay);
         self.frames.wrap(content)
     }
@@ -1053,6 +1052,9 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
         size: size(px(f.w as f32), px(f.h as f32)),
     }
 }
+
+#[cfg(test)]
+mod redraw_tests;
 
 #[cfg(test)]
 mod tests {

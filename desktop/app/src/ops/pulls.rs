@@ -14,7 +14,7 @@ use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::LiveChat;
 use crate::sidebar::parts;
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -40,6 +40,7 @@ pub struct Pulls {
     pub open: Option<u64>,
     detail: Option<(u64, Result<PullDetail, String>)>,
     folded: Vec<&'static str>,
+    _sub: Subscription,
 }
 
 impl EventEmitter<OpenChat> for Pulls {}
@@ -53,6 +54,12 @@ fn chat_pr(c: &LiveChat) -> (Option<u64>, Option<String>) {
 
 impl Pulls {
     pub fn new(api: Api, store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+        // A row names the chat that works on its pull request.
+        let sub = cx.subscribe(&store, |_, _, changed: &Changed, cx| {
+            if changed.live {
+                cx.notify();
+            }
+        });
         Self {
             api,
             store,
@@ -64,6 +71,7 @@ impl Pulls {
             open: None,
             detail: None,
             folded: vec![],
+            _sub: sub,
         }
     }
 

@@ -6,6 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
+use super::frames;
 use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
 use crate::net::{Api, server};
@@ -13,11 +14,11 @@ use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
 use crate::protocol::LiveChat;
 use crate::sidebar::{Page, Sidebar};
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use crate::theme::{Colors, Theme, icons, tokens};
 
 const USAGE_EVERY: Duration = Duration::from_secs(5 * 60);
-const H: Pixels = px(22.);
+pub const H: Pixels = px(22.);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
@@ -122,7 +123,11 @@ impl StatusBar {
         let poll = wake::every(USAGE_EVERY, Scope::Window, cx, |_, cx| Self::load_usage(cx));
         Self {
             _subs: vec![
-                cx.observe(&store, |s, _, cx| s.follow_cache(cx)),
+                cx.subscribe(&store, |s, _, changed: &Changed, cx| {
+                    if changed.chat() || changed.live || changed.link {
+                        s.follow_cache(cx);
+                    }
+                }),
                 cx.observe(&update, |_, _, cx| cx.notify()),
             ],
             store,
@@ -192,6 +197,7 @@ impl StatusBar {
 
 impl Render for StatusBar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        frames::drew("statusbar", cx);
         let c = Theme::of(cx).c;
         let store = self.store.read(cx);
         let session = &store.chats.session;

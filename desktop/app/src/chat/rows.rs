@@ -33,6 +33,25 @@ impl Kind {
     }
 }
 
+impl Row {
+    // The reply in this row is longer now.
+    pub fn grew(&mut self, event: &ChatEvent) {
+        if let ChatEvent::Assistant { text, streaming, .. } = event {
+            self.ver = text_ver(text, *streaming) | ((self.kind as u64) << 60);
+        }
+    }
+
+    // Whether both draw alike, as long as their events are the same.
+    pub fn reads_as(&self, other: &Row) -> bool {
+        (self.ver, self.result.is_some(), self.first, self.last)
+            == (other.ver, other.result.is_some(), other.first, other.last)
+    }
+}
+
+fn text_ver(text: &str, streaming: bool) -> u64 {
+    ((text.len() as u64) << 1) | u64::from(streaming)
+}
+
 // Tools the web leaves off the timeline.
 fn hidden_tool(name: &str) -> bool {
     name.ends_with("__set_status")
@@ -63,7 +82,7 @@ pub fn rows(events: &[ChatEvent], live: bool) -> Vec<Row> {
                 if text.trim().is_empty() && !streaming {
                     continue;
                 }
-                (((text.len() as u64) << 1) | u64::from(*streaming), None, Kind::Reply)
+                (text_ver(text, *streaming), None, Kind::Reply)
             }
             ChatEvent::ToolUse { id, .. } => {
                 let result = results.get(id.as_str()).copied();

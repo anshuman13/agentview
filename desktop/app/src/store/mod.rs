@@ -1,15 +1,19 @@
-// The window's state as a GPUI entity fed by the event stream; views observe it.
+// The window's state as a GPUI entity fed by the event stream. It says what changed as a `Changed` event and never
+// notifies: a view draws again only when a part it shows changed.
+mod changed;
 mod chats;
 mod drafts;
 mod rules;
 
+pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, read_list, restore_unsent, write_list};
 pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_held, with_new};
 
 use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
-use gpui_kit::{App, AppContext, Context, Entity, Task};
+use crate::shell::wake::{self, Hold};
+use gpui_kit::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
 
 fn ask_id(unheard: Option<&(String, String)>, text: &str) -> String {
     unheard
@@ -35,10 +39,18 @@ pub struct Store {
     unheard: Option<(String, String)>,
     // Counts the switches to another chat, so a late failure does not undo a newer one.
     switches: u64,
+    // What changed since the views last heard, and what holds back the next word to them.
+    changed: Changed,
+    hold: Option<Hold>,
+    // The user's last command has no answer yet, which shows at once.
+    asked: bool,
     api: Api,
     stream: EventStream,
     _pump: Task<()>,
+    _sight: Subscription,
 }
+
+impl EventEmitter<Changed> for Store {}
 
 impl Store {
     // Opens the event stream for `chat` and applies its messages on the foreground thread.
@@ -47,30 +59,7 @@ impl Store {
         cx.new(|cx: &mut Context<Self>| {
             let pump = cx.spawn(async move |this, cx| {
                 while let Ok(ev) = rx.recv().await {
-                    let alive = this.update(cx, |store, cx| {
-                        let changed = match ev {
-                            StreamEvent::Link(up) => {
-                                if up {
-                                    relinked(&mut store.failed);
-                                }
-                                std::mem::replace(&mut store.linked, up) != up
-                            }
-                            StreamEvent::Message(msg) => match *msg {
-                                ServerMessage::Error { text } => {
-                                    store.refused(text);
-                                    true
-                                }
-                                msg => store.chats.apply(msg),
-                            },
-                        };
-                        if changed {
-                            // A new_session switches this stream to the new chat, so a reconnect asks for that one.
-                            if !store.chats.session.id.is_empty() {
-                                store.stream.set_chat(&store.chats.session.id);
-                            }
-                            cx.notify();
-                        }
-                    });
+                    let alive = this.update(cx, |store, cx| store.take(ev, cx));
                     if alive.is_err() {
                         break;
                     }
@@ -84,11 +73,64 @@ impl Store {
                 failed: None,
                 unheard: None,
                 switches: 0,
+                changed: Changed::default(),
+                hold: None,
+                asked: false,
                 api,
                 stream,
                 _pump: pump,
+                _sight: wake::on_sight(cx, Self::flush),
             }
         })
+    }
+
+    pub(crate) fn take(&mut self, ev: StreamEvent, cx: &mut Context<Self>) {
+        let mut answers = true;
+        let changed = match ev {
+            StreamEvent::Link(up) => {
+                if up {
+                    relinked(&mut self.failed);
+                }
+                if std::mem::replace(&mut self.linked, up) == up {
+                    return;
+                }
+                Changed::link()
+            }
+            StreamEvent::Message(msg) => match *msg {
+                ServerMessage::Error { text } => {
+                    self.refused(text);
+                    Changed::link()
+                }
+                msg => {
+                    answers = !matches!(msg, ServerMessage::Append { .. } | ServerMessage::Live { .. });
+                    self.chats.apply(msg)
+                }
+            },
+        };
+        // A new_session switches this stream to the new chat, so a reconnect asks for that one.
+        if changed.any() && !self.chats.session.id.is_empty() {
+            self.stream.set_chat(&self.chats.session.id);
+        }
+        let now = answers && changed.any() && std::mem::take(&mut self.asked);
+        self.tell(changed, now, cx);
+    }
+
+    // Says what changed: at once with `now` or after a quiet spell, else with what follows shortly. A hidden window
+    // hears it when it shows.
+    fn tell(&mut self, changed: Changed, now: bool, cx: &mut Context<Self>) {
+        self.changed.merge(changed);
+        if now || self.hold.is_none() {
+            self.flush(cx);
+        }
+    }
+
+    fn flush(&mut self, cx: &mut Context<Self>) {
+        if !wake::visible(cx) || !self.changed.any() {
+            self.hold = None;
+            return;
+        }
+        cx.emit(std::mem::take(&mut self.changed));
+        self.hold = Some(wake::hold(cx, Self::flush));
     }
 
     pub fn api(&self) -> Api {
@@ -118,12 +160,13 @@ impl Store {
     // Sends for the open chat; a failure is the line under its box until the next command. True once the server has it.
     pub fn post(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         self.clear_failure(cx);
+        self.asked = true;
         let (chat, reply) = (self.chat_id().to_owned(), self.call(msg, cx));
         cx.spawn(async move |this, cx| {
             let Err(e) = reply.await else { return true };
             let _ = this.update(cx, |store, cx| {
                 store.failed = Some((chat, e));
-                cx.notify();
+                store.tell(Changed::link(), true, cx);
             });
             false
         })
@@ -135,7 +178,7 @@ impl Store {
 
     pub fn clear_failure(&mut self, cx: &mut Context<Self>) {
         if self.failed.take().is_some() {
-            cx.notify();
+            self.tell(Changed::link(), true, cx);
         }
     }
 
@@ -163,6 +206,7 @@ impl Store {
             text: text.clone(),
             id: id.clone(),
         };
+        self.asked = true;
         let reply = self.call(msg, cx);
         cx.spawn(async move |this, cx| {
             let sent = reply.await;
@@ -189,7 +233,7 @@ impl Store {
             let _ = this.update(cx, |store, cx| {
                 if store.switches == switch {
                     store.stay();
-                    cx.notify();
+                    store.tell(Changed::link(), true, cx);
                 }
             });
         })
@@ -244,7 +288,7 @@ impl Store {
         }
         self.paging = true;
         self.unpaged = None;
-        cx.notify();
+        self.tell(Changed::link(), true, cx);
         let (api, chat) = (self.api.clone(), self.chat_id().to_owned());
         let of = chat.clone();
         let page = cx.background_spawn(async move { api.earlier(&chat, &first, ROW_WINDOW).map(|p| (first, p)) });
@@ -252,13 +296,12 @@ impl Store {
             let page = page.await;
             this.update(cx, |store, cx| {
                 store.paging = false;
+                let mut changed = Changed::link();
                 match page {
-                    Ok((first, page)) => {
-                        store.chats.prepend(&first, page);
-                    }
+                    Ok((first, page)) => changed.all = store.chats.prepend(&first, page),
                     Err(e) => store.unpaged = Some((of, format!("Older messages not loaded: {e}"))),
                 }
-                cx.notify();
+                store.tell(changed, true, cx);
             })
             .ok();
         })

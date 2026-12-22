@@ -14,8 +14,8 @@ use super::timeline::icon;
 use super::voice::{self, Heard, Listening, Words};
 use crate::net::{Api, by_reason, server};
 use crate::protocol::ClientMessage;
-use crate::shell::RunInTerminal;
-use crate::store::{Drafts, Store};
+use crate::shell::{RunInTerminal, frames};
+use crate::store::{Changed, Drafts, Store};
 use crate::theme::{Theme, tokens};
 use crate::workspace::terminal::rules::shell_command;
 
@@ -77,10 +77,14 @@ impl Composer {
         input.update(cx, |i, cx| i.set_value(text, window, cx));
         Self {
             _subs: vec![
-                cx.observe_in(&store, window, |c, _, window, cx| {
-                    c.follow(window, cx);
-                    cx.notify();
+                cx.subscribe_in(&store, window, |c, _, changed: &Changed, window, cx| {
+                    if changed.chat() || changed.pending || changed.link {
+                        c.follow(window, cx);
+                        cx.notify();
+                    }
                 }),
+                // The box is as high as its text.
+                cx.observe(&input, |_, _, cx| cx.notify()),
                 cx.subscribe(&input, |c, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         c.edited(cx);
@@ -554,6 +558,7 @@ fn model_item(m: &Model, current: Option<&str>, store: &Entity<Store>, muted: Hs
 
 impl Render for Composer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        frames::drew("composer", cx);
         let c = Theme::of(cx).c;
         let running = self.running(cx);
         let chats = &self.store.read(cx).chats;
@@ -636,6 +641,8 @@ impl Render for Composer {
             .flex()
             .flex_col()
             .flex_none()
+            // From the cache nothing stretches it.
+            .w_full()
             .gap(tokens::SPACE_4)
             .px(tokens::SPACE_16)
             .pt(tokens::SPACE_8)

@@ -14,7 +14,7 @@ use super::parts::{self, INSET, act, icon};
 use super::projects::ago;
 use crate::net::{Repo, SavedSession, Worktree};
 use crate::shell::wake::{self, Every, Scope};
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
 
@@ -69,7 +69,11 @@ impl WorkspaceView {
         });
         Self {
             _subs: [
-                cx.observe(&store, |_, _, cx| cx.notify()),
+                cx.subscribe(&store, |_, _, changed: &Changed, cx| {
+                    if changed.chat() || changed.live {
+                        cx.notify();
+                    }
+                }),
                 cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         cx.notify();

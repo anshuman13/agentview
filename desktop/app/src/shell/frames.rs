@@ -1,7 +1,7 @@
 // Frame counts for the test bridge's `frames`: an element around the whole window's content that times its layout,
 // prepaint and paint (the views it holds render inside that), counts every draw and notes what asked for it.
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -27,6 +27,8 @@ struct Sample {
     by: [u64; 4],
     asked: [bool; 3],
     input: Option<Instant>,
+    // How often each named view rendered.
+    drew: BTreeMap<&'static str, u64>,
 }
 
 #[derive(Clone)]
@@ -43,6 +45,7 @@ impl Default for Frames {
             by: [0; 4],
             asked: [false; 3],
             input: None,
+            drew: BTreeMap::new(),
         })))
     }
 }
@@ -51,6 +54,13 @@ impl Default for Frames {
 pub fn clock(cx: &App) {
     if let Some(frames) = cx.try_global::<Frames>() {
         frames.ask(Cause::Clock);
+    }
+}
+
+// Counts a render of the view `name`, so a check can tell what a frame drew again.
+pub fn drew(name: &'static str, cx: &App) {
+    if let Some(frames) = cx.try_global::<Frames>() {
+        *frames.0.borrow_mut().drew.entry(name).or_default() += 1;
     }
 }
 
@@ -75,7 +85,7 @@ impl Frames {
     }
 
     // Everything since the last call, which starts a new sample: the count of draws, the seconds it covers, the seconds
-    // since the last key, click, scroll or pointer move, the frames per cause, and the frame times in ms.
+    // since the last key, click, scroll or pointer move, the frames per cause, the renders per view, and the frame times in ms.
     pub fn take(&self) -> Value {
         let mut s = self.0.borrow_mut();
         let now = Instant::now();
@@ -92,6 +102,7 @@ impl Frames {
             "seconds": seconds,
             "sinceInput": s.input.map(|i| (now - i).as_secs_f64()),
             "by": { "store": store, "clock": clock, "page": page, "other": other },
+            "drew": std::mem::take(&mut s.drew),
             "p50": at(0.5), "p95": at(0.95), "max": ms.last(),
         })
     }

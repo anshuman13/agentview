@@ -2,7 +2,7 @@
 // steps as notes, the turn's reply at reading size, user bubbles on the right and the working line under a turn.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::text::TextView;
+use gpui_kit::component::text::{TextView, TextViewState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -50,23 +50,28 @@ pub fn icon_button(id: impl Into<ElementId>, name: &str, color: Hsla, c: &Colors
 }
 
 pub fn markdown(id: &str, text: &str) -> TextView {
-    TextView::markdown(ElementId::Name(id.to_owned().into()), text.to_owned())
-        .selectable(true)
-        .code_block_actions(|block, _, _| {
-            let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
-            let cmd = block.code().trim().to_owned();
-            div().when(run, |d| {
-                d.child(
-                    Button::new("run")
-                        .label("Run")
-                        .ghost()
-                        .xsmall()
-                        .on_click(move |_, window, cx| {
-                            window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
-                        }),
-                )
-            })
+    dressed(TextView::markdown(
+        ElementId::Name(id.to_owned().into()),
+        text.to_owned(),
+    ))
+}
+
+fn dressed(text: TextView) -> TextView {
+    text.selectable(true).code_block_actions(|block, _, _| {
+        let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
+        let cmd = block.code().trim().to_owned();
+        div().when(run, |d| {
+            d.child(
+                Button::new("run")
+                    .label("Run")
+                    .ghost()
+                    .xsmall()
+                    .on_click(move |_, window, cx| {
+                        window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
+                    }),
+            )
         })
+    })
 }
 
 // The rail and dot every timeline row draws in its 19px gutter; `top` is the dot's line top within the row.
@@ -177,7 +182,7 @@ pub fn step(
         .into_any_element()
 }
 
-pub fn note(row: &Row, id: &str, text: &str, c: &Colors) -> AnyElement {
+pub fn note(row: &Row, text: &Entity<TextViewState>, c: &Colors) -> AnyElement {
     div()
         .relative()
         .pl(px(DOT + 12.))
@@ -189,12 +194,12 @@ pub fn note(row: &Row, id: &str, text: &str, c: &Colors) -> AnyElement {
                 .pt(px(5.))
                 .text_color(c.fg_strong)
                 .line_height(px(20.))
-                .child(markdown(id, text)),
+                .child(dressed(TextView::new(text))),
         )
         .into_any_element()
 }
 
-pub fn reply(id: &str, text: &str, at: i64, c: &Colors) -> AnyElement {
+pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &Colors) -> AnyElement {
     let copy = text.to_owned();
     div()
         .flex()
@@ -205,7 +210,7 @@ pub fn reply(id: &str, text: &str, at: i64, c: &Colors) -> AnyElement {
             div()
                 .text_size(tokens::TEXT_READING)
                 .line_height(px(21.))
-                .child(markdown(id, text)),
+                .child(dressed(TextView::new(state))),
         )
         .child(
             div()

@@ -72,6 +72,7 @@ impl AppUpdate {
     }
 
     fn take(&mut self, v: &Value, cx: &mut Context<Self>) {
+        let was = (self.state.clone(), self.built.clone());
         if let Some(s) = v["app"].as_str() {
             self.state = s.to_string();
         }
@@ -82,7 +83,9 @@ impl AppUpdate {
             EVERY
         };
         self.poll.update(cx, |p, cx| p.set_period(every, cx));
-        cx.notify();
+        if was != (self.state.clone(), self.built.clone()) {
+            cx.notify();
+        }
     }
 
     pub fn item(&self) -> Option<Item> {

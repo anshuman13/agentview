@@ -22,8 +22,9 @@ use gpui_kit::component::tooltip::Tooltip;
 use crate::net::{Binned, SavedSession};
 use crate::ops::pulls::Pulls;
 use crate::protocol::LiveChat;
+use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
-use crate::store::Store;
+use crate::store::{Changed, Store};
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
 use workspace::{WorkspaceEvent, WorkspaceView};
@@ -215,6 +216,25 @@ pub struct Sidebar {
     // Reads the saved chats and the bin, also when a live chat changes what is saved.
     poll: Entity<Every>,
     live: Vec<Saved>,
+    now: Now,
+    // The ages and days left as last drawn, which change by themselves.
+    ages: Vec<String>,
+}
+
+// What the sidebar shows of the open chat: its id, folder, and whether it is here and the stream is up.
+#[derive(Debug, Default, PartialEq)]
+struct Now(String, Option<String>, bool, bool);
+
+impl Now {
+    fn of(store: &Store) -> Self {
+        let chats = &store.chats;
+        Self(
+            chats.session.id.clone(),
+            chats.session.cwd.clone(),
+            chats.settled,
+            store.linked,
+        )
+    }
 }
 
 pub fn init(cx: &mut App) {
@@ -247,7 +267,7 @@ impl Sidebar {
         let workspace = cx.new(|cx| WorkspaceView::new(store.clone(), window, cx));
         Self {
             _subs: [
-                cx.observe(&store, |s, store, cx| {
+                cx.subscribe(&store, |s, store, changed: &Changed, cx| {
                     // The chat asked for is open now, or did not open and the last one stays.
                     if store.read(cx).chats.settled {
                         s.opened = None;
@@ -257,7 +277,11 @@ impl Sidebar {
                         s.live = live;
                         s.poll.update(cx, |p, cx| p.due(cx));
                     }
-                    cx.notify();
+                    let now = Now::of(store.read(cx));
+                    if changed.live || s.now != now {
+                        s.now = now;
+                        cx.notify();
+                    }
                 }),
                 cx.subscribe(&workspace, |s, _, e: &WorkspaceEvent, cx| match e {
                     WorkspaceEvent::Open(id) => s.open_saved(id, cx),
@@ -271,6 +295,8 @@ impl Sidebar {
             ],
             poll,
             live: Vec::new(),
+            now: Now::default(),
+            ages: Vec::new(),
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -308,6 +334,15 @@ impl Sidebar {
                 }
                 if s.bin != bin {
                     s.bin = bin;
+                    cx.notify();
+                }
+                let now = now();
+                let saved = s.saved.iter().map(|c| projects::ago(now - c.last_modified));
+                let ages = saved
+                    .chain(s.bin.iter().map(|b| projects::bin_left(b.deleted_at, now)))
+                    .collect();
+                if s.ages != ages {
+                    s.ages = ages;
                     cx.notify();
                 }
             });
@@ -986,6 +1021,7 @@ impl Sidebar {
 
 impl Render for Sidebar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        frames::drew("sidebar", cx);
         let c = Theme::of(cx).c;
         let focused = self.focus.is_focused(window);
         let store = self.store.read(cx);

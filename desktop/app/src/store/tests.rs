@@ -190,13 +190,15 @@ fn init(earlier: u64, ids: &[&str]) -> ServerMessage {
 fn events_wait_for_init_and_replace_by_id() {
     let mut c = Chats::new();
     let event = r#"{"type":"event","event":{"id":"e9","kind":"assistant","text":"hi","at":9}}"#;
-    assert!(!c.apply(msg(event)));
+    assert!(!c.apply(msg(event)).any());
     c.apply(init(0, &["e1", "e2"]));
-    assert!(c.apply(msg(event)));
-    assert!(c.apply(msg(r#"{"type":"append","id":"e9","offset":2,"text":" there"}"#)));
-    assert!(c.apply(msg(
-        r#"{"type":"event","event":{"id":"e9","kind":"assistant","text":"done","at":9}}"#
-    )));
+    assert_eq!(c.apply(msg(event)).events, ["e9"]);
+    let grown = c.apply(msg(r#"{"type":"append","id":"e9","offset":2,"text":" there"}"#));
+    assert_eq!((grown.grown, grown.events), (vec!["e9".to_owned()], vec![]));
+    let done = c.apply(msg(
+        r#"{"type":"event","event":{"id":"e9","kind":"assistant","text":"done","at":9}}"#,
+    ));
+    assert_eq!(done.events, ["e9"]);
     assert_eq!(ids(&c.events), ["e1", "e2", "e9"]);
     assert_eq!(text(&c.events[2]), "done");
 }
@@ -217,9 +219,10 @@ fn reconnect_keeps_paged_events_and_page_prepends() {
     assert_eq!(ids(&c.events), ["e3", "e4", "e5", "e6", "e7"]);
     assert_eq!(c.earlier, 2);
     // An event older than the held page waits for that page.
-    assert!(!c.apply(msg(
-        r#"{"type":"event","event":{"id":"e1","kind":"user","text":"","at":1}}"#
-    )));
+    let old = c.apply(msg(
+        r#"{"type":"event","event":{"id":"e1","kind":"user","text":"","at":1}}"#,
+    ));
+    assert!(!old.any());
 }
 
 #[test]
