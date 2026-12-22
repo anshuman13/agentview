@@ -496,6 +496,13 @@ impl Board {
             })
             .collect();
         let (drop, remove) = (card.clone(), card.clone());
+        let title_line = self.title.line(
+            "card-title-line",
+            &card.title,
+            cx.listener(|b, mine, window, cx| b.settle_title(*mine, window, cx)),
+            &c,
+            cx,
+        );
         div()
             .flex()
             .flex_col()
@@ -532,8 +539,9 @@ impl Board {
                 div()
                     .text_size(tokens::TEXT_HEADLINE)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(Input::new(&self.title).appearance(false)),
+                    .child(Input::new(&self.title.input).appearance(false)),
             )
+            .children(title_line)
             .child(kit::group(
                 kit::section("Column", &c),
                 div().flex().flex_wrap().gap(tokens::SPACE_6).children(moves),

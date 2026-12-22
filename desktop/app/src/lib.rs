@@ -4,6 +4,7 @@ pub mod chat;
 pub mod design;
 pub mod diff;
 pub mod finance;
+pub mod held;
 pub mod hub;
 pub mod net;
 pub mod ops;

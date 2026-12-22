@@ -21,6 +21,7 @@ use serde_json::{Value, json};
 use super::reveal::Reveal;
 use super::rows::{key, live};
 use super::{Hub, now_ms};
+use crate::held::Field;
 use rules::{Entry, series_title};
 
 actions!(meetings, [NextRow, PrevRow, OpenRow, SearchMeetings, Back]);
@@ -76,7 +77,7 @@ pub struct Meetings {
     cursor: Option<String>,
     reveal: Reveal,
     page_scroll: ScrollHandle,
-    notes: Entity<TextareaState>,
+    notes: Field<TextareaState>,
     notes_for: Option<String>,
     transcript: Option<(String, Transcript)>,
     transcript_open: bool,
@@ -107,7 +108,12 @@ impl Meetings {
         let notes = cx.new(|cx| TextareaState::new(window, cx).auto_grow(4, 24).placeholder("My notes"));
         let transcript_query = cx.new(|cx| InputState::new(window, cx).placeholder("Search transcript"));
         let subs = vec![
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe_in(&hub, window, |m, _, window, cx| {
+                if let Some(row) = m.noted(cx) {
+                    m.notes.follow(text(&row, "notes"), window, cx);
+                }
+                cx.notify();
+            }),
             cx.subscribe(&search, |m, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
                     m.cursor = None;
@@ -145,7 +151,7 @@ impl Meetings {
             cursor: None,
             reveal: Reveal::default(),
             page_scroll: ScrollHandle::new(),
-            notes,
+            notes: Field::new(notes),
             notes_for: None,
             transcript: None,
             transcript_open: false,
@@ -262,8 +268,8 @@ impl Meetings {
                 .find(k, cx)
                 .map(|m| text(&m, "notes").to_string())
                 .unwrap_or_default();
+            self.notes.fill(format!("meeting:{k}:notes"), &notes, window, cx);
             self.notes_for = Some(k.clone());
-            self.notes.update(cx, |n, cx| n.set_value(notes, window, cx));
         } else {
             self.notes_for = None;
         }
@@ -385,14 +391,26 @@ impl Meetings {
         }
     }
 
-    fn save_notes(&mut self, cx: &mut Context<Self>) {
-        let Some(m) = self.notes_for.clone().and_then(|k| self.find(&k, cx)) else {
+    // The meeting whose notes the field shows.
+    fn noted(&self, cx: &App) -> Option<Row> {
+        self.find(self.notes_for.as_ref()?, cx)
+    }
+
+    fn settle_notes(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(m) = self.noted(cx) {
+            self.notes.settle(text(&m, "notes"), mine, window, cx);
+            self.save_notes(cx);
+            cx.notify();
+        }
+    }
+
+    pub fn save_notes(&mut self, cx: &mut Context<Self>) {
+        let Some(m) = self.noted(cx) else {
             return;
         };
-        let typed = self.notes.read(cx).value().to_string();
-        if typed == text(&m, "notes") {
+        let Some(typed) = self.notes.take(text(&m, "notes"), str::to_string, cx) else {
             return;
-        }
+        };
         if let Ok(patch) = serde_json::from_value(json!({ "notes": typed })) {
             self.hub.update(cx, |h, cx| h.edit_row("meetings", m, patch, cx));
         }
@@ -400,7 +418,7 @@ impl Meetings {
 
     fn use_template(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
         let body = text::notes_template_text(k);
-        self.notes.update(cx, |n, cx| {
+        self.notes.input.update(cx, |n, cx| {
             n.set_value(body, window, cx);
             n.focus(window, cx);
         });
@@ -460,7 +478,7 @@ impl Meetings {
                     "key": k,
                     "title": m.as_ref().map(crate::hub::rows::meeting_title),
                     "state": m.as_ref().map(|m| rules::meeting_state(m, now_ms()).name()),
-                    "notes": self.notes.read(cx).value().to_string(),
+                    "notes": self.notes.text(cx),
                     "transcript": self.transcript_open.then(|| match self.transcript.as_ref().map(|t| &t.1) {
                         Some(Transcript::Text(Some(t))) => json!(t.len()),
                         Some(Transcript::Text(None)) => json!("none"),

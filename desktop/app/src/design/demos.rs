@@ -171,6 +171,13 @@ pub fn failed(_: &Design, cx: &mut Cx) -> AnyElement {
     kit::failed("Could not refresh trips: Not connected to the server", Some(retry), &c).into_any_element()
 }
 
+pub fn changed(_: &Design, cx: &mut Cx) -> AnyElement {
+    let c = colors(cx);
+    let mine = kit::button("ds-changed-mine", "Keep mine", &c).on_click(press("Keep mine", cx));
+    let other = kit::button("ds-changed-other", "Use the other", &c).on_click(press("Use the other", cx));
+    kit::changed("Call the venue before noon", mine, other, &c).into_any_element()
+}
+
 pub fn page_note(d: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     let end = vec![

@@ -11,7 +11,7 @@ use super::rules::{
     Badge, DAYS, KINDS, account_label, at, can_run_now, describe, job_account, job_name, job_state, parse_schedule,
     picked_account, row_note, run_meta, runs_of, tasks_of,
 };
-use super::{CONTEXT, Jobs};
+use super::{CONTEXT, Jobs, Part, time_of};
 use crate::hub::meetings::list::{header, line, muted};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, shown_title};
@@ -194,14 +194,29 @@ impl Jobs {
                     div()
                         .px(tokens::SPACE_8)
                         .w(px(120.))
-                        .child(Input::new(&self.time).small()),
+                        .child(Input::new(&self.time.input).small()),
                 )
+                .children(self.line(Part::Time, j, cx))
             })
             .when(s.kind == "custom", |d| {
-                d.child(div().px(tokens::SPACE_8).child(Input::new(&self.custom).small()))
+                d.child(div().px(tokens::SPACE_8).child(Input::new(&self.custom.input).small()))
+                    .children(self.line(Part::Custom, j, cx))
             })
             .child(muted(describe(j.get("schedule").and_then(Value::as_str)), &c))
             .children(note.map(|n| muted(n, &c)))
+    }
+
+    // Under a field that was typed in while the job changed elsewhere.
+    fn line(&self, part: Part, j: &Row, cx: &mut Context<Self>) -> Option<Div> {
+        let c = Theme::of(cx).c;
+        let schedule = text(j, "schedule");
+        let pick = cx.listener(move |p, mine, window, cx| p.settle(part, *mine, window, cx));
+        match part {
+            Part::Name => self.name.line("job-name-line", text(j, "name"), pick, &c, cx),
+            Part::Prompt => self.prompt.line("job-prompt-line", text(j, "prompt"), pick, &c, cx),
+            Part::Time => self.time.line("job-time-line", &time_of(schedule), pick, &c, cx),
+            Part::Custom => self.custom.line("job-custom-line", schedule, pick, &c, cx),
+        }
     }
 
     fn runs_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
@@ -265,7 +280,7 @@ impl Jobs {
         let hub = self.hub.read(cx);
         let (runs, paused) = (hub.rows("runs"), &hub.paused);
         let state = job_state(j, runs, now, paused);
-        let prompt = self.prompt.read(cx).value().to_string();
+        let prompt = self.prompt.text(cx);
         let can_run = can_run_now(j, &prompt, runs, now);
         let on = num(j, "enabled") != 0;
         let quiet = num(j, "quiet") != 0;
@@ -317,8 +332,9 @@ impl Jobs {
                                 div()
                                     .text_size(tokens::TEXT_LARGE_TITLE)
                                     .font_weight(FontWeight::BOLD)
-                                    .child(Input::new(&self.name).appearance(false)),
+                                    .child(Input::new(&self.name.input).appearance(false)),
                             )
+                            .children(self.line(Part::Name, j, cx))
                             .child(div().text_color(c.fg_muted).child(if text(j, "profile") == "work" {
                                 "Work account"
                             } else {
@@ -353,7 +369,8 @@ impl Jobs {
             .child(self.when_el(j, cx))
             .child(
                 card_sec(header("Prompt", &c), &c)
-                    .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.prompt)))
+                    .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.prompt.input)))
+                    .children(self.line(Part::Prompt, j, cx))
                     .child(muted(where_line, &c))
                     .when(repo.is_empty(), |d| {
                         d.child(

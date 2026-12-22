@@ -21,6 +21,7 @@ use serde_json::json;
 use crate::chat::Transcript;
 use crate::design::Design;
 use crate::finance::{self, Finance};
+use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board};
@@ -135,6 +136,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         KeyBinding::new("f1", OpenPalette, None),
         KeyBinding::new("cmd-,", OpenSettings, None),
     ]);
+    cx.set_global(Unsaved::open(&dir));
     let prefs = Prefs::load(&dir);
     set_server(&prefs.mac);
     prefs::apply(prefs, cx);

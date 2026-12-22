@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui_kit::{Context, Task};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "gpui-drafts.json";
@@ -64,22 +65,34 @@ fn restore(held: &mut Vec<Draft>, chat: &str, sent: Sent) -> String {
     text
 }
 
+// A file this build cannot read is kept beside the new one.
+pub fn read_list<T: DeserializeOwned>(path: &Path) -> Vec<T> {
+    std::fs::read_to_string(path).map_or_else(
+        |_| Vec::new(),
+        |raw| {
+            serde_json::from_str(&raw).unwrap_or_else(|_| {
+                let bad = path.with_extension("bad");
+                if !bad.exists() {
+                    let _ = std::fs::copy(path, bad);
+                }
+                Vec::new()
+            })
+        },
+    )
+}
+
+pub fn write_list<T: Serialize>(path: &Path, list: &[T]) {
+    let tmp = path.with_extension("tmp");
+    let text = serde_json::to_string(list).unwrap_or_default();
+    if let Err(e) = std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, path)) {
+        log::warn!("{} not saved: {e}", path.display());
+    }
+}
+
 impl Drafts {
-    // A file this build cannot read is kept beside the new one.
     pub fn open(dir: &Path) -> Self {
         let path = dir.join(FILE);
-        let held = std::fs::read_to_string(&path).map_or_else(
-            |_| Vec::new(),
-            |raw| {
-                serde_json::from_str(&raw).unwrap_or_else(|_| {
-                    let bad = path.with_extension("bad");
-                    if !bad.exists() {
-                        let _ = std::fs::copy(&path, bad);
-                    }
-                    Vec::new()
-                })
-            },
-        );
+        let held = read_list(&path);
         Self {
             path,
             held,
@@ -160,11 +173,7 @@ impl Drafts {
         for (chat, sent) in self.flying.iter().rev() {
             restore(&mut held, chat, sent.clone());
         }
-        let tmp = self.path.with_extension("tmp");
-        let text = serde_json::to_string(&held).unwrap_or_default();
-        if let Err(e) = std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, &self.path)) {
-            log::warn!("drafts not saved: {e}");
-        }
+        write_list(&self.path, &held);
     }
 
     // Writes the file shortly after a change, once for all the keys pressed until then.

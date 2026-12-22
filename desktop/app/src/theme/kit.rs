@@ -291,6 +291,25 @@ pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &C
         .children(retry)
 }
 
+// Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
+pub fn changed(other: &str, mine: Stateful<Div>, theirs: Stateful<Div>, c: &Colors) -> Div {
+    let line = other.lines().find(|l| !l.trim().is_empty()).map_or_else(
+        || "Cleared on another device too".to_string(),
+        |l| format!("Changed on another device too: {}", l.trim()),
+    );
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .px(tokens::SPACE_8)
+        .py(tokens::SPACE_4)
+        .text_size(tokens::TEXT_SMALL)
+        .font_weight(FontWeight::NORMAL)
+        .child(div().flex_1().min_w(px(160.)).text_color(c.warn).truncate().child(line))
+        .child(div().flex().flex_none().gap(tokens::SPACE_8).child(mine).child(theirs))
+}
+
 // What an action did ("Copied", "Not saved: ..."), over the foot of the page, so nothing under the pointer moves. The
 // last child of the page's root, outside its scroll; `end` holds Undo and the close button.
 pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, c: &Colors) -> Div {

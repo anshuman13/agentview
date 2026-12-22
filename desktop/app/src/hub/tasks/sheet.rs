@@ -1,5 +1,5 @@
 // The task editor sheet beside the list: title, notes, checklist, due presets, Done or Reopen, Accept for a review
-// task, and Delete. Title and notes save when a field loses focus and when the sheet closes.
+// task, and Delete. Title and notes save when a field loses focus, when the sheet closes and when the app quits.
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -9,6 +9,7 @@ use hubstore::sync::{Row, reopen_patch, text};
 use serde_json::{Map, Value, json};
 
 use super::rules::{add_check, check_items, next_nine, toggle_check};
+use crate::held::Field;
 use crate::hub::rows::key;
 use crate::hub::time::{at_hour, at_time, day_end, local, today_at, when};
 use crate::hub::{Hub, now_ms};
@@ -20,8 +21,8 @@ pub struct CloseSheet(pub Option<&'static str>);
 pub struct Sheet {
     hub: Entity<Hub>,
     pub key: String,
-    title: Entity<InputState>,
-    notes: Entity<TextareaState>,
+    title: Field<InputState>,
+    notes: Field<TextareaState>,
     check: Entity<InputState>,
     _subs: Vec<Subscription>,
 }
@@ -50,17 +51,12 @@ fn next_week(now: i64) -> i64 {
 
 impl Sheet {
     pub fn new(hub: Entity<Hub>, row: &Row, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let title = cx.new(|cx| {
-            let mut s = InputState::new(window, cx).placeholder("Title");
-            s.set_value(text(row, "title").to_string(), window, cx);
-            s
-        });
+        let k = key(row);
+        let title = cx.new(|cx| InputState::new(window, cx).placeholder("Title"));
         let notes = cx.new(|cx| {
-            let mut s = TextareaState::new(window, cx)
+            TextareaState::new(window, cx)
                 .auto_grow(4, 16)
-                .placeholder("Description");
-            s.set_value(text(row, "text").to_string(), window, cx);
-            s
+                .placeholder("Description")
         });
         let check = cx.new(|cx| InputState::new(window, cx).placeholder("Add a checklist item"));
         let subs = vec![
@@ -77,17 +73,26 @@ impl Sheet {
             cx.subscribe_in(&check, window, |s, _, ev: &InputEvent, window, cx| {
                 if let InputEvent::PressEnter { .. } = ev {
                     let label = s.check.read(cx).value().to_string();
-                    let notes = add_check(&s.notes.read(cx).value(), &label);
+                    let notes = add_check(&s.notes.text(cx), &label);
                     s.set_notes(notes, window, cx);
                     s.check.update(cx, |i, cx| i.set_value("", window, cx));
                 }
             }),
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe_in(&hub, window, |s, _, window, cx| {
+                if let Some(row) = s.row(cx) {
+                    s.title.follow(text(&row, "title"), window, cx);
+                    s.notes.follow(text(&row, "text"), window, cx);
+                }
+                cx.notify();
+            }),
         ];
         title.update(cx, |i, cx| i.focus(window, cx));
+        let (mut title, mut notes) = (Field::new(title), Field::new(notes));
+        title.fill(format!("task:{k}:title"), text(row, "title"), window, cx);
+        notes.fill(format!("task:{k}:text"), text(row, "text"), window, cx);
         Self {
             hub,
-            key: key(row),
+            key: k,
             title,
             notes,
             check,
@@ -110,18 +115,16 @@ impl Sheet {
         }
     }
 
-    // Writes the title and notes when they differ from the row.
-    pub fn save(&self, cx: &mut Context<Self>) {
+    // Writes the title and notes that were typed in here.
+    pub fn save(&mut self, cx: &mut Context<Self>) {
         let Some(row) = self.row(cx) else {
             return;
         };
         let mut p = Map::new();
-        let title = self.title.read(cx).value().trim().to_string();
-        if title != text(&row, "title") {
+        if let Some(title) = self.title.take(text(&row, "title"), |t| t.trim().to_string(), cx) {
             p.insert("title".into(), json!(title));
         }
-        let notes = self.notes.read(cx).value().to_string();
-        if notes != text(&row, "text") {
+        if let Some(notes) = self.notes.take(text(&row, "text"), str::to_string, cx) {
             p.insert("text".into(), if notes.is_empty() { Value::Null } else { json!(notes) });
         }
         if !p.is_empty() {
@@ -130,8 +133,21 @@ impl Sheet {
     }
 
     fn set_notes(&mut self, notes: String, window: &mut Window, cx: &mut Context<Self>) {
-        self.notes.update(cx, |i, cx| i.set_value(notes, window, cx));
+        self.notes.input.update(cx, |i, cx| i.set_value(notes, window, cx));
         self.save(cx);
+    }
+
+    fn settle(&mut self, notes: bool, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(row) = self.row(cx) else {
+            return;
+        };
+        if notes {
+            self.notes.settle(text(&row, "text"), mine, window, cx);
+        } else {
+            self.title.settle(text(&row, "title"), mine, window, cx);
+        }
+        self.save(cx);
+        cx.notify();
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {
@@ -155,7 +171,7 @@ impl Sheet {
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
-        json!({ "key": self.key, "title": self.title.read(cx).value().to_string() })
+        json!({ "key": self.key, "title": self.title.text(cx), "notes": self.notes.text(cx) })
     }
 }
 
@@ -169,7 +185,7 @@ impl Render for Sheet {
         let status = text(&row, "status").to_string();
         let profile = text(&row, "profile").to_string();
         let at = at_time(row.get("at"));
-        let checks = check_items(&self.notes.read(cx).value());
+        let checks = check_items(&self.notes.text(cx));
         let mut actions: Vec<AnyElement> = Vec::new();
         match status.as_str() {
             "open" => actions.push(
@@ -242,7 +258,7 @@ impl Render for Sheet {
                         .child(ch.label),
                 )
                 .on_click(cx.listener(move |s, _, window, cx| {
-                    let notes = toggle_check(&s.notes.read(cx).value(), i);
+                    let notes = toggle_check(&s.notes.text(cx), i);
                     s.set_notes(notes, window, cx);
                 }))
         });
@@ -254,6 +270,20 @@ impl Render for Sheet {
                 .text_color(c.fg_muted)
                 .child(t)
         };
+        let title_line = self.title.line(
+            "sheet-title-line",
+            text(&row, "title"),
+            cx.listener(|s, mine, window, cx| s.settle(false, *mine, window, cx)),
+            &c,
+            cx,
+        );
+        let notes_line = self.notes.line(
+            "sheet-notes-line",
+            text(&row, "text"),
+            cx.listener(|s, mine, window, cx| s.settle(true, *mine, window, cx)),
+            &c,
+            cx,
+        );
         div()
             .id("task-sheet")
             .flex()
@@ -297,9 +327,11 @@ impl Render for Sheet {
                 div()
                     .text_size(tokens::TEXT_HEADLINE)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(Input::new(&self.title).appearance(false)),
+                    .child(Input::new(&self.title.input).appearance(false)),
             )
-            .child(Textarea::new(&self.notes))
+            .children(title_line)
+            .child(Textarea::new(&self.notes.input))
+            .children(notes_line)
             .child(label("Due"))
             .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(due_row))
             .child(label("Checklist"))

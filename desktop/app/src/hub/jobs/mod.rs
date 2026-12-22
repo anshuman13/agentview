@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use super::rows::{deleted, key};
 use super::{Hub, now_ms};
+use crate::held::Field;
 use rules::{job_edits, job_name, parse_schedule, schedule_of};
 
 actions!(jobs, [Back]);
@@ -31,14 +32,26 @@ pub struct Jobs {
     pub focus: FocusHandle,
     // The open job by row key.
     open: Option<String>,
-    name: Entity<InputState>,
-    prompt: Entity<TextareaState>,
-    time: Entity<InputState>,
-    custom: Entity<InputState>,
+    name: Field<InputState>,
+    prompt: Field<TextareaState>,
+    time: Field<InputState>,
+    custom: Field<InputState>,
     runs_open: HashSet<String>,
     note: Option<String>,
     undo: Option<(Row, Map<String, Value>)>,
     _subs: Vec<Subscription>,
+}
+
+#[derive(Clone, Copy)]
+enum Part {
+    Name,
+    Prompt,
+    Time,
+    Custom,
+}
+
+fn time_of(schedule: &str) -> String {
+    parse_schedule(Some(schedule)).time
 }
 
 fn obj(v: Value) -> Map<String, Value> {
@@ -64,7 +77,10 @@ impl Jobs {
         let custom = cx.new(|cx| InputState::new(window, cx).placeholder("once 2027-01-04 09:00 or */15 8-17 * * 1-5"));
         let save_on = |ev: &InputEvent| matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. });
         let subs = vec![
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe_in(&hub, window, |j, _, window, cx| {
+                j.follow(window, cx);
+                cx.notify();
+            }),
             cx.subscribe(&name, move |j, _, ev: &InputEvent, cx| {
                 if save_on(ev) {
                     j.save_text(cx);
@@ -90,10 +106,10 @@ impl Jobs {
             hub,
             focus: cx.focus_handle(),
             open: None,
-            name,
-            prompt,
-            time,
-            custom,
+            name: Field::new(name),
+            prompt: Field::new(prompt),
+            time: Field::new(time),
+            custom: Field::new(custom),
             runs_open: HashSet::new(),
             note: None,
             undo: None,
@@ -146,22 +162,46 @@ impl Jobs {
     }
 
     pub fn open_job(&mut self, j: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(cx);
         self.drop_note();
-        self.open = Some(key(j));
         self.runs_open.clear();
-        self.name
-            .update(cx, |i, cx| i.set_value(text(j, "name").to_string(), window, cx));
+        let (k, schedule) = (key(j), text(j, "schedule"));
+        self.name.fill(format!("job:{k}:name"), text(j, "name"), window, cx);
         self.prompt
-            .update(cx, |i, cx| i.set_value(text(j, "prompt").to_string(), window, cx));
-        self.fill_schedule(text(j, "schedule").to_string(), window, cx);
+            .fill(format!("job:{k}:prompt"), text(j, "prompt"), window, cx);
+        self.time.fill(format!("job:{k}:time"), &time_of(schedule), window, cx);
+        self.custom.fill(format!("job:{k}:custom"), schedule, window, cx);
+        self.open = Some(k);
         self.focus.focus(window, cx);
         cx.notify();
     }
 
-    fn fill_schedule(&mut self, schedule: String, window: &mut Window, cx: &mut Context<Self>) {
-        let time = parse_schedule(Some(&schedule)).time;
-        self.time.update(cx, |i, cx| i.set_value(time, window, cx));
-        self.custom.update(cx, |i, cx| i.set_value(schedule, window, cx));
+    fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(j) = self.job(cx) else { return };
+        let schedule = text(&j, "schedule");
+        self.name.follow(text(&j, "name"), window, cx);
+        self.prompt.follow(text(&j, "prompt"), window, cx);
+        self.time.follow(&time_of(schedule), window, cx);
+        self.custom.follow(schedule, window, cx);
+    }
+
+    fn settle(&mut self, part: Part, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(j) = self.job(cx) else { return };
+        let schedule = text(&j, "schedule");
+        match part {
+            Part::Name => self.name.settle(text(&j, "name"), mine, window, cx),
+            Part::Prompt => self.prompt.settle(text(&j, "prompt"), mine, window, cx),
+            Part::Time => self.time.settle(&time_of(schedule), mine, window, cx),
+            Part::Custom => self.custom.settle(schedule, mine, window, cx),
+        }
+        self.save(cx);
+        cx.notify();
+    }
+
+    pub fn save(&mut self, cx: &mut Context<Self>) {
+        self.save_text(cx);
+        self.save_time(cx);
+        self.save_custom(cx);
     }
 
     pub fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -174,9 +214,7 @@ impl Jobs {
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open.is_some() {
             self.drop_note();
-            self.save_text(cx);
-            self.save_time(cx);
-            self.save_custom(cx);
+            self.save(cx);
             self.open = None;
         }
         self.focus.focus(window, cx);
@@ -189,7 +227,13 @@ impl Jobs {
 
     fn save_text(&mut self, cx: &mut Context<Self>) {
         let Some(j) = self.job(cx) else { return };
-        let patch = job_edits(&j, &self.name.read(cx).value(), &self.prompt.read(cx).value());
+        let (name, prompt) = (text(&j, "name"), text(&j, "prompt"));
+        let name = self.name.take(name, str::to_string, cx).unwrap_or_else(|| name.into());
+        let prompt = self
+            .prompt
+            .take(prompt, str::to_string, cx)
+            .unwrap_or_else(|| prompt.into());
+        let patch = job_edits(&j, &name, &prompt);
         if !patch.is_empty() {
             self.edit(&j, Value::Object(patch), cx);
         }
@@ -213,7 +257,9 @@ impl Jobs {
             return;
         };
         self.edit(j, json!({ "schedule": next, "next_run_at": null }), cx);
-        self.fill_schedule(next, window, cx);
+        let old = text(j, "schedule");
+        self.time.put(&time_of(&next), &time_of(old), window, cx);
+        self.custom.put(&next, old, window, cx);
     }
 
     fn save_time(&mut self, cx: &mut Context<Self>) {
@@ -222,30 +268,29 @@ impl Jobs {
         if s.kind == "custom" || s.kind == "hourly" {
             return;
         }
-        let typed = self.time.read(cx).value().to_string();
-        match clock_text(&typed) {
-            Some(t) if t != s.time => {
-                self.edit(
-                    &j,
-                    json!({ "schedule": schedule_of(&s.kind, &s.day, &t), "next_run_at": null }),
-                    cx,
-                );
+        match clock_text(&self.time.text(cx)) {
+            Some(t) => {
+                if let Some(t) = self.time.take(&s.time, |_| t, cx) {
+                    let next = schedule_of(&s.kind, &s.day, &t);
+                    self.edit(&j, json!({ "schedule": next, "next_run_at": null }), cx);
+                }
             }
-            Some(_) => {}
-            None => self.say("Write the time as HH:MM", None, cx),
+            None if self.time.typed(&s.time, cx) => self.say("Write the time as HH:MM", None, cx),
+            None => {}
         }
     }
 
     fn save_custom(&mut self, cx: &mut Context<Self>) {
         let Some(j) = self.job(cx) else { return };
-        let typed = self.custom.read(cx).value().trim().to_string();
-        let custom = parse_schedule(j.get("schedule").and_then(Value::as_str)).kind == "custom";
-        if !custom || typed == text(&j, "schedule") {
+        let schedule = text(&j, "schedule");
+        if parse_schedule(Some(schedule)).kind != "custom" {
             return;
         }
-        if rules::valid_schedule(&typed) {
-            self.edit(&j, json!({ "schedule": typed, "next_run_at": null }), cx);
-        } else {
+        if rules::valid_schedule(self.custom.text(cx).trim()) {
+            if let Some(typed) = self.custom.take(schedule, |t| t.trim().to_string(), cx) {
+                self.edit(&j, json!({ "schedule": typed, "next_run_at": null }), cx);
+            }
+        } else if self.custom.typed(schedule, cx) {
             self.say("Not a schedule the hub can run", None, cx);
         }
     }
@@ -302,6 +347,7 @@ impl Jobs {
             json!({
                 "name": job_name(&j),
                 "schedule": text(&j, "schedule"),
+                "typed": [self.name.text(cx), self.prompt.text(cx), self.time.text(cx), self.custom.text(cx)],
                 "runs": rules::runs_of(runs, &j).len(),
                 "tasks": rules::tasks_of(self.rows("items", cx), &j).len(),
             })

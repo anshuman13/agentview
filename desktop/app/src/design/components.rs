@@ -13,7 +13,7 @@ pub struct Component {
 }
 
 // The pieces of `theme/kit.rs`. A test fails when one of its functions is on no page here.
-pub const COMPONENTS: [Component; 15] = [
+pub const COMPONENTS: [Component; 16] = [
     Component {
         slug: "page",
         name: "Page and title",
@@ -76,6 +76,13 @@ pub const COMPONENTS: [Component; 15] = [
         summary: "One line on what could not be loaded or saved, with Retry; what the page already shows stays",
         pieces: &["kit::failed"],
         demo: demos::failed,
+    },
+    Component {
+        slug: "changed",
+        name: "Changed twice",
+        summary: "Under a field typed in while another device changed it: the other text, Keep mine and Use the other",
+        pieces: &["kit::changed"],
+        demo: demos::changed,
     },
     Component {
         slug: "page-note",

@@ -17,6 +17,7 @@ use serde_json::{Map, Value, json};
 use super::reveal::Reveal;
 use super::rows::deleted;
 use super::{Hub, now_ms};
+use crate::held::Field;
 use rules::{BoardView, CARD, COLUMNS, Card, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
 
 actions!(
@@ -54,7 +55,7 @@ pub struct Board {
     // The card the keys act on and the one whose sheet is open, by id.
     cursor: Option<String>,
     sheet: Option<String>,
-    title: Entity<InputState>,
+    title: Field<InputState>,
     adding: Option<&'static str>,
     // The repo a new card gets: the lane it is added in, or the repo filter.
     add_repo: Option<String>,
@@ -75,10 +76,13 @@ impl Board {
         let title = cx.new(|cx| InputState::new(window, cx).placeholder("Card title"));
         let add = cx.new(|cx| InputState::new(window, cx).placeholder("Card title (Enter to add)"));
         let subs = vec![
-            cx.observe(&hub, |b, _, cx| {
+            cx.observe_in(&hub, window, |b, _, window, cx| {
                 // The hub copy opens after the first ask, which then had no cards to ask about.
                 if !b.asked {
                     b.fetch_info(cx);
+                }
+                if let Some(card) = b.sheet_card(cx) {
+                    b.title.follow(&card.title, window, cx);
                 }
                 cx.notify();
             }),
@@ -109,7 +113,7 @@ impl Board {
             focus: cx.focus_handle(),
             cursor: None,
             sheet: None,
-            title,
+            title: Field::new(title),
             adding: None,
             add_repo: None,
             reveal: Reveal::default(),
@@ -339,15 +343,24 @@ impl Board {
         self.adding = None;
         self.cursor = Some(id.to_string());
         self.sheet = Some(id.to_string());
-        self.title
-            .update(cx, |i, cx| i.set_value(card.title.clone(), window, cx));
+        self.title.fill(format!("card:{id}:title"), &card.title, window, cx);
         cx.notify();
     }
 
-    fn save_title(&mut self, cx: &mut Context<Self>) {
+    fn settle_title(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(card) = self.sheet_card(cx) {
+            self.title.settle(&card.title, mine, window, cx);
+            self.save_title(cx);
+            cx.notify();
+        }
+    }
+
+    pub fn save_title(&mut self, cx: &mut Context<Self>) {
         let Some(card) = self.sheet_card(cx) else { return };
-        let t = self.title.read(cx).value().trim().to_string();
-        if !t.is_empty() && t != card.title {
+        if self.title.text(cx).trim().is_empty() {
+            return;
+        }
+        if let Some(t) = self.title.take(&card.title, |t| t.trim().to_string(), cx) {
             self.update(&card.row, json!({ "title": t }), cx);
         }
     }
@@ -437,6 +450,7 @@ impl Board {
             "hidden": hidden,
             "cursor": self.cursor,
             "sheet": self.sheet,
+            "title": self.sheet.as_ref().map(|_| self.title.text(cx)),
             "adding": self.adding,
             "note": self.note,
         })

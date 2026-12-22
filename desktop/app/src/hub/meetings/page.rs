@@ -164,7 +164,7 @@ impl Meetings {
 
     fn notes_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let empty = self.notes.read(cx).value().trim().is_empty();
+        let empty = self.notes.text(cx).trim().is_empty();
         let chips = empty.then(|| {
             let picks = Default::default();
             div()
@@ -181,18 +181,29 @@ impl Meetings {
                         .on_click(cx.listener(move |p, _, window, cx| p.use_template(k, window, cx)))
                 }))
         });
+        let line = self.notes.line(
+            "meeting-notes-line",
+            text(m, "notes"),
+            cx.listener(|p, mine, window, cx| p.settle_notes(*mine, window, cx)),
+            &c,
+            cx,
+        );
+        let clash = line.is_some();
         section("My notes", &c)
             .children(chips)
-            .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.notes)))
+            .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.notes.input)))
+            .children(line)
             .child(
                 div().flex().px(tokens::SPACE_4).pt(tokens::SPACE_4).child(
                     Button::new("save-notes")
                         .label("Save notes")
                         .ghost()
                         .xsmall()
-                        .on_click(cx.listener(|p, _, _, cx| {
+                        .on_click(cx.listener(move |p, _, _, cx| {
                             p.save_notes(cx);
-                            p.say("Notes saved", cx);
+                            if !clash {
+                                p.say("Notes saved", cx);
+                            }
                         })),
                 ),
             )

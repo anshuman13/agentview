@@ -4,7 +4,7 @@ mod drafts;
 mod rules;
 
 pub use chats::Chats;
-pub use drafts::{ASK, Drafts, restore_unsent};
+pub use drafts::{ASK, Drafts, read_list, restore_unsent, write_list};
 pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_held, with_new};
 
 use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
