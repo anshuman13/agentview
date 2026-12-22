@@ -1,39 +1,42 @@
-// The Slack summary page: the task report for a date range, the latest Slack brief, and the Slack chats read lately
-// grouped as DMs, Mentions and Channels. Summarize asks the hub for a new brief.
+// The Slack summary page: the asks that wait, the latest Slack brief with its lines by channel, and the Slack chats read
+// lately. Summarize asks the hub for a new brief.
+mod brief;
 mod card;
-pub mod report;
+mod range;
 
-use crate::theme::kit::Tip as _;
 use std::collections::HashSet;
 
-use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
 use super::home::Go;
-use super::rows::deleted;
+use super::meetings::list::wrapped;
+use super::rows::{deleted, shown_title};
 use super::search::Open;
 use super::search::rules::Kind;
-use super::time::{clock, day};
 use super::wiki::index::ago;
 use super::{Hub, now_ms};
 use crate::shell::history::{Spot, Top};
-use crate::theme::tokens::Colors;
+use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, keys, kit, tokens};
-use report::{RANGES, STATUSES, brief_head, build_report, chats_in};
+use brief::{Line, by_channel};
+use range::{RANGES, chats_in};
 
-const BRIEF_LINES: usize = 8;
-const KINDS: [(&str, &str); 3] = [("dm", "DMs"), ("mention", "Mentions"), ("channel", "Channels")];
+// A thread is a chat with a mention of the user.
+const KINDS: [(&str, &str); 3] = [
+    ("dm", "Direct messages"),
+    ("channel", "Channels"),
+    ("mention", "Threads"),
+];
 
 pub struct Summary {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
     range: &'static str,
-    status: &'static str,
-    open_kinds: HashSet<&'static str>,
-    all_brief: bool,
+    // The groups that show all their rows, by label.
+    open: HashSet<String>,
     busy: bool,
     note: Option<String>,
     scroll: ScrollHandle,
@@ -58,9 +61,7 @@ impl Summary {
             hub,
             focus: cx.focus_handle(),
             range: "week",
-            status: "all",
-            open_kinds: HashSet::new(),
-            all_brief: false,
+            open: HashSet::new(),
             busy: false,
             note: None,
             scroll: ScrollHandle::new(),
@@ -81,13 +82,24 @@ impl Summary {
         chats_in(self.hub.read(cx).rows("chats"), self.range, now_ms())
     }
 
-    fn asks(&self, cx: &App) -> usize {
-        self.hub
-            .read(cx)
-            .rows("items")
-            .iter()
+    // The lines of a brief by channel.
+    fn channels(&self, brief: &Row, cx: &App) -> Vec<(String, Vec<Line>)> {
+        let chats = self.hub.read(cx).rows("chats").iter();
+        let chats: Vec<(String, String)> = chats
+            .map(|r| (text(r, "url").to_string(), text(r, "name").to_string()))
+            .collect();
+        by_channel(text(brief, "text"), &chats)
+    }
+
+    // The asks to review, newest first.
+    fn asks(&self, cx: &App) -> Vec<Row> {
+        let rows = self.hub.read(cx).rows("items").iter();
+        let mut out: Vec<Row> = rows
             .filter(|r| !deleted(r) && text(r, "source") == "slack" && text(r, "status") == "suggested")
-            .count()
+            .cloned()
+            .collect();
+        out.sort_by_key(|r| std::cmp::Reverse(num(r, "updated_at")));
+        out
     }
 
     fn summarize(&mut self, cx: &mut Context<Self>) {
@@ -126,268 +138,180 @@ impl Summary {
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
-        let items = self.hub.read(cx).rows("items");
-        let report = build_report(items, self.range, self.status, now_ms());
+        let brief = self.brief(cx).map(|b| self.channels(&b, cx)).unwrap_or_default();
         json!({
             "range": self.range,
-            "status": self.status,
-            "title": report.title,
-            "groups": report.groups.iter().map(|g| json!({ "name": g.name, "lines": g.lines.len() })).collect::<Vec<_>>(),
-            "brief": self.brief(cx).is_some(),
-            "asks": self.asks(cx),
+            "brief": brief.iter().map(|(name, lines)| json!({ "name": name, "lines": lines.len() })).collect::<Vec<_>>(),
+            "asks": self.asks(cx).len(),
             "chats": self.chats(cx).len(),
             "busy": self.busy,
             "note": self.note,
         })
     }
 
-    fn seg(
-        &self,
-        id: &str,
-        options: &[(&'static str, &'static str)],
-        picked: &str,
-        pick: fn(&mut Self, &'static str),
-        cx: &mut Context<Self>,
-    ) -> Div {
+    // A label over its rows: the first ones, with the line that shows the rest.
+    fn group(&self, label: impl Into<String>, mut rows: Vec<AnyElement>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        kit::segmented(
-            options.iter().map(|&(v, label)| {
-                kit::seg_item(SharedString::from(format!("{id}-{v}")), label, v == picked, &c).on_click(cx.listener(
-                    move |s, _, _, cx| {
-                        pick(s, v);
-                        cx.notify();
-                    },
-                ))
-            }),
-            &c,
-        )
-    }
-
-    fn brief_card(&self, b: &Row, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let full = text(b, "text").to_string();
-        let lines: Vec<&str> = full.split('\n').collect();
-        let long = lines.len() > BRIEF_LINES;
-        let shown = if self.all_brief || !long {
-            full.clone()
-        } else {
-            brief_head(&lines, BRIEF_LINES)
-        };
-        let from = num(b, "from_at");
-        let range = format!("{} {} to {}", day(from, now_ms()), clock(from), clock(num(b, "to_at")));
-        let head = div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .min_h(kit::ROW_MIN)
-            .pl(kit::ROW_PAD)
-            .pr(tokens::SPACE_8)
-            .child(kit::icon("sparkle", px(15.), c.accent))
-            .child(
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child("Sonnet"),
-            )
-            .child(div().flex_1().min_w_0().child(kit::meta(range, c.fg_muted)))
-            .child(
-                kit::icon_button("sm-brief-copy", "copy", &c)
-                    .tip("Copy summary")
-                    .on_click(cx.listener(move |s, _, _, cx| {
-                        cx.write_to_clipboard(ClipboardItem::new_string(full.clone()));
-                        s.note = Some("Summary copied".to_string());
-                        cx.notify();
-                    })),
-            );
-        kit::card(&c)
-            .child(head)
-            .child(div().h(px(1.)).bg(c.border))
-            .child(
-                div()
-                    .px(px(18.))
-                    .py(tokens::SPACE_12)
-                    .text_color(c.fg)
-                    .child(TextView::markdown("sm-brief", shown)),
-            )
-            .when(long, |d| {
-                d.child(div().h(px(1.)).bg(c.border)).child(kit::round_ends(
-                    kit::more_row(
-                        "sm-brief-more",
-                        if self.all_brief { "Show less" } else { "Show all" },
-                        &c,
-                    )
-                    .pl(kit::ROW_PAD)
-                    .on_click(cx.listener(|s, _, _, cx| {
-                        s.all_brief = !s.all_brief;
-                        cx.notify();
-                    })),
-                    false,
-                    true,
-                ))
-            })
-    }
-
-    fn chat_group(&self, kind: &'static str, label: &str, rows: Vec<&Row>, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let all = self.open_kinds.contains(kind);
+        let label = label.into();
         let n = rows.len();
-        let mut els: Vec<AnyElement> = rows
-            .into_iter()
-            .take(if all { n } else { kit::FOLD })
-            .enumerate()
-            .map(|(i, r)| {
-                let at = num(r, "last_at");
-                let preview = text(r, "summary").lines().next().unwrap_or("").to_string();
-                let name = Some(text(r, "name"))
-                    .filter(|n| !n.is_empty())
-                    .unwrap_or("Untitled")
-                    .to_string();
-                let url = text(r, "url");
-                let url = (url.starts_with("https://") || url.starts_with("http://")).then(|| url.to_string());
-                let id = SharedString::from(format!("sm-chat-{kind}-{i}"));
-                match url {
-                    Some(url) => kit::stop(kit::row(id, &c), &c, cx).on_click(move |_, _, cx| cx.open_url(&url)),
-                    None => kit::still_row(id),
-                }
-                .child(avatar(&name, kind, &c))
-                .child(kit::lines(name, Some(preview), &c))
-                .when(at > 0, |d| d.child(kit::end(ago(at), c.fg_muted)))
-                .into_any_element()
-            })
-            .collect();
-        if n > kit::FOLD && !all {
-            els.push(
-                kit::show_all(SharedString::from(format!("sm-all-{kind}")), n, &c)
-                    .pl(px(56.))
+        if n > kit::FOLD && !self.open.contains(&label) {
+            rows.truncate(kit::FOLD);
+            let name = label.clone();
+            let all = kit::show_all(SharedString::from(format!("sm-all-{label}")), n, &c).pl(kit::ROW_PAD);
+            rows.push(
+                kit::stop(all, &c, cx)
                     .on_click(cx.listener(move |s, _, _, cx| {
-                        s.open_kinds.insert(kind);
+                        s.open.insert(name.clone());
                         cx.notify();
                     }))
                     .into_any_element(),
             );
         }
-        kit::group(kit::section(label.to_string(), &c), kit::list(els, px(56.), &c))
+        kit::group(kit::section(label, &c), kit::list(rows, kit::ROW_PAD, &c))
     }
-}
 
-fn initials(name: &str) -> String {
-    let first = name.split(',').next().unwrap_or(name);
-    let words: Vec<&str> = first.split_whitespace().collect();
-    let pick = |w: Option<&&str>| w.and_then(|w| w.chars().next()).map(|ch| ch.to_uppercase().to_string());
-    let a = pick(words.first()).unwrap_or_default();
-    let b = if words.len() > 1 {
-        pick(words.last()).unwrap_or_default()
-    } else {
-        String::new()
-    };
-    if a.is_empty() { "?".to_string() } else { a + &b }
-}
+    // A row that opens its message in Slack, when it has one.
+    fn slack_row(id: String, url: Option<String>, cx: &App) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let id = SharedString::from(id);
+        match url.filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+            Some(url) => kit::stop(kit::row(id, &c), &c, cx).on_click(move |_, _, cx| cx.open_url(&url)),
+            None => kit::still_row(id),
+        }
+    }
 
-fn avatar(name: &str, kind: &str, c: &Colors) -> Div {
-    let tones = [c.accent, c.accent, c.ok, c.agent, c.modified];
-    let tone = tones[name.bytes().map(usize::from).sum::<usize>() % tones.len()];
-    let label = if kind == "dm" { initials(name) } else { "#".to_string() };
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(30.))
-        .rounded_full()
-        .bg(tone.opacity(0.1))
-        .text_color(tone)
-        .text_size(tokens::TEXT_SMALL)
-        .font_weight(FontWeight::MEDIUM)
-        .child(label)
+    fn ask_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let c = Theme::of(cx).c;
+        let asks = self.asks(cx);
+        let row = |r: &Row| {
+            let open = Open {
+                kind: Kind::Task,
+                profile: text(r, "profile").to_string(),
+                id: text(r, "id").to_string(),
+                said: None,
+            };
+            let id = SharedString::from(format!("sm-ask-{}", open.id));
+            kit::stop(kit::row(id, &c), &c, cx)
+                .child(kit::lines(shown_title(r), Some(text(r, "people").to_string()), &c))
+                .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
+                .into_any_element()
+        };
+        asks.iter().map(row).collect()
+    }
+
+    fn brief_rows(channel: usize, lines: Vec<Line>, cx: &App) -> Vec<AnyElement> {
+        let c = Theme::of(cx).c;
+        let row = |(i, line): (usize, Line)| {
+            Self::slack_row(format!("sm-line-{channel}-{i}"), line.url, cx)
+                .child(wrapped(line.text, None, &c))
+                .into_any_element()
+        };
+        lines.into_iter().enumerate().map(row).collect()
+    }
+
+    fn chat_row(r: &Row, cx: &App) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let name = Some(text(r, "name")).filter(|n| !n.is_empty()).unwrap_or("Untitled");
+        let said = text(r, "summary").trim().lines().next().unwrap_or("");
+        let url = Some(text(r, "url").to_string());
+        Self::slack_row(format!("sm-chat-{}", text(r, "id")), url, cx)
+            .child(kit::lines(name.to_string(), Some(said.to_string()), &c))
+            .child(kit::end(ago(num(r, "last_at")), c.fg_muted))
+            .into_any_element()
+    }
+
+    // The chats read, by kind, under the switch for their dates.
+    fn chats_el(&self, cx: &mut Context<Self>) -> Vec<Div> {
+        let c = Theme::of(cx).c;
+        let dates = RANGES.iter().map(|&(v, label)| {
+            let id = SharedString::from(format!("sm-range-{v}"));
+            kit::seg_item(id, label, v == self.range, &c).on_click(cx.listener(move |s, _, _, cx| {
+                s.range = v;
+                cx.notify();
+            }))
+        });
+        let head = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .child(
+                div()
+                    .flex_1()
+                    .pl(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_HEADLINE)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .whitespace_nowrap()
+                    .child("Chats read"),
+            )
+            .child(kit::segmented(dates, &c));
+        let mut out = vec![head];
+        let chats = self.chats(cx);
+        for (kind, label) in KINDS {
+            let rows: Vec<AnyElement> = chats
+                .iter()
+                .filter(|r| kind_of(r) == kind)
+                .map(|r| Self::chat_row(r, cx))
+                .collect();
+            if !rows.is_empty() {
+                out.push(self.group(label, rows, cx));
+            }
+        }
+        if chats.is_empty() {
+            out.push(kit::empty("No Slack chats in this range", &c));
+        }
+        out
+    }
+
+    fn head_el(&self, brief: Option<&Row>, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let read = brief.map(|b| format!("Read {}", ago(num(b, "to_at"))));
+        let copy = brief.map(|b| {
+            let full = text(b, "text").to_string();
+            kit::icon_button("sm-copy", "copy", &c)
+                .tip("Copy summary")
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(full.clone()));
+                    s.note = Some("Summary copied".to_string());
+                    cx.notify();
+                }))
+        });
+        kit::title_bar("Slack summary", read, &c)
+            .children(copy)
+            .child(if self.busy {
+                kit::primary_off("sm-summarize", "Summarizing", "sparkle", &c)
+            } else {
+                kit::primary("sm-summarize", "Summarize", "sparkle", &c)
+                    .on_click(cx.listener(|s, _, _, cx| s.summarize(cx)))
+            })
+    }
 }
 
 impl Render for Summary {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let now = now_ms();
-        let report = build_report(self.hub.read(cx).rows("items"), self.range, self.status, now);
-        let markdown = report.markdown.clone();
-        let head = div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
-            .child(
-                kit::title_bar("Summary", Some(report.title.clone()), &c).child(if self.busy {
-                    kit::primary_off("sm-summarize", "Summarizing", "sparkle", &c)
-                } else {
-                    kit::primary("sm-summarize", "Summarize", "sparkle", &c)
-                        .on_click(cx.listener(|s, _, _, cx| s.summarize(cx)))
-                }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .child(self.seg("sm-range", &RANGES, self.range, |s, v| s.range = v, cx))
-                    .child(self.seg("sm-status", &STATUSES, self.status, |s, v| s.status = v, cx))
-                    .child(div().flex_1())
-                    .child(
-                        kit::action("sm-copy", "Copy", "copy", &c).on_click(cx.listener(move |s, _, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(markdown.clone()));
-                            s.note = Some("Report copied".to_string());
-                            cx.notify();
-                        })),
-                    ),
-            );
+        let brief = self.brief(cx).filter(|b| !text(b, "text").trim().is_empty());
+        let head = self.head_el(brief.as_ref(), cx);
         let mut col = kit::body();
-        if report.groups.is_empty() {
-            col = col.child(kit::empty("No tasks in this range", &c));
+        let asks = self.ask_rows(cx);
+        let none = asks.is_empty() && brief.is_none();
+        if !asks.is_empty() {
+            col = col.child(self.group("Waiting for you", asks, cx));
         }
-        for g in report.groups {
-            let done = g.name == "Completed";
-            let rows = g
-                .lines
-                .into_iter()
-                .enumerate()
-                .map(|(i, l)| {
-                    let open = Open {
-                        kind: Kind::Task,
-                        profile: text(&l.row, "profile").to_string(),
-                        id: text(&l.row, "id").to_string(),
-                        said: None,
-                    };
-                    let late = !done && l.at < now;
-                    kit::stop(kit::row(SharedString::from(format!("sm-{}-{i}", g.name)), &c), &c, cx)
-                        .child(kit::check(done, &c))
-                        .child(kit::lines(l.text, None, &c))
-                        .child(kit::end(day(l.at, now), if late { c.err } else { c.fg_muted }))
-                        .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
-                        .into_any_element()
-                })
-                .collect();
-            col = col.child(kit::group(
-                kit::section(g.name, &c),
-                kit::list(rows, kit::LEAD_INSET, &c),
-            ));
+        let channels = brief.map(|b| self.channels(&b, cx)).unwrap_or_default();
+        for (i, (name, lines)) in channels.into_iter().enumerate() {
+            let name = if name.is_empty() { "Summary".to_string() } else { name };
+            let rows = Self::brief_rows(i, lines, cx);
+            col = col.child(self.group(name, rows, cx));
         }
-        if let Some(asks) = self.asks_row(cx) {
-            col = col.child(kit::list(vec![asks], kit::LEAD_INSET, &c));
-        }
-        let brief = self.brief(cx);
-        if let Some(b) = brief.as_ref().filter(|b| !text(b, "text").is_empty()) {
-            col = col.child(kit::group(kit::section("Slack summary", &c), self.brief_card(b, cx)));
-        }
-        let chats = self.chats(cx);
-        for (kind, label) in KINDS {
-            let rows: Vec<&Row> = chats.iter().filter(|r| kind_of(r) == kind).collect();
-            if !rows.is_empty() {
-                col = col.child(self.chat_group(kind, label, rows, cx));
-            }
-        }
-        if chats.is_empty() && brief.is_none() {
-            let read = self.hub.read(cx).rows("chats").iter().any(|r| !deleted(r));
-            let line = if read {
-                "No Slack chats in this range"
-            } else {
-                "Nothing read yet. Slack is read every 15 minutes on weekdays from 07 to 19"
-            };
+        let hub = self.hub.read(cx);
+        if hub.rows("chats").iter().any(|r| !deleted(r)) {
+            col = col.children(self.chats_el(cx));
+        } else if !hub.tables.contains_key("chats") {
+            col = col.child(kit::loading("sm-loading", 6));
+        } else if none {
+            let line = "Nothing read yet. Slack is read every 15 minutes on weekdays from 07 to 19";
             col = col.child(kit::empty(line, &c));
         }
         let page = kit::held(head, kit::page("summary-body", col).track_scroll(&self.scroll));

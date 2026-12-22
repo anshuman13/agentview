@@ -196,12 +196,13 @@ and one button named for the act. An open Slack ask with a draft shows "Reply in
 
 On the desktop Home has a card after Today: one line for each of the first 3 channels in the latest Slack brief, with
 how old it is. A click opens the page. The channel is a heading with #, else the chat a line links to, else the heading
-above it. Without a brief there is no card (`hub/summary/card.rs`).
+above it. Without a brief there is no card (`hub/summary/brief.rs`).
 
-The page has Date (Today, This week, Last week, This month) and Status rows, Completed and Not completed tasks with a Copy
-as Markdown, the latest Slack brief from Sonnet, the Slack chats read lately and Summarize, which posts
-`/api/assistant/slack/summary`. The date chooses the tasks and the chats, a chat by its last message
-(`desktop/app/src/hub/summary/`).
+The page (`desktop/app/src/hub/summary/`) says when Slack was last summarized. Below stand the asks to review under Waiting
+for you, the latest brief with its lines by channel, and Chats read: direct messages, channels, and threads with a mention
+of you, each with its last message. Today, This week, Last week and This month choose the chats by their last message. An
+ask opens the task, and a line or chat opens Slack. Copy takes the brief as Markdown, and Summarize posts
+`/api/assistant/slack/summary`.
 
 ### Search
 
