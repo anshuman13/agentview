@@ -108,7 +108,17 @@ export type ChatEvent =
       at: number;
       model?: string | null;
     }
-  | { id: string; kind: 'system'; text: string; at: number; error?: boolean; reset?: number; from?: string }
+  | {
+      id: string;
+      kind: 'system';
+      text: string;
+      at: number;
+      error?: boolean;
+      reset?: number;
+      from?: string;
+      // The id of the prompt this says was not sent. The apps stop drawing it.
+      unsent?: string;
+    }
   | { id: string; kind: 'status'; text: string; at: number; done?: string; next?: string[] }
   | { id: string; kind: 'review'; files: ReviewFile[]; result?: string; at: number }
   | { id: string; kind: 'blocked'; rule: string; reason: string; allowed: boolean; at: number }

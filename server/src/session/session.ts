@@ -213,6 +213,10 @@ export class AgentSession implements AgentHost {
     });
   }
 
+  unsent(text: string, id?: string) {
+    this.pushEvent({ id: randomUUID(), kind: 'system', text, at: Date.now(), error: true, ...(id && { unsent: id }) });
+  }
+
   setStatus(text: string, { done, next }: { done?: string; next?: string[] } = {}) {
     this.state.status = text;
     this.emit({ type: 'status', text });
@@ -401,7 +405,7 @@ export class AgentSession implements AgentHost {
   }
 
   sendPrompt(text: string, id: string = randomUUID(), voice = false) {
-    if (this.state.session.readOnly) return this.system(READ_ONLY, true);
+    if (this.state.session.readOnly) return this.unsent(READ_ONLY, id);
     this.pushEvent({ id, kind: 'user', text, at: Date.now(), ...(voice && { voice }) });
     this.enqueue(text, id);
   }

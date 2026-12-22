@@ -14,6 +14,15 @@ it('starts a build once when its message is sent again with the same id', () => 
   expect(start).toHaveBeenCalledTimes(1);
 });
 
+it('names the message it could not send', async () => {
+  const unsent = vi.fn();
+  const no = () => Promise.reject(new Error('the agent is gone'));
+  const chat = { log: new Map(), prompt: no, queueNext: no, steer: no, unsent } as unknown as AgentSession;
+  for (const type of ['prompt', 'queue', 'steer'] as const) command(chat, { type, text: 'hi', id: type });
+  await Bun.sleep(0);
+  expect(unsent.mock.calls).toEqual(['prompt', 'queue', 'steer'].map((id) => ['Not sent: the agent is gone', id]));
+});
+
 it('hands the agent a note with a refusal and a typed answer, and takes a refusal from a client without notes', async () => {
   const state = { pending: [] } as unknown as ServerState;
   const approvals = new Approvals(state, () => undefined);

@@ -53,9 +53,9 @@ describe('a chat whose folder is gone', () => {
     const { s } = fakeSession();
     const send = vi.spyOn(s.driver, 'send');
     s.setSession({ readOnly: true });
-    s.sendPrompt('hi');
+    s.sendPrompt('hi', 'm1');
     expect(send).not.toHaveBeenCalled();
-    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: READ_ONLY });
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: READ_ONLY, unsent: 'm1' });
   });
 });
 

@@ -10,15 +10,15 @@ type Msg<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
 const shortId = (id: unknown) => (typeof id === 'string' ? id.slice(0, 64) : undefined);
 
-const notSent = (chat: AgentSession, sent: Promise<unknown>) =>
-  void sent.catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
+const notSent = (chat: AgentSession, sent: Promise<unknown>, id: string | undefined) =>
+  void sent.catch((err) => chat.unsent(`Not sent: ${errText(err)}`, id));
 
 function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
   if (typeof msg.text !== 'string') return;
   const id = shortId(msg.id);
   if (ownCommand(chat, msg.text, id)) return;
   // The composer sends steer to stop Claude; a prompt during a run (Fix, Compact) waits its turn.
-  notSent(chat, chat.prompt(msg.text, id, msg.voice === true));
+  notSent(chat, chat.prompt(msg.text, id, msg.voice === true), id);
 }
 
 // The commands the host runs itself: /subtask and /build.
@@ -37,7 +37,7 @@ function ownCommand(chat: AgentSession, text: string, id: string | undefined) {
 
 function queueCommand(chat: AgentSession, msg: Msg<'queue'>) {
   if (typeof msg.text !== 'string' || ownCommand(chat, msg.text, shortId(msg.id))) return;
-  notSent(chat, chat.queueNext(msg.text, shortId(msg.id), msg.voice === true));
+  notSent(chat, chat.queueNext(msg.text, shortId(msg.id), msg.voice === true), shortId(msg.id));
 }
 
 function sendNowCommand(chat: AgentSession, msg: Msg<'send_now'>) {
@@ -46,7 +46,7 @@ function sendNowCommand(chat: AgentSession, msg: Msg<'send_now'>) {
 
 function steerCommand(chat: AgentSession, msg: Msg<'steer'>) {
   if (typeof msg.text !== 'string' || ownCommand(chat, msg.text, shortId(msg.id))) return;
-  notSent(chat, chat.steer(msg.text, shortId(msg.id)));
+  notSent(chat, chat.steer(msg.text, shortId(msg.id)), shortId(msg.id));
 }
 
 function setModelCommand(chat: AgentSession, msg: Msg<'set_model'>) {
