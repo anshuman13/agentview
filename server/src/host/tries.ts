@@ -37,9 +37,7 @@ export function runTries(
           branch,
         })),
       });
-      chat.system(
-        `Started ${started.length} chats, one per tries/ branch; compare them with Open board on the run card`,
-      );
+      chat.system(`Started ${started.length} chats, one per tries/ branch; they are in Sessions`);
     },
     (err) => chat.system(`Tries failed: ${errText(err)}`),
   );
