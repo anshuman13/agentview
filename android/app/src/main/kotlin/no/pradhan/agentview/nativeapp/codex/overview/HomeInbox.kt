@@ -65,7 +65,6 @@ internal fun AskRow(r: Row, now: Long, actions: TaskActions, onOpen: () -> Unit)
             when (side) {
                 SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Done", av.onOkContainer, start = true)
                 SwipeSide.End -> SwipeLabel(av.accentSoft, "circle-slash", "Not mine", av.onSecondaryContainer)
-                SwipeSide.None -> SwipeLabel(rowFill())
             }
         }
     ) {

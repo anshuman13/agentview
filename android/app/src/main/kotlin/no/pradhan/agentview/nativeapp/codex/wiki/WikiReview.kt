@@ -80,7 +80,6 @@ private fun DecideSwipe(onApprove: () -> Unit, onReject: () -> Unit, content: @C
         when (side) {
             SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Approve", av.onOkContainer, start = true)
             SwipeSide.End -> SwipeLabel(av.errContainer, "close", "Reject", av.onErrContainer)
-            SwipeSide.None -> SwipeLabel(av.groupCard)
         }
     },
 ) { Box(Modifier.background(av.groupCard)) { content() } }

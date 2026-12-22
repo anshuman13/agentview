@@ -96,7 +96,15 @@ fun Divider(
     thickness: Dp = Tokens.hairline
 ) = HorizontalDivider(modifier, thickness, color)
 
-enum class SwipeSide { None, Start, End }
+enum class SwipeSide { Start, End }
+
+// The side being swiped, null at rest: then nothing is drawn behind the row.
+@OptIn(ExperimentalMaterial3Api::class)
+private fun swipeSide(v: SwipeToDismissBoxValue) = when (v) {
+    SwipeToDismissBoxValue.StartToEnd -> SwipeSide.Start
+    SwipeToDismissBoxValue.EndToStart -> SwipeSide.End
+    SwipeToDismissBoxValue.Settled -> null
+}
 
 // A row with a swipe action on each side; the row springs back after the action runs with a confirm haptic.
 // background draws behind the row for the side being swiped (SwipeLabel).
@@ -125,13 +133,7 @@ fun SwipeRow(
         state = swipe,
         enableDismissFromStartToEnd = onStart != null,
         enableDismissFromEndToStart = onEnd != null,
-        backgroundContent = {
-            background(
-                when (swipe.dismissDirection) { SwipeToDismissBoxValue.StartToEnd -> SwipeSide.Start
-                    SwipeToDismissBoxValue.EndToStart -> SwipeSide.End
-                    else -> SwipeSide.None }
-            )
-        },
+        backgroundContent = { swipeSide(swipe.dismissDirection)?.let { background(it) } },
         content = { content() },
     )
 }
@@ -176,10 +178,7 @@ fun DragSwipeRow(
         },
         onDismiss = { scope.launch { state.reset() } },
         backgroundContent = {
-            val side = when (state.dismissDirection) { SwipeToDismissBoxValue.StartToEnd -> SwipeSide.Start
-                SwipeToDismissBoxValue.EndToStart -> SwipeSide.End
-                else -> SwipeSide.None }
-            background(side, if (pressed) state.requireOffset() else released)
+            swipeSide(state.dismissDirection)?.let { background(it, if (pressed) state.requireOffset() else released) }
         },
         content = { content() },
     )

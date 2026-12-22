@@ -405,7 +405,6 @@ private fun ChatRow(
                     start = true
                 )
                 SwipeSide.End -> SwipeLabel(av.errContainer, "archive", "Archive", av.onErrContainer)
-                SwipeSide.None -> SwipeLabel(av.groupCard)
             }
         },
         content = body,

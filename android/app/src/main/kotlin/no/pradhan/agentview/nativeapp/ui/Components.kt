@@ -45,8 +45,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -224,16 +226,20 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     }
 }
 
+private val CUT = Modifier.drawWithContent { clipRect { this@drawWithContent.drawContent() } }
+
 @Composable
 fun Modifier.groupSlice(first: Boolean, last: Boolean): Modifier {
     if (LocalFlatGroups.current) return padding(bottom = if (last) Tokens.sp8 else 0.dp).fillMaxWidth()
     val top = if (first) Tokens.radiusLg else 0.dp
     val bottom = if (last) Tokens.radiusLg else 0.dp
+    // Only the ends need the rounded clip, which costs a layer; the rows between clip a swiped row while drawing.
+    val cut = if (first || last) Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)) else CUT
     return padding(
         start = Tokens.listPad,
         end = Tokens.listPad,
         bottom = if (last) Tokens.sp8 else 0.dp
-    ).fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(av.groupCard)
+    ).fillMaxWidth().then(cut).background(av.groupCard)
 }
 
 fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = false, row: @Composable (T) -> Unit) {
@@ -303,7 +309,7 @@ const val ROW_TITLE_LINES = 2
 // band. oneLine keeps title and meta to one line each through OneLine (file paths in tree rows); clamp cuts the
 // title only where a tap on the row shows it all (wiki claims; tasks, chats and meetings at ROW_TITLE_LINES).
 // The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
-// width. fitState drops the minimum. dense keeps a row with a meta line at the height of a one-line row (Codex Home).
+// width. fitState drops the minimum. dense keeps a row with a meta line at the height of a one-line row (tasks).
 // A long press opens the menu unless onLongClick is set. With toggle the whole row is a switch with the Switch at its
 // end; TalkBack reads it as one item. With onClick too, only the Switch toggles.
 @OptIn(ExperimentalFoundationApi::class)
