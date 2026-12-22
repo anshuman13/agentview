@@ -72,7 +72,11 @@ impl LongList {
     // The page's rows for this frame. A row with a field brings its focus handle: it is drawn out of view too while it
     // has the focus, so the keys still reach the page.
     pub fn set(&self, rows: Vec<(String, Option<FocusHandle>)>, cursor: Option<usize>) {
-        let (keys, mut handles): (Vec<String>, Vec<_>) = rows.into_iter().unzip();
+        // A row that gets a field is another row to the list, which reads the handle only from new rows.
+        let (keys, mut handles): (Vec<String>, Vec<_>) = rows
+            .into_iter()
+            .map(|(key, field)| (if field.is_some() { format!("{key} field") } else { key }, field))
+            .unzip();
         let old = self.keys.replace(keys);
         let keys = self.keys.borrow();
         // Whether the cursor's row was in view before the change; new rows have no height until they are drawn.
