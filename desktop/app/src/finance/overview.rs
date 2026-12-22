@@ -5,6 +5,7 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::{Bar, PersonalData, PersonalPage, WorthDay};
+use super::edit::{Edit, Form};
 use super::holdings::{signed, whole};
 use super::market::{cut, period_from};
 use super::personal_rules::{
@@ -151,7 +152,7 @@ fn chevron(c: &Colors) -> Svg {
     kit::icon("chevron-right", px(14.), c.fg_muted)
 }
 
-// A row's end where there is no data yet: its page says how to add it.
+// A row's end where there is no data yet: a click opens its page with the form.
 fn add(c: &Colors) -> Div {
     div().text_color(c.fg_muted).child("Add")
 }
@@ -181,26 +182,44 @@ impl Finance {
             };
         };
         let d = &page.data;
-        let body = match self.page {
-            Some("home") => self.home_el(d, cx),
-            Some("cash") => self.cash_el(d, cx),
-            Some("income") => self.income_el(d, cx),
-            Some("budget") => self.budget_el(d, cx),
-            Some("pension") => self.pension_el(d, cx),
+        let form = self.open_form();
+        let edit = self.page.and_then(Edit::of);
+        let missing = edit.clone().filter(|e| !e.known(d));
+        let body = match (form, missing, self.page) {
+            (Some(form), _, _) => self.form_el(form, cx).into_any_element(),
+            (None, Some(edit), _) => self.nothing_el(edit, cx).into_any_element(),
+            (_, _, Some("home")) => self.home_el(d, cx),
+            (_, _, Some("cash")) => self.cash_el(d, cx),
+            (_, _, Some("income")) => self.income_el(d, cx),
+            (_, _, Some("budget")) => self.budget_el(d, cx),
+            (_, _, Some("pension")) => self.pension_el(d, cx),
             _ => return self.worth_el(page, cx),
         };
         let title = PAGES.iter().find(|(p, _)| Some(*p) == self.page).map_or("", |p| p.1);
+        let title = form.map_or(title, Form::title);
+        // An empty page has its button in the middle, and a form its own two.
+        let change = edit
+            .filter(|e| form.is_none() && e.known(d))
+            .map(|e| self.edit_button(e, cx));
         let back = div().flex().child(
             kit::action("fn-page-back", "Overview", "arrow-left", &c)
                 .ml(px(-8.))
                 .on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
         );
         let head = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .min_h(tokens::H_CONTROL)
             .px(tokens::SPACE_4)
-            .text_size(tokens::TEXT_HEADLINE)
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(c.fg_strong)
-            .child(title);
+            .child(
+                div()
+                    .text_size(tokens::TEXT_HEADLINE)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .child(title),
+            )
+            .children(change);
         div()
             .flex()
             .flex_col()
@@ -227,6 +246,19 @@ impl Finance {
         let c = Theme::of(cx).c;
         link(row, &c, cx)
             .on_click(cx.listener(move |f, _, window, cx| f.go(&to, window, cx)))
+            .into_any_element()
+    }
+
+    // A row without data, whose page opens with its form.
+    fn to_add(&self, row: Stateful<Div>, to: To, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        link(row, &c, cx)
+            .on_click(cx.listener(move |f, _, window, cx| {
+                f.go(&to, window, cx);
+                if let Some(edit) = f.page.and_then(Edit::of) {
+                    f.start_edit(edit, window, cx);
+                }
+            }))
             .into_any_element()
     }
 
@@ -314,7 +346,12 @@ impl Finance {
                     }
                     None => row.child(add(&c)),
                 };
-                self.to(row.child(chevron(&c)), part.to, cx)
+                let row = row.child(chevron(&c));
+                if read.is_some() {
+                    self.to(row, part.to, cx)
+                } else {
+                    self.to_add(row, part.to, cx)
+                }
             })
             .collect();
         let line = head.is_some().then(|| {
@@ -367,11 +404,8 @@ impl Finance {
         let c = Theme::of(cx).c;
         let b = budget_summary(d);
         let to = To::Page("overview", "budget");
-        let row = if b.income.is_none() && b.lines.is_empty() {
-            let end = vec![add(&c).into_any_element(), chevron(&c).into_any_element()];
-            list_row("fn-month", None, "Budget", None, end, &c)
-        } else {
-            div()
+        let row = if Edit::Budget.known(d) {
+            let row = div()
                 .id("fn-month")
                 .flex()
                 .items_center()
@@ -379,9 +413,12 @@ impl Finance {
                 .px(kit::ROW_PAD)
                 .py(tokens::SPACE_12)
                 .child(month_el(d, &b, &c).flex_1().min_w_0())
-                .child(chevron(&c))
+                .child(chevron(&c));
+            self.to(row, to, cx)
+        } else {
+            let end = vec![add(&c).into_any_element(), chevron(&c).into_any_element()];
+            self.to_add(list_row("fn-month", None, "Budget", None, end, &c), to, cx)
         };
-        let row = self.to(row, to, cx);
         kit::group(section("Each month", None, &c), kit::list(vec![row], kit::ROW_PAD, &c))
     }
 

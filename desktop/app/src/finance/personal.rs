@@ -1,14 +1,15 @@
-// Cash, Income, Budget and Pension, behind Overview. Read only.
+// Cash, Income, Budget and Pension, behind Overview. `edit.rs` has their forms.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
 use super::data::{Payslip, PersonalData};
+use super::edit::Edit;
 use super::holdings::whole;
 use super::overview::month_el;
 use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
 use super::table::{self, Column, Sort, number, table};
-use super::view::{nb, nok, note, pct1, section, share, tone};
+use super::view::{link, nb, nok, note, pct1, section, share, tone};
 use crate::hub::now_ms;
 use crate::hub::time::day_text;
 use crate::hub::wiki::index::plural;
@@ -34,7 +35,7 @@ fn month_text(month: &str, form: &str) -> String {
 }
 
 // A row of two lines with its number at the end.
-fn line(id: String, name: &str, under: Option<String>, end: AnyElement, c: &Colors) -> AnyElement {
+fn line(id: String, name: &str, under: Option<String>, end: AnyElement, c: &Colors) -> Stateful<Div> {
     div()
         .id(SharedString::from(id))
         .flex()
@@ -45,7 +46,6 @@ fn line(id: String, name: &str, under: Option<String>, end: AnyElement, c: &Colo
         .py(tokens::SPACE_6)
         .child(kit::lines(name.to_string(), under, c))
         .child(div().flex_none().child(end))
-        .into_any_element()
 }
 
 // What the mouse gets to read on a month.
@@ -134,9 +134,6 @@ fn page() -> Div {
 impl Finance {
     pub(super) fn cash_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
-        if d.cash.is_empty() {
-            return kit::empty("No cash accounts yet. Add one in the phone app", &c).into_any_element();
-        }
         let s = cash_summary(d);
         let words = s
             .months_covered
@@ -150,7 +147,11 @@ impl Finance {
                 let bank = (!a.bank.is_empty()).then(|| a.bank.clone());
                 let under = [bank, day].into_iter().flatten().collect::<Vec<_>>().join(", ");
                 let end = number(whole(a.balance), c.fg_strong, None, &c);
-                line(format!("fn-cash-{}", a.id), &a.name, Some(under), end, &c)
+                let row = line(format!("fn-cash-{}", a.id), &a.name, Some(under), end, &c);
+                let edit = Edit::Cash(Some(a.clone()));
+                link(row, &c, cx)
+                    .on_click(cx.listener(move |f, _, window, cx| f.start_edit(edit.clone(), window, cx)))
+                    .into_any_element()
             })
             .collect();
         page()
@@ -209,9 +210,6 @@ impl Finance {
     pub(super) fn budget_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let mut b = budget_summary(d);
-        if b.income.is_none() && b.lines.is_empty() {
-            return kit::empty("No budget yet. Add its lines in the phone app", &c).into_any_element();
-        }
         b.lines.sort_by(|a, b| b.amount.total_cmp(&a.amount));
         let income = b.income.filter(|i| *i > 0.0);
         let rows: Vec<AnyElement> = b
@@ -220,7 +218,7 @@ impl Finance {
             .map(|l| {
                 let part = income.map(|i| share(Some(l.amount / i)));
                 let end = number(whole(l.amount), c.fg_strong, part, &c);
-                line(format!("fn-budget-{}", l.id), &l.name, None, end, &c)
+                line(format!("fn-budget-{}", l.id), &l.name, None, end, &c).into_any_element()
             })
             .collect();
         let average = d.budget.income.is_none() && b.income.is_some();
@@ -247,9 +245,6 @@ impl Finance {
     pub(super) fn pension_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let p = &d.pension;
-        if p.balance.is_none() && p.rate_pct.is_none() {
-            return kit::empty("No pension yet. Add its balance in the phone app", &c).into_any_element();
-        }
         let head = p.balance.map(|n| {
             let day = p.as_of.as_ref().filter(|d| !d.is_empty());
             let words = day.map_or(String::new(), |d| format!("as of {}", day_text(d, now_ms())));
@@ -264,7 +259,7 @@ impl Finance {
                 end,
                 &c,
             );
-            kit::list(vec![row], kit::ROW_PAD, &c)
+            kit::list(vec![row.into_any_element()], kit::ROW_PAD, &c)
         });
         page().children(head).children(rate).into_any_element()
     }

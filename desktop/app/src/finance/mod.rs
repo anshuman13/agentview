@@ -6,6 +6,7 @@ mod allocation;
 pub mod data;
 mod detail;
 mod dividends;
+mod edit;
 mod holdings;
 mod home_loan;
 pub mod market;
@@ -125,6 +126,8 @@ pub struct Finance {
     pub worth_range: &'static str,
     what_if: home_loan::WhatIf,
     pub extra_text: Entity<InputState>,
+    // The open forms, at most one for each page behind Overview.
+    forms: Vec<edit::Form>,
     pub stock_range: &'static str,
     pub sector_range: &'static str,
     pub company_sort: Sort,
@@ -195,6 +198,7 @@ impl Finance {
             worth_range: "1Y",
             what_if: Default::default(),
             extra_text,
+            forms: vec![],
             stock_range: "1Y",
             sector_range: "day",
             company_sort: Sort::down("cap"),
@@ -435,6 +439,7 @@ impl Finance {
         self.prefs.view = view.into();
         self.save_prefs();
         self.page = None;
+        self.leave_forms(cx);
         self.note = None;
         self.scroll.set_offset(Point::default());
         if view == "overview" && self.mine() && self.personal.data.is_none() {
@@ -445,6 +450,7 @@ impl Finance {
 
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
         self.page = page;
+        self.leave_forms(cx);
         self.all_rows = false;
         self.what_if = Default::default();
         self.scroll.set_offset(Point::default());
@@ -465,6 +471,7 @@ impl Finance {
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.detail.take().is_none() && self.page.take().is_some() {
+            self.leave_forms(cx);
             self.scroll.set_offset(Point::default());
         }
         self.focus.focus(window, cx);
@@ -474,6 +481,8 @@ impl Finance {
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if std::mem::take(&mut self.menu) | std::mem::take(&mut self.comparing) {
             cx.notify();
+        } else if self.open_form().is_some() {
+            self.close_form(window, cx);
         } else {
             self.back(window, cx);
         }
@@ -635,6 +644,7 @@ impl Finance {
             "errors": [err(&self.data.error), err(&self.market.error), err(&self.world.error), err(&self.personal.error)],
             "stale": self.stale(),
             "note": self.note,
+            "form": self.open_form().map(edit::Form::title),
         })
     }
 }

@@ -7,6 +7,7 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::{Mortgage, PersonalData};
+use super::edit::{Edit, empty_with};
 use super::overview::{legend, split_bar};
 use super::personal_rules::{Loan, loan, loan_days, months_on, mortgage_split};
 use super::portfolio::today;
@@ -105,9 +106,6 @@ impl Finance {
     pub(super) fn home_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let m = &d.mortgage;
-        if m.balance.is_none() && m.property_value.is_none() {
-            return kit::empty("No home yet. Add its value and the loan in the phone app", &c).into_any_element();
-        }
         let split = mortgage_split(m);
         let owned = split.equity.zip(m.balance).map(|(equity, balance)| {
             let share = split.ltv_pct.map(|n| format!("Loan to value {}%", nb(n, 0, 1)));
@@ -157,8 +155,10 @@ impl Finance {
         let c = Theme::of(cx).c;
         m.balance.filter(|b| *b > 0.0)?;
         let Some(now) = loan(m, 0.0, 0.0) else {
-            let text = "Add the rate and the years left in the phone app to see the loan run down";
-            return Some(kit::group(section("Loan", None, &c), note(text, &c)));
+            let add = kit::button("fn-loan-add", "Add", &c)
+                .on_click(cx.listener(|f, _, window, cx| f.start_edit(Edit::Home, window, cx)));
+            let none = empty_with("The rate or the years left are missing", add, &c);
+            return Some(kit::group(section("Loan", None, &c), none));
         };
         let today = today();
         let extra = match self.what_if.extra {

@@ -1,5 +1,5 @@
-// The server's finance routes: the portfolio, market, world and personal data, a stock or instrument page, sync and
-// the watchlist.
+// The server's finance routes: the portfolio, market, world and personal data, a stock or instrument page, sync, the
+// watchlist and changes to My finances.
 use std::time::Duration;
 
 use serde::de::DeserializeOwned;
@@ -20,6 +20,12 @@ impl Api {
         let q: &[(&str, &str)] = if markets { &[("view", "markets")] } else { &[] };
         let v = self.json_call("POST", "/api/finance/sync", q, &Value::Null, WAIT)?;
         Ok(v["message"].as_str().unwrap_or("Sync started").to_string())
+    }
+
+    // POST /api/finance/personal: one change to My finances, answered with all of it as it is now.
+    pub fn finance_personal<T: DeserializeOwned>(&self, change: &Value) -> Result<T, String> {
+        let mut v = self.json_call("POST", "/api/finance/personal", &[], change, WAIT)?;
+        serde_json::from_value(v["data"].take()).map_err(|e| e.to_string())
     }
 
     // DELETE /api/finance/watchlist?symbol=

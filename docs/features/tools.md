@@ -94,7 +94,8 @@ Claude prompts.
 **Overview** is the desktop's first tab. It starts with net worth and its change, the line from the stored days up to today
 with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investments and Pension. Their rows give the amount,
 share and change over the period, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
-part without data says "Add" and its page says where.
+part without data says "Add", which opens its page with the form. Investments leads to the Portfolio tab, and Income says where to
+add payslips.
 
 Under them come at most three facts, and nothing when there is none (`worth_a_look` in `personal_rules.rs`), in this order:
 a failed sync with how old the numbers are, a balance older than 45 days, a balance dated in the future, a holding above
@@ -111,10 +112,16 @@ Budget. Income gives the newest year's net, compared with the year before only w
 - **Budget**: the month, then the outgoings, the largest first, with their share of the income
 - **Pension**: the balance with its date, and the employer's rate
 
+Edit on Home, Budget and Pension, and Add account on Cash, open a form in place of the page, only while the amounts show; a cash
+account opens its own form, which also removes it after a question. Enter or Save sends it, Escape or Cancel gives it up. Numbers may be
+typed as "1 234,50" or "1234.50" (a dot is always a decimal), and dates are YYYY-MM-DD. Typing over an amount sets its date to today, until
+you type another date. A refused save says why above the buttons and keeps what was typed, as does leaving the page; quitting the app
+drops it. Payslips are added on the phone or by an agent in a chat.
+
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
 stock without prices at most 6 times, and keeps the eye, tab, region, Log and folds in
 `gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry; a first load
-that fails shows the same line. Search and adding to the watchlist, statement upload, editing My finances, and refreshing options
+that fails shows the same line. Search and adding to the watchlist, statement upload, and refreshing options
 are on the phone only. There a search runs an IB contract search on the mini, up to 2 minutes, and a hit's page
 opens while its history loads.
 
