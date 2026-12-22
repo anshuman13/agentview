@@ -41,8 +41,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 // The pages the Codex tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
 // to focus My notes, or #said=<query> to open the transcript searched for it), "person:<name>", "wiki:<key>" (ending in
-// #<claim id> to open a claim), "job:<key>", "jobnew:<key>" (a job just added, its Edit sheet open), "series:<key>",
-// "review" or "autopilot".
+// #<claim id> to open a claim), "job:<key>", "series:<key>", "review" or "autopilot".
 val EXTRA_ROOTS = setOf("meetings", "jobs", "wiki")
 const val ROUTE_SEP = '\u0001'
 
@@ -187,15 +186,15 @@ fun ExtraContent(
         }
         route == "jobs" -> JobsListPage(hub, st, profile, now, actions, {
             push("autopilot")
-        }, { push("jobnew:${it.key}") }) { push("job:${it.key}") }
+        }) { push("job:${it.key}") }
         else -> {
             val j = st.jobs.firstOrNull { it.key == key && !it.deleted }
             if (j == null) {
-                EmptyState("This job is gone", icon = "history", small = false, hue = av.cJob, action = {
+                EmptyState("This routine is gone", icon = "history", small = false, hue = av.cJob, action = {
                     Button("Back", pop, size = ButtonSize.Sm)
                 })
             } else {
-                JobPageView(hub, st, j, now, actions, route.startsWith("jobnew:"), onTask)
+                JobPageView(hub, st, j, now, actions, onTask)
             }
         }
     }

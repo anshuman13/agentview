@@ -101,7 +101,8 @@ fn failed() {
 
 #[test]
 fn job_edit() {
-    for c in list(&fixture("job-edit")) {
+    // The cases with a form are for the phone's routine form.
+    for c in list(&fixture("job-edit")).iter().filter(|c| c.get("form").is_none()) {
         let job = row(json!({}), &c["job"]);
         let got = job_edits(&job, c["name_in"].as_str().unwrap(), c["prompt_in"].as_str().unwrap());
         assert_eq!(Value::Object(got), c["expected"], "{}", c["name"]);

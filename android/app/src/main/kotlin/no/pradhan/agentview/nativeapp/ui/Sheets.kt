@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -33,6 +36,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -52,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -186,6 +191,74 @@ private fun SheetBody(
                     }
                 }
             }
+        }
+    }
+}
+
+// A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. Close,
+// Back and the scrim ask before they drop a changed form; it does not drag, so a scroll cannot close it.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FormSheet(
+    title: String,
+    action: String,
+    ready: Boolean,
+    changed: Boolean,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    var asking by remember { mutableStateOf(false) }
+    val dirty by rememberUpdatedState(changed)
+    val close = { if (dirty) asking = true else onDismiss() }
+    val mayHide = remember {
+        {
+                to: SheetValue ->
+            val stay = to == SheetValue.Hidden && dirty
+            if (stay) asking = true
+            !stay
+        }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = mayHide),
+        sheetGesturesEnabled = false,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
+        containerColor = av.containerLow,
+        contentColor = av.fg,
+        scrimColor = av.scrim,
+        shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
+        tonalElevation = 0.dp,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets.safeDrawing },
+    ) {
+        BackHandler(onBack = close)
+        DisableSelection {
+            Column(Modifier.fillMaxHeight()) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(horizontal = Tokens.sp2),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+                ) {
+                    IconBtn("close", "Close", close, tint = av.fg)
+                    Text(title, Modifier.weight(1f), style = Type.title, color = av.fg)
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
+                Button(
+                    action,
+                    onAction,
+                    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+                    variant = ButtonVariant.Filled,
+                    size = ButtonSize.Lg,
+                    enabled = ready,
+                    fill = true
+                )
+            }
+        }
+    }
+    if (asking) {
+        ConfirmDialog("Discard changes?", "What you changed here is not saved.", "Discard", onDismiss) {
+            asking = false
         }
     }
 }

@@ -75,9 +75,6 @@
     <ID>CognitiveComplexMethod:JobPageUi.kt$@Composable private fun RunsSheet( runs: List&lt;Row&gt;, now: Long, ask: ((Row, String) -&gt; Unit)?, onDismiss: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:JobPageUi.kt$@Composable private fun SearchedOutput(output: String)</ID>
     <ID>CognitiveComplexMethod:JobPageUi.kt$private fun LazyListScope.jobTasksSection(job: Row, tasks: List&lt;Row&gt;, now: Long, onTask: (Row) -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:JobsUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun JobsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onAutopilot: () -&gt; Unit, onNew: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:JobsUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun JobsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onNew: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:JobsUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:LiveSocket.kt$LiveSocket$fun open()</ID>
     <ID>CognitiveComplexMethod:Markdown.kt$@Composable private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean)</ID>
     <ID>CognitiveComplexMethod:Markdown.kt$@Composable private fun TableView(t: MdBlock.Table)</ID>
@@ -399,8 +396,6 @@
     <ID>LongMethod:FilesUi.kt$@Composable fun FilesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>LongMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
-    <ID>LongMethod:JobsUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun JobsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onAutopilot: () -&gt; Unit, onNew: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit )</ID>
-    <ID>LongMethod:JobsUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun JobsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onNew: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit )</ID>
     <ID>LongMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, onNotes: () -&gt; Unit)</ID>
     <ID>LongMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
@@ -441,7 +436,6 @@
     <ID>LongParameterList:Fields.kt$( label: String, hint: String?, error: String?, size: ChoiceSize, enabled: Boolean, modifier: Modifier, action: Modifier, trailing: Boolean, control: @Composable () -&gt; Unit )</ID>
     <ID>LongParameterList:Fields.kt$( value: String, onValueChange: (String) -&gt; Unit, modifier: Modifier, placeholder: String, singleLine: Boolean, minLines: Int, maxLines: Int, keyboardOptions: KeyboardOptions, keyboardActions: KeyboardActions, leading: (@Composable () -&gt; Unit)?, trailing: (@Composable () -&gt; Unit)?, pill: Boolean, style: TextStyle, enabled: Boolean, size: FieldSize, invalid: Boolean, )</ID>
     <ID>LongParameterList:JobPageUi.kt$( hub: Hub, job: Row, runs: List&lt;Row&gt;, st: CodexState, servers: List&lt;String&gt;, now: Long, open: (JobSheet) -&gt; Unit, onRuns: () -&gt; Unit )</ID>
-    <ID>LongParameterList:JobsUi.kt$( hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onAutopilot: () -&gt; Unit, onNew: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit )</ID>
     <ID>LongParameterList:McpUi.kt$( hub: Hub, r: McpRow, app: Connector?, canUse: Boolean, canManage: Boolean, use: (String?) -&gt; Unit, link: (String) -&gt; Unit, recheck: () -&gt; Unit )</ID>
     <ID>LongParameterList:McpUi.kt$( hub: Hub, r: McpRow, st: McpDetailState, hidden: Boolean, group: String, url: Boolean, setGroup: (String, String) -&gt; Unit, link: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:McpUi.kt$( hub: Hub, r: McpRow, st: McpDetailState, label: String, tone: BadgeTone, group: String, url: Boolean, canEdit: Boolean, calls: Pair&lt;Int, Int&gt;?, recheck: () -&gt; Unit )</ID>

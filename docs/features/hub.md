@@ -295,5 +295,8 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
 - **Desktop** (`desktop/app/src/hub/jobs/`): New job, the kind buttons, day and time, or a custom line the hub can run
   (Custom starts as once, an hour from now), and the tasks a job added. It shows the account and where the job runs but cannot change them
 - **Phone**: Autopilot is the first row; its page has Away, Covers, Never answers, Model, Dry run and Activity. An empty
-  list offers four presets. A job's page also has the Repo, Account (Auto runs on the profile's account), provider and
-  Allowed tools pickers (`toggle-connector.json`), and a run has Copy output, Search and Ask Claude (`run-ask.json`)
+  list offers four presets. New routine, a preset, and the settings rows and instructions on a routine's page open one
+  form (`codex/jobs/RoutineFormUi.kt`): Name, Instructions, Account (Auto runs on the profile's account), Allowed tools
+  (`toggle-connector.json`), Repeats, Day, Time and the push switch. Nothing is saved before its button, and only what
+  changed is (`job-edit.json`). A one-off or cron schedule shows as Custom and stays unless Repeats is changed. Repo and
+  provider keep pickers of their own on the page. A run has Copy output, Search and Ask Claude (`run-ask.json`)

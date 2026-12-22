@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +25,6 @@ import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
-import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -37,7 +35,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.wiki.agoText
-import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -58,7 +55,6 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -67,10 +63,10 @@ import androidx.compose.foundation.layout.Row as LayoutRow
 
 private const val RUNS_SHOWN = 10
 
-// The job page's sheets other than Edit (which survives a rotation): one at a time.
 private const val TASKS_SHOWN = 5
 
-private enum class JobSheet { Schedule, Tools, Repo, Account, Provider }
+// Repo and Provider are not in the routine form, so they keep a picker of their own.
+private enum class JobSheet { Form, Repo, Provider }
 
 @Composable
 fun JobPageView(
@@ -79,30 +75,25 @@ fun JobPageView(
     job: Row,
     now: Long,
     actions: TaskActions,
-    startEditing: Boolean,
     onTask: (Row) -> Unit
 ) {
     val runs = remember(st.runs, job.key) { runsOf(st.runs, job) }
     val tasks = remember(st.items, job.key, job.str("name")) { tasksOf(st.items, job) }
     var runsOpen by rememberSaveable(job.key) { mutableStateOf(false) }
-    var editing by rememberSaveable(job.key) { mutableStateOf(startEditing) }
-    var sheet by remember(job.key) { mutableStateOf<JobSheet?>(null) }
-    var probe by remember(job.key) { mutableStateOf<List<McpServer>?>(null) }
-    var probeFailed by remember(job.key) { mutableStateOf(false) }
-    LaunchedEffect(job.key) {
-        runCatching { hub.mcpProbe(false) }.onSuccess { probe = it }.onFailure { probeFailed = true }
-    }
+    var sheet by rememberSaveable(job.key) { mutableStateOf<JobSheet?>(null) }
+    val edit = if (hub.readOnly) null else ({ sheet = JobSheet.Form })
+    val servers = rememberMcpProbe(hub).names
     LazyColumn(Modifier.fillMaxWidth()) {
-        item { JobHead(hub, actions, job, runs, now) { editing = true } }
-        item { SectionHeader("Prompt") }
+        item { JobHead(hub, actions, job, runs, now, edit) }
+        item { SectionHeader("Instructions") }
         item {
             Group {
                 Text(
                     job.str("prompt")?.ifEmpty {
                         null
-                    } ?: "No prompt",
-                    Modifier.fillMaxWidth().clickable {
-                        editing = true
+                    } ?: "No instructions",
+                    Modifier.fillMaxWidth().clickable(edit != null) {
+                        edit?.invoke()
                     }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
                     style = Type.body,
                     color = av.fg
@@ -110,14 +101,18 @@ fun JobPageView(
             }
         }
         item {
-            JobSettings(hub, job, runs, st, probe.orEmpty().map { it.name }, now, { sheet = it }) { runsOpen = true }
+            JobSettings(hub, job, runs, st, servers, now, { sheet = it }) { runsOpen = true }
             jobFootnotes(job).forEach { Footnote(it) }
         }
         jobTasksSection(job, tasks, now, onTask)
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
-    if (editing) JobEditSheet(actions, job) { editing = false }
-    JobPageSheet(hub, actions, job, sheet, probe, probeFailed) { sheet = null }
+    when (sheet) {
+        JobSheet.Form -> EditRoutineSheet(hub, actions, job) { sheet = null }
+        JobSheet.Repo -> JobRepoSheet(hub, job) { sheet = null }
+        JobSheet.Provider -> JobProviderSheet(hub, job) { sheet = null }
+        null -> {}
+    }
     val ask: ((Row, String) -> Unit)? = if (hub.readOnly) {
         null
     } else {
@@ -132,7 +127,7 @@ fun JobPageView(
 }
 
 @Composable
-private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, now: Long, onEdit: () -> Unit) {
+private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, now: Long, onEdit: (() -> Unit)?) {
     val state = jobState(job, runs, now)
     val canRun = canRunNow(job, runs, now)
     SectionHeader("${profileLabel(job.profile)} account", action = {
@@ -173,7 +168,7 @@ private fun JobSettings(
             trailing = if (hub.readOnly) null else ({ Chevron() })
         )
     Group(Modifier.padding(top = Tokens.sp4)) {
-        Pick("When", jobMeta(job, runs, st.paused, now), JobSheet.Schedule)
+        Pick("When", jobMeta(job, runs, st.paused, now), JobSheet.Form)
         Hairline()
         Pick("Repo", repoLabel(job.str("repo")) ?: "None", JobSheet.Repo)
         Hairline()
@@ -182,23 +177,15 @@ private fun JobSettings(
             Hairline()
         }
         if (fields.account) {
-            Pick("Account", accountLine(job), JobSheet.Account)
+            Pick("Account", accountLine(job.str("account"), job.profile, job.str("repo") != null), JobSheet.Form)
             Hairline()
         }
         if (fields.quiet) {
-            ListRow(
-                "Only push when it found something",
-                "A reply starting with NOTHING NEW is kept in the runs but not pushed",
-                toggle = Toggle(
-                    job.long("quiet") == 1L
-                ) {
-                    hub.codex.update(job, mapOf("quiet" to if (it) 1 else 0))
-                }
-            )
+            Pick(QUIET_TITLE, if (job.long("quiet") == 1L) "On" else "Off", JobSheet.Form)
             Hairline()
         }
         if (fields.tools) {
-            Pick("Allowed tools", toolsLine(job, servers), JobSheet.Tools)
+            Pick("Allowed tools", toolsLine(job, servers), JobSheet.Form)
             Hairline()
         }
         val latest = runs.firstOrNull()
@@ -240,26 +227,6 @@ private fun LazyListScope.jobTasksSection(job: Row, tasks: List<Row>, now: Long,
         if (!allTasks && tasks.size > TASKS_SHOWN) {
             ShowAll(tasks.size, { allTasks = true })
         }
-    }
-}
-
-@Composable
-private fun JobPageSheet(
-    hub: Hub,
-    actions: TaskActions,
-    job: Row,
-    sheet: JobSheet?,
-    probe: List<McpServer>?,
-    probeFailed: Boolean,
-    onDismiss: () -> Unit
-) {
-    when (sheet) {
-        JobSheet.Schedule -> JobScheduleSheet(actions, job, onDismiss)
-        JobSheet.Tools -> JobToolsSheet(hub, job, probe, probeFailed, onDismiss)
-        JobSheet.Repo -> JobRepoSheet(hub, job, onDismiss)
-        JobSheet.Account -> JobAccountSheet(hub, job, onDismiss)
-        JobSheet.Provider -> JobProviderSheet(hub, job, onDismiss)
-        null -> {}
     }
 }
 

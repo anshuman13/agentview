@@ -1,12 +1,10 @@
 package no.pradhan.agentview.nativeapp.codex.jobs
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -14,17 +12,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -35,17 +33,15 @@ import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.Queued
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.ops.mcpScope
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -54,14 +50,9 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.TimeDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import androidx.compose.foundation.layout.Row as LayoutRow
-
-private const val DAY_ABBR = 3
 
 @Composable
 internal fun StateBadge(state: JobState) = when (state) {
@@ -86,116 +77,38 @@ private fun deleteJob(actions: TaskActions, j: Row) = actions.change(
     "Deleted ${jobName(j)}"
 )
 
-@Composable
-internal fun JobEditSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
-    var name by remember(j.key) { mutableStateOf(j.str("name") ?: "") }
-    var prompt by remember(j.key) { mutableStateOf(j.str("prompt") ?: "") }
-    Sheet(onDismiss, "Edit job") {
-        Column(
-            Modifier.imePadding().padding(vertical = Tokens.sp4),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
-        ) {
-            FieldLabel("Name")
-            TextField(name, { name = it }, placeholder = "Job name", singleLine = true)
-            FieldLabel("Prompt")
-            TextField(prompt, { prompt = it }, placeholder = "What should it do?", minLines = 4)
-            LayoutRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)
-            ) {
-                Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
-                Button("Save", {
-                    val patch = jobEdits(j, name, prompt)
-                    if (patch.isNotEmpty()) actions.change(j, patch, "Job updated")
-                    onDismiss()
-                }, variant = ButtonVariant.Filled)
-            }
-        }
-    }
+class McpProbe(val servers: List<McpServer>? = null, val failed: Boolean = false) {
+    val names get() = servers.orEmpty().map { it.name }
 }
 
-private val KINDS = listOf(
-    "hourly" to "Every hour",
-    "daily" to "Every day",
-    "weekdays" to "Weekdays",
-    "weekly" to "Once a week"
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
-    val s = parseSchedule(j.str("schedule"))
-    var pickTime by remember { mutableStateOf(false) }
-    val write = { kind: String, day: String, time: String ->
-        actions.change(
-            j,
-            mapOf("schedule" to scheduleOf(kind, day, time), "next_run_at" to null),
-            "Schedule changed"
-        )
+internal fun rememberMcpProbe(hub: Hub): McpProbe {
+    var probe by remember(hub) { mutableStateOf(McpProbe()) }
+    LaunchedEffect(hub) {
+        probe = attempt { hub.mcpProbe(false) }.fold({ McpProbe(it) }, { McpProbe(failed = true) })
     }
-    Sheet(onDismiss, "When") {
-        Column(Modifier.padding(vertical = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-            FieldLabel("How often")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                KINDS.forEach { (k, label) ->
-                    Chip(
-                        label,
-                        { if (k != s.kind) write(k, s.day, s.time) },
-                        on = k == s.kind
-                    )
-                }
-                if (s.kind == "custom") Chip("Custom", null, on = true)
-            }
-            if (s.kind == "weekly") {
-                FieldLabel("Day")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    // Monday first, Sunday (0) last.
-                    List(DAYS_PER_WEEK) { (it + 1) % DAYS_PER_WEEK }.forEach { i ->
-                        Chip(
-                            DAY_NAMES[i].take(DAY_ABBR),
-                            { if (DAYS[i] != s.day) write("weekly", DAYS[i], s.time) },
-                            on = DAYS[i] == s.day
-                        )
-                    }
-                }
-            }
-            if (s.kind != "hourly" && s.kind != "custom") {
-                FieldLabel("Time")
-                FlowRow { Chip(s.time, { pickTime = true }, icon = "clock") }
-            }
-        }
-    }
-    if (pickTime) {
-        TimeDialog(
-            "Time",
-            s.time.take(2).toInt(),
-            s.time.takeLast(2).toInt(),
-            "Set",
-            "Cancel",
-            { h, m ->
-                pickTime = false
-                write(s.kind, s.day, "%02d:%02d".format(h, m))
-            },
-            { pickTime = false },
-            { pickTime = false }
-        )
-    }
+    return probe
 }
 
 // Chrome, each MCP server, then any other saved entry; a tap adds or
 // removes it.
 @Composable
-internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boolean, onDismiss: () -> Unit) {
+internal fun JobToolsSheet(
+    hub: Hub,
+    tools: String,
+    probe: McpProbe,
+    onTools: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
     val groups by hub.mcpGroups.collectAsStateWithLifecycle()
-    val tools = j.str("tools") ?: ""
     val picked = toolIds(tools)
-    val toggle = { id: String -> hub.codex.update(j, mapOf("tools" to toggleConnector(tools, id).ifEmpty { null })) }
-    val shown = probe.orEmpty().filter { groups[mcpHideKey(it.name)] != "hidden" }
+    val toggle = { id: String -> onTools(toggleConnector(tools, id).ifEmpty { null }) }
+    val shown = probe.servers.orEmpty().filter { groups[mcpHideKey(it.name)] != "hidden" }
     val known = listOf("browser") + shown.map { mcpToolId(it.name) }
-    Sheet(onDismiss, "Allowed tools") {
+    Sheet(onDismiss, "Allowed tools", padded = false) {
         Group {
             ChoiceRow("Chrome", checked = "browser" in picked, onClick = { toggle("browser") })
-            if (probe == null && !failed) {
+            if (probe.servers == null && !probe.failed) {
                 Hairline()
                 ListRow("Loading servers…", muted = true)
             }
@@ -217,7 +130,7 @@ internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Bo
                 )
             }
         }
-        if (failed) Footnote("Could not load the MCP servers")
+        if (probe.failed) Footnote("Could not load the MCP servers")
         Footnote(
             "Connectors it may use beyond reading, with no one watching. Chrome is AgentView's own browser; " +
                 "a server lets it use every tool that server has."
@@ -251,19 +164,24 @@ internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
 }
 
-// Auto, then each account by its label; a tap sets the job's account.
+// Auto, then each account by its label.
 @Composable
-internal fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
-    val picked = pickedAccount(j)
-    val set = { account: String? ->
-        hub.codex.update(j, mapOf("account" to account))
+internal fun JobAccountSheet(
+    profile: String,
+    account: String?,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val picked = knownAccount(account)
+    val set = { to: String? ->
+        onPick(to)
         onDismiss()
     }
-    Sheet(onDismiss, "Account") {
+    Sheet(onDismiss, "Account", padded = false) {
         Group {
             ChoiceRow(
                 "Auto",
-                ACCOUNT_LABEL[profileAccount(j.profile)],
+                ACCOUNT_LABEL[profileAccount(profile)],
                 checked = picked == null,
                 onClick = { set(null) }
             )
@@ -342,7 +260,6 @@ internal fun JobMenu(
     }, danger = true)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JobsListPage(
     hub: Hub,
@@ -351,19 +268,10 @@ fun JobsListPage(
     now: Long,
     actions: TaskActions,
     onAutopilot: () -> Unit,
-    onNew: (Row) -> Unit,
     onOpen: (Row) -> Unit
 ) {
-    val haptic = LocalHapticFeedback.current
-    val add = { preset: JobPreset? ->
-        newJob(
-            profile ?: WORK,
-            preset,
-            System.currentTimeMillis()
-        ).let { if (hub.codex.add(it)) onNew(it) }
-    }
+    var making by rememberSaveable { mutableStateOf<RoutineForm?>(null) }
     val jobs = remember(st.jobs, profile) { jobsOf(st.jobs, profile) }
-    val byJob = remember(st.runs) { runsByJob(st.runs) }
     val waiting = remember(
         st.items,
         profile,
@@ -373,8 +281,8 @@ fun JobsListPage(
         if (!hub.readOnly) {
             item {
                 Button(
-                    "New job",
-                    { add(null) },
+                    "New routine",
+                    { making = RoutineForm() },
                     Modifier.padding(start = Tokens.listPad, top = Tokens.sp4),
                     size = ButtonSize.Sm,
                     icon = "add"
@@ -385,61 +293,78 @@ fun JobsListPage(
         if (jobs.isEmpty()) {
             item {
                 EmptyState(
-                    "No jobs yet",
-                    "A job runs a prompt on a schedule, can add tasks, and sends you the result",
+                    "No routines yet",
+                    "A routine runs a prompt on a schedule, can add tasks, and sends you the result",
                     icon = "history",
                     small = false,
                     hue = av.cJob
                 )
             }
-            if (!hub.readOnly) {
-                item {
-                    FlowRow(
-                        Modifier.padding(horizontal = Tokens.listPad),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                    ) {
-                        JOB_PRESETS.values.forEach { p ->
-                            Button(
-                                p.name,
-                                { add(p) },
-                                size = ButtonSize.Sm,
-                                icon = "sparkle"
-                            )
-                        }
-                    }
-                }
-            }
+            if (!hub.readOnly) item { PresetButtons { making = presetForm(it) } }
         } else {
-            item {
-                Group {
-                    jobs.forEachIndexed { i, j ->
-                        if (i > 0) Hairline()
-                        val own = byJob.of(j)
-                        val state = jobState(j, own, now)
-                        val menu = remember(j.key) { mutableStateOf(false) }
-                        ListRow(
-                            jobName(j),
-                            listOfNotNull(
-                                jobMeta(j, own, st.paused, now),
-                                if (profile == null) profileLabel(j.profile) else null
-                            ).joinToString(" · "),
-                            onClick = { onOpen(j) },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menu.value = true
-                            },
-                            trailing = {
-                                if (state != null) StateBadge(state)
-                                MoreButton(
-                                    expanded = menu
-                                ) { close -> JobMenu(hub, actions, j, canRunNow(j, own, now), close) }
-                            }
-                        )
-                    }
-                }
-            }
+            item { JobList(hub, st, jobs, profile == null, now, actions, onOpen) }
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
+    making?.let { NewRoutineSheet(hub, actions, profile ?: WORK, it) { making = null } }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PresetButtons(onPick: (JobPreset) -> Unit) = FlowRow(
+    Modifier.padding(horizontal = Tokens.listPad),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    JOB_PRESETS.forEach { p -> Button(p.name, { onPick(p) }, size = ButtonSize.Sm, icon = "sparkle") }
+}
+
+@Composable
+private fun JobList(
+    hub: Hub,
+    st: CodexState,
+    jobs: List<Row>,
+    showProfile: Boolean,
+    now: Long,
+    actions: TaskActions,
+    onOpen: (Row) -> Unit
+) {
+    val byJob = remember(st.runs) { runsByJob(st.runs) }
+    Group {
+        jobs.forEachIndexed { i, j ->
+            if (i > 0) Hairline()
+            val own = byJob.of(j)
+            val whose = if (showProfile) profileLabel(j.profile) else null
+            val meta = listOfNotNull(jobMeta(j, own, st.paused, now), whose).joinToString(" · ")
+            JobRow(hub, actions, j, own, meta, now) { onOpen(j) }
+        }
+    }
+}
+
+@Composable
+private fun JobRow(
+    hub: Hub,
+    actions: TaskActions,
+    j: Row,
+    own: List<Row>,
+    meta: String,
+    now: Long,
+    onOpen: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val state = jobState(j, own, now)
+    val menu = remember(j.key) { mutableStateOf(false) }
+    ListRow(
+        jobName(j),
+        meta,
+        onClick = onOpen,
+        onLongClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            menu.value = true
+        },
+        trailing = {
+            if (state != null) StateBadge(state)
+            MoreButton(expanded = menu) { close -> JobMenu(hub, actions, j, canRunNow(j, own, now), close) }
+        }
+    )
 }

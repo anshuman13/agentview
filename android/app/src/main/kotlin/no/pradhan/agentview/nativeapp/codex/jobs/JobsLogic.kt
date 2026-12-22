@@ -1,14 +1,11 @@
 package no.pradhan.agentview.nativeapp.codex.jobs
 
-import kotlinx.serialization.json.JsonNull
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.composer.toolId
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.daysFrom
-import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
@@ -16,7 +13,6 @@ import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.net.unbilledText
-import java.util.UUID
 
 // How a schedule reads, and the state a job shows.
 
@@ -113,27 +109,7 @@ val DEPENDENCY_CHECK = JobPreset(
         "when everything is up to date.",
 )
 
-val JOB_PRESETS = mapOf(
-    "weekly-digest" to WEEKLY_DIGEST,
-    "morning-briefing" to MORNING_BRIEFING,
-    "pr-review-digest" to PR_REVIEW_DIGEST,
-    "dependency-check" to DEPENDENCY_CHECK
-)
-
-// The preset's name, schedule and prompt, else a blank weekday 08:00 job.
-fun newJob(profile: String, preset: JobPreset?, now: Long, id: String = UUID.randomUUID().toString()): Row {
-    val blank = Row("jobs", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("jobs").associateWith { JsonNull })
-    return edited(
-        blank,
-        mapOf(
-            "name" to (preset?.name ?: "New job"),
-            "schedule" to (preset?.schedule ?: "weekdays 08:00"),
-            "prompt" to (preset?.prompt ?: ""),
-            "enabled" to 1
-        ),
-        now
-    )
-}
+val JOB_PRESETS = listOf(WEEKLY_DIGEST, MORNING_BRIEFING, PR_REVIEW_DIGEST, DEPENDENCY_CHECK)
 
 fun runsOf(runs: List<Row>, j: Row) = runs.filter {
     !it.deleted && it.profile == j.profile && it.str("job_id") == j.id
@@ -198,15 +174,11 @@ fun nextText(t: Long, now: Long): String {
     return "$day ${clock(t)}"
 }
 
-fun jobEdits(j: Row, name: String, prompt: String): Map<String, Any?> = buildMap {
-    if (name != (j.str("name") ?: "")) put("name", name.trim().ifEmpty { "Untitled job" })
-    if (prompt != (j.str("prompt") ?: "")) put("prompt", prompt)
-}
-
 // PROFILE_ACCOUNT of shared/protocol.ts, and pickedAccount, jobAccount and jobScan of shared/tasks/jobRuns.ts: the
 // account picked on the job's page (null for Auto), the one it runs on, and the pause it waits under.
 fun profileAccount(profile: String) = if (profile == "work") "alt" else "main"
-fun pickedAccount(j: Row) = j.str("account")?.takeIf { it in ACCOUNT_LABEL }
+fun knownAccount(account: String?) = account?.takeIf { it in ACCOUNT_LABEL }
+fun pickedAccount(j: Row) = knownAccount(j.str("account"))
 fun jobAccount(j: Row) = pickedAccount(j) ?: profileAccount(j.profile)
 
 // jobProvider of shared/tasks/jobRuns.ts: the provider a coding job's chat runs on, Claude unless another is picked.
@@ -318,13 +290,21 @@ fun jobFields(j: Row): JobFields {
     )
 }
 
-fun accountLine(j: Row) = pickedAccount(j)?.let {
-    ACCOUNT_LABEL[it]
-} ?: if (j.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(j)]}"
+fun accountLine(account: String?, profile: String, coding: Boolean) = when {
+    knownAccount(account) != null -> ACCOUNT_LABEL.getValue(account.orEmpty())
+    coding -> "Auto"
+    else -> "Auto, ${ACCOUNT_LABEL[profileAccount(profile)]}"
+}
 
 fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf {
     it.isNotBlank()
 }?.let { toolLabels(it, servers).joinToString(", ") } ?: "None"
+
+// The form's value beside the row's title: the one tool's name, else how many.
+fun toolsValue(tools: String?, servers: List<String>): String {
+    val labels = toolLabels(tools.orEmpty(), servers)
+    return labels.singleOrNull() ?: if (labels.isEmpty()) "None" else "${labels.size} selected"
+}
 
 fun jobFootnotes(j: Row): List<String> {
     if (j.str("repo") == null) return emptyList()

@@ -114,11 +114,14 @@ import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.chat.trimHeld
 import no.pradhan.agentview.nativeapp.chat.turnEnd
 import no.pradhan.agentview.nativeapp.codex.autopilot.runCost
+import no.pradhan.agentview.nativeapp.codex.jobs.RoutineForm
 import no.pradhan.agentview.nativeapp.codex.jobs.failedJobs
+import no.pradhan.agentview.nativeapp.codex.jobs.formEdits
 import no.pradhan.agentview.nativeapp.codex.jobs.heldUntil
-import no.pradhan.agentview.nativeapp.codex.jobs.jobEdits
 import no.pradhan.agentview.nativeapp.codex.jobs.money
+import no.pradhan.agentview.nativeapp.codex.jobs.newRoutineFields
 import no.pradhan.agentview.nativeapp.codex.jobs.parseSchedule
+import no.pradhan.agentview.nativeapp.codex.jobs.routineForm
 import no.pradhan.agentview.nativeapp.codex.jobs.runAsk
 import no.pradhan.agentview.nativeapp.codex.jobs.scheduleOf
 import no.pradhan.agentview.nativeapp.codex.jobs.tasksOf
@@ -1459,10 +1462,31 @@ class SharedCasesTest {
 
     @Test fun jobEdit() {
         for (c in cases("job-edit")) {
-            val job = Row("jobs", "j", "work", f = c.getValue("job").jsonObject)
-            val expected = c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.content }
-            assertEquals(c.str("name"), expected, jobEdits(job, c.str("name_in"), c.str("prompt_in")))
+            val from = c.nullable("job")?.let { routineForm(Row("jobs", "j", "work", f = it.jsonObject)) }
+            val to = c.nullable("form")?.let { formOf(from ?: RoutineForm(), it.jsonObject) }
+                ?: from!!.copy(name = c.str("name_in"), prompt = c.str("prompt_in"))
+            val saved = if (from == null) newRoutineFields(to) else formEdits(from, to)
+            assertEquals(
+                c.str("name"),
+                c.getValue("expected").jsonObject,
+                JsonObject(saved.mapValues { toJson(it.value) })
+            )
         }
+    }
+
+    private fun formOf(from: RoutineForm, o: JsonObject): RoutineForm {
+        fun text(k: String, old: String) = o.nullable(k)?.jsonPrimitive?.content ?: old
+        fun optional(k: String, old: String?) = if (k in o) o.nullable(k)?.jsonPrimitive?.content else old
+        return from.copy(
+            name = text("name", from.name),
+            prompt = text("prompt", from.prompt),
+            kind = text("kind", from.kind),
+            day = text("day", from.day),
+            time = text("time", from.time),
+            account = optional("account", from.account),
+            tools = optional("tools", from.tools),
+            quiet = o["quiet"]?.jsonPrimitive?.boolean ?: from.quiet
+        )
     }
 
     @Test fun taskOrigin() {

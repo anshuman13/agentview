@@ -19,5 +19,68 @@
     "name_in": "Digest",
     "prompt_in": "Summarise.",
     "expected": {}
+  },
+  {
+    "name": "form: a new routine starts as every day at 09:00, switched on",
+    "job": null,
+    "form": { "name": " Digest ", "prompt": "Summarise." },
+    "expected": { "name": "Digest", "prompt": "Summarise.", "schedule": "daily 09:00", "enabled": 1 }
+  },
+  {
+    "name": "form: a new routine with every field set",
+    "job": null,
+    "form": {
+      "name": "Digest", "prompt": "Summarise.", "kind": "weekly", "day": "fri", "time": "16:00",
+      "account": "alt", "tools": "browser", "quiet": true
+    },
+    "expected": {
+      "name": "Digest", "prompt": "Summarise.", "schedule": "weekly fri 16:00", "enabled": 1,
+      "account": "alt", "tools": "browser", "quiet": 1
+    }
+  },
+  {
+    "name": "form: a new schedule clears the next run and keeps repo and provider",
+    "job": {
+      "name": "Digest", "prompt": "Summarise.", "schedule": "daily 07:30", "repo": "/repos/app", "provider": "codex",
+      "next_run_at": 5
+    },
+    "form": { "kind": "weekdays" },
+    "expected": { "schedule": "weekdays 07:30", "next_run_at": null }
+  },
+  {
+    "name": "form: every hour has no day or time",
+    "job": { "name": "Digest", "prompt": "Summarise.", "schedule": "weekly fri 16:00" },
+    "form": { "kind": "hourly" },
+    "expected": { "schedule": "hourly", "next_run_at": null }
+  },
+  {
+    "name": "form: a cron schedule stays when only the name changed",
+    "job": { "name": "Digest", "prompt": "Summarise.", "schedule": "*/15 0-8 * * 1-5" },
+    "form": { "name": "Weekly digest" },
+    "expected": { "name": "Weekly digest" }
+  },
+  {
+    "name": "form: a one-off schedule goes only when Repeats is changed",
+    "job": { "name": "Digest", "prompt": "Summarise.", "schedule": "once 2026-11-02 09:00" },
+    "form": { "kind": "daily", "time": "10:00" },
+    "expected": { "schedule": "daily 10:00", "next_run_at": null }
+  },
+  {
+    "name": "form: an empty schedule and an unknown account stay as saved",
+    "job": { "name": "Digest", "prompt": "Summarise.", "schedule": "", "account": "old", "tools": "browser" },
+    "form": { "prompt": "Summarise it." },
+    "expected": { "prompt": "Summarise it." }
+  },
+  {
+    "name": "form: Auto and no tools are saved as null, quiet off as 0",
+    "job": { "name": "Digest", "prompt": "Summarise.", "account": "main", "tools": "browser", "quiet": 1 },
+    "form": { "account": null, "tools": null, "quiet": false },
+    "expected": { "account": null, "tools": null, "quiet": 0 }
+  },
+  {
+    "name": "form: a repo routine without changes saves nothing",
+    "job": { "name": "Digest", "prompt": "Summarise.", "repo": "/repos/app", "provider": "codex", "quiet": 1 },
+    "form": {},
+    "expected": {}
   }
 ]
