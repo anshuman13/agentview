@@ -55,7 +55,12 @@ fn icon(name: &str) -> Icon {
 }
 
 fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
-    entries.iter().fold(menu, |m, e| {
+    entries.iter().enumerate().fold(menu, |m, (i, e)| {
+        let m = if e.danger && i > 0 && !entries[i - 1].danger {
+            m.separator()
+        } else {
+            m
+        };
         let act = e.act.clone();
         let item = PopupMenuItem::new(e.label.clone()).checked(e.on);
         let item = if e.icon.is_empty() {
