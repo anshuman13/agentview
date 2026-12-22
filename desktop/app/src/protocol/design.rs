@@ -61,6 +61,57 @@ pub struct DesignScreen {
     pub notes: Vec<VersionNotes>,
     // The file name of the reference's picture.
     pub picture: Option<String>,
+    // Compare: built without an approved design.
+    #[serde(default)]
+    pub undesigned: bool,
+    // None until the screen was compared, also while one that went back is built again.
+    pub built: Option<BuiltScreen>,
+    // Your answer is asked.
+    #[serde(default)]
+    pub waits: bool,
+    #[serde(default)]
+    pub accepted: bool,
+    // Sent back, and not started yet because other screens wait.
+    pub back: Option<SentBack>,
+    // The screen from before the build, for a change without a design.
+    #[serde(default, rename = "beforeBuild")]
+    pub before_build: Vec<BeforePicture>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BuiltScreen {
+    pub pictures: Vec<BuiltPicture>,
+    pub differences: Vec<DesignDifference>,
+    // Why pictures are missing.
+    pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct BuiltPicture {
+    pub state: String,
+    // "light" or "dark".
+    pub theme: String,
+    pub file: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct BeforePicture {
+    pub theme: String,
+    pub file: String,
+}
+
+// x and y are percent of the built picture.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DesignDifference {
+    pub state: String,
+    pub x: f64,
+    pub y: f64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct SentBack {
+    pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -121,5 +172,13 @@ pub enum DesignAct {
     Approve {
         screen: String,
         version: u32,
+    },
+    // Compare: Looks right, and Send back with your note.
+    Accept {
+        screen: String,
+    },
+    Back {
+        screen: String,
+        text: String,
     },
 }

@@ -1,9 +1,10 @@
 // The design of a chat's build, beside the chat: the choice of a path (choice.rs), the versions of each screen with their
-// states, pinned notes and the approval (view.rs), and a card for each version in the chat (cards.rs). What is on show,
+// states, pinned notes and the approval (view.rs), the built screens beside their designs (compare.rs), and a card for each version in the chat (cards.rs). What is on show,
 // approved and pinned lives on the server, so it is the same after a restart and in every window; the window holds only
 // what you are typing and what you just clicked.
 pub mod cards;
 mod choice;
+mod compare;
 pub mod rules;
 mod view;
 
@@ -97,7 +98,12 @@ pub struct DesignStep {
     // The reference stands beside the design.
     compares: bool,
     page: Option<Read<String>>,
-    picture: Option<Read<Arc<Image>>>,
+    // By file name: the reference, the built screens and those from before the build.
+    pictures: HashMap<String, Read<Arc<Image>>>,
+    // The room for a picture beside the design.
+    room: Size<Pixels>,
+    // The built screen a Send back is written for.
+    returns: Option<String>,
     preview: Entity<Preview>,
     // What the preview holds, and whether that is on show.
     held: Option<Page>,
@@ -125,7 +131,11 @@ impl DesignStep {
             }),
             cx.subscribe(&field, |s: &mut Self, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::PressEnter { .. }) {
-                    s.keep_note(cx);
+                    if s.returns.is_some() {
+                        s.send_back(cx);
+                    } else {
+                        s.keep_note(cx);
+                    }
                 }
             }),
         ];
@@ -147,7 +157,9 @@ impl DesignStep {
             path: None,
             compares: false,
             page: None,
-            picture: None,
+            pictures: HashMap::new(),
+            room: Size::default(),
+            returns: None,
             preview,
             held: None,
             shows: false,
@@ -194,8 +206,10 @@ impl DesignStep {
         self.state = "filled".into();
         (self.choosing, self.path) = (false, None);
         self.compares = false;
-        (self.page, self.picture) = (None, None);
+        self.page = None;
+        self.pictures.clear();
         self.draft = None;
+        self.returns = None;
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {
@@ -240,6 +254,10 @@ impl DesignStep {
         // A note belongs to the version it was pinned on.
         if self.draft.as_ref().is_some_and(|d| Some(&d.on) != on.as_ref()) {
             self.draft = None;
+        }
+        let compared = self.compared().map(|s| s.id.clone());
+        if self.returns != compared {
+            self.returns = None;
         }
         self.read_files(cx);
         if self.shows && self.page_now(cx).is_none() {
@@ -310,13 +328,13 @@ impl DesignStep {
         if !self.on_show() || !self.clear || self.covered {
             return None;
         }
-        let (s, v) = self.version()?;
+        let (s, v) = self.version().or_else(|| self.approved())?;
         let read = self.page.as_ref().filter(|r| r.is(&v.file, v.at))?;
         matches!(read.got, Some(Ok(_))).then(|| Page {
             file: v.file.clone(),
             at: v.at,
             device: if s.app == "phone" { "phone" } else { "desktop" },
-            state: rules::state(v, &self.state),
+            state: rules::state(v, &self.state_on(s)),
             dark: Theme::of(cx).dark,
         })
     }
@@ -379,9 +397,11 @@ impl DesignStep {
         if !self.is_open() {
             return;
         }
-        let Some((s, v)) = self.version() else { return };
-        let page = v.problem.is_none().then(|| (v.file.clone(), v.at));
-        let picture = s.picture.clone().filter(|_| self.compares);
+        let on = self.version().or_else(|| self.approved());
+        let page = on.and_then(|(_, v)| v.problem.is_none().then(|| (v.file.clone(), v.at)));
+        let reference = self.version().filter(|_| self.compares);
+        let reference = reference.and_then(|(s, _)| Some((s.picture.clone()?, 0.)));
+        let pictures: Vec<(String, f64)> = reference.into_iter().chain(self.compared_files(cx)).collect();
         if let Some((file, at)) = page
             && !self.page.as_ref().is_some_and(|r| r.is(&file, at))
         {
@@ -395,23 +415,31 @@ impl DesignStep {
                 }
             });
         }
-        if let Some(file) = picture
-            && !self.picture.as_ref().is_some_and(|r| r.is(&file, 0.))
-        {
-            self.picture = Some(Read::new(&file, 0.));
-            let format = match file.rsplit('.').next() {
-                Some("jpg") => ImageFormat::Jpeg,
-                Some("webp") => ImageFormat::Webp,
-                _ => ImageFormat::Png,
-            };
-            let name = file.clone();
-            self.read(&file, cx, move |s, got, cx| {
-                if let Some(read) = s.picture.as_mut().filter(|r| r.is(&name, 0.)) {
-                    read.got = Some(got.map(|b| Arc::new(Image::from_bytes(format, b))));
-                    cx.notify();
-                }
-            });
+        for (file, at) in pictures {
+            self.read_picture(file, at, cx);
         }
+    }
+
+    // A picture that was made again keeps its name, and the old one shows until the new one is read.
+    fn read_picture(&mut self, file: String, at: f64, cx: &mut Context<Self>) {
+        if self.pictures.get(&file).is_some_and(|r| r.is(&file, at)) {
+            return;
+        }
+        let mut read = Read::new(&file, at);
+        read.got = self.pictures.remove(&file).and_then(|r| r.got);
+        self.pictures.insert(file.clone(), read);
+        let format = match file.rsplit('.').next() {
+            Some("jpg") => ImageFormat::Jpeg,
+            Some("webp") => ImageFormat::Webp,
+            _ => ImageFormat::Png,
+        };
+        let name = file.clone();
+        self.read(&file, cx, move |s, got, cx| {
+            if let Some(read) = s.pictures.get_mut(&name).filter(|r| r.at == at) {
+                read.got = Some(got.map(|b| Arc::new(Image::from_bytes(format, b))));
+                cx.notify();
+            }
+        });
     }
 
     // Reads a file of this build's design.
@@ -481,6 +509,10 @@ impl DesignStep {
 
     // A screen's tab, with the version you approved or the newest.
     fn show_screen(&mut self, id: &str, cx: &mut Context<Self>) {
+        if self.compared().is_some() {
+            self.pick = Some((id.to_owned(), None));
+            return self.changed(cx);
+        }
         let found = self.design.as_ref().and_then(|d| d.screens.iter().find(|s| s.id == id));
         let Some(s) = found else { return };
         let newest = s.versions.last().map(|v| v.version);
@@ -621,6 +653,7 @@ impl DesignStep {
 
     fn drop_draft(&mut self, cx: &mut Context<Self>) {
         self.draft = None;
+        self.returns = None;
         cx.notify();
     }
 
@@ -739,6 +772,7 @@ impl DesignStep {
             "writes": self.draft.as_ref().map(|_| self.field.read(cx).value().to_string()),
             "pins": self.pins.len(),
             "compares": self.compares,
+            "compare": self.compare_state(cx),
             "foot": rules::foot(d, self.running()),
             "approves": self.approvable(cx).is_some(),
             "takesBox": self.takes_box(cx),

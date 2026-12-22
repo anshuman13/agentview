@@ -1,6 +1,8 @@
 // What the design beside a chat says and shows. What a build does with an answer is the server's
 // (`server/src/session/build/designActs.ts`); nothing here changes that.
-use crate::protocol::{BuildDesign, BuildRun, DesignNote, DesignScreen, DesignStage, DesignVersion, ScreenVersion};
+use crate::protocol::{
+    BuildDesign, BuildRun, BuiltPicture, DesignNote, DesignScreen, DesignStage, DesignVersion, ScreenVersion,
+};
 
 // The least width of the chat beside the design, and of the design.
 const CHAT_MIN: f32 = 380.;
@@ -168,6 +170,76 @@ pub fn foot(d: &BuildDesign, running: bool) -> String {
         DesignStage::Spec => format!("{all}. Build all starts the build."),
         _ => format!("{all}."),
     }
+}
+
+const LOOK_AT_BUILT: &str = "Look at the built screens";
+const STATES: [&str; 4] = ["filled", "empty", "loading", "failed"];
+
+// The screen Compare shows: the one you picked, else the first that waits for you.
+pub fn compared<'a>(d: &'a BuildDesign, pick: &Pick) -> Option<&'a DesignScreen> {
+    let all = || d.screens.iter();
+    let picked = pick.as_ref().and_then(|(id, _)| all().find(|s| s.id == *id));
+    picked
+        .or_else(|| all().find(|s| s.waits && !s.accepted && s.back.is_none()))
+        .or_else(|| all().find(|s| s.built.is_some()))
+        .or_else(|| all().next())
+}
+
+// Your answer is taken, also in place of a Send back that has not started.
+pub fn takes_look(s: &DesignScreen, run: &BuildRun, running: bool) -> bool {
+    let asks = !s.accepted && (s.waits || s.back.is_some());
+    asks && !running && run.state == "paused" && run.why == LOOK_AT_BUILT
+}
+
+// The states Compare has something to show of: those of the approved version, and any other that was built.
+pub fn built_states(s: &DesignScreen) -> Vec<String> {
+    let Some(b) = &s.built else { return Vec::new() };
+    let drawn = approved(s).map_or(&[][..], |v| &v.states);
+    let has = |state: &str| {
+        drawn.iter().any(|x| x == state)
+            || b.pictures.iter().any(|p| p.state == state)
+            || b.differences.iter().any(|x| x.state == state)
+    };
+    let all = STATES.iter().filter(|state| has(state));
+    all.map(|state| (*state).to_owned()).collect()
+}
+
+pub fn approved(s: &DesignScreen) -> Option<&DesignVersion> {
+    s.approved.and_then(|n| s.versions.iter().find(|v| v.version == n))
+}
+
+// The built picture of a state in the app's theme, else in the other one.
+pub fn built_picture<'a>(s: &'a DesignScreen, state: &str, theme: &str) -> Option<&'a BuiltPicture> {
+    let own = || s.built.iter().flat_map(|b| &b.pictures).filter(|p| p.state == state);
+    own().find(|p| p.theme == theme).or_else(|| own().next())
+}
+
+// What stands over the left side.
+pub fn designed_label(s: &DesignScreen) -> String {
+    match s.approved {
+        Some(n) => format!("Approved, version {n}"),
+        None if !s.before_build.is_empty() && !s.undesigned => "Before".into(),
+        None => "Not designed".into(),
+    }
+}
+
+pub fn compare_foot(d: &BuildDesign, s: &DesignScreen) -> String {
+    let at = d.screens.iter().position(|x| x.id == s.id).map_or(1, |i| i + 1);
+    let of = match d.screens.len() {
+        1 => String::new(),
+        n => format!(", {at} of {n} screens"),
+    };
+    let checked = if s.built.is_some() {
+        "Checked by an agent that did not build it."
+    } else {
+        "Not compared yet."
+    };
+    format!("{}{of}. {checked}", s.name)
+}
+
+// The turn that compares ended without its result.
+pub fn compare_stopped(run: &BuildRun) -> bool {
+    run.state == "paused" && run.why != LOOK_AT_BUILT
 }
 
 // A turn of the design step or of the spec ended without what it was for, and the body does not say so.
@@ -378,9 +450,37 @@ mod tests {
             };
             assert_eq!(is_stuck(&laid(&all, case), &run), case["want"], "{}", case["name"]);
         }
+        for case in cases(&all, "compare") {
+            let d = laid(&all, case);
+            let pick: Pick = case["pick"].as_str().map(|id| (id.to_owned(), None));
+            let s = compared(&d, &pick).unwrap();
+            let run = BuildRun {
+                state: "paused".into(),
+                why: LOOK_AT_BUILT.into(),
+                ..BuildRun::default()
+            };
+            let got = json!({
+                "screen": s.id, "label": designed_label(s), "foot": compare_foot(&d, s), "asks": takes_look(s, &run, false),
+            });
+            assert_eq!(got, case["want"], "{}", case["name"]);
+            assert!(!takes_look(s, &run, true));
+        }
         for case in cases(&all, "asksForVersion") {
             assert_eq!(asks_for_version(text(&case["text"])), case["want"], "{case}");
         }
+    }
+
+    #[test]
+    fn a_state_without_its_picture_still_shows() {
+        let mut d = design(json!({}));
+        let s = &mut d.screens[1];
+        assert!(built_states(s).is_empty());
+        let light = json!({ "state": "filled", "theme": "light", "file": "a.png" });
+        s.built =
+            serde_json::from_value(json!({ "pictures": [light], "differences": [], "problem": "No data" })).unwrap();
+        assert_eq!(built_states(s), ["filled", "empty"]);
+        assert_eq!(built_picture(s, "filled", "dark").unwrap().file, "a.png");
+        assert_eq!(built_picture(s, "empty", "light"), None);
     }
 
     #[test]

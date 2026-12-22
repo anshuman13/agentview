@@ -7,8 +7,8 @@ mod session;
 
 pub use client::ClientMessage;
 pub use design::{
-    BuildDesign, DesignAct, DesignNote, DesignScreen, DesignStage, DesignVersion, RunDesign, ScreenVersion,
-    VersionNotes,
+    BuildDesign, BuiltPicture, DesignAct, DesignDifference, DesignNote, DesignScreen, DesignStage, DesignVersion,
+    RunDesign, ScreenVersion, VersionNotes,
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
 pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild, TaskCommit};

@@ -172,18 +172,22 @@ impl Preview {
 
     // The frame's size in the stage: the device's width (desktop fills the height), scaled down to fit.
     fn frame_size(&self) -> (Pixels, Pixels) {
-        let (w, h) = device_size(self.device);
-        let scale = self.zoom();
+        let w = frame_width(self.device, self.stage);
         if self.device == "phone" {
-            (px(w * scale), px(h * scale))
+            (w, px(device_size(self.device).1 * self.zoom()))
         } else {
-            (px(w * scale), self.stage.height.max(px(1.)))
+            (w, self.stage.height.max(px(1.)))
         }
     }
 }
 
 fn device_size(device: &str) -> (f32, f32) {
     if device == "phone" { PHONE } else { DESKTOP }
+}
+
+// How wide a page or a picture of this device is in a stage of that size.
+pub fn frame_width(device: &str, stage: Size<Pixels>) -> Pixels {
+    px(device_size(device).0 * zoom(device, stage))
 }
 
 // How far the page is scaled so the device fits the stage, at most 1; the page itself zooms by this.

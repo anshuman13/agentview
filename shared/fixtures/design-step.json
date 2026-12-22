@@ -753,5 +753,411 @@
       "text": "Please approve nothing yet",
       "want": true
     }
+  ],
+  "compare": [
+    {
+      "name": "the first that waits",
+      "design": {
+        "step": "compare",
+        "screens": [
+          {
+            "id": "phone",
+            "name": "Work on the phone",
+            "app": "phone",
+            "change": "layout",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 200,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              }
+            ],
+            "approved": 1,
+            "notes": [],
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "accepted": true
+          },
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 100,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              },
+              {
+                "version": 2,
+                "at": 300,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v2.html"
+              }
+            ],
+            "notes": [
+              {
+                "version": 2,
+                "notes": [
+                  {
+                    "state": "empty",
+                    "x": 50.5,
+                    "y": 20.5,
+                    "under": "Add",
+                    "text": "One button"
+                  }
+                ]
+              }
+            ],
+            "approved": 2,
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "waits": true
+          }
+        ]
+      },
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "label": "Approved, version 2",
+        "foot": "Work, 2 of 2 screens. Checked by an agent that did not build it.",
+        "asks": true
+      }
+    },
+    {
+      "name": "an accepted one you picked",
+      "design": {
+        "step": "compare",
+        "screens": [
+          {
+            "id": "phone",
+            "name": "Work on the phone",
+            "app": "phone",
+            "change": "layout",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 200,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              }
+            ],
+            "approved": 1,
+            "notes": [],
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "accepted": true
+          },
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 100,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              },
+              {
+                "version": 2,
+                "at": 300,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v2.html"
+              }
+            ],
+            "notes": [
+              {
+                "version": 2,
+                "notes": [
+                  {
+                    "state": "empty",
+                    "x": 50.5,
+                    "y": 20.5,
+                    "under": "Add",
+                    "text": "One button"
+                  }
+                ]
+              }
+            ],
+            "approved": 2,
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "waits": true
+          }
+        ]
+      },
+      "pick": "phone",
+      "want": {
+        "screen": "phone",
+        "label": "Approved, version 1",
+        "foot": "Work on the phone, 1 of 2 screens. Checked by an agent that did not build it.",
+        "asks": false
+      }
+    },
+    {
+      "name": "a screen that goes back can be answered again",
+      "design": {
+        "step": "compare",
+        "screens": [
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 100,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              },
+              {
+                "version": 2,
+                "at": 300,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v2.html"
+              }
+            ],
+            "notes": [
+              {
+                "version": 2,
+                "notes": [
+                  {
+                    "state": "empty",
+                    "x": 50.5,
+                    "y": 20.5,
+                    "under": "Add",
+                    "text": "One button"
+                  }
+                ]
+              }
+            ],
+            "approved": 2,
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "back": {
+              "text": "Wider"
+            }
+          },
+          {
+            "id": "phone",
+            "name": "Work on the phone",
+            "app": "phone",
+            "change": "layout",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 200,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              }
+            ],
+            "approved": 1,
+            "notes": [],
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "waits": true
+          }
+        ]
+      },
+      "pick": "work",
+      "want": {
+        "screen": "work",
+        "label": "Approved, version 2",
+        "foot": "Work, 1 of 2 screens. Checked by an agent that did not build it.",
+        "asks": true
+      }
+    },
+    {
+      "name": "a small change asks nothing",
+      "design": {
+        "step": "compare",
+        "screens": [
+          {
+            "id": "row",
+            "name": "Sidebar",
+            "app": "desktop",
+            "change": "small",
+            "why": "",
+            "designed": false,
+            "versions": [],
+            "notes": [],
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "beforeBuild": [
+              {
+                "theme": "light",
+                "file": "row.before.light.png"
+              }
+            ]
+          }
+        ]
+      },
+      "pick": null,
+      "want": {
+        "screen": "row",
+        "label": "Before",
+        "foot": "Sidebar. Checked by an agent that did not build it.",
+        "asks": false
+      }
+    },
+    {
+      "name": "a screen nobody designed",
+      "design": {
+        "step": "compare",
+        "screens": [
+          {
+            "id": "row",
+            "name": "Sidebar",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": false,
+            "versions": [],
+            "notes": [],
+            "undesigned": true,
+            "built": {
+              "pictures": [],
+              "differences": []
+            },
+            "waits": true
+          }
+        ]
+      },
+      "pick": null,
+      "want": {
+        "screen": "row",
+        "label": "Not designed",
+        "foot": "Sidebar. Checked by an agent that did not build it.",
+        "asks": true
+      }
+    },
+    {
+      "name": "not compared yet",
+      "design": {
+        "step": "compare",
+        "screens": [
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 100,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              },
+              {
+                "version": 2,
+                "at": 300,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v2.html"
+              }
+            ],
+            "notes": [
+              {
+                "version": 2,
+                "notes": [
+                  {
+                    "state": "empty",
+                    "x": 50.5,
+                    "y": 20.5,
+                    "under": "Add",
+                    "text": "One button"
+                  }
+                ]
+              }
+            ],
+            "approved": 2
+          }
+        ]
+      },
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "label": "Approved, version 2",
+        "foot": "Work. Not compared yet.",
+        "asks": false
+      }
+    }
   ]
 }

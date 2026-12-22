@@ -13,9 +13,9 @@ use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, Theme, kit, tokens};
 
 const HEAD_H: Pixels = px(48.);
-const PAD: Pixels = px(22.);
+pub(super) const PAD: Pixels = px(22.);
 // The notes under the design scroll past this height.
-const NOTES_H: Pixels = px(132.);
+pub(super) const NOTES_H: Pixels = px(132.);
 
 impl Render for DesignStep {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -29,6 +29,15 @@ impl Render for DesignStep {
         };
         if stale {
             cx.defer_in(window, |s, window, cx| s.sync(window, cx));
+        }
+        // Compare has a picture for each theme.
+        if self.on_show()
+            && self
+                .compared_files(cx)
+                .iter()
+                .any(|(f, _)| !self.pictures.contains_key(f))
+        {
+            cx.defer_in(window, |s, _, cx| s.changed(cx));
         }
         let c = Theme::of(cx).c;
         let root = div()
@@ -55,15 +64,12 @@ impl Render for DesignStep {
         let root = root.child(self.head(Some(&d), &c, cx)).children(failed);
         match self.body() {
             Some(Body::Choose) => root.child(self.choice(&d, &c, cx)),
-            // The built screens have no view of their own yet.
-            Some(Body::Compare) => root.child(
-                div()
-                    .p(PAD)
-                    .child(kit::empty("The built screens are compared with their designs", &c)),
-            ),
+            Some(Body::Compare) => root.children(self.compare(&d, &c, cx)),
             body => {
                 let screen = rules::screen(&d, &self.pick).cloned();
-                root.child(self.tabs(&d, screen.as_ref(), &c, cx))
+                let tabs = d.screens.iter().filter(|s| s.designed);
+                let tabs = tabs.map(|s| (s, s.approved.is_some()));
+                root.child(self.tabs(tabs, screen.as_ref(), &c, cx))
                     .children(screen.as_ref().map(|s| self.bar(&d, s, &c, cx)))
                     .child(self.stage(body, screen.as_ref(), &c, cx))
                     .children(self.notes(&c, cx))
@@ -73,11 +79,42 @@ impl Render for DesignStep {
     }
 }
 
-fn small(text: impl Into<SharedString>, color: Hsla) -> Div {
+pub(super) fn small(text: impl Into<SharedString>, color: Hsla) -> Div {
     div().text_size(tokens::TEXT_SMALL).text_color(color).child(text.into())
 }
 
-fn state_name(state: &str) -> &'static str {
+pub(super) fn state_picker(states: &[String], now: &str, c: &Colors, cx: &Context<DesignStep>) -> Div {
+    let items = states.iter().map(|state| {
+        let to = state.clone();
+        kit::seg_item(
+            SharedString::from(format!("design-state-{state}")),
+            state_name(state),
+            *state == now,
+            c,
+        )
+        .debug_selector(|| format!("design-state-{state}"))
+        .on_click(cx.listener(move |s, _, _, cx| s.set_state(to.clone(), cx)))
+    });
+    kit::segmented(items, c)
+}
+
+// The number of a note or a difference.
+pub(super) fn number(n: usize, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(20.))
+        .rounded_full()
+        .bg(c.accent)
+        .text_color(c.surf_bg)
+        .text_size(tokens::TEXT_META)
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(n.to_string())
+}
+
+pub(super) fn state_name(state: &str) -> &'static str {
     match state {
         "empty" => "Empty",
         "loading" => "Loading",
@@ -141,8 +178,15 @@ impl DesignStep {
             .children(close)
     }
 
-    fn tabs(&self, d: &BuildDesign, on: Option<&DesignScreen>, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
-        let tabs = d.screens.iter().filter(|s| s.designed).map(|s| {
+    // The screens, each with whether it has your yes.
+    pub(super) fn tabs<'a>(
+        &self,
+        screens: impl Iterator<Item = (&'a DesignScreen, bool)>,
+        on: Option<&DesignScreen>,
+        c: &Colors,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let tabs = screens.map(|(s, yes)| {
             let (id, hover) = (s.id.clone(), c.fg_strong);
             let picked = on.is_some_and(|o| o.id == s.id);
             div()
@@ -160,7 +204,7 @@ impl DesignStep {
                 .when(picked, |t| t.font_weight(FontWeight::MEDIUM))
                 .cursor_pointer()
                 .hover(move |t| t.text_color(hover))
-                .children(s.approved.map(|_| kit::icon("check", px(14.), c.ok)))
+                .children(yes.then(|| kit::icon("check", px(14.), c.ok)))
                 .child(s.name.clone())
                 .on_click(cx.listener(move |s, _, _, cx| s.show_screen(&id, cx)))
         });
@@ -199,18 +243,7 @@ impl DesignStep {
         }
         let states = self.version().filter(|(_, v)| v.problem.is_none()).map(|(_, v)| {
             let now = rules::state(v, &self.state);
-            let items = v.states.iter().map(|state| {
-                let to = state.clone();
-                kit::seg_item(
-                    SharedString::from(format!("design-state-{state}")),
-                    state_name(state),
-                    *state == now,
-                    c,
-                )
-                .debug_selector(|| format!("design-state-{state}"))
-                .on_click(cx.listener(move |s, _, _, cx| s.set_state(to.clone(), cx)))
-            });
-            kit::segmented(items, c)
+            state_picker(&v.states, &now, c, cx)
         });
         div()
             .flex()
@@ -269,7 +302,7 @@ impl DesignStep {
                         kit::button("design-read", "Retry", c).on_click(cx.listener(|s, _, _, cx| s.read_again(cx)));
                     return stage.child(kit::failed(format!("Could not load the design: {why}"), Some(retry), c));
                 }
-                (None, Some(Ok(_))) => return stage.child(self.design_el(c)),
+                (None, Some(Ok(_))) => return stage.child(self.design_el(c, cx)),
                 (None, None) => return stage.child(kit::empty("Loading…", c)),
             },
             _ => centre(div().child(small("No version yet", c.fg_muted))),
@@ -277,7 +310,7 @@ impl DesignStep {
         stage.child(said)
     }
 
-    fn again(&self, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
+    pub(super) fn again(&self, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         kit::button("design-again", "Try again", c)
             .debug_selector(|| "design-again".into())
             .when(self.busy, |b| b.opacity(0.5))
@@ -308,21 +341,12 @@ impl DesignStep {
     }
 
     // The page, with the picture of the reference on its left while they are compared.
-    fn design_el(&self, c: &Colors) -> Div {
+    fn design_el(&self, c: &Colors, cx: &Context<Self>) -> Div {
         let page = div().flex_1().min_w_0().h_full().child(self.preview.clone());
-        let reference = self.compares.then(|| {
-            let got = self.picture.as_ref().and_then(|r| r.got.as_ref());
-            let beside = div().flex().flex_1().min_w_0().h_full().justify_center();
-            match got {
-                Some(Ok(image)) => beside.child(
-                    img(image.clone())
-                        .max_w_full()
-                        .max_h_full()
-                        .object_fit(ObjectFit::ScaleDown),
-                ),
-                Some(Err(why)) => beside.child(small(why.clone(), c.err)),
-                None => beside.child(small("Loading…", c.fg_muted)),
-            }
+        let reference = self.version().filter(|_| self.compares);
+        let reference = reference.and_then(|(s, _)| {
+            let picture = self.picture(s.picture.as_ref()?, s, Vec::new(), c, cx);
+            Some(div().flex_1().min_w_0().h_full().child(picture))
         });
         div()
             .flex()
@@ -339,20 +363,6 @@ impl DesignStep {
         if own.is_empty() && self.draft.is_none() {
             return None;
         }
-        let number = |n: usize| {
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .justify_center()
-                .size(px(20.))
-                .rounded_full()
-                .bg(c.accent)
-                .text_color(c.surf_bg)
-                .text_size(tokens::TEXT_META)
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(n.to_string())
-        };
         let field = |n: usize| {
             div()
                 .flex()
@@ -360,7 +370,7 @@ impl DesignStep {
                 .items_center()
                 .gap(tokens::SPACE_8)
                 .debug_selector(|| "design-note-field".into())
-                .child(number(n))
+                .child(number(n, c))
                 .child(
                     kit::field(c)
                         .flex_1()
@@ -394,7 +404,7 @@ impl DesignStep {
                 .rounded(tokens::R_CONTROL)
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
-                .child(number(i + 1))
+                .child(number(i + 1, c))
                 .child(small(note.text.clone(), strong).flex_1().min_w_0().truncate())
                 .children(other.map(|name| small(name, c.fg_muted).flex_none()))
                 .child(
@@ -479,6 +489,6 @@ impl DesignStep {
     }
 }
 
-fn stage_centre(said: Div) -> Div {
+pub(super) fn stage_centre(said: Div) -> Div {
     div().flex().size_full().items_center().justify_center().child(said)
 }

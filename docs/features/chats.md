@@ -64,6 +64,10 @@ Redacted blocks arrive empty and Codex chats send none.
     it. A click on a pin or a note edits it. The notes go along with the next message
   - While the design waits, the box ("Say what to change") asks for the next version of the one on show, also empty when
     notes are pinned there. "Approve ..." and commands go as typed
+  - Compare (`compare.rs`) has a tab per screen, ticked when accepted, and the approved version beside the built picture in the
+    state you pick, with the differences numbered on it and listed below. Looks right goes on to the next screen, and Send back
+    takes a note, which a screen without differences needs. A missing picture says why, a screen nobody designed says "Not
+    designed", and a small change shows the screen from before the build. An answer to send back can be changed until the build goes on
 - **Design of a build on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
   chat, opened by Show design where the build waits for it (chat, Tasks, Running, build card), Design in the chat's menu or on the
   line above a build's chat, the build's notification, and Start design beside Build all under the spec. Back returns to the chat.

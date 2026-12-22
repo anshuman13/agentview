@@ -23,9 +23,14 @@ fn an_answer_to_a_design_reads_as_the_server_takes_it() {
             notes: vec![note],
         },
         DesignAct::Send {
-            screen,
+            screen: screen.clone(),
             version,
             text: "iterate".into(),
+        },
+        DesignAct::Accept { screen: screen.clone() },
+        DesignAct::Back {
+            screen,
+            text: "Wider".into(),
         },
     ];
     let want = serde_json::json!([
@@ -33,6 +38,8 @@ fn an_answer_to_a_design_reads_as_the_server_takes_it() {
         { "op": "notes", "screen": "work", "version": 2, "notes": [
             { "state": "empty", "x": 52.3, "y": 4.0, "under": "Add", "text": "One button" }] },
         { "op": "send", "screen": "work", "version": 2, "text": "iterate" },
+        { "op": "accept", "screen": "work" },
+        { "op": "back", "screen": "work", "text": "Wider" },
     ]);
     assert_eq!(serde_json::to_value(acts).unwrap(), want);
 }
