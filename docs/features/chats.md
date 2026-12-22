@@ -51,7 +51,7 @@ Redacted blocks arrive empty and Codex chats send none.
   lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or
   question is answered in its row. A click on a command shows its output, on a build or side chat opens it. The rules are
   shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
-- **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now;
+- **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
   usage limit resets. Remove puts the text back in an empty box, so it is also how you edit. One the agent had read by
   then stays in the chat and says "Already read"

@@ -2,6 +2,7 @@
 // runs the same cases (`shared/fixtures/queue-strip.json`).
 use std::sync::LazyLock;
 
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use regex::Regex;
@@ -214,10 +215,15 @@ impl Waiting {
     fn row(&self, m: &Message, alone: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let button = |name: &&'static str| {
             let (name, id) = (*name, m.id.clone());
-            let label = if name == "remove" { "Remove" } else { "Send now" };
+            let (icon, tip) = if name == "remove" {
+                ("close", "Remove")
+            } else {
+                ("send", "Send now")
+            };
             let key = format!("{name}-{id}");
-            kit::button(SharedString::from(key.clone()), label, c)
+            kit::icon_button(SharedString::from(key.clone()), icon, c)
                 .debug_selector(|| key)
+                .tooltip(move |w, cx| Tooltip::new(tip).build(w, cx))
                 .on_click(cx.listener(move |w, _, _, cx| match name {
                     "remove" => w.remove(&id, cx),
                     _ => w.send_now(&id, cx),
