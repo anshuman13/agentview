@@ -9,6 +9,7 @@ use serde_json::json;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
+use super::api::{read, wrote};
 use super::{Api, NetResult};
 
 // The close code the server sends when the terminal no longer exists.
@@ -24,29 +25,23 @@ pub struct TermInfo {
 
 impl Api {
     pub fn terms(&self, chat: &str) -> NetResult<Vec<TermInfo>> {
-        let body = self
-            .agent
-            .get(&self.url("/api/terms", &[("chat", chat)]))
-            .call()?
-            .into_body()
-            .read_to_string()?;
+        let sent = self.agent.get(&self.url("/api/terms", &[("chat", chat)])).call();
+        let body = read(sent)?.into_body().read_to_string()?;
         Ok(serde_json::from_str(&body)?)
     }
 
     pub fn create_term(&self, chat: &str) -> NetResult<TermInfo> {
-        let body = self
-            .agent
-            .post(&self.url("/api/terms", &[("chat", chat)]))
-            .send_empty()?
-            .into_body()
-            .read_to_string()?;
+        let sent = self.agent.post(&self.url("/api/terms", &[("chat", chat)])).send_empty();
+        let body = wrote(sent)?.into_body().read_to_string()?;
         Ok(serde_json::from_str(&body)?)
     }
 
     pub fn close_term(&self, chat: &str, id: &str) -> NetResult<()> {
-        self.agent
+        let sent = self
+            .agent
             .delete(&self.url("/api/terms", &[("chat", chat), ("id", id)]))
-            .call()?;
+            .call();
+        wrote(sent)?;
         Ok(())
     }
 

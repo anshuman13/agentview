@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::api::reply_text;
+use super::api::{read, reply_text, wrote};
 use super::{Api, NetResult};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -67,7 +67,7 @@ impl Api {
     // GET /api/image: the file's bytes and its mime type.
     pub fn image_bytes(&self, chat: &str, path: &str) -> NetResult<(Vec<u8>, String)> {
         let url = self.url("/api/image", &[("chat", chat), ("path", path)]);
-        let mut r = self.agent.get(&url).call()?;
+        let mut r = read(self.agent.get(&url).call())?;
         let mime = r
             .headers()
             .get("content-type")
@@ -80,26 +80,21 @@ impl Api {
     // POST /api/paste: the server saves the pasted bytes and answers with their path.
     pub fn paste(&self, name: &str, mime: &str, bytes: &[u8]) -> NetResult<String> {
         let url = self.url("/api/paste", &[("name", name)]);
-        let body = self
+        let sent = self
             .agent
             .post(&url)
+            .config()
+            .http_status_as_error(false)
+            .build()
             .header("content-type", mime)
-            .send(bytes)?
-            .body_mut()
-            .read_to_string()?;
-        let v: Value = serde_json::from_str(&body)?;
+            .send(bytes);
+        let v: Value = serde_json::from_str(&reply_text(wrote(sent)?)?)?;
         Ok(v["path"].as_str().unwrap_or_default().to_owned())
     }
 
     pub(super) fn get_text(&self, url: &str) -> NetResult<String> {
-        reply_text(
-            self.agent
-                .get(url)
-                .config()
-                .http_status_as_error(false)
-                .build()
-                .call()?,
-        )
+        let sent = self.agent.get(url).config().http_status_as_error(false).build().call();
+        reply_text(read(sent)?)
     }
 
     fn post_fs(&self, chat: &str, route: &str, body: Value) -> NetResult<()> {
@@ -111,8 +106,8 @@ impl Api {
             .http_status_as_error(false)
             .build()
             .header("content-type", "application/json")
-            .send(body.to_string())?;
-        reply_text(r).map(|_| ())
+            .send(body.to_string());
+        reply_text(wrote(r)?).map(|_| ())
     }
 
     // Every file of the chat's folder (git's tracked and untracked ones), sorted.
@@ -146,7 +141,8 @@ impl Api {
             .config()
             .http_status_as_error(false)
             .build()
-            .send(text)?;
+            .send(text);
+        let r = wrote(r)?;
         if r.status().as_u16() == 409 {
             return Ok(Saved::Conflict);
         }

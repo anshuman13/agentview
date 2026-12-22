@@ -3,6 +3,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::api::read;
 use super::{Api, NetResult};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -82,12 +83,12 @@ pub fn has_language(path: &str) -> bool {
 impl Api {
     fn post_json(&self, chat: &str, route: &str, body: Value) -> NetResult<String> {
         let url = self.url(route, &[("chat", chat)]);
-        let mut r = self
+        let sent = self
             .agent
             .post(&url)
             .header("content-type", "application/json")
-            .send(body.to_string())?;
-        Ok(r.body_mut().with_config().limit(64 << 20).read_to_string()?)
+            .send(body.to_string());
+        Ok(read(sent)?.body_mut().with_config().limit(64 << 20).read_to_string()?)
     }
 
     pub fn ts(&self, chat: &str, path: &str, text: &str, op: &str, pos: usize) -> NetResult<TsReply> {

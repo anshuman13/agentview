@@ -6,6 +6,7 @@ use hubstore::sync::Change;
 use serde_json::{Value, json};
 
 use super::Api;
+use super::api::read;
 
 const SYNC_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -16,7 +17,7 @@ impl Api {
         if full {
             body["full"] = json!(true);
         }
-        let mut r = self
+        let sent = self
             .agent
             .post(&self.url("/api/assistant/sync", &[]))
             .config()
@@ -24,8 +25,8 @@ impl Api {
             .timeout_global(Some(SYNC_TIMEOUT))
             .build()
             .header("content-type", "application/json")
-            .send(body.to_string())
-            .map_err(|e| e.to_string())?;
+            .send(body.to_string());
+        let mut r = read(sent).map_err(|e| e.to_string())?;
         let status = r.status().as_u16();
         let text = r
             .body_mut()
@@ -47,15 +48,15 @@ impl Api {
     // GET /api/assistant/transcript: a meeting's transcript text, None when the hub keeps none (404).
     pub fn hub_transcript(&self, profile: &str, id: &str) -> Result<Option<String>, String> {
         let url = self.url("/api/assistant/transcript", &[("profile", profile), ("id", id)]);
-        let mut r = self
+        let sent = self
             .agent
             .get(&url)
             .config()
             .http_status_as_error(false)
             .timeout_global(Some(Duration::from_secs(15)))
             .build()
-            .call()
-            .map_err(|e| e.to_string())?;
+            .call();
+        let mut r = read(sent).map_err(|e| e.to_string())?;
         let status = r.status().as_u16();
         if status == 404 {
             return Ok(None);
@@ -79,7 +80,7 @@ impl Api {
 impl Api {
     // POST /api/board: per card id, its linked chats' tokens and its spec's task boxes.
     pub fn board_info(&self, cards: Value) -> Result<Value, String> {
-        let mut r = self
+        let sent = self
             .agent
             .post(&self.url("/api/board", &[]))
             .config()
@@ -87,8 +88,8 @@ impl Api {
             .timeout_global(Some(Duration::from_secs(15)))
             .build()
             .header("content-type", "application/json")
-            .send(json!({ "cards": cards }).to_string())
-            .map_err(|e| e.to_string())?;
+            .send(json!({ "cards": cards }).to_string());
+        let mut r = read(sent).map_err(|e| e.to_string())?;
         let status = r.status().as_u16();
         let text = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
         if status >= 400 {
@@ -106,15 +107,15 @@ impl Api {
             query.push(("profile", p));
         }
         let url = self.url("/api/assistant/transcripts/search", &query);
-        let mut r = self
+        let sent = self
             .agent
             .get(&url)
             .config()
             .http_status_as_error(false)
             .timeout_global(Some(Duration::from_secs(10)))
             .build()
-            .call()
-            .map_err(|e| e.to_string())?;
+            .call();
+        let mut r = read(sent).map_err(|e| e.to_string())?;
         let status = r.status().as_u16();
         let body = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
         if status >= 400 {

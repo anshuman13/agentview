@@ -31,6 +31,8 @@ pub fn set_server(base: &str) {
 }
 // What a command says that got no answer, as on Android.
 const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
+pub const NO_SERVER: &str = "Not connected to the server";
+pub const NO_ANSWER: &str = "The server did not answer in time";
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
 
@@ -154,11 +156,32 @@ impl Api {
                 .build()
                 .call(),
         };
-        let text = sent
-            .map_err(|e| e.into())
-            .and_then(reply_text)
-            .map_err(|e| e.to_string())?;
+        let r = if method == "GET" { read(sent) } else { wrote(sent) };
+        let text = r.and_then(reply_text).map_err(|e| e.to_string())?;
         Ok(serde_json::from_str(&text).unwrap_or_default())
+    }
+}
+
+type Sent = Result<ureq::http::Response<ureq::Body>, ureq::Error>;
+
+// The answer to a read, or one line for the user when none came.
+pub(super) fn read(sent: Sent) -> NetResult<ureq::http::Response<ureq::Body>> {
+    sent.map_err(|e| no_reply(&e, NO_SERVER).into())
+}
+
+// The answer to a write, or one line for the user when none came.
+pub(super) fn wrote(sent: Sent) -> NetResult<ureq::http::Response<ureq::Body>> {
+    sent.map_err(|e| no_reply(&e, NOT_CONNECTED).into())
+}
+
+fn no_reply(e: &ureq::Error, gone: &str) -> String {
+    log::warn!("no reply: {e}");
+    match e {
+        ureq::Error::Timeout(ureq::Timeout::Connect) => gone.to_owned(),
+        // The server may have taken a write it did not answer.
+        ureq::Error::Timeout(_) => NO_ANSWER.to_owned(),
+        ureq::Error::StatusCode(n) => format!("Server returned HTTP {n}"),
+        _ => gone.to_owned(),
     }
 }
 
@@ -212,6 +235,19 @@ mod tests {
             "a.ts already exists"
         );
         assert_eq!(error_text(502, "<html>"), "Server returned HTTP 502");
+    }
+
+    #[test]
+    fn a_missing_server_reads_as_one_line() {
+        assert_eq!(no_reply(&ureq::Error::ConnectionFailed, NO_SERVER), NO_SERVER);
+        assert_eq!(
+            no_reply(&ureq::Error::Timeout(ureq::Timeout::Connect), NOT_CONNECTED),
+            NOT_CONNECTED
+        );
+        assert_eq!(
+            no_reply(&ureq::Error::Timeout(ureq::Timeout::Global), NOT_CONNECTED),
+            NO_ANSWER
+        );
     }
 
     #[test]

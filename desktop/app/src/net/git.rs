@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::api::{reply_text, wrote};
 use super::{Api, NetResult};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -116,24 +117,16 @@ impl Api {
 
     fn git_post_value(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
         let url = self.url(&format!("/api/git/{route}"), &[("chat", chat)]);
-        let mut r = self
+        let sent = self
             .agent
             .post(&url)
             .config()
             .http_status_as_error(false)
             .build()
             .header("content-type", "application/json")
-            .send(body.to_string())?;
-        let ok = r.status().as_u16() < 400;
-        let text = r.body_mut().read_to_string().unwrap_or_default();
-        if ok {
-            return Ok(serde_json::from_str(&text).unwrap_or(Value::Null));
-        }
-        let msg = serde_json::from_str::<Value>(&text)
-            .ok()
-            .and_then(|v| v["error"].as_str().map(str::to_owned))
-            .unwrap_or(text);
-        Err(msg.into())
+            .send(body.to_string());
+        let text = reply_text(wrote(sent)?)?;
+        Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
     }
 
     pub fn git_status(&self, chat: &str) -> NetResult<GitStatus> {
