@@ -100,7 +100,7 @@ impl HubSearch {
                 )
                 .on_click(cx.listener(move |s, _, _, cx| s.set_scope(k, cx)))
             });
-        div().flex().child(kit::segmented(chips, &c))
+        div().flex().child(kit::segmented(chips, &c).flex_initial().flex_wrap())
     }
 
     fn start_el(&self, picks: Vec<Pick>, cx: &mut Context<Self>) -> Vec<AnyElement> {
