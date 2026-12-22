@@ -107,7 +107,9 @@ pub fn when(at: i64) -> String {
 
 // A section label in sentence case, with muted meta or a control at its end.
 pub fn section(label: impl Into<String>, meta: Option<AnyElement>, c: &Colors) -> Div {
-    kit::section(label.into(), c).children(meta.map(|m| div().font_weight(FontWeight::NORMAL).child(m)))
+    kit::section(label.into(), c)
+        .px_0()
+        .children(meta.map(|m| div().font_weight(FontWeight::NORMAL).child(m)))
 }
 
 pub fn note(s: impl Into<SharedString>, c: &Colors) -> Div {
@@ -374,7 +376,6 @@ pub fn head_row(
         .items_center()
         .gap(tokens::SPACE_6)
         .min_h(px(24.))
-        .px(tokens::SPACE_4)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .when(open.is_some(), |d| {

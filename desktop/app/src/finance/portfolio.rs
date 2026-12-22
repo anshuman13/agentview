@@ -414,7 +414,6 @@ impl Finance {
                     .on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
             );
             let head = div()
-                .px(tokens::SPACE_4)
                 .text_size(tokens::TEXT_HEADLINE)
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_strong)

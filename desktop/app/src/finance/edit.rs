@@ -690,7 +690,7 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
-            .child(section("Outgoings each month", None, &c).px_0())
+            .child(section("Outgoings each month", None, &c))
             .children(rows)
             .child(div().flex().child(add))
     }

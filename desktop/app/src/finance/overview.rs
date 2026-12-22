@@ -216,7 +216,6 @@ impl Finance {
             .items_center()
             .justify_between()
             .min_h(tokens::H_CONTROL)
-            .px(tokens::SPACE_4)
             .child(
                 div()
                     .text_size(tokens::TEXT_HEADLINE)
