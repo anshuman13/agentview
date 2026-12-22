@@ -10,8 +10,8 @@ use super::market::{
     AskInput, STOCK_PERIODS, STRESS_NOTE, Trade, TradeMarker, average_cost, chart_closes, cut, distance, key_numbers,
     period_from, quote_session, range_part, stock_ask, trade_markers, trades_on, vix_term,
 };
-use super::portfolio::today;
-use super::rules::{add_days, holding_rows, trade_gap};
+use super::portfolio::{PAGES, today};
+use super::rules::{VIEWS, add_days, holding_rows, trade_gap};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{
     Group, Row, card_group, chart_color, error_line, head_row, nb, nok, note, pct1, period_words, price, qty, section,
@@ -282,13 +282,18 @@ impl Finance {
     fn top_el(&self, title: &str, sub: Option<String>, ask: Option<String>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let sub = sub.filter(|s| s != title);
+        // Back goes to the page or tab the stock was opened from.
+        let from = match self.page {
+            Some(page) => PAGES.iter().find(|(id, _)| *id == page),
+            None => VIEWS.iter().find(|(id, _)| *id == self.view),
+        };
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
             .child(
                 div().flex().child(
-                    kit::action("fn-back", "Finance", "arrow-left", &c)
+                    kit::action("fn-back", from.map_or("Finance", |(_, name)| *name), "arrow-left", &c)
                         .ml(px(-8.))
                         .on_click(cx.listener(|f, _, window, cx| f.back(window, cx))),
                 ),
