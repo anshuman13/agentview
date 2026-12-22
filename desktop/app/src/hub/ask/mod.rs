@@ -1,6 +1,6 @@
 // The Ask bar under the hub pages: "Add a task or ask anything". A question (or the Ask Claude mode) opens a new
 // chat with the open items and meeting context; anything else is saved as an undated task. Empty, it offers one
-// recipe chip (prep, plan, next, wrap up or weekly update).
+// recipe chip (prep, plan, next, wrap up or weekly update) on Home and Tasks.
 pub mod rules;
 #[cfg(test)]
 mod tests;
@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 use super::wiki::AskChat;
 use super::{Hub, now_ms};
+use crate::sidebar::Page;
 use crate::store::{ASK, Drafts};
 use crate::theme::{Theme, kit, tokens};
 use rules::{ask_text, guess_profile, is_question, recipe};
@@ -31,6 +32,8 @@ pub struct AskBar {
     mode: Option<Mode>,
     profile: Option<String>,
     note: Option<String>,
+    // The page under it is about the day, which the recipes are too.
+    day: bool,
     // The question on its way: its draft id, unless a recipe wrote it, and its profile.
     asking: Option<(Option<String>, String)>,
     _subs: Vec<Subscription>,
@@ -71,8 +74,19 @@ impl AskBar {
             mode: None,
             profile: None,
             note: None,
+            day: false,
             asking: None,
             _subs: subs,
+        }
+    }
+
+    pub fn on_page(&mut self, page: Page, cx: &mut Context<Self>) {
+        let day = matches!(page, Page::Home | Page::Tasks);
+        if self.day != day || self.note.is_some() {
+            self.day = day;
+            // It told what was done on the page before.
+            self.note = None;
+            cx.notify();
         }
     }
 
@@ -185,7 +199,7 @@ impl AskBar {
             "text": typed,
             "mode": (!typed.is_empty()).then(|| if self.mode(cx) == Mode::Ask { "ask" } else { "task" }),
             "profile": (!typed.is_empty()).then(|| self.profile(cx)),
-            "recipe": recipe(self.hub.read(cx).rows("meetings"), now_ms()).label,
+            "recipe": self.day.then(|| recipe(self.hub.read(cx).rows("meetings"), now_ms()).label),
             "note": self.note,
         })
     }
@@ -225,7 +239,7 @@ impl Render for AskBar {
                 }))
                 .into_any_element(),
             );
-        } else {
+        } else if self.day {
             let r = recipe(self.hub.read(cx).rows("meetings"), now_ms());
             let p = r.profile.unwrap_or(profile);
             chips.push(
@@ -267,6 +281,13 @@ impl Render for AskBar {
                 .text_color(c.fg_muted)
                 .child(div().min_w_0().truncate().child(s))
         });
+        let note = self.note.clone().map(|n| {
+            div()
+                .px(tokens::SPACE_12)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(n)
+        });
         div()
             .relative()
             .flex()
@@ -282,6 +303,7 @@ impl Render for AskBar {
                     .w_full()
                     .max_w(kit::COLUMN_W - px(64.))
                     .gap(tokens::SPACE_4)
+                    .children(note)
                     .child(
                         div()
                             .flex()
@@ -303,14 +325,7 @@ impl Render for AskBar {
                             )
                             .children(chips)
                             .child(send),
-                    )
-                    .children(self.note.clone().map(|n| {
-                        div()
-                            .px(tokens::SPACE_12)
-                            .text_size(tokens::TEXT_META)
-                            .text_color(c.fg_muted)
-                            .child(n)
-                    })),
+                    ),
             )
     }
 }
