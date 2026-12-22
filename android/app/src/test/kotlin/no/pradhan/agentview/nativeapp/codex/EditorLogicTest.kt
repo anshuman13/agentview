@@ -18,15 +18,6 @@ class EditorLogicTest {
         assertFalse(isLate(item("a"), NOW))
     }
 
-    @Test fun editorPatchKeepsOnlyWhatChanged() {
-        val row = item("a", "open", null, WORK, "text" to "notes")
-        assertEquals(emptyMap<String, Any?>(), editorPatch(row, " task a ", "notes"))
-        assertEquals(emptyMap<String, Any?>(), editorPatch(row, "  ", "notes"))
-        assertEquals(mapOf("title" to "new"), editorPatch(row, " new ", "notes"))
-        assertEquals(mapOf("text" to null), editorPatch(row, "task a", "  "))
-        assertEquals(mapOf("text" to "more"), editorPatch(row, "task a", "more\n"))
-    }
-
     @Test fun theTaskSheetOpensWithWhatYouActOn() {
         val note = "Look at https://docs.example.com\n- [ ] Ask Ada"
         val ask = item("a", "open", null, WORK, "source" to "slack", "draft" to "Yes, on Friday", "text" to note)

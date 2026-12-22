@@ -86,7 +86,7 @@
     <ID>CognitiveComplexMethod:McpUi.kt$@Composable private fun McpToolSheet(t: McpTool, onDismiss: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:McpUi.kt$private fun LazyListScope.mcpDetailTools(r: McpRow, tools: List&lt;McpTool&gt;, q: String, setQ: (String) -&gt; Unit, st: McpDetailState, canUse: Boolean, use: (String?) -&gt; Unit, onOpen: (McpTool) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:MeetingPage.kt$@Composable fun MeetingPage( hub: Hub, st: CodexState, m: Row, now: Long, actions: TaskActions, ops: CodexOps, onMeeting: (Row) -&gt; Unit, onPerson: (String) -&gt; Unit, onSeries: (String) -&gt; Unit, onTask: (Row) -&gt; Unit, onFocusNotes: (() -&gt; Unit)?, said: String? = null )</ID>
-    <ID>CognitiveComplexMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, onNotes: () -&gt; Unit)</ID>
+    <ID>CognitiveComplexMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, notes: HeldField, onNotes: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:MeetingPage.kt$@Composable private fun NotesHeader(c: MeetingCtx, all: List&lt;Row&gt;)</ID>
     <ID>CognitiveComplexMethod:MeetingPage.kt$private fun LazyListScope.meetingTranscript( folds: MeetingFolds, transcript: Result&lt;String?&gt;?, reload: () -&gt; Unit, scrollFromEnd: (Int) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:MeetingParts.kt$@Composable internal fun NotesField(hub: Hub, m: Row, templates: Boolean, focus: FocusRequester)</ID>
@@ -275,7 +275,7 @@
     <ID>CyclomaticComplexMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:McpUi.kt$@Composable private fun McpDetail( hub: Hub, r: McpRow, calls: Pair&lt;Int, Int&gt;?, groups: Map&lt;String, String&gt;, setGroup: (String, String) -&gt; Unit, recheck: () -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:McpUi.kt$@Composable private fun McpDetailInfo( hub: Hub, r: McpRow, st: McpDetailState, label: String, tone: BadgeTone, group: String, url: Boolean, canEdit: Boolean, calls: Pair&lt;Int, Int&gt;?, recheck: () -&gt; Unit )</ID>
-    <ID>CyclomaticComplexMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, onNotes: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, notes: HeldField, onNotes: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:MeetingsLogic.kt$fun waitingByPerson(items: List&lt;Row&gt;, briefs: List&lt;Row&gt;, profile: String?, now: Long): List&lt;Waiting&gt;</ID>
     <ID>CyclomaticComplexMethod:MeetingsUi.kt$@Composable fun ActionLine( r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, from: String? = null, onTask: ((Row) -&gt; Unit)? = null )</ID>
     <ID>CyclomaticComplexMethod:MeetingsUi.kt$@Composable fun ColumnScope.ActionMenuItems( r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, close: () -&gt; Unit, onEdit: ((Row) -&gt; Unit)?, extra: @Composable ColumnScope.() -&gt; Unit = { } )</ID>
@@ -386,7 +386,7 @@
     <ID>LongMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>LongMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
-    <ID>LongMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, onNotes: () -&gt; Unit)</ID>
+    <ID>LongMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, notes: HeldField, onNotes: () -&gt; Unit)</ID>
     <ID>LongMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
     <ID>LongMethod:MemoryUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List&lt;String&gt;, initial: String? = null, onDismiss: () -&gt; Unit)</ID>
     <ID>LongMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>

@@ -2,8 +2,12 @@ package no.pradhan.agentview.nativeapp.codex
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,11 +49,14 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.DragSwipeRow
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeSide
@@ -366,6 +373,24 @@ fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: 
 
 // A row's due day is before today (web isLateRow).
 fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == true
+
+// Under a field that was typed in while another device changed the same text.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChangedElsewhere(field: HeldField, modifier: Modifier = Modifier) {
+    if (!field.clash) return
+    Column(modifier) {
+        val cleared = field.other.isBlank()
+        Text(if (cleared) "Cleared elsewhere" else "Changed elsewhere", style = Type.label, color = av.warn)
+        if (!cleared) OneLine(field.other.trim(), style = Type.callout, lines = OTHER_LINES)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Button("Keep mine", { field.settle(mine = true) }, size = ButtonSize.Sm)
+            Button("Use the other", { field.settle(mine = false) }, size = ButtonSize.Sm)
+        }
+    }
+}
+
+private const val OTHER_LINES = 4
 
 @Composable
 fun SelectionBar(

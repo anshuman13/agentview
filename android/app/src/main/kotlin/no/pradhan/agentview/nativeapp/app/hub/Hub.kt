@@ -52,6 +52,7 @@ import no.pradhan.agentview.nativeapp.chat.modelsKey
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
+import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.net.Api
@@ -121,6 +122,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     private val disk = TranscriptDisk(File(app.filesDir, "transcripts"))
 
     val drafts = Drafts(PrefsKeyValue(prefs))
+
+    val unsaved = Unsaved(PrefsKeyValue(prefs))
 
     val savedPrompts = SavedPrompts(PrefsKeyValue(prefs))
 

@@ -23,11 +23,6 @@ internal fun dueLabel(at: Long?, now: Long): String {
 
 fun isLate(row: Row, now: Long) = (row.at ?: Long.MAX_VALUE) < now && row.status == "open"
 
-fun editorPatch(row: Row, title: String, text: String): Map<String, Any?> = buildMap {
-    if (title.trim().isNotEmpty() && title.trim() != (row.title ?: "")) put("title", title.trim())
-    if (text != (row.text ?: "")) put("text", text.trim().ifEmpty { null })
-}
-
 // The task sheet from top to bottom: what you act on first, Related last.
 enum class TaskPart { Text, Closed, Checklist, Reply, Due, Buttons, Snooze, Repeat, Subtask, Links, Related }
 

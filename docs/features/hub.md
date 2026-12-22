@@ -23,6 +23,11 @@ from another device and is never written. When both changed, the typed text stay
 "Changed elsewhere: ..." with Keep mine and Use the other; until one is clicked it is kept in `gpui-unsaved.json` in the
 data folder, also over a restart. Travel's notes and the Mac name in Settings follow the same rule.
 
+The phone has the same rule for a task's title and notes and for a meeting's notes (`codex/HeldText.kt`). A task saves when
+its sheet closes, meeting notes 0.8 s after typing and on leaving the page. While "Changed elsewhere" waits under a field
+nothing is written: closing the task or leaving the meeting keeps the typed text on the phone, also over a restart, and the
+choice is there when it opens again.
+
 A field with its own Save or Enter is never written by itself. What was typed in it is kept in the same file when the
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each

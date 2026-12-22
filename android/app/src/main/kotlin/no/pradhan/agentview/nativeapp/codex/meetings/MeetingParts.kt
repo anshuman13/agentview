@@ -4,12 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -21,7 +19,10 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
 import no.pradhan.agentview.nativeapp.app.hub.readWithRoomMic
 import no.pradhan.agentview.nativeapp.app.hub.rememberNotesTemplate
+import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
+import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.rememberHeld
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -36,48 +37,41 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import androidx.compose.foundation.layout.Row as LRow
 
+// Held by the page, so notes scrolled out of view are still saved.
 @Composable
-internal fun NotesField(hub: Hub, m: Row, templates: Boolean, focus: FocusRequester) {
-    val remote = m.str("notes") ?: ""
-    var field by remember(m.key) { mutableStateOf(TextFieldValue(remote)) }
-    val text = field.text
-    var dirty by remember(m.key) { mutableStateOf(false) }
-    val latest by rememberUpdatedState(text)
-    val save = {
-        if (dirty) {
-            dirty = false
-            val row = hub.codex.current(m)
-            if (latest != (row.str("notes") ?: "")) hub.codex.update(row, mapOf("notes" to latest))
-        }
+internal fun rememberNotes(hub: Hub, m: Row): HeldField {
+    val notes = rememberHeld(hub, m, "notes")
+    LaunchedEffect(notes, notes.typed) {
+        delay(NOTES_SAVE_MS)
+        notes.save()
     }
-    val flush by rememberUpdatedState(save)
-    LaunchedEffect(remote) { if (!dirty) field = TextFieldValue(remote) }
-    LaunchedEffect(text) {
-        if (dirty) {
-            delay(NOTES_SAVE_MS)
-            flush()
-        }
+    return notes
+}
+
+@Composable
+internal fun NotesField(hub: Hub, m: Row, notes: HeldField, templates: Boolean, focus: FocusRequester) {
+    var caret by remember(m.key) { mutableStateOf(TextFieldValue(notes.typed)) }
+    val field = if (caret.text == notes.typed) caret else TextFieldValue(notes.typed)
+    val type = { v: TextFieldValue ->
+        caret = v
+        notes.type(v.text)
     }
-    DisposableEffect(m.key) { onDispose { flush() } }
     TextField(
         field,
-        {
-            if (it.text != text) dirty = true
-            field = it
-        },
+        type,
         Modifier.padding(horizontal = Tokens.listPad).focusRequester(focus),
         minLines = 3,
         placeholder = "Write your notes. They stay yours; the summary is written separately."
     )
-    if (templates && text.isEmpty()) {
+    ChangedElsewhere(notes, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
+    if (templates && notes.typed.isEmpty()) {
         val chips = remember(m.key) { notesTemplateChips(m, hub.notesTemplatePicks()) }
         LRow(
             Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
             for (c in chips) Chip(NOTES_TEMPLATES.getValue(c.key).label, {
-                field = TextFieldValue(notesTemplateText(c.key), TextRange(notesTemplateCaret(c.key)))
-                dirty = true
+                type(TextFieldValue(notesTemplateText(c.key), TextRange(notesTemplateCaret(c.key))))
                 hub.rememberNotesTemplate(m, c.key)
             }, on = c.selected)
         }

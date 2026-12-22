@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,8 +34,10 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
 import no.pradhan.agentview.nativeapp.app.hub.linkTitle
 import no.pradhan.agentview.nativeapp.app.hub.parseTask
+import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
 import no.pradhan.agentview.nativeapp.codex.ClosedMeta
+import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.NOT_MINE
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
@@ -50,14 +51,13 @@ import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.checkItems
 import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.dueLabel
-import no.pradhan.agentview.nativeapp.codex.editorPatch
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.moved
 import no.pradhan.agentview.nativeapp.codex.notDonePatch
 import no.pradhan.agentview.nativeapp.codex.otherProfile
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.rememberHeld
 import no.pradhan.agentview.nativeapp.codex.replyDrafts
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.taskChatPrompt
@@ -105,7 +105,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 private const val TITLE_DELAY_MS = 500L
 
-// The task sheet: title and notes are edited locally and saved on close (editorPatch); the field sections are in
+// The task sheet: title and notes are edited locally and saved on close (HeldText.kt); the field sections are in
 // EditorFields.kt.
 @Composable
 fun EditorSheet(
@@ -123,36 +123,29 @@ fun EditorSheet(
     onOpenChat: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var title by remember(row.key) { mutableStateOf(row.title ?: "") }
-    var text by remember(row.key) { mutableStateOf(row.text ?: "") }
+    val draft = TaskDraft(rememberHeld(hub, row, "title"), rememberHeld(hub, row, "text"))
+    val text = draft.text
     var pickDue by remember { mutableStateOf(false) }
-    val latest by rememberUpdatedState(row)
-    val commit = {
-        val patch = editorPatch(latest, title, text)
-        if (patch.isNotEmpty()) actions.edit(latest, patch)
+    val latest = { hub.codex.current(row) }
+    val commit = draft::save
+    val close = {
+        commit()
+        if (draft.title.clash || text.clash) actions.say("Not saved, changed elsewhere. Your text is kept in the task.")
+        onDismiss()
     }
-    val draft = TaskDraft(title, text, { title = it }, { text = it })
-    val ctx = EditorCtx(hub, row, { latest }, draft, actions, commit, onDismiss)
+    val ctx = EditorCtx(hub, row, latest, draft, actions, commit, onDismiss)
     val data = EditorData(items, meetings, now, replies)
     val links = EditorLinks(from, onMeeting, onAsk, onChat, onOpenChat)
     Sheet(
-        onDismiss = {
-            commit()
-            onDismiss()
-        },
+        onDismiss = close,
         title = "Task",
-        action = {
-            IconBtn("close", "Close", {
-                commit()
-                onDismiss()
-            })
-        }
+        action = { IconBtn("close", "Close", close) }
     ) {
         Column(
             Modifier.imePadding().padding(vertical = Tokens.sp4),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
         ) {
-            for (part in taskParts(row, text, hub.readOnly)) key(part) {
+            for (part in taskParts(row, text.typed, hub.readOnly)) key(part) {
                 EditorPart(part, ctx, data, links) { pickDue = true }
             }
         }
@@ -161,20 +154,27 @@ fun EditorSheet(
         DateSheet(DuePick(row.at), now, cadence = false, { p ->
             val at = p?.at
             if (at != row.at) {
-                val moved = moveRule(text, row.at, at, now)
-                if (moved != null) text = moved
-                actions.due(row, at, moved)
+                commit()
+                val r = latest()
+                actions.due(r, at, moveRule(r.text, row.at, at, now))
+                text.rewritten { moveRule(it, row.at, at, now) ?: it }
             }
         }, { pickDue = false })
     }
 }
 
-private class TaskDraft(
-    val title: String,
-    val text: String,
-    val onTitle: (String) -> Unit,
-    val onText: (String) -> Unit
-)
+private class TaskDraft(val title: HeldField, val text: HeldField) {
+    fun save() {
+        title.save()
+        text.save()
+    }
+
+    fun tidied(input: Row, now: Row, newTitle: String, newText: String) {
+        check(input.title == now.title && input.text == now.text) { "the task changed meanwhile" }
+        title.type(newTitle)
+        text.type(newText)
+    }
+}
 
 private class EditorCtx(
     val hub: Hub,
@@ -199,10 +199,10 @@ private class EditorLinks(
 @Composable
 private fun EditorPart(part: TaskPart, c: EditorCtx, d: EditorData, links: EditorLinks, onPickDue: () -> Unit) {
     val row = c.row
-    val text = c.draft.text
-    val onText = c.draft.onText
+    val text = c.draft.text.typed
+    val onText = c.draft.text::type
     when (part) {
-        TaskPart.Text -> TaskText(c.draft.title, c.draft.onTitle, text, onText)
+        TaskPart.Text -> TaskText(c.draft.title, c.draft.text)
         TaskPart.Closed -> closedMeta(row)?.let { ClosedRow(it) }
         TaskPart.Checklist -> Checklist(text, onText)
         TaskPart.Reply -> TaskReply(row, c.actions, d.replies)
@@ -225,17 +225,19 @@ private const val TEXT_LINES = 8
 // The title and the notes as one block. Long notes show their first lines until they are tapped, so the reply and the
 // buttons stay in reach.
 @Composable
-private fun TaskText(title: String, onTitle: (String) -> Unit, text: String, onText: (String) -> Unit) {
+private fun TaskText(title: HeldField, text: HeldField) {
     var typing by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        TextField(title, onTitle, placeholder = "Title", style = Type.headline)
+        TextField(title.typed, title::type, placeholder = "Title", style = Type.headline)
+        ChangedElsewhere(title)
         TextField(
-            text,
-            onText,
+            text.typed,
+            text::type,
             Modifier.onFocusChanged { typing = it.hasFocus },
             placeholder = "Notes",
             maxLines = if (typing) Int.MAX_VALUE else TEXT_LINES
         )
+        ChangedElsewhere(text)
     }
 }
 
@@ -258,7 +260,7 @@ private fun EditorButtons(c: EditorCtx, links: EditorLinks) {
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        StatusButtons(c.row, c.latest, c.draft.text, c.actions, c.commit, c.draft.onText, c.onDismiss)
+        StatusButtons(c.row, c.latest, c.draft.text, c.actions, c.commit, c.onDismiss)
         SourceButton(c.row, c.commit, links.onOpenChat)
         links.from?.let { from ->
             Button("Open meeting", {
@@ -289,7 +291,7 @@ private fun EditorMenu(c: EditorCtx, onChat: ((String?) -> String) -> Unit) {
             c.commit()
             onChat { repo ->
                 val mine = repo != null && segmentOf(repo) == row.profile
-                taskChatPrompt(row.id, row.status, c.draft.title, c.draft.text, row.sourceUrl, mine)
+                taskChatPrompt(row.id, row.status, c.draft.title.typed, c.draft.text.typed, row.sourceUrl, mine)
             }
             c.onDismiss()
         })
@@ -307,6 +309,7 @@ private fun EditorMenu(c: EditorCtx, onChat: ((String?) -> String) -> Unit) {
         }
         MenuItem("Move to ${profileLabel(other)}", "arrow-swap", {
             close()
+            c.commit()
             c.actions.move(row, other)
         })
         if (row.status == "open" && isAsk(row)) {
@@ -329,10 +332,9 @@ private fun EditorMenu(c: EditorCtx, onChat: ((String?) -> String) -> Unit) {
 private fun StatusButtons(
     row: Row,
     latest: () -> Row,
-    text: String,
+    text: HeldField,
     actions: TaskActions,
     commit: () -> Unit,
-    onText: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     if (row.status == "done") {
@@ -369,8 +371,9 @@ private fun StatusButtons(
         Button(
             "Not done",
             {
-                actions.notDone(latest(), text)
-                onText(notDonePatch(null, text)["text"] as String)
+                commit()
+                actions.notDone(latest())
+                text.rewritten { notDonePatch(null, it)["text"] as String }
             },
             icon = "discard"
         )
@@ -412,9 +415,9 @@ private fun rememberTidy(c: EditorCtx): (() -> Unit)? {
         tidying = true
         scope.launch {
             try {
-                val p = c.hub.parseTask(tidyInput(c.draft.title, c.draft.text), c.row.profile)
-                c.draft.onTitle(p.title)
-                c.draft.onText(p.details ?: "")
+                val before = c.latest()
+                val p = c.hub.parseTask(tidyInput(c.draft.title.typed, c.draft.text.typed), c.row.profile)
+                c.draft.tidied(before, c.latest(), p.title, p.details ?: "")
                 if (p.at != null && c.latest().at == null) c.actions.edit(c.latest(), mapOf("at" to p.at))
             } catch (e: CancellationException) {
                 throw e

@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.codex.DigestGroup
 import no.pradhan.agentview.nativeapp.codex.DigestLine
 import no.pradhan.agentview.nativeapp.codex.ExpandRow
 import no.pradhan.agentview.nativeapp.codex.GroupList
+import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinList
 import no.pradhan.agentview.nativeapp.codex.PinSheet
@@ -178,8 +179,8 @@ private fun rememberTranscript(hub: Hub, m: Row, done: Boolean): Pair<Result<Str
 
 // Notes that were there once stay on the page while they are cleared.
 @Composable
-private fun rememberNotesShown(m: Row): MutableState<Boolean> {
-    val written = !m.str("notes").isNullOrEmpty()
+private fun rememberNotesShown(m: Row, notes: HeldField): MutableState<Boolean> {
+    val written = !m.str("notes").isNullOrEmpty() || notes.typed.isNotEmpty()
     val shown = rememberSaveable(m.key) { mutableStateOf(written) }
     LaunchedEffect(written) { if (written) shown.value = true }
     return shown
@@ -200,13 +201,14 @@ fun MeetingPage(
     onFocusNotes: (() -> Unit)?,
     said: String? = null
 ) {
+    val notes = rememberNotes(hub, m)
     val c = MeetingCtx(hub, st, m, now, actions, ops, onMeeting, onPerson, onSeries, onTask)
     val state = meetingState(m, now)
     val all = remember(st.items, m.key) { actionsOf(st.items, m) }
     val prep = rememberPrep(c, state)
     val notesEmptyAtOpen = remember(m.key) { m.str("notes").isNullOrEmpty() }
     val folds = rememberMeetingFolds(m.key, said)
-    var showNotes by rememberNotesShown(m)
+    var showNotes by rememberNotesShown(m, notes)
     val (transcript, reloadTranscript) = rememberTranscript(hub, m, state == MState.Done)
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -246,11 +248,11 @@ fun MeetingPage(
         scrollFromEnd(segments.size - starts.indexOfLast { it <= 0 } + if (hub.readOnly) 0 else 1)
     }
     LazyColumn(Modifier.fillMaxWidth(), list) {
-        meetingHeader(c, state, all, toNotes)
+        meetingHeader(c, state, all, notes, toNotes)
         for (part in meetingParts(state, isEvent(m), filled(c, all, prep, showNotes))) when (part) {
             MeetingPart.Notes -> {
                 item(key = NOTES_KEY) { NotesHeader(c, all) }
-                item(key = "notes-field") { NotesField(hub, m, notesEmptyAtOpen, notesFocus) }
+                item(key = "notes-field") { NotesField(hub, m, notes, notesEmptyAtOpen, notesFocus) }
             }
             MeetingPart.More -> {
                 item {
@@ -313,9 +315,15 @@ private suspend fun LazyListState.scrollToKey(key: Any): Boolean {
     }
 }
 
-private fun LazyListScope.meetingHeader(c: MeetingCtx, state: MState, all: List<Row>, onNotes: () -> Unit) {
+private fun LazyListScope.meetingHeader(
+    c: MeetingCtx,
+    state: MState,
+    all: List<Row>,
+    notes: HeldField,
+    onNotes: () -> Unit
+) {
     item {
-        MeetingTitle(c, state, all, onNotes)
+        MeetingTitle(c, state, all, notes, onNotes)
         if (!c.m.str("room").isNullOrEmpty() && c.m.long("room_me") == null) RoomMic(c.hub, c.m)
     }
 }
@@ -339,7 +347,7 @@ private fun LazyListScope.meetingLinks(links: List<MeetingLink>) {
 }
 
 @Composable
-private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: () -> Unit) {
+private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, notes: HeldField, onNotes: () -> Unit) {
     val m = c.m
     val link = safeHref(m.str("calendar_url"))
     val copyable = hasContent(m, all)
@@ -424,6 +432,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
                             {
                                 close()
                                 c.actions.change(m, mapOf("notes" to ""), "Notes deleted")
+                                notes.rewritten { "" }
                             },
                             danger = true
                         )
