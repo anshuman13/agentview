@@ -44,6 +44,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.waiting.WaitingStrip
 import no.pradhan.agentview.nativeapp.chat.work.AskSideSheet
 import no.pradhan.agentview.nativeapp.chat.work.BuildFacts
 import no.pradhan.agentview.nativeapp.chat.work.BuildTasks
@@ -165,7 +166,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
     val feed by hub.transcript.view.collectAsStateWithLifecycle()
     val view = if (feed.chat == shownId) feed else ChatView.EMPTY
     val connected by hub.connected.collectAsStateWithLifecycle()
-    val queued by hub.outbox.items.collectAsStateWithLifecycle()
     val live = rememberShownChat(hub, hasEvents)
     if (live == null) {
         Column(Modifier.fillMaxSize()) {
@@ -308,10 +308,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                     { panels.steps = it },
                     { panels.prompt = it },
                     Modifier.fillMaxSize(),
-                    remember(
-                        queued,
-                        live.id
-                    ) { queued.filter { it.chat == live.id } },
                     failed,
                     live.sessionId,
                     subFind
@@ -338,6 +334,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         }
         run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
         Running(hub, work, panels, withChats = onChats != null)
+        WaitingStrip(hub, live.id, session)
         if (session?.readOnly == true) {
             EmptyState("Folder missing: this chat is read-only")
         } else {

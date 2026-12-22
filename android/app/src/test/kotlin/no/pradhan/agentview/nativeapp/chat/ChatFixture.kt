@@ -27,12 +27,15 @@ import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.Pending
+import no.pradhan.agentview.nativeapp.net.QueueHeld
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.robolectric.RuntimeEnvironment
 import java.net.InetSocketAddress
+import java.util.Collections
 
 const val CHAT = "fx"
 const val CWD = "/repo"
@@ -42,11 +45,14 @@ const val EDITED = "src/Greeting.kt"
 const val GONE = "gone"
 const val FILE_TEXT = "fun greet(name: String) = \"Hello, \$name!\""
 
-// A chat for the screen tests: a Hub on a local stand-in server (only /api/file answers), so nothing reaches the live
-// server.
-class ChatFixture {
+// A chat for the screen tests: a Hub on a local stand-in server (only /api/file, /api/cmd and `answers` by path), so
+// nothing reaches the live server.
+class ChatFixture(private val answers: Map<String, String> = emptyMap(), readOnly: Boolean = true) {
+    // The commands the app posted.
+    val sent: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
+            if (ex.requestURI.path == "/api/cmd") sent += ex.requestBody.readBytes().decodeToString()
             val body = if (GONE in ex.requestURI.query.orEmpty()) {
                 """{"content":"","original":"","mtime":0}"""
             } else if (ex.requestURI.path == "/api/file") {
@@ -54,10 +60,11 @@ class ChatFixture {
                     FILE_TEXT
                 )},"original":${JsonPrimitive("fun greet() = \"Hello\"")}}"""
             } else {
-                "{}"
+                answers[ex.requestURI.path] ?: "{}"
             }
             val bytes = body.toByteArray()
-            ex.sendResponseHeaders(if (ex.requestURI.path == "/api/file") 200 else 404, bytes.size.toLong())
+            val known = ex.requestURI.path in answers.keys + listOf("/api/file", "/api/cmd")
+            ex.sendResponseHeaders(if (known) 200 else 404, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
         }
         start()
@@ -71,29 +78,29 @@ class ChatFixture {
             "agentview",
             0
         ).edit().putString("origin", "http://127.0.0.1:${server.address.port}").commit()
-        AppState.readOnly = true
+        AppState.readOnly = readOnly
         val factory = viewModelFactory { initializer { Hub(app, SavedStateHandle()) } }
         hub = ViewModelProvider.create(models, factory)[Hub::class]
         hub.foreground = true
         hub._connected.value = true
     }
 
-    fun show(events: List<ChatEvent>) {
+    fun show(
+        events: List<ChatEvent>,
+        live: LiveChat = LiveChat(CHAT, CHAT_TITLE, CWD, running = false, sessionId = CHAT, provider = "claude"),
+        held: QueueHeld? = null,
+        pending: List<Pending> = emptyList()
+    ) {
         val store = hub.store
-        store.handle(
-            ServerMessage.Live(
-                listOf(
-                    LiveChat(CHAT, CHAT_TITLE, CWD, running = false, sessionId = CHAT, provider = "claude")
-                )
-            )
-        )
+        store.handle(ServerMessage.Live(listOf(live)))
         store.show(CHAT)
         store.handle(
             ServerMessage.Init(
                 CHAT,
                 events,
                 0,
-                SessionInfo(CHAT, CHAT, cwd = CWD, running = false, provider = "claude")
+                SessionInfo(CHAT, CHAT, cwd = CWD, running = live.running, provider = "claude", queueHeld = held),
+                pending
             )
         )
     }

@@ -291,7 +291,7 @@ fun ghostFor(text: String, history: List<String>): String {
 
 // The empty field's hint; state is waiting, compacting, running or idle.
 fun composerPlaceholder(label: String, state: String) = when (state) {
-    "waiting" -> "Answer above, or message $label to stop and send"
+    "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
     "running" -> "$label reads this at its next step"
     else -> "Reply to $label"

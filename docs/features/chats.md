@@ -119,6 +119,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
+- **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): between the running line and the box, never in
+  the chat: one line each, with a file mark, and what they wait for (the next step, Send now, or the time a usage limit
+  resets). More than two are a count, and while you scroll down or type two are as well, so the strip takes one row. A tap
+  lists them in full with Send now and Remove. Remove puts the text back in an empty box. One the agent had read by then
+  stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands (time, last output line, Stop; a tap shows the command and its
   last 40 output lines) and To do. A chat on a run has the run's state on top, and agents that have ended are folded at
@@ -168,13 +173,13 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   waits and goes by itself a minute after the reset, also after a restart; Send now and Remove work meanwhile
 - A message is one request to the Mac and lands or fails visibly; on the phone it returns to the box after three failed
   tries
+- **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have one text field: the reason that goes
+  with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
 - **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
   that quotes each commented paragraph, then what is typed in the field
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
-- **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have one text field: the reason that goes
-  with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing
 - **Review each turn** (Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first
   edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a

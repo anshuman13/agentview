@@ -37,6 +37,10 @@ data class ChatEvent(
     val isError: Boolean = false,
     val error: Boolean = false,
     val queued: Boolean = false,
+    // While it is queued: it can be taken back.
+    val removable: Boolean = false,
+    // The agent had read it before it could be taken back.
+    val alreadyRead: Boolean = false,
     // Sent while the agent was working and read at its next step: it joins the running turn.
     val midTurn: Boolean = false,
     val voice: Boolean = false,
@@ -384,7 +388,12 @@ data class SessionInfo(
     val contextUsage: ContextUsage? = null,
     val dirs: List<String> = emptyList(),
     val readOnly: Boolean = false,
+    // The waiting messages stay until Send now, or until a usage limit resets.
+    val queueHeld: QueueHeld? = null,
 )
+
+@Serializable
+data class QueueHeld(val until: Long? = null)
 
 // shared/protocol.ts ContextUsage: the context window by category; kind is used, buffer or free.
 @Serializable
@@ -637,6 +646,7 @@ fun permissionCmd(id: String, allow: Boolean, always: Boolean = false, note: Str
     put("id", id)
     put("allow", allow)
     if (always) put("always", true)
+    if (!allow && note.isNotBlank()) put("note", note.trim())
 }
 fun answerCmd(id: String, answers: Map<String, String>) = cmd("answer") {
     put("id", id)
@@ -644,9 +654,9 @@ fun answerCmd(id: String, answers: Map<String, String>) = cmd("answer") {
 }
 fun allowBlockedCmd(id: String) = cmd("allow_blocked") { put("id", id) }
 fun sendNowCmd(id: String) = cmd("send_now") { put("id", id) }
+fun unqueueCmd(id: String) = cmd("unqueue") { put("id", id) }
 fun setModelCmd(model: String) = cmd("set_model") { put("model", model) }
 fun setEffortCmd(effort: String) = cmd("set_effort") { put("effort", effort) }
-    if (!allow && note.isNotBlank()) put("note", note.trim())
 fun setOutputStyleCmd(style: String) = cmd("set_output_style") { put("style", style) }
 fun usageCmd() = cmd("usage")
 fun contextUsageCmd() = cmd("context_usage")

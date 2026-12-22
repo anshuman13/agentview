@@ -22,9 +22,10 @@ sealed interface Item {
         val text: String,
         val at: Long,
         val stopping: Boolean,
-        val queued: Boolean,
         val voice: Boolean = false,
-        val sending: Boolean = false
+        val sending: Boolean = false,
+        // Remove came too late: the agent had read it.
+        val alreadyRead: Boolean = false
     ) : Item
 
     @Immutable data class Assistant(override val id: String, val text: String, val streaming: Boolean) : Item
@@ -363,7 +364,7 @@ private fun itemsFrom(
     val items = mutableListOf<Item>()
     for (e in events) {
         when {
-            e.kind == "user" -> items += Item.User(e.id, e.text, e.at, e.stopping, e.queued, e.voice, e.sending)
+            e.kind == "user" -> items += Item.User(e.id, e.text, e.at, e.stopping, e.voice, e.sending, e.alreadyRead)
             e.kind == "assistant" -> stripRound(
                 e.text
             ).let { if (it.isNotBlank()) items += Item.Assistant(e.id, it, e.streaming) }

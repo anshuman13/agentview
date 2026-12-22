@@ -137,8 +137,11 @@ private fun patched(prev: ChatView, events: List<ChatEvent>): ChatView? {
     return prev.withItem(events, items, item, answers, openAnswerOf(items, answers))
 }
 
-fun nextView(prev: ChatView, chat: String, events: List<ChatEvent>, now: Long): ChatView =
-    (if (prev.chat == chat) patched(prev, events) else null) ?: buildView(chat, events, now, prev)
+// Messages the agent has not read stay out: they are in the strip above the box (chat/waiting).
+fun nextView(prev: ChatView, chat: String, events: List<ChatEvent>, now: Long): ChatView {
+    val read = if (events.any { it.queued }) events.filter { !it.queued } else events
+    return (if (prev.chat == chat) patched(prev, read) else null) ?: buildView(chat, read, now, prev)
+}
 
 // Builds the view of the shown chat off the main thread. Updates of a chat that is already showing rows are batched to
 // one per TOKEN_BATCH_MS.

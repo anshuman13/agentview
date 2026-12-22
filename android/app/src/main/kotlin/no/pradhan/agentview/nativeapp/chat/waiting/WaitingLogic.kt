@@ -1,0 +1,61 @@
+package no.pradhan.agentview.nativeapp.chat.waiting
+
+import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.Queued
+
+// The messages the agent has not read, in the strip above the box; the desktop's chat/waiting.rs runs the same cases
+// (shared/fixtures/queue-strip.json).
+
+enum class WaitingAction(val label: String) { Remove("Remove"), SendNow("Send now") }
+
+data class WaitingMessage(
+    val id: String,
+    // As it was sent.
+    val sent: String,
+    // Without the marks of its files, or the first file's name when it is only files.
+    val text: String,
+    val files: List<String>,
+    val actions: List<WaitingAction>,
+    val sending: Boolean = false,
+    // Written without a connection, so only the phone has it.
+    val unsent: Boolean = false
+) {
+    val line get() = text.replace(SPACES, " ")
+}
+
+private const val SHOWN = 2
+private val SPACES = Regex("""\s+""")
+private val GAPS = Regex("""[ \t]{2,}""")
+private val FILE = Regex("""\[(?:Image|File): ([^\]]+)]""")
+
+private fun message(id: String, sent: String, actions: List<WaitingAction>): WaitingMessage {
+    val files = FILE.findAll(sent).map { it.groupValues[1].substringAfterLast('/') }.toList()
+    val text = sent.replace(FILE, " ").replace(GAPS, " ").trim()
+    return WaitingMessage(id, sent, text.ifEmpty { files.firstOrNull().orEmpty() }, files, actions)
+}
+
+// In the order sent, those still on the phone last.
+fun waitingMessages(events: List<ChatEvent>, unsent: List<Queued> = emptyList()): List<WaitingMessage> {
+    val queued = events.filter { it.kind == "user" && it.queued }.map { e ->
+        val actions = listOfNotNull(WaitingAction.Remove.takeIf { e.removable }, WaitingAction.SendNow)
+        message(e.id, e.text, if (e.sending) emptyList() else actions).copy(sending = e.sending)
+    }
+    return queued + unsent.map { message(it.id, it.text, listOf(WaitingAction.Remove)).copy(unsent = true) }
+}
+
+// What they wait for, with their number when there are several. until is the time in words.
+fun waitingLine(count: Int, held: Boolean, until: String?, label: String): String {
+    val what = if (count == 1) "Waiting" else "$count waiting"
+    return when {
+        count == 0 -> ""
+        held && until != null -> "$what until $until"
+        held -> "$what for Send now"
+        count == 1 -> "$what for $label's next step"
+        else -> what
+    }
+}
+
+fun unsentLine(count: Int) = if (count == 1) "Waiting to send" else "$count waiting to send"
+
+// More than two are only a count.
+fun waitingFolds(count: Int) = count > SHOWN

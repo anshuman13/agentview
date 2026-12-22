@@ -66,7 +66,6 @@ import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
-import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -85,7 +84,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
-import androidx.compose.foundation.lazy.items as lazyItems
 
 internal fun Modifier.gap(d: Dp?) = if (d == null) this else padding(top = d)
 
@@ -112,7 +110,6 @@ fun Transcript(
     onOpenSteps: (String) -> Unit,
     onPrompt: (Item.User?) -> Unit,
     modifier: Modifier = Modifier,
-    queued: List<Queued> = emptyList(),
     failed: String? = null,
     sessionId: String? = null,
     subFind: FindRequest? = null
@@ -121,7 +118,7 @@ fun Transcript(
     SeekSubChat(hub, subChats, subFind)
     val items = view.items
     val rows = view.rows
-    val noEvents by hub.store.state.select { it.events.isEmpty() }
+    val noEvents by hub.store.state.select { s -> s.events.all { it.queued } }
     val canRewind by hub.store.state.select { it.session?.capabilities?.rewind ?: true }
     val canFork by hub.store.state.select { it.session?.capabilities?.forkAt ?: true }
     val list = remember(view.items, view.folds) {
@@ -174,7 +171,7 @@ fun Transcript(
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
     val open = remember(items, newId, newKey) { if (openAtNew(items, newId) != null) newKey else null }
     val pin = remember(chatId) { mutableStateOf(false) }
-    val lead = queued.size + (if (failed != null) 1 else 0) + (if (running) 1 else 0)
+    val lead = (if (failed != null) 1 else 0) + (if (running) 1 else 0)
     TrackPrompt(listState, list, lead, atBottom, onPrompt)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
     NotePlace(hub.places, chatId, list, listState, atBottom)
@@ -200,7 +197,7 @@ fun Transcript(
     }
 
     val aloud = rememberReadAloud(hub, chatId)
-    val learned = rememberLearned(hub, sessionId ?: chatId, view.events, running || queued.isNotEmpty())
+    val learned = rememberLearned(hub, sessionId ?: chatId, view.events, running)
     val width by hub.transcriptWidth.collectAsStateWithLifecycle()
     BoxWithConstraints(modifier) {
         val side = maxOf(Tokens.listPad, (maxWidth - if (width == "wide") WIDE_MAX else Tokens.pageMax) / 2)
@@ -210,9 +207,6 @@ fun Transcript(
             reverseLayout = true,
             contentPadding = PaddingValues(horizontal = side, vertical = Tokens.sp8),
         ) {
-            lazyItems(queued.asReversed(), key = { "out-${it.id}" }) { q ->
-                Box(Modifier.padding(bottom = Tokens.sp4)) { QueuedRow(hub, q) }
-            }
             if (running) item(key = "working") { Working(hub) }
             if (failed != null) {
                 item(key = "failed") {

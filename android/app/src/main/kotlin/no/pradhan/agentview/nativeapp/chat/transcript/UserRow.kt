@@ -31,11 +31,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.sendNow
 import no.pradhan.agentview.nativeapp.chat.LATE_AFTER_MS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
-import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -75,19 +73,11 @@ private fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable C
 }
 
 @Composable
-private fun BubbleFooter(label: String, action: String, onClick: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f, fill = false), style = Type.footnote, color = av.fgMuted)
-        Button(action, onClick, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-    }
-}
-
-@Composable
 internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = false) {
     val label = providerLabel(hub.store.state.value.session?.provider)
     val haptic = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
-    val menuable = !it.queued && !it.stopping && !it.sending && !hub.readOnly && !readOnly
+    val menuable = !it.stopping && !it.sending && !hub.readOnly && !readOnly
     UserBubble(
         if (menuable) {
             (
@@ -121,7 +111,6 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
             }
         }
         SendState(it, label)
-        if (it.queued) BubbleFooter("Waiting for $label's next step", "Send now") { hub.sendNow(it.id) }
     }
 }
 
@@ -131,12 +120,14 @@ private fun SendState(it: Item.User, label: String) {
         Text("Stopping $label to send this", style = Type.footnote, color = av.fgMuted)
     } else if (it.sending) {
         Late(it.id)
+    } else if (it.alreadyRead) {
+        Text("Already read", style = Type.footnote, color = av.fgMuted)
     }
 }
 
 // Says that a message is still on its way once that has taken a while.
 @Composable
-private fun Late(id: String) {
+internal fun Late(id: String) {
     var late by remember(id) { mutableStateOf(false) }
     LaunchedEffect(id) {
         delay(LATE_AFTER_MS)
@@ -166,13 +157,5 @@ private fun FoldText(key: String, text: String, color: Color) {
             variant = ButtonVariant.Plain,
             size = ButtonSize.Sm
         )
-    }
-}
-
-@Composable
-internal fun QueuedRow(hub: Hub, q: Queued) {
-    UserBubble {
-        Text(q.text, style = Type.body, color = av.fgMuted)
-        BubbleFooter("Waiting to send", "Cancel") { hub.cancelQueued(q.id) }
     }
 }
