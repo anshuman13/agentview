@@ -43,7 +43,7 @@ Show. Market data is never hidden. A new device starts hidden. The `finance` age
 table), Movers (top 5 up and down of the latest session) and US sectors. The header shows the newest "as of"; a section
 names its own when it is over an hour from that. An index IB has no data for falls back to its proxy ETF ("via EWZ (ETF)");
 an instrument with neither is named under "No data" with the reason, never with a number from elsewhere. Market cap is
-shares outstanding times last times the USD rate.
+shares outstanding times last times the USD rate. The headings of the companies' table sort it.
 
 **An instrument** opens its own page with a price chart, key numbers, and for stocks and ETFs your buys and sells, earnings
 and options (the regular monthly expiry nearest 91 days out). A change that starts before the stored history shows "-".

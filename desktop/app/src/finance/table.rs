@@ -1,5 +1,5 @@
 // A table whose headings sort it: the first column takes the room that is left, the others have a fixed width, so that
-// every row lines up with the headings. Under `WIDE` some columns go. Holdings and the Watchlist use it.
+// every row lines up with the headings. Under `WIDE` some columns go. Holdings, the Watchlist and Markets use it.
 use std::cmp::Ordering;
 use std::rc::Rc;
 
@@ -239,7 +239,7 @@ impl RenderOnce for Table {
                 div()
                     .flex()
                     .flex_col()
-                    .child(div().ml(kit::ROW_PAD).h(px(1.)).bg(c.border))
+                    .when(self.n > 0, |d| d.child(div().ml(kit::ROW_PAD).h(px(1.)).bg(c.border)))
                     .child(foot)
             })))
             .on_prepaint(move |b, _, cx| {
