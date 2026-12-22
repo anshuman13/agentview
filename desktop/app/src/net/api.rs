@@ -4,7 +4,12 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-const SERVER: &str = "http://127.0.0.1:7777";
+const SERVER: &str = if cfg!(test) {
+    // Nothing answers here, so no test reads the live server.
+    "http://127.0.0.1:9"
+} else {
+    "http://127.0.0.1:7777"
+};
 static CHOSEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 // This Mac's server. A test copy sets AGENTVIEW_SERVER, so nothing in it reaches the live one.
