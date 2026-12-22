@@ -60,6 +60,7 @@ import no.pradhan.agentview.nativeapp.codex.board.BoardData
 import no.pradhan.agentview.nativeapp.codex.board.BoardPage
 import no.pradhan.agentview.nativeapp.codex.board.boardCards
 import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
+import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
@@ -270,7 +271,7 @@ fun CodexScreen(hub: Hub) {
         SideDrawer(drawerState, { ListsDrawer(nav.page, go, status) }, Modifier.clipToBounds()) {
             Box(Modifier.fillMaxSize().background(av.bg)) {
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                    if (nav.route != GO_THROUGH) {
+                    if (!ownHeader(nav.route, st)) {
                         CodexHeader(hub, st, nav, profile, filterKey, now) {
                             scope.launch { drawerState.openWithMotion() }
                         }
@@ -305,6 +306,18 @@ fun CodexScreen(hub: Hub) {
     }
 }
 
+// Go through and a meeting's page have their own.
+private fun ownHeader(route: String?, st: CodexState) =
+    route == GO_THROUGH || (st.loaded && route?.startsWith("meeting:") == true)
+
+private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
+    nav.route != null -> null
+    nav.page == Tasks -> { { nav.searching = true } }
+    nav.page == Overview -> { { nav.go(Search) } }
+    nav.page == Extra("meetings") -> { { nav.push(MEETING_SEARCH) } }
+    else -> null
+}
+
 @Composable
 private fun CodexHeader(
     hub: Hub,
@@ -326,11 +339,7 @@ private fun CodexHeader(
         back = if (nav.sub) nav::back else null,
         onMenu = if (nav.sub) null else onMenu,
         profileLabel = filterKey.takeIf { it != "all" && !nav.sub }?.let { profileLabel(it) },
-        onSearch = when {
-            nav.route == null && page == Tasks -> { { nav.searching = true } }
-            nav.route == null && page == Overview -> { { nav.go(Search) } }
-            else -> null
-        },
+        onSearch = searchOf(nav),
         onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
         menu = withShow(hub, filterKey, nav.route == null && page != Overview && page != Search && !nav.searching) {
             pageMenu(hub, nav, profile, now)

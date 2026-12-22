@@ -188,9 +188,10 @@ Rules the hub and server keep:
   (`shared/fixtures/chat-session-of.json`)
 - Goal rows and the tasks' `goal` links stay in the database but show nowhere
 
-**Approvals** on the phone: every yes or no is an `ApprovalCard` with the exact text that goes out, its To line, Not now
-and one button named for the act. An open Slack ask with a draft shows "Reply in Slack" or up to 3 Suggestions
-(`suggestions.json`); Send posts the text as shown. A meeting action to review is the same card.
+**Approvals** on the phone: a drafted reply shows the exact text that goes out with Edit and one button that sends it, the
+same in Go through and on the task's page (`codex/DraftedReply.kt`). A Slack ask can have up to 3 suggestions
+(`suggestions.json`); Send posts the text as shown. A task or a meeting action to confirm is a row with the ring in the
+colour of what needs you: a tap on the ring or a swipe right adds it, a swipe left is Not mine.
 
 ### Slack summary
 
@@ -232,12 +233,12 @@ and Slack tasks related to its title and people (`shared/fixtures/related-to-tas
 
 ### Meetings
 
-The hub imports the calendar every half hour. The list has Today, Next 7 days and a folded Earlier. In each day, two or
-more routine meetings (in a series, with no notes, recording, summary or actions) fold into one row
+The hub imports the calendar every half hour. The desktop's list has Today, Next 7 days and a folded Earlier. In each day,
+two or more routine meetings (in a series, with no notes, recording, summary or actions) fold into one row
 (`shared/fixtures/meeting-fold.json`). Chips narrow the past list: Mine, With actions, Not recorded and Series.
 
-A meeting's page shows its meta, Join, My actions, To review, Summary with its pinned text, Decisions, Prep before it
-starts, My notes with the 1:1, Standup and Decision templates (`notes-templates.json`), what others took on, the people and
+A meeting's page has its meta, Join, my actions and those to review, Summary with its pinned text, Decisions, Prep before it
+starts, my notes with the 1:1, Standup and Decision templates (`notes-templates.json`), what others took on, the people and
 the transcript with a search. The summary's format comes from `summary-template.json`. Links in the transcript keep their
 text (`readable` in `assistant/src/meetings/transcripts.ts`). A meeting without a transcript is retried 8 times, or 2 when
 the previous meeting of the same title had none.
@@ -277,14 +278,26 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 
 **Phone**, in addition:
 
-- A meeting's page opens with what fits its time (`meetings/MeetingPart.kt`). Before and during it: Join, Prep and My
-  notes. After it: the summary, then the actions. A section without content does not show; after a meeting Write notes in
-  the header's menu opens the notes
+- The list (`meetings/MeetingList.kt`) starts with a card: the meeting that is on or comes next, one line on who waits for
+  what, Prepare (a chat that gets you ready) and Join. An all-day event and a focus block are never the card. Then come the
+  meetings of the next 7 days by day with the time at the left, 7 rows until Show more, and the three newest that are over
+  until Show all. At the end is one muted line each for the open questions and the people you wait for; a row there swipes
+  right for Resolve or Copy nudge
+- A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips
+- A meeting's page has its name as the title and opens with what fits its time (`meetings/MeetingPart.kt`). Before and
+  during it: Join, what others wait for from you, what you wait for (`meetings/MeetingWaits.kt`), then your notes. After it:
+  the summary, your actions and the decisions. A section without content does not show; after a meeting Write notes in the
+  More menu opens the notes. The headings to start from show while you are in the empty notes field
+- The page asks if you are on the room's microphone only from an hour before the start until the end, and only when the
+  meeting or an earlier one of its series was recorded in a room. After it the question is in the More menu
 - An event without other people or a call link opens a short Event page
-- An action swipes right for Done and left to Not mine. Its menu has Assign, Snooze, Edit, New Linear issue (opens Linear's
-  form in the browser), Copy as message and Delete with Undo
-- More on a meeting has Add an action, Context (earlier meetings, attendees), Unassigned, Others took, Not mine,
-  the Transcript and Ask about this meeting (`meeting-ask-text.json`). Ask the agent and Copy as Markdown are in the header
+- An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine; a long press
+  on the heading confirms or dismisses all of them. A long press on an action has Assign, Snooze, Edit, New Linear issue
+  (opens Linear's form in the browser), Copy as message and Delete with Undo
+- Show more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
+  action, Series and people, Unassigned, Others took, Not mine, the Transcript and Ask about this meeting
+  (`meeting-ask-text.json`). The More menu has Ask the agent, Open calendar, the copies (agenda, follow-up, Markdown), Pin
+  from the summary, Summary format, reading the transcript again and Delete notes
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and has the claims
   that name them
 - It has no log of all decisions, series value or points to raise. A meeting's own decisions are on its page

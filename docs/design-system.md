@@ -434,8 +434,6 @@ never import material3.
 - `EmptyState`, `Loading`, `Spinner`, `Progress`: nothing here, loading, a short load, and work with a known end
 
 **Cards**
-- `ApprovalCard`: every yes or no Codex asks: the facts, the exact text that goes out, Not now and one button named for the
-  act. Never Yes/No or Approve
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes
 - `Tile`, `IconTile`: a Board card, and the wiki's page glyph on a grey tile
 

@@ -16,7 +16,13 @@ import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.JobPageView
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutineNav
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutinesPage
+import no.pradhan.agentview.nativeapp.codex.meetings.GoneMeeting
+import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingCtx
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingMoves
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingRoutes
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingSearchPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
@@ -48,6 +54,7 @@ private fun keyOf(route: String) = route.substringAfter(':')
 
 fun routeTitle(route: String, st: CodexState): String = when {
     route == "meetings" -> "Meetings"
+    route == MEETING_SEARCH -> "Search"
     route.startsWith("meeting:") -> "Meeting"
     route.startsWith("person:") -> "Person"
     route.startsWith("series:") -> "Series"
@@ -71,6 +78,13 @@ fun claimRoute(f: Row): String = (
         null
     }?.let { "wiki:${f.profile}:$it" } ?: MEMORY_ROUTE
     ) + "#${f.id}"
+
+private fun meetingRoutes(push: (String) -> Unit) = MeetingRoutes(
+    { push("meeting:${it.key}") },
+    { push("meeting:${it.key}#notes") },
+    { m, words -> push(saidRoute(m.key, words)) },
+    { push("person:$it") }
+)
 
 @Composable
 fun ExtraContent(
@@ -98,30 +112,22 @@ fun ExtraContent(
         }
     }
     when {
-        route == "meetings" -> MeetingsListPage(hub, st, profile, now, chips, onChip, {
-            push("meeting:${it.key}#notes")
-        }, openMeeting, { m, q -> push(saidRoute(m.key, q)) })
+        route == "meetings" -> MeetingsListPage(hub, st, profile, now, meetingRoutes(push))
+        route == MEETING_SEARCH ->
+            MeetingSearchPage(hub, st, profile, now, chips, onChip, meetingRoutes(push))
         route.startsWith("meeting:") -> {
             val m = st.meetings.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (m == null) {
-                EmptyState("This meeting is gone", icon = "calendar", small = false, action = {
-                    Button("Back", pop, size = ButtonSize.Sm)
-                })
+                GoneMeeting(pop)
             } else {
+                val to = MeetingMoves(pop, openMeeting, { push("person:$it") }, { push("series:$it") }, onTask)
+                val toNotes = {
+                    pop()
+                    push(wikiRoute)
+                }
                 MeetingPage(
-                    hub, st, m, now, actions, ops, openMeeting, {
-                        push("person:$it")
-                    }, { push("series:$it") }, onTask,
-                    if (anchor == "notes") {
-                        (
-                            {
-                                pop()
-                                push(wikiRoute)
-                            }
-                            )
-                    } else {
-                        null
-                    },
+                    MeetingCtx(hub, st, m, now, actions, ops, to),
+                    toNotes.takeIf { anchor == "notes" },
                     saidOf(route)
                 )
             }

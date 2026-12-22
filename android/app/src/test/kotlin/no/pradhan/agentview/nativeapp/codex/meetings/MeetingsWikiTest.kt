@@ -144,27 +144,6 @@ class MeetingsWikiTest {
         assertEquals(listOf("Sara" to listOf("contract")), g.map { it.name to it.rows.map { r -> r.title } })
     }
 
-    private fun mail(n: Int) = List(n) { Unanswered("t$it", "u$it", "Ada", "m$it") }
-    private fun inbox(
-        dm: Row? = null,
-        asks: List<Row> = emptyList(),
-        promises: List<Row> = emptyList(),
-        mail: List<Unanswered> = emptyList()
-    ) = PersonInbox(dm, asks, promises, mail)
-
-    @Test fun betweenOrdersPromisesAsksAndMailCappedAtFive() {
-        val rows = betweenRows(
-            inbox(
-                promises = listOf(item("said:1", extra = arrayOf("title" to "p"))),
-                asks = listOf(item("a", extra = arrayOf("title" to "a"))),
-                mail = mail(5)
-            ),
-            "Ada"
-        )
-        assertEquals(listOf("p", "a", "m0", "m1", "m2"), rows.map { it.title })
-        assertEquals(listOf("You told Ada", "Ada asked you", "Waiting on Ada"), rows.take(3).map { it.meta })
-    }
-
     @Test fun peopleNamesMatchByEmailOrName() {
         assertEquals("Anna Berg", displayName("anna.berg@example.com"))
         assertTrue(sameName("Anna Berg", "anna.berg@example.com"))

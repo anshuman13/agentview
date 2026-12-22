@@ -43,7 +43,7 @@ class MeetingSpeedTest {
         val rows = meetings(1000)
         val times = List(15) {
             val from = System.nanoTime()
-            foldedDays(rows, items, now)
+            meetingList(rows, items, now)
             (System.nanoTime() - from) / 1_000_000.0
         }
         val usual = times.sorted()[times.size / 2]

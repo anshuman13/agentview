@@ -79,7 +79,7 @@ class HomeLists(val soon: Row?, val needs: List<Need>, val today: List<DayRow>, 
     val quiet get() = soon == null && needs.isEmpty() && today.isEmpty()
 }
 
-private fun allDay(m: Row): Boolean {
+fun allDay(m: Row): Boolean {
     val start = m.startsAt ?: return false
     return (m.endsAt ?: start) - start >= ALL_DAY_MS
 }

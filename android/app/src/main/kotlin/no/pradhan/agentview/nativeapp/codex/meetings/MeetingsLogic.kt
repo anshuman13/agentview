@@ -15,7 +15,6 @@ import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
-import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.firstName
@@ -48,8 +47,6 @@ private const val MINUTES_PER_HOUR = 60
 private const val BRIEF_CLAIMS = 3
 private const val LATE_WORKDAYS = 3
 private const val FRIDAY = 5
-private const val BETWEEN_SHOWN = 5
-private const val BETWEEN_SHOWN_DM = 4
 
 // The Meetings list and page, person page and wiki lookups.
 
@@ -273,14 +270,8 @@ fun searchMeetings(
     return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said && attends(it, q.people) }
 }
 
-// A listed meeting's meta: the transcript text the search found (web MeetingRow said), else its time.
-fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, said: String?): String = said ?: meetingMeta(m, now, noDay)
-
-// The plain query words a Meetings page search bolds, and the query a transcript hit row opens at.
+// The plain query words a meetings search bolds, and the ones a transcript hit opens at.
 fun meetingSearchWords(query: String): String = parseQuery(query).words.joinToString(" ")
-fun meetingRowOpenAt(said: String?, query: String): String? = meetingSearchWords(
-    query
-).takeIf { said != null && it.isNotEmpty() }
 
 fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate {
     "${it.profile}:${it.id}" to it.snippet
@@ -306,9 +297,8 @@ fun pageMeta(m: Row): String {
     ).joinToString(" · ")
 }
 
-fun stateLine(m: Row, now: Long): String? = when (meetingState(m, now)) {
-    MState.Upcoming -> "Starts ${whenText(m.startsAt!!, now)}"
-    MState.Live -> "In progress"
+// What a meeting that is over says about its transcript while there is none.
+fun transcriptLine(state: MState): String? = when (state) {
     MState.Waiting -> "Waiting for the transcript"
     MState.Missing -> "No transcript for this meeting"
     else -> null
@@ -350,20 +340,6 @@ fun personTasks(items: List<Row>, name: String) =
     items.filter {
         !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people)
     }
-
-class PastPage(val groups: List<MeetingGroup>, val total: Int)
-
-fun pastPage(groups: List<MeetingGroup>, shown: Int): PastPage {
-    val out = ArrayList<MeetingGroup>()
-    var left = shown
-    for (g in groups) {
-        if (left <= 0) break
-        val rows = g.rows.take(left)
-        left -= rows.size
-        out.add(MeetingGroup(g.label, rows))
-    }
-    return PastPage(out, groups.sumOf { it.rows.size })
-}
 
 class Commitment(val meeting: Row, val what: String)
 
@@ -649,18 +625,6 @@ fun countdown(m: Row, now: Long): String? {
 
 fun isLive(m: Row, now: Long) = m.startsAt!! <= now && (m.endsAt ?: m.startsAt!!) > now
 
-fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
-    val day = if (!noDay && (m.startsAt!! >= dayEnd(now) || m.startsAt!! < dayStart(now))) {
-        "${DateTimeFormatter.ofPattern(
-            "EEE, d MMM",
-            Locale.ENGLISH
-        ).format(Instant.ofEpochMilli(m.startsAt!!).atZone(codexZone))}, "
-    } else {
-        ""
-    }
-    return "$day${clock(m.startsAt!!)}${m.endsAt?.let { " - ${clock(it)}" } ?: ""}"
-}
-
 // What waits on a person, from open tasks that name them and from sent mail with
 // no reply.
 @Serializable class Unanswered(
@@ -779,22 +743,6 @@ fun personInbox(name: String, items: List<Row>, chats: List<Row>, mail: List<Una
         theirs.filter { isSaid(it) },
         mail.filter { sameName(personOf(it.to), name) },
     )
-}
-
-class Between(val title: String, val meta: String, val task: Row? = null, val url: String? = null)
-
-fun betweenRows(inbox: PersonInbox, first: String): List<Between> {
-    val dm = inbox.dm
-    val rows = (
-        inbox.promises.map { Between(shownTitle(it), "You told $first", it) } +
-            inbox.asks.map { Between(shownTitle(it), "$first asked you", it) } +
-            inbox.mail.map { Between(it.subject, "Waiting on $first", url = it.url) }
-        ).take(if (dm != null) BETWEEN_SHOWN_DM else BETWEEN_SHOWN)
-    return if (dm == null) {
-        rows
-    } else {
-        rows + Between("Slack DM", (dm.str("summary") ?: "").substringBefore("\n"), url = dm.str("url"))
-    }
 }
 
 class Segment(val text: String, val hit: Boolean)

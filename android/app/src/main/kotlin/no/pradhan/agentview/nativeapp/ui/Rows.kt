@@ -361,11 +361,12 @@ fun <T> LazyListScope.itemGroup(
     limit: Int = GROUP_ROWS,
     hold: List<RowSwipe> = emptyList(),
     more: (Int) -> String = { "Show $it more" },
+    start: Dp = Tokens.ringText,
     row: @Composable (T) -> Unit
 ) {
     if (rows.isEmpty()) return
     val shown = shownRows(rows.size, open, limit)
     item(key = "group-$title") { GroupHeading(title, hold = hold) }
     items(rows.take(shown), key = key) { row(it) }
-    if (shown < rows.size) item(key = "more-$title") { MoreRow(more(rows.size - shown), onOpen) }
+    if (shown < rows.size) item(key = "more-$title") { MoreRow(more(rows.size - shown), onOpen, start = start) }
 }

@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.meetings.countdown
-import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
@@ -241,12 +240,6 @@ class CodexLogicTest {
         assertEquals("later", m.nextLater!!.id)
         assertEquals("Ends in 30 min", countdown(m.next!!, NOW))
         assertEquals("Starts in 3h 30m", countdown(m.nextLater!!, NOW))
-        assertEquals("10:00 - 11:00", meetingMeta(m.next!!, NOW))
-        assertTrue(meetingMeta(ms1[4], NOW).startsWith("Sun, 8 Nov, 09:00"))
-        val yesterday = meeting("y", ms(2026, 11, 6, 9), ms(2026, 11, 6, 10))
-        assertEquals("Fri, 6 Nov, 09:00 - 10:00", meetingMeta(yesterday, NOW))
-        assertEquals("09:00 - 10:00", meetingMeta(yesterday, NOW, noDay = true))
-        assertEquals("08:00 - 09:00", meetingMeta(ms1[0], NOW))
         assertEquals("later", meetingsOf(ms1.filter { it.id != "live" }, WORK, NOW).next!!.id)
         val both = ms1 + meeting("later", ms(2026, 11, 7, 14), ms(2026, 11, 7, 15), PERSONAL)
         assertEquals(listOf("over", "live", "later", "p"), meetingsOf(both, null, NOW).today.map { it.id })

@@ -130,7 +130,7 @@ fun PersonPage(
         } else {
             foldedRows(mine, all, {
                 all = true
-            }) { m -> MeetingListRow(m, now, onNotes = onNotes) { onMeeting(m) } }
+            }) { m -> MeetingRow(m, m.startsAt?.let { dayWord(m, now) }, onNotes) { onMeeting(m) } }
         }
         foldedSection("In the wiki", claims, allClaims, {
             allClaims = true
