@@ -20,6 +20,12 @@ it('pulls backups that are missing or newer on the mini', () => {
   ]);
 });
 
+it('does not pull a copy again whose time only lost its fraction of a millisecond', () => {
+  const name = 'state-2026-12-20.tgz';
+  const remote = [{ name, size: 10, mtime: 1797723539722.6108 }];
+  expect(toPull(remote, [{ name, size: 10, mtime: 1797723539722 }])).toEqual([]);
+});
+
 it('keeps 3 days of copies and the newest of each ISO week for 8 weeks', () => {
   const now = Date.parse('2026-12-06T12:00:00Z');
   const file = (name: string) => ({
