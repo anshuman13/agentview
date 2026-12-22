@@ -47,7 +47,8 @@ The tree has the folder's files with coloured icons and git marks, Open editors,
   follow a moved file or folder with their unsaved text, and a deleted file's tabs close unless they hold unsaved text
 - Delete moves the file to `~/.Trash`. `POST /api/fs/create`, `/api/fs/rename` and `/api/fs/delete` refuse paths outside
   the code folder, through links, the root and `.git` (`server/src/workspace/fileOps.ts`)
-- The Outline lists the file's symbols. A Timeline row shows what that commit changed in the file, in the history view
+- The Outline lists the file's symbols. A Timeline row shows what that commit changed in the file, in the history view.
+  A fold that did not load says why, with Retry
 - File glyphs come from file-icons (ISC) and MFixx (MIT); codicons cover the rest (`theme/file_icon.rs`)
 
 ## Search across files
@@ -59,7 +60,7 @@ under it (`globSpecs` in `server/src/workspace/search.ts`).
 `GET /api/search?q=&case=1&word=1&regex=1&include=&exclude=` runs `git grep` and keeps a line only when the JS RegExp from
 `shared/text/searchQuery.ts` matches it. An invalid pattern comes back as `error`; the cap is 200 hits, and `more` says it
 was hit. Results are grouped by file. Replace works per file or for all shown hits with JS replacement rules (`$1` and
-`$&` only with regex on).
+`$&` only with regex on), and names the files it left with the reason.
 
 ## Formatting
 

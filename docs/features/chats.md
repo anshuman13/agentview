@@ -28,7 +28,8 @@ Redacted blocks arrive empty and Codex chats send none.
   `step_label` in `rows.rs`
 - A running turn shows a verb with its time and tokens ("Stewing... 6s · 280 tokens"). A reply has its time and Copy. A
   shell block has Run, which types it into the terminal, as `!command` in the composer does
-- Scrolled up, Jump to latest returns to the end; older messages load at the top
+- Scrolled up, Jump to latest returns to the end; older messages load at the top. When a page of
+  them fails, a line over the first message says why; only its Retry asks again
 - **Header**: the title, and for a chat started from another one a back arrow with "Started from <title>"
 - **Permission card**: the whole command, the plan, or each input of any other tool (`asked` in `pending.rs`), with
   Allow, Always allow and Deny; a plan has Approve and Keep planning. A question card sends on one pick, or with Send
@@ -40,8 +41,12 @@ Redacted blocks arrive empty and Codex chats send none.
   line under the box shows the context fill
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
-  server's own error. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
+  server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
   mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
+- **Attach and paste**: a file that cannot be read or uploaded is named under the box with the reason ("Not attached:
+  a.txt (permission denied)"); the others still get their marks
+- **Ask**: a question sent again unchanged after a failure keeps its id, and the server opens the chat it already started
+  for that id (`newInFolder` in `server/src/host/chats.ts`). Without an id, as from the phone, each Ask starts a chat
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
   the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
