@@ -83,7 +83,7 @@ seconds is stopped, and a file no formatter fits answers `{error: 'none', none: 
 ## TypeScript and Python
 
 For TypeScript, JavaScript and Python files the editor has completions, hover, diagnostics (500 ms after an edit) and go
-to definition with ⌘-click, all through `POST /api/ts {path, text, op, pos, others}` (`editor/language.rs`).
+to definition with ⌘-click or F12, all through `POST /api/ts {path, text, op, pos, others}` (`editor/language.rs`).
 
 - **Completions** open while a word is typed or after a dot. ↑ and ↓ pick, Enter, Tab or a click takes, Escape closes. The
   picked name's type and docs show beside the list, and a name from another file shows where it comes from. Taking that

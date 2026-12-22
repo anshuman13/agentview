@@ -40,7 +40,7 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | ⌘F, ⌥⌘F | Find, replace |
 | ⌃G | Go to line |
 | ⌥⇧F | Format the document |
-| ⌘-click | Go to definition |
+| ⌘-click, F12 | Go to definition |
 | ⌥⌘D | Toggle the diff |
 | F7 / ⇧F7 | Next or previous change in the diff |
 | ⌥F5 / ⇧⌥F5 | Next or previous change in the text |

@@ -29,8 +29,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::settings::prefs::Prefs;
 use gpui_kit::component::input::{
-    EditorState, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position, Replace, RopeExt,
-    TabSize, TextDecoration, TextDecorationCollection,
+    EditorState, GoToDefinition, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position,
+    Replace, RopeExt, TabSize, TextDecoration, TextDecorationCollection,
 };
 use gpui_kit::component::text::TextViewState;
 use gpui_kit::*;
@@ -85,6 +85,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-alt-d", ToggleDiff, Some(CONTEXT)),
         KeyBinding::new("f7", NextChange, Some(CONTEXT)),
         KeyBinding::new("shift-f7", PreviousChange, Some(CONTEXT)),
+        KeyBinding::new("f12", GoToDefinition, Some(CONTEXT)),
         KeyBinding::new("alt-f5", NextEdit, Some(CONTEXT)),
         KeyBinding::new("shift-alt-f5", PreviousEdit, Some(CONTEXT)),
         KeyBinding::new("ctrl--", GoBack, Some(CONTEXT)),
