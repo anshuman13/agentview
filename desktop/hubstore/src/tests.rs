@@ -285,17 +285,3 @@ fn sync_parks_a_row_on_its_third_reject() {
         [vec!["bad".to_string()], vec!["bad".into()], vec![]]
     );
 }
-
-#[test]
-fn move_item_copies_to_the_other_profile_and_deletes_this_one() {
-    let s = store("move");
-    let row = new_capture("m1".into(), "Move me", "task", "work", 1000, None, None);
-    s.capture(&row).unwrap();
-    s.move_item(&row, "personal", None, 2000).unwrap();
-    let rows = s.read("items", 0).unwrap();
-    assert_eq!(rows.len(), 1);
-    assert_eq!(
-        (rows[0]["profile"].as_str(), rows[0]["title"].as_str()),
-        (Some("personal"), Some("Move me"))
-    );
-}

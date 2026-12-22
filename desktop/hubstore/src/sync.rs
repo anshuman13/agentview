@@ -218,25 +218,6 @@ pub fn edited(row: &Row, patch: &Row, now: i64) -> Row {
     out
 }
 
-// The item under the other profile keeps its id; every field is timed now, so it replaces a row moved away from there
-// before. A weekly goal belongs to one profile, so the link does not move unless a move back restores it.
-pub fn moved(row: &Row, there: Option<&Row>, profile: &str, now: i64, goal: Option<&str>) -> Row {
-    let mut patch: Row = fields("items")
-        .into_iter()
-        .map(|f| (f.to_string(), row.get(f).cloned().unwrap_or(Value::Null)))
-        .collect();
-    patch.insert("goal".into(), json!(goal));
-    patch.insert("deleted".into(), json!(0));
-    let base = there.cloned().unwrap_or_else(|| {
-        let mut b = row.clone();
-        b.insert("profile".into(), json!(profile));
-        b.insert("version".into(), json!(0));
-        b.insert("field_times".into(), json!("{}"));
-        b
-    });
-    edited(&base, &patch, now)
-}
-
 pub fn split_title(text: &str) -> (String, Option<String>) {
     let mut lines = text.split('\n');
     let first: Vec<char> = lines.next().unwrap_or("").chars().collect();

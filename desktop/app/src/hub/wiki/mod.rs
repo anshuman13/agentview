@@ -21,13 +21,13 @@ use serde_json::{Value, json};
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{deleted, key};
+use super::undo::{Change, Note, obj};
 use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
-use crate::theme::kit;
 use claims::{edited_claim_text, state};
 use index::{Hits, Library};
 use page::PageData;
-use rules::{Change, page_of, page_title};
+use rules::{page_of, page_title};
 
 actions!(wiki, [Back]);
 
@@ -93,8 +93,7 @@ pub struct Wiki {
     reasons: bool,
     // The open page was opened from Review, so back goes there.
     from_review: bool,
-    note: Option<String>,
-    undo: Vec<Change>,
+    note: Note,
     // The rows of the view that shows.
     list: LongList,
     library: Memo<(u64, i64), Library>,
@@ -172,8 +171,7 @@ impl Wiki {
             picked: HashSet::new(),
             reasons: false,
             from_review: false,
-            note: None,
-            undo: Vec::new(),
+            note: Note::default(),
             list: LongList::default(),
             library: Memo::default(),
             hits: Memo::default(),
@@ -306,8 +304,7 @@ impl Wiki {
     }
 
     fn say(&mut self, text: impl Into<String>, undo: Vec<Change>, cx: &mut Context<Self>) {
-        self.note = Some(text.into());
-        self.undo = undo;
+        self.note.say(text, undo);
         cx.notify();
     }
 
@@ -318,9 +315,7 @@ impl Wiki {
 
     // Applies the changes and keeps their undo for the note's Undo.
     fn run(&mut self, changes: Vec<Change>, done: String, cx: &mut Context<Self>) {
-        for c in &changes {
-            self.write(c.table, &c.row, Value::Object(c.patch.clone()), cx);
-        }
+        self.hub.update(cx, |h, cx| h.apply(&changes, cx));
         self.say(done, changes, cx);
     }
 
@@ -333,7 +328,6 @@ impl Wiki {
         done: &str,
         cx: &mut Context<Self>,
     ) {
-        let obj = |v: Value| v.as_object().cloned().unwrap_or_default();
         let change = Change {
             table,
             row: row.clone(),
@@ -343,11 +337,8 @@ impl Wiki {
         self.run(vec![change], done.to_string(), cx);
     }
 
-    fn undo_last(&mut self, cx: &mut Context<Self>) {
-        for c in std::mem::take(&mut self.undo).into_iter().rev() {
-            self.write(c.table, &c.row, Value::Object(c.undo), cx);
-        }
-        self.note = None;
+    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
+        self.note.close(undo, &self.hub, cx);
         cx.notify();
     }
 
@@ -427,7 +418,6 @@ impl Wiki {
             return;
         };
         let old = rules::restated_claim(&body, self.rows("facts", cx), "work").cloned();
-        let obj = |v: Value| v.as_object().cloned().unwrap_or_default();
         let mut changes = vec![Change {
             table: "facts",
             row: fact.clone(),
@@ -669,7 +659,7 @@ impl Wiki {
         };
         let clash = self.edited(cx).is_some_and(|(_, row)| self.edit.clash(&row, cx));
         json!({
-            "view": view, "query": self.query(cx), "note": self.note, "undo": !self.undo.is_empty(),
+            "view": view, "query": self.query(cx), "note": self.note.text, "undo": self.note.can_undo(),
             "typed": { "page": self.new_page.text(cx), "ask": self.ask.text(cx),
                 "claim": self.draft.text(cx), "edit": self.edit.text(cx) },
             "clash": clash,
@@ -679,17 +669,8 @@ impl Wiki {
     // What the last action did, with its Undo.
     fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = crate::theme::Theme::of(cx).c;
-        self.note.clone().map(|n| {
-            let undo = (!self.undo.is_empty()).then(|| {
-                kit::action("wiki-undo", "Undo", "history", &c).on_click(cx.listener(|w, _, _, cx| w.undo_last(cx)))
-            });
-            let close = kit::icon_button("wiki-note-close", "close", &c).on_click(cx.listener(|w, _, _, cx| {
-                w.note = None;
-                w.undo.clear();
-                cx.notify();
-            }));
-            kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
-        })
+        let close = cx.listener(|w, undo: &bool, _, cx| w.close_note(*undo, cx));
+        self.note.el("wiki-note", close, &c)
     }
 }
 

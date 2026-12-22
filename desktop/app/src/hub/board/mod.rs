@@ -13,11 +13,12 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, new_capture, text};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::memo::Memo;
 use super::reveal::Reveal;
 use super::rows::deleted;
+use super::undo::{Change, Note};
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::wake::{self, Every, Scope};
@@ -79,8 +80,7 @@ pub struct Board {
     add: Field<InputState>,
     info: Value,
     asked: bool,
-    note: Option<String>,
-    undo: Option<(Row, Map<String, Value>)>,
+    note: Note,
     _info: Entity<Every>,
     _subs: Vec<Subscription>,
 }
@@ -130,8 +130,7 @@ impl Board {
             add: Field::new(add),
             info: json!({}),
             asked: false,
-            note: None,
-            undo: None,
+            note: Note::default(),
             _info: info,
             _subs: subs,
         }
@@ -226,9 +225,11 @@ impl Board {
         .detach();
     }
 
-    fn say(&mut self, text: String, undo: Option<(Row, Map<String, Value>)>, cx: &mut Context<Self>) {
-        self.note = Some(text);
-        self.undo = undo;
+    // Edits a card and says so, with an Undo.
+    fn run(&mut self, card: &Card, patch: Value, text: String, cx: &mut Context<Self>) {
+        let changes = vec![Change::new("items", &card.row, patch)];
+        self.hub.update(cx, |h, cx| h.apply(&changes, cx));
+        self.note.say(text, changes);
         cx.notify();
     }
 
@@ -251,16 +252,12 @@ impl Board {
         if !moved && Some(order) == card.board_order {
             return;
         }
-        let before = json!({ "board": card.row.get("board"), "board_order": card.row.get("board_order") });
-        self.update(&card.row, json!({ "board": to, "board_order": order }), cx);
+        let patch = json!({ "board": to, "board_order": order });
         if moved {
             let n = cards.iter().filter(|c| c.column == to).count() + 1;
-            let undo = before.as_object().cloned().unwrap_or_default();
-            self.say(
-                rules::moved_text(to, n, v.limit(to)),
-                Some((card.row.clone(), undo)),
-                cx,
-            );
+            self.run(card, patch, rules::moved_text(to, n, v.limit(to)), cx);
+        } else {
+            self.update(&card.row, patch, cx);
         }
     }
 
@@ -270,27 +267,17 @@ impl Board {
     }
 
     pub fn drop_card(&mut self, card: &Card, cx: &mut Context<Self>) {
-        let undo = json!({ "board": card.row.get("board") }).as_object().cloned();
-        self.update(&card.row, json!({ "board": "dropped" }), cx);
-        self.say(
-            format!("Moved to {}", column_label("dropped")),
-            undo.map(|u| (card.row.clone(), u)),
-            cx,
-        );
+        let said = format!("Moved to {}", column_label("dropped"));
+        self.run(card, json!({ "board": "dropped" }), said, cx);
     }
 
     pub fn remove(&mut self, card: &Card, cx: &mut Context<Self>) {
-        self.update(&card.row, json!({ "deleted": 1 }), cx);
         self.sheet = None;
-        let undo = json!({ "deleted": 0 }).as_object().cloned();
-        self.say("Card deleted".into(), undo.map(|u| (card.row.clone(), u)), cx);
+        self.run(card, json!({ "deleted": 1 }), "Card deleted".into(), cx);
     }
 
-    fn undo_last(&mut self, cx: &mut Context<Self>) {
-        if let Some((row, patch)) = self.undo.take() {
-            self.update(&row, Value::Object(patch), cx);
-        }
-        self.note = None;
+    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
+        self.note.close(undo, &self.hub, cx);
         cx.notify();
     }
 
@@ -452,7 +439,7 @@ impl Board {
             "title": self.sheet.as_ref().map(|_| self.title.text(cx)),
             "adding": self.adding,
             "typed": self.add.text(cx),
-            "note": self.note,
+            "note": self.note.text,
         })
     }
 }

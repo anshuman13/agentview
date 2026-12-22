@@ -575,19 +575,6 @@ impl Board {
                     ),
             )
     }
-
-    fn note_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
-        let n = self.note.clone()?;
-        let undo = self.undo.is_some().then(|| {
-            kit::action("board-undo", "Undo", "history", c).on_click(cx.listener(|b, _, _, cx| b.undo_last(cx)))
-        });
-        let close = kit::icon_button("board-note-close", "close", c).on_click(cx.listener(|b, _, _, cx| {
-            b.note = None;
-            b.undo = None;
-            cx.notify();
-        }));
-        Some(kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), c))
-    }
 }
 
 impl Render for Board {
@@ -655,7 +642,8 @@ impl Render for Board {
         });
         let alone = sheet.is_some() && sheet_alone(self.room, SHEET_W);
         let rail = self.rail(cx);
-        let note = self.note_el(&c, cx);
+        let close = cx.listener(|b, undo: &bool, _, cx| b.close_note(*undo, cx));
+        let note = self.note.el("board-note", close, &c);
         div()
             .id("board")
             .key_context(CONTEXT)

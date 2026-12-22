@@ -14,6 +14,7 @@ pub mod search;
 pub mod summary;
 pub mod tasks;
 pub mod time;
+pub mod undo;
 pub mod wiki;
 
 use std::collections::HashMap;
@@ -202,10 +203,10 @@ impl Hub {
         .detach();
     }
 
-    // Runs a write off the UI thread, then re-reads `table` and syncs; a failure shows as the message.
+    // Runs a write off the UI thread, then re-reads `tables` and syncs; a failure shows as the message.
     fn write(
         &mut self,
-        table: &'static str,
+        tables: Vec<&'static str>,
         f: impl FnOnce(&LocalStore, i64) -> Result<(), String> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
@@ -227,11 +228,11 @@ impl Hub {
                 if let Err(e) = done {
                     // A sync that works would clear the message at once.
                     hub.message = format!("Not saved: {e}");
-                    hub.refresh(&[table], cx);
+                    hub.refresh(&tables, cx);
                     cx.notify();
                     return;
                 }
-                hub.refresh(&[table], cx);
+                hub.refresh(&tables, cx);
                 hub.sync(cx);
             });
         })
@@ -239,33 +240,41 @@ impl Hub {
     }
 
     pub fn edit_row(&mut self, table: &'static str, row: Row, patch: Row, cx: &mut Context<Self>) {
-        self.write(table, move |s, now| s.edit_row(table, &row, &patch, now), cx);
+        self.edit_rows(vec![(table, row, patch)], cx);
     }
 
-    pub fn update(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
-        self.write("items", move |s, now| s.update(&row, &patch, now), cx);
-    }
-
-    pub fn capture(&mut self, row: Row, cx: &mut Context<Self>) {
-        self.write("items", move |s, _| s.capture(&row), cx);
-    }
-
-    // A new item and its first edit in one write, so the edit lands after the insert.
-    pub fn capture_with(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
+    // Several edits in one write, so the pages read the rows again once.
+    pub fn edit_rows(&mut self, edits: Vec<(&'static str, Row, Row)>, cx: &mut Context<Self>) {
+        let mut tables: Vec<&'static str> = edits.iter().map(|e| e.0).collect();
+        tables.sort_unstable();
+        tables.dedup();
         self.write(
-            "items",
+            tables,
             move |s, now| {
-                s.capture(&row)?;
-                s.update(&row, &patch, now)
+                edits
+                    .iter()
+                    .try_for_each(|(t, row, patch)| s.edit_row(t, row, patch, now))
             },
             cx,
         );
     }
 
-    pub fn move_item(&mut self, row: Row, profile: String, goal: Option<String>, cx: &mut Context<Self>) {
+    pub fn update(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
+        self.write(vec!["items"], move |s, now| s.update(&row, &patch, now), cx);
+    }
+
+    pub fn capture(&mut self, row: Row, cx: &mut Context<Self>) {
+        self.write(vec!["items"], move |s, _| s.capture(&row), cx);
+    }
+
+    // A new item and its first edit in one write, so the edit lands after the insert.
+    pub fn capture_with(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
         self.write(
-            "items",
-            move |s, now| s.move_item(&row, &profile, goal.as_deref(), now),
+            vec!["items"],
+            move |s, now| {
+                s.capture(&row)?;
+                s.update(&row, &patch, now)
+            },
             cx,
         );
     }

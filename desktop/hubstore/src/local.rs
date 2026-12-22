@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::Db;
 use crate::rows::{CAPTURE_SQL, capture_params, done_cutoff, patch_sql, swap_sql};
 use crate::sync::{
-    Change, PulledChange, Row, TABLES, WIKI_TABLES, edited, fields, merge_incoming, moved, num, row_to_change, text,
+    Change, PulledChange, Row, TABLES, WIKI_TABLES, edited, fields, merge_incoming, num, row_to_change, text,
 };
 
 // Edits to the removed sample meetings and pages were saved on the phone; cleared once (2026-10-26 11:00 UTC), then
@@ -310,19 +310,6 @@ impl LocalStore {
             p.sql
         );
         self.db.exec(&sql, &params).map(|_| ())
-    }
-
-    // Moves an item to the other profile: a copy there with every field timed now, and this one deleted.
-    pub fn move_item(&self, row: &Row, profile: &str, goal: Option<&str>, now: i64) -> Result<(), String> {
-        let current = self
-            .local("items", text(row, "profile"), text(row, "id"))?
-            .unwrap_or_else(|| row.clone());
-        self.swap("items", profile, text(row, "id"), |there| {
-            moved(&current, there, profile, now, goal)
-        })?;
-        let mut gone = Row::new();
-        gone.insert("deleted".into(), json!(1));
-        self.update(row, &gone, now)
     }
 
     // One sync round with the hub: pushes dirty rows in batches, then pulls pages until the hub has no more. `post`

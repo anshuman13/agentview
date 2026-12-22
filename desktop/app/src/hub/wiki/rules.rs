@@ -12,6 +12,7 @@ use super::claims::{
 use crate::hub::meetings::rules::{Decision, decision_log};
 use crate::hub::rows::{deleted, key, live};
 use crate::hub::time::at_time;
+use crate::hub::undo::{Change, obj};
 
 pub const UNTITLED: &str = "Untitled";
 pub const REJECT_REASONS: [&str; 4] = ["Too narrow", "Wrong", "Already known", "Not useful"];
@@ -369,17 +370,6 @@ pub fn replaced_claim<'a>(fact: &Row, facts: &'a [Row]) -> Option<&'a Row> {
     facts
         .iter()
         .find(|f| text(f, "id") == id && text(f, "profile") == profile)
-}
-
-pub struct Change {
-    pub table: &'static str,
-    pub row: Row,
-    pub patch: Row,
-    pub undo: Row,
-}
-
-fn obj(v: Value) -> Row {
-    v.as_object().cloned().unwrap_or_default()
 }
 
 fn undecided() -> Row {
