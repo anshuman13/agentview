@@ -5,7 +5,8 @@ use super::super::memory::groups::{Folder, memory_groups};
 use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
 use super::never_store::never_store;
 use super::rules::{
-    Mentions, approve_all_changes, approve_changes, drift_facts, reject_changes, review_list, stale_facts,
+    Mentions, approve_all_changes, approve_changes, drift_facts, page_lines, recent_pages, reject_changes, review_list,
+    search_wiki, stale_facts,
 };
 
 pub fn fixture(name: &str) -> Value {
@@ -234,4 +235,58 @@ fn a_memory_that_replaces_a_pinned_one_is_pinned() {
     let c = &approved(json!(3))[0];
     assert_eq!((&c.patch["pinned"], &c.undo["pinned"]), (&json!(7), &Value::Null));
     assert!(!approved(Value::Null)[0].patch.contains_key("pinned"));
+}
+
+#[test]
+fn a_page_changes_with_its_claims_but_not_when_a_chat_reads_one() {
+    let page = |id: &str, at: i64| {
+        let times = json!({ "title": at, "sort": 99 }).to_string();
+        row(
+            json!({ "profile": "work" }),
+            &json!({ "id": id, "title": id, "field_times": times }),
+        )
+    };
+    let fact = |id: &str, of: &str, at: i64, more: Value| {
+        let times = json!({ "text": at, "used_at": 90 }).to_string();
+        let base = json!({ "id": id, "profile": "work", "page_id": of, "text": id, "at": at, "field_times": times });
+        row(base, &more)
+    };
+    let pages = [page("shops", 3), page("import", 5), page("search", 1)];
+    let facts = [
+        fact("old", "shops", 2, json!({})),
+        fact("new", "shops", 7, json!({})),
+        fact("gone", "import", 6, json!({ "state": "retired" })),
+        fact("waits", "search", 80, json!({ "state": "proposed" })),
+    ];
+    let lines = page_lines(&pages, &facts);
+    let line = |id: &str| {
+        let l = &lines[&format!("work:{id}")];
+        (l.newest.as_deref(), l.changed)
+    };
+    assert_eq!(line("shops"), (Some("new"), 7));
+    assert_eq!(line("import"), (None, 6));
+    assert_eq!(line("search"), (None, 1));
+    let recent: Vec<Row> = recent_pages(&pages, &lines, 2);
+    let ids: Vec<&str> = recent.iter().map(|p| text(p, "id")).collect();
+    assert_eq!(ids, ["shops", "import"]);
+    assert!(recent_pages(&pages, &lines, 3).is_empty());
+}
+
+#[test]
+fn a_search_lists_claims_by_their_words_then_the_newest() {
+    let fact = |id: &str, t: &str, source: &str, at: i64| {
+        let sources = json!([{ "kind": "doc", "label": source }]).to_string();
+        let base = json!({ "profile": "work", "state": "live", "page_id": "shops" });
+        row(base, &json!({ "id": id, "text": t, "sources": sources, "at": at }))
+    };
+    let facts = [
+        fact("source", "Shops call first", "Price list", 9),
+        fact("part", "The price is on the front page", "Weekly list", 8),
+        fact("older", "The price list is sent by mail", "Handbook", 1),
+        fact("newer", "A price list has one owner", "Handbook", 2),
+        fact("other", "Nothing about it", "Handbook", 10),
+    ];
+    let (_, claims) = search_wiki(&[], &facts, "price LIST");
+    let ids: Vec<&str> = claims.iter().map(|f| text(f, "id")).collect();
+    assert_eq!(ids, ["newer", "older", "part", "source"]);
 }

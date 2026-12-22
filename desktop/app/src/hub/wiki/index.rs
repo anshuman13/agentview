@@ -1,5 +1,5 @@
-// How the Library index draws: the head (search, New page, Feed, Ask, Archived), search results, or Review, the
-// overview, the sections and Needs a look; plus the shared row and button pieces the other views use.
+// How the Library index draws: the head (search, New page, Ask, Archived), search results, or Review, the pages changed
+// last, the overview, the sections and Needs a look; plus the shared row and button pieces the other views use.
 use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -12,22 +12,23 @@ use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::json;
 
-use super::rules::{self, FeedKind, page_of, page_title};
+use super::claims::state;
+use super::rules::{self, page_of, page_title};
 use super::{Sheet, View, Wiki};
 use crate::hub::long::{card_row, in_column};
-use crate::hub::meetings::list::{header, line, muted};
+use crate::hub::meetings::list::line;
 use crate::hub::meetings::rules::Decision;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::match_hits;
-use crate::hub::time::when;
+use crate::hub::time::{day, when};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::editor::gutter::age;
 use crate::workspace::files::char_ranges;
 
-const CLAIMS_SHOWN: usize = 50;
-const LOOK_CAP: usize = kit::FOLD;
+// The pages under Recently changed.
+const RECENT: usize = 5;
 
 pub fn small(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button {
     Button::new(ElementId::Name(id.into()))
@@ -45,18 +46,6 @@ pub fn plural(n: usize, word: &str) -> String {
     format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
-// A clickable row: label, muted meta and trailing pieces.
-pub fn nav(
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    meta: Option<String>,
-    c: &Colors,
-) -> Stateful<Div> {
-    line(ElementId::Name(id.into()), label, meta, c)
-        .cursor_pointer()
-        .hover(|d| d.bg(c.card_hover))
-}
-
 fn lit(t: &str, query: &str, c: &Colors) -> StyledText {
     let hits = if query.is_empty() {
         Vec::new()
@@ -66,43 +55,47 @@ fn lit(t: &str, query: &str, c: &Colors) -> StyledText {
     StyledText::new(t.to_string()).with_highlights(char_ranges(t, &hits, c.accent))
 }
 
-fn hit_row(id: String, icon: &str, label: StyledText, meta: String, c: &Colors) -> Stateful<Div> {
-    kit::row(ElementId::Name(id.into()), c)
-        .child(kit::icon(icon, px(15.), c.fg_muted))
-        .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(label))
-        .child(kit::meta(meta, c.fg_muted))
-}
-
-// A page row's leading tile.
-fn page_tile(c: &Colors) -> Div {
-    kit::tile("book", c.fg_muted)
-}
-
 #[derive(Clone, Copy)]
 enum Item {
     Sheet(Sheet),
     NewPage,
     ToReview,
+    Loading,
+    RecentHead,
+    Recent(usize),
     Overview,
     NoPages,
     Section(usize),
     Page(usize, usize),
+    AllPages(usize),
     Look,
     Stale(usize),
     AllStale,
     Drift(usize),
     AllDrift,
     NoHits,
+    HitClaims,
+    HitClaim(usize),
+    AllClaims,
     HitPages,
     HitPage(usize),
-    HitClaims,
+}
+
+// Where a page's row stands, which decides what stands at its end.
+#[derive(Clone, Copy, PartialEq)]
+enum At {
+    Recent,
+    Section,
+    Hit,
 }
 
 // What the index shows of all pages and claims, computed once per change of the rows.
 pub struct Library {
     overview: Option<Row>,
     pub sections: Vec<(String, Vec<Row>)>,
-    pub stats: HashMap<Option<String>, rules::PageStats>,
+    // By page key.
+    pub lines: HashMap<String, rules::PageLine>,
+    recent: Vec<Row>,
     pub proposed: HashSet<String>,
     pub waiting: usize,
     pub archived: bool,
@@ -110,7 +103,7 @@ pub struct Library {
     pub drift: Vec<(Row, Decision)>,
 }
 
-// What a search found, with the first claims of `claims_n`.
+// What a search found, with the first claims of `claims_n` until all are asked for.
 pub struct Hits {
     pages: Vec<Row>,
     claims: Vec<Row>,
@@ -133,10 +126,12 @@ impl Wiki {
                 self.rows("meetings", cx),
             );
             let now = now_ms();
+            let lines = rules::page_lines(pages, facts);
             Library {
+                recent: rules::recent_pages(pages, &lines, RECENT),
+                lines,
                 overview: rules::overview(pages),
                 sections: rules::sections(pages),
-                stats: rules::stats_by_page(facts),
                 proposed: rules::proposed_page_ids(facts),
                 waiting: rules::page_proposals(facts).len(),
                 archived: !rules::archived_pages(pages).is_empty(),
@@ -170,13 +165,12 @@ impl Wiki {
             .gap(tokens::SPACE_12)
             .child(
                 kit::title_bar("Library", None, &c)
-                    .child(sheet(self, Sheet::Feed, "Feed", "history", cx))
                     .child(sheet(self, Sheet::Ask, "Ask", "sparkle", cx))
                     .when(archived, |d| {
                         d.child(sheet(self, Sheet::Archived, "Archived", "archive", cx))
                     })
                     .child(
-                        // Claims to review take the page's blue button.
+                        // Claims to review take the page's one filled button.
                         if waiting {
                             kit::action("wiki-new-page", "New page", "add", &c)
                         } else {
@@ -190,7 +184,6 @@ impl Wiki {
 
     fn sheet_el(&self, s: Sheet, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let (pages, facts) = (self.rows("pages", cx).to_vec(), self.rows("facts", cx).to_vec());
         let mut out = kit::card(&c).p(tokens::SPACE_8).gap(px(2.));
         match s {
             Sheet::Ask => {
@@ -204,44 +197,8 @@ impl Wiki {
                         .child(div().flex_1().child(Input::new(&self.ask.input).appearance(false))),
                 )
             }
-            Sheet::Feed => {
-                let entries = rules::feed(&facts);
-                out = out.child(header("Recently updated", &c));
-                if entries.is_empty() {
-                    out = out.child(muted("No claims yet", &c));
-                }
-                for (f, kind, at) in entries.into_iter().take(5) {
-                    let page = match page_of(&f) {
-                        Some(p) => pages
-                            .iter()
-                            .find(|x| text(x, "id") == p && text(x, "profile") == text(&f, "profile"))
-                            .map_or_else(String::new, page_title),
-                        None => "Memory".into(),
-                    };
-                    let by = match (kind, rules::contest_of(&f), rules::sources_of(&f).first()) {
-                        (FeedKind::Contested, Some(c), _) => format!("by {} · ", c.by),
-                        (_, _, Some(s)) => format!("{} · ", s.label),
-                        _ => String::new(),
-                    };
-                    let flag = if kind == FeedKind::Contested {
-                        " · Contested"
-                    } else {
-                        ""
-                    };
-                    let (claim, anchor) = (f.clone(), key(&f));
-                    out = out.child(
-                        nav(
-                            format!("feed-{anchor}"),
-                            text(&f, "text").to_string(),
-                            Some(format!("{page} · {by}{}{flag}", ago(at))),
-                            &c,
-                        )
-                        .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx))),
-                    );
-                }
-            }
             Sheet::Archived => {
-                for p in rules::archived_pages(&pages) {
+                for p in rules::archived_pages(self.rows("pages", cx)) {
                     let section = Some(text(&p, "section")).filter(|s| !s.is_empty()).unwrap_or("Pages");
                     let meta = format!("{section} · Archived {}", ago(num(&p, "updated_at")));
                     let row = p.clone();
@@ -268,56 +225,29 @@ impl Wiki {
         out
     }
 
-    fn hit_page(&self, p: &Row, plain: &str, cx: &mut Context<Self>) -> Stateful<Div> {
+    // A claim a search found, whole, over the name of its page.
+    fn hit_claim(&self, f: &Row, plain: &str, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let lib = self.library(cx);
-        let id = text(p, "id").to_string();
-        let st = lib.stats.get(&Some(id.clone())).copied().unwrap_or_default();
-        let mut meta = plural(st.claims, "claim");
-        if st.contested > 0 {
-            meta = format!("{} contested · {meta}", st.contested);
-        }
-        hit_row(
-            format!("hit-{}", key(p)),
-            "book",
-            lit(&page_title(p), plain, &c),
-            meta,
-            &c,
-        )
-        .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)))
-    }
-
-    fn hit_claims(&self, hits: &Hits, plain: &str, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let title = |id: &str| {
-            self.rows("pages", cx)
-                .iter()
-                .find(|p| text(p, "id") == id)
-                .map_or_else(String::new, page_title)
+        let mut place = match page_of(f) {
+            Some(_) => self.claim_page(f, cx),
+            None => "Memory".into(),
         };
-        let mut rows: Vec<AnyElement> = hits
-            .claims
-            .iter()
-            .map(|f| {
-                let body = text(f, "text").to_string();
-                let (meta, claim) = (page_of(f).map_or_else(|| "Memory".to_string(), title), f.clone());
-                let row = hit_row(format!("claim-hit-{}", key(f)), "note", lit(&body, plain, &c), meta, &c);
-                kit::stop(row, &c, cx)
-                    .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
-                    .into_any_element()
-            })
-            .collect();
-        if hits.claims_n > CLAIMS_SHOWN {
-            rows.push(
-                muted(
-                    format!("{} more claims; add words to narrow", hits.claims_n - CLAIMS_SHOWN),
-                    &c,
-                )
-                .p(tokens::SPACE_12)
-                .into_any_element(),
-            );
+        if state(f) == Some("retired") {
+            place.push_str(" · Retired");
         }
-        kit::group(kit::section("Claims", &c), kit::list(rows, px(41.), &c))
+        let claim = f.clone();
+        kit::row(SharedString::from(format!("claim-hit-{}", key(f))), &c)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(px(1.))
+                    .child(div().text_color(c.fg_strong).child(lit(text(f, "text"), plain, &c)))
+                    .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(place)),
+            )
+            .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
 
     fn to_review(&self, n: usize, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -347,31 +277,48 @@ impl Wiki {
         let c = Theme::of(cx).c;
         let id = text(o, "id").to_string();
         let row = kit::stop(kit::row("wiki-overview", &c), &c, cx)
-            .child(kit::tile("home", c.accent))
             .child(kit::lines(page_title(o), Some(text(o, "summary").to_string()), &c))
             .child(kit::icon("chevron-right", px(14.), c.fg_muted))
             .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)));
-        kit::list(vec![row.into_any_element()], px(54.), &c)
+        kit::list(vec![row.into_any_element()], kit::ROW_PAD, &c)
     }
 
-    fn page_row(&self, p: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
+    // A page and the newest thing it says. `plain` is what a search looks for, which the title marks.
+    fn page_row(&self, p: &Row, at: At, plain: &str, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let lib = self.library(cx);
         let review = rules::needs_review(p, &lib.proposed);
-        let claims = lib.stats.get(&Some(text(p, "id").to_string())).map_or(0, |s| s.claims);
+        let line = lib.lines.get(&key(p));
+        let about = line.and_then(|l| l.newest.clone());
+        let about = about.unwrap_or_else(|| rules::one_line(text(p, "summary")));
+        let title: kit::Title = if plain.is_empty() {
+            page_title(p).into()
+        } else {
+            lit(&page_title(p), plain, &c).into()
+        };
+        let name = match at {
+            At::Recent => "recent",
+            At::Section => "page",
+            At::Hit => "hit",
+        };
         let (id, row) = (text(p, "id").to_string(), p.clone());
-        kit::row(SharedString::from(format!("page-{}", key(p))), &c)
-            .child(page_tile(&c))
-            .child(kit::lines(page_title(p), Some(plural(claims, "claim")), &c))
+        kit::row(SharedString::from(format!("{name}-{}", key(p))), &c)
+            .child(kit::lines(title, Some(about), &c))
             .when(review, |d| d.child(kit::pill("Needs review", c.accent)))
-            .child(
-                kit::hover_button(SharedString::from(format!("archive-{}", key(p))), "archive", &c)
-                    .tip("Archive")
-                    .on_click(cx.listener(move |w, _, window, cx| {
-                        cx.stop_propagation();
-                        w.archive(&row, window, cx);
-                    })),
-            )
+            .when(at == At::Recent, |d| {
+                let changed = line.map_or(0, |l| l.changed);
+                d.child(kit::end(day(changed, now_ms()), c.fg_muted))
+            })
+            .when(at == At::Section, |d| {
+                d.child(
+                    kit::hover_button(SharedString::from(format!("archive-{}", key(p))), "archive", &c)
+                        .tip("Archive")
+                        .on_click(cx.listener(move |w, _, window, cx| {
+                            cx.stop_propagation();
+                            w.archive(&row, window, cx);
+                        })),
+                )
+            })
             .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)))
     }
 
@@ -390,7 +337,7 @@ impl Wiki {
         self.rows("pages", cx)
             .iter()
             .find(|p| Some(text(p, "id")) == page_of(f) && text(p, "profile") == text(f, "profile"))
-            .map_or_else(String::new, page_title)
+            .map_or_else(|| "Page not found".into(), page_title)
     }
 
     fn stale_row(&self, f: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -435,6 +382,15 @@ impl Wiki {
             .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
 
+    // The rows of a section's card, with its Show all.
+    fn section_rows(&self, name: &str, n: usize) -> usize {
+        if self.open_sections.contains(name) {
+            n
+        } else {
+            n.min(kit::FOLD + 1)
+        }
+    }
+
     pub fn index_el(&self, cx: &mut Context<Self>) -> AnyElement {
         let q = self.query(cx);
         let lib = self.library(cx);
@@ -447,31 +403,47 @@ impl Wiki {
         if self.adding {
             items.push((Item::NewPage, "new".into(), Some(self.new_page.input.focus_handle(cx))));
         }
-        let hits = self.hits.get((self.hub.read(cx).rev, q.clone()), || {
+        let all = self.all_hits;
+        let hits = self.hits.get((self.hub.read(cx).rev, q.clone(), all), || {
             let (pages, claims) = rules::search_wiki(self.rows("pages", cx), self.rows("facts", cx), &q);
             Hits {
                 pages: pages.into_iter().cloned().collect(),
                 claims_n: claims.len(),
-                claims: claims.into_iter().take(CLAIMS_SHOWN).cloned().collect(),
+                claims: claims
+                    .into_iter()
+                    .take(if all { usize::MAX } else { kit::FOLD })
+                    .cloned()
+                    .collect(),
             }
         });
-        let shown = |all: bool, n: usize| if all { n } else { n.min(LOOK_CAP) };
+        let shown = |all: bool, n: usize| if all { n } else { n.min(kit::FOLD) };
         let stale_shown = shown(self.all_stale, lib.stale.len());
         let drift_shown = shown(self.all_drift, lib.drift.len());
         if q.is_empty() {
             if lib.waiting > 0 {
                 items.push((Item::ToReview, "review".into(), None));
             }
+            if !lib.recent.is_empty() {
+                items.push((Item::RecentHead, "recent".into(), None));
+                let rows = lib.recent.iter().enumerate();
+                items.extend(rows.map(|(i, p)| (Item::Recent(i), format!("recent:{}", key(p)), None)));
+            }
             if lib.overview.is_some() {
                 items.push((Item::Overview, "overview".into(), None));
             }
-            if lib.sections.is_empty() && !self.adding {
+            if !self.hub.read(cx).tables.contains_key("pages") {
+                items.push((Item::Loading, "loading".into(), None));
+            } else if lib.sections.is_empty() && !self.adding {
                 items.push((Item::NoPages, "none".into(), None));
             }
             for (i, (name, pages)) in lib.sections.iter().enumerate() {
                 items.push((Item::Section(i), format!("section:{name}"), None));
-                let rows = pages.iter().enumerate();
+                let n = shown(self.open_sections.contains(name), pages.len());
+                let rows = pages.iter().take(n).enumerate();
                 items.extend(rows.map(|(j, p)| (Item::Page(i, j), key(p), None)));
+                if n < pages.len() {
+                    items.push((Item::AllPages(i), format!("all:{name}"), None));
+                }
             }
             if !lib.stale.is_empty() || !lib.drift.is_empty() {
                 items.push((Item::Look, "look".into(), None));
@@ -492,13 +464,18 @@ impl Wiki {
             if hits.pages.is_empty() && hits.claims.is_empty() {
                 items.push((Item::NoHits, "none".into(), None));
             }
+            if !hits.claims.is_empty() {
+                items.push((Item::HitClaims, "hit-claims".into(), None));
+                let rows = hits.claims.iter().enumerate();
+                items.extend(rows.map(|(i, f)| (Item::HitClaim(i), format!("claim-hit:{}", key(f)), None)));
+                if hits.claims.len() < hits.claims_n {
+                    items.push((Item::AllClaims, "all-claims".into(), None));
+                }
+            }
             if !hits.pages.is_empty() {
                 items.push((Item::HitPages, "hit-pages".into(), None));
                 let rows = hits.pages.iter().enumerate();
                 items.extend(rows.map(|(i, p)| (Item::HitPage(i), format!("hit:{}", key(p)), None)));
-            }
-            if !hits.claims.is_empty() {
-                items.push((Item::HitClaims, "hit-claims".into(), None));
             }
         }
         let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k, f)| (i, (k, f))).unzip();
@@ -507,6 +484,7 @@ impl Wiki {
         // The rows of each card, with its Show all.
         let stale_rows = stale_shown + usize::from(stale_shown < lib.stale.len());
         let drift_rows = drift_shown + usize::from(drift_shown < lib.drift.len());
+        let claim_rows = hits.claims.len() + usize::from(hits.claims.len() < hits.claims_n);
         let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let c = Theme::of(cx).c;
             // The first part stands right under the header.
@@ -527,11 +505,32 @@ impl Wiki {
                 }
                 Item::ToReview => in_column(w.to_review(lib.waiting, cx), gap),
                 Item::Overview => in_column(div().children(lib.overview.as_ref().map(|o| w.overview_el(o, cx))), gap),
-                Item::NoPages => in_column(kit::empty("No pages yet", &c), gap),
+                Item::Loading => in_column(kit::loading("wiki-loading", 5), gap),
+                Item::NoPages => {
+                    let text = "A page holds what is true about a team, a project or a person. Start with New page.";
+                    in_column(kit::empty_state("book", "No pages yet", text, &c), gap)
+                }
+                Item::RecentHead => in_column(kit::section("Recently changed", &c), gap),
+                Item::Recent(i) => {
+                    let row = w.page_row(&lib.recent[i], At::Recent, "", cx);
+                    card(row, i, lib.recent.len(), kit::ROW_PAD, cx)
+                }
                 Item::Section(i) => in_column(kit::section(lib.sections[i].0.clone(), &c), gap),
                 Item::Page(i, j) => {
-                    let pages = &lib.sections[i].1;
-                    card(w.page_row(&pages[j], cx), j, pages.len(), px(54.), cx)
+                    let (name, pages) = &lib.sections[i];
+                    let row = w.page_row(&pages[j], At::Section, "", cx);
+                    card(row, j, w.section_rows(name, pages.len()), kit::ROW_PAD, cx)
+                }
+                Item::AllPages(i) => {
+                    let (name, pages) = &lib.sections[i];
+                    let id = SharedString::from(format!("wiki-all-{name}"));
+                    let open = name.clone();
+                    let more = kit::show_all(id, pages.len(), &c).pl(kit::ROW_PAD);
+                    let more = more.on_click(cx.listener(move |w, _, _, cx| {
+                        w.open_sections.insert(open.clone());
+                        cx.notify();
+                    }));
+                    card(more, kit::FOLD, kit::FOLD + 1, kit::ROW_PAD, cx)
                 }
                 Item::Look => in_column(w.look_head(cx), gap),
                 Item::Stale(i) => card(w.stale_row(&lib.stale[i], cx), i, stale_rows, px(41.), cx),
@@ -556,9 +555,24 @@ impl Wiki {
                     card(more, drift_shown, drift_rows, px(41.), cx)
                 }
                 Item::NoHits => in_column(kit::empty(format!("Nothing in the Library matches “{q}”"), &c), gap),
+                Item::HitClaims => in_column(kit::section("Claims", &c), gap),
+                Item::HitClaim(i) => {
+                    let row = w.hit_claim(&hits.claims[i], &plain, cx);
+                    card(row, i, claim_rows, kit::ROW_PAD, cx)
+                }
+                Item::AllClaims => {
+                    let more = kit::show_all("wiki-all-claims", hits.claims_n, &c).pl(kit::ROW_PAD);
+                    let more = more.on_click(cx.listener(|w, _, _, cx| {
+                        w.all_hits = true;
+                        cx.notify();
+                    }));
+                    card(more, hits.claims.len(), claim_rows, kit::ROW_PAD, cx)
+                }
                 Item::HitPages => in_column(kit::section("Pages", &c), gap),
-                Item::HitPage(i) => card(w.hit_page(&hits.pages[i], &plain, cx), i, hits.pages.len(), px(41.), cx),
-                Item::HitClaims => in_column(w.hit_claims(&hits, &plain, cx), gap),
+                Item::HitPage(i) => {
+                    let row = w.page_row(&hits.pages[i], At::Hit, &plain, cx);
+                    card(row, i, hits.pages.len(), kit::ROW_PAD, cx)
+                }
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         };

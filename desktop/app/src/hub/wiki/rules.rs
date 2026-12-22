@@ -1,8 +1,8 @@
-// The Library's rules over hub rows: current claims, a page's groups and Older list, stats, review list and
-// decisions, drift and stale claims, search, the feed, claim mentions and the Ask text.
+// The Library's rules over hub rows: current claims, a page's groups and Older list, what the index says of
+// a page, the review list and its decisions, drift and stale claims, search, claim mentions and the Ask text.
 use std::collections::{HashMap, HashSet};
 
-use hubstore::sync::{Row, num, text};
+use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Value, json};
 
 use super::claims::{
@@ -185,23 +185,65 @@ pub fn stale_claims(facts: &[Row], page: Option<&str>, now: i64) -> HashSet<Stri
         .collect()
 }
 
-#[derive(Default, Clone, Copy)]
-pub struct PageStats {
-    pub claims: usize,
-    pub contested: usize,
+// What a row of the index says of a page.
+pub struct PageLine {
+    // The newest of its current claims, on one line.
+    pub newest: Option<String>,
+    // When the page or one of its claims last changed.
+    pub changed: i64,
 }
 
-pub fn stats_by_page(facts: &[Row]) -> HashMap<Option<String>, PageStats> {
+// The time of the last edit, leaving out the fields that say nothing new.
+fn edited_at(r: &Row, quiet: &[&str]) -> i64 {
+    let times = parse_times(r.get("field_times"));
+    let said = times.iter().filter(|(k, _)| !quiet.contains(&k.as_str()));
+    said.map(|(_, t)| *t).max().unwrap_or_else(|| num(r, "updated_at"))
+}
+
+// By page key. A claim that a chat read, or that waits for review, has not changed its page.
+pub fn page_lines(pages: &[Row], facts: &[Row]) -> HashMap<String, PageLine> {
+    let mut out: HashMap<String, PageLine> = HashMap::new();
+    for p in live(pages) {
+        let changed = edited_at(p, &["sort"]);
+        out.insert(key(p), PageLine { newest: None, changed });
+    }
     let current = current_claim(facts);
-    let mut out: HashMap<Option<String>, PageStats> = HashMap::new();
-    for f in live(facts).filter(|f| current(f)) {
-        let s = out.entry(page_of(f).map(str::to_string)).or_default();
-        s.claims += 1;
-        if link(f, "contested").is_some() {
-            s.contested += 1;
+    let mut newest: HashMap<String, &Row> = HashMap::new();
+    for f in facts {
+        let decided = matches!(state(f), None | Some("live" | "retired"));
+        if deleted(f) || !decided || page_of(f).is_none() {
+            continue;
+        }
+        let k = page_key(text(f, "profile"), page_of(f));
+        let Some(line) = out.get_mut(&k) else { continue };
+        line.changed = line.changed.max(edited_at(f, &["used_at", "used_count"]));
+        if state(f) != Some("retired") && current(f) {
+            let top = newest.entry(k).or_insert(f);
+            if num(f, "at") > num(top, "at") {
+                *top = f;
+            }
+        }
+    }
+    for (k, f) in newest {
+        if let Some(line) = out.get_mut(&k) {
+            line.newest = Some(one_line(text(f, "text")));
         }
     }
     out
+}
+
+pub fn one_line(t: &str) -> String {
+    t.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+// The `n` pages that changed last; none when the sections hold no more than those.
+pub fn recent_pages(pages: &[Row], lines: &HashMap<String, PageLine>, n: usize) -> Vec<Row> {
+    let mut list: Vec<&Row> = live(pages).filter(|p| text(p, "section") != "overview").collect();
+    if list.len() <= n {
+        return Vec::new();
+    }
+    list.sort_by_key(|p| -lines.get(&key(p)).map_or(0, |l| l.changed));
+    list.into_iter().take(n).cloned().collect()
 }
 
 pub fn proposed_page_ids(facts: &[Row]) -> HashSet<String> {
@@ -647,34 +689,6 @@ pub fn search_wiki<'a>(pages: &'a [Row], facts: &'a [Row], query: &str) -> (Vec<
         rank(hit_pages, &words, "title", |p| text(p, "summary").to_string()),
         rank(hit_claims, &words, "text", labels),
     )
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum FeedKind {
-    Added,
-    Updated,
-    Contested,
-}
-
-// The current claims newest first, each marked added, updated (it replaced one) or contested.
-pub fn feed(facts: &[Row]) -> Vec<(Row, FeedKind, i64)> {
-    let replaced: HashSet<&str> = facts.iter().filter_map(|f| link(f, "superseded_by")).collect();
-    let current = current_claim(facts);
-    let mut out: Vec<(Row, FeedKind, i64)> = live(facts)
-        .filter(|f| current(f))
-        .map(|f| {
-            let kind = if link(f, "contested").is_some() {
-                FeedKind::Contested
-            } else if replaced.contains(text(f, "id")) {
-                FeedKind::Updated
-            } else {
-                FeedKind::Added
-            };
-            (f.clone(), kind, fact_time(f))
-        })
-        .collect();
-    out.sort_by_key(|e| -e.2);
-    out
 }
 
 pub fn new_page(id: String, title: &str, sort: f64, profile: &str, now: i64) -> Row {

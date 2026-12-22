@@ -1,6 +1,6 @@
-// The Library (wiki) over the hub copy: the index (search, sections, Needs a look, Feed, Ask, archived pages), a page
-// (propose, pending proposals, claims by heading with their edits, Older), and the Review list (filter chips, pick,
-// approve or reject with a reason). Escape goes back; the last edit can be undone.
+// The Library (wiki) over the hub copy: the index (search, the pages changed last, sections, Needs a look, Ask,
+// archived pages), a page (propose, pending proposals, claims by heading with their edits, Older), and the Review list
+// (filter chips, pick, approve or reject with a reason). Escape goes back; the last edit can be undone.
 pub mod claims;
 pub mod desk;
 pub(crate) mod index;
@@ -54,7 +54,6 @@ pub enum View {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sheet {
-    Feed,
     Ask,
     Archived,
 }
@@ -87,6 +86,10 @@ pub struct Wiki {
     desk: Desk,
     // The claim whose actions show.
     cursor: Option<String>,
+    // The sections that show all their pages.
+    open_sections: HashSet<String>,
+    // A search shows every claim it found.
+    all_hits: bool,
     older_open: bool,
     look_open: bool,
     all_stale: bool,
@@ -99,7 +102,7 @@ pub struct Wiki {
     // The rows of the view that shows.
     list: LongList,
     library: Memo<(u64, i64), Library>,
-    hits: Memo<(u64, String), Hits>,
+    hits: Memo<(u64, String, bool), Hits>,
     page_data: Memo<((u64, i64), String), PageData>,
     review: Memo<(u64, String), rules::ReviewList>,
     _subs: Vec<Subscription>,
@@ -122,6 +125,7 @@ impl Wiki {
             }),
             cx.subscribe(&search, |w, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
+                    w.all_hits = false;
                     w.list.top();
                     cx.notify();
                 }
@@ -161,6 +165,8 @@ impl Wiki {
             drafting: false,
             desk,
             cursor: None,
+            open_sections: HashSet::new(),
+            all_hits: false,
             older_open: false,
             look_open: false,
             all_stale: false,

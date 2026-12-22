@@ -332,9 +332,13 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
 
 - **Index**: a search over pages and claims, New page, Propose claim (phone), Ask (a new chat with the claims), Review,
   and the sections with Needs review marks. Memories are left out of the index and of Review
+- **Index on the desktop**: the claims to review, then Recently changed (the 5 pages whose title, summary or claims were
+  edited last, left out when there are no more than 5), then the sections, 7 pages each until Show all. A row shows the
+  page's newest claim. A search lists claims first, with the words marked and the page's name below, 7 until Show all,
+  then pages
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
-  Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
+  Show all; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
   on a stale claim, and a search lists the archived pages it matches with Restore ("archived" lists all of them)
 - **Page**: claims by heading, with what they replaced, similar claims (`similar-claim.json`) and the tasks and meetings
   that mention the page (`claim-mentions.json`), and a folded Older. A page with proposals has Approve all and Reject all
