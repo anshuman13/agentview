@@ -9,7 +9,6 @@ import {
   CHECKING,
   FAILED,
   MAX_SENDS,
-  MAX_SET_HELPERS,
   PAUSED_BY_YOU,
   REPEATED,
   STALLED,
@@ -19,6 +18,7 @@ import {
   RETRY_MINUTES,
   WAITING_RESET,
   buildHelpers,
+  helperLimit,
   buildSpecPrompt,
   burnRate,
   continueBrief,
@@ -41,7 +41,7 @@ import { buildFlow } from '../../../../shared/build/flow.js';
 import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { SPEC_DIRS, addTasks, finalCheck, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
-import { linkedParts, openPlaces, taskPart } from '../../../../shared/build/taskPart.js';
+import { linkedParts, openTasks, taskPart } from '../../../../shared/build/taskPart.js';
 import { plural } from '../../../../shared/util.js';
 import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
@@ -74,6 +74,8 @@ export class BuildLoop {
   private checkFrom = 0;
   // The replies of a task's turns so far; helpers make it take more than one.
   private replies = '';
+  // The number of helpers the agent was last told.
+  private allowed = 0;
   readonly helpers: BuildHelpers;
 
   constructor(private s: AgentSession) {
@@ -155,6 +157,7 @@ export class BuildLoop {
     if (helpers !== undefined) {
       s.runs.update(existing.id, { setHelpers: helpers });
       s.system(`The build's next tasks may use ${plural(helpers, 'helper')}`);
+      this.tellLimit(existing);
     }
     if (!at) return;
     const until = untilAt(at);
@@ -284,9 +287,30 @@ export class BuildLoop {
       runs.end(run.id, STOPPED_BY_YOU);
       if (this.s.state.session.running) void this.s.interrupt();
     } else if (op === 'pause') {
-      if (this.inTask) runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
-      else this.pause();
+      if (!this.inTask) return void this.pause();
+      runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
+      this.tellLimit(run);
     } else this.resume();
+  }
+
+  // Why the build may start nothing more, or null.
+  private stopWhy(run: ChatRun, usage: BuildUsage | null) {
+    if (run.pausing) return 'The user pauses the build after what runs now';
+    if (this.nearLimit() || this.weekFull() || (usage?.helpers && !buildHelpers(usage)))
+      return 'The usage limit is close';
+    return run.until && Date.now() >= run.until ? 'The stop time is reached' : null;
+  }
+
+  // The agent starts the next helper by itself, so it is told when it may not, or may use another number.
+  private tellLimit(run: ChatRun) {
+    if (!this.helpers.waiting || this.s.state.session.running || run.phase !== 'task') return;
+    const usage = this.usage(run);
+    const stop = this.stopWhy(run, usage);
+    // Without a number of yours it stays what the brief said, since the projection moves all the time.
+    const n = stop ? 0 : usage?.helpers === undefined ? this.allowed : buildHelpers(usage);
+    if (n === this.allowed) return;
+    this.allowed = n;
+    this.send(helperLimit(n, stop ?? "The build's number of helpers changed"));
   }
 
   // A turn runs, or the task is open for its helpers.
@@ -474,7 +498,7 @@ export class BuildLoop {
     // The turn that failed is told at once; any other leaves the task open while helpers run.
     if (!turn?.failed && run.state === 'running' && this.helpers.hold()) {
       this.replies += `${turn?.reply ?? ''}\n`;
-      return;
+      return this.tellLimit(run);
     }
     const step = nextStep({
       pausing: Boolean(run.pausing),
@@ -608,16 +632,17 @@ export class BuildLoop {
     }
     const work = await startWork(this.s.cwd, run, text, task, Boolean(before));
     const usage = this.usage(run);
-    this.s.runs.update(run.id, { helpers: buildHelpers(usage), ...work });
+    this.allowed = buildHelpers(usage);
+    this.s.runs.update(run.id, { helpers: this.allowed, ...work });
     const why: RetryWhy | undefined = before && !again ? (retry ?? 'unfinished') : undefined;
     const own = await this.writeParts(spec, text);
     this.send(taskBrief(spec, n, tasks.length, Boolean(run.auto), usage, Date.now(), why, own));
   }
 
-  // What this task and the ones a helper may take need from the spec and the notes, in <slug>.tasks/<place>.md.
+  // What this task and the other open ones need from the spec and the notes, in <slug>.tasks/<place>.md.
   private async writeParts(spec: string, text: string) {
-    const places = openPlaces(text).slice(0, 1 + MAX_SET_HELPERS);
-    if (!places.length) return undefined;
+    const open = openTasks(text);
+    if (!open.length) return undefined;
     const file = this.abs(spec);
     const notes = { path: notesPath(spec), text: await this.specText(notesPath(spec)) };
     const parts: { path: string; text: string }[] = [];
@@ -628,13 +653,13 @@ export class BuildLoop {
     const dir = file.replace(/\.\w+$/, '.tasks');
     try {
       await mkdir(dir, { recursive: true });
-      for (const n of places)
+      for (const { n } of open)
         await writeFile(path.join(dir, `${n}.md`), taskPart({ path: spec, text }, notes, parts, n));
     } catch (err) {
       log('build', 'task parts', err);
       return undefined;
     }
-    return { parts: dir, place: places[0] };
+    return { parts: dir, place: open[0].n, open };
   }
 
   private usage(run: ChatRun): BuildUsage | null {

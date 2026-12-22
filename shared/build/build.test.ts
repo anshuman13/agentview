@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { openTasks } from './taskPart.js';
 import {
   buildHelpers,
   burnRate,
@@ -198,7 +199,7 @@ describe('taskBrief', () => {
     );
     expect(brief).toStartWith('Build run, task 1 of 4. Read .claude/specs/x.md');
     expect(brief).toContain(
-      '5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: start up to 1 helper.',
+      '5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: keep up to 1 helper running.',
     );
     expect(brief).toContain('isolation "worktree"');
     expect(brief).toContain('" (in progress: build, round 2, 2 of 9 failed)"');
@@ -209,6 +210,35 @@ describe('taskBrief', () => {
     expect(TEST_RULE).toContain('`bun run verify`');
     expect(taskBrief('x.md', 1, 4, true)).toContain(TEST_RULE);
     expect(agents.replace(/\s+/g, ' ')).toContain(TEST_RULE);
+  });
+
+  describe('sharing out', () => {
+    const usage = { pct: 20, resetsAt: at(12, 30), perAgent: 0.3, weekPct: 20 };
+    const brief = (helpers: number | undefined, files: string[], pct = 20) => {
+      const open = openTasks(files.map((f) => `- [ ] Do\n  Files: \`${f}\`\n`).join(''));
+      return taskBrief('x.md', 1, 4, true, { ...usage, pct, helpers }, now, undefined, { parts: '/p', place: 1, open });
+    };
+
+    it('uses the set number without asking, and hands out every task', () => {
+      const b = brief(2, ['a.ts', 'a.ts', 'b.ts', 'c.ts']);
+      expect(b).toContain('keep up to 2 helpers running. This number is settled, so do not ask /api/helpers.');
+      expect(b).toContain('Start now: task 1, task 3. Never at the same time, for a shared file: 1 and 2 (a.ts).');
+      expect(b).toContain('build none yourself');
+      expect(b).not.toContain('Do your own task');
+    });
+
+    it('builds its own task beside 1 helper', () => {
+      const b = brief(undefined, ['a.ts', 'a.ts', 'b.ts', 'c.ts']);
+      expect(b).toContain('Do only this task');
+      expect(b).toContain('Start now: task 3.');
+    });
+
+    it('works alone when no task can run beside its own, or near the limit', () => {
+      for (const b of [brief(3, ['a.ts', 'a.ts']), brief(3, ['a.ts']), brief(3, ['a.ts', 'b.ts'], 90)]) {
+        expect(b).toContain('work alone');
+        expect(b).toContain('Do only this task');
+      }
+    });
   });
 
   it('works alone when the projection is over target and says nothing without usage', () => {

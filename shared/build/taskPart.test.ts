@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { openPlaces, taskPart, taskRefs } from './taskPart.js';
+import { openTasks, startNow, taskPart, taskRefs } from './taskPart.js';
 
 const spec = `# Shop
 
@@ -54,7 +54,7 @@ describe("a task's own part of the spec", () => {
     expect(taskRefs('Groups (M14 data, M16 server)')).toEqual(['M14', 'M16']);
   });
 
-  it('counts tasks set aside in the places', () => expect(openPlaces(spec)).toEqual([2, 4, 5]));
+  it('counts tasks set aside in the places', () => expect(openTasks(spec).map((t) => t.n)).toEqual([2, 4, 5]));
 
   it('keeps the goal, the rules, its own requirements and its indented lines', () => {
     const own = part(2);
@@ -87,5 +87,36 @@ describe("a task's own part of the spec", () => {
       1,
     );
     expect(plain).toContain('A story.');
+  });
+});
+
+describe('tasks that share a file', () => {
+  const list = (...files: string[]) =>
+    openTasks(files.map((f, i) => `- [ ] T${i + 1}\n  ${f}\n  Done when: \`z.ts\` passes.\n`).join(''));
+  const pairs = (...files: string[]) => list(...files).flatMap((t) => t.clashes.map((c) => `${t.n}-${c.n} ${c.file}`));
+
+  it('are not offered together', () => {
+    const open = list('Files: `a.ts`, `b.ts`.', 'Files: `b.ts` (`f`), `c.ts`.', 'Files: `d.ts`.', 'Files: `c.ts`.');
+    expect(startNow(open, [], 3)).toEqual([1, 3, 4]);
+    expect(startNow(open, [], 2)).toEqual([1, 3]);
+    expect(startNow(open, [4], 3)).toEqual([1, 3]);
+  });
+
+  it('clash on a file in a named folder, and not on a name that only starts the same', () => {
+    expect(pairs('Files: `app/chat`.', 'Files: new `app/chat/x.ts`.')).toEqual([
+      '1-2 app/chat/x.ts',
+      '2-1 app/chat/x.ts',
+    ]);
+    expect(pairs('Files: `app/chat/`.', 'Files: `app/chats/x.ts`.')).toEqual([]);
+    expect(pairs('Files: src/a/*.ts', 'Files: ./src/a/b.ts and docs/x.md')).toEqual([
+      '1-2 src/a/b.ts',
+      '2-1 src/a/b.ts',
+    ]);
+  });
+
+  it('leave out what stands in brackets and on other lines, and follow a wrapped line', () => {
+    expect(pairs('Files: `a.ts` (`run`)', 'Files: `b.ts` (`run`)')).toEqual([]);
+    expect(pairs('Files: `a.ts`,\n    `b.ts`', 'Files: `b.ts`')).toEqual(['1-2 b.ts', '2-1 b.ts']);
+    expect(list('Screens: Home', 'Files: `b.ts`').map((t) => t.named)).toEqual([false, true]);
   });
 });

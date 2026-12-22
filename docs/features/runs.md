@@ -16,7 +16,7 @@ While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/c
 a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
 the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
 that makes the change, tests it with `bun run verify`, commits without pushing, ticks the box and adds to `<slug>.notes.md`.
-Before each task the server writes `<slug>.tasks/<N>.md` for it and for the tasks a helper may take (`shared/build/taskPart.ts`): the task, the
+Before each task the server writes `<slug>.tasks/<N>.md` for it and the other open tasks (`shared/build/taskPart.ts`): the task, the
 goal and rules, the requirements it names in brackets, also from the spec's own part files, and the notes that name them. The agent reads that
 file in place of the whole spec and notes, and searches those only for what is missing. Without
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
@@ -68,8 +68,12 @@ spec answers "Build not started" and opens no chat when the weekly usage of the 
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and allows 1 helper
 when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (0 to 5, also a field of `start_build`) sets your own number instead,
-and `/build helpers N` alone changes it for a running build from its next task; it is used until the 5-hour window is at 90%. The agent takes that many independent open tasks
-at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
+and `/build helpers N` alone changes it for a running build; it is used until the 5-hour window is at 90%. There are no rounds: the agent keeps
+that many helpers running, one Agent subagent per task in its own worktree, cherry-picks each one's commits when it ends and starts the next task at once.
+The brief names the tasks to start with and those that share a file or folder on their "Files:" line (`taskFiles`, `openTasks`, `startNow`), which never run
+together; a task that names no files is left to the agent's judgment. With 2 or more helpers the agent only hands out, merges and checks; with 1, or when its own
+task clashes with every other, it builds its own task. While helpers run the server tells it once to start no more (`helperLimit`) at the usage limits, at the
+stop time or after "Pause after this task", and tells it a number you changed. No helpers at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
 resumes a minute after the reset.
 
 `GET /api/chat/build-flow` gives the chat's newest build as lanes (`shared/build/flow.ts`, cases in `build-flow.json`): the

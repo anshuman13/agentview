@@ -43,6 +43,31 @@ export const boxes = (markdown: string) =>
     .flatMap(({ m }) => (m ? [m] : []))
     .map((m, i) => ({ n: i + 1, text: m[2].replace(DOING, ''), done: m[1] !== ' ' && m[1] !== '~' }));
 
+// A path in backticks, or a bare one with a slash or an extension.
+const PATHS = /`([^`]+)`|((?:[\w.@-]+\/)+[\w.@*-]*|[\w-]+\.[a-z]\w*)/gi;
+
+// The files and folders on the "Files:" line under a task. What stands in brackets explains a file and is left out.
+export function taskFiles(under: string[]) {
+  const from = under.findIndex((l) => /^\s*\**Files:/i.test(l));
+  if (from < 0) return [];
+  const after = under.slice(from + 1);
+  const next = after.findIndex((l) => /^\s*(?:[-*+]\s|\**[A-Z][\w ]*:)/.test(l));
+  const text = [under[from], ...(next < 0 ? after : after.slice(0, next))].join(' ').replace(/\([^()]*\)/g, '');
+  // A pattern such as src/*.ts stands for its folder.
+  const paths = [...text.matchAll(PATHS)].map((m) =>
+    (m[1] ?? m[2])
+      .trim()
+      .replace(/^\.\//, '')
+      .replace(/(?:^|\/)[^/]*\*.*$/, '')
+      .replace(/\/+$/, ''),
+  );
+  return [...new Set(paths.filter(Boolean))];
+}
+
+// The first file or folder both name, a file inside a named folder included.
+export const sharedFile = (a: string[], b: string[]) =>
+  a.flatMap((x) => b.flatMap((y) => (x === y || x.startsWith(`${y}/`) ? [x] : y.startsWith(`${x}/`) ? [y] : [])))[0];
+
 // The tasks set aside as [~], with the reason in the brackets at the end.
 export function splitReason(text: string) {
   const m = / \(([^()]*)\)$/.exec(text);

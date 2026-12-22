@@ -75,8 +75,9 @@ Time matters as much as quality.
 - A command that runs for minutes is a problem to look at: find why it is slow, narrow it, or run it in the
   background and keep working. Give anything that can hang a time limit; macOS has no `timeout` command.
 - Check early that a long run does what was asked (helpers started, right account and model, commits landing).
-- Before starting helper agents, ask `curl -s 'http://127.0.0.1:7777/api/helpers?agents=<N>'` (N = this chat plus
-  running helpers; add `&provider=codex` on Codex) and start at most `helpers` more.
+- In a build run the brief gives the number of helpers: use it and do not ask. Elsewhere, before starting helper
+  agents, ask `curl -s 'http://127.0.0.1:7777/api/helpers?agents=<N>'` (N = this chat plus running helpers; add
+  `&provider=codex` on Codex) and start at most `helpers` more.
 
 ## Disk
 - Remove what you made once it is merged: worktrees, branches, test copies, build output in temp folders. A build's

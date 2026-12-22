@@ -1,4 +1,4 @@
-import { DOING, taskLines } from './specTasks.js';
+import { DOING, sharedFile, taskFiles, taskLines } from './specTasks.js';
 
 // A task's own part of a spec: what belongs to every task, the requirements it names and the notes that concern it.
 type Doc = { path: string; text: string };
@@ -123,10 +123,35 @@ function notesFor(notes: string, n: number, refs: Set<string>) {
   return kept;
 }
 
-export const openPlaces = (markdown: string) =>
-  splitTasks(markdown)
+// An open task by its place, whether it names its files, and the open tasks it shares one with.
+export type OpenTask = { n: number; named: boolean; clashes: { n: number; file: string }[] };
+
+export function openTasks(markdown: string): OpenTask[] {
+  const open = splitTasks(markdown)
     .tasks.filter((t) => t.open)
-    .map((t) => t.n);
+    .map((t) => ({ n: t.n, files: taskFiles(t.lines) }));
+  return open.map(({ n, files }) => ({
+    n,
+    named: files.length > 0,
+    clashes: open.flatMap((o) => {
+      const file = o.n === n ? undefined : sharedFile(files, o.files);
+      return file ? [{ n: o.n, file }] : [];
+    }),
+  }));
+}
+
+// The tasks to start now, in the spec's order: at most `room`, and none that shares a file with one that runs.
+export function startNow(open: OpenTask[], running: number[], room: number) {
+  const taken = [...running];
+  const start: number[] = [];
+  for (const t of open) {
+    if (start.length >= room) break;
+    if (taken.includes(t.n) || t.clashes.some((c) => taken.includes(c.n))) continue;
+    taken.push(t.n);
+    start.push(t.n);
+  }
+  return start;
+}
 
 export function taskPart(spec: Doc, notes: Doc, parts: Doc[], n: number) {
   const { tasks, rest } = splitTasks(spec.text);

@@ -1,5 +1,6 @@
 import { plural } from '../util.js';
 import { isSpecPath, specPrompt } from './specTasks.js';
+import { startNow, type OpenTask } from './taskPart.js';
 
 export const BUILD_COMMAND = {
   name: 'build',
@@ -171,7 +172,10 @@ function setHelpers(u: BuildUsage) {
 export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) =>
   u && !u.solo ? (setHelpers(u) ?? Math.min(BUILD_HELPERS, helperCount({ ...u, mins: minsTo(u, now) }))) : 0;
 
-function usageBrief(u: BuildUsage, now: number, parts?: string) {
+// parts: the folder with each open task's own part of the spec and notes, place: this task's file there.
+type OwnPart = { parts: string; place: number; open: OpenTask[] };
+
+function usageBrief(u: BuildUsage, now: number, own?: OwnPart) {
   const mins = minsTo(u, now);
   const reset = u.resetsAt === null || mins === null ? '' : `, resets ${hhmm(u.resetsAt)} (${Math.round(mins)} min)`;
   const rate = u.solo
@@ -182,11 +186,32 @@ function usageBrief(u: BuildUsage, now: number, parts?: string) {
   const week = u.weekPct === null ? '' : `, weekly ${u.weekPct}%`;
   const head = ` ${u.label ? `${u.label} ` : ''}5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
   const n = buildHelpers(u, now);
-  if (!n) return `${head} work alone, without helper agents.`;
-  const part = parts
-    ? ` Tell it to read ${parts}/<N>.md for what its task needs, in place of the spec and the notes.`
+  const { first, handsOut } = sharing(n, own);
+  if (!n || !first.length) return `${head} work alone, without helper agents.`;
+  const part = own
+    ? ` Tell it to read ${own.parts}/<N>.md for what its task needs, in place of the spec and the notes.`
     : '';
-  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, test it by the same rule and commit, without touching the spec.${part} Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, test the merged result, and tick those tasks too with their lines in the notes. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
+  const start = own ? ` Start now: ${first.map((t) => `task ${t}`).join(', ')}. ${clashList(own.open)}` : '';
+  const yours = handsOut ? '' : ' Do your own task meanwhile, and take no second one yourself.';
+  return `${head} keep up to ${n} helper${n > 1 ? 's' : ''} running. This number is settled, so do not ask /api/helpers.${start} There are no rounds: when a helper ends, bring in its work and at once start the next open task that shares no file with a running one${handsOut ? '' : ' or yours'}. Leave a task for later when it builds on an open one or needs the emulator while another uses it. For each task start one subagent in the background with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to run \`git merge --ff-only <this branch's HEAD>\` first, do only that task, test it by the same rule and commit, without touching the spec.${part}${yours} Cherry-pick each helper's commit onto this branch, test the merged result, and tick its task with its lines in the notes. Never wait with sleep or a loop: end your turn when only helpers are left, and the next one that ends wakes you. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
+}
+
+// Which tasks share a file, so the agent need not work it out from the spec.
+function clashList(open: OpenTask[]) {
+  const pairs = open.flatMap((t) => t.clashes.filter((c) => c.n > t.n).map((c) => `${t.n} and ${c.n} (${c.file})`));
+  const unnamed = open.filter((t) => !t.named).map((t) => t.n);
+  const apart = pairs.length
+    ? `Never at the same time, for a shared file: ${pairs.join(', ')}.`
+    : 'No open tasks share a file.';
+  return unnamed.length ? `${apart} No files named, so judge from the text first: ${unnamed.join(', ')}.` : apart;
+}
+
+// The tasks helpers start with. From two helpers on the main agent builds nothing itself, unless its own task has to run alone.
+function sharing(n: number, own?: OwnPart) {
+  if (!own) return { first: n ? [0] : [], handsOut: false };
+  const beside = startNow(own.open, [own.place], n);
+  const handsOut = n > 1 && beside.length > 0;
+  return { first: handsOut ? startNow(own.open, [], n) : beside, handsOut };
 }
 
 // The marker buildFlow reads a task's step from.
@@ -203,7 +228,6 @@ export const TEST_RULE =
 // Builds also run in repos that have no verify script.
 const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
 
-// parts: the folder with each open task's own part of the spec and notes, place: this task's file there.
 export function taskBrief(
   spec: string,
   n: number,
@@ -212,16 +236,17 @@ export function taskBrief(
   usage?: BuildUsage | null,
   now = Date.now(),
   retry?: RetryWhy,
-  own?: { parts: string; place: number },
+  own?: OwnPart,
 ) {
   const notes = notesPath(spec);
+  const { handsOut } = sharing(buildHelpers(usage, now), own);
   const read = own
-    ? `Read ${own.parts}/${own.place}.md, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notes} for it by name; do not read them whole. Do only this task, the first unchecked one`
+    ? `Read ${own.parts}/${own.place}.md, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notes} for it by name; do not read them whole. ${handsOut ? 'You hand out this task and the open ones after it, merge and check, and build none yourself' : 'Do only this task, the first unchecked one'}`
     : `Read ${spec} and ${notes} if it exists, then do only the first unchecked task`;
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
     : 'If you cannot finish it or need a decision from me, say what you need and finish with ROUND: blocked or ROUND: question.';
-  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}${read}: make the change, test it, and commit without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add a section to ${notes} that starts with "## Task ${own?.place ?? n}: <name> (<its requirements>), <commits>" and has 2 to 4 short lines: what changed, and what a later task needs to know, with that task's number or requirement. ${UNCLEAR} ${stuck}${usage ? usageBrief(usage, now, own?.parts) : ''}`;
+  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}${read}: ${handsOut ? 'helpers make the changes, test them and commit' : 'make the change, test it, and commit'} without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick ${handsOut ? "each merged task's" : 'its'} box in the spec, without that marker, and add a section to ${notes} that starts with "## Task ${handsOut ? 'N' : (own?.place ?? n)}: <name> (<its requirements>), <commits>" and has 2 to 4 short lines: what changed, and what a later task needs to know, with that task's number or requirement. ${UNCLEAR} ${stuck}${usage ? usageBrief(usage, now, own) : ''}`;
 }
 
 export const moreBrief = (spec: string, until: number) =>
@@ -272,6 +297,11 @@ export const continueBrief = (why: RetryWhy) =>
 // Sent when a helper ended and the agent did not start a turn for it by itself.
 export const helperEnded = (names: string[], left: number) =>
   `${names.length > 1 ? 'Helpers' : 'Helper'} ended: ${names.join(', ')}. ${left ? `${plural(left, 'helper')} still ${left > 1 ? 'run' : 'runs'}. ` : ''}Look at the result, bring in what is done and go on with the task. End your turn when only helpers are left to wait for: the next one that ends wakes you.`;
+// Sent once when helpers still run and the build may start no more, or may use another number of them.
+export const helperLimit = (n: number, why: string) =>
+  n
+    ? `${why}: keep up to ${plural(n, 'helper')} running from now on. Start more if a task is free, and stop none that runs.`
+    : `${why}: start no more helpers and no more tasks. Bring in the ones that run as they end, then end your turn.`;
 // Pauses that wait for your answer.
 export const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
 export const WAITING_RESET = 'Waiting for the 5-hour reset';

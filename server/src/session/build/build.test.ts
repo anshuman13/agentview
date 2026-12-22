@@ -655,6 +655,24 @@ describe('a task with helpers', () => {
     expect(run()).toMatchObject({ state: 'paused', why: 'Paused by you' });
   });
 
+  test('is told once to start no more helpers at a pause or a limit, and a new number', async () => {
+    const { s, result, sent, settle } = await helped(['2', '3']);
+    const five = { pct: 20, resetsAt: Date.now() + 60 * 60_000 };
+    Object.assign(s.state.session, { usage: { fiveHour: five } });
+    Object.assign(s.build, { allowed: 2 });
+    await result();
+    expect(sent()).toEqual([]);
+    s.build.start('/build helpers 3', { auto: false, until: null, spec: null, request: '', helpers: 3 });
+    await settle();
+    expect(sent().at(-1)).toContain('keep up to 3 helpers running');
+    five.pct = 96;
+    await result();
+    expect(sent().at(-1)).toContain('The usage limit is close: start no more helpers');
+    s.build.control('pause');
+    await settle();
+    expect(sent()).toHaveLength(2);
+  });
+
   test('Pause stops the helpers, and the turn their end starts is stopped too', async () => {
     const { s, run, text, result, helperEnds, sent, stopTask, interrupt } = await helped(['2', '3']);
     await result();
