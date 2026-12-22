@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -249,3 +250,22 @@ private const val FULL_TURN = 360f
 private const val ARC_START = 0f
 private const val ARC_SWEEP = 270f
 private const val ARC_MS = 900
+
+// A small ring filled to `pct` with the number inside, for one share a header shows (the context used).
+@Composable
+fun PercentRing(pct: Int, color: Color, modifier: Modifier = Modifier) {
+    val track = av.border
+    Box(modifier.size(Tokens.controlSm), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = Tokens.strokeBold.toPx()
+            val box = Size(size.width - w, size.height - w)
+            val at = Offset(w / 2, w / 2)
+            drawArc(track, RING_TOP, FULL_TURN, false, at, box, style = Stroke(w))
+            drawArc(color, RING_TOP, FULL_TURN * pct / FULL_PCT, false, at, box, style = Stroke(w))
+        }
+        Text("$pct", Modifier.clearAndSetSemantics {}, style = Type.label, color = av.fgMuted)
+    }
+}
+
+private const val RING_TOP = -90f
+private const val FULL_PCT = 100

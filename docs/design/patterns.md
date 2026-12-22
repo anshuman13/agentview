@@ -108,9 +108,9 @@ Refresh, New, Filter, Collapse, Sort, Settings
 - The phone shows an Offline and reconnecting badge after 2 s without the stream. It goes as soon as the stream is back.
 
 ## Step timeline
-A turn's tool steps, one line per step on a hairline rail with a dot (`chat/timeline.rs` on the desktop, `TurnSteps` in
-`chat/transcript/Timeline.kt` on `RailRow` on the phone). A line is the tool name in muted text, then what it did, then
-the number of lines; it opens in place to its input and output. The desktop also puts Claude's text between the steps; the
-phone keeps a summary line above them, its lines are 40dp high, and a turn with more than 6 steps shows its last 5 under
-"Show N earlier steps". Do: one line per step, the command on open. Don't: a second line for the command,
+A turn's tool steps, one line per step on a hairline rail with a dot (`chat/timeline.rs` on the desktop, `StepsSheet` in
+`chat/transcript/StepsSheet.kt` on `RailRow` on the phone). A line is the tool name in muted text, then what it did, then
+the number of lines; it opens in place to its input and output. The desktop also puts Claude's text between the steps. The
+phone shows a run of steps in the chat as one muted line in words, and a tap opens the timeline in a sheet, 40dp a line.
+Do: one line per step, the command on open. Don't: a second line for the command,
 or a pulsing dot.

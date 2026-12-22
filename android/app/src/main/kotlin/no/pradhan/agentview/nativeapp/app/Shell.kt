@@ -69,10 +69,8 @@ import no.pradhan.agentview.nativeapp.app.hub.startUpdate
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
-import no.pradhan.agentview.nativeapp.chat.WorkScreen
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
-import no.pradhan.agentview.nativeapp.chat.workToggle
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
@@ -300,48 +298,28 @@ private fun SideRail(dests: List<Dest>) {
 @Composable
 private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modifier: Modifier) {
     val openAgent = { id: String -> nav.navigate("agent/${Uri.encode(id)}") }
-    val openWork = { id: String ->
-        val shown = nav.currentBackStackEntry?.takeIf { it.destination.route == "work/{id}" }?.arguments?.getString(
-            "id"
-        )
-        when (val next = workToggle(shown, id)) {
-            null -> nav.popBackStack()
-            else -> nav.navigate(
-                "work/${Uri.encode(next)}"
-            ) { if (shown != null) popUpTo("work/{id}") { inclusive = true } }
-        }
-        Unit
-    }
     NavHost(nav, startDestination = Tab.Codex.route, modifier = modifier) {
         composable(Tab.Codex.route) { CodexScreen(hub) }
         composable(
             Tab.Chat.route
         ) {
             if (twoPane) {
-                TwoPane(hub, openAgent, openWork) { nav.openMore("usage") }
+                TwoPane(hub, openAgent) { nav.openMore("usage") }
             } else {
-                ChatScreen(hub, openAgent, openWork) { nav.goTab(Tab.Sessions.route) }
+                ChatScreen(hub, openAgent) { nav.goTab(Tab.Sessions.route) }
             }
         }
         composable(
             Tab.Sessions.route
         ) {
             if (twoPane) {
-                TwoPane(hub, openAgent, openWork) { nav.openMore("usage") }
+                TwoPane(hub, openAgent) { nav.openMore("usage") }
             } else {
                 SessionsScreen(hub, onOpen = { nav.goTab(Tab.Chat.route) }, onUsage = { nav.openMore("usage") })
             }
         }
         composable("agent/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
             AgentScreen(
-                hub,
-                e.arguments?.getString("id") ?: "",
-                onBack = { nav.popBackStack() },
-                onOpenAgent = openAgent
-            )
-        }
-        composable("work/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-            WorkScreen(
                 hub,
                 e.arguments?.getString("id") ?: "",
                 onBack = { nav.popBackStack() },
@@ -496,11 +474,11 @@ fun App(hub: Hub) {
 }
 
 @Composable
-private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit, onUsage: () -> Unit) {
+private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onUsage: () -> Unit) {
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(2f).fillMaxHeight()) { SessionsScreen(hub, onOpen = {}, onUsage = onUsage) }
         Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
-        Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) { ChatScreen(hub, onOpenAgent, onOpenWork) }
+        Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) { ChatScreen(hub, onOpenAgent) }
     }
 }
 

@@ -38,7 +38,7 @@ class ChatScreenshotTest {
     @Test fun replyWithCodeAndEdits() {
         fx.show(finishedTurn())
         start()
-        rule.waitUntilAtLeastOneExists(hasText("3 tools", substring = true))
+        rule.waitUntilAtLeastOneExists(hasText("Edited 1 file", substring = true))
         snap("reply")
     }
 }

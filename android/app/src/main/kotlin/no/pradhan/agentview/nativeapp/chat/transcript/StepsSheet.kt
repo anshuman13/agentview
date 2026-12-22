@@ -1,0 +1,84 @@
+package no.pradhan.agentview.nativeapp.chat.transcript
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.chatView
+import no.pradhan.agentview.nativeapp.chat.sheetHeight
+import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.Markdown
+import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.keepScrollInside
+import no.pradhan.agentview.nativeapp.ui.select
+
+// The steps behind one quiet line of the chat, over the chat, which stays where it was. A step opens in place to its
+// input and output.
+@Composable
+internal fun StepsSheet(hub: Hub, id: String, cwd: String, onOpenAgent: (String) -> Unit, onDismiss: () -> Unit) {
+    val view by hub.transcript.view.collectAsStateWithLifecycle()
+    val fold = remember(view.folds, id) { foldOf(view.folds, id) }
+    val running by hub.store.state.select { it.session?.running ?: false }
+    val live = running && fold?.last == true
+    val rows = remember(fold?.hidden, live) { sheetRows(fold?.hidden.orEmpty(), live) }
+    val open = foldOpen(hub.chatView(), "step")
+    Sheet(onDismiss, "Steps", padded = false, full = false) {
+        if (fold == null || rows.isEmpty()) {
+            EmptyState("No steps", "This turn is not in the loaded chat", icon = "list-tree")
+            return@Sheet
+        }
+        // A run of the last turn has no time of its own.
+        val time = if (fold.last) "" else duration(fold.work.ms)
+        Text(
+            listOf(fold.words.text, time).filter { it.isNotEmpty() }.joinToString(" \u00b7 "),
+            Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
+            style = Type.footnote,
+            color = av.fgMuted
+        )
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = sheetHeight()).keepScrollInside()) {
+            items(rows, key = { it.key }) { r ->
+                Box(Modifier.padding(horizontal = Tokens.listPad)) {
+                    when (r) {
+                        is SheetRow.Say -> Markdown(r.it.text, Modifier.padding(vertical = Tokens.sp4), reading = true)
+                        is SheetRow.Steps -> SheetSteps(hub, r, live, cwd, open, onOpenAgent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetSteps(
+    hub: Hub,
+    r: SheetRow.Steps,
+    live: Boolean,
+    cwd: String,
+    open: Boolean,
+    onOpenAgent: (String) -> Unit
+) {
+    when (r.row) {
+        is TimelineRow.Agents -> TurnAgents(hub, r.items.filterIsInstance<Item.Agent>(), onOpenAgent)
+        is TimelineRow.Explored -> RailLine(
+            "tl:${r.key}",
+            StepState.Done,
+            AnnotatedString(r.row.label),
+            startOpen = open
+        ) { Column { r.items.forEach { TurnStep(it, live, cwd) } } }
+        is TimelineRow.Step -> r.items.firstOrNull()?.let { TurnStep(it, live, cwd, open) }
+    }
+}

@@ -25,5 +25,13 @@
       "in": [{"id": "a", "name": "Agent", "state": "done", "agent": true}, {"id": "b", "name": "Agent", "state": "running", "agent": true}, {"id": "c", "name": "Bash", "state": "done"}, {"id": "d", "name": "Task", "state": "done", "agent": true}],
       "out": [{"kind": "agents", "ids": ["a", "b"]}, {"kind": "step", "ids": ["c"], "state": "done"}, {"kind": "agents", "ids": ["d"]}]
     }
+  ],
+  "words": [
+    {"name": "edits come first and count files, not calls", "in": [{"name": "Read", "path": "/a"}, {"name": "Read", "path": "/a"}, {"name": "Edit", "path": "/a"}, {"name": "Write", "path": "/b"}, {"name": "Edit", "path": "/a"}, {"name": "Bash"}, {"name": "Bash"}], "text": "Edited 2 files, ran 2 commands, read 1 file"},
+    {"name": "more than three kinds show two and the steps left", "in": [{"name": "Edit", "path": "/a"}, {"name": "Bash"}, {"name": "Read", "path": "/a"}, {"name": "Grep"}, {"name": "WebFetch"}], "text": "Edited 1 file, ran 1 command, 3 more steps"},
+    {"name": "failed steps are counted, blocked ones are not", "in": [{"name": "Bash", "state": "failed"}, {"name": "Bash", "state": "blocked"}], "text": "Ran 2 commands", "failed": 1},
+    {"name": "searches, agents, web pages and other tools", "in": [{"name": "Agent"}, {"name": "Grep"}, {"name": "Glob"}], "text": "Started 1 agent, ran 2 searches"},
+    {"name": "an MCP tool is a tool", "in": [{"name": "mcp__x__y"}, {"name": "WebSearch"}], "text": "Opened 1 web page, used 1 tool"},
+    {"name": "steps that never get a row have no words", "in": [{"name": "ToolSearch"}, {"name": "TodoWrite"}], "text": ""}
   ]
 }

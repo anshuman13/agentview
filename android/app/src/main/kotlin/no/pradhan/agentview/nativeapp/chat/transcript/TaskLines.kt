@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,7 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
@@ -38,6 +42,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.chat.MemorySheet
 import no.pradhan.agentview.nativeapp.ops.turnMeter
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -47,29 +52,34 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The turn's tool steps as a timeline. Its tasks are in the chat header's sheet, not
-// repeated above the steps.
-// A long press opens the turn row menu with the claims the turn read and proposed and the memories it wrote.
+// A run of tool steps as one quiet line in words; a tap opens its steps in a sheet.
+// A long press opens the turn's menu with the claims it read and proposed and the memories it wrote.
 @Composable
 internal fun TaskLines(
     hub: Hub,
     fold: FoldRow.Fold,
     cwd: String,
     live: Boolean,
-    onOpenWork: (String) -> Unit,
-    onOpenAgent: (String) -> Unit,
+    newest: Boolean,
+    onOpenSteps: (String) -> Unit,
 ) {
     hub.transcriptView.collectAsStateWithLifecycle().value
     hub.chatViews.collectAsStateWithLifecycle().value
     val view = hub.chatView()
-    val thinking = if (live || foldOpen(view, "thinking")) fold.thought else ""
-    if (taskLinesEmpty(fold, emptyList(), thinking)) return
+    val thinking = fold.thought.takeIf { live || foldOpen(view, "thinking") }.orEmpty()
+    if (fold.words.text.isEmpty() && thinking.isEmpty()) return
     var shown by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
         if (thinking.isNotEmpty()) ThoughtLine(thinking)
         ClaimLists(hub, fold, cwd, shown) { shown = "" }
-        TurnHead(fold, shown, { shown = if (shown == it) "" else it }) {
-            TurnSteps(hub, fold, cwd, live, onOpenWork, onOpenAgent)
+        if (fold.words.text.isNotEmpty()) {
+            StepsLine(
+                fold,
+                cwd,
+                live && newest,
+                shown,
+                { pick -> shown = pick.takeIf { it != shown }.orEmpty() }
+            ) { onOpenSteps(fold.id) }
         }
     }
 }
@@ -82,20 +92,47 @@ private fun ThoughtLine(thinking: String) = Text(
     fontStyle = FontStyle.Italic
 )
 
-// The task head; a long press opens the turn row menu, one item per claim or memory list, checked while that
-// list shows.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TurnHead(fold: FoldRow.Fold, shown: String, onPick: (String) -> Unit, content: @Composable () -> Unit) {
+private fun StepsLine(
+    fold: FoldRow.Fold,
+    cwd: String,
+    live: Boolean,
+    shown: String,
+    onPick: (String) -> Unit,
+    onOpen: () -> Unit
+) {
     val items = claimItems(fold)
-    var open by remember { mutableStateOf(false) }
-    val press = if (items.isEmpty()) Modifier else Modifier.combinedClickable(onLongClick = { open = true }) {}
-    Box(press) {
-        content()
-        Menu(open, { open = false }) {
+    var menu by remember { mutableStateOf(false) }
+    val doing = if (live) runningStep(fold.hidden, cwd) else ""
+    val err = av.err
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Tokens.touch).combinedClickable(
+            onClickLabel = "Show steps",
+            onLongClick = if (items.isEmpty()) null else ({ menu = true }),
+            onClick = onOpen
+        ).padding(vertical = Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
+    ) {
+        if (doing.isNotEmpty()) WorkDots()
+        Text(
+            buildAnnotatedString {
+                append(doing.ifEmpty { fold.words.text })
+                if (doing.isEmpty() && fold.words.failed > 0) {
+                    append(" \u00b7 ")
+                    withStyle(SpanStyle(color = err)) { append("${fold.words.failed} failed") }
+                }
+            },
+            Modifier.weight(1f, fill = false),
+            style = Type.footnote,
+            color = av.fgMuted
+        )
+        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        Menu(menu, { menu = false }) {
             items.forEach { (list, label) ->
                 MenuItem(label, "", {
-                    open = false
+                    menu = false
                     onPick(list)
                 }, checked = shown == list)
             }
@@ -152,7 +189,7 @@ internal fun Working(hub: Hub) {
     val now by rememberNow(turn != null)
     val meta = turnMeter(turn, now)
     Row(
-        Modifier.gap(Tokens.sp24).semantics(mergeDescendants = true) { contentDescription = "Working" },
+        Modifier.gap(Tokens.sp12).semantics(mergeDescendants = true) { contentDescription = "Working" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {

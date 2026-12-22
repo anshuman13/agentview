@@ -80,9 +80,9 @@ import no.pradhan.agentview.nativeapp.chat.transcript.Proposal
 import no.pradhan.agentview.nativeapp.chat.transcript.RestorePlan
 import no.pradhan.agentview.nativeapp.chat.transcript.StatusStep
 import no.pradhan.agentview.nativeapp.chat.transcript.StepState
+import no.pradhan.agentview.nativeapp.chat.transcript.StepWords
 import no.pradhan.agentview.nativeapp.chat.transcript.TimelineInput
 import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
-import no.pradhan.agentview.nativeapp.chat.transcript.WorkTitle
 import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
 import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
@@ -107,12 +107,12 @@ import no.pradhan.agentview.nativeapp.chat.transcript.shipStep
 import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
 import no.pradhan.agentview.nativeapp.chat.transcript.stepState
 import no.pradhan.agentview.nativeapp.chat.transcript.stepTone
+import no.pradhan.agentview.nativeapp.chat.transcript.stepWords
 import no.pradhan.agentview.nativeapp.chat.transcript.stripRound
 import no.pradhan.agentview.nativeapp.chat.transcript.timelineRows
 import no.pradhan.agentview.nativeapp.chat.transcript.turnAnswers
 import no.pradhan.agentview.nativeapp.chat.transcript.usedClaimState
 import no.pradhan.agentview.nativeapp.chat.transcript.withLive
-import no.pradhan.agentview.nativeapp.chat.transcript.workTitle
 import no.pradhan.agentview.nativeapp.chat.trimHeld
 import no.pradhan.agentview.nativeapp.chat.turnEnd
 import no.pradhan.agentview.nativeapp.codex.autopilot.TryColumn
@@ -383,6 +383,22 @@ class SharedCasesTest {
             }
             assertEquals(c.str("name"), want, timelineRows(input))
         }
+        for (c in f.getValue("words").jsonArray.map { it.jsonObject }) {
+            val input = c.getValue("in").jsonArray.map { it.jsonObject }.mapIndexed { i, r ->
+                val state = r["state"]?.jsonPrimitive?.content ?: "done"
+                TimelineInput(
+                    "$i",
+                    r.str("name"),
+                    StepState.entries.first { it.wire == state },
+                    path = r["path"]?.jsonPrimitive?.content.orEmpty()
+                )
+            }
+            assertEquals(
+                c.str("name"),
+                StepWords(c.str("text"), c["failed"]?.jsonPrimitive?.int ?: 0),
+                stepWords(input)
+            )
+        }
     }
 
     @Test fun agentRows() {
@@ -605,21 +621,20 @@ class SharedCasesTest {
                 c.getValue("rows").jsonArray.map { it.jsonPrimitive.content },
                 rows.map { it.key }
             )
-            val titles = rows.filterIsInstance<FoldRow.Fold>().map { workTitle(it.work, false) }
+            val lines = rows.filterIsInstance<FoldRow.Fold>().map { it.words }
             assertEquals(
                 c.str("name"),
                 c.getValue(
-                    "titles"
+                    "lines"
                 ).jsonArray.map {
                     it.jsonObject.let { t ->
-                        WorkTitle(
+                        StepWords(
                             t.str("text"),
-                            t.str("failed"),
-                            t.str("detail")
+                            t["failed"]?.jsonPrimitive?.int ?: 0
                         )
                     }
                 },
-                titles
+                lines
             )
             c["steps"]?.let { expected ->
                 val want = expected.jsonArray.map { turn ->

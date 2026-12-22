@@ -22,7 +22,13 @@ fun stepState(ended: Boolean, error: Boolean, denied: Boolean, stopped: Boolean,
 // Tools whose steps never get a row: ToolSearch lookups, set_status (the Tasks block) and TodoWrite (its own card).
 fun isNoise(name: String) = name == "ToolSearch" || name == "TodoWrite" || name.endsWith("__set_status")
 
-data class TimelineInput(val id: String, val name: String, val state: StepState, val agent: Boolean = false)
+data class TimelineInput(
+    val id: String,
+    val name: String,
+    val state: StepState,
+    val agent: Boolean = false,
+    val path: String = ""
+)
 
 sealed interface TimelineRow {
     val ids: List<String>
@@ -98,9 +104,40 @@ fun withLive(own: AgentNames, known: Boolean, live: AgentNames?): AgentNames = i
     )
 }
 
-private const val STEPS_FULL = 6
-private const val STEPS_SHOWN = 5
+// A run of steps as one line in words, "Edited 3 files, ran 2 commands": what changed or ran first, then what was read.
+// More than three kinds show the first two and how many steps are left.
+data class StepWords(val text: String, val failed: Int)
 
-// How many steps of a turn hide behind "Show N earlier steps": a turn of up to 6 shows them all, a longer one its last
-// 5, so the newest step and the reply under it stay on the screen.
-fun earlierSteps(count: Int): Int = if (count > STEPS_FULL) count - STEPS_SHOWN else 0
+private enum class StepKind { Edit, Run, Agent, Read, Search, Web, Other }
+
+private val STEP_KINDS = mapOf(
+    "Edit" to StepKind.Edit, "MultiEdit" to StepKind.Edit, "Write" to StepKind.Edit, "NotebookEdit" to StepKind.Edit,
+    "Bash" to StepKind.Run, "Agent" to StepKind.Agent, "Task" to StepKind.Agent, "Read" to StepKind.Read,
+    "Grep" to StepKind.Search, "Glob" to StepKind.Search, "LS" to StepKind.Search,
+    "WebFetch" to StepKind.Web, "WebSearch" to StepKind.Web,
+)
+
+fun stepWords(input: List<TimelineInput>): StepWords {
+    val rows = input.filterNot { isNoise(it.name) }
+    val kinds = rows.groupBy { STEP_KINDS[it.name] ?: StepKind.Other }.toSortedMap()
+    val shown = if (kinds.size > WORD_KINDS) kinds.entries.take(WORD_KINDS - 1) else kinds.entries
+    val parts = shown.map { (kind, list) -> kindWords(kind, list) }
+    val rest = rows.size - shown.sumOf { it.value.size }
+    val text = (parts + listOfNotNull(plural(rest, "more step").takeIf { rest > 0 })).joinToString(", ")
+    return StepWords(text.replaceFirstChar { it.uppercase() }, rows.count { it.state == StepState.Failed })
+}
+
+private fun kindWords(kind: StepKind, list: List<TimelineInput>): String {
+    val files = list.map { it.path.ifEmpty { it.id } }.distinct().size
+    return when (kind) {
+        StepKind.Edit -> "edited ${plural(files, "file")}"
+        StepKind.Run -> "ran ${plural(list.size, "command")}"
+        StepKind.Agent -> "started ${plural(list.size, "agent")}"
+        StepKind.Read -> "read ${plural(files, "file")}"
+        StepKind.Search -> "ran ${plural(list.size, "search", "searches")}"
+        StepKind.Web -> "opened ${plural(list.size, "web page")}"
+        StepKind.Other -> "used ${plural(list.size, "tool")}"
+    }
+}
+
+private const val WORD_KINDS = 3

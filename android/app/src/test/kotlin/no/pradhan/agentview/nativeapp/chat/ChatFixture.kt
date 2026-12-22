@@ -100,10 +100,8 @@ class ChatFixture {
     }
 }
 
-// ChatScreen with the Work screen a "Used N tools" tap opens, as the app's Shell routes it.
 class ChatHost(private val hub: Hub) {
     var theme by mutableStateOf("light")
-    var work by mutableStateOf<String?>(null)
 
     // Without ripples: one still fading when the image is taken differs from run to run.
     @OptIn(ExperimentalMaterial3Api::class)
@@ -111,8 +109,7 @@ class ChatHost(private val hub: Hub) {
     fun Content() = AgentViewTheme(theme) {
         CompositionLocalProvider(LocalIndication provides NoRipple, LocalRippleConfiguration provides null) {
             Surface {
-                val turn = work
-                if (turn != null) WorkScreen(hub, turn, { work = null }, {}) else ChatScreen(hub, {}, { work = it })
+                ChatScreen(hub, {})
             }
         }
     }

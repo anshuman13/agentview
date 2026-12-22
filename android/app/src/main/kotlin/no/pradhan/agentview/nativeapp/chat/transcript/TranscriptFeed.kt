@@ -28,7 +28,6 @@ class ChatView(
     val cost: Double,
     val changed: List<String>, // one path per edit, so a later edit of a reverted file shows again
     val rewinds: Map<String, Item.User>, // rewindReplies(items)
-    val runs: Map<String, List<Item.Step>>,
     val days: Map<String, String>,
     val dayOf: Map<String, String>,
     val ats: Map<String, Long>,
@@ -44,6 +43,9 @@ class ChatView(
     val rows: List<Item> = items.asReversed()
     val foldRows: List<FoldRow> = folds.asReversed()
 
+    // The reply that shows its buttons: the newest one, until a newer prompt.
+    val lastReply: String? = items.lastOrNull { it is Item.User || it is Item.Assistant }?.id
+
     fun withItem(
         events: List<ChatEvent>,
         items: List<Item>,
@@ -52,7 +54,7 @@ class ChatView(
         openAnswer: String? = this.openAnswer
     ) =
         ChatView(
-            chat, events, items, agents, cost, changed, rewinds, runs, days, dayOf, ats, sent, checklist, docCards,
+            chat, events, items, agents, cost, changed, rewinds, days, dayOf, ats, sent, checklist, docCards,
             folds.map {
                 it.with(
                     item
@@ -75,7 +77,7 @@ fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?)
     return ChatView(
         chat, events, items, buildAgents(events, items), chatCost(events),
         items.filterIsInstance<Item.File>().filter { it.error == null }.map { it.path },
-        rewindReplies(items), exploreRuns(items), days, dayOfRows(items, days),
+        rewindReplies(items), days, dayOfRows(items, days),
         events.associate { it.id to it.at }, items.lastOrNull { it is Item.User }?.id,
         latestChecklist(
             events

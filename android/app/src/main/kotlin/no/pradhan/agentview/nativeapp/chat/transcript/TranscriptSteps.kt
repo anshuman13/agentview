@@ -43,7 +43,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.app.hub.image
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
@@ -137,20 +136,6 @@ private fun stepIcon(t: Tone) = when (t) {
     Tone.Mcp -> "plug"
     Tone.Agent -> "sparkle"
     Tone.Other -> "tools"
-}
-
-@Composable
-internal fun ExploredRow(hub: Hub, id: String, steps: List<Item.Step>, cwd: String, settled: Boolean) {
-    TranscriptBox(
-        hub,
-        "explore:$id",
-        "Explored ${exploreLabel(steps)}",
-        defaultOpen = foldOpen(hub.chatView(), "step")
-    ) {
-        Column(Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4)) {
-            steps.forEach { StepRow(it, cwd, settled, foldOpen(hub.chatView(), "step")) }
-        }
-    }
 }
 
 @Composable

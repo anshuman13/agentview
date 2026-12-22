@@ -5,10 +5,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
+import no.pradhan.agentview.nativeapp.chat.transcript.SheetRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Work
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.buildView
+import no.pradhan.agentview.nativeapp.chat.transcript.foldOf
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
+import no.pradhan.agentview.nativeapp.chat.transcript.sheetRows
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -72,6 +75,35 @@ class WorkFoldTest {
     }
 
     @Test
+    fun theLastTurnKeepsItsTextBetweenRunsAndFoldsToOneLineOnceOlder() {
+        val prompt = user()
+        val read = tool("Read")
+        val edit = tool("Edit")
+        val turn = listOf(prompt, say("I'll look"), read, tool("Bash"), say("Found it"), edit, say("Fixed"), done(0.1))
+        val now = buildView("c", turn, 0L, null)
+        assertEquals(listOf("User", "Assistant", "fold", "Assistant", "fold", "Assistant"), kinds(now.folds))
+        val older = buildView("c", turn + user(), 0L, now)
+        assertEquals(listOf("User", "fold", "Assistant", "User"), kinds(older.folds))
+        val opened = (now.folds[4] as FoldRow.Fold).id
+        assertEquals("a sheet open on a run finds the turn", prompt.id, foldOf(older.folds, opened)?.id)
+        assertEquals(
+            listOf("say", "steps", "steps", "say", "steps"),
+            sheetRows(foldOf(older.folds, opened)!!.hidden, false).map { if (it is SheetRow.Say) "say" else "steps" }
+        )
+    }
+
+    @Test
+    fun aMessageSentMidTurnKeepsTheStepsBeforeIt() {
+        val events = listOf(user(), tool("Read"), say("Looking"), user().copy(midTurn = true), tool("Bash"))
+        var view: ChatView? = null
+        for (i in 1..events.size) {
+            view = buildView("c", events.subList(0, i), 0L, view)
+            assertEquals(fold(events.subList(0, i)), view.folds)
+        }
+        assertEquals(listOf("User", "fold", "Assistant", "User", "fold"), kinds(view!!.folds))
+    }
+
+    @Test
     fun blockedErrorsAndSpecAndSketchCardsStayVisible() {
         val events = listOf(
             user(),
@@ -83,7 +115,12 @@ class WorkFoldTest {
             tool("Write", path("/w/.claude/sketches/a.html")),
             say("done"),
         )
-        assertEquals(listOf("User", "Blocked", "System", "File", "File", "fold", "Assistant"), kinds(fold(events)))
+        assertEquals(
+            listOf("User", "fold", "Blocked", "System", "fold", "File", "File", "Assistant"),
+            kinds(fold(events))
+        )
+        val older = fold(events + user()).dropLast(1)
+        assertEquals(listOf("User", "Blocked", "System", "File", "File", "fold", "Assistant"), kinds(older))
     }
 
     @Test

@@ -37,12 +37,14 @@ fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
 // shows; else every agent in the chat.
 fun agentChipCount(all: Int, running: Int) = if (running > 0) running else all
 
-// The chip's word: the count once, so "Agents" when the status line beside it already reads "Running · 2 agents";
-// "Run" when the chat has no agents but a run.
-fun agentChipLabel(agents: Int, line: String) = when {
-    agents == 0 -> "Run"
-    line.endsWith("· ${plural(agents, "agent")}") -> "Agents"
-    else -> plural(agents, "agent")
+// How long a turn has worked, in whole minutes, "" in its first one.
+fun workedMinutes(ms: Long): String {
+    val m = (ms / MINUTE_MS).toInt()
+    return when {
+        m < 1 -> ""
+        m < MINUTES_PER_HOUR -> " ${m}m"
+        else -> " ${m / MINUTES_PER_HOUR}h ${m % MINUTES_PER_HOUR}m"
+    }
 }
 
 fun replyTime(at: Long, now: Long): String = when {
@@ -75,3 +77,5 @@ fun failedLine(events: List<ChatEvent>, label: String): String? {
 fun runningText(live: LiveChat) = live.status.takeIf { it != "Idle" }.orEmpty().ifBlank { "Working" }
 
 private const val HOUR_MS = 3_600_000
+private const val MINUTE_MS = 60_000L
+private const val MINUTES_PER_HOUR = 60

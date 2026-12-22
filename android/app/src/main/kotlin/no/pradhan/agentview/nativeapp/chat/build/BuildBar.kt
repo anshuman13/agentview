@@ -57,12 +57,11 @@ fun BuildBar(
         pollBuilds(hub.api, sessionId, again = open) { builds = it }
     }
     if (!open) return
-    // A header row folds the bar to one line, so the builds never crowd out the chat. It opens on its own only while a
+    // A header row folds the bar to one line, so the builds never crowd out the chat. Its badge says when a
     // build waits on you; what you picked is kept per chat.
-    var picked by rememberSaveable(sessionId) { mutableStateOf<Boolean?>(null) }
-    val shown = picked ?: rows.any { it.needs }
+    var shown by rememberSaveable(sessionId) { mutableStateOf(false) }
     Column(modifier) {
-        BuildBarHead(rows.size, rows.count { it.needs }, shown) { picked = !shown }
+        BuildBarHead(rows.size, rows.count { it.needs }, shown) { shown = !shown }
         if (shown) {
             BuildBarRows(
                 rows,

@@ -23,10 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ops.withLiveAgents
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.RailRow
@@ -40,9 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
-// A turn's tool steps as a timeline under its tasks: a summary line that
-// folds them, open while the turn runs and closed once it ends unless this phone opened or closed it, and an icon that
-// opens them on the Tool calls screen.
+// The step and agent lines the steps sheet lists (StepsSheet.kt).
 
 // A tool item's dot.
 fun itemState(it: Item, live: Boolean): StepState = when (it) {
@@ -64,8 +60,9 @@ fun itemState(it: Item, live: Boolean): StepState = when (it) {
 
 fun timelineInput(hidden: List<Item>, live: Boolean): List<TimelineInput> = hidden.mapNotNull {
     when (it) {
-        is Item.Step -> TimelineInput(it.id, it.use.name, itemState(it, live))
-        is Item.File -> TimelineInput(it.id, it.uses.firstOrNull()?.name ?: "Edit", itemState(it, live))
+        is Item.Step -> TimelineInput(it.id, it.use.name, itemState(it, live), path = it.use.input.s("file_path"))
+        is Item.File ->
+            TimelineInput(it.id, it.uses.firstOrNull()?.name ?: "Edit", itemState(it, live), path = it.path)
         is Item.Agent -> TimelineInput(it.id, it.use.name, itemState(it, live), agent = true)
         else -> null
     }
@@ -97,9 +94,10 @@ internal fun RailLine(
     end: @Composable () -> Unit = {},
     textColor: Color = av.fg,
     sub: String = "",
+    startOpen: Boolean = false,
     body: (@Composable () -> Unit)? = null,
 ) {
-    var open by rememberSaveable(key) { mutableStateOf(false) }
+    var open by rememberSaveable(key) { mutableStateOf(startOpen) }
     RailRow(dotColor(state)(), if (state == StepState.Running) av.accentSoft else null, STATE_WORD.getValue(state)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = railRowH).then(
@@ -139,16 +137,16 @@ private fun EndText(text: String, color: Color = av.fgMuted) =
     )
 
 @Composable
-internal fun TurnStep(it: Item, live: Boolean, cwd: String) {
+internal fun TurnStep(it: Item, live: Boolean, cwd: String, startOpen: Boolean = false) {
     when (it) {
-        is Item.File -> FileLine(it, live, cwd)
-        is Item.Step -> StepLine(it, live, cwd)
+        is Item.File -> FileLine(it, live, cwd, startOpen)
+        is Item.Step -> StepLine(it, live, cwd, startOpen)
         else -> {}
     }
 }
 
 @Composable
-private fun FileLine(it: Item.File, live: Boolean, cwd: String) {
+private fun FileLine(it: Item.File, live: Boolean, cwd: String, startOpen: Boolean) {
     val state = itemState(it, live)
     val verb = if (it.uses.any { u -> u.name == "Write" }) "Wrote" else "Edited"
     RailLine(
@@ -157,6 +155,7 @@ private fun FileLine(it: Item.File, live: Boolean, cwd: String) {
         labelText(verb, relPath(it.path, cwd), av.fgMuted),
         end = { if (it.error != null) EndText(it.error, av.err) else EditMarks(it.add, it.del) },
         textColor = if (state == StepState.Failed) av.err else av.fg,
+        startOpen = startOpen,
     ) {
         Column(Modifier.padding(vertical = Tokens.sp2), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             val diffs = remember(it.uses) { it.uses.flatMap { u -> editPairs(u).map { (a, b) -> lineDiff(a, b) } } }
@@ -166,7 +165,7 @@ private fun FileLine(it: Item.File, live: Boolean, cwd: String) {
 }
 
 @Composable
-private fun StepLine(it: Item.Step, live: Boolean, cwd: String) {
+private fun StepLine(it: Item.Step, live: Boolean, cwd: String, startOpen: Boolean) {
     val state = itemState(it, live)
     val r: ChatEvent? = it.result
     val label = stepLabel(it.use.name, it.use.input, cwd, r)
@@ -179,99 +178,8 @@ private fun StepLine(it: Item.Step, live: Boolean, cwd: String) {
         labelText(label.verb, label.obj, av.fgMuted),
         end = { if (end.isNotEmpty()) EndText(end, if (err.isNotEmpty()) av.err else av.fgMuted) },
         textColor = if (state == StepState.Failed) av.err else av.fg,
+        startOpen = startOpen,
     ) { ToolDetail(it.use, r) }
-}
-
-@Composable
-internal fun TurnSteps(
-    hub: Hub,
-    fold: FoldRow.Fold,
-    cwd: String,
-    live: Boolean,
-    onOpenWork: (String) -> Unit,
-    onOpenAgent: (String) -> Unit,
-) {
-    if (fold.work.tools == 0) return
-    val kv = remember(hub) { PrefsKeyValue(hub.prefs) }
-    val key = "timeline:${fold.id}"
-    var saved by remember(key) { mutableStateOf(savedBox(kv, key)) }
-    val open = saved ?: live
-    Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).heightIn(min = Tokens.touchSm).clickable {
-                    saved = !open
-                    saveBox(kv, key, !open)
-                },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
-            ) {
-                AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
-                TurnStepsTitle(hub, fold, cwd, live)
-            }
-            IconBtn("link-external", "Tool calls", { onOpenWork(fold.id) }, iconSize = Tokens.iconSm)
-        }
-        if (open) TurnStepRows(hub, fold, cwd, live, onOpenAgent)
-    }
-}
-
-@Composable
-private fun TurnStepsTitle(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean) {
-    val provider by hub.store.state.select { it.session?.provider }
-    val doing = if (live) runningStep(fold.hidden, cwd) else ""
-    if (doing.isNotEmpty()) {
-        WorkDots()
-        Text(doing, style = Type.footnote, color = av.fgStrong)
-        return
-    }
-    val title = workTitle(fold.work, live)
-    val err = av.err
-    Text(
-        buildAnnotatedString {
-            if (title.failed.isNotEmpty()) {
-                pushStyle(androidx.compose.ui.text.SpanStyle(color = err))
-                append(title.failed)
-                pop()
-                if (title.text.isNotEmpty()) append(" \u00b7 ")
-            }
-            append(listOf(title.text, title.detail).filter { s -> s.isNotEmpty() }.joinToString(" \u00b7 "))
-        },
-        style = Type.footnote,
-        color = av.fgMuted
-    )
-}
-
-@Composable
-private fun TurnStepRows(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenAgent: (String) -> Unit) {
-    val rows = remember(fold.hidden, live) { timelineRows(timelineInput(fold.hidden, live)) }
-    val byId = remember(fold.hidden) { fold.hidden.associateBy { it.id } }
-    var all by rememberSaveable(fold.id) { mutableStateOf(false) }
-    val earlier = if (all) 0 else earlierSteps(rows.size)
-    Column {
-        if (earlier > 0) {
-            Text(
-                "Show $earlier earlier steps",
-                Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { all = true }
-                    .padding(start = Tokens.dot + Tokens.sp4, top = Tokens.sp6),
-                style = Type.subheadline,
-                color = av.fgMuted
-            )
-        }
-        for (r in rows.drop(earlier)) {
-            val items = r.ids.mapNotNull { byId[it] }
-            when (r) {
-                is TimelineRow.Agents -> TurnAgents(hub, items.filterIsInstance<Item.Agent>(), onOpenAgent)
-                is TimelineRow.Explored -> RailLine(
-                    "tl:${r.ids.first()}",
-                    StepState.Done,
-                    AnnotatedString(r.label)
-                ) {
-                    Column { items.forEach { TurnStep(it, live, cwd) } }
-                }
-                is TimelineRow.Step -> items.firstOrNull()?.let { TurnStep(it, live, cwd) }
-            }
-        }
-    }
 }
 
 // What an inline agent row counts.

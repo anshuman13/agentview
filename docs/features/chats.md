@@ -74,12 +74,18 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- A turn shows its prompt, its task lines and the final reply. The task lines appear with the first `set_status` call:
-  the `done` sentences checked, then the `next` items as open circles; once the turn ends only the done tasks show
-  (`replyAt` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
-- Tool steps fold under a summary line ("14 tools · 3 files · 2m 5s", failures first in red), open while the turn runs.
-  Three or more good reads and searches in a row fold into "Explored 2 files, 1 search" (`TimelineLogic.kt`,
-  `shared/fixtures/timeline-rows.json`). The Tool calls icon opens the turn's calls and Claude's text in order
+- The header is one line: Chats, the title over "folder · Working 3m", a ring with the context used (amber from 80%, a tap
+  opens Context) and the menu, which starts with New chat and has the chat that started this one, its pull request and
+  its agents when there are any. At most one more row sits under it: offline, the build's task line, or the builds this
+  chat started, folded
+- An older turn shows its prompt, one line for its work and its final reply. The last turn keeps Claude's text between its
+  runs of steps, in order (`foldTurns` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
+- A run of steps is one muted line in words, "Edited 3 files, ran 2 commands", with failures counted in red (`stepWords` in
+  `TimelineLogic.kt`, `shared/fixtures/timeline-rows.json`). While it runs the line names the current step
+- A tap on that line opens the Steps sheet over the chat (`StepsSheet.kt`), and a step opens there to its input and output.
+  Three or more good reads and searches in a row show as "Explored 2 files, 1 search"
+- The last reply has Copy, Read aloud and a menu with Fork from here, Ask on the side (puts `/subtask` before the draft)
+  and Rewind files. A long press on an older reply opens the same menu, with Select text (`Reply.kt`)
 - An edit shows as a line diff with its added and removed counts (`shared/fixtures/edit-marks.json`). Output longer than
   9 lines shows its first 3 and last 5 lines. A Bash step that pushes or opens a PR reads "Pushed <branch>" or
   "Created PR #6" (`shared/fixtures/ship-step.json`)

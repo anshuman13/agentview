@@ -651,17 +651,6 @@ fun exploreLabelOf(names: List<String>): String {
     ).joinToString(", ")
 }
 
-// Runs of at least min finished Read, Grep, Glob and LS steps in a row, keyed by the first step's id, so the
-// transcript folds each into one Explored row like Slack's compact message groups.
-fun exploreRuns(items: List<Item>, min: Int = 3): Map<String, List<Item.Step>> {
-    val rows = items.map {
-        (it as? Item.Step)?.use?.name to (it is Item.Step && it.result != null && !it.result.isError)
-    }
-    return exploreRunsOf(rows, min).associate { items[it.first].id to items.slice(it).filterIsInstance<Item.Step>() }
-}
-
-fun exploreLabel(steps: List<Item.Step>) = exploreLabelOf(steps.map { it.use.name })
-
 private const val SECOND_MS = 1000L
 private const val MINUTE_MS = 60_000L
 private const val HOUR_MS = 3_600_000L

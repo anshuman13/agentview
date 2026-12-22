@@ -63,7 +63,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 internal class Choice(val value: String, val label: String, val detail: String = "")
 
-internal enum class Picker { Add, Settings, Effort, Account, Context, Connectors, Folders }
+internal enum class Picker { Add, Settings, Effort, Account, Context, Ring, Connectors, Folders }
 
 @Composable
 internal fun ComposerSheets(
@@ -76,7 +76,9 @@ internal fun ComposerSheets(
 ) {
     when (sheet) {
         Picker.Add -> AddSheet(session, attach, onSheet)
-        Picker.Context -> ContextSheet(s, session, onSheet)
+        Picker.Context -> ContextSheet(s, session, { onSheet(Picker.Add) }, onSheet)
+        // The header's ring opens it over the chat, so Back closes it.
+        Picker.Ring -> ContextSheet(s, session, null, onSheet)
         Picker.Connectors -> ConnectorsSheet(hub, session, onSheet)
         Picker.Folders -> FoldersSheet(hub, session, onSheet)
         Picker.Settings -> ChatSettingsSheet(hub, session, onSheet)
@@ -390,7 +392,12 @@ private fun PickerSheet(
 }
 
 @Composable
-private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
+private fun ContextSheet(
+    s: ComposerState,
+    session: SessionInfo?,
+    onBack: (() -> Unit)?,
+    onSheet: (Picker?) -> Unit
+) {
     val c = av
     val rowsToo = session?.capabilities?.can("contextUsage") ?: false
     LaunchedEffect(rowsToo) { if (rowsToo) s.hub.loadContextUsage() }
@@ -407,7 +414,7 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
             Box(Modifier.size(Tokens.gapXs * SWATCH_STEPS).background(color, RoundedCornerShape(Tokens.gapXs)))
         }
     }
-    Sheet({ onSheet(null) }, "Context", padded = false, full = false, onBack = { onSheet(Picker.Add) }) {
+    Sheet({ onSheet(null) }, "Context", padded = false, full = false, onBack = onBack) {
         Group {
             ListRow(panel.used.ifEmpty { panel.amount }, panel.amount.takeIf { panel.used.isNotEmpty() }, below = {
                 Row(

@@ -98,6 +98,7 @@ const val WORKSPACE_MIN_AGE_MS = 30_000L
 const val BUILD_RETRY_MS = 3_000L
 const val DEFAULT_CODE_FONT = 13
 private const val CHAT_KEY = "chat"
+private const val SIDE_COMMAND = "/subtask "
 private const val FLUSH_RETRY_MS = 15_000L
 private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
@@ -599,6 +600,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // Adds a sent prompt to the composer of a chat that is already on screen (web agentview:insert).
     fun useAgain(chat: String, text: String) {
         appendDraft(chat, text)
+        composerFocus.tryEmit(chat)
+    }
+
+    // Turns the chat's draft into a question for a copy of the chat (the server's /subtask) and opens the composer.
+    fun askOnTheSide(chat: String) {
+        if (!draft(chat).startsWith(SIDE_COMMAND)) setDraft(chat, SIDE_COMMAND + draft(chat))
+        draftChanged.tryEmit(chat)
         composerFocus.tryEmit(chat)
     }
 

@@ -7,7 +7,6 @@ package no.pradhan.agentview.nativeapp.ui
 // Only the one-line kinds stay (tabs, chips, badges, buttons, chart labels, input fields) and clamps with an expand.
 private const val ONE_LINE = "OneLine: a tap opens it to wrap; in a row a long-press shows a popup"
 private const val HEAT = "heatmap tile: a long-press reads out the full title under the map"
-private const val CHIP = "chip: a tap opens the sheet that shows its full text"
 private const val BADGE = "badge: fixed short status words"
 private const val BUTTON = "button: fixed short labels"
 private const val FIELD = "input field: the editable text scrolls inside the field"
@@ -19,7 +18,6 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Components.kt: maxLines = clamp," to CLAMP,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,
     "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to "default only: Text wraps unless a caller passes maxLines",
-    "chat/ChatHeader.kt: maxLines = 1" to CHIP,
     "chat/composer/Composer.kt: maxLines = 1," to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: overflow = TextOverflow.Ellipsis" to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: maxLines = 6," to FIELD,

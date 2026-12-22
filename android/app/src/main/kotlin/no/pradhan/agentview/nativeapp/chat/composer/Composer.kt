@@ -75,6 +75,7 @@ import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.setDirs
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.app.hub.submit
+import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.ShellRow
 import no.pradhan.agentview.nativeapp.chat.shellRows
 import no.pradhan.agentview.nativeapp.chat.transcript.s
@@ -100,11 +101,18 @@ import no.pradhan.agentview.nativeapp.workspace.fileMention
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean) {
+internal fun Composer(
+    hub: Hub,
+    chatId: String,
+    sessionId: String?,
+    session: SessionInfo?,
+    running: Boolean,
+    waiting: Boolean,
+    panels: ChatPanels
+) {
     val s = remember(chatId) { ComposerState(hub, chatId) }
     LaunchedEffect(chatId, sessionId) { if (sessionId != null) hub.setDraft(chatId, s.full) }
     val dictation = remember(chatId) { Dictation() }
-    var sheet by remember { mutableStateOf<Picker?>(null) }
     var uploading by remember { mutableIntStateOf(0) }
     var multiline by remember(chatId) { mutableStateOf(false) }
     val trigger = commandTrigger(s.text.text, s.text.selection.end)
@@ -225,7 +233,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
                         contentAlignment = Alignment.Center
                     ) { Spinner() }
                 } else {
-                    IconBtn("add", "Add", { sheet = Picker.Add })
+                    IconBtn("add", "Add", { panels.composerSheet = Picker.Add })
                 }
                 KeyboardImages(if (session?.capabilities?.attachments == false) { _, _ -> } else attach.image) {
                     ComposerInput(
@@ -245,7 +253,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
             }
         }
     }
-    ComposerSheets(hub, s, session, sheet, attach) { sheet = it }
+    ComposerSheets(hub, s, session, panels.composerSheet, attach) { panels.composerSheet = it }
 }
 
 // Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop;

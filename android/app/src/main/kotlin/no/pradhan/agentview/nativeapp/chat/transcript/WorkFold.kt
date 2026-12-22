@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
-// Each turn's work folded into one row above its last reply.
+// A turn's work: one fold above its last reply, or in the chat's last turn one fold per run of steps between its texts.
 data class Work(
     val tools: Int,
     val files: Int,
@@ -17,27 +17,9 @@ data class Work(
     val failed: Int,
     val ms: Long,
     val cost: Double,
-    val note: String = "",
     val add: Int = 0,
     val del: Int = 0
 )
-
-private fun noteOf(it: Item) = when (it) {
-    is Item.System -> firstLine(it.text)
-    is Item.Assistant -> firstLine(it.text)
-    is Item.User -> firstLine(it.text)
-    else -> ""
-}
-
-private fun notes(items: List<Item>) = (
-    if (items.size == 1) {
-        noteOf(
-            items[0]
-        )
-    } else {
-        ""
-    }
-    ).ifEmpty { if (items.isEmpty()) "" else plural(items.size, "note") }
 
 data class StatusStep(val id: String, val title: String, val done: Boolean)
 
@@ -108,6 +90,7 @@ sealed interface FoldRow {
         val remembered: List<String> = emptyList()
     ) : FoldRow {
         override val key get() = "work:$id"
+        val words = stepWords(timelineInput(hidden, false))
     }
 }
 
@@ -205,8 +188,6 @@ fun usedClaimState(facts: List<Row>, id: String): String {
     }
 }
 
-data class WorkTitle(val text: String, val failed: String, val detail: String)
-
 private class Span(val at: Long) {
     var end = 0L
     var cost = 0.0
@@ -254,15 +235,14 @@ private fun workOf(items: List<Item>, span: Span): Work {
         else -> {}
     }
     return Work(
-        tools, paths.size, agents, failed, if (span.end > span.at) span.end - span.at else 0L, span.cost,
-        if (tools == 0) {
-            notes(
-                items
-            )
-        } else {
-            ""
-        },
-        add, del
+        tools,
+        paths.size,
+        agents,
+        failed,
+        if (span.end > span.at) span.end - span.at else 0L,
+        span.cost,
+        add,
+        del
     )
 }
 
@@ -275,6 +255,9 @@ private fun <T> samePrefix(a: List<T>, b: List<T>, n: Int) = a.size >= n && b.si
     a[it] === b[it]
 }
 
+// A prompt sent mid-turn joins its turn, so the refold starts at the prompt that opened it.
+private fun lastTurnAt(events: List<ChatEvent>) = events.indexOfLast { it.kind == "user" && !it.midTurn }
+
 // foldTurns that refolds only the last turn when the turns before it are the same
 // objects as in the previous fold, and keeps their rows.
 fun foldTurns(
@@ -284,15 +267,12 @@ fun foldTurns(
     prevEvents: List<ChatEvent>,
     prevFolds: List<FoldRow>
 ): List<FoldRow> {
-    val cut = events.indexOfLast { it.kind == "user" }
+    val cut = lastTurnAt(events)
+    if (cut != lastTurnAt(prevEvents)) return foldTurns(items, events)
     val itemCut = if (cut < 0) -1 else items.indexOfFirst { it.id == events[cut].id }
-    if (itemCut < 0 || prevEvents.indexOfLast {
-            it.kind == "user"
-        } != cut || prevItems.indexOfFirst { it.id == events[cut].id } != itemCut ||
-        !samePrefix(prevEvents, events, cut) || !samePrefix(prevItems, items, itemCut)
-    ) {
-        return foldTurns(items, events)
-    }
+    val prevAt = if (itemCut < 0) -1 else prevItems.indexOfFirst { it.id == events[cut].id }
+    val same = samePrefix(prevEvents, events, cut) && samePrefix(prevItems, items, itemCut)
+    if (itemCut < 0 || prevAt != itemCut || !same) return foldTurns(items, events)
     val cards = docCardIds(items)
     val prevCards = docCardIds(prevItems)
     if ((0 until itemCut).any { (items[it].id in cards) != (items[it].id in prevCards) }) {
@@ -325,70 +305,139 @@ private fun foldGroups(
     }
     val out = mutableListOf<FoldRow>()
     groups.forEachIndexed { g, group ->
-        val first = group.first()
-        val key = if (first.id in starts) first.id else ""
-        val reply = replyAt(group)
-        val hidden = mutableListOf<Item>()
-        val rows = mutableListOf<FoldRow>()
-        group.forEachIndexed { i, item ->
-            val shown = item.id in prompts || i == reply || item is Item.Blocked || item is Item.Review ||
-                (item is Item.System && item.error) ||
-                (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
-                (item is Item.Step && item.use.name in CARD_TOOLS)
-            if (!shown || item is Item.Agent) hidden += item
-            if (shown) rows += FoldRow.Row(item)
-        }
-        val tasks = steps[key]
+        val key = group.first().id.takeIf { it in starts }.orEmpty()
         val last = endsChat && g == groups.lastIndex
+        val reply = replyAt(group)
+        val shown = { i: Int, item: Item ->
+            item.id in prompts || i == reply || (last && item is Item.Assistant) || isCard(item, cards)
+        }
+        val rows = if (last) runRows(group, key, shown) else turnRows(group, key, reply, shown)
+        val tasks = steps[key]
         val thought = if (last) thoughts[key].orEmpty() else ""
-        if (hidden.isNotEmpty() || tasks != null || thought.isNotEmpty()) {
-            val at = if (reply < 0) rows.size else rows.indexOfFirst { it is FoldRow.Row && it.it === group[reply] }
-            rows.add(
-                at,
-                FoldRow.Fold(
-                    key.ifEmpty { first.id }, hidden,
-                    workOf(
-                        hidden,
-                        span[key] ?: span.getValue("")
-                    ),
-                    last, tasks?.list().orEmpty(), tasks?.now.orEmpty(), thought,
-                    claimsOf(
-                        hidden
-                    ),
-                    proposedOf(hidden), rememberedOf(hidden)
-                )
-            )
+        val at = rows.indexOfLast { it is FoldRow.Fold }.takeIf { it >= 0 }
+            ?: if (tasks == null && thought.isEmpty()) {
+                null
+            } else {
+                val end = rows.indexOfLast { it is FoldRow.Row && it.it is Item.Assistant }
+                val pos = if (end < 0) rows.size else end
+                rows.add(pos, emptyFold(key.ifEmpty { group.first().id }, last))
+                pos
+            }
+        if (at != null) {
+            val hidden = rows.flatMap { (it as? FoldRow.Fold)?.hidden.orEmpty() }
+            val whole = span[key] ?: span.getValue("")
+            // The turn's time, tasks and claims sit on its last fold.
+            for (i in 0..at) {
+                val fold = rows[i] as? FoldRow.Fold ?: continue
+                rows[i] = if (i < at) {
+                    fold.copy(work = workOf(fold.hidden, Span(0L)))
+                } else {
+                    fold.copy(
+                        work = workOf(fold.hidden, whole),
+                        steps = tasks?.list().orEmpty(),
+                        now = tasks?.now.orEmpty(),
+                        thought = thought,
+                        claims = claimsOf(hidden),
+                        proposed = proposedOf(hidden),
+                        remembered = rememberedOf(hidden)
+                    )
+                }
+            }
         }
         out += rows
     }
     return out
 }
 
-fun workTitle(work: Work, live: Boolean): WorkTitle {
-    val failed = if (work.failed > 0) "${work.failed} failed" else ""
-    if (work.tools == 0 && work.note.isNotEmpty()) return WorkTitle(work.note, failed, "")
-    val text = listOfNotNull(
-        plural(work.tools, "tool").takeIf { work.tools > 0 },
-        plural(work.files, "file").takeIf { work.files > 0 },
-    ).joinToString(" \u00B7 ")
-    val detail = listOfNotNull(
-        plural(work.agents, "agent").takeIf { work.agents > 0 },
-        duration(work.ms).takeIf { !live && it.isNotEmpty() },
-    ).joinToString(" \u00B7 ")
-    return WorkTitle(text.ifEmpty { if (failed.isEmpty()) "Work" else "" }, failed, detail)
+private val NO_WORK = Work(0, 0, 0, 0, 0L, 0.0)
+
+private fun emptyFold(id: String, last: Boolean, hidden: List<Item> = emptyList()) =
+    FoldRow.Fold(id, hidden, NO_WORK, last)
+
+// The items that show as their own row in every turn.
+private fun isCard(item: Item, cards: Set<String>) = item is Item.Blocked || item is Item.Review ||
+    (item is Item.System && item.error) ||
+    (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
+    (item is Item.Step && item.use.name in CARD_TOOLS)
+
+// An older turn: its prompt and cards, one fold with the rest, its reply.
+private fun turnRows(
+    group: List<Item>,
+    key: String,
+    reply: Int,
+    shown: (Int, Item) -> Boolean
+): MutableList<FoldRow> {
+    val hidden = group.filterIndexed { i, item -> !shown(i, item) }
+    val rows = group.filterIndexed(shown).mapTo(mutableListOf<FoldRow>()) { FoldRow.Row(it) }
+    if (hidden.isEmpty()) return rows
+    val at = if (reply < 0) rows.size else rows.indexOfFirst { it is FoldRow.Row && it.it === group[reply] }
+    rows.add(at, emptyFold(key.ifEmpty { group.first().id }, false, hidden))
+    return rows
 }
 
-// A finished turn shows only the tasks it marked done, since the steps it never reached are
-// no longer next.
-fun shownSteps(fold: FoldRow.Fold, live: Boolean) = if (live) fold.steps else fold.steps.filter { it.done }
-
-fun stepsLabel(steps: List<StatusStep>): String {
-    val done = steps.count { it.done }
-    return if (done < steps.size) "Tasks · $done of ${steps.size}" else plural(steps.size, "task")
+// The chat's last turn in the order it ran, each run of steps between two rows as one fold. The first fold carries the
+// turn's id, as the turn's only fold does once a newer prompt comes.
+private fun runRows(group: List<Item>, key: String, shown: (Int, Item) -> Boolean): MutableList<FoldRow> {
+    val rows = mutableListOf<FoldRow>()
+    var run = mutableListOf<Item>()
+    var first = true
+    fun close() {
+        if (run.isEmpty()) return
+        rows += emptyFold(if (first) key.ifEmpty { group.first().id } else run.first().id, true, run)
+        first = false
+        run = mutableListOf()
+    }
+    group.forEachIndexed { i, item ->
+        if (shown(i, item)) {
+            close()
+            rows += FoldRow.Row(item)
+        } else {
+            run += item
+        }
+    }
+    close()
+    return rows
 }
 
-fun taskLinesEmpty(fold: FoldRow.Fold, steps: List<StatusStep>, thinking: String) =
-    fold.work.tools == 0 && steps.isEmpty() && thinking.isEmpty()
+sealed interface SheetRow {
+    val key: String
+
+    data class Say(val it: Item.Assistant) : SheetRow {
+        override val key get() = it.id
+    }
+
+    data class Steps(val row: TimelineRow, val items: List<Item>) : SheetRow {
+        override val key get() = row.ids.first()
+    }
+}
+
+// A fold's steps and Claude's texts between them, in the order they came.
+fun sheetRows(hidden: List<Item>, live: Boolean): List<SheetRow> {
+    val byId = hidden.associateBy { it.id }
+    val out = mutableListOf<SheetRow>()
+    var run = mutableListOf<Item>()
+    fun close() {
+        timelineRows(timelineInput(run, live)).mapTo(out) { r -> SheetRow.Steps(r, r.ids.mapNotNull { byId[it] }) }
+        run = mutableListOf()
+    }
+    for (it in hidden) {
+        if (it is Item.Assistant) {
+            close()
+            out += SheetRow.Say(it)
+        } else {
+            run += it
+        }
+    }
+    close()
+    return out
+}
+
+// The fold a tapped line stands for. A newer prompt joins the last turn's folds into one, so a fold that is gone is
+// found by the step it started with.
+fun foldOf(folds: List<FoldRow>, id: String): FoldRow.Fold? {
+    val all = folds.filterIsInstance<FoldRow.Fold>()
+    return all.firstOrNull { it.id == id } ?: all.firstOrNull { f -> f.hidden.any { it.id == id } }
+}
 
 // A claim the turn read: its line with where it sits and what became of it, and the claim to open (the replacement when
 // replaced, none when gone).

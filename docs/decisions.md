@@ -96,3 +96,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The web app is deleted; the clients are the desktop app and the Android app.** `c01f9c85c` is the last commit with `web/`: read it there when a decision above names a web file or rule. The server answers 404 on `/` and keeps `/diagram.html`, which the phone uses to draw diagrams (22 Dec 2026).
 
 **The desktop app redraws only what changed, and does nothing out of sight.** The store sends the changed parts at most ten times a second, once a second behind another window and not at all while hidden; views are cached, and `shell/wake.rs` owns every repeating timer. State is never shown by motion alone, so dots and spinners are static and the chat hides its scrollbar at the bottom, whose fade alone cost 26 frames per new line (22 Dec 2026).
+
+**The phone's chat shows steps as words and opens them in a sheet.** On the phone this replaces the inline timeline of "A finished turn folds its timeline": a run of steps is one line, the last turn keeps Claude's text between runs, and details open over the chat so it never moves (22 Dec 2026).

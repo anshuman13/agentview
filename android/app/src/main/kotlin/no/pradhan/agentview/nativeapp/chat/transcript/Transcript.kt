@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,9 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -45,10 +42,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
@@ -56,11 +50,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
-import no.pradhan.agentview.nativeapp.app.hub.forkReply
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.rewind
-import no.pradhan.agentview.nativeapp.app.hub.rewindPreview
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.SeekSubChat
 import no.pradhan.agentview.nativeapp.chat.SubChatRows
@@ -71,30 +63,22 @@ import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.net.Queued
-import no.pradhan.agentview.nativeapp.net.RewindPreview
-import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.LocalDiagramCard
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 import no.pradhan.agentview.nativeapp.workspace.sketchName
@@ -104,7 +88,6 @@ internal fun Modifier.gap(d: Dp?) = if (d == null) this else padding(top = d)
 
 private const val WIDE_MAX_STEPS = 30
 private const val TOP_SLACK_PX = 80
-private const val REWIND_TITLE_CHARS = 80
 private const val BADGE_MAX = 9
 private const val HIT_WAIT_MS = 2000L
 private val WIDE_MAX = Tokens.sp20 * WIDE_MAX_STEPS
@@ -120,7 +103,7 @@ fun Transcript(
     running: Boolean,
     finding: Boolean,
     onOpenAgent: (String) -> Unit,
-    onOpenWork: (String) -> Unit,
+    onOpenSteps: (String) -> Unit,
     modifier: Modifier = Modifier,
     queued: List<Queued> = emptyList(),
     failed: String? = null,
@@ -137,10 +120,9 @@ fun Transcript(
     val list = remember(view.items, view.folds) {
         view.foldRows.filter {
             it is FoldRow.Row ||
-                (it is FoldRow.Fold && (it.steps.isNotEmpty() || it.work.tools > 0 || it.thought.isNotEmpty()))
+                (it is FoldRow.Fold && (it.words.text.isNotEmpty() || it.thought.isNotEmpty()))
         }
     }
-    val folded = remember(view.runs) { view.runs.values.flatMap { r -> r.drop(1).map { it.id } }.toSet() }
     val fresh = remember(chatId) { FreshReplies() }
     remember(items) { fresh.update(items) }
     val seen = remember(chatId) { hub.leftAt(chatId) to System.currentTimeMillis() }
@@ -199,6 +181,7 @@ fun Transcript(
         )
     }
 
+    val aloud = rememberReadAloud(hub, chatId)
     val width by hub.transcriptWidth.collectAsStateWithLifecycle()
     BoxWithConstraints(modifier) {
         val side = maxOf(Tokens.listPad, (maxWidth - if (width == "wide") WIDE_MAX else Tokens.pageMax) / 2)
@@ -240,15 +223,15 @@ fun Transcript(
                 view,
                 list,
                 newKey,
-                folded,
                 chatId,
                 cwd,
                 running,
                 canRewind,
                 canFork,
                 fresh,
+                aloud,
                 onOpenAgent,
-                onOpenWork
+                onOpenSteps
             )
             if (earlier > 0) {
                 item(key = "earlier") {
@@ -293,14 +276,14 @@ fun Transcript(
     }
 }
 
-private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, folded: Set<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit) {
+private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit) {
     // Fields that keep their identity while a reply streams, so the rows do not capture the view, which does not.
     val days = view.days
-    val runs = view.runs
     val docCards = view.docCards
     val rewinds = view.rewinds
     val answers = view.answers
     val openAnswer = view.openAnswer
+    val lastReply = view.lastReply
     itemsIndexed(list, key = { _, r -> r.key }, contentType = { _, r ->
         (r as? FoldRow.Row)?.it?.let {
             it::class
@@ -311,29 +294,25 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
             it?.let { row -> days[row.id]?.let { DayDivider(it) } }
             if (r.key == newKey) NewLine()
             when {
-                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, onOpenWork, onOpenAgent)
-                it == null || it.id in folded -> {}
+                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, i == 0, onOpenSteps)
+                it == null -> {}
                 else -> {
-                    val run = runs[it.id]
-                    when {
-                        run != null -> ExploredRow(hub, it.id, run, cwd, !running)
-                        else -> {
-                            val born = remember(it.id) { fresh.take(it.id) }
-                            ItemRow(
-                                hub,
-                                it,
-                                chatId,
-                                cwd,
-                                !running,
-                                onOpenAgent,
-                                if (!running && canRewind) rewinds[it.id] else null,
-                                card = it.id in docCards,
-                                answer = it.id in answers && (!running || it.id != openAnswer),
-                                fork = canFork && !running && it.id in answers,
-                                fresh = born
-                            )
-                        }
-                    }
+                    val born = remember(it.id) { fresh.take(it.id) }
+                    ItemRow(
+                        hub,
+                        it,
+                        chatId,
+                        cwd,
+                        !running,
+                        onOpenAgent,
+                        if (!running && canRewind) rewinds[it.id] else null,
+                        card = it.id in docCards,
+                        answer = it.id in answers && (!running || it.id != openAnswer),
+                        fork = canFork && !running && it.id in answers,
+                        fresh = born,
+                        last = it.id == lastReply,
+                        aloud = aloud
+                    )
                 }
             }
         }
@@ -391,7 +370,7 @@ private fun DayPill(label: String, modifier: Modifier) {
 @Composable
 private fun NewLine() {
     Row(
-        Modifier.fillMaxWidth().padding(bottom = Tokens.sp4),
+        Modifier.fillMaxWidth().padding(vertical = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
@@ -442,25 +421,25 @@ internal fun ItemRow(
     answer: Boolean = false,
     readOnly: Boolean = false,
     fresh: Boolean = false,
-    fork: Boolean = false
+    fork: Boolean = false,
+    last: Boolean = false,
+    aloud: ReadAloud? = null
 ) {
     when (it) {
         is Item.User -> UserRow(hub, it, chat, readOnly)
         is Item.Assistant -> {
             var diagram by remember { mutableStateOf<String?>(null) }
-            CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) { diagram = src } }) {
-                Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
+            val text = @Composable {
+                CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) { diagram = src } }) {
+                    Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
+                }
+            }
+            if (!it.streaming && (answer || rewind != null)) {
+                Reply(hub, chat, ReplyInfo(it, answer, rewind, fork, aloud), last, text)
+            } else {
+                text()
             }
             diagram?.let { src -> DiagramViewer(hub, src) { diagram = null } }
-            if (!it.streaming && (answer || rewind != null)) {
-                ReplyActions(
-                    hub,
-                    chat,
-                    if (answer) it.text.trim() else null,
-                    rewind,
-                    if (fork) it.id else null
-                )
-            }
         }
         is Item.System -> {
             val scope = rememberCoroutineScope()
@@ -505,106 +484,3 @@ internal fun ItemRow(
 
 fun Modifier.leftBar(color: androidx.compose.ui.graphics.Color, width: Dp = Tokens.strokeBold): Modifier =
     drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(width.toPx(), size.height)) }
-
-// Copy (the Markdown source), Fork from here and Rewind files under the turn's last reply.
-@Composable
-private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.User?, fork: String?) {
-    val copyText = rememberCopyText()
-    val scope = rememberCoroutineScope()
-    var ask by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<RewindPreview?>(null) }
-    var before by remember { mutableStateOf<String?>(null) }
-    var choice by remember { mutableStateOf("code") }
-    if (ask && rewind != null) {
-        val canFork = hub.store.state.value.session?.capabilities?.forkAt ?: true
-        val plan = restorePlan(choice, canFork, before != null)
-        val label = providerLabel(hub.store.state.value.session?.provider)
-        val first = rewind.text.lineSequence().first().take(REWIND_TITLE_CHARS)
-        ConfirmDialog(
-            "Rewind to this message?",
-            when {
-                !plan.fork ->
-                    "Puts every file $label changed back to how it was before \"$first\" and puts that prompt back " +
-                        "in the composer. Edits from later turns are undone too; the conversation stays."
-                !plan.files ->
-                    "Opens a new chat from before \"$first\" with that prompt in its composer. " +
-                        "Files stay as they are and this chat stays as it is."
-                else ->
-                    "Puts every file $label changed back to how it was before \"$first\" and opens a new chat from " +
-                        "before that prompt with it in the composer. This chat stays as it is."
-            },
-            "Rewind",
-            {
-                ask = false
-                if (plan.files) hub.rewind(rewind.id)
-                val from = before
-                if (plan.fork && from != null) hub.forkReply(from, rewind.text) else hub.useAgain(chat, rewind.text)
-            },
-            onDismiss = { ask = false },
-            extra = {
-                Column {
-                    if (plan.choices.size > 1) {
-                        plan.choices.forEach { c ->
-                            ChoiceRow(
-                                RESTORE_LABEL.getValue(
-                                    c
-                                ),
-                                checked = choice == c,
-                                onClick = {
-                                    choice = c
-                                }
-                            )
-                        }
-                    }
-                    if (plan.files) preview?.let { RewindFiles(it) }
-                }
-            },
-        )
-    }
-    Row(Modifier.offset(x = -Tokens.sp4)) {
-        if (copy != null) {
-            IconBtn("copy", "Copy", {
-                copyText(copy, "Reply")
-            }, iconSize = Tokens.icon)
-        }
-        if (fork != null) IconBtn("repo-forked", "Fork from here", { hub.forkReply(fork) }, iconSize = Tokens.icon)
-        if (rewind != null) {
-            IconBtn("discard", "Rewind files", {
-                scope.launch {
-                    preview = attempt { hub.rewindPreview(chat, rewind.id) }.getOrNull()
-                    before = replyBefore(hub.transcript.view.value.items, rewind.id)
-                    choice = "code"
-                    ask = true
-                }
-            }, iconSize = Tokens.icon)
-        }
-    }
-}
-
-// The files a rewind will put back and the +/- total.
-@Composable
-private fun RewindFiles(p: RewindPreview) {
-    if (p.error != null) return Text(p.error, style = Type.footnote, color = av.fgMuted)
-    Column(Modifier.heightIn(max = Tokens.sp20 * 4.5f).verticalScroll(rememberScrollState())) {
-        p.files.forEach { Text(it, style = Mono, color = av.fg) }
-        Text(
-            buildAnnotatedString {
-                append(rewindTotal(p.files.size) + " ")
-                withStyle(SpanStyle(color = av.diffAdd)) { append("+${p.insertions}") }
-                append(" ")
-                withStyle(SpanStyle(color = av.diffDel)) { append("\u2212${p.deletions}") }
-            },
-            style = Type.footnote,
-            color = av.fgMuted,
-            modifier = Modifier.padding(top = Tokens.sp2)
-        )
-        p.note?.let {
-            Text(
-                it,
-                style = Type.footnote,
-                color = av.fgMuted,
-                modifier = Modifier.padding(top = Tokens.sp2)
-            )
-        }
-    }
-}

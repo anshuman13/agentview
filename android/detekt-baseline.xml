@@ -9,8 +9,6 @@
     <ID>CognitiveComplexMethod:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:AutopilotUi.kt$@Composable private fun ActivitySheet(s: AutopilotState, items: List&lt;Row&gt;, now: Long, onTask: (Row) -&gt; Unit, close: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:AutopilotUi.kt$@Composable private fun FormSheet(away: Boolean, s: AutopilotState, save: (String) -&gt; Unit, close: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:BrowserUi.kt$@Composable fun BrowserScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:BrowserUi.kt$@Composable private fun BrowserFrame( view: ChromeView, frame: ImageBitmap, title: String?, pickOn: Boolean, marking: Boolean, markup: MarkupState, sendJson: (JsonObject) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:BuildCard.kt$@Composable internal fun BuildCard(hub: Hub, it: Item.Step)</ID>
     <ID>CognitiveComplexMethod:Cards.kt$@Composable fun Card( title: String, modifier: Modifier = Modifier, meta: String? = null, selected: Boolean = false, cover: (@Composable () -&gt; Unit)? = null, onClick: (() -&gt; Unit)? = null, menu: (@Composable () -&gt; Unit)? = null, content: (@Composable ColumnScope.() -&gt; Unit)? = null, )</ID>
     <ID>CognitiveComplexMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
@@ -21,7 +19,7 @@
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun PairBars(rows: List&lt;PairRow&gt;, series: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CognitiveComplexMethod:Charts.kt$fun treemap(tiles: List&lt;Tile&gt;, width: Double, height: Double): List&lt;Rect&gt;</ID>
-    <ID>CognitiveComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>CognitiveComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>CognitiveComplexMethod:ChatSheets.kt$@Composable internal fun ChatSheets( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
     <ID>CognitiveComplexMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>CognitiveComplexMethod:CodexActions.kt$TaskActions$fun bulk(rows: List&lt;Row&gt;, kind: BulkKind)</ID>
@@ -43,18 +41,16 @@
     <ID>CognitiveComplexMethod:Components.kt$@Composable fun EmptyState( title: String, hint: String? = null, icon: String? = null, small: Boolean = true, hue: Color? = null, action: (@Composable () -&gt; Unit)? = null )</ID>
     <ID>CognitiveComplexMethod:Components.kt$@Composable fun PageHeader( title: String, onBack: (() -&gt; Unit)? = null, subtitle: (@Composable () -&gt; Unit)? = null, greeting: Boolean = false, serif: Boolean = false, onMenu: (() -&gt; Unit)? = null, trailing: String? = null, icon: String? = null, hue: Color? = null, actions: @Composable RowScope.() -&gt; Unit = { } )</ID>
     <ID>CognitiveComplexMethod:Components.kt$@Composable fun SectionHeader( label: String, count: String? = null, open: Boolean? = null, onToggle: (() -&gt; Unit)? = null, color: Color = av.fgMuted, serif: Boolean = false, caps: Boolean = false, icon: String? = null, action: (@Composable RowScope.() -&gt; Unit)? = null )</ID>
-    <ID>CognitiveComplexMethod:Components.kt$@Composable fun WordClamp( text: AnnotatedString, style: TextStyle, color: Color, maxLines: Int, deco: TextDecoration? = null, modifier: Modifier = Modifier )</ID>
     <ID>CognitiveComplexMethod:Components.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun ListRow( title: CharSequence, meta: CharSequence? = null, leading: (@Composable () -&gt; Unit)? = null, leadMin: Dp = Tokens.leadWidth, state: (@Composable RowScope.() -&gt; Unit)? = null, stateSlot: Boolean = state != null, fitState: Boolean = false, trailing: (@Composable RowScope.() -&gt; Unit)? = null, menu: (@Composable ColumnScope.(dismiss: () -&gt; Unit) -&gt; Unit)? = null, oneLine: Boolean = false, clamp: Int = Int.MAX_VALUE, below: (@Composable RowScope.() -&gt; Unit)? = null, belowGap: Dp = Tokens.sp4, strike: Boolean = false, muted: Boolean = false, selected: Boolean = false, compact: Boolean = false, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, toggle: Toggle? = null, )</ID>
     <ID>CognitiveComplexMethod:Composer.kt$@Composable private fun BackgroundShells(hub: Hub)</ID>
     <ID>CognitiveComplexMethod:Composer.kt$@Composable private fun ComposerActions( hub: Hub, s: ComposerState, running: Boolean, uploading: Int, dictation: Dictation, canTalk: Boolean )</ID>
-    <ID>CognitiveComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean)</ID>
+    <ID>CognitiveComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
     <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
+    <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun ContextSheet( s: ComposerState, session: SessionInfo?, onBack: (() -&gt; Unit)?, onSheet: (Picker?) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:ComposerSheets.kt$@Composable private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:Data.kt$@Composable fun Tabs(items: List&lt;TabItem&gt;, selected: String?, onSelect: (String) -&gt; Unit, modifier: Modifier = Modifier)</ID>
     <ID>CognitiveComplexMethod:DeployUi.kt$@Composable fun DeployScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:DeployUi.kt$private fun LazyListScope.deployJobSection(j: DeployJob, link: (String) -&gt; Unit, onClose: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:Diff.kt$fun lineDiff(a: String, b: String): List&lt;DiffLine&gt;</ID>
     <ID>CognitiveComplexMethod:DocEdit.kt$fun docBlocks(text: String): List&lt;DocBlock&gt;</ID>
     <ID>CognitiveComplexMethod:EventStream.kt$EventStream$@Synchronized fun start()</ID>
     <ID>CognitiveComplexMethod:ExtraRoutes.kt$@Composable fun ExtraContent( route: String, hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, chips: Set&lt;String&gt;, decisions: Boolean, onChip: (String) -&gt; Unit, push: (String) -&gt; Unit, pop: () -&gt; Unit, onTask: (Row) -&gt; Unit, )</ID>
@@ -87,8 +83,6 @@
     <ID>CognitiveComplexMethod:Markdown.kt$@Composable private fun TableView(t: MdBlock.Table)</ID>
     <ID>CognitiveComplexMethod:MarketLogic.kt$fun realisedGain(txns: List&lt;Txn&gt;): Realised</ID>
     <ID>CognitiveComplexMethod:MarketLogic.kt$fun stockAsk( symbol: String, name: String, k: KeyNumbers, txns: List&lt;Txn&gt;, earnings: Earnings?, options: OptionSnap? = null, currency: String = "", hidden: Boolean = false ): String</ID>
-    <ID>CognitiveComplexMethod:MarkupLogic.kt$fun markOps(marks: List&lt;Mark&gt;, w: Int, h: Int): List&lt;MarkOp&gt;</ID>
-    <ID>CognitiveComplexMethod:MarkupUi.kt$@Composable fun BoxScope.MarkupLayer(s: MarkupState, frame: ImageBitmap)</ID>
     <ID>CognitiveComplexMethod:McpLogic.kt$fun mcpDetailState(r: McpRow, canEdit: Boolean, connectors: Boolean)</ID>
     <ID>CognitiveComplexMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:McpUi.kt$@Composable private fun McpDetailActions( hub: Hub, r: McpRow, app: Connector?, canUse: Boolean, canManage: Boolean, use: (String?) -&gt; Unit, link: (String) -&gt; Unit, recheck: () -&gt; Unit )</ID>
@@ -151,7 +145,6 @@
     <ID>CognitiveComplexMethod:StockUi.kt$@Composable private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: String)</ID>
     <ID>CognitiveComplexMethod:StockUi.kt$@Composable private fun PriceBlock( symbol: String, stock: StockPage, data: FinanceData, mine: Boolean, range: String, log: Boolean, today: String, onRange: (String) -&gt; Unit, onLog: (Boolean) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:SubChatRows.kt$@Composable fun SeekSubChat(hub: Hub, state: SubChatsState, find: FindRequest?)</ID>
-    <ID>CognitiveComplexMethod:TaskLines.kt$@Composable internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:TaskRelated.kt$fun relatedToTask(items: List&lt;Row&gt;, meetings: List&lt;Row&gt;, task: Row, now: Long, max: Int = 5): List&lt;Row&gt;</ID>
     <ID>CognitiveComplexMethod:TasksSections.kt$internal fun LazyListScope.reviewSection(label: String?, rows: List&lt;Row&gt;, meetings: List&lt;Row&gt;, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -&gt; Unit, onMeeting: (Row) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:TermLogic.kt$TermScreen$fun write(data: String)</ID>
@@ -159,10 +152,9 @@
     <ID>CognitiveComplexMethod:TermLogic.kt$TermScreen$private fun sgr(params: List&lt;Int&gt;)</ID>
     <ID>CognitiveComplexMethod:TerminalUi.kt$@Composable fun TerminalScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:TokenGen.kt$TokenGen$private fun blocks(css: String, media: String?): List&lt;Block&gt;</ID>
-    <ID>CognitiveComplexMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
-    <ID>CognitiveComplexMethod:Transcript.kt$@Composable internal fun ItemRow( hub: Hub, it: Item, chat: String, cwd: String, settled: Boolean, onOpenAgent: (String) -&gt; Unit, rewind: Item.User? = null, card: Boolean = false, answer: Boolean = false, readOnly: Boolean = false, fresh: Boolean = false, fork: Boolean = false )</ID>
-    <ID>CognitiveComplexMethod:Transcript.kt$@Composable private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.User?, fork: String?)</ID>
-    <ID>CognitiveComplexMethod:Transcript.kt$private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, folded: Set&lt;String&gt;, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit)</ID>
+    <ID>CognitiveComplexMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
+    <ID>CognitiveComplexMethod:Transcript.kt$@Composable internal fun ItemRow( hub: Hub, it: Item, chat: String, cwd: String, settled: Boolean, onOpenAgent: (String) -&gt; Unit, rewind: Item.User? = null, card: Boolean = false, answer: Boolean = false, readOnly: Boolean = false, fresh: Boolean = false, fork: Boolean = false, last: Boolean = false, aloud: ReadAloud? = null )</ID>
+    <ID>CognitiveComplexMethod:Transcript.kt$private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:TranscriptBox.kt$@OptIn(ExperimentalFoundationApi::class) @Composable internal fun TranscriptBox( hub: Hub, id: String, title: CharSequence, meta: String = "", state: (@Composable RowScope.() -&gt; Unit)? = null, action: (@Composable RowScope.() -&gt; Unit)? = null, summary: String? = null, reserveSummary: Boolean = false, defaultOpen: Boolean = false, open: Boolean? = null, onToggle: (() -&gt; Unit)? = null, plain: Boolean = false, icon: String? = null, onOpen: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, content: @Composable () -&gt; Unit = {}, )</ID>
     <ID>CognitiveComplexMethod:TranscriptSteps.kt$@Composable internal fun FileCard(hub: Hub, it: Item.File, cwd: String)</ID>
     <ID>CognitiveComplexMethod:TranscriptSteps.kt$@Composable internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Boolean = false)</ID>
@@ -193,7 +185,6 @@
     <ID>ComplexCondition:CodexOverview.kt$words.isEmpty() &amp;&amp; q.people.isEmpty() &amp;&amp; found.isEmpty() &amp;&amp; metRows.isEmpty()</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || idt &gt; ldt || (idt == ldt &amp;&amp; inc.times.containsKey("deleted"))</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || it &gt; lt || (it == lt &amp;&amp; inc.times.containsKey(k))</ID>
-    <ID>ComplexCondition:Composer.kt$asked.isNotEmpty() &amp;&amp; !running &amp;&amp; !waiting &amp;&amp; s.full.isEmpty()</ID>
     <ID>ComplexCondition:ExtrasLogic.kt$c.run != null || !before.running || c.running || c.failed</ID>
     <ID>ComplexCondition:Highlight.kt$LineScan$j &lt; n &amp;&amp; (line[j].isLetterOrDigit() || line[j] == '.' || line[j] == '_')</ID>
     <ID>ComplexCondition:Hub.kt$Hub.&lt;no name provided&gt;$last != null &amp;&amp; last != network &amp;&amp; (foreground || wantsStream())</ID>
@@ -213,13 +204,11 @@
     <ID>ComplexCondition:TaskLog.kt$id != null &amp;&amp; at != null &amp;&amp; min != null &amp;&amp; min &gt; 0</ID>
     <ID>ComplexCondition:TermLogic.kt$TermScreen$j &lt; s.length &amp;&amp; s[j] != '\u0007' &amp;&amp; !(s[j] == '\u001b' &amp;&amp; s.getOrNull(j + 1) == '\\')</ID>
     <ID>ComplexCondition:Transcript.kt$settled &amp;&amp; noEvents == view.events.isEmpty() &amp;&amp; !(blank &amp;&amp; (loading || earlierDue))</ID>
-    <ID>ComplexCondition:WorkFold.kt$itemCut &lt; 0 || prevEvents.indexOfLast { it.kind == "user" } != cut || prevItems.indexOfFirst { it.id == events[cut].id } != itemCut || !samePrefix(prevEvents, events, cut) || !samePrefix(prevItems, items, itemCut)</ID>
     <ID>ComposableParamOrder:Badges.kt$Badge</ID>
     <ID>ComposableParamOrder:Badges.kt$Tag</ID>
     <ID>ComposableParamOrder:Buttons.kt$AvIcon</ID>
     <ID>ComposableParamOrder:Components.kt$ChoiceRow</ID>
     <ID>ComposableParamOrder:Components.kt$ListRow</ID>
-    <ID>ComposableParamOrder:Components.kt$WordClamp</ID>
     <ID>ComposableParamOrder:Data.kt$Spinner</ID>
     <ID>ComposableParamOrder:Markdown.kt$CodeBlock</ID>
     <ID>ComposableParamOrder:MeetingsUi.kt$MeetingListRow</ID>
@@ -247,8 +236,6 @@
     <ID>CyclomaticComplexMethod:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:AutopilotUi.kt$@Composable private fun ActivitySheet(s: AutopilotState, items: List&lt;Row&gt;, now: Long, onTask: (Row) -&gt; Unit, close: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Badges.kt$@Composable fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = dotWord(state))</ID>
-    <ID>CyclomaticComplexMethod:BrowserLogic.kt$fun parseChrome(text: String): ChromeMsg?</ID>
-    <ID>CyclomaticComplexMethod:BrowserUi.kt$@Composable fun BrowserScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Buttons.kt$@Composable fun Button( text: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, variant: ButtonVariant = ButtonVariant.Gray, size: ButtonSize = ButtonSize.Md, icon: String? = null, enabled: Boolean = true, fill: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:Buttons.kt$@Composable fun Chip( text: String, onClick: (() -&gt; Unit)?, modifier: Modifier = Modifier, on: Boolean = false, late: Boolean = false, warn: Boolean = false, tone: ChipTone = ChipTone.Default, quiet: Boolean = false, icon: String? = null, trailingIcon: String? = null, trailingLabel: String? = null, )</ID>
     <ID>CyclomaticComplexMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
@@ -256,7 +243,7 @@
     <ID>CyclomaticComplexMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun CurveChart(points: List&lt;CurvePoint&gt;, lines: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
-    <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun ChatSheets( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
     <ID>CyclomaticComplexMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>CyclomaticComplexMethod:CodexActions.kt$TaskActions$fun bulk(rows: List&lt;Row&gt;, kind: BulkKind)</ID>
@@ -282,13 +269,12 @@
     <ID>CyclomaticComplexMethod:Composer.kt$@Composable private fun BackgroundShells(hub: Hub)</ID>
     <ID>CyclomaticComplexMethod:Composer.kt$@Composable private fun ComposerActions( hub: Hub, s: ComposerState, running: Boolean, uploading: Int, dictation: Dictation, canTalk: Boolean )</ID>
     <ID>CyclomaticComplexMethod:Composer.kt$@Composable private fun rememberSuggestions(s: ComposerState, trigger: Trigger?, session: SessionInfo?): List&lt;Suggestion&gt;</ID>
-    <ID>CyclomaticComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
     <ID>CyclomaticComplexMethod:ComposerSheets.kt$@Composable internal fun ComposerSheets( hub: Hub, s: ComposerState, session: SessionInfo?, sheet: Picker?, attach: Attach, onSheet: (Picker?) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:ComposerSheets.kt$@Composable private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:ComposerSheets.kt$@Composable private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:ComposerSheets.kt$@Composable private fun ContextSheet( s: ComposerState, session: SessionInfo?, onBack: (() -&gt; Unit)?, onSheet: (Picker?) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:DeployUi.kt$@Composable private fun EnvRow( env: DeployEnv, s: DeployStatus, now: Long, link: (String) -&gt; Unit, hub: Hub, started: (DeployJob?) -&gt; Unit, onAsk: (DeployAsk) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:DiagramLogic.kt$fun flowchartLabels(src: String): List&lt;String&gt;?</ID>
-    <ID>CyclomaticComplexMethod:Diff.kt$fun lineDiff(a: String, b: String): List&lt;DiffLine&gt;</ID>
     <ID>CyclomaticComplexMethod:DocEdit.kt$fun docBlocks(text: String): List&lt;DocBlock&gt;</ID>
     <ID>CyclomaticComplexMethod:ExtraRoutes.kt$@Composable fun ExtraContent( route: String, hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, chips: Set&lt;String&gt;, decisions: Boolean, onChip: (String) -&gt; Unit, push: (String) -&gt; Unit, pop: () -&gt; Unit, onTask: (Row) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:FeatureUseUi.kt$@Composable fun FeatureUseSheet(hub: Hub, onDismiss: () -&gt; Unit)</ID>
@@ -314,7 +300,6 @@
     <ID>CyclomaticComplexMethod:MarkdownModel.kt$private fun inline(n: Node): List&lt;Inline&gt;</ID>
     <ID>CyclomaticComplexMethod:MarketLogic.kt$fun realisedGain(txns: List&lt;Txn&gt;): Realised</ID>
     <ID>CyclomaticComplexMethod:MarketLogic.kt$fun stockAsk( symbol: String, name: String, k: KeyNumbers, txns: List&lt;Txn&gt;, earnings: Earnings?, options: OptionSnap? = null, currency: String = "", hidden: Boolean = false ): String</ID>
-    <ID>CyclomaticComplexMethod:MarkupUi.kt$@Composable fun BoxScope.MarkupLayer(s: MarkupState, frame: ImageBitmap)</ID>
     <ID>CyclomaticComplexMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:McpUi.kt$@Composable private fun McpDetail( hub: Hub, r: McpRow, calls: Pair&lt;Int, Int&gt;?, groups: Map&lt;String, String&gt;, setGroup: (String, String) -&gt; Unit, recheck: () -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:McpUi.kt$@Composable private fun McpDetailInfo( hub: Hub, r: McpRow, st: McpDetailState, label: String, tone: BadgeTone, group: String, url: Boolean, canEdit: Boolean, calls: Pair&lt;Int, Int&gt;?, recheck: () -&gt; Unit )</ID>
@@ -342,7 +327,6 @@
     <ID>CyclomaticComplexMethod:PersonalLogic.kt$private fun changePayslip(data: PersonalData, c: JsonObject): ChangeResult</ID>
     <ID>CyclomaticComplexMethod:Protocol.kt$fun parseMessage(data: String): ServerMessage</ID>
     <ID>CyclomaticComplexMethod:RunReview.kt$@Composable fun RunReview(hub: Hub, run: ChatRun)</ID>
-    <ID>CyclomaticComplexMethod:RunsLogic.kt$fun buildHead(run: ChatRun, full: Boolean = false): String?</ID>
     <ID>CyclomaticComplexMethod:SearchLogic.kt$fun openedHits( keys: List&lt;String&gt;, st: CodexState, profile: String?, now: Long = System.currentTimeMillis() ): List&lt;Pair&lt;String, Hit&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:SearchLogic.kt$fun searchTasks(rows: List&lt;Row&gt;, query: String, now: Long = System.currentTimeMillis()): List&lt;Row&gt;</ID>
     <ID>CyclomaticComplexMethod:SeriesLogic.kt$fun openQuestions(meetings: List&lt;Row&gt;, now: Long): List&lt;Question&gt;</ID>
@@ -371,10 +355,9 @@
     <ID>CyclomaticComplexMethod:TerminalUi.kt$@Composable fun TerminalScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:TokenGen.kt$TokenGen$fun color(v: String): Long?</ID>
     <ID>CyclomaticComplexMethod:TokenGen.kt$TokenGen$fun generate(css: String, pkg: String): String</ID>
-    <ID>CyclomaticComplexMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
-    <ID>CyclomaticComplexMethod:Transcript.kt$@Composable internal fun ItemRow( hub: Hub, it: Item, chat: String, cwd: String, settled: Boolean, onOpenAgent: (String) -&gt; Unit, rewind: Item.User? = null, card: Boolean = false, answer: Boolean = false, readOnly: Boolean = false, fresh: Boolean = false, fork: Boolean = false )</ID>
-    <ID>CyclomaticComplexMethod:Transcript.kt$@Composable private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.User?, fork: String?)</ID>
-    <ID>CyclomaticComplexMethod:Transcript.kt$private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, folded: Set&lt;String&gt;, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
+    <ID>CyclomaticComplexMethod:Transcript.kt$@Composable internal fun ItemRow( hub: Hub, it: Item, chat: String, cwd: String, settled: Boolean, onOpenAgent: (String) -&gt; Unit, rewind: Item.User? = null, card: Boolean = false, answer: Boolean = false, readOnly: Boolean = false, fresh: Boolean = false, fork: Boolean = false, last: Boolean = false, aloud: ReadAloud? = null )</ID>
+    <ID>CyclomaticComplexMethod:Transcript.kt$private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:TranscriptBox.kt$@OptIn(ExperimentalFoundationApi::class) @Composable internal fun TranscriptBox( hub: Hub, id: String, title: CharSequence, meta: String = "", state: (@Composable RowScope.() -&gt; Unit)? = null, action: (@Composable RowScope.() -&gt; Unit)? = null, summary: String? = null, reserveSummary: Boolean = false, defaultOpen: Boolean = false, open: Boolean? = null, onToggle: (() -&gt; Unit)? = null, plain: Boolean = false, icon: String? = null, onOpen: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, content: @Composable () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:TranscriptFeed.kt$private fun patched(prev: ChatView, events: List&lt;ChatEvent&gt;): ChatView?</ID>
     <ID>CyclomaticComplexMethod:TranscriptSteps.kt$@Composable internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Boolean = false)</ID>
@@ -396,7 +379,6 @@
     <ID>CyclomaticComplexMethod:WikiUi.kt$@Composable fun WikiPageView( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onRemember: ((String) -&gt; Unit)? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:WorkFold.kt$fun claimsOf(items: List&lt;Item&gt;): List&lt;Claim&gt;</ID>
     <ID>CyclomaticComplexMethod:WorkFold.kt$private fun foldGroups( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, cards: Set&lt;String&gt;, endsChat: Boolean ): List&lt;FoldRow&gt;</ID>
-    <ID>CyclomaticComplexMethod:WorkFold.kt$private fun workOf(items: List&lt;Item&gt;, span: Span): Work</ID>
     <ID>CyclomaticComplexMethod:WorldLogic.kt$fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:CodexStore.kt$CodexStore$val (version, changes, hasMore, refused, health, held, from) = parse(body)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:SharedCasesTest.kt$SharedCasesTest$(y, m, d, h)</ID>
@@ -417,15 +399,13 @@
     <ID>LambdaParameterInRestartableEffect:DeployUi.kt$reload</ID>
     <ID>LambdaParameterInRestartableEffect:McpUi.kt$recheck</ID>
     <ID>LambdaParameterInRestartableEffect:MeetingPage.kt$onFocusNotes</ID>
-    <ID>LargeClass:CodexLogicTest.kt$CodexLogicTest</ID>
     <ID>LargeClass:SharedCasesTest.kt$SharedCasesTest</ID>
     <ID>LongMethod:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
-    <ID>LongMethod:BrowserUi.kt$@Composable fun BrowserScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:ChangesUi.kt$@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun ChangesPager( hub: Hub, paths: List&lt;String&gt;, start: Int, reviewed: Set&lt;String&gt;, onKeep: (String) -&gt; Unit, onReverted: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
     <ID>LongMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
-    <ID>LongMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>LongMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>LongMethod:ChatSheets.kt$@Composable internal fun ChatSheets( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
     <ID>LongMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>LongMethod:CodexDateSheet.kt$@Composable fun DateSheet( value: DuePick, now: Long, cadence: Boolean, reminder: Boolean, onDone: (DuePick?) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
@@ -435,8 +415,8 @@
     <ID>LongMethod:CodexScreen.kt$@Composable private fun CodexBody( hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions, ops: CodexOps )</ID>
     <ID>LongMethod:CodexSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun AddSheet( hub: Hub, profile: String?, now: Long, onDismiss: () -&gt; Unit, onAdded: (String) -&gt; Unit )</ID>
     <ID>LongMethod:Components.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun ListRow( title: CharSequence, meta: CharSequence? = null, leading: (@Composable () -&gt; Unit)? = null, leadMin: Dp = Tokens.leadWidth, state: (@Composable RowScope.() -&gt; Unit)? = null, stateSlot: Boolean = state != null, fitState: Boolean = false, trailing: (@Composable RowScope.() -&gt; Unit)? = null, menu: (@Composable ColumnScope.(dismiss: () -&gt; Unit) -&gt; Unit)? = null, oneLine: Boolean = false, clamp: Int = Int.MAX_VALUE, below: (@Composable RowScope.() -&gt; Unit)? = null, belowGap: Dp = Tokens.sp4, strike: Boolean = false, muted: Boolean = false, selected: Boolean = false, compact: Boolean = false, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, toggle: Toggle? = null, )</ID>
-    <ID>LongMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean)</ID>
-    <ID>LongMethod:ComposerSheets.kt$@Composable private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Picker?) -&gt; Unit)</ID>
+    <ID>LongMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
+    <ID>LongMethod:ComposerSheets.kt$@Composable private fun ContextSheet( s: ComposerState, session: SessionInfo?, onBack: (() -&gt; Unit)?, onSheet: (Picker?) -&gt; Unit )</ID>
     <ID>LongMethod:ExtraRoutes.kt$@Composable fun ExtraContent( route: String, hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, chips: Set&lt;String&gt;, decisions: Boolean, onChip: (String) -&gt; Unit, push: (String) -&gt; Unit, pop: () -&gt; Unit, onTask: (Row) -&gt; Unit, )</ID>
     <ID>LongMethod:FilesUi.kt$@Composable fun FileScreen( hub: Hub, path: String, onBack: () -&gt; Unit, diffFirst: Boolean = true, line: Int? = null, chat: String = hub.pageChat )</ID>
     <ID>LongMethod:FilesUi.kt$@Composable fun FilesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
@@ -461,7 +441,7 @@
     <ID>LongMethod:StockUi.kt$@Composable fun StockScreen( hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -&gt; Unit, onWatched: () -&gt; Unit = { } )</ID>
     <ID>LongMethod:TasksSections.kt$internal fun LazyListScope.reviewSection(label: String?, rows: List&lt;Row&gt;, meetings: List&lt;Row&gt;, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -&gt; Unit, onMeeting: (Row) -&gt; Unit)</ID>
     <ID>LongMethod:TerminalUi.kt$@Composable private fun TermView(hub: Hub, id: String, onGone: () -&gt; Unit)</ID>
-    <ID>LongMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
+    <ID>LongMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
     <ID>LongMethod:TranscriptBox.kt$@OptIn(ExperimentalFoundationApi::class) @Composable internal fun TranscriptBox( hub: Hub, id: String, title: CharSequence, meta: String = "", state: (@Composable RowScope.() -&gt; Unit)? = null, action: (@Composable RowScope.() -&gt; Unit)? = null, summary: String? = null, reserveSummary: Boolean = false, defaultOpen: Boolean = false, open: Boolean? = null, onToggle: (() -&gt; Unit)? = null, plain: Boolean = false, icon: String? = null, onOpen: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, content: @Composable () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:TranscriptSteps.kt$@Composable internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Boolean = false)</ID>
     <ID>LongMethod:TravelSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismiss: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
@@ -474,7 +454,6 @@
     <ID>LongMethod:WikiUi.kt$@Composable fun WikiPageView( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onRemember: ((String) -&gt; Unit)? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:ChangesUi.kt$( hub: Hub, load: Loaded&lt;GitStatus&gt;, branch: BranchDiff?, basePicked: Boolean, onBases: () -&gt; Unit, picked: Picked, ops: GitOps, message: MutableState&lt;String&gt;, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, diffMenu: DiffMenu, onOpenFinding: (Finding) -&gt; Unit )</ID>
     <ID>LongParameterList:ChangesUi.kt$GitOps$(val hub: Hub, val cwd: String, private val reload: () -&gt; Unit, val onDiscard: (List&lt;GitFile&gt;) -&gt; Unit, val viewed: Map&lt;String, String&gt;, val hashes: Map&lt;String, String&gt;, val toggleViewed: (GitFile) -&gt; Unit, val onReview: (GitFile) -&gt; Unit)</ID>
-    <ID>LongParameterList:ChatHeader.kt$( hub: Hub, live: LiveChat, session: SessionInfo?, panels: ChatPanels, canReview: Boolean, running: Boolean, cwd: String, onChats: (() -&gt; Unit)?, onReview: () -&gt; Unit )</ID>
     <ID>LongParameterList:ChatSheets.kt$( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
     <ID>LongParameterList:CodexPages.kt$( st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, recent: SearchRecent, onRecent: (SearchRecent) -&gt; Unit, setQuery: (String) -&gt; Unit, onOpen: (Row) -&gt; Unit, onTag: (String) -&gt; Unit, picked: Set&lt;String&gt;?, setPicked: (Set&lt;String&gt;?) -&gt; Unit, onMeeting: (Row) -&gt; Unit, focus: String?, onFocused: () -&gt; Unit, onFound: (Row) -&gt; Unit, board: Boolean, week: Boolean, setBoard: (Boolean) -&gt; Unit, onSearchAll: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:CodexPages.kt$( st: CodexState, profile: String?, query: String, onQuery: (String) -&gt; Unit, scope: String, onScope: (String) -&gt; Unit, onOpen: (Row) -&gt; Unit, onMeeting: (Row) -&gt; Unit, onRoute: (String) -&gt; Unit, findSaid: suspend (String, String?) -&gt; List&lt;TranscriptHit&gt;, recent: SearchRecent, onRecent: (SearchRecent) -&gt; Unit )</ID>
@@ -514,9 +493,9 @@
     <ID>LongParameterList:TasksSections.kt$( query: String, setQuery: (String) -&gt; Unit, recent: SearchRecent, onRecent: (SearchRecent) -&gt; Unit, selecting: Boolean, hit: List&lt;Row&gt;, now: Long, actions: TaskActions, onOpen: (Row) -&gt; Unit, onFound: (Row) -&gt; Unit, onSearchAll: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:TasksSections.kt$(label: String?, rows: List&lt;Row&gt;, meetings: List&lt;Row&gt;, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -&gt; Unit, onMeeting: (Row) -&gt; Unit)</ID>
     <ID>LongParameterList:Tokens.kt$AvColors$( val metaFg: Color, val groupCard: Color, val sunken: Color, val field: Color, val scrim: Color, val bg: Color, val surface: Color, val raised: Color, val hover: Color, val selected: Color, val fgMutedSelected: Color, val border: Color, val borderStrong: Color, val borderCard: Color, val fgFaint: Color, val fgMuted: Color, val fg: Color, val fgStrong: Color, val hueViolet: Color, val hueAmber: Color, val hueTeal: Color, val hueBlue: Color, val hueMagenta: Color, val hueGreen: Color, val hueRed: Color, val hueSky: Color, val hueOrange: Color, val hueBrown: Color, val onAccent: Color, val accentFill: Color, val accentText: Color, val link: Color, val agent: Color, val claude: Color, val ok: Color, val warn: Color, val err: Color, val gain: Color, val loss: Color, val chartGrid: Color, val chart1: Color, val chart2: Color, val chart3: Color, val chart4: Color, val chart5: Color, val chart6: Color, val heatLoss3: Color, val heatLoss2: Color, val heatLoss1: Color, val heat0: Color, val heatGain1: Color, val heatGain2: Color, val heatGain3: Color, val heatInk: Color, val modified: Color, val diffAdd: Color, val diffDel: Color, val synKeyword: Color, val synString: Color, val synOperator: Color, val synNumber: Color, val synComment: Color, val synType: Color, val synProperty: Color, val synDefinition: Color, val synInvalid: Color, val accent: Color, val accentSoft: Color, val work: Color, val personal: Color, val cTask: Color, val cMeeting: Color, val cKnowledge: Color, val cJob: Color, val cTravel: Color, val cFinance: Color, val focus: Color, val diffAddSoft: Color, val diffDelSoft: Color, val containerLowest: Color, val containerLow: Color, val primaryContainer: Color, val onPrimaryContainer: Color, val onSecondaryContainer: Color, val inverseSurface: Color, val inverseOnSurface: Color, val inversePrimary: Color, val okContainer: Color, val onOkContainer: Color, val warnContainer: Color, val onWarnContainer: Color, val errContainer: Color, val onErrContainer: Color, val onErr: Color, val agentContainer: Color, val onAgentContainer: Color, val onAgent: Color, val info: Color, val infoContainer: Color, val onInfoContainer: Color, )</ID>
-    <ID>LongParameterList:Transcript.kt$( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
-    <ID>LongParameterList:Transcript.kt$(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, folded: Set&lt;String&gt;, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit)</ID>
-    <ID>LongParameterList:TranscriptFeed.kt$ChatView$( val chat: String, val events: List&lt;ChatEvent&gt;, val items: List&lt;Item&gt;, val agents: List&lt;Agent&gt;, val cost: Double, val changed: List&lt;String&gt;, // one path per edit, so a later edit of a reverted file shows again val rewinds: Map&lt;String, Item.User&gt;, // rewindReplies(items) val runs: Map&lt;String, List&lt;Item.Step&gt;&gt;, val days: Map&lt;String, String&gt;, val dayOf: Map&lt;String, String&gt;, val ats: Map&lt;String, Long&gt;, val sent: String?, val checklist: List&lt;ChecklistItem&gt;?, val docCards: Set&lt;String&gt;, val folds: List&lt;FoldRow&gt;, val answers: Set&lt;String&gt;, // turnAnswers(items, running = false) val openAnswer: String?, // the reply a running chat's turnAnswers leaves out val replyCount: Int, )</ID>
+    <ID>LongParameterList:Transcript.kt$( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
+    <ID>LongParameterList:Transcript.kt$(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit)</ID>
+    <ID>LongParameterList:TranscriptFeed.kt$ChatView$( val chat: String, val events: List&lt;ChatEvent&gt;, val items: List&lt;Item&gt;, val agents: List&lt;Agent&gt;, val cost: Double, val changed: List&lt;String&gt;, // one path per edit, so a later edit of a reverted file shows again val rewinds: Map&lt;String, Item.User&gt;, // rewindReplies(items) val days: Map&lt;String, String&gt;, val dayOf: Map&lt;String, String&gt;, val ats: Map&lt;String, Long&gt;, val sent: String?, val checklist: List&lt;ChecklistItem&gt;?, val docCards: Set&lt;String&gt;, val folds: List&lt;FoldRow&gt;, val answers: Set&lt;String&gt;, // turnAnswers(items, running = false) val openAnswer: String?, // the reply a running chat's turnAnswers leaves out val replyCount: Int, )</ID>
     <ID>LongParameterList:WikiReview.kt$( st: CodexState, fact: Row, ops: ReviewOps, readOnly: Boolean, picked: Boolean, toggle: () -&gt; Unit, onClaim: (Row) -&gt; Unit, onOpenChat: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:WikiSections.kt$( page: Row, groups: List&lt;ClaimGroup&gt;, memory: Boolean, pending: Boolean, actions: TaskActions, onAsk: (() -&gt; Unit)?, onRename: () -&gt; Unit, onReview: () -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongParameterList:WikiSections.kt$( page: Row, groups: List&lt;ClaimGroup&gt;, stat: PageStats?, now: Long, memory: Boolean, readOnly: Boolean, profile: String?, actions: TaskActions, proposed: List&lt;Row&gt;, decided: String?, onAsk: (() -&gt; Unit)?, onRename: () -&gt; Unit, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onRemember: ((String) -&gt; Unit)?, onRejectAll: () -&gt; Unit, onApproveAll: () -&gt; Unit )</ID>
@@ -524,7 +503,6 @@
     <ID>LongParameterList:WikiSections.kt$( stale: List&lt;Row&gt;, drift: List&lt;Drift&gt;, titles: Map&lt;String, String&gt;, now: Long, look: LookOpen, onToggle: () -&gt; Unit, onAllStale: () -&gt; Unit, onAllDrift: () -&gt; Unit, actions: TaskActions, onClaim: (Row) -&gt; Unit )</ID>
     <ID>LongParameterList:WikiUi.kt$( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onRemember: ((String) -&gt; Unit)? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:WikiUi.kt$( st: CodexState, profile: String?, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onReview: () -&gt; Unit, onMemory: () -&gt; Unit, onAsk: ((String) -&gt; Unit)? )</ID>
-    <ID>LoopWithTooManyJumpStatements:BrowserUi.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:Charts.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:CodexOverview.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:CodexStore.kt$CodexStore$while</ID>
@@ -534,7 +512,6 @@
     <ID>LoopWithTooManyJumpStatements:FinanceLogic.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:Folders.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:MarketLogic.kt$for</ID>
-    <ID>LoopWithTooManyJumpStatements:MarkupUi.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:MeetingsLogic.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:NeedsExtra.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:PlanLogic.kt$for</ID>
@@ -587,7 +564,6 @@
     <ID>MagicNumber:ComposerLogic.kt$10000.0</ID>
     <ID>MagicNumber:ComposerLogic.kt$1100</ID>
     <ID>MagicNumber:ComposerLogic.kt$3</ID>
-    <ID>MagicNumber:ComposerLogic.kt$4</ID>
     <ID>MagicNumber:ComposerLogic.kt$600</ID>
     <ID>MagicNumber:EventStream.kt$15</ID>
     <ID>MagicNumber:EventStream.kt$4</ID>
@@ -832,7 +808,6 @@
     <ID>MagicNumber:Voice.kt$5</ID>
     <ID>MatchingDeclarationName:AgentsLogic.kt$Agent</ID>
     <ID>MatchingDeclarationName:AlarmLogic.kt$AlarmPlan</ID>
-    <ID>MatchingDeclarationName:ChatScreen.kt$ChatPanels</ID>
     <ID>MatchingDeclarationName:Checklist.kt$ChecklistItem</ID>
     <ID>MatchingDeclarationName:Diff.kt$DiffLine</ID>
     <ID>MatchingDeclarationName:DocBlocksUi.kt$DocEditState</ID>
@@ -869,7 +844,6 @@
     <ID>MaxLineLength:FeatureUseLogic.kt$"codex:today" to "Codex: Overview"</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"forkChat" to "Fork Chat"</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"model" to "Pick a model"</ID>
-    <ID>MaxLineLength:FeatureUseLogic.kt$"tab:chat" to "Tab: Chat"</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"terminal" to "Toggle Terminal"</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"theme" to "Toggle Theme"</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"view:explorer" to "Show Explorer"</ID>
@@ -941,7 +915,6 @@
     <ID>ModifierMissing:AutopilotUi.kt$AutopilotPage</ID>
     <ID>ModifierMissing:AutopilotUi.kt$AutopilotRow</ID>
     <ID>ModifierMissing:Badges.kt$Chevron</ID>
-    <ID>ModifierMissing:BrowserUi.kt$BrowserScreen</ID>
     <ID>ModifierMissing:BuildRows.kt$BuildRows</ID>
     <ID>ModifierMissing:ChangesUi.kt$ChangesPager</ID>
     <ID>ModifierMissing:ChangesUi.kt$ChangesScreen</ID>
@@ -968,7 +941,6 @@
     <ID>ModifierMissing:Components.kt$RowLabel</ID>
     <ID>ModifierMissing:Components.kt$SectionHeader</ID>
     <ID>ModifierMissing:Components.kt$SwipeLabel</ID>
-    <ID>ModifierMissing:Composer.kt$Composer</ID>
     <ID>ModifierMissing:DeployUi.kt$DeployScreen</ID>
     <ID>ModifierMissing:DiagramCard.kt$DiagramCard</ID>
     <ID>ModifierMissing:DocBlocksUi.kt$DocAskSheet</ID>
@@ -987,8 +959,6 @@
     <ID>ModifierMissing:JobPageUi.kt$JobPageView</ID>
     <ID>ModifierMissing:JobsUi.kt$JobsListPage</ID>
     <ID>ModifierMissing:MarketUi.kt$VixTerm</ID>
-    <ID>ModifierMissing:MarkupUi.kt$MarkupBar</ID>
-    <ID>ModifierMissing:MarkupUi.kt$MarkupLayer</ID>
     <ID>ModifierMissing:McpUi.kt$McpScreen</ID>
     <ID>ModifierMissing:MeetingPage.kt$MeetingPage</ID>
     <ID>ModifierMissing:MeetingsUi.kt$ActionLine</ID>
@@ -1046,7 +1016,6 @@
     <ID>ModifierMissing:WikiReview.kt$ReviewListPage</ID>
     <ID>ModifierMissing:WikiUi.kt$WikiIndexPage</ID>
     <ID>ModifierMissing:WikiUi.kt$WikiPageView</ID>
-    <ID>ModifierMissing:WorkScreen.kt$WorkScreen</ID>
     <ID>ModifierNaming:Fields.kt$action</ID>
     <ID>ModifierWithoutDefault:Buttons.kt$modifier</ID>
     <ID>ModifierWithoutDefault:Composer.kt$modifier</ID>
@@ -1057,7 +1026,6 @@
     <ID>ModifierWithoutDefault:Transcript.kt$modifier</ID>
     <ID>MultipleEmitters:Badges.kt$Chevron</ID>
     <ID>MultipleEmitters:BuildRows.kt$BuildRows</ID>
-    <ID>MultipleEmitters:ChatHeader.kt$ChatHeader</ID>
     <ID>MultipleEmitters:CodexSheets.kt$StatusButtons</ID>
     <ID>MultipleEmitters:Composer.kt$ShellLine</ID>
     <ID>MultipleEmitters:FindInChat.kt$FindBar</ID>
@@ -1066,7 +1034,6 @@
     <ID>MultipleEmitters:MeetingParts.kt$TalkTimeBar</ID>
     <ID>MultipleEmitters:PersonUi.kt$PersonHead</ID>
     <ID>MultipleEmitters:UserRow.kt$FoldText</ID>
-    <ID>MutableStateAutoboxing:BrowserUi.kt$mutableStateOf(0)</ID>
     <ID>MutableStateAutoboxing:CodexSheets.kt$mutableStateOf(0)</ID>
     <ID>MutableStateAutoboxing:FeatureUseUi.kt$mutableStateOf(30)</ID>
     <ID>MutableStateAutoboxing:FilesUi.kt$mutableStateOf(0)</ID>
@@ -1111,7 +1078,7 @@
     <ID>ReturnCount:AutopilotLogic.kt$fun spendLine(s: AutopilotState): String</ID>
     <ID>ReturnCount:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
     <ID>ReturnCount:ChatLogic.kt$fun turnEnd(events: List&lt;ChatEvent&gt;, label: String): String</ID>
-    <ID>ReturnCount:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
+    <ID>ReturnCount:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>ReturnCount:Checklist.kt$fun latestChecklist(events: List&lt;ChatEvent&gt;): List&lt;ChecklistItem&gt;?</ID>
     <ID>ReturnCount:CodeColors.kt$@Composable fun codeColors(text: String, lang: String): AnnotatedString</ID>
     <ID>ReturnCount:CodexDays.kt$fun dueText(row: Row, now: Long, inDay: Boolean = false): String?</ID>
@@ -1126,8 +1093,6 @@
     <ID>ReturnCount:CodexWhen.kt$private fun parseRelative(text: String, r: MatchResult, now: Long): When?</ID>
     <ID>ReturnCount:ComposerLogic.kt$fun contextPanel(usage: ContextUsage?, context: Long?, contextWindow: Long?): ContextPanel?</ID>
     <ID>ReturnCount:ComposerLogic.kt$fun matchScore(name: String, query: String): Double?</ID>
-    <ID>ReturnCount:ComposerLogic.kt$fun questionChoices(text: String): List&lt;String&gt;</ID>
-    <ID>ReturnCount:ComposerLogic.kt$fun quickReplies(events: List&lt;ChatEvent&gt;): List&lt;String&gt;</ID>
     <ID>ReturnCount:DiagramLogic.kt$private fun readNode(s: String): NodeRead?</ID>
     <ID>ReturnCount:ExtrasLogic.kt$fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice?</ID>
     <ID>ReturnCount:FilePath.kt$fun filePath(text: String, link: Boolean = false): FilePath?</ID>
@@ -1193,7 +1158,7 @@
     <ID>ReturnCount:VoiceMode.kt$VoiceMode$fun resume()</ID>
     <ID>ReturnCount:WikiReviewLogic.kt$fun proposalSource(id: String, addedBy: String?): ProposalSource?</ID>
     <ID>ReturnCount:WorkFold.kt$fun foldTurns( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, prevItems: List&lt;Item&gt;, prevEvents: List&lt;ChatEvent&gt;, prevFolds: List&lt;FoldRow&gt; ): List&lt;FoldRow&gt;</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:Tokens.kt$Tokens$// Sizes the web keeps in component CSS, not in tokens.css.</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:Tokens.kt$Tokens$// Sizes tokens.css does not have.</ID>
     <ID>SpreadOperator:MeetingsLogic.kt$(r.updatedAt, *r.times.values.filter { it &gt; 0 }.toLongArray())</ID>
     <ID>SpreadOperator:WikiLogic.kt$( w, f.str("text"), *sourcesOf(f).map { it.label }.toTypedArray() )</ID>
     <ID>SwallowedException:CodexStore.kt$CodexStore$e: Exception</ID>
