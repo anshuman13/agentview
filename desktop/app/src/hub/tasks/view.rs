@@ -508,32 +508,26 @@ impl Render for Tasks {
                 .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))),
             )
         });
-        let notes: Vec<Stateful<Div>> = status
-            .filter(|s| !s.is_empty())
-            .map(|s| (s, false))
-            .into_iter()
-            .chain(self.note.clone().map(|n| (n, true)))
-            .map(|(n, closes)| {
-                div()
-                    .id(if closes { "tasks-note" } else { "tasks-status" })
-                    .px(tokens::SPACE_12)
-                    .py(tokens::SPACE_8)
-                    .rounded(tokens::R_DIALOG)
-                    .bg(c.card)
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .child(n)
-                    .when(closes, |d| {
-                        d.cursor_pointer().on_click(cx.listener(|t, _, _, cx| {
-                            t.note = None;
-                            cx.notify();
-                        }))
-                    })
-            })
-            .collect();
+        let status = status.filter(|s| !s.is_empty()).map(|s| {
+            div()
+                .px(tokens::SPACE_12)
+                .py(tokens::SPACE_8)
+                .rounded(tokens::R_DIALOG)
+                .bg(c.card)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(s)
+        });
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("tasks-note-close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
+                t.note = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, vec![close], &c)
+        });
         let column = kit::column()
             .child(head)
-            .children(notes)
+            .children(status)
             .when(self.searching, |d| {
                 d.child(
                     div()
@@ -586,7 +580,17 @@ impl Render for Tasks {
             .flex_1()
             .min_w_0()
             .h_full()
-            .child(list)
+            .child(
+                // The note stays over the list, above the bar of a selection.
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .child(list)
+                    .children(note),
+            )
             .children(picked_n.map(|n| self.bulk_el(n, cx)));
         let alone = self.sheet.is_some() && sheet_alone(self.room, SHEET_W);
         div()

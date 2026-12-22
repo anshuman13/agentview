@@ -794,6 +794,13 @@ impl Render for McpPage {
             }
             None => self.list_el(&rows, cx),
         };
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("mcp-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+                p.note = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, vec![close], &c)
+        });
         div()
             .id("mcp-page")
             .key_context(CONTEXT)
@@ -803,20 +810,19 @@ impl Render for McpPage {
             .bg(c.surf_bg)
             .text_size(tokens::TEXT_BODY)
             .text_color(c.fg)
-            .overflow_y_scroll()
-            .track_scroll(if open.is_some() {
-                &self.detail_scroll
-            } else {
-                &self.scroll
-            })
             .child(
                 div()
-                    .pt(tokens::SPACE_16)
-                    .px(tokens::SPACE_12)
-                    .pb(px(48.))
-                    .children(self.note.clone().map(|n| note(n, &c)))
-                    .child(body),
+                    .id("mcp-scroll")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(if open.is_some() {
+                        &self.detail_scroll
+                    } else {
+                        &self.scroll
+                    })
+                    .child(div().pt(tokens::SPACE_16).px(tokens::SPACE_12).pb(px(48.)).child(body)),
             )
+            .children(note)
     }
 }
 

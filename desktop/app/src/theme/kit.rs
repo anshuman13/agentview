@@ -291,6 +291,40 @@ pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &C
         .children(retry)
 }
 
+// What an action did ("Copied", "Not saved: ..."), over the foot of the page, so nothing under the pointer moves. The
+// last child of the page's root, outside its scroll; `end` holds Undo and the close button.
+pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, c: &Colors) -> Div {
+    div()
+        .absolute()
+        .bottom(px(20.))
+        .left_0()
+        .right_0()
+        .px(tokens::SPACE_16)
+        .flex()
+        .justify_center()
+        .child(
+            div()
+                .occlude()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .max_w(px(600.))
+                .min_h(px(36.))
+                .pl(ROW_PAD)
+                .pr(tokens::SPACE_6)
+                .py(tokens::SPACE_4)
+                .rounded(tokens::R_CARD)
+                .border_1()
+                .border_color(c.border_strong)
+                .bg(c.surf_overlay)
+                .shadow_md()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(tone)
+                .child(div().min_w_0().child(text.into()))
+                .children(end),
+        )
+}
+
 // The page's one primary action: a blue capsule.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     primary_still(id, label, icon_name, c)

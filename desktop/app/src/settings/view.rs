@@ -457,10 +457,14 @@ impl Render for Settings {
             }))
             .when(!rows.is_empty(), |d| d.child(kit::list(rows, kit::ROW_PAD, &c)))
             .children(notes);
-        let note = self
-            .note
-            .clone()
-            .map(|n| footnote(n, &c).text_color(if self.note_ok { c.fg_muted } else { c.err }));
+        let tone = if self.note_ok { c.fg_strong } else { c.err };
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("st-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+                s.note = None;
+                cx.notify();
+            }));
+            kit::note(n, tone, vec![close], &c)
+        });
         let list = kit::card(&c)
             .flex_none()
             .w(px(200.))
@@ -479,7 +483,6 @@ impl Render for Settings {
                         Some("Preferences for this Mac and the server".into()),
                         &c,
                     ))
-                    .children(note)
                     .child(
                         // In a narrow window the picked group goes below the list.
                         div()
@@ -491,5 +494,6 @@ impl Render for Settings {
                             .child(pane),
                     ),
             ))
+            .children(note)
     }
 }

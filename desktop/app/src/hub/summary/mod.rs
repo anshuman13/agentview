@@ -315,7 +315,6 @@ impl Render for Summary {
                     .status()
                     .map(|s| div().text_color(c.fg_muted).child(s)),
             )
-            .children(self.note.clone().map(|n| div().text_color(c.fg_muted).child(n)))
             .child(
                 div()
                     .flex()
@@ -407,5 +406,12 @@ impl Render for Summary {
             .track_focus(&self.focus)
             .size_full()
             .child(kit::page("summary-body", col))
+            .children(self.note.clone().map(|n| {
+                let close = kit::icon_button("sm-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+                    s.note = None;
+                    cx.notify();
+                }));
+                kit::note(n, c.fg_strong, vec![close], &c)
+            }))
     }
 }

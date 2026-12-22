@@ -601,10 +601,8 @@ impl Render for Home {
                     .child(date),
             )
             .child(kit::title_bar(greeting(now), Some(sub), &c));
-        let shown = status.map(|s| (s, false)).into_iter();
-        let notes = shown.chain(self.note.clone().map(|n| (n, true))).map(|(n, closes)| {
+        let status = status.map(|s| {
             div()
-                .id(if closes { "home-note" } else { "home-status" })
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
@@ -615,23 +613,25 @@ impl Render for Home {
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
                 .child(kit::icon("info", px(14.), c.fg_muted))
-                .child(n)
-                .when(closes, |d| {
-                    d.cursor_pointer().on_click(cx.listener(|h, _, _, cx| {
-                        h.note = None;
-                        cx.notify();
-                    }))
-                })
+                .child(s)
         });
-        kit::page(
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {
+                h.note = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, vec![close], &c)
+        });
+        let page = kit::page(
             "home",
             kit::column()
                 .child(top)
-                .children(notes)
+                .children(status)
                 .children(self.brief_card(&t, cx))
                 .children(self.morning_card(now, cx))
                 .children(self.plan_card(&t, cx))
                 .child(self.today_list(&t, now, cx)),
-        )
+        );
+        div().size_full().child(page).children(note)
     }
 }

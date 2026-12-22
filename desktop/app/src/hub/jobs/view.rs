@@ -15,7 +15,6 @@ use super::{CONTEXT, Jobs};
 use crate::hub::meetings::list::{header, line, muted};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, shown_title};
-use crate::hub::wiki::index::small;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -397,19 +396,15 @@ impl Render for Jobs {
             None => self.list_el(cx),
         };
         let note = self.note.clone().map(|n| {
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .child(muted(n, &c))
-                .when(self.undo.is_some(), |d| {
-                    d.child(small("jobs-undo", "Undo").on_click(cx.listener(|p, _, _, cx| p.undo_last(cx))))
-                })
-                .child(small("jobs-note-close", "×").on_click(cx.listener(|p, _, _, cx| {
-                    p.note = None;
-                    p.undo = None;
-                    cx.notify();
-                })))
+            let undo = self.undo.is_some().then(|| {
+                kit::action("jobs-undo", "Undo", "history", &c).on_click(cx.listener(|p, _, _, cx| p.undo_last(cx)))
+            });
+            let close = kit::icon_button("jobs-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+                p.note = None;
+                p.undo = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
         div()
             .id("jobs")
@@ -423,8 +418,8 @@ impl Render for Jobs {
                 kit::column()
                     .gap(tokens::SPACE_12)
                     .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
-                    .children(note)
                     .child(body),
             ))
+            .children(note)
     }
 }

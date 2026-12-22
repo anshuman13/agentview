@@ -567,39 +567,15 @@ impl Board {
 
     fn note_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
         let n = self.note.clone()?;
-        Some(
-            div().flex().px(px(32.)).pb(tokens::SPACE_12).child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .pl(tokens::SPACE_12)
-                    .pr(tokens::SPACE_4)
-                    .py(tokens::SPACE_2)
-                    .rounded_full()
-                    .border_1()
-                    .border_color(c.card_border)
-                    .bg(c.card)
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg)
-                    .child(n)
-                    .when(self.undo.is_some(), |d| {
-                        d.child(
-                            kit::action("board-undo", "Undo", "history", c)
-                                .on_click(cx.listener(|b, _, _, cx| b.undo_last(cx))),
-                        )
-                    })
-                    .child(
-                        kit::icon_button("board-note-close", "close", c)
-                            .size(px(24.))
-                            .on_click(cx.listener(|b, _, _, cx| {
-                                b.note = None;
-                                b.undo = None;
-                                cx.notify();
-                            })),
-                    ),
-            ),
-        )
+        let undo = self.undo.is_some().then(|| {
+            kit::action("board-undo", "Undo", "history", c).on_click(cx.listener(|b, _, _, cx| b.undo_last(cx)))
+        });
+        let close = kit::icon_button("board-note-close", "close", c).on_click(cx.listener(|b, _, _, cx| {
+            b.note = None;
+            b.undo = None;
+            cx.notify();
+        }));
+        Some(kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), c))
     }
 }
 
@@ -705,7 +681,6 @@ impl Render for Board {
                         )
                         .child(self.head(cx))
                         .children(rail)
-                        .children(note)
                         .child(
                             div()
                                 .id("board-scroll")
@@ -720,5 +695,6 @@ impl Render for Board {
                 )
             })
             .children(sheet)
+            .children(note)
     }
 }

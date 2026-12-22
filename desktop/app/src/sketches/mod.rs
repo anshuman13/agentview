@@ -596,22 +596,7 @@ impl Sketches {
                 window.dispatch_action(Box::new(NewSketch), cx);
             }),
         ));
-        let column = kit::column().child(head).children(self.note.clone().map(|n| {
-            div()
-                .id("sk-note")
-                .px(tokens::SPACE_12)
-                .py(tokens::SPACE_8)
-                .rounded(tokens::R_DIALOG)
-                .bg(c.card)
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .cursor_pointer()
-                .child(n)
-                .on_click(cx.listener(|s, _, _, cx| {
-                    s.note = None;
-                    cx.notify();
-                }))
-        }));
+        let column = kit::column().child(head);
         let failed = self.error.clone().map(|e| {
             let retry = kit::button("sk-load", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.load(cx)));
             kit::failed(format!("Could not load sketches: {e}"), Some(retry), &c)
@@ -692,6 +677,14 @@ impl Render for Sketches {
         if let Some(name) = self.open.clone() {
             return root.child(self.view_el(&name, cx));
         }
-        root.child(kit::page("sketches-body", self.list_el(cx)))
+        let c = Theme::of(cx).c;
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("sk-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+                s.note = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, vec![close], &c)
+        });
+        root.child(kit::page("sketches-body", self.list_el(cx))).children(note)
     }
 }

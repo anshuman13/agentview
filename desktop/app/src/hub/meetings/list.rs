@@ -233,16 +233,17 @@ impl Render for Meetings {
             View::Series { profile, title } => self.series_el(&profile, &title, cx),
             View::Person(name) => self.person_el(&name, cx),
         };
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("meetings-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+                p.note = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, vec![close], &c)
+        });
         let paged = !matches!(self.view, View::List);
         let column = kit::column()
             .gap(tokens::SPACE_12)
             .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
-            .children(self.note.clone().map(|n| {
-                muted(n, &c).id("meetings-note").on_click(cx.listener(|p, _, _, cx| {
-                    p.note = None;
-                    cx.notify();
-                }))
-            }))
             .child(body);
         let scroll = div()
             .id(if paged { "meeting-page" } else { "meeting-list" })
@@ -267,5 +268,6 @@ impl Render for Meetings {
             .size_full()
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
             .child(scroll)
+            .children(note)
     }
 }

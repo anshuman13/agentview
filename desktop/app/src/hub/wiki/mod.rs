@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 
 use super::rows::{deleted, key};
 use super::{Hub, now_ms};
+use crate::theme::kit;
 use claims::{edited_claim_text, state};
 use rules::{Change, page_of, page_title};
 
@@ -566,19 +567,16 @@ impl Render for Wiki {
             View::Page(id) => self.page_el(&id, cx),
             View::Review => self.review_el(cx),
         });
-        let mut note = self.note.clone().map(|n| {
-            index::nav("wiki-note", n, None, &c)
-                .when(!self.undo.is_empty(), |d| {
-                    d.child(index::small("wiki-undo", "Undo").on_click(cx.listener(|w, _, _, cx| {
-                        cx.stop_propagation();
-                        w.undo_last(cx);
-                    })))
-                })
-                .on_click(cx.listener(|w, _, _, cx| {
-                    w.note = None;
-                    w.undo.clear();
-                    cx.notify();
-                }))
+        let note = self.note.clone().map(|n| {
+            let undo = (!self.undo.is_empty()).then(|| {
+                kit::action("wiki-undo", "Undo", "history", &c).on_click(cx.listener(|w, _, _, cx| w.undo_last(cx)))
+            });
+            let close = kit::icon_button("wiki-note-close", "close", &c).on_click(cx.listener(|w, _, _, cx| {
+                w.note = None;
+                w.undo.clear();
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
         div()
             .id("wiki")
@@ -590,7 +588,7 @@ impl Render for Wiki {
             .when(index, |d| {
                 d.child(
                     div().id("wiki-index").size_full().overflow_y_scroll().child(
-                        crate::theme::kit::column()
+                        kit::column()
                             .gap(crate::theme::tokens::SPACE_12)
                             .children(
                                 status
@@ -598,7 +596,6 @@ impl Render for Wiki {
                                     .filter(|s| !s.is_empty())
                                     .map(|s| crate::hub::meetings::list::muted(s, &c)),
                             )
-                            .children(note.take())
                             .child(body.take().unwrap_or_else(div)),
                     ),
                 )
@@ -609,7 +606,7 @@ impl Render for Wiki {
                         .flex()
                         .flex_col()
                         .w_full()
-                        .max_w(crate::theme::kit::COLUMN_W)
+                        .max_w(kit::COLUMN_W)
                         .h_full()
                         .px(px(32.))
                         .pt(px(28.))
@@ -618,10 +615,10 @@ impl Render for Wiki {
                                 .filter(|s| !s.is_empty())
                                 .map(|s| crate::hub::meetings::list::muted(s, &c)),
                         )
-                        .children(note)
                         .child(div().flex_1().min_h_0().children(body)),
                 )
             })
+            .children(note)
     }
 }
 

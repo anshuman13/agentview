@@ -171,6 +171,20 @@ pub fn failed(_: &Design, cx: &mut Cx) -> AnyElement {
     kit::failed("Could not refresh trips: Not connected to the server", Some(retry), &c).into_any_element()
 }
 
+pub fn page_note(d: &Design, cx: &mut Cx) -> AnyElement {
+    let c = colors(cx);
+    let end = vec![
+        kit::action("ds-note-undo", "Undo", "history", &c).on_click(flip(cx)),
+        kit::icon_button("ds-note-close", "close", &c).on_click(flip(cx)),
+    ];
+    div()
+        .relative()
+        .h(px(120.))
+        .child(line().child(kit::button("ds-note-show", "Copy", &c).on_click(flip(cx))))
+        .when(d.on, |d| d.child(kit::note("Summary copied", c.fg_strong, end, &c)))
+        .into_any_element()
+}
+
 pub fn primary(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     line()

@@ -605,21 +605,12 @@ impl Render for Travel {
             Some(t) => self.trip_el(t, cx),
             None => self.list_el(cx),
         };
-        let note_el = self.note.clone().map(|n| {
-            kit::card(&c)
-                .flex_row()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .pl(kit::ROW_PAD)
-                .pr(tokens::SPACE_6)
-                .py(tokens::SPACE_6)
-                .child(div().flex_1().text_size(tokens::TEXT_SMALL).text_color(c.fg).child(n))
-                .child(
-                    kit::icon_button("tv-note-close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
-                        t.note = None;
-                        cx.notify();
-                    })),
-                )
+        let note = self.note.clone().map(|n| {
+            let close = kit::icon_button("tv-note-close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
+                t.note = None;
+                cx.notify();
+            }));
+            kit::note(n, c.fg_strong, vec![close], &c)
         });
         let stale = self
             .error
@@ -646,7 +637,6 @@ impl Render for Travel {
                 SharedString::from(place),
                 kit::column()
                     .child(header)
-                    .children(note_el)
                     .children(stale)
                     .children(
                         (reading > 0).then(|| footnote(format!("Reading {}…", plural(reading, "receipt")), c.fg_muted)),
@@ -654,5 +644,6 @@ impl Render for Travel {
                     .children(sheet)
                     .child(body),
             ))
+            .children(note)
     }
 }
