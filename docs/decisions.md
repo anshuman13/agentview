@@ -105,3 +105,11 @@ and each session reports its driver's capabilities, so another provider can be a
 **What you said is saved to memory at once; everything else asks.** The hub saves a rule live only when it finds your exact words in a message you typed, and proposes it when the rule changes a memory, the words are not yours, or most saved memories were undone lately. Chats cannot propose memories themselves, so there is one way in (22 Dec 2026).
 
 **Shapes from n8n Werk, dark surfaces from the Claude app.** Both apps use Inter, Werk's type sizes, corners, outlines and accents. Werk's own dark greys gave replies under 10:1 contrast and put grey on grey, so dark pages are the Claude app's `#191919` with one raised tone, `#252424`, and pure white text (22 Dec 2026).
+
+**A new page or layout starts with a design.** A build draws it in versions, and the spec is written from the approved one, because a layout is cheaper to change in a drawing than in two apps. Small changes and builds without screens skip the step, and an unsure answer counts as the larger change (22 Dec 2026).
+
+**A build with a design ends when you have seen the built screens.** A fresh context that built none of them compares each with its approved design and changes no code; you say "Looks right" or send it back as a task. With auto nothing waits, and the recap lists what you have not seen (22 Dec 2026).
+
+**A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A version is never edited, so an approval always means the file you saw (22 Dec 2026).
+
+**Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.agentview/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).

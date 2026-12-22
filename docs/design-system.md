@@ -49,6 +49,16 @@ page:
 - [Content patterns](design/patterns.md): empty states, errors, loading, confirmations and undo
 - [Page templates](design/templates.md): list, detail, settings and dialog pages
 
+## When a design comes first
+
+A new page, dialog or panel, or a layout with parts moved, added or removed, is drawn and approved before it is coded.
+A small change that keeps the layout needs no design. The rule is in `AGENTS.md`, the steps of a build in
+[Design step](features/runs.md#design-step).
+
+A build keeps its designs in `.agentview/designs/<slug>/`, which git ignores: each version is `<screen>.v<N>.html`, and
+`state.json` says which one is approved. The spec names the folder on its "Design:" line and the version on each
+"Screens:" line. Build from that version, in all its states and both themes.
+
 ## Principles
 
 - **Quiet chrome, solid colours.** Surfaces and list colours are solid, so a row looks the same on any pane. Hover is

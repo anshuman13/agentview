@@ -37,6 +37,11 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the stub (`scripts/stub/`) or the
   emulator's readonly mode.
 
+## When to design first
+- A new page, dialog or panel, or a layout with parts moved, added or removed, is shown as a design and approved before
+  it is coded, in a build or not. It is done when the user has seen the built screen. When unsure, design first.
+  A small change (a label, an icon, a colour, one more row) needs no design.
+
 ## When to write a test
 A small visible fix is the change, one `verify` and one picture. Write a test only when:
 - the user reported a bug: the test fails first, then the fix makes it pass;
@@ -82,7 +87,9 @@ Time matters as much as quality.
 ## Disk
 - Remove what you made once it is merged: worktrees, branches, test copies, build output in temp folders. A build's
   helper worktrees go by themselves after each task (`server/src/session/build/tidy.ts`).
-- A helper that does not change `desktop/` does not compile it: one Rust build output is gigabytes per worktree.
+- Only the main checkout compiles Rust. In a worktree run no `cargo`, `bun run check:rust` or `scripts/shots.ts`, and no
+  `bun run verify` that lists them (`--list`): run its other checks, commit, and check the Rust after the merge.
+- Total writes wear an SSD, not the space in use. Do not run `cargo clean`: the next build writes everything again.
 - `bun run check:rust` clears `desktop/target` above 15 GB, or above 8 GB when it is in memory (`docs/macs.md`, Macs).
 
 ## Commits
