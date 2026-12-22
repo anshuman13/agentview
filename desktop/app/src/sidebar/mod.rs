@@ -539,7 +539,7 @@ impl Sidebar {
             .bg(c.border)
     }
 
-    fn activity_bar(&self, cx: &Context<Self>) -> Stateful<Div> {
+    fn activity_bar(&self, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let on_page = PAGE_ICONS.iter().any(|&(_, p)| p == self.page);
         let views = VIEWS.iter().map(|&(icon, name, target)| {
@@ -554,29 +554,39 @@ impl Sidebar {
                     Target::Page(p) => s.open_page(p, cx),
                 }))
         });
-        let pages = PAGE_ICONS.iter().map(|&(icon, page)| {
+        let page = |&(icon, page): &(&'static str, Page)| {
             self.activity(page.name(), icon, self.page == page, &c)
                 .on_click(cx.listener(move |s, _, _, cx| s.open_page(page, cx)))
-        });
+        };
+        let [pages @ .., settings] = &PAGE_ICONS;
+        // Settings stays at the foot; in a low window the rest scrolls above it.
         div()
-            .id("activity-bar")
             .flex()
             .flex_col()
             .flex_none()
             .w(ACTIVITY_W)
             .h_full()
-            .overflow_y_scroll()
             .bg(c.surf_chrome)
             .border_r_1()
             .border_color(c.border)
             .child(
-                self.activity("toggle", "layout-sidebar-left", false, &c)
-                    .on_click(cx.listener(|s, _, _, cx| s.toggle(cx))),
+                div()
+                    .id("activity-bar")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(
+                        self.activity("toggle", "layout-sidebar-left", false, &c)
+                            .on_click(cx.listener(|s, _, _, cx| s.toggle(cx))),
+                    )
+                    .child(Self::divider(&c))
+                    .children(views)
+                    .child(Self::divider(&c))
+                    .children(pages.iter().map(page)),
             )
-            .child(Self::divider(&c))
-            .children(views)
-            .child(Self::divider(&c))
-            .children(pages)
+            .child(page(settings))
     }
 
     fn codex_view(&self, focused: bool, cx: &Context<Self>) -> Div {
