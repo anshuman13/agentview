@@ -108,7 +108,8 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
   Tomorrow, Move to the other profile and Delete, and a long press starts selection
 - The task sheet has the due date with a reminder (`date-sheet.json`), repeat with Skip to the next time, priority, tags,
   the estimate with a suggestion from similar done tasks (`suggest-estimate.json`), Time spent with its log and History
-  (`time-log.json`), the links in the notes with their page titles (`/api/link-title`), the checklist and Related
+  (`time-log.json`), the links in the notes with their page titles (`/api/link-title`), the checklist, and Related
+  last, under the buttons
 - Its foot has Done, Move, Ask Claude, Tidy (the hub's parse cleans the title and notes and reads a due time), Start a
   chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), and Delete
 - "Is this yours?" rows have Mine and Not mine. The week strip and board are switched on in the More menu

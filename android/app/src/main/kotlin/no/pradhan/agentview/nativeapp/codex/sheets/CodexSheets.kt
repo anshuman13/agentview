@@ -172,11 +172,6 @@ fun EditorSheet(
             NoteLinks(hub, text)
             Checklist(text, !hub.readOnly && (row.status == "open" || row.status == "done")) { text = it }
             TaskReply(row, actions, replies)
-            RelatedSection(items, meetings, row, now) { r ->
-                commit()
-                onDismiss()
-                onMeeting(r)
-            }
             DueField(row, now, hub.readOnly, actions) { pickDue = true }
             SnoozeField(row, meetings, now, actions)
             PriorityField(row, actions)
@@ -186,12 +181,17 @@ fun EditorSheet(
             }
             TagsField(row, actions)
             if (row.status == "open" || row.status == "done") TimeSpentField(row, actions)
-            TimeLogSection(row, actions, hub.readOnly)
-            HistorySection(row, now)
             if (raiseWith.isNotEmpty()) RaiseField(raiseWith) { p -> onRaise(p, title) }
             EditorButtons(hub, row, {
                 latest
             }, title, text, from, actions, commit, { title = it }, { text = it }, onMeeting, onAsk, onChat, onOpenChat, onDismiss)
+            TimeLogSection(row, actions, hub.readOnly)
+            HistorySection(row, now)
+            RelatedSection(items, meetings, row, now) { r ->
+                commit()
+                onDismiss()
+                onMeeting(r)
+            }
         }
     }
     if (pickDue) {
