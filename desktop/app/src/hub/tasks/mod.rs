@@ -358,6 +358,12 @@ impl Tasks {
         cx.notify();
     }
 
+    pub fn save_sheet(&self, cx: &mut Context<Self>) {
+        if let Some(s) = &self.sheet {
+            s.update(cx, |s, cx| s.save(cx));
+        }
+    }
+
     pub fn toggle_done(&mut self, row: &Row, cx: &mut Context<Self>) {
         match text(row, "status") {
             "open" | "suggested" => {

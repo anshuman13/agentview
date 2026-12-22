@@ -54,6 +54,8 @@ pub struct Hub {
     // A read that finishes after a later read of the same table started is dropped.
     seqs: HashMap<&'static str, u64>,
     again: bool,
+    // The app quits: a write is made at once, as nothing runs after it. The next start sends it to the hub.
+    pub quitting: bool,
     _timer: Task<()>,
 }
 
@@ -102,6 +104,7 @@ impl Hub {
                 api,
                 seqs: HashMap::new(),
                 again: false,
+                quitting: false,
                 _timer: timer,
             }
         })
@@ -207,6 +210,12 @@ impl Hub {
             return;
         }
         let store = self.store.clone();
+        if self.quitting {
+            if let Err(e) = f(&store, now_ms()) {
+                log::error!("not saved at quit: {e}");
+            }
+            return;
+        }
         cx.spawn(async move |this, cx| {
             let done = cx.background_spawn(async move { f(&store, now_ms()) }).await;
             let _ = this.update(cx, |hub, cx| {

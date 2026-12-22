@@ -62,7 +62,8 @@ actions!(
         FindInFiles,
         ToggleTerminal,
         OpenPalette,
-        OpenSettings
+        OpenSettings,
+        Quit
     ]
 );
 
@@ -135,7 +136,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         KeyBinding::new("cmd-shift-p", OpenPalette, None),
         KeyBinding::new("f1", OpenPalette, None),
         KeyBinding::new("cmd-,", OpenSettings, None),
+        KeyBinding::new("cmd-q", Quit, None),
     ]);
+    cx.on_action(|_: &Quit, cx| cx.quit());
     cx.set_global(Unsaved::open(&dir));
     let prefs = Prefs::load(&dir);
     set_server(&prefs.mac);
@@ -177,6 +180,15 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
             return;
         };
         cx.update(|cx| cx.activate(true));
+        // Holds the shell, since a closed window drops its views before the app quits.
+        let typed = shell.clone();
+        cx.update(|cx| {
+            cx.on_app_quit(move |cx| {
+                typed.update(cx, |s, cx| s.save_typed(cx));
+                async {}
+            })
+            .detach();
+        });
         // Links that arrive before the window is open wait in the channel.
         let linked = shell.clone();
         cx.spawn(async move |cx| {
@@ -378,6 +390,17 @@ impl Shell {
             frames,
             _subs: subs,
         }
+    }
+
+    // Fields save when they lose the focus, which a quit does not wait for.
+    fn save_typed(&mut self, cx: &mut Context<Self>) {
+        self.hub.update(cx, |h, _| h.quitting = true);
+        self.tasks.update(cx, |p, cx| p.save_sheet(cx));
+        self.meetings.update(cx, |p, cx| p.save_notes(cx));
+        self.board.update(cx, |p, cx| p.save_title(cx));
+        self.jobs.update(cx, |p, cx| p.save(cx));
+        self.travel.update(cx, |p, cx| p.hold_notes(cx));
+        self.settings.update(cx, |p, cx| p.hold_label(cx));
     }
 
     fn follow_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
