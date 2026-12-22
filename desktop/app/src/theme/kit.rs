@@ -196,7 +196,7 @@ pub fn pill(text: impl Into<SharedString>, tone: Hsla) -> Div {
         .h(px(20.))
         .px(tokens::SPACE_8)
         .rounded_full()
-        .bg(tone.opacity(0.16))
+        .bg(tone.opacity(0.1))
         .text_size(tokens::TEXT_META)
         .font_weight(FontWeight::MEDIUM)
         .text_color(tone)

@@ -450,8 +450,8 @@ impl McpPage {
             return icon("verified", px(14.), c.fg_muted).into_any_element();
         }
         let (bg, fg) = match status {
-            "failed" => (c.err.opacity(0.15), c.err),
-            "waiting" => (c.warn.opacity(0.15), c.warn),
+            "failed" => (c.err.opacity(0.1), c.err),
+            "waiting" => (c.warn.opacity(0.1), c.warn),
             _ => (c.list_selected, c.fg_muted),
         };
         let text = if r.status == "needs-auth" && status != "skipped" {

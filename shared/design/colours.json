@@ -125,7 +125,7 @@
     { "name": "check rings and switches", "min": 3, "text": ["control"], "on": ["page", "side", "card", "overlay", "well", "selected over page"] },
     { "name": "knob of a switch", "min": 3, "text": ["onPrimary"], "on": ["accent", "control"] },
     { "name": "area icons", "min": 3, "text": ["blue", "violet", "brown", "agent", "sky", "green"], "on": ["page", "side", "groupCard"] },
-    { "name": "pills", "min": 4.5, "text": ["accent", "done", "waiting", "failed", "agent"], "on": ["own 16% over page", "own 16% over side", "own 16% over card", "own 16% over overlay"] },
+    { "name": "pills", "min": 4.5, "text": ["accent", "done", "waiting", "failed", "agent"], "on": ["own 10% over page", "own 10% over side", "own 10% over card", "own 10% over overlay"] },
     { "name": "chosen chips", "min": 4.5, "text": ["text", "muted", "accent", "onAccentSoft"], "on": ["accentSoft over page", "accentSoft over card"] },
     { "name": "secondary text of a selected row", "min": 4.5, "text": ["mutedSelected"], "on": ["selected over page", "selected over groupCard"] },
     { "name": "selected text", "min": 4.5, "text": ["text"], "on": ["selection"] },

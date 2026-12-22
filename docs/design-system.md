@@ -22,7 +22,7 @@ change or add a colour, edit the JSON and run the command.
 - `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
   `{ "desktop": ..., "phone": ... }` where the apps still differ.
 - `contrast`: text and mark roles, the surfaces they sit on and the lowest ratio, 4.5 for text and 3 for marks. A surface is a
-  role (`page`), a see-through role on another (`selected over page`) or a wash (`own 16% over card`, where `own` is the text's
+  role (`page`), a see-through role on another (`selected over page`) or a wash (`own 10% over card`, where `own` is the text's
   own colour). A pair is checked in each app that has both roles.
 - `apart`: the roles whose meanings must not be confused, with the lowest OKLab distance between two of them, and the lowest with
   protanopia and deuteranopia.

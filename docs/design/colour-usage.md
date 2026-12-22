@@ -19,7 +19,7 @@ example: many-primaries
 ## Status
 - `ok` is done, `warn` at risk, `err` failed, late or destructive. A status colour always appears next to a word
   or an icon, never alone.
-- A soft tint of a status colour holds a pill, badge or banner.
+- A soft tint of a status colour holds a pill, badge or banner: 10% behind coloured text, 14% behind the icon of a tile.
 - Never: red for emphasis, green for a primary action.
 
 ```do

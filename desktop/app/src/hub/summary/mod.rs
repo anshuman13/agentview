@@ -287,7 +287,7 @@ fn avatar(name: &str, kind: &str, c: &Colors) -> Div {
         .justify_center()
         .size(px(30.))
         .rounded_full()
-        .bg(tone.opacity(0.18))
+        .bg(tone.opacity(0.1))
         .text_color(tone)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::SEMIBOLD)
