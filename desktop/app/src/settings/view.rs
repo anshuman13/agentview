@@ -577,7 +577,7 @@ impl Render for Settings {
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
                     .track_scroll(scroll)
-                    .child(content.pb(px(48.))),
+                    .child(div().pb(px(48.)).child(content)),
             );
         let body = div()
             .flex()
