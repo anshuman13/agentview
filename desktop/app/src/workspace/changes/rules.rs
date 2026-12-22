@@ -74,15 +74,9 @@ pub fn fetched_text(last: Option<f64>, now: f64) -> String {
     format!("Fetched {age} ago")
 }
 
-// The message box hint; a branch name too long for one line is left out, as a wrapped hint grows the box.
-pub fn placeholder(amend: bool, branch: &str) -> String {
+pub fn placeholder(amend: bool) -> String {
     let verb = if amend { "amend" } else { "commit" };
-    let long = format!("Message (⌘Enter to {verb} on {branch})");
-    if branch.is_empty() || long.chars().count() > 36 {
-        format!("Message (⌘Enter to {verb})")
-    } else {
-        long
-    }
+    format!("Message (⌘Enter to {verb})")
 }
 
 pub fn subject_len(message: &str) -> usize {
