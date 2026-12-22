@@ -167,9 +167,9 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `menu_item` | a menu entry with its key at the right; `hub/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
 | `action`, `button`, `show_all`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, "Show all N" after the first `FOLD` rows of a group, any other line that shows more, and the "N more in Tasks" line under a card |
-| `search`, `field` | the page's search field, with `hub/menu.rs` `filter` at its right, and the rounded field around any input |
+| `search`, `field` | the page's search field, outlined while it has the keys, with `hub/menu.rs` `filter` at its right, and the rounded field around any input |
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
-| `segmented`, `seg_item` | a segmented control and its items |
+| `segmented`, `seg_item` | a segmented control and its items, which Tab reaches |
 
 ### Sidebar panes
 

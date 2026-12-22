@@ -840,12 +840,30 @@ pub fn field(c: &Colors) -> Div {
         .bg(c.surf_bg)
 }
 
-// A page's search field. Its filter button, if any, stands at the right of it in a flex row.
+// The outline of a `field` while its input has the keys.
+fn typed_in(input: &Entity<InputState>, color: Hsla) -> impl IntoElement {
+    let input = input.clone();
+    canvas(
+        |_, _, _| (),
+        move |b, (), window, cx| {
+            if input.focus_handle(cx).is_focused(window) {
+                window.paint_quad(outline(b, color, BorderStyle::Solid).corner_radii(px(10.)));
+            }
+        },
+    )
+    .absolute()
+    // Over the border.
+    .inset(px(-1.))
+}
+
+// A page's search field, outlined while it has the keys. Its filter button, if any, stands at the right of it in a flex row.
 pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
     field(c)
+        .relative()
         .w_full()
         .min_w_0()
         .gap(tokens::SPACE_4)
+        .child(typed_in(input, c.focus))
         .child(icon("search", px(14.), c.fg_muted))
         .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }

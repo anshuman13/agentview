@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -575,16 +575,7 @@ impl Meetings {
                 .tip("Copy as Markdown")
                 .on_click(cx.listener(|p, _, _, cx| p.copy_log(cx)))
         });
-        let search = kit::field(&c)
-            .flex_1()
-            .min_w_0()
-            .gap(tokens::SPACE_8)
-            .child(kit::icon("search", px(14.), c.fg_muted))
-            .child(
-                div()
-                    .flex_1()
-                    .child(Input::new(&self.decisions.search).appearance(false)),
-            );
+        let search = kit::search(&self.decisions.search, &c).flex_1();
         let people = self.person_choice(log, cx);
         let series = self.series_choice(log, cx);
         head.child(
