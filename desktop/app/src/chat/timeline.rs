@@ -238,7 +238,7 @@ pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
         div()
             .text_size(tokens::TEXT_READING)
             .line_height(px(21.))
-            .text_color(c.fg_prose)
+            .text_color(c.fg)
             .child(dressed(TextView::new(state))),
     )
 }

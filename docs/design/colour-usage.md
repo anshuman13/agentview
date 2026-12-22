@@ -40,7 +40,7 @@ example: colour-only
 - Agents and running work are sky blue (`agent`) everywhere, so they never read as a control or as failed.
 - Page and area icons are neutral on the phone: `fgMuted`, on a `sunken` tile in page headers and lists. Colour stays on
   state, Work and Personal, charts and file types.
-- No state or interaction role is violet. Replies use `fg_prose`, one step under `fg`.
+- No state or interaction role is violet. Replies are `fg`, pure white in dark.
 
 ## Surfaces
 - Two levels keep the panes apart: pages, the editor and the chat; and, darker, the sidebar, tab strips and the title,

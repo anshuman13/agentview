@@ -21,7 +21,6 @@
     "selection": { "desktop": ["selection"], "dark": "#6e4d55", "light": "#fed2dc", "werk": "color-selection" },
     "text": { "desktop": ["fg"], "phone": ["fg"], "dark": "#ffffff", "light": "#1f1f1f", "werk": "color-body" },
     "strong": { "desktop": ["fg_strong"], "phone": ["fgStrong"], "dark": "#ffffff", "light": "#171717", "werk": "color-ink" },
-    "prose": { "desktop": ["fg_prose"], "phone": ["fgProse"], "dark": "#d7d7d7", "light": "#262626", "werk": "color-prose" },
     "muted": { "desktop": ["fg_muted"], "phone": ["fgMuted", "metaFg", "fgMutedSelected", "synOperator", "synComment"], "dark": "#bbbbbb", "light": "#6c6c6c", "werk": "color-muted-soft" },
     "faint": { "phone": ["fgFaint"], "dark": "#bbbbbb", "light": "#6c6c6c", "werk": "color-muted-soft" },
     "accent": { "desktop": ["accent", "focus"], "phone": ["accent", "accentText", "link", "focus", "onSecondaryContainer"], "dark": "#ff91ac", "light": "#b6285b", "werk": "color-attention-ink" },
