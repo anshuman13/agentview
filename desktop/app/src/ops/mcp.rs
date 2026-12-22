@@ -169,8 +169,8 @@ impl McpPage {
         cx.spawn(async move |this, cx| {
             let got = cx.background_spawn(async move { api.mcp_login(&chat, &name) }).await;
             let _ = this.update(cx, |p, cx| match got {
-                Ok(Some(url)) => cx.open_url(&url),
-                Ok(None) => p.say("Login started; the server reconnects once it is done", cx),
+                Ok(true) => p.say("Log in on the page that opened in Chrome", cx),
+                Ok(false) => p.say("Login started; the server reconnects once it is done", cx),
                 Err(e) => p.say(format!("Could not start the login: {e}"), cx),
             });
         })

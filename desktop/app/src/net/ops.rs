@@ -65,8 +65,9 @@ impl Api {
         self.json_call("POST", "/api/mcp/groups", &[("chat", chat)], &body, WAIT)
     }
 
-    // POST /api/mcp/login: the server's OAuth page to open, when it has one.
-    pub fn mcp_login(&self, chat: &str, name: &str) -> Result<Option<String>, String> {
+    // POST /api/mcp/login: whether there is an OAuth page. AgentView's server opens it itself, in Chrome on its own Mac,
+    // where the login's callback listens.
+    pub fn mcp_login(&self, chat: &str, name: &str) -> Result<bool, String> {
         let v = self.json_call(
             "POST",
             "/api/mcp/login",
@@ -74,7 +75,7 @@ impl Api {
             &Value::Null,
             SLOW,
         )?;
-        Ok(v["authUrl"].as_str().map(str::to_owned))
+        Ok(v["authUrl"].is_string())
     }
 
     pub fn gh_prs(&self, chat: &str, fresh: bool) -> Result<Vec<PullRequest>, String> {
