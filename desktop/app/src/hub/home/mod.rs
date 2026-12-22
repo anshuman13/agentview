@@ -19,6 +19,7 @@ use super::plan::Span;
 use super::rows::{key, meeting_title, shown_title};
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
+use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -45,7 +46,7 @@ pub struct Home {
     plan: Option<Vec<(String, Span)>>,
     note: Option<String>,
     _sub: Subscription,
-    _tick: Task<()>,
+    _tick: Entity<Every>,
 }
 
 impl EventEmitter<Go> for Home {}
@@ -60,13 +61,8 @@ impl Home {
             .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
             .and_then(|v| serde_json::from_value(v["seen"].clone()).ok())
             .unwrap_or_default();
-        let tick = cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor().timer(Duration::from_secs(60)).await;
-                if this.update(cx, |_, cx| cx.notify()).is_err() {
-                    break;
-                }
-            }
+        let tick = wake::every(Duration::from_secs(60), Scope::Page(Page::Home), cx, |_, cx| {
+            cx.notify()
         });
         Self {
             _sub: cx.observe(&hub, |_, _, cx| cx.notify()),

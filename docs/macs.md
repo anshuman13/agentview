@@ -137,6 +137,8 @@ panel; without a pick the panel is cancelled. A normal start uses the Mac's own,
 `scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with
 seeded chats and hub rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned Finance, Usage and GitHub
 data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
+for measuring; any other copy starts with `AGENTVIEW_AWAKE=1`, which counts its window as shown and active so that its
+timers (`shell/wake.rs`) also run behind the lock screen,
 `--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window,
 `--large` adds the generated hub rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
 300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields) and makes the sandbox's demo folder a

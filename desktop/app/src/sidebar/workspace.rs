@@ -8,10 +8,12 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::View;
 use super::folders::{self, Folder};
 use super::parts::{self, INSET, act, icon};
 use super::projects::ago;
 use crate::net::{Repo, SavedSession, Worktree};
+use crate::shell::wake::{self, Every, Scope};
 use crate::store::Store;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
@@ -46,8 +48,9 @@ pub struct WorkspaceView {
     toggled: Vec<String>,
     full: Vec<String>,
     data: Data,
+    loaded: bool,
     _subs: [Subscription; 2],
-    _poll: Task<()>,
+    _poll: Entity<Every>,
 }
 
 impl EventEmitter<WorkspaceEvent> for WorkspaceView {}
@@ -61,29 +64,8 @@ fn now() -> f64 {
 impl WorkspaceView {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
-        let poll = cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            loop {
-                let Ok(api) = this.read_with(cx, |s, cx| s.store.read(cx).api()) else {
-                    return;
-                };
-                let got = cx
-                    .background_spawn(async move {
-                        Data {
-                            repos: api.repos().unwrap_or_default(),
-                            trees: api.worktrees(),
-                            chats: api.saved_sessions().unwrap_or_default(),
-                            root: api.personal_root(),
-                        }
-                    })
-                    .await;
-                let _ = this.update(cx, |s, cx| {
-                    if s.data != got {
-                        s.data = got;
-                        cx.notify();
-                    }
-                });
-                cx.background_executor().timer(Duration::from_secs(30)).await;
-            }
+        let poll = wake::every(Duration::from_secs(60), Scope::Panel(View::Workspace), cx, |s, cx| {
+            s.load(cx)
         });
         Self {
             _subs: [
@@ -102,7 +84,32 @@ impl WorkspaceView {
             toggled: vec![],
             full: vec![],
             data: Data::default(),
+            loaded: false,
         }
+    }
+
+    fn load(&self, cx: &mut Context<Self>) {
+        let api = self.store.read(cx).api();
+        cx.spawn(async move |this, cx| {
+            let got = cx
+                .background_spawn(async move {
+                    Data {
+                        repos: api.repos().unwrap_or_default(),
+                        trees: api.worktrees(),
+                        chats: api.saved_sessions().unwrap_or_default(),
+                        root: api.personal_root(),
+                    }
+                })
+                .await;
+            let _ = this.update(cx, |s, cx| {
+                if s.data != got || !s.loaded {
+                    s.loaded = true;
+                    s.data = got;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     pub fn pick(&mut self, personal: bool, cx: &mut Context<Self>) {
@@ -447,7 +454,7 @@ impl Render for WorkspaceView {
                 }
             }
         }
-        if groups.is_empty() {
+        if self.loaded && groups.is_empty() {
             tree = tree.child(
                 div()
                     .px(INSET)

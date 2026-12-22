@@ -10,6 +10,7 @@ mod statusbar;
 pub mod system;
 mod titlebar;
 pub(crate) mod update;
+pub mod wake;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -112,6 +113,7 @@ pub struct Shell {
 // Opens the window and wires the raise requests, the quick entry key and the bridge to it.
 pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &mut App) {
     init(cx);
+    wake::init(cx);
     sidebar::init(cx);
     tasks::init(cx);
     meetings::init(cx);
@@ -339,6 +341,8 @@ impl Shell {
             }),
             // Keys and menu actions follow the focus: with it on nothing no shortcut reaches the shell.
             cx.on_focus_lost(window, |s, window, cx| s.focus.focus(window, cx)),
+            cx.observe_window_visibility(window, |_, _, window, cx| wake::window(window, cx)),
+            cx.observe_window_activation(window, |_, window, cx| wake::window(window, cx)),
             cx.observe_window_bounds(window, |s, window, cx| s.remember(window, cx)),
             cx.observe_window_appearance(window, |_, window, cx| {
                 if Theme::follow(window.appearance(), cx) {
@@ -356,6 +360,8 @@ impl Shell {
             deploy, pulls, mcp, usage, settings, design, sketches
         );
         Theme::sync_components(window, cx);
+        wake::window(window, cx);
+        wake::showing(Page::Chat, sidebar.read(cx).panel(), cx);
         Self {
             store,
             sidebar,
@@ -404,7 +410,11 @@ impl Shell {
     }
 
     fn follow_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let page = self.sidebar.read(cx).page;
+        let (page, panel) = {
+            let s = self.sidebar.read(cx);
+            (s.page, s.panel())
+        };
+        wake::showing(page, panel, cx);
         if std::mem::replace(&mut self.page, page) == page {
             return;
         }

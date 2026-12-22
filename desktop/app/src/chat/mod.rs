@@ -13,7 +13,6 @@ pub use pending::{Picks, answers, asked, pick, sends_on_click};
 pub use rows::{Kind, Row, line_count, plan, rows, step_label};
 
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerState};
@@ -23,7 +22,7 @@ use gpui_kit::*;
 
 use crate::net::SavedSession;
 use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
-use crate::shell::frames;
+use crate::shell::wake::{self, Ticking};
 use crate::store::{Drafts, Store};
 use crate::theme::{Theme, kit, tokens};
 
@@ -43,7 +42,7 @@ pub struct Transcript {
     // Whether the first row was last measured with the line for older events that did not load.
     unpaged: bool,
     // Repaints the working line's clock each second while a turn runs.
-    tick: Option<Task<()>>,
+    tick: Option<Ticking>,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
@@ -130,20 +129,7 @@ impl Transcript {
             self.scroller.update(cx, |s, cx| s.remeasure_items(0..1, cx));
         }
         if running != self.tick.is_some() {
-            self.tick = running.then(|| {
-                cx.spawn(async move |this, cx| {
-                    loop {
-                        cx.background_executor().timer(Duration::from_secs(1)).await;
-                        let shown = this.update(cx, |_, cx| {
-                            frames::clock(cx);
-                            cx.notify();
-                        });
-                        if shown.is_err() {
-                            break;
-                        }
-                    }
-                })
-            });
+            self.tick = running.then(|| wake::ticking(cx, |_, cx| cx.notify()));
         }
         cx.notify();
     }

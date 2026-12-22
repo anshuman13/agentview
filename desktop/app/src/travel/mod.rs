@@ -19,6 +19,8 @@ use crate::hub::now_ms;
 use crate::hub::time::local;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
+use crate::shell::wake::{self, Scope};
+use crate::sidebar::Page;
 use data::{CheckItem, Receipt, TravelData, Trip};
 
 actions!(travel, [Back]);
@@ -164,7 +166,7 @@ impl Travel {
                 cx.notify();
             });
             if reading {
-                cx.background_executor().timer(Duration::from_secs(5)).await;
+                wake::wait(Duration::from_secs(5), Scope::Page(Page::Travel), cx).await;
                 let _ = this.update(cx, |t, cx| t.load(cx));
             }
         })

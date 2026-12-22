@@ -20,6 +20,8 @@ use super::reveal::Reveal;
 use super::rows::deleted;
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::wake::{self, Every, Scope};
+use crate::sidebar::Page;
 use rules::{BoardView, CARD, COLUMNS, Card, Grid, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
 
 actions!(
@@ -79,7 +81,7 @@ pub struct Board {
     asked: bool,
     note: Option<String>,
     undo: Option<(Row, Map<String, Value>)>,
-    _info: Task<()>,
+    _info: Entity<Every>,
     _subs: Vec<Subscription>,
 }
 
@@ -112,14 +114,7 @@ impl Board {
                 _ => {}
             }),
         ];
-        let info = cx.spawn(async move |this, cx| {
-            loop {
-                if this.update(cx, |b, cx| b.fetch_info(cx)).is_err() {
-                    break;
-                }
-                cx.background_executor().timer(INFO_EVERY).await;
-            }
-        });
+        let info = wake::every(INFO_EVERY, Scope::Page(Page::Board), cx, |b, cx| b.fetch_info(cx));
         Self {
             hub,
             focus: cx.focus_handle(),

@@ -24,6 +24,8 @@ use super::memo::Memo;
 use super::rows::{key, live};
 use super::{Hub, now_ms};
 use crate::held::Field;
+use crate::shell::wake::{self, Every, Scope};
+use crate::sidebar::Page;
 use page::{Prep, Said};
 use people::{Person, Series};
 use rules::{Entry, series_title};
@@ -96,7 +98,7 @@ pub struct Meetings {
     transcript_query: Entity<InputState>,
     note: Option<String>,
     _subs: Vec<Subscription>,
-    _tick: Task<()>,
+    _tick: Entity<Every>,
 }
 
 // The hub's stamp, the query, the chips, whether Earlier is open and the open folds.
@@ -147,13 +149,8 @@ impl Meetings {
                 }
             }),
         ];
-        let tick = cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor().timer(Duration::from_secs(60)).await;
-                if this.update(cx, |_, cx| cx.notify()).is_err() {
-                    break;
-                }
-            }
+        let tick = wake::every(Duration::from_secs(60), Scope::Page(Page::Meetings), cx, |_, cx| {
+            cx.notify()
         });
         Self {
             hub,

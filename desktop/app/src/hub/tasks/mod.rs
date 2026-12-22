@@ -26,6 +26,8 @@ use super::rows::{is_block, key, live, meeting_title};
 use super::search::rules::is_task;
 use super::time::at_time;
 use super::{Hub, now_ms};
+use crate::shell::wake::{self, Every, Scope};
+use crate::sidebar::Page;
 use groups::{Day, day_groups, split};
 use rules::{DayRow, SOURCE_MORE, next_nine, snooze_later_at, week_board, week_strip};
 use search::search_tasks;
@@ -141,7 +143,7 @@ pub struct Tasks {
     pub room: Pixels,
     sheet_sub: Option<Subscription>,
     _subs: Vec<Subscription>,
-    _tick: Task<()>,
+    _tick: Entity<Every>,
 }
 
 pub fn pickable(r: &Row) -> bool {
@@ -179,13 +181,8 @@ impl Tasks {
                 }
             }),
         ];
-        let tick = cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor().timer(Duration::from_secs(60)).await;
-                if this.update(cx, |_, cx| cx.notify()).is_err() {
-                    break;
-                }
-            }
+        let tick = wake::every(Duration::from_secs(60), Scope::Page(Page::Tasks), cx, |_, cx| {
+            cx.notify()
         });
         Self {
             hub,

@@ -1,11 +1,15 @@
-// The desktop app's update row: asks this Mac's server (`GET /api/update`) every 30 s whatever Mac the window shows,
-// and a click on "Desktop update ready" starts the build (`POST /api/update?app=1`).
+// The desktop app's update row: asks this Mac's server (`GET /api/update`) whatever Mac the window shows, when the
+// window comes into view, every 5 minutes, and every 30 s while a build runs; and a click on "Desktop update ready" starts the build (`POST /api/update?app=1`).
 use std::time::Duration;
 
 use gpui_kit::*;
 use serde_json::Value;
 
+use super::wake::{self, Every, Scope};
 use crate::net::{Api, local};
+
+const EVERY: Duration = Duration::from_secs(5 * 60);
+const BUILDING_EVERY: Duration = Duration::from_secs(30);
 
 // The commit this binary was built from; `desktop/install.sh` sets it.
 const RUNNING: &str = match option_env!("AGENTVIEW_SHA") {
@@ -42,29 +46,29 @@ pub struct AppUpdate {
     api: Api,
     state: String,
     built: String,
-    _poll: Task<()>,
+    poll: Entity<Every>,
 }
 
 impl AppUpdate {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let api = Api::new(local());
-        let poll = cx.spawn(async move |this, cx| {
-            loop {
-                let Ok(api) = this.read_with(cx, |u, _| u.api.clone()) else {
-                    return;
-                };
-                if let Ok(v) = cx.background_spawn(async move { api.app_update() }).await {
-                    let _ = this.update(cx, |u, cx| u.take(&v, cx));
-                }
-                cx.background_executor().timer(Duration::from_secs(30)).await;
-            }
-        });
+        let poll = wake::every(EVERY, Scope::Window, cx, |u, cx| u.ask(cx, |api| api.app_update()));
         Self {
             api,
             state: String::new(),
             built: String::new(),
-            _poll: poll,
+            poll,
         }
+    }
+
+    fn ask(&self, cx: &mut Context<Self>, call: impl FnOnce(Api) -> Result<Value, String> + Send + 'static) {
+        let api = self.api.clone();
+        cx.spawn(async move |this, cx| {
+            if let Ok(v) = cx.background_spawn(async move { call(api) }).await {
+                let _ = this.update(cx, |u, cx| u.take(&v, cx));
+            }
+        })
+        .detach();
     }
 
     fn take(&mut self, v: &Value, cx: &mut Context<Self>) {
@@ -72,6 +76,12 @@ impl AppUpdate {
             self.state = s.to_string();
         }
         self.built = v["built"].as_str().unwrap_or_default().to_string();
+        let every = if self.state == "building" {
+            BUILDING_EVERY
+        } else {
+            EVERY
+        };
+        self.poll.update(cx, |p, cx| p.set_period(every, cx));
         cx.notify();
     }
 
@@ -81,14 +91,9 @@ impl AppUpdate {
 
     pub fn build(&mut self, cx: &mut Context<Self>) {
         self.state = "building".into();
+        self.poll.update(cx, |p, cx| p.set_period(BUILDING_EVERY, cx));
         cx.notify();
-        let api = self.api.clone();
-        cx.spawn(async move |this, cx| {
-            if let Ok(v) = cx.background_spawn(async move { api.app_build() }).await {
-                let _ = this.update(cx, |u, cx| u.take(&v, cx));
-            }
-        })
-        .detach();
+        self.ask(cx, |api| api.app_build());
     }
 
     pub fn state_json(&self) -> Value {

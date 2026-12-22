@@ -28,6 +28,8 @@ use serde_json::{Value, json};
 use crate::hub::now_ms;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
+use crate::shell::wake::{self, Scope};
+use crate::sidebar::Page;
 use data::{FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
 use rules::TxnFilter;
 
@@ -254,7 +256,7 @@ impl Finance {
                 true
             });
             if retry && shown.unwrap_or(false) {
-                cx.background_executor().timer(Duration::from_secs(5)).await;
+                wake::wait(Duration::from_secs(5), Scope::Page(Page::Finance), cx).await;
                 let _ = this.update(cx, |f, cx| {
                     if rules::still_shown(path, &again_query, f.detail.as_deref()) {
                         f.fetch_try(path, again_query, slot, again, tries + 1, cx);

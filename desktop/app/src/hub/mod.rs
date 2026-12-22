@@ -1,5 +1,5 @@
 // The local hub copy as a GPUI entity (the web's `LocalStore`): opens `assistant.db` in the app data folder, keeps the
-// shown rows of every synced table, and syncs with the hub once a minute and after each edit. Hub pages observe it.
+// shown rows of every synced table, and syncs with the hub once a minute in the active window and after each edit. Hub pages observe it.
 pub mod ask;
 pub mod board;
 pub mod home;
@@ -21,12 +21,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gpui_kit::{App, AppContext, Context, Entity, Pixels, Task, px};
+use gpui_kit::{App, AppContext, Context, Entity, Pixels, px};
 use hubstore::sync::{Row, TABLES};
 use hubstore::{LocalStore, Synced};
 use serde_json::{Value, json};
 
 use crate::net::Api;
+use crate::shell::wake::{self, Every, Scope};
 
 // Whether a page's sheet takes the whole page, since the rest would be too narrow to read beside it.
 pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
@@ -60,7 +61,7 @@ pub struct Hub {
     again: bool,
     // The app quits: a write is made at once, as nothing runs after it. The next start sends it to the hub.
     pub quitting: bool,
-    _timer: Task<()>,
+    _timer: Entity<Every>,
 }
 
 impl Hub {
@@ -88,14 +89,7 @@ impl Hub {
                 });
             })
             .detach();
-            let timer = cx.spawn(async move |this, cx| {
-                loop {
-                    cx.background_executor().timer(SYNC_EVERY).await;
-                    if this.update(cx, |hub, cx| hub.sync(cx)).is_err() {
-                        break;
-                    }
-                }
-            });
+            let timer = wake::every(SYNC_EVERY, Scope::Window, cx, |hub, cx| hub.sync(cx));
             Self {
                 ready: false,
                 message: "Locked".into(),

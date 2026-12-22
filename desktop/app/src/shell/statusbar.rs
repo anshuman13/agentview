@@ -6,8 +6,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
-use super::frames;
 use super::update::AppUpdate;
+use super::wake::{self, Every, Scope, Ticking};
 use crate::net::{Api, server};
 use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
@@ -110,55 +110,49 @@ pub struct StatusBar {
     sidebar: Entity<Sidebar>,
     pub update: Entity<AppUpdate>,
     usage: Option<UsageReport>,
-    _tasks: Vec<Task<()>>,
+    // Repaints the prompt cache countdown each second while it runs.
+    tick: Option<Ticking>,
+    _poll: Entity<Every>,
     _subs: Vec<Subscription>,
 }
 
 impl StatusBar {
     pub fn new(store: Entity<Store>, sidebar: Entity<Sidebar>, cx: &mut Context<Self>) -> Self {
         let update = cx.new(AppUpdate::new);
-        let usage = cx.spawn(async move |this, cx| {
-            loop {
-                let api = Api::new(server());
-                if let Ok(r) = cx.background_spawn(async move { api.usage() }).await
-                    && this
-                        .update(cx, |s, cx| {
-                            s.usage = Some(r);
-                            cx.notify();
-                        })
-                        .is_err()
-                {
-                    return;
-                }
-                cx.background_executor().timer(USAGE_EVERY).await;
-            }
-        });
-        // The cache countdown ticks each second while it runs.
-        let tick = cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor().timer(Duration::from_secs(1)).await;
-                let Ok(live) = this.read_with(cx, |s, cx| s.cache(cx).is_some_and(|(_, live)| live)) else {
-                    return;
-                };
-                if live {
-                    let _ = this.update(cx, |_, cx| {
-                        frames::clock(cx);
-                        cx.notify();
-                    });
-                }
-            }
-        });
+        let poll = wake::every(USAGE_EVERY, Scope::Window, cx, |_, cx| Self::load_usage(cx));
         Self {
             _subs: vec![
-                cx.observe(&store, |_, _, cx| cx.notify()),
+                cx.observe(&store, |s, _, cx| s.follow_cache(cx)),
                 cx.observe(&update, |_, _, cx| cx.notify()),
             ],
             store,
             sidebar,
             update,
             usage: None,
-            _tasks: vec![usage, tick],
+            tick: None,
+            _poll: poll,
         }
+    }
+
+    fn load_usage(cx: &mut Context<Self>) {
+        let api = Api::new(server());
+        cx.spawn(async move |this, cx| {
+            if let Ok(r) = cx.background_spawn(async move { api.usage() }).await {
+                let _ = this.update(cx, |s, cx| {
+                    s.usage = Some(r);
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    fn follow_cache(&mut self, cx: &mut Context<Self>) {
+        let live = self.cache(cx).is_some_and(|(_, live)| live);
+        if live != self.tick.is_some() {
+            self.tick = live.then(|| wake::ticking(cx, |s, cx| s.follow_cache(cx)));
+        }
+        cx.notify();
     }
 
     fn cache(&self, cx: &App) -> Option<(String, bool)> {

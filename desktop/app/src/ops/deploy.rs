@@ -14,6 +14,8 @@ use super::{chat_id, frame, header, mono, row, short, tag};
 use crate::finance::view::{error_line, group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::{Api, NO_ANSWER, NO_SERVER};
+use crate::shell::wake::{self, Scope};
+use crate::sidebar::Page;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -251,7 +253,7 @@ impl Deploy {
         }
         let (api, chat) = (self.api.clone(), self.chat.clone());
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(POLL).await;
+            wake::wait(POLL, Scope::Page(Page::Deploy), cx).await;
             let job_id = id.clone();
             let got = cx.background_spawn(async move { api.deploy_job(&chat, &job_id) }).await;
             let _ = this.update(cx, |d, cx| {

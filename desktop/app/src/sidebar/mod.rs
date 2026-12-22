@@ -21,6 +21,8 @@ use gpui_kit::component::tooltip::Tooltip;
 
 use crate::net::{Binned, SavedSession};
 use crate::ops::pulls::Pulls;
+use crate::protocol::LiveChat;
+use crate::shell::wake::{self, Every, Scope};
 use crate::store::Store;
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
@@ -210,7 +212,9 @@ pub struct Sidebar {
     reveal: Rc<Cell<bool>>,
     scroll: ScrollHandle,
     _subs: [Subscription; 3],
-    _poll: Task<()>,
+    // Reads the saved chats and the bin, also when a live chat changes what is saved.
+    poll: Entity<Every>,
+    live: Vec<Saved>,
 }
 
 pub fn init(cx: &mut App) {
@@ -227,32 +231,19 @@ fn now() -> f64 {
         .map_or(0.0, |d| d.as_millis() as f64)
 }
 
+// What the saved list shows of a live chat: its session, its title and whether it runs.
+type Saved = (Option<String>, String, bool);
+
+fn saved_as(live: &[LiveChat]) -> Vec<Saved> {
+    live.iter()
+        .map(|c| (c.session_id.clone(), c.title.clone(), c.running))
+        .collect()
+}
+
 impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
-        let poll = cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            loop {
-                let Ok(api) = this.read_with(cx, |s, cx| s.store.read(cx).api()) else {
-                    return;
-                };
-                let (saved, bin) = cx
-                    .background_spawn(async move { (api.saved_sessions(), api.bin()) })
-                    .await;
-                let _ = this.update(cx, |s, cx| {
-                    if let Ok(v) = saved
-                        && s.saved != v
-                    {
-                        s.saved = v;
-                        cx.notify();
-                    }
-                    if s.bin != bin {
-                        s.bin = bin;
-                        cx.notify();
-                    }
-                });
-                cx.background_executor().timer(Duration::from_secs(10)).await;
-            }
-        });
+        let poll = wake::every(Duration::from_secs(60), Scope::Window, cx, |s, cx| s.load_saved(cx));
         let workspace = cx.new(|cx| WorkspaceView::new(store.clone(), window, cx));
         Self {
             _subs: [
@@ -260,6 +251,11 @@ impl Sidebar {
                     // The chat asked for is open now, or did not open and the last one stays.
                     if store.read(cx).chats.settled {
                         s.opened = None;
+                    }
+                    let live = saved_as(&store.read(cx).chats.live);
+                    if s.live != live {
+                        s.live = live;
+                        s.poll.update(cx, |p, cx| p.due(cx));
                     }
                     cx.notify();
                 }),
@@ -273,7 +269,8 @@ impl Sidebar {
                     }
                 }),
             ],
-            _poll: poll,
+            poll,
+            live: Vec::new(),
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -294,6 +291,33 @@ impl Sidebar {
             reveal: Rc::default(),
             scroll: ScrollHandle::new(),
         }
+    }
+
+    fn load_saved(&self, cx: &mut Context<Self>) {
+        let api = self.store.read(cx).api();
+        cx.spawn(async move |this, cx| {
+            let (saved, bin) = cx
+                .background_spawn(async move { (api.saved_sessions(), api.bin()) })
+                .await;
+            let _ = this.update(cx, |s, cx| {
+                if let Ok(v) = saved
+                    && s.saved != v
+                {
+                    s.saved = v;
+                    cx.notify();
+                }
+                if s.bin != bin {
+                    s.bin = bin;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    // The view the side panel shows, None while it is closed or holds the workspace pane.
+    pub fn panel(&self) -> Option<View> {
+        (self.shown && !self.pane_shown()).then_some(self.view)
     }
 
     // The chat the main area shows or is about to show.

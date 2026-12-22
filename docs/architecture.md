@@ -139,7 +139,9 @@ logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` 
 `POST /api/cmd`, the earlier-events fetch, and one `impl Api` file per route group: `files.rs`, `language.rs`, `git.rs`,
 `terms.rs` with the terminal WebSocket; blocking calls run off the foreground thread), `store/` (the chats as a GPUI
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order), `shell/` (single instance,
-saved frame, ⇧⌘Space, test bridge), `sidebar/`, `chat/` (transcript, pending and review cards, composer), `diff/` (Rust ports of
+saved frame, ⇧⌘Space, test bridge, and `wake.rs`, which owns every repeating timer: a poll runs only while its page or
+panel shows in the visible, active window, running clocks share one tick a second while the window is visible, and all
+catch up once when it shows again; a test fails on a repeating timer or animation elsewhere), `sidebar/`, `chat/` (transcript, pending and review cards, composer), `diff/` (Rust ports of
 `fileDiff`, `revertBlock`, `splitDiff`, `diffKinds`, `statChange` and the stage block rules with their fixtures; the
 inline and split diff views), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with fuzzy match,
@@ -152,7 +154,7 @@ Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control pag
 lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
 `/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
-`/api/assistant/sync` once a minute and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` the hub Search page, `hub/ask/` the Ask bar under hub pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner,
+`/api/assistant/sync` once a minute in the active window and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` the hub Search page, `hub/ask/` the Ask bar under hub pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner,
 `hub/long.rs` a whole page as one list that builds only the rows in view, `theme/in_view.rs` the same for a card of equally high rows inside a scrolling page, `hub/memo.rs` values computed once per change of the
 rows, and `hub/time.rs` local-time helpers), `finance/` (the Finance page: Markets, Portfolio, Watchlist, My finances and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `rules.rs`, `market.rs`, `world.rs` and
