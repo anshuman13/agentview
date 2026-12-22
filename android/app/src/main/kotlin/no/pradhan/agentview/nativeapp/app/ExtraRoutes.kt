@@ -13,7 +13,6 @@ import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
-import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotPage
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.JobPageView
 import no.pradhan.agentview.nativeapp.codex.jobs.JobsListPage
@@ -41,7 +40,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 // The pages the Codex tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
 // to focus My notes, or #said=<query> to open the transcript searched for it), "person:<name>", "wiki:<key>" (ending in
-// #<claim id> to open a claim), "job:<key>", "series:<key>", "review" or "autopilot".
+// #<claim id> to open a claim), "job:<key>", "series:<key>" or "review".
 val EXTRA_ROOTS = setOf("meetings", "jobs", "wiki")
 const val ROUTE_SEP = '\u0001'
 
@@ -57,7 +56,6 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route.startsWith("person:") -> "Person"
     route.startsWith("series:") -> "Series"
     route == "review" -> "Review"
-    route == "autopilot" -> "Reply for me in Slack"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
     route == "jobs" -> "Routines"
     route == "search" -> "Search"
@@ -137,7 +135,6 @@ fun ExtraContent(
             hub.readOnly,
             ReviewNav(pop, { f -> push(claimRoute(f)) }, openChat)
         )
-        route == "autopilot" -> AutopilotPage(hub, st, now, onTask)
         route.startsWith(
             "person:"
         ) -> PersonPage(hub, st, key, now, actions, ops, openMeeting, { f -> push(claimRoute(f)) }, onTask) {
@@ -184,9 +181,7 @@ fun ExtraContent(
                 )
             }
         }
-        route == "jobs" -> JobsListPage(hub, st, profile, now, actions, {
-            push("autopilot")
-        }) { push("job:${it.key}") }
+        route == "jobs" -> JobsListPage(hub, st, profile, now, actions) { push("job:${it.key}") }
         else -> {
             val j = st.jobs.firstOrNull { it.key == key && !it.deleted }
             if (j == null) {

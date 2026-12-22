@@ -23,14 +23,11 @@ import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
-import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotRow
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.attempt
@@ -267,16 +264,10 @@ fun JobsListPage(
     profile: String?,
     now: Long,
     actions: TaskActions,
-    onAutopilot: () -> Unit,
     onOpen: (Row) -> Unit
 ) {
     var making by rememberSaveable { mutableStateOf<RoutineForm?>(null) }
     val jobs = remember(st.jobs, profile) { jobsOf(st.jobs, profile) }
-    val waiting = remember(
-        st.items,
-        profile,
-        now / MINUTE_MS
-    ) { split(st.items, profile, now).today.count { !it.groupName.isNullOrEmpty() } }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (!hub.readOnly) {
             item {
@@ -289,7 +280,6 @@ fun JobsListPage(
                 )
             }
         }
-        item { AutopilotRow(hub, waiting, onAutopilot) }
         if (jobs.isEmpty()) {
             item {
                 EmptyState(

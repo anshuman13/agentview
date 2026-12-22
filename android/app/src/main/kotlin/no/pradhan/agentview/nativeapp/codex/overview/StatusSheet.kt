@@ -173,8 +173,8 @@ private fun Routines(hub: Hub, st: CodexState, onRoute: (String) -> Unit) {
     val filter by hub.codexFilter.collectAsStateWithLifecycle()
     val profile = filter.takeIf { it != "all" }
     val jobs = st.jobs.filter { !it.deleted && matchesProfile(profile, it) }.sortedBy { jobName(it) }
+    if (jobs.isEmpty()) EmptyState("No jobs yet")
     Column {
-        ListRow("Autopilot", onClick = { onRoute("autopilot") })
         jobs.forEach { j -> ListRow(jobName(j), onClick = { onRoute("job:${j.key}") }) }
     }
 }

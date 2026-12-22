@@ -57,24 +57,20 @@ FAQ the drafts can lean on.
 | assist (daily) | me, one tap | nothing; every draft waits for Send or Skip |
 | away (vacation) | the hub | tier A answers and tier B holding notes; tier C only pushes me |
 
-The switch is the "Reply for me in Slack" row at the top of Jobs. It shows the mode in one line ("Drafts only", "Away
-until 14 Nov", with waiting, failed and "Dry run" appended) and a Switch; the Switch turns it on or off and a tap
-elsewhere opens its page. The page has Back, the title and an info button that opens a sheet with how it works and a
-button to Tasks. Below is one grouped list, each row a setting with its value: Covers (DMs and the watched
-channels), Activity (the last scan and the 7-day spend) and Auto send (beta), a Switch that is off by default. Only with
-Auto send on do Away (the dates or Off), Never answers (the manager and the people listed), Model (Sonnet or Opus) and Dry
-run (a Switch) show; with it off there is no away mode and the hub only reads and drafts. Away, Covers, Never answers and Model open a sheet with
-only their fields; text fields save on blur and on closing the sheet, the chips save at once. Activity opens a sheet with
-Seen, the last asks with what was done (Replied, Would reply, Could answer, Held, Escalate, Failed; a reply held for me
-shows the badge Held), five at a time, and the spend by model. The settings live in the hub's meta table (`GET` and `POST
-/autopilot`); a `autopilot.json` next to the database seeds them once.
+No client has a page for these settings; the phone's was removed. They are read and changed through the hub: `GET
+/autopilot`, and `POST /autopilot` with only the keys to change, which the server passes on as `/api/assistant/autopilot`.
+`{"enabled": false}` turns replying off. The keys are `enabled`, `auto_send` (off by default), `away` (`from`, `to`,
+`backup`, `note`; sent as a whole), `escalate` and `manager` (the people it never answers), `channels` and `dms` (what it covers), `model`
+and `dry_run`. With `auto_send` off there is no away mode and the hub only reads and drafts. `GET /autopilot` also returns
+the mode, the last scan, the last asks with what was done and the spend by model. The settings live in the hub's meta table; a `autopilot.json` next
+to the database seeds them once.
 
-Each scan logs its token counts and cost to meta `scan:slack:cost` (last 20); the logged tokens are not shown on the page. Every hub Claude run (scans, drafts, sends, jobs) also adds its cost per model to a day row in meta
-`spend:YYYY-MM-DD` (kept 30 days), and the Activity sheet shows today and the last 7 days by model, plus the 7-day total for jobs. A job run also adds its cost to `jobspend:YYYY-MM-DD` by job id (kept 30 days). A run that names its
+Each scan logs its token counts and cost to meta `scan:slack:cost` (last 20); the logged tokens are not in the reply of `GET /autopilot`. Every hub Claude run (scans, drafts, sends, jobs) also adds its cost per model to a day row in meta
+`spend:YYYY-MM-DD` (kept 30 days), and `GET /autopilot` returns today and the last 7 days by model, plus the 7-day total for jobs. A job run also adds its cost to `jobspend:YYYY-MM-DD` by job id (kept 30 days). A run that names its
 tools loads only the MCP servers they come from (all connectors were about 187k tokens a run), and a run stopped
 early is interrupted so its cost still arrives. The prompt carries only chat summaries with messages in the last 2 days and asks from the last 7.
 
-The card's "Drafts while away by" chips pick Sonnet or Opus (`model` in the config); the scan runs on that model only in
+`model` in the config picks Sonnet or Opus for the drafts while away; the scan runs on that model only in
 away mode, otherwise on Sonnet. A post run that ends without confirming is followed by one read of the thread, so a reply
 that did go out is logged as sent and not retried.
 
@@ -86,7 +82,7 @@ Pushes go out in the Slack push hours (08:00 to 17:00 by default, weekdays only 
 meeting to end. In away mode the scan runs every day from 07:00 to 22:00, and it never reads back past the first away day,
 so a first away scan answers nothing older than the mode.
 
-The switch on outside the away dates, or with Auto send off, is assist mode; inside them with Auto send on it is away mode. Dry run, on by default, logs every reply
+`enabled` on outside the away dates, or with `auto_send` off, is assist mode; inside them with `auto_send` on it is away mode. Dry run, on by default, logs every reply
 the hub would send on the ask instead of sending it. Send reply, pressed by me on the push or on the ask, posts even in a
 dry run: the app sends the draft as it reads on the phone with the request, so an edit made a moment ago is what goes out, and
 a failed send stays on the draft card with a Retry button and the next scan posts it again (3 tries, then one push). If someone answered the thread first, nothing is posted and the ask
@@ -96,7 +92,7 @@ note. Each ask is an open task whose draft shows on the task as the approval car
 push body says "FAQ answer, 90% sure" before the claim. The morning brief lists the asks still open oldest first with who asked and the age, the ones
 from yesterday or older under their own heading. At the first scan from 17:00 on a weekday the hub writes a day digest
 (`briefs` kind `day`, `dayDigest`): what I sent (and how many edited), what failed, what I skipped and what still waits, as JSON `rows`
-(`id, who, chat, outcome, reason, edited, url`, reason cut to 6 words), and pushes the counts. The switch off is the kill switch. The scan reads the settings each
+(`id, who, chat, outcome, reason, edited, url`, reason cut to 6 words), and pushes the counts. `enabled` off is the kill switch. The scan reads the settings each
 time, so no restart is needed. Sent and dry-run replies are in the hub-only `replies`
 table, one row per ask, with tier, confidence, the text and the permalink of the post.
 

@@ -6,9 +6,6 @@
     <ID>ArgumentListWrapping:Tokens.kt$Type$(fontFamily = AppFont, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(400))</ID>
     <ID>CognitiveComplexMethod:AgentsUi.kt$@Composable fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (String) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:Attach.kt$@Composable fun rememberAttach( hub: Hub, onUploading: (Int) -&gt; Unit, send: suspend (name: String, mime: String, bytes: ByteArray) -&gt; String? = { n, m, b -&gt; hub.attach(n, m, b)?.let { attachMark(m, it) } }, scan: Boolean = false, onPath: (String) -&gt; Unit, ): Attach</ID>
-    <ID>CognitiveComplexMethod:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:AutopilotUi.kt$@Composable private fun ActivitySheet(s: AutopilotState, items: List&lt;Row&gt;, now: Long, onTask: (Row) -&gt; Unit, close: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:AutopilotUi.kt$@Composable private fun FormSheet(away: Boolean, s: AutopilotState, save: (String) -&gt; Unit, close: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:BuildCard.kt$@Composable internal fun BuildCard(hub: Hub, it: Item.Step)</ID>
     <ID>CognitiveComplexMethod:Cards.kt$@Composable fun Card( title: String, modifier: Modifier = Modifier, meta: String? = null, selected: Boolean = false, cover: (@Composable () -&gt; Unit)? = null, onClick: (() -&gt; Unit)? = null, menu: (@Composable () -&gt; Unit)? = null, content: (@Composable ColumnScope.() -&gt; Unit)? = null, )</ID>
     <ID>CognitiveComplexMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
@@ -168,7 +165,6 @@
     <ID>CognitiveComplexMethod:WorkFold.kt$private fun foldGroups( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, cards: Set&lt;String&gt;, endsChat: Boolean ): List&lt;FoldRow&gt;</ID>
     <ID>CognitiveComplexMethod:WorkFold.kt$private fun workOf(items: List&lt;Item&gt;, span: Span): Work</ID>
     <ID>CognitiveComplexMethod:WorldLogic.kt$fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers</ID>
-    <ID>ComplexCondition:AutopilotUi.kt$a != null &amp;&amp; s.config.auto_send &amp;&amp; a.from.isNotEmpty() &amp;&amp; a.to.isNotEmpty()</ID>
     <ID>ComplexCondition:CodexOverview.kt$words.isEmpty() &amp;&amp; q.people.isEmpty() &amp;&amp; found.isEmpty() &amp;&amp; metRows.isEmpty()</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || idt &gt; ldt || (idt == ldt &amp;&amp; inc.times.containsKey("deleted"))</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || it &gt; lt || (it == lt &amp;&amp; inc.times.containsKey(k))</ID>
@@ -212,14 +208,10 @@
     <ID>CompositionLocalAllowlist:StreamFade.kt$LocalFreshBlock</ID>
     <ID>CompositionLocalAllowlist:StreamFade.kt$LocalStreamFade</ID>
     <ID>CompositionLocalAllowlist:Theme.kt$LocalAv</ID>
-    <ID>ConstructorParameterNaming:AutopilotLogic.kt$AutopilotConfig$val auto_send: Boolean = false</ID>
-    <ID>ConstructorParameterNaming:AutopilotLogic.kt$AutopilotConfig$val dry_run: Boolean = false</ID>
     <ID>ContentSlotReused:Fields.kt$control</ID>
     <ID>ContentSlotReused:Shell.kt$content</ID>
     <ID>CyclomaticComplexMethod:AgentsLogic.kt$private fun agentOf(it: Item.Agent, info: ChatEvent?, lastAt: Long): Agent</ID>
     <ID>CyclomaticComplexMethod:Attach.kt$@Composable fun rememberAttach( hub: Hub, onUploading: (Int) -&gt; Unit, send: suspend (name: String, mime: String, bytes: ByteArray) -&gt; String? = { n, m, b -&gt; hub.attach(n, m, b)?.let { attachMark(m, it) } }, scan: Boolean = false, onPath: (String) -&gt; Unit, ): Attach</ID>
-    <ID>CyclomaticComplexMethod:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:AutopilotUi.kt$@Composable private fun ActivitySheet(s: AutopilotState, items: List&lt;Row&gt;, now: Long, onTask: (Row) -&gt; Unit, close: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Badges.kt$@Composable fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = dotWord(state))</ID>
     <ID>CyclomaticComplexMethod:Buttons.kt$@Composable fun Button( text: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, variant: ButtonVariant = ButtonVariant.Gray, size: ButtonSize = ButtonSize.Md, icon: String? = null, enabled: Boolean = true, fill: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:Buttons.kt$@Composable fun Chip( text: String, onClick: (() -&gt; Unit)?, modifier: Modifier = Modifier, on: Boolean = false, late: Boolean = false, warn: Boolean = false, tone: ChipTone = ChipTone.Default, quiet: Boolean = false, icon: String? = null, trailingIcon: String? = null, trailingLabel: String? = null, )</ID>
@@ -374,7 +366,6 @@
     <ID>LambdaParameterInRestartableEffect:McpUi.kt$recheck</ID>
     <ID>LambdaParameterInRestartableEffect:MeetingPage.kt$onFocusNotes</ID>
     <ID>LargeClass:SharedCasesTest.kt$SharedCasesTest</ID>
-    <ID>LongMethod:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
     <ID>LongMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:ChangesUi.kt$@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun ChangesPager( hub: Hub, paths: List&lt;String&gt;, start: Int, reviewed: Set&lt;String&gt;, onKeep: (String) -&gt; Unit, onReverted: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
@@ -866,8 +857,6 @@
     <ID>ModifierMissing:AgentsUi.kt$AgentBody</ID>
     <ID>ModifierMissing:AgentsUi.kt$AgentScreen</ID>
     <ID>ModifierMissing:Attach.kt$AttachButton</ID>
-    <ID>ModifierMissing:AutopilotUi.kt$AutopilotPage</ID>
-    <ID>ModifierMissing:AutopilotUi.kt$AutopilotRow</ID>
     <ID>ModifierMissing:Badges.kt$Chevron</ID>
     <ID>ModifierMissing:BuildRows.kt$BuildRows</ID>
     <ID>ModifierMissing:ChangesUi.kt$ChangesPager</ID>
@@ -1023,8 +1012,6 @@
     <ID>ReturnCount:AgentsLogic.kt$fun reportText(a: Agent): String</ID>
     <ID>ReturnCount:AlarmLogic.kt$fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan</ID>
     <ID>ReturnCount:Attach.kt$private fun shrunkJpeg(file: File): ByteArray?</ID>
-    <ID>ReturnCount:AutopilotLogic.kt$fun spendLine(s: AutopilotState): String</ID>
-    <ID>ReturnCount:AutopilotUi.kt$@Composable fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -&gt; Unit)</ID>
     <ID>ReturnCount:ChatLogic.kt$fun turnEnd(events: List&lt;ChatEvent&gt;, label: String): String</ID>
     <ID>ReturnCount:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>ReturnCount:Checklist.kt$fun latestChecklist(events: List&lt;ChatEvent&gt;): List&lt;ChecklistItem&gt;?</ID>
