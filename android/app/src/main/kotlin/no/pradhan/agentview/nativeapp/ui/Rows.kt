@@ -95,6 +95,9 @@ sealed interface RowLead {
     data class Time(val text: String) : RowLead
 
     data object Blank : RowLead
+
+    // The title starts at the page's edge, on a page without rings or times.
+    data object None : RowLead
 }
 
 // One swipe of a row, or one thing a long press on a heading offers; TalkBack has it as an action with the same name.
@@ -222,6 +225,7 @@ private fun SideTime(text: String, modifier: Modifier = Modifier) = Text(
 private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifier: Modifier = Modifier) {
     when (lead) {
         RowLead.Blank -> Spacer(Modifier.width(Tokens.ringText))
+        RowLead.None -> Spacer(Modifier.width(Tokens.listPad))
         is RowLead.Time -> {
             // Grows with the text, so a time is never cut and the titles under each other stay in line.
             val wide = with(LocalDensity.current) { Tokens.timeW * (Type.meta.fontSize.toDp() / TIME_TEXT) }
@@ -367,7 +371,8 @@ fun <T> LazyListScope.itemGroup(
 ) {
     if (rows.isEmpty()) return
     val shown = shownRows(rows.size, open, limit)
-    item(key = "group-$title") { GroupHeading(title, hold = hold) }
+    // With a limit of 0 the closed group is only its line of more.
+    if (shown > 0) item(key = "group-$title") { GroupHeading(title, hold = hold) }
     items(rows.take(shown), key = key) { row(it) }
     if (shown < rows.size) item(key = "more-$title") { MoreRow(more(rows.size - shown), onOpen, start = start) }
 }

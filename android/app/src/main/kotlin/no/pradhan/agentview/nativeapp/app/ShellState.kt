@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.ui.SnackFloor
 
 // A build's spec and the build's chat.
@@ -28,6 +29,9 @@ class ShellState {
 
     // The memory to show on the Memory page, by id, taken by the page.
     val memory = MutableStateFlow<String?>(null)
+
+    // The sheet the Codex tab's header asked its page for.
+    val pageAsk = MutableStateFlow<PageAsk?>(null)
 
     // The Settings group to open, taken by the page.
     val settingsGroup = MutableStateFlow<String?>(null)

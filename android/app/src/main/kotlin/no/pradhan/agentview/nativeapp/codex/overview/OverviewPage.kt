@@ -98,7 +98,7 @@ fun OverviewPage(
 }
 
 private fun LazyListScope.needsSection(
-    needs: List<Need>,
+    needs: List<Need.Home>,
     now: Long,
     actions: TaskActions,
     links: HomeLinks,

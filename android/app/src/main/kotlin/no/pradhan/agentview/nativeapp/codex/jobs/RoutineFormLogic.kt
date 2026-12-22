@@ -53,6 +53,21 @@ fun routineForm(j: Row) = RoutineForm(
     quiet = j.long("quiet") == 1L
 ).scheduled(j.str("schedule"))
 
+private const val NAME_MAX = 40
+private val SENTENCE_END = Regex("[.!?](?=\\s|$)|\\n")
+
+// A routine's name from its instructions: the first sentence, cut at a word.
+fun nameFrom(prompt: String): String {
+    val first = prompt.trim().split(SENTENCE_END, limit = 2).first().trim()
+    if (first.length <= NAME_MAX) return first
+    val cut = first.take(NAME_MAX + 1)
+    return cut.substringBeforeLast(' ', cut.take(NAME_MAX)).trimEnd(' ', ',', ':', ';')
+}
+
+// New instructions. The name follows them until you give it another.
+fun RoutineForm.told(text: String): RoutineForm =
+    copy(prompt = text, name = if (name.isBlank() || name == nameFrom(prompt)) nameFrom(text) else name)
+
 // Custom is a choice only for a routine that has such a schedule, so it can be put back before saving.
 fun repeatChoices(form: RoutineForm) = KINDS + listOfNotNull((CUSTOM to CUSTOM_LABEL).takeIf { form.custom != null })
 

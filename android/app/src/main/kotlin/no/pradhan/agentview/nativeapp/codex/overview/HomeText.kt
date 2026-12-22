@@ -31,6 +31,7 @@ fun needTitle(n: Need) = when (n) {
     is Need.Chat -> n.chat.title.ifBlank { UNTITLED }
     is Need.Ask -> withoutEstimate(shownTitle(n.row))
     is Need.Confirm -> withoutEstimate(shownTitle(n.row))
+    is Need.Claim -> n.fact.str("text").orEmpty()
 }
 
 // What the chat asks or why its run waits, on one line.
@@ -48,7 +49,7 @@ private const val TO_CONFIRM = "To confirm"
 
 private fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(" · ")
 
-fun needLine(n: Need, titles: (String) -> String?): String = when (n) {
+fun needLine(n: Need.Home, titles: (String) -> String?): String = when (n) {
     is Need.Chat -> chatAsk(n.chat)
     is Need.Ask -> joined(shortPerson(n.row), if (n.drafted) "reply is drafted" else null)
     is Need.Confirm -> joined(TO_CONFIRM, originOf(n.row, titles))
@@ -59,6 +60,7 @@ fun needWhere(n: Need, now: Long, titles: (String) -> String?): String = when (n
     is Need.Chat -> joined("Needs you", folderName(n.chat.cwd), agoShort(n.at, now, " ago"))
     is Need.Ask -> joined(askPerson(n.row), askPlace(n.row), agoShort(n.at, now, " ago"))
     is Need.Confirm -> joined(TO_CONFIRM, originOf(n.row, titles), agoShort(n.at, now, " ago"))
+    is Need.Claim -> joined("Wants to remember", agoShort(n.at, now, " ago"))
 }
 
 // The card's line: "Now, until 22:35" or "In 12 min, until 22:35".

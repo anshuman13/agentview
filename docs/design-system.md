@@ -379,7 +379,8 @@ never import material3.
 - `AvIcon`: a codicon or line icon at a fixed size that ignores the font scale
 
 **Rows**
-- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time or blank), a title on one line
+- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, blank to stay in line with
+  ringed rows, or none to start at the edge), a title on one line
   (two from 1.3 text size), one muted line and one short time. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
@@ -388,8 +389,8 @@ never import material3.
 - `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
   `stateLine` puts the state's word in its colour on the muted line
 - `itemGroup`, `GroupHeading`, `MoreRow`: a muted heading without a count, the first three rows, then "Show N more". A
-  group without rows is not shown. `start` is where the text of "Show N more" begins. A long press on the heading offers
-  what `hold` does to the whole group, also as TalkBack actions
+  group without rows is not shown, and with `limit = 0` a closed one is only its line of more. `start` is where the text
+  of "Show N more" begins. A long press on the heading offers what `hold` does to the whole group, also as TalkBack actions
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
@@ -401,7 +402,8 @@ never import material3.
 - `ShowAll`: the muted "Show all N" line under a folded group
 
 **Controls**
-- `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button. One `Filled` button per screen,
+- `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
+  icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label. No
   button is pink
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
@@ -414,7 +416,8 @@ never import material3.
 **Overlays**
 - `Menu`, `MenuItem`, `MenuSeparator`, `MenuLabel`: a menu, its items, and a muted heading or fact line in it
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
-- `FormSheet`: a full-height form with Close, one button fixed above the keyboard, and "Discard changes?"
+- `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
+  ready, and "Discard changes?"
 - `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
   fixed at the bottom. The item's own title is the heading
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
@@ -435,7 +438,7 @@ never import material3.
 
 **Cards**
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes
-- `Tile`, `IconTile`: a Board card, and the wiki's page glyph on a grey tile
+- `Tile`: a Board card
 
 **Numbers and charts** (rules in [Charts](#charts))
 - `StatTile`: one number and the change that explains it, beside one chart (`shared/fixtures/stat-change.json`)

@@ -177,7 +177,7 @@ private fun JobSettings(
             Hairline()
         }
         if (fields.account) {
-            Pick("Account", accountLine(job.str("account"), job.profile, job.str("repo") != null), JobSheet.Form)
+            Pick("Account", accountLine(job.str("account")), JobSheet.Form)
             Hairline()
         }
         if (fields.quiet) {

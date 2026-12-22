@@ -198,12 +198,6 @@ fun reviewChips(list: ReviewList, stale: Int, changed: Int, recent: Int): List<R
 }.filter { it.count > 0 }
 
 // What waits on the Review page, for its row on the Library index; null when nothing does.
-fun reviewMeta(proposed: Int, stale: Int, changed: Int): String? = listOfNotNull(
-    if (proposed > 0) "${plural(proposed, "claim")} to review" else null,
-    if (stale > 0) "$stale stale" else null,
-    if (changed > 0) "$changed maybe changed" else null
-).joinToString(" · ").ifEmpty { null }
-
 class ReviewOps(
     private val store: CodexStore,
     private val snack: (String, (() -> Unit)?) -> Unit,

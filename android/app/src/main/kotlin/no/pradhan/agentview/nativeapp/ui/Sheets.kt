@@ -206,7 +206,8 @@ private fun SheetBody(
 }
 
 // A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. Close,
-// Back and the scrim ask before they drop a changed form; it does not drag, so a scroll cannot close it.
+// Back and the scrim ask before they drop a changed form; it does not drag, so a scroll cannot close it. The button is
+// filled once the form is ready.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormSheet(
@@ -258,8 +259,7 @@ fun FormSheet(
                     action,
                     onAction,
                     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                    variant = ButtonVariant.Filled,
-                    size = ButtonSize.Lg,
+                    variant = if (ready) ButtonVariant.Filled else ButtonVariant.Outlined,
                     enabled = ready,
                     fill = true
                 )
@@ -420,11 +420,12 @@ fun MoreButton(
     expanded: MutableState<Boolean> = remember {
         mutableStateOf(false)
     },
+    icon: String = "kebab-vertical",
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
 ) {
     var open by expanded
     Box(rowEndShift()) {
-        CompositionLocalProvider(LocalRowEnd provides false) { IconBtn("kebab-vertical", label, { open = true }) }
+        CompositionLocalProvider(LocalRowEnd provides false) { IconBtn(icon, label, { open = true }) }
         Box(
             Modifier.matchParentSize().padding(end = Tokens.sp4)
         ) { Menu(open, { open = false }) { content { open = false } } }

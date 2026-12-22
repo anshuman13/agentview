@@ -9,7 +9,6 @@ import no.pradhan.agentview.nativeapp.app.isMemoryRoute
 import no.pradhan.agentview.nativeapp.app.routeFor
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
-import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -36,31 +35,6 @@ class MemoryPageTest {
         assertFalse(isMemoryRoute("wiki:work:memory-notes"))
         assertEquals("more/memory", routeFor(DeepLink(codexRoute = claim)))
         assertEquals("assistant", routeFor(DeepLink(codexRoute = "wiki:work:p#a")))
-    }
-
-    @Test fun aMemoryIsFoundInEachGroup() {
-        val facts = listOf(
-            fact("wait", "text" to "a", "at" to NOW, "state" to "proposed"),
-            fact("new", "text" to "b", "at" to NOW),
-            fact("newer", "text" to "c", "at" to NOW + 1),
-            fact("old", "text" to "d", "at" to DAY_MS),
-            fact("gone", "text" to "e", "at" to NOW, "state" to "retired")
-        )
-        val g = memoryGroups(facts, emptyList(), "", NOW)
-        val at = listOf("wait", "newer", "new", "old", "gone").associateWith { memorySpot(g, 2, it)!!.index }
-        // head, then header and rows: 1 waiting, 2 yours, 1 stale, 2 folders, 1 retired
-        assertEquals(mapOf("wait" to 2, "newer" to 4, "new" to 5, "old" to 7, "gone" to 12), at)
-        assertTrue(memorySpot(g, 2, "gone")!!.retired)
-        assertEquals(9, memorySpot(g, 0, "gone")!!.index)
-        assertNull(memorySpot(g, 0, "none"))
-    }
-
-    @Test fun theHeadSaysHowManyMemoriesReachAChat() {
-        val long = "x".repeat(5_000)
-        val two = listOf(fact("a", "text" to long, "at" to 2), fact("b", "text" to "b", "at" to 1, profile = PERSONAL))
-        assertNull(reachText(emptyList()))
-        assertEquals("All 2 reach new chats", reachText(two))
-        assertEquals("2 of 3 reach new chats", reachText(two + fact("c", "text" to long, "at" to 1)))
     }
 
     @Test fun aSavedMemoryShowsUndoForADay() {

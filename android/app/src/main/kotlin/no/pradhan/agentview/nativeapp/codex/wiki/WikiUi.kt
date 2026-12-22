@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,146 +12,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.sessions.matchesWords
-import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.plural
-import androidx.compose.foundation.layout.Row as LayoutRow
-
-// Which sheet or dialog the wiki index has open; at most one at a time.
-private enum class IndexSheet { Ask, Create, Notes }
-
-@Composable
-fun WikiIndexPage(
-    st: CodexState,
-    profile: String?,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    onOpen: (Row) -> Unit,
-    onClaim: (Row) -> Unit,
-    onReview: () -> Unit,
-    onAsk: ((String) -> Unit)?
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val pages = remember(st.pages, profile) { st.pages.filter { matchesProfile(profile, it) } }
-    val facts = remember(st.facts, profile) { st.facts.filter { matchesProfile(profile, it) } }
-    val overview = remember(pages) { liveRows(pages).firstOrNull { it.str("section") == "overview" } }
-    val sections = remember(pages) { wikiSections(pages) }
-    val hits = remember(pages, facts, query) { searchWiki(pages, facts, query) }
-    val titles = remember(pages) { pages.associate { it.id to pageTitle(it) } }
-    val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
-    val stale = remember(pages, facts, meetings, now / MINUTE_MS) {
-        staleFacts(pageFacts(facts), pages, meetings, now)
-    }
-    val drift = remember(pages, facts, meetings, now / MINUTE_MS) { driftFacts(facts, pages, meetings, now) }
-    var sheet by remember { mutableStateOf<IndexSheet?>(null) }
-    val archived = remember(pages, query) { searchArchived(pages, query) }
-    var claimsShown by rememberSaveable(query) { mutableStateOf(CLAIMS_SHOWN) }
-    var note by remember { mutableStateOf<Row?>(null) }
-    val notes = remember(st.items, profile) { split(st.items, profile, now).notes }
-    val noteHits = remember(
-        notes,
-        query
-    ) { queryWords(query).let { w -> notes.filter { matchesWords(w, it.title, it.text) } } }
-    val waiting = remember(facts) { reviewProposals(facts).size }
-    val askWiki = onAsk?.let { ask -> { q: String -> ask(wikiAskText(q, pages, facts, null, now)) } }
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            LayoutRow(
-                Modifier.padding(top = Tokens.sp4, end = Tokens.sp4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SearchField(query, { query = it }, "Search the wiki", Modifier.weight(1f))
-                IconBtn("note", "Notes", { sheet = IndexSheet.Notes })
-                if (onAsk != null) IconBtn("sparkle", "Ask", { sheet = IndexSheet.Ask })
-            }
-        }
-        if (query.isNotBlank()) {
-            wikiSearchSection(
-                query, hits, titles, claimsShown, {
-                    claimsShown += CLAIMS_SHOWN
-                }, noteHits, archived, now, actions, readOnly, onOpen, onClaim, { note = it },
-                askWiki?.let { ask -> { ask(query.trim()) } }
-            )
-            return@LazyColumn
-        }
-        if (!readOnly) {
-            item {
-                LayoutRow(
-                    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    ProposeClaim(null, profile, actions)
-                    Button("New page", { sheet = IndexSheet.Create }, icon = "add")
-                }
-            }
-        }
-        item {
-            Group(
-                Modifier.padding(top = Tokens.sp4)
-            ) {
-                ListRow(
-                    "Review",
-                    reviewMeta(waiting, stale.size, drift.size),
-                    onClick = onReview,
-                    trailing = { Chevron() }
-                )
-            }
-        }
-        pageSections(overview, sections, facts, readOnly, actions, onOpen) { sheet = IndexSheet.Create }
-        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-    }
-    val close = { sheet = null }
-    when (sheet) {
-        IndexSheet.Create -> TextDialog("New page", "", "Create", { title ->
-            newPage(
-                title,
-                "Pages",
-                nextPageSort(sections),
-                proposalProfile(null, profile),
-                System.currentTimeMillis()
-            )?.let {
-                actions.create(it, "Page created")
-                onOpen(it)
-            }
-        }, close, maxLength = 120)
-        IndexSheet.Notes -> NotesSheet(
-            notes,
-            now,
-            actions,
-            proposalProfile(null, profile),
-            readOnly,
-            close
-        ) { note = it }
-        IndexSheet.Ask -> if (askWiki != null) ClaimTextSheet("Ask", "", "Ask", close, "Ask the wiki", onSave = askWiki)
-        null -> {}
-    }
-    note?.let { NoteSheet(it, actions) { note = null } }
-}
 
 private const val FLASH_MS = 1600L
 

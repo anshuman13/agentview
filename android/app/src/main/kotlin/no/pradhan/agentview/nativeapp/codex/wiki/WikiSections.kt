@@ -18,17 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.parseQuery
-import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalRowEnd
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -44,90 +38,6 @@ import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 private const val SUMMARY_LINES = 3
-
-internal const val CLAIMS_SHOWN = 50
-
-internal fun LazyListScope.wikiSearchSection(
-    query: String,
-    hits: WikiHits,
-    titles: Map<String, String>,
-    claimsShown: Int,
-    onMoreClaims: () -> Unit,
-    noteHits: List<Row>,
-    archived: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    onOpen: (Row) -> Unit,
-    onClaim: (Row) -> Unit,
-    onNote: (Row) -> Unit,
-    onAsk: (() -> Unit)?
-) {
-    val plain = parseQuery(query).words.joinToString(" ")
-    if (hits.pages.isEmpty() && hits.claims.isEmpty() && archived.isEmpty()) {
-        item {
-            EmptyState(
-                "Nothing in the wiki matches “$query”",
-                onAsk?.let { "Ask sends it to a new chat with every claim" },
-                icon = "search",
-                action = onAsk?.let { ask -> { Button("Ask the wiki", ask, size = ButtonSize.Sm) } }
-            )
-        }
-    }
-    if (hits.pages.isNotEmpty()) {
-        item { SectionHeader("Pages", hits.pages.size.toString()) }
-        item {
-            Group {
-                hits.pages.forEachIndexed { i, p ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        bolded(pageTitle(p), plain),
-                        wikiCardSummary(p, query).let { c ->
-                            c.text?.let {
-                                if (c.marked) bolded(it, plain) else it
-                            }
-                        },
-                        onClick = { onOpen(p) }
-                    )
-                }
-            }
-        }
-    }
-    if (hits.claims.isNotEmpty()) {
-        item { SectionHeader("Claims", hits.claims.size.toString()) }
-        item {
-            Group {
-                hits.claims.take(claimsShown).forEachIndexed { i, f ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        bolded(f.str("text") ?: "", plain),
-                        f.str("page_id")?.let { titles[it] } ?: "Memory",
-                        onClick = { onClaim(f) }
-                    )
-                }
-            }
-        }
-        val left = hits.claims.size - claimsShown
-        if (left > 0) {
-            item {
-                Button(
-                    "Show more ($left)",
-                    onMoreClaims,
-                    Modifier.padding(start = Tokens.listPad),
-                    size = ButtonSize.Sm
-                )
-            }
-        }
-    }
-    if (noteHits.isNotEmpty()) {
-        item { SectionHeader("Notes", noteHits.size.toString()) }
-        lazyGroup(noteHits, key = { "note:${it.key}" }) { NoteRow(it, now, actions, readOnly, onNote) }
-    }
-    if (archived.isNotEmpty()) {
-        item { SectionHeader("Archived", archived.size.toString()) }
-        lazyGroup(archived, key = { "archived:${it.key}" }) { ArchivedRow(it, now, actions, readOnly) }
-    }
-}
 
 // Claims untouched for 90 days, each with Confirm and Retire.
 internal fun LazyListScope.staleClaims(
@@ -189,68 +99,6 @@ internal fun LazyListScope.recentClaims(
             onClick = { onClaim(e.fact) },
             state = if (e.kind == FeedKind.Contested) ({ Badge("Contested", BadgeTone.Waiting) }) else null
         )
-    }
-}
-
-internal fun LazyListScope.pageSections(
-    overview: Row?,
-    sections: List<WikiSection>,
-    facts: List<Row>,
-    readOnly: Boolean,
-    actions: TaskActions,
-    onOpen: (Row) -> Unit,
-    onCreate: () -> Unit
-) {
-    overview?.let { o ->
-        item {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                ListRow(pageTitle(o), o.str("summary")?.let { firstLine(it) }, onClick = { onOpen(o) })
-            }
-        }
-    }
-    if (sections.isEmpty() && overview == null) {
-        item {
-            EmptyState(
-                "No pages yet",
-                icon = "book",
-                action = if (readOnly) {
-                    null
-                } else {
-                    (
-                        {
-                            Button("New page", onCreate)
-                        }
-                        )
-                }
-            )
-        }
-    }
-    sections.forEach { s ->
-        item { SectionHeader(s.name, s.pages.size.toString()) }
-        item {
-            Group {
-                s.pages.forEachIndexed { i, p ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        pageTitle(p),
-                        leading = { PageIcon(p) },
-                        onClick = { onOpen(p) },
-                        state = if (pageNeedsReview(p, facts)) ({ Badge("Needs review", BadgeTone.Waiting) }) else null,
-                        menu = { dismiss ->
-                            MenuItem("Open", "file", {
-                                dismiss()
-                                onOpen(p)
-                            })
-                            MenuSeparator()
-                            MenuItem("Archive", "archive", {
-                                dismiss()
-                                actions.change(p, mapOf("state" to "retired"), "Archived ${pageTitle(p)}")
-                            }, danger = true)
-                        }
-                    )
-                }
-            }
-        }
     }
 }
 

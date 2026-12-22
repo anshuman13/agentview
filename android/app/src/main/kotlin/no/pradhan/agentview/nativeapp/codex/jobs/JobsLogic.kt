@@ -4,7 +4,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.composer.toolId
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
@@ -44,31 +43,6 @@ fun scheduleOf(kind: String, day: String, time: String) = when (kind) {
     "hourly" -> "hourly"
     "weekly" -> "weekly $day $time"
     else -> "$kind $time"
-}
-
-fun describeSchedule(s: String?): String {
-    val t = (s ?: "").trim().lowercase()
-    val m = SCHEDULE.find(t)
-    if (m == null) {
-        val once = Regex("^once (\\S+) (\\S+)$", RegexOption.IGNORE_CASE).find((s ?: "").trim())
-        if (once != null) {
-            val day = runCatching {
-                java.time.LocalDate.parse(
-                    once.groupValues[1]
-                ).atStartOfDay(codexZone).toInstant().toEpochMilli()
-            }.getOrNull()
-            return "Once, ${day?.let { weekdayDate(it) } ?: once.groupValues[1]} at ${once.groupValues[2]}"
-        }
-        return if (t.isEmpty()) "Weekdays at 08:00" else "Cron ${(s ?: "").trim()}"
-    }
-    val kind = m.groupValues[1]
-    val time = m.groupValues[TIME_GROUP].ifEmpty { "08:00" }.padStart(CLOCK_CHARS, '0')
-    return when (kind) {
-        "hourly" -> "Every hour"
-        "daily" -> "Every day at $time"
-        "weekdays" -> "Weekdays at $time"
-        else -> "${DAY_NAMES[DAYS.indexOf(m.groupValues[2].ifEmpty { "mon" })]} at $time"
-    }
 }
 
 class JobPreset(val name: String, val schedule: String, val prompt: String)
@@ -189,7 +163,7 @@ fun heldUntil(j: Row, paused: List<SyncPaused>, now: Long) = paused.firstOrNull 
     it.scan == jobScan(j) && it.until > now
 }?.until
 
-// The row's second line: the schedule, then why the job is queued or when it runs next.
+// The When line of a routine's page: the schedule, then why the job is queued or when it runs next.
 fun jobMeta(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): String {
     val next = j.long("next_run_at")
     val queued = isQueued(j, own, now)
@@ -290,11 +264,7 @@ fun jobFields(j: Row): JobFields {
     )
 }
 
-fun accountLine(account: String?, profile: String, coding: Boolean) = when {
-    knownAccount(account) != null -> ACCOUNT_LABEL.getValue(account.orEmpty())
-    coding -> "Auto"
-    else -> "Auto, ${ACCOUNT_LABEL[profileAccount(profile)]}"
-}
+fun accountLine(account: String?): String = knownAccount(account)?.let(ACCOUNT_LABEL::getValue) ?: "Auto"
 
 fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf {
     it.isNotBlank()

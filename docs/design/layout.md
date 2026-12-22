@@ -66,7 +66,8 @@ How much a list row may carry. The eye should find the one thing to do without r
   last in the menu.
 - Batch actions sit in the section's header, not as a band above the rows.
 - At most one badge per row, for state only (To review, Failed, Running). A badge never repeats what the title says.
-- A routine's row is its name, its schedule with the next run, and one badge.
+- A routine's row is its name, its schedule with the next run, and one badge. On the phone the badge is a word on the
+  muted line, and the next run shows only when the schedule does not say it.
 - A task's row is its check, its title and one meta line: the due time, then at most one of repeats, the checklist count,
   priority (desktop) or where it came from. Tags and the profile are not on the row.
 - A meeting's row is its title and one meta line, with Live while it runs. No avatars or count badges.

@@ -28,19 +28,17 @@ import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
 import no.pradhan.agentview.nativeapp.sessions.since
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Markdown
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
@@ -51,8 +49,9 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.ui.stateLine
 
-internal const val NEEDS_MAC = "Needs the Mac"
+private const val NEEDS_MAC = "Needs the Mac"
 private const val EDIT_LINES = 6
 
 // Files are read from the Mac each time and never kept here. A short drop, as on the way back to the app, does not
@@ -154,11 +153,7 @@ private fun FileList(
     when {
         offline -> EmptyState(NEEDS_MAC, "The files are read from the Mac and are not kept on the phone")
         list == null && files.error.isEmpty() -> EmptyState("Loading files…")
-        list == null -> EmptyState(
-            "Could not load the files",
-            files.error,
-            action = { Button("Retry", load, size = ButtonSize.Sm) }
-        )
+        list == null -> FailedState("Could not load the files", load, details = files.error, small = true)
         else -> {
             if (list.isEmpty()) {
                 EmptyState(
@@ -176,17 +171,14 @@ private fun FileList(
 private fun FileRows(hub: Hub, list: List<MemoryFile>, folder: String, onOpen: (MemoryFile) -> Unit) {
     val now = remember(list) { System.currentTimeMillis() }
     Group {
-        list.forEachIndexed { i, f ->
-            if (i > 0) Hairline()
-            val mark = rememberMark(hub, f, folder, now)
-            ListRow(
+        list.forEach { f ->
+            val mark = rememberMark(hub, f, folder, now)?.mark
+            val about = f.description.ifEmpty { memoryWhere(f, folder) }
+            ItemRow(
                 f.name,
-                listOf(f.description, memoryWhere(f, folder), if (f.at > 0) since(f.at, now) else "")
-                    .filter { it.isNotEmpty() }.joinToString(" · "),
-                state = mark?.let { { MarkBadge(it) } },
-                fitState = true,
-                trailing = { AvIcon("chevron-right", tint = av.fgMuted) },
-                onClick = { onOpen(f) }
+                { onOpen(f) },
+                RowLead.None,
+                line = mark?.let { stateLine(it, if (it == "Conflicts") av.needsYou else av.fgMuted, about) } ?: about
             )
         }
     }
@@ -197,9 +189,6 @@ private fun rememberMark(hub: Hub, f: MemoryFile, folder: String, now: Long): Me
     val facts by hub.codex.state.select { it.facts }
     return remember(f, facts, folder) { memoryMark(f, facts, segmentOf(folder), now) }
 }
-
-@Composable
-private fun MarkBadge(m: MemoryMark) = Badge(m.mark, if (m.mark == "Conflicts") BadgeTone.Waiting else BadgeTone.Quiet)
 
 @Composable
 private fun AddRule(newRules: String?, state: FolderState) {
@@ -222,6 +211,8 @@ private fun AddRule(newRules: String?, state: FolderState) {
     )
 }
 
+private fun changedText(f: MemoryFile, now: Long) = if (f.at > 0) " · ${since(f.at, now)}" else ""
+
 // One file: its text, with Edit when it can be written and Forget when it is a memory.
 @Composable
 private fun FileMemory(hub: Hub, folder: String, f: MemoryFile, state: FolderState, frame: MemoryFrame) {
@@ -241,7 +232,7 @@ private fun FileMemory(hub: Hub, folder: String, f: MemoryFile, state: FolderSta
             Modifier.padding(horizontal = Tokens.listPad),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
-            Text(memoryWhere(f, folder), style = Type.footnote, color = av.fgMuted)
+            Text("${memoryWhere(f, folder)}${changedText(f, now)}", style = Type.footnote, color = av.fgMuted)
             mark?.let { Text(markLine(it, f.at, now), style = Type.footnote, color = av.fgMuted) }
             val text = draft
             if (text != null) {

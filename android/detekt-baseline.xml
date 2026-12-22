@@ -132,9 +132,6 @@
     <ID>CognitiveComplexMethod:WikiClaimRow.kt$@Composable internal fun ClaimRow( c: Claim, now: Long, actions: TaskActions, review: ReviewOps, page: String, onOpenChat: (String) -&gt; Unit, stale: Boolean = false, flash: Boolean = false, mentions: List&lt;Row&gt; = emptyList(), onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>CognitiveComplexMethod:WikiReview.kt$@Composable fun ReviewListPage( st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: ReviewOps, readOnly: Boolean, nav: ReviewNav )</ID>
     <ID>CognitiveComplexMethod:WikiReview.kt$@Composable private fun ReviewClaimRow( st: CodexState, fact: Row, ops: ReviewOps, readOnly: Boolean, picked: Boolean, toggle: () -&gt; Unit, onClaim: (Row) -&gt; Unit, onOpenChat: (String) -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:WikiSections.kt$internal fun LazyListScope.pageSections( overview: Row?, sections: List&lt;WikiSection&gt;, facts: List&lt;Row&gt;, readOnly: Boolean, actions: TaskActions, onOpen: (Row) -&gt; Unit, onCreate: () -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:WikiSections.kt$internal fun LazyListScope.wikiSearchSection( query: String, hits: WikiHits, titles: Map&lt;String, String&gt;, claimsShown: Int, onMoreClaims: () -&gt; Unit, noteHits: List&lt;Row&gt;, archived: List&lt;Row&gt;, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onNote: (Row) -&gt; Unit, onAsk: (() -&gt; Unit)? )</ID>
-    <ID>CognitiveComplexMethod:WikiSheets.kt$@Composable internal fun NotesSheet( notes: List&lt;Row&gt;, now: Long, actions: TaskActions, profile: String, readOnly: Boolean, onDismiss: () -&gt; Unit, onNote: (Row) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:WikiUi.kt$@Composable fun WikiPageView( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>CognitiveComplexMethod:WorkFold.kt$private fun foldGroups( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, cards: Set&lt;String&gt;, endsChat: Boolean ): List&lt;FoldRow&gt;</ID>
     <ID>CognitiveComplexMethod:WorkFold.kt$private fun workOf(items: List&lt;Item&gt;, span: Span): Work</ID>
@@ -296,8 +293,6 @@
     <ID>CyclomaticComplexMethod:WikiLogic.kt$fun pageClaims(facts: List&lt;Row&gt;, pageId: String?, now: Long): List&lt;ClaimGroup&gt;</ID>
     <ID>CyclomaticComplexMethod:WikiReview.kt$@Composable private fun ReviewClaimRow( st: CodexState, fact: Row, ops: ReviewOps, readOnly: Boolean, picked: Boolean, toggle: () -&gt; Unit, onClaim: (Row) -&gt; Unit, onOpenChat: (String) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:WikiReviewLogic.kt$fun reviewList(pages: List&lt;Row&gt;, facts: List&lt;Row&gt;, filter: String): ReviewList</ID>
-    <ID>CyclomaticComplexMethod:WikiSections.kt$internal fun LazyListScope.wikiSearchSection( query: String, hits: WikiHits, titles: Map&lt;String, String&gt;, claimsShown: Int, onMoreClaims: () -&gt; Unit, noteHits: List&lt;Row&gt;, archived: List&lt;Row&gt;, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onNote: (Row) -&gt; Unit, onAsk: (() -&gt; Unit)? )</ID>
-    <ID>CyclomaticComplexMethod:WikiUi.kt$@Composable fun WikiIndexPage( st: CodexState, profile: String?, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onReview: () -&gt; Unit, onAsk: ((String) -&gt; Unit)? )</ID>
     <ID>CyclomaticComplexMethod:WikiUi.kt$@Composable fun WikiPageView( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:WorkFold.kt$fun claimsOf(items: List&lt;Item&gt;): List&lt;Claim&gt;</ID>
     <ID>CyclomaticComplexMethod:WorkFold.kt$private fun foldGroups( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, cards: Set&lt;String&gt;, endsChat: Boolean ): List&lt;FoldRow&gt;</ID>
@@ -352,7 +347,6 @@
     <ID>LongMethod:TravelUi.kt$@Composable fun TravelScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:TravelUi.kt$@Composable private fun TripView( hub: Hub, trip: Trip, receipts: List&lt;Receipt&gt;, home: String, onBack: () -&gt; Unit, reload: () -&gt; Unit )</ID>
     <ID>LongMethod:WikiClaimRow.kt$@Composable internal fun ClaimRow( c: Claim, now: Long, actions: TaskActions, review: ReviewOps, page: String, onOpenChat: (String) -&gt; Unit, stale: Boolean = false, flash: Boolean = false, mentions: List&lt;Row&gt; = emptyList(), onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
-    <ID>LongMethod:WikiUi.kt$@Composable fun WikiIndexPage( st: CodexState, profile: String?, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onReview: () -&gt; Unit, onAsk: ((String) -&gt; Unit)? )</ID>
     <ID>LongMethod:WikiUi.kt$@Composable fun WikiPageView( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:ChangesUi.kt$( hub: Hub, load: Loaded&lt;GitStatus&gt;, branch: BranchDiff?, basePicked: Boolean, onBases: () -&gt; Unit, picked: Picked, ops: GitOps, message: MutableState&lt;String&gt;, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, diffMenu: DiffMenu, onOpenFinding: (Finding) -&gt; Unit )</ID>
     <ID>LongParameterList:ChangesUi.kt$GitOps$(val hub: Hub, val cwd: String, private val reload: () -&gt; Unit, val onDiscard: (List&lt;GitFile&gt;) -&gt; Unit, val viewed: Map&lt;String, String&gt;, val hashes: Map&lt;String, String&gt;, val toggleViewed: (GitFile) -&gt; Unit, val onReview: (GitFile) -&gt; Unit)</ID>
@@ -383,9 +377,7 @@
     <ID>LongParameterList:WikiReview.kt$( st: CodexState, fact: Row, ops: ReviewOps, readOnly: Boolean, picked: Boolean, toggle: () -&gt; Unit, onClaim: (Row) -&gt; Unit, onOpenChat: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:WikiSections.kt$( page: Row, groups: List&lt;ClaimGroup&gt;, pending: Boolean, actions: TaskActions, onAsk: (() -&gt; Unit)?, onRename: () -&gt; Unit, onReview: () -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongParameterList:WikiSections.kt$( page: Row, groups: List&lt;ClaimGroup&gt;, stat: PageStats?, now: Long, readOnly: Boolean, profile: String?, actions: TaskActions, proposed: List&lt;Row&gt;, decided: String?, onAsk: (() -&gt; Unit)?, onRename: () -&gt; Unit, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onRejectAll: () -&gt; Unit, onApproveAll: () -&gt; Unit )</ID>
-    <ID>LongParameterList:WikiSections.kt$( query: String, hits: WikiHits, titles: Map&lt;String, String&gt;, claimsShown: Int, onMoreClaims: () -&gt; Unit, noteHits: List&lt;Row&gt;, archived: List&lt;Row&gt;, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onNote: (Row) -&gt; Unit, onAsk: (() -&gt; Unit)? )</ID>
     <ID>LongParameterList:WikiUi.kt$( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
-    <ID>LongParameterList:WikiUi.kt$( st: CodexState, profile: String?, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onReview: () -&gt; Unit, onAsk: ((String) -&gt; Unit)? )</ID>
     <ID>LoopWithTooManyJumpStatements:Charts.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:CodexOverview.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:CodexStore.kt$CodexStore$while</ID>
@@ -682,7 +674,6 @@
     <ID>ModifierMissing:Voice.kt$VoiceButton</ID>
     <ID>ModifierMissing:VoiceMode.kt$VoicePanel</ID>
     <ID>ModifierMissing:WikiReview.kt$ReviewListPage</ID>
-    <ID>ModifierMissing:WikiUi.kt$WikiIndexPage</ID>
     <ID>ModifierMissing:WikiUi.kt$WikiPageView</ID>
     <ID>ModifierNaming:Fields.kt$action</ID>
     <ID>ModifierWithoutDefault:Buttons.kt$modifier</ID>
@@ -766,7 +757,6 @@
     <ID>ReturnCount:HubCodex.kt$fun Hub.askCodex(question: String, profile: String): Boolean</ID>
     <ID>ReturnCount:HubCodex.kt$private fun Hub.saveMemoryClaim(fact: Row?): RememberedClaim?</ID>
     <ID>ReturnCount:HubCodex.kt$suspend fun Hub.askAnswer(question: String, profile: String): Result&lt;String&gt;</ID>
-    <ID>ReturnCount:JobsLogic.kt$fun describeSchedule(s: String?): String</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$@Suppress("DEPRECATION") private fun sharedFrom(intent: Intent): SharedItem?</ID>
     <ID>ReturnCount:MarketLogic.kt$fun chartCloses(rows: List&lt;Bar&gt;, quote: Quote?, currency: String): List&lt;Bar&gt;</ID>
     <ID>ReturnCount:MarketLogic.kt$fun sectorShares(data: FinanceData, market: MarketData): List&lt;Share&gt;</ID>

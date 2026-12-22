@@ -70,7 +70,7 @@ fun TaskActions.putOff(r: Row, now: Long) =
     if (r.status == "suggested") snoozeAsk(r, snoozeLaterAt(r.at, now, r.profile)) else snoozeLater(r)
 
 @Composable
-internal fun NeedRow(n: Need, now: Long, actions: TaskActions, onOpen: () -> Unit) = when (n) {
+internal fun NeedRow(n: Need.Home, now: Long, actions: TaskActions, onOpen: () -> Unit) = when (n) {
     is Need.Chat -> NeedItem(n, now, onOpen)
     is Need.Ask -> {
         val r = n.row
@@ -103,7 +103,7 @@ private class TaskSwipes(val start: RowSwipe, val end: RowSwipe)
 
 @Composable
 private fun NeedItem(
-    n: Need,
+    n: Need.Home,
     now: Long,
     onOpen: () -> Unit,
     swipes: TaskSwipes? = null,

@@ -161,12 +161,3 @@ fun Tile(
         trailing?.invoke()
     }
 }
-
-// A row's leading icon on a grey square: the wiki's page and note glyphs (Android only).
-@Composable
-fun IconTile(icon: String, modifier: Modifier = Modifier) = Box(
-    modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.sunken),
-    contentAlignment = Alignment.Center
-) {
-    AvIcon(icon, null, tint = av.fgMuted)
-}

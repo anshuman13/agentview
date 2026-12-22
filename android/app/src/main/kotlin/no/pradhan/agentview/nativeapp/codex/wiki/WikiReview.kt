@@ -119,12 +119,7 @@ private fun ReviewClaimRow(
                 selected = picked,
                 onClick = toggle,
                 trailing = {
-                    Button(
-                        "Approve",
-                        { ops.approve(listOf(fact)) },
-                        variant = ButtonVariant.Filled,
-                        size = ButtonSize.Sm
-                    )
+                    Button("Approve", { ops.approve(listOf(fact)) }, size = ButtonSize.Sm)
                 },
                 menu = { dismiss ->
                     val pick = { act: () -> Unit ->
@@ -239,7 +234,6 @@ private fun LazyListScope.proposalSections(
     item(key = "head:${s.key}") {
         SectionHeader(
             s.title,
-            s.claims.size.toString(),
             action = if (readOnly) {
                 null
             } else {

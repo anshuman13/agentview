@@ -345,6 +345,7 @@ private fun CodexHeader(
             pageMenu(hub, nav, profile, now)
         },
         area = page.key.takeIf { nav.route == null },
+        add = pageAdd(hub, nav),
     )
 }
 
@@ -376,11 +377,34 @@ private val SHOW_FILTERS = listOf("all", WORK, PERSONAL)
 
 private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable (() -> Unit) -> Unit)? {
     val page = nav.page
-    return if (nav.route == null && page is Extra && page.root == "meetings") {
+    return if (nav.route == null && page is Extra && page.root in setOf("meetings", "wiki")) {
         { close -> ExtraMenu(page.key, hub, profile, now, nav::push, close) }
     } else {
         null
     }
+}
+
+// The header's + on the pages that have something to add.
+private fun pageAdd(hub: Hub, nav: CodexNav): (@Composable () -> Unit)? {
+    val ask = { what: PageAsk -> hub.shell.pageAsk.value = what }
+    return when {
+        hub.readOnly || nav.route != null -> null
+        nav.page == Extra("jobs") -> { { IconBtn("add", "New routine", { ask(PageAsk.NewRoutine) }) } }
+        nav.page == Extra("wiki") -> { { LibraryAdd(ask) } }
+        else -> null
+    }
+}
+
+@Composable
+private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add") { close ->
+    MenuItem("New page", "book", {
+        close()
+        onAsk(PageAsk.NewPage)
+    })
+    MenuItem("Propose claim", "checklist", {
+        close()
+        onAsk(PageAsk.ProposeClaim)
+    })
 }
 
 private val DRAWER_ROWS = listOf(
@@ -600,7 +624,8 @@ private fun CodexTopBar(
     onSearch: (() -> Unit)?,
     onDisplay: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
-    area: String? = null
+    area: String? = null,
+    add: (@Composable () -> Unit)? = null
 ) {
     PageHeader(
         title,
@@ -610,6 +635,7 @@ private fun CodexTopBar(
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
         if (onDisplay != null) IconBtn("settings", "Display", onDisplay)
+        add?.invoke()
         if (menu != null) MoreButton { close -> menu(close) }
     }
 }

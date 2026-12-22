@@ -92,7 +92,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
   order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
   app for Slack, in the thread for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
   confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
-  Only a tap on Send posts a reply; text typed and not sent is kept as the draft
+  Only a tap on Send posts a reply; text typed and not sent is kept as the draft. The Memory page opens it with only the
+  memories that wait for approval; Home does not count those
 
 ### Ask bar
 
@@ -337,6 +338,9 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
 
 - **Index**: a search over pages and claims, New page, Propose claim (phone), Ask (a new chat with the claims), Review,
   and the sections with Needs review marks. Memories are left out of the index and of Review
+- **Index on the phone** (`codex/wiki/WikiIndex.kt`): a search, one row "3 claims to review" while any wait, then the pages
+  by section, five each and then "Show N more". A page says Needs review in its muted line and has Archive on a long press.
+  New page and Propose claim are in the header's +, Notes, Ask and Review claims in the More menu
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
@@ -380,18 +384,22 @@ The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it l
 
 More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
 
-- **Groups**, hidden when empty: Needs your OK, You (pinned first, then newest), Still true? (over 90 days old), Projects
-  and a folded Retired (`memoryGroups`). One search covers the claims and the files; the menu picks work or personal
-- **Line at the top**: how many memories reach new chats, up to 6000 characters (`preferences-left.json`)
-- **Row**: the text, when, and the chat it came from as a link. Approve, Edit, Reject, Pin, Retire, Confirm and Restore each
-  have Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
+- **To approve**: one row, "2 memories to approve", opens them in [Go through](#home) with Approve and Reject, and Edit in
+  the More menu. A memory says there what it would replace, and "From Fix the login bug" opens that chat
+- **Groups**, hidden when empty (`memoryGroups`): Remembered (pinned first, then newest, seven and then "Show N more"),
+  Still true? (over 90 days old; a swipe right is Confirm, left Retire), Projects and a folded Retired (a swipe right is
+  Restore). One search covers the claims and the files; the More menu picks work or personal and the header's + is Remember
+- **Row**: the text and one muted line: pinned or contested, when, and where it came from. A tap opens the memory's own
+  page with its whole text, the chat as a link and whether new chats get it (up to 6000 characters do,
+  `preferences-left.json`). The page and a long press have Copy, Edit, Pin, Resolve, Retire and Open chat, each change with
+  Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
 - **Projects**: the folders with rule or memory files. A folder opens its files, with Edit, Forget and Add a rule
-- **Offline**: claims show and change from the phone's copy; files say "Needs the Mac"
+- **Offline**: claims show and change from the phone's copy; the files need the Mac
 
 ### Routines
 
 A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run, and at most one
-badge: Running, Queued, Failed or Off. A job held by its account's usage limit says until when (`job-held.json`). Run now
+badge: Running, Queued, Failed or Off (the phone's row is below). A job held by its account's usage limit says until when (`job-held.json`). Run now
 runs it once within a minute, also when it is off.
 
 A job's page has the name, When (`job-schedule.json`), the prompt, Only push when it found something, and its runs newest
@@ -401,12 +409,17 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
 - **Desktop** (`desktop/app/src/hub/jobs/`): New routine, the kind buttons, day and time, or a custom line the hub can run
   (Custom starts as once, an hour from now), and the tasks a job added. It shows the account and where the job runs but cannot change them
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
-  `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In
-  chats with the timers and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the
-  page opens and when a chat starts or ends a turn; a tap opens the chat), and Finished, folded, with the one-off routines
-  that will not run again and Delete on each. In chats and Finished are left out when empty. An empty
-  list offers four presets. New routine, a preset, and the settings rows and instructions on a routine's page open one
-  form (`codex/jobs/RoutineFormUi.kt`): Name, Instructions, Account (Auto runs on the profile's account), Allowed tools
-  (`toggle-connector.json`), Repeats, Day, Time and the push switch. Nothing is saved before its button, and only what
+  `RoutinesLogic.kt`). First the routines, the failed ones on top with the first line of why, seven and then "Show N
+  more". Then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), and In chats with the timers
+  and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the page opens and when a
+  chat starts or ends a turn; a tap opens the chat). Last, "Show N off or finished" with the routines that are off and the
+  one-off ones that will not run again; one that failed stays on top for a day
+- **A phone row** says when in words, also for a cron line: "Weekdays 07:30", "Every half hour, 08 to 17"
+  (`ScheduleWords.kt`). A line that has no short words shows as it is, with the next run. A long press has Run now, Disable
+  and Delete
+- **The phone's form**: the header's +, one of the four presets of an empty list, and the settings rows and instructions
+  on a routine's page open it (`codex/jobs/RoutineFormUi.kt`): Instructions, Name (a new routine takes it from the first
+  sentence until you change it), Repeats, Day, Time, the push switch, Account (Auto runs on the profile's account) and
+  Allowed tools (`toggle-connector.json`). Nothing is saved before its button, and only what
   changed is (`job-edit.json`). A one-off or cron schedule shows as Custom and stays unless Repeats is changed. Repo and
   provider keep pickers of their own on the page. A run has Copy output, Search and Ask the agent (`run-ask.json`)

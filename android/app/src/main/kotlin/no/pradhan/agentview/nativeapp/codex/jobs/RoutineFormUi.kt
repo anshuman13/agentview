@@ -15,8 +15,8 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
+import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.FormSheet
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -37,8 +37,8 @@ private class FormLook(
     val title: String,
     val action: String,
     val profile: String,
-    val coding: Boolean,
-    val rows: JobFields
+    val rows: JobFields,
+    val new: Boolean = false
 )
 
 @Composable
@@ -50,14 +50,14 @@ internal fun NewRoutineSheet(
     onDismiss: () -> Unit
 ) {
     val rows = JobFields(provider = false, account = true, quiet = true, tools = true)
-    RoutineSheet(hub, FormLook("New routine", "Create routine", profile, false, rows), start, { _, form ->
+    RoutineSheet(hub, FormLook("New routine", "Create", profile, rows, new = true), start, { _, form ->
         actions.create(newRoutine(profile, form, System.currentTimeMillis()), "Routine created")
     }, onDismiss)
 }
 
 @Composable
 internal fun EditRoutineSheet(hub: Hub, actions: TaskActions, job: Row, onDismiss: () -> Unit) {
-    val look = FormLook("Edit routine", "Save", job.profile, job.str("repo") != null, jobFields(job))
+    val look = FormLook("Edit routine", "Save", job.profile, jobFields(job))
     RoutineSheet(hub, look, routineForm(job), { from, to ->
         val patch = formEdits(from, to)
         if (patch.isNotEmpty()) actions.change(job, patch, "Routine saved")
@@ -82,18 +82,12 @@ private fun RoutineSheet(
         onSave(from, form)
         onDismiss()
     }, onDismiss) {
-        FormText(form, change)
-        AccessGroup(form, look, probe, pick)
+        FormText(form, look.new, change)
         ScheduleGroup(form, change, pick)
         if (look.rows.quiet) {
-            Group {
-                ListRow(
-                    QUIET_TITLE,
-                    "A reply starting with NOTHING NEW is kept in the runs but not pushed",
-                    toggle = Toggle(form.quiet) { change(form.copy(quiet = it)) }
-                )
-            }
+            Group { ListRow(QUIET_TITLE, toggle = Toggle(form.quiet) { change(form.copy(quiet = it)) }) }
         }
+        AccessGroup(form, look, probe, pick)
     }
     picker?.let { FormPickerSheet(hub, it, form, look.profile, probe, change) { picker = null } }
 }
@@ -120,7 +114,7 @@ private fun AccessGroup(form: RoutineForm, look: FormLook, probe: McpProbe, onPi
     if (!look.rows.account && !look.rows.tools) return
     Group {
         if (look.rows.account) {
-            ValueRow("Account", accountLine(form.account, look.profile, look.coding)) { onPick(FormPicker.Account) }
+            ValueRow("Account", accountLine(form.account)) { onPick(FormPicker.Account) }
         }
         if (look.rows.account && look.rows.tools) Hairline()
         if (look.rows.tools) {
@@ -129,20 +123,23 @@ private fun AccessGroup(form: RoutineForm, look: FormLook, probe: McpProbe, onPi
     }
 }
 
+// A new routine asks for a name only once its instructions have given it one.
 @Composable
-private fun FormText(form: RoutineForm, onChange: (RoutineForm) -> Unit) {
+private fun FormText(form: RoutineForm, new: Boolean, onChange: (RoutineForm) -> Unit) {
     Column(
         Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
-        TextField(form.name, { onChange(form.copy(name = it)) }, label = "Name", singleLine = true)
         TextField(
             form.prompt,
-            { onChange(form.copy(prompt = it)) },
+            { onChange(if (new) form.told(it) else form.copy(prompt = it)) },
             label = "Instructions",
             placeholder = "What should it do each time?",
             minLines = PROMPT_LINES
         )
+        if (!new || form.prompt.isNotBlank() || form.name.isNotEmpty()) {
+            TextField(form.name, { onChange(form.copy(name = it)) }, label = "Name", singleLine = true)
+        }
     }
 }
 
@@ -164,7 +161,7 @@ private fun ScheduleGroup(form: RoutineForm, onChange: (RoutineForm) -> Unit, on
 
 @Composable
 private fun ValueRow(title: String, value: String, onClick: () -> Unit) =
-    ListRow(title, onClick = onClick, trailing = { Chevron(value) })
+    FactRow(title, value, leads = true, onClick = onClick)
 
 private fun dayName(i: Int) = DAY_NAMES[i].removeSuffix("s")
 

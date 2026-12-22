@@ -1,7 +1,9 @@
 package no.pradhan.agentview.nativeapp.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
@@ -9,6 +11,7 @@ import no.pradhan.agentview.nativeapp.app.hub.review
 import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
+import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
@@ -29,6 +32,8 @@ import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
+import no.pradhan.agentview.nativeapp.codex.wiki.LibraryNav
+import no.pradhan.agentview.nativeapp.codex.wiki.LibrarySheets
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewListPage
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewNav
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiIndexPage
@@ -147,12 +152,7 @@ fun ExtraContent(
         ) -> PersonPage(hub, st, key, now, actions, ops, openMeeting, { f -> push(claimRoute(f)) }, onTask) {
             push("meeting:${it.key}#notes")
         }
-        route == "wiki" -> WikiIndexPage(
-            st, profile, now, actions, hub.readOnly, {
-                push("wiki:${it.key}")
-            }, { f -> push(claimRoute(f)) }, { push("review") },
-            if (hub.readOnly) null else ({ text -> hub.askCodex(text, proposalProfile(null, profile)) })
-        )
+        route == "wiki" -> LibraryPage(hub, st, profile, now, actions, push)
         route.startsWith("wiki:") -> {
             val p = st.pages.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (p == null) {
@@ -200,6 +200,32 @@ fun ExtraContent(
 }
 
 @Composable
+private fun LibraryPage(
+    hub: Hub,
+    st: CodexState,
+    profile: String?,
+    now: Long,
+    actions: TaskActions,
+    push: (String) -> Unit
+) {
+    val asked by hub.shell.pageAsk.collectAsStateWithLifecycle()
+    WikiIndexPage(
+        st,
+        profile,
+        now,
+        actions,
+        hub.readOnly,
+        LibraryNav(
+            { push("wiki:${it.key}") },
+            { push(claimRoute(it)) },
+            { push("review") },
+            if (hub.readOnly) null else ({ text -> hub.askCodex(text, proposalProfile(null, profile)) })
+        ),
+        LibrarySheets(asked) { hub.shell.pageAsk.value = it }
+    )
+}
+
+@Composable
 fun ExtraMenu(
     route: String,
     hub: Hub,
@@ -208,10 +234,27 @@ fun ExtraMenu(
     push: (String) -> Unit,
     close: () -> Unit
 ) {
+    if (route == "wiki") LibraryMenu(hub, push, close)
     if (route != "meetings") return
     MenuItem("Take notes", "edit", {
         close()
         val row = newNotes(if (profile == PERSONAL) PERSONAL else WORK, now)
         if (hub.codex.add(row)) push("meeting:${row.key}")
+    })
+}
+
+@Composable
+private fun LibraryMenu(hub: Hub, push: (String) -> Unit, close: () -> Unit) {
+    val ask = { sheet: PageAsk ->
+        {
+            close()
+            hub.shell.pageAsk.value = sheet
+        }
+    }
+    MenuItem("Notes", "note", ask(PageAsk.Notes))
+    if (!hub.readOnly) MenuItem("Ask", "sparkle", ask(PageAsk.AskLibrary))
+    MenuItem("Review claims", "checklist", {
+        close()
+        push("review")
     })
 }
