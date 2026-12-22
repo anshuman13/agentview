@@ -77,6 +77,7 @@ You need a Mac with [Bun](https://bun.sh), and Claude Code or Codex installed. T
 | `bun run dev` | The server, restarted when its code changes |
 | `bun run app` | Build and open a dev build of the desktop app |
 | `bun run native [-- <adb serial>]` | Test, build and install the Android app |
+| `bun run verify` | Only the checks the changed files need, in every app |
 | `bun run check` | Format, lint, type checks and all TypeScript tests |
 | `bun run check:rust` | Format, clippy, tests and licence check of the desktop app |
 | `android/check.sh` | Lint and unit tests of the Android app |

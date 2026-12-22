@@ -1,5 +1,21 @@
 # Phone and other Macs
 
+## Checking a change
+
+`bun run verify` looks at the files changed since `main` (on `main` itself: since the last push), committed or not, and
+runs only the checks they need, side by side (`scripts/verifyPlan.ts` holds the rules):
+
+- TypeScript: format, lint, the types of the packages it can break, and every test that reaches the file through imports.
+- Rust: format and the tests of the touched top-level modules (`chat::`, `hub::`).
+- Android: detekt and the tests of the touched package, or of its nearest parent that has tests.
+- A file in `shared/fixtures/` runs the tests that read it in every app.
+- A file no rule covers, or that no test reaches, runs all tests of its area. Docs run nothing.
+
+It prints one line per check with its time, then the lines that say what failed and the path of the full log. It exits 1
+when a check fails, and stops everything after 10 minutes (`--limit <seconds>`). `--list` says what it would run and
+why. Start it in the background and wait for it to end. It leaves out clippy and `cargo deny`: `bun run check:rust`
+still runs those before a push.
+
 ## Phone
 
 The phone app takes the Mac's address under Settings > Mac address and works over NetBird. It listens on one event stream

@@ -15,6 +15,7 @@
     "app": "bun run --cwd desktop dev",
     "native": "./android/build.sh",
     "format": "biome format --write .",
+    "verify": "bun scripts/verify.ts",
     "lint": "biome format . && bun scripts/lint.ts",
     "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd shared && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
     "hooks": "h=\"$(git rev-parse --git-path hooks)\" && cp scripts/pre-commit scripts/commit-msg scripts/pre-push \"$h\" && chmod +x \"$h\"/pre-commit \"$h\"/commit-msg \"$h\"/pre-push",
