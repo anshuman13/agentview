@@ -8,11 +8,11 @@ Motion is short and quiet, and it only says what changed.
 - Information is never carried by motion alone: a running state has a static icon or a word beside it.
 
 ```do
-example: spinner-with-text
+A static icon with "Running" beside it
 ```
 
 ```dont
-example: spinner-alone
+A spinning icon with no word beside it
 ```
 
 ## Phone

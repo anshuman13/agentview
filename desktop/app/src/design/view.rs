@@ -5,7 +5,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::components::Component;
-use super::guides::{Example, GUIDES, Guide, Part, example_label, parse_guide};
+use super::examples::drawing;
+use super::guides::{Example, GUIDES, Guide, Part, parse_guide};
 use super::rules::guide_link;
 use super::swatches::{TOKEN_GROUPS, TokenGroup, colours, hex, sizes};
 use super::{COMPONENTS, Design, HELPERS, NAV, PAGE};
@@ -20,15 +21,16 @@ const BOTH_MIN: Pixels = px(680.);
 fn shown(ex: &Example, c: &Colors) -> Div {
     match ex {
         Example::Text(t) => div().text_color(c.fg).child(t.clone()),
-        Example::Id(id) => div().text_color(c.fg_muted).child(example_label(id)),
+        Example::Id(id) => drawing(id, c).unwrap_or_else(div),
     }
 }
 
+// Side by side, or stacked where a drawing would be cut.
 fn do_dont(good: &Example, bad: &Example, c: &Colors) -> Div {
     let side = |label: &str, icon: &str, color: Hsla, ex: &Example| {
         kit::card(c)
             .flex_1()
-            .min_w(px(180.))
+            .min_w(px(240.))
             .gap(tokens::SPACE_4)
             .p(kit::ROW_PAD)
             .child(

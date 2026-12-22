@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
-use super::guides::{Example, GUIDES, Part, example_label, parse_guide};
+use super::examples::EXAMPLES;
+use super::guides::{Example, GUIDES, Part, parse_guide};
 use super::rules::{filter, guide_link, step};
 use super::swatches::hex;
 use super::{COMPONENTS, HELPERS, nav};
@@ -44,6 +45,23 @@ fn every_guide_parses_into_pairs() {
 }
 
 #[test]
+fn every_example_has_a_drawing() {
+    let mut named = HashSet::new();
+    for g in &GUIDES {
+        for p in parse_guide(g.source) {
+            if let Part::Pair { good, bad } = p {
+                named.extend([good, bad].into_iter().filter_map(|e| match e {
+                    Example::Id(id) => Some(id),
+                    Example::Text(_) => None,
+                }));
+            }
+        }
+    }
+    let drawn: HashSet<String> = EXAMPLES.iter().map(|(id, _)| id.to_string()).collect();
+    assert_eq!(named, drawn);
+}
+
+#[test]
 fn nav_slugs_are_unique() {
     let slugs: Vec<_> = nav()
         .into_iter()
@@ -54,8 +72,7 @@ fn nav_slugs_are_unique() {
 }
 
 #[test]
-fn labels_and_hex() {
-    assert_eq!(example_label("contrast-text"), "Contrast text");
+fn hex_of_tokens() {
     assert_eq!(hex(tokens::dark().surf_bg), "#191919");
     assert_eq!(hex(tokens::dark().scroll_thumb), "#79797966");
 }

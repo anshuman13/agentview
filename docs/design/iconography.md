@@ -42,9 +42,9 @@ has the same icon on both clients:
 | Not mine | `circle-slash` | Open spec | `go-to-file` |
 
 ```do
-example: menu-icons-all
+Rename, Copy and Delete, each with its icon
 ```
 
 ```dont
-example: menu-icons-some
+Rename and Delete with an icon, Copy without one
 ```

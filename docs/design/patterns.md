@@ -42,11 +42,11 @@ Error 500: fetch failed at /api/assistant/changes
   ("3 of 4").
 
 ```do
-example: skeleton-rows
+"Loading…" in one line while the pane is empty
 ```
 
 ```dont
-example: spinner-alone
+A spinner with no words, over the data already on screen
 ```
 
 ## Confirmations and undo
@@ -56,11 +56,11 @@ example: spinner-alone
   desktop and in a dialog on the phone; it states the consequence, and its button repeats the verb ("Delete").
 
 ```do
-example: undo-snack
+"Task done" with Undo beside it, after the task is done
 ```
 
 ```dont
-example: confirm-reversible
+"Mark this task as done?" before the task is done
 ```
 
 ## Validation

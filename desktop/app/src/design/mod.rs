@@ -3,6 +3,7 @@
 // opens. A narrow window shows either the overview or a page, not the nav beside it.
 mod components;
 mod demos;
+mod examples;
 pub mod guides;
 mod rules;
 pub mod swatches;

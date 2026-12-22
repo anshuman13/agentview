@@ -150,13 +150,3 @@ pub fn parse_guide(source: &str) -> Vec<Part> {
     }
     parts
 }
-
-// An example id as words: "contrast-text" -> "Contrast text".
-pub fn example_label(id: &str) -> String {
-    let words = id.replace('-', " ");
-    let mut chars = words.chars();
-    chars
-        .next()
-        .map(|f| f.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
-}
