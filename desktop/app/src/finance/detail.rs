@@ -115,7 +115,8 @@ fn change_fact(label: &'static str, pct: Option<f64>) -> Option<Fact> {
     })
 }
 
-// The known ones of `facts` in two columns, each with its label at the left and its value at the right.
+// The known ones of `facts` in two columns, each with its label at the left and its value at the right. One alone has
+// the whole row.
 fn facts(facts: impl IntoIterator<Item = Option<Fact>>, c: &Colors) -> Vec<Div> {
     let known: Vec<Fact> = facts.into_iter().flatten().collect();
     let half = |f: Option<&Fact>| {
@@ -145,7 +146,7 @@ fn facts(facts: impl IntoIterator<Item = Option<Fact>>, c: &Colors) -> Vec<Div> 
                 .min_h(px(40.))
                 .px(kit::ROW_PAD)
                 .child(half(two.first()))
-                .child(half(two.get(1)))
+                .when(known.len() > 1, |d| d.child(half(two.get(1))))
         })
         .collect()
 }
