@@ -80,10 +80,13 @@ round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events c
 card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
 build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
 `build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
-([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its lanes (`chat/work/BuildTasks.kt`):
-a dot per task, then only the tasks started and not merged, each with its agent, latest step, time, round and the four steps
-when one was reported. A lane that needs you is first, with the answer or Resume in the blocked task. A tap on a lane
-shows all its tasks with results and commits, a tap on a helper's task its agent page, on the main agent's its messages.
+([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its tasks (`chat/work/BuildTasks.kt`):
+"Build 22 of 35 · 2h 4m" with Spec and Messages, then what needs you with the answer or Resume in the task, then every task
+being worked on, whatever its lane: the main agent's, the helpers' with their latest step and time, and those nobody is on now ("Helper done, waiting to merge" while
+the build runs, or built and waiting for its test). A task has its number in the spec and the four steps when one was reported.
+Next is grouped by lane and Done has the newest first; both are folded unless nothing stands above them, and tasks set aside are
+between them with the reason. A tap on a finished task shows its result and commits, on a helper's task its agent page, on the main agent's its messages.
+A paused build says why on top, or when it goes on by itself, with Resume, "Resume now" or "Try now".
 "Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed
 in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec; while it waits to try
 again the line says "Retrying at 02:14, connection failed", and at the end it says "Final check and review".

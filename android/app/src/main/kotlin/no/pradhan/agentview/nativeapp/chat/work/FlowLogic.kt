@@ -6,6 +6,7 @@ import no.pradhan.agentview.nativeapp.chat.parseBrief
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.net.SubChatCommit
+import no.pradhan.agentview.nativeapp.ui.plural
 
 // shared/build/flow.ts: a build's tasks in lanes, as the server makes them from the spec, the run and the live agents.
 @Serializable
@@ -26,6 +27,8 @@ data class FlowTask(
 ) {
     val merged get() = state == "merged"
     val active get() = needs || state in setOf("working", "started", "built")
+    val next get() = !merged && !active && state != "blocked"
+    val aside get() = state == "blocked" && !needs
 }
 
 @Serializable
@@ -36,17 +39,13 @@ data class FlowLane(
     val tasks: List<FlowTask> = emptyList()
 ) {
     val done get() = merged == tasks.size
-    val needs get() = tasks.any { it.needs }
 }
 
 @Serializable
 data class BuildFlow(
     val lanes: List<FlowLane> = emptyList(),
     val merged: Int = 0,
-    val total: Int = 0,
-    val agents: Int = 0,
-    val testing: List<String> = emptyList(),
-    val next: List<String> = emptyList()
+    val total: Int = 0
 ) {
     val tasks get() = lanes.flatMap { it.tasks }
 }
@@ -69,46 +68,139 @@ fun stepMarks(t: FlowTask): List<StepMark> {
     }
 }
 
-sealed interface FlowRow {
-    data class Head(val lane: FlowLane, val open: Boolean) : FlowRow
+// The page's parts, in their order.
+enum class FlowPart(val label: String) {
+    Needs("Needs you"),
+    Working("Working"),
 
-    // open: its lane shows all its tasks.
-    data class Task(val task: FlowTask, val open: Boolean) : FlowRow
-
-    // What a folded lane says when no task of it is being worked on.
-    data class Idle(val lane: String, val text: String) : FlowRow
+    // Work that stopped or waits, with nobody on any task.
+    Started("Started"),
+    Next("Next"),
+    Aside("Set aside"),
+    Done("Done")
 }
 
-// The page's rows: a lane that needs you first, a folded lane with the tasks being worked on, an open one with all.
-fun flowRows(flow: BuildFlow, open: Set<String>): List<FlowRow> =
-    flow.lanes.sortedBy { !it.needs }.flatMap { lane ->
-        val shown = lane.title in open
-        val tasks = if (shown) lane.tasks else lane.tasks.filter { it.active }
-        val idle = if (tasks.isEmpty()) idleText(lane, flow) else null
-        listOf(FlowRow.Head(lane, shown)) + tasks.map { FlowRow.Task(it, shown) } +
-            listOfNotNull(idle?.let { FlowRow.Idle(lane.title, it) })
+sealed interface FlowRow {
+    // open is null for a part that does not fold.
+    data class Head(val part: FlowPart, val count: Int, val open: Boolean?) : FlowRow
+
+    // name is its heading in the spec, title what the row says.
+    data class Lane(val name: String, val title: String) : FlowRow
+    data class Task(val task: FlowTask) : FlowRow
+}
+
+// The page's rows: every active task on top, whatever its lane, then what comes next by lane, and what is done, the
+// newest first. Next and Done are folded until you open them, unless nothing stands above them. Working counts the
+// tasks a live agent is on.
+fun flowRows(flow: BuildFlow, folds: Map<FlowPart, Boolean>): List<FlowRow> {
+    val (needs, active) = flow.tasks.filter { it.active }.partition { it.needs }
+    val live = active.count { it.state == "working" }
+    val done = flow.tasks.filter { it.merged }.sortedByDescending { it.n }
+    val parts = listOf(
+        Part(FlowPart.Needs, needs),
+        if (live > 0) Part(FlowPart.Working, sorted(active), live) else Part(FlowPart.Started, sorted(active)),
+        Part(FlowPart.Next, flow.tasks.filter { it.next }, folds = true),
+        Part(FlowPart.Aside, flow.tasks.filter { it.aside }),
+        Part(FlowPart.Done, done, folds = true)
+    ).filter { it.tasks.isNotEmpty() }
+    return parts.flatMapIndexed { i, p ->
+        val open = if (p.folds) folds[p.part] ?: (i == 0) else null
+        val rows = if (p.part == FlowPart.Next) nextRows(flow) else p.tasks.map(FlowRow::Task)
+        listOf(FlowRow.Head(p.part, p.count, open)) + if (open == false) emptyList() else rows
     }
+}
 
-fun needsYou(rows: List<FlowRow>) = rows.any { it is FlowRow.Task && it.task.needs }
+private class Part(
+    val part: FlowPart,
+    val tasks: List<FlowTask>,
+    val count: Int = tasks.size,
+    val folds: Boolean = false
+)
 
-private fun idleText(lane: FlowLane, flow: BuildFlow): String? {
-    val next = lane.tasks.firstOrNull { it.state == "waiting" }
+private fun sorted(active: List<FlowTask>) = active.sortedWith(compareBy(::activeRank, FlowTask::n))
+
+// The main agent, its helpers, then what nobody works on now.
+private fun activeRank(t: FlowTask) = when {
+    t.state != "working" -> 2
+    t.agentId != null -> 1
+    else -> 0
+}
+
+private fun nextRows(flow: BuildFlow): List<FlowRow> = flow.lanes.flatMap { lane ->
+    val tasks = lane.tasks.filter { it.next }
+    val later = lane.alone && flow.lanes.any { !it.alone && !it.done }
+    val title = if (later) "After the others" else lane.title
+    listOfNotNull(
+        FlowRow.Lane(lane.title, title).takeIf { tasks.isNotEmpty() && title.isNotEmpty() }
+    ) + tasks.map(FlowRow::Task)
+}
+
+// Why a task without an agent is blocked, or what it waits for. While the build runs, a started one is a helper's that
+// ended.
+fun restLine(t: FlowTask, running: Boolean): String? = when {
+    t.why != null -> t.why
+    t.state == "built" -> "Built, waits for its test"
+    t.state != "started" -> null
+    running -> "Helper done, waiting to merge"
+    else -> "Started, no agent on it now"
+}
+
+// The steps of a task being worked on. A helper that ended is past the step its line still names.
+fun showsSteps(t: FlowTask, running: Boolean) = t.active && !t.needs && !(running && t.state == "started")
+
+// A paused or ended build in one row. A wait that ends by itself says until when.
+data class BuildState(
+    val title: String,
+    val meta: String? = null,
+    val action: String? = null,
+    val waits: Boolean = false
+)
+
+fun buildState(run: ChatRun): BuildState? {
+    val retry = RETRY.matchEntire(run.why)
+    val reset = RESET.matchEntire(run.why)
     return when {
-        next == null -> null
-        lane.alone && flow.lanes.any { !it.alone && !it.done } -> "Starts when the other lanes are done"
-        else -> "Next: ${next.text}"
+        run.state == "done" -> BuildState("Build ended", run.why.ifEmpty { null })
+        run.state != "paused" -> null
+        retry != null -> BuildState(
+            "Tries again at ${retry.groupValues[1]}",
+            retry.groupValues[2].replaceFirstChar { it.uppercase() },
+            "Try now",
+            waits = true
+        )
+        reset != null -> BuildState(
+            "Paused \u00b7 continues at ${reset.groupValues[1]}",
+            "Usage limit, goes on by itself",
+            "Resume now",
+            waits = true
+        )
+        else -> BuildState(run.why.ifEmpty { "Paused" }, action = "Resume")
     }
+}
+
+// shared/build/build.ts RETRYING and WAITING_RESET, with their times.
+private val RETRY = Regex("""Retrying at (\d\d:\d\d), (.+)""")
+private val RESET = Regex("""Waiting for the 5-hour reset at (\d\d:\d\d)""")
+
+// What a merged task says before it is opened.
+fun doneLine(t: FlowTask, result: TaskResult?): String? = when {
+    t.commits.isNotEmpty() -> plural(t.commits.size, "commit")
+    t.noCommit != null -> "No commit"
+    !result?.commit.isNullOrEmpty() -> plural(1, "commit")
+    else -> null
+}
+
+// A merged task opened: what came of it, then its commits.
+fun doneText(t: FlowTask, result: TaskResult?): String? {
+    val lines = listOfNotNull(result?.line, proofText(t) ?: result?.commit).filter { it.isNotEmpty() }
+    return lines.takeIf { t.merged && it.isNotEmpty() }?.joinToString("\n")
 }
 
 // The commits of a merged task one per line, or why it has none; null when the build did not note them.
 fun proofText(t: FlowTask): String? {
     if (t.commits.isEmpty()) return t.noCommit?.let { "No commit: $it" }
-    val more = t.commits.size - COMMITS_SHOWN
-    val lines = t.commits.take(COMMITS_SHOWN).map(::commitText)
-    return (lines + listOfNotNull("and $more more".takeIf { more > 0 })).joinToString("\n")
+    return t.commits.joinToString("\n") { commitText(it) }
 }
-
-private const val COMMITS_SHOWN = 3
 
 // What came of a merged task: its round's line and its commit.
 data class TaskResult(val line: String = "", val commit: String = "")

@@ -9,6 +9,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlace
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.placeAt
+import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.SavedSession
@@ -79,24 +80,73 @@ class WorkLogicTest {
         .first { it.getValue("name").jsonPrimitive.content == name }
         .let { protocolJson.decodeFromJsonElement(it.getValue("want")) }
 
-    private fun shape(rows: List<FlowRow>) = rows.map {
+    // "Next 2 -" is folded, "Next 2 +" open, "Working 2" does not fold.
+    private fun shape(flow: BuildFlow, vararg folds: Pair<FlowPart, Boolean>) = flowRows(flow, folds.toMap()).map {
         when (it) {
-            is FlowRow.Head -> it.lane.title
+            is FlowRow.Head -> "${it.part.label} ${it.count}" + (it.open?.let { o -> if (o) " +" else " -" } ?: "")
+            is FlowRow.Lane -> it.title
             is FlowRow.Task -> it.task.n
-            is FlowRow.Idle -> it.text
         }
     }
 
-    @Test fun aFoldedLaneShowsWhatIsWorkedOnAndAnOpenOneAll() {
+    @Test fun everyActiveTaskIsOnTopWhateverItsLane() {
         val flow = flow("lanes, a helper sent back, one waiting for its test")
-        val folded = listOf("Start", "Chat", 3, "Codex", 5, "Pages", 6, "Last, alone")
-        assertEquals(folded + "Starts when the other lanes are done", shape(flowRows(flow, emptySet())))
-        assertEquals(listOf("Start", "Chat", 2, 3, 4), shape(flowRows(flow, setOf("Chat"))).take(5))
+        assertEquals(listOf("Working 2", 3, 5, 6, "Next 2 -", "Done 2 -"), shape(flow))
+        assertEquals(
+            listOf("Next 2 +", "Chat", 4, "After the others", 7, "Done 2 +", 2, 1),
+            shape(flow, FlowPart.Next to true, FlowPart.Done to true).drop(4)
+        )
     }
 
-    @Test fun aFoldedLaneKeepsEveryStartedTask() {
-        val flow = flow("every task a live agent is on works, and one whose helper ended is started")
-        assertEquals(listOf("", 2, 3, 4), shape(flowRows(flow, emptySet())))
+    @Test fun theMainAgentIsFirstAndWhatNobodyWorksOnLast() {
+        val flow = flow("the main agent tests a helper's task, its own stays started")
+        assertEquals(listOf("Working 2", 4, 3, 2, "Next 1 -", "Done 1 -"), shape(flow))
+    }
+
+    @Test fun aTaskNobodyStartedIsNeverAmongTheActiveOnes() {
+        val flow = flow("the main agent waits for its helpers, a task nobody started stays waiting")
+        assertEquals(listOf("Working 1", 3, "Next 1 +", 2), shape(flow, FlowPart.Next to true).take(4))
+    }
+
+    @Test fun whatNeedsYouIsFirstAndOneSetAsideIsApart() {
+        assertEquals(
+            listOf("Needs you 1", 2, "Next 1 -", "Done 1 -"),
+            shape(flow("a blocked task needs you and says what was asked"))
+        )
+        assertEquals(listOf("Working 1", 2, "Set aside 1", 1), shape(flow("a task set aside is counted and says why")))
+    }
+
+    @Test fun startedWorkOfAPausedBuildIsNotCalledWorking() {
+        assertEquals(
+            listOf("Started 1", 2, "Next 1 -", "Done 1 -"),
+            shape(flow("paused by you, the reported step stays"))
+        )
+    }
+
+    @Test fun theFirstPartIsOpenUntilYouFoldIt() {
+        val flow = flow("a merged task shows its commits, or why there are none")
+        assertEquals(listOf("Done 3 +", 3, 2, 1), shape(flow))
+        assertEquals(listOf("Done 3 -"), shape(flow, FlowPart.Done to false))
+    }
+
+    @Test fun aStartedTaskWaitsToMergeOnlyWhileTheBuildRuns() {
+        val started = FlowTask(1, "One", "started")
+        assertEquals("Helper done, waiting to merge", restLine(started, running = true))
+        assertEquals("Started, no agent on it now", restLine(started, running = false))
+        assertNull(restLine(FlowTask(1, "One", "waiting"), running = true))
+        assertEquals(listOf(false, true), listOf(true, false).map { showsSteps(started, running = it) })
+    }
+
+    @Test fun aWaitThatEndsByItselfSaysUntilWhen() {
+        fun state(why: String, state: String = "paused") =
+            buildState(ChatRun("r", "build", state = state, why = why))
+        assertEquals(
+            BuildState("Tries again at 02:14", "Connection failed", "Try now", waits = true),
+            state("Retrying at 02:14, connection failed")
+        )
+        assertEquals("Paused \u00b7 continues at 18:02", state("Waiting for the 5-hour reset at 18:02")?.title)
+        assertEquals(BuildState("Paused by you", action = "Resume"), state("Paused by you"))
+        assertNull(state("", "running"))
     }
 
     @Test fun aMergedTaskShowsItsCommitsOrWhyThereAreNone() {
@@ -104,14 +154,6 @@ class WorkLogicTest {
         assertEquals("1a2b3c4 Add the header\n5d6e7f8 Test the header", proofText(tasks.first { it.text == "Header" }))
         assertEquals("No commit: It only measures.", proofText(tasks.first { it.text == "Measure" }))
         assertNull(proofText(FlowTask(1, "One", "merged")))
-        val many = FlowTask(1, "One", "merged", commits = List(5) { SubChatCommit("abcdef$it", "Step $it") })
-        assertEquals("and 2 more", proofText(many)?.lines()?.last())
-    }
-
-    @Test fun aLaneThatNeedsYouIsFirst() {
-        val lane = FlowLane("Codex", 0, tasks = listOf(FlowTask(2, "Two", "blocked", needs = true)))
-        val flow = BuildFlow(listOf(FlowLane("Chat", 0, tasks = listOf(FlowTask(1, "One", "waiting"))), lane))
-        assertEquals(listOf("Codex", 2, "Chat", "Next: One"), shape(flowRows(flow, emptySet())))
     }
 
     @Test fun onlyAReportedStepIsMarked() {

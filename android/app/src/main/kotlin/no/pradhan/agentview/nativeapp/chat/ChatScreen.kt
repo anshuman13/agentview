@@ -280,7 +280,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                         BuildFacts(
                             live,
                             tasks,
-                            view.items,
                             work.agents,
                             pending.ifEmpty { listOfNotNull(live.asked) },
                             session?.permissionMode ?: "default",

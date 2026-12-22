@@ -1,14 +1,13 @@
 package no.pradhan.agentview.nativeapp.chat.work
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,37 +17,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
-import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildFlow
 import no.pradhan.agentview.nativeapp.app.hub.setHelpers
 import no.pradhan.agentview.nativeapp.app.hub.subChats
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
-import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val HELPERS_WAIT_MS = 900L
 
 private class Page(val flow: BuildFlow, val results: Map<Int, TaskResult>)
 
-// The build's lanes; the last ones stay while new ones load, and null means none yet, with the error if it failed.
+// The build's tasks; the last ones stay while new ones load, and null means none yet, with the error if it failed.
 @Composable
 private fun rememberPage(hub: Hub, live: LiveChat, run: ChatRun): Pair<Page?, String> {
     val session = live.sessionId ?: run.sessionId
@@ -68,36 +64,30 @@ private fun rememberPage(hub: Hub, live: LiveChat, run: ChatRun): Pair<Page?, St
     } to flow.error
 }
 
-// Which lanes show all their tasks. A spec without headings is one lane, which is open until you fold it.
-@Composable
-private fun rememberOpenLanes(chat: String, flow: BuildFlow?): Pair<Set<String>, (String) -> Unit> {
-    var tapped by rememberSaveable(chat) { mutableStateOf(emptyList<String>()) }
-    val single = flow?.lanes?.singleOrNull()?.title
-    val open = remember(tapped, single) {
-        if (single == null) tapped.toSet() else setOf(single) - tapped.toSet()
-    }
-    return open to { tapped = if (it in tapped) tapped - it else tapped + it }
-}
-
-// A build's page: its lanes, each with the tasks being worked on, by whom and on which step. A tap on a lane shows all
-// its tasks, each finished one with its result and commit, and the newest steps of the main agent's.
+// A build's page: every task being worked on, by whom and on which step, then what is next by lane and what is done.
 @Composable
 internal fun BuildTasks(hub: Hub, facts: BuildFacts, modifier: Modifier = Modifier) {
     val (live, run) = facts.live to facts.run
     val (page, error) = rememberPage(hub, live, run)
     val flow = page?.flow
-    val (open, toggle) = rememberOpenLanes(live.id, flow)
-    val rows = remember(flow, open) { flow?.let { flowRows(it, open) }.orEmpty() }
-    val needs = needsYou(rows)
-    val state = rememberLazyListState()
-    if (flow?.lanes?.size == 1) OpenAtNext(live.id, rows, state)
+    // The parts you opened or folded yourself, by name.
+    var folds by rememberSaveable(live.id) { mutableStateOf(mapOf<String, Boolean>()) }
+    val rows = remember(flow, folds) {
+        flow?.let { flowRows(it, folds.mapKeys { (name) -> FlowPart.valueOf(name) }) }.orEmpty()
+    }
+    val needs = rows.any { it is FlowRow.Task && it.task.needs }
     Column(modifier) {
         TasksHead(hub, live.id, run, flow)
-        if (!needs) PausedRow(hub, run)
+        if (!needs && facts.pending.isEmpty()) StateRow(hub, run)
         if (flow == null && error.isNotEmpty()) EmptyState(error)
-        LazyColumn(Modifier.weight(1f), state) {
-            flow?.let { testing(it) }
-            lanes(rows, toggle) { TaskRow(hub, facts, it, page?.results?.get(it.task.n)) }
+        LazyColumn(Modifier.weight(1f)) {
+            items(rows, key = ::rowKey) { row ->
+                when (row) {
+                    is FlowRow.Head -> PartHead(row) { folds = folds + (row.part.name to it) }
+                    is FlowRow.Lane -> LaneTitle(row.title)
+                    is FlowRow.Task -> TaskRow(hub, facts, row.task, page?.results?.get(row.task.n))
+                }
+            }
             item { Helpers(hub, live, run) }
             item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
         }
@@ -106,69 +96,52 @@ internal fun BuildTasks(hub: Hub, facts: BuildFacts, modifier: Modifier = Modifi
     }
 }
 
-private fun LazyListScope.lanes(
-    rows: List<FlowRow>,
-    onToggle: (String) -> Unit,
-    task: @Composable (FlowRow.Task) -> Unit
-) = itemsIndexed(rows) { i, row ->
-    if (i > 0 && row is FlowRow.Head) Hairline()
-    when (row) {
-        is FlowRow.Head -> LaneHead(row.lane, row.open) { onToggle(row.lane.title) }
-        is FlowRow.Idle -> ListRow(row.text, muted = true)
-        is FlowRow.Task -> task(row)
-    }
-}
-
-// The page opens at the first task that is not merged.
-@Composable
-private fun OpenAtNext(chat: String, rows: List<FlowRow>, state: LazyListState) {
-    var opened by rememberSaveable(chat) { mutableStateOf(false) }
-    LaunchedEffect(rows.isNotEmpty()) {
-        if (rows.isEmpty() || opened) return@LaunchedEffect
-        opened = true
-        val at = rows.indexOfFirst { it is FlowRow.Task && !it.task.merged }
-        if (at > 2) state.scrollToItem(at - 1)
-    }
+private fun rowKey(row: FlowRow): String = when (row) {
+    is FlowRow.Head -> "part ${row.part}"
+    is FlowRow.Lane -> "lane ${row.name}"
+    is FlowRow.Task -> "task ${row.task.n}"
 }
 
 @Composable
-private fun TasksHead(hub: Hub, chat: String, run: ChatRun, flow: BuildFlow?) =
-    SectionHeader(
-        listOfNotNull(
-            flow?.let { "${it.merged} of ${it.total} merged" } ?: "Tasks",
-            flow?.agents?.takeIf { it > 0 }?.let { plural(it, "agent") }
-        ).joinToString(" \u00b7 ")
-    ) {
-        Button("Spec", {
-            hub.shell.spec.value = SpecLink(run.spec.orEmpty(), chat)
-        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-        Button("Messages", { hub.buildTasks.value = null }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-    }
-
-private fun LazyListScope.testing(flow: BuildFlow) {
-    if ((flow.testing + flow.next).isNotEmpty()) item { Testing(flow) }
-}
-
-// Testing takes one task at a time, so what is tested now and what is next is one line for the whole build.
-@Composable
-private fun Testing(flow: BuildFlow) = Text(
-    listOfNotNull(
-        flow.testing.takeIf { it.isNotEmpty() }?.let { "Testing now: ${it.joinToString()}" },
-        flow.next.takeIf { it.isNotEmpty() }?.let { "Next to test: ${it.joinToString()}" }
-    ).joinToString("\n"),
-    Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
-    style = Type.footnote
+private fun PartHead(row: FlowRow.Head, onFold: (Boolean) -> Unit) = SectionHeader(
+    "${row.part.label} \u00b7 ${row.count}",
+    open = row.open,
+    onToggle = row.open?.let { { onFold(!it) } },
+    color = if (row.part == FlowPart.Needs) av.warn else av.fgMuted
 )
 
 @Composable
-private fun PausedRow(hub: Hub, run: ChatRun) {
-    if (run.state != "paused") return
-    val approve = run.why == BUILD_APPROVE
+private fun TasksHead(hub: Hub, chat: String, run: ChatRun, flow: BuildFlow?) = Row(
+    Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2, top = Tokens.sp2),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text("Build", style = Type.headline)
+    val time = rememberMinutes(run.startedAt, run.endedAt)
+    Text(
+        listOfNotNull(flow?.let { "${it.merged} of ${it.total}" }, time.ifEmpty { null }).joinToString(" \u00b7 "),
+        Modifier.weight(1f),
+        style = Type.footnote,
+        color = av.fgMuted
+    )
+    Button("Spec", { hub.openSpec(run, chat) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    Button("Messages", { hub.buildTasks.value = null }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+}
+
+// Why nothing goes on, with the one action that changes it.
+@Composable
+private fun StateRow(hub: Hub, run: ChatRun) {
+    val state = remember(run.state, run.why) { buildState(run) } ?: return
     ListRow(
-        if (approve) "The spec waits for you" else "Paused",
-        run.why.takeIf { !approve && it.isNotEmpty() },
-        leading = { StatusDot(if (approve) DotState.Warn else DotState.Idle) },
-        trailing = { ResumeButton(hub, run) }
+        state.title,
+        state.meta,
+        trailing = state.action?.let { label ->
+            {
+                // A wait that ends by itself asks nothing of you, so its button is quiet.
+                val variant = if (state.waits) ButtonVariant.Gray else ButtonVariant.Filled
+                ResumeButton(hub, run, label, variant)
+            }
+        }
     )
 }
 

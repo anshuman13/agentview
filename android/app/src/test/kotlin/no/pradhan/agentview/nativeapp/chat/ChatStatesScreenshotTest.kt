@@ -21,10 +21,13 @@ import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.QueueHeld
+import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -36,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.ConcurrentHashMap
 
 // A chat with waiting messages, with a request, and as a build; images in src/test/screenshots.
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
@@ -44,7 +48,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
 class ChatStatesScreenshotTest {
     @get:Rule val rule = createComposeRule()
-    private val fx = ChatFixture(mapOf("/api/chat/build-flow" to FLOW, "/api/chat/subchats" to "[]"), readOnly = false)
+    private val answers = ConcurrentHashMap(mapOf(BUILD_FLOW to FLOW, "/api/chat/subchats" to "[]"))
+    private val fx = ChatFixture(answers, readOnly = false)
     private val host = ChatHost(fx.hub)
 
     // The running arc's turn is shared by every test in the process, so it must stand still.
@@ -171,16 +176,71 @@ class ChatStatesScreenshotTest {
         task = "Show the version"
     )
 
-    private fun showBuild(run: ChatRun, live: LiveChat, events: List<ChatEvent> = waiting()) {
+    private fun showBuild(
+        run: ChatRun,
+        live: LiveChat,
+        events: List<ChatEvent> = waiting(),
+        pending: List<Pending> = emptyList()
+    ) {
         fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
-        fx.show(events, live)
+        fx.show(events, live, pending = pending)
     }
 
-    @Test fun aBuildsTasksShowTheirCommits() {
+    private fun showTasks(run: ChatRun, live: LiveChat = works, pending: List<Pending> = emptyList()) {
         fx.hub.buildTasks.value = CHAT
-        showBuild(build, works)
-        start("No commit")
+        showBuild(run, live, pending = pending)
+    }
+
+    private val hoursAgo get() = System.currentTimeMillis() - BUILD_MS
+
+    // The helpers that work, as the server lists them.
+    private val helped get() = works.copy(
+        agentList = listOf(
+            LiveAgent("a1", "Task 5: Memory page", startedAt = System.currentTimeMillis() - HELPER_MS)
+        ),
+        now = LiveNow("Running the tests")
+    )
+
+    @Test fun aBuildsActiveTasksAreOnTop() {
+        val rounds = listOf(Round(2, System.currentTimeMillis() - TASK_MS))
+        showTasks(build.copy(startedAt = hoursAgo, rounds = rounds), helped)
+        start("waiting to merge")
+        snap("build_tasks")
+        rule.onNodeWithText("Next", substring = true).performClick()
+        rule.waitUntilAtLeastOneExists(hasText("After the others"), WAIT_MS)
+        snap("build_next")
+    }
+
+    @Test fun aBuildsDoneTasksOpenTheirCommits() {
+        answers[BUILD_FLOW] = ENDED
+        val end = System.currentTimeMillis()
+        val why = "2 of 2 done, checks passed"
+        showTasks(
+            build.copy(state = "done", why = why, startedAt = end - BUILD_MS, endedAt = end),
+            works.copy(running = false)
+        )
+        start("2 commits")
+        rule.onNodeWithText("2 commits").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Test the footer", substring = true), WAIT_MS)
         snap("build_commits")
+    }
+
+    @Test fun aBuildThatNeedsYouAnswersInItsTask() {
+        val input = JsonObject(mapOf("command" to JsonPrimitive("bun install")))
+        val ask = Pending.Permission("p", "Bash", "Install the packages", "", input, true, false)
+        answers[BUILD_FLOW] = NEEDS
+        showTasks(build.copy(startedAt = hoursAgo), works.copy(pending = 1), listOf(ask))
+        start("Needs you")
+        snap("build_needs")
+    }
+
+    @Test fun aPausedBuildSaysWhenItGoesOn() {
+        answers[BUILD_FLOW] = PAUSED
+        val why = "Waiting for the 5-hour reset at 18:02"
+        val live = works.copy(running = false, run = LiveRun("r", "build", "paused", why))
+        showTasks(build.copy(state = "paused", why = why, startedAt = hoursAgo), live)
+        start("continues at")
+        snap("build_paused")
     }
 
     @Test fun aBuildSaysWhenItTriesAgain() {
@@ -204,14 +264,39 @@ private const val WAIT_MS = 5_000L
 private const val LARGE = 1.3f
 private const val HALF = 0.5f
 
-private val FLOW = """{"lanes":[{"title":"","merged":2,"tasks":[
-    {"n":1,"text":"Add the footer","state":"merged","commits":[
+private const val BUILD_FLOW = "/api/chat/build-flow"
+
+// Half a minute into the minute, so the text is the same on a slow run.
+private const val BUILD_MS = (124 * 60 + 30) * 1000L
+private const val HELPER_MS = (18 * 60 + 30) * 1000L
+private const val TASK_MS = (6 * 60 + 30) * 1000L
+
+private const val DONE = """{"n":1,"text":"Add the footer","state":"merged","commits":[
         {"hash":"1a2b3c4","subject":"Add a footer to the layout"},{"hash":"5d6e7f8","subject":"Test the footer"}]},
-    {"n":2,"text":"Measure the page load","state":"merged","noCommit":"It only measures."},
-    {"n":3,"text":"Show the version","state":"working","agent":"Main agent","step":"test"},
-    {"n":4,"text":"Link the licence","state":"waiting"}]}],
-    "merged":2,"total":4,"agents":1,"testing":["Show the version"],"next":[]}
-""".trimIndent()
+    {"n":2,"text":"Measure the page load","state":"merged","noCommit":"It only measures."}"""
+
+private val FLOW = """{"lanes":[
+    {"title":"Pages","merged":2,"tasks":[$DONE,
+        {"n":3,"text":"Show the version, the date of the build and a link to the notes of that release in the footer",
+            "state":"working","agent":"Main agent","step":"test","loop":"Round 2 of 3: 2 of 9 checks failed"},
+        {"n":4,"text":"Link the licence","state":"waiting"}]},
+    {"title":"Phone","merged":0,"tasks":[
+        {"n":5,"text":"Memory page","state":"working","agent":"Helper 1","agentId":"a1"},
+        {"n":6,"text":"Setup rows","state":"started","step":"build"},
+        {"n":7,"text":"Seen from the server","state":"waiting"}]},
+    {"title":"Last, alone","merged":0,"alone":true,"tasks":[{"n":8,"text":"Measure again","state":"waiting"}]}],
+    "merged":2,"total":8,"agents":2}"""
+
+private val ENDED = """{"lanes":[{"title":"","merged":2,"tasks":[$DONE]}],"merged":2,"total":2,"agents":0}"""
+
+private val NEEDS = """{"lanes":[{"title":"","merged":2,"tasks":[$DONE,
+    {"n":3,"text":"Show the version","state":"blocked","needs":true,"why":"Waits for your answer"},
+    {"n":4,"text":"Link the licence","state":"waiting"}]}],"merged":2,"total":4,"agents":0}"""
+
+private val PAUSED = """{"lanes":[{"title":"","merged":2,"tasks":[$DONE,
+    {"n":3,"text":"Show the version","state":"started","step":"build"},
+    {"n":4,"text":"Link the licence","state":"blocked","why":"there is no licence file"},
+    {"n":5,"text":"Print view","state":"waiting"}]}],"merged":2,"total":5,"agents":0}"""
 
 // As shared/build/recap.ts writes it.
 private val RECAP = """
