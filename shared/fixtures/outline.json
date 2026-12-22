@@ -46,7 +46,7 @@
     ],
     "want": [
       { "id": "u1", "at": 1000, "text": "Clean up old rows", "outcome": "Kept 30 days", "asked": false, "question": true, "files": 0 },
-      { "id": "u2", "at": 2000, "text": "And the logs", "outcome": "Claude asked: Delete them all?", "asked": true, "question": true, "files": 0 }
+      { "id": "u2", "at": 2000, "text": "And the logs", "outcome": "Asked: Delete them all?", "asked": true, "question": true, "files": 0 }
     ]
   },
   {

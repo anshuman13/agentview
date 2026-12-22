@@ -70,7 +70,7 @@ private class Turn(val prompt: ChatEvent) {
     }
 
     fun row(): OutlineRow {
-        val asked = if (ask.isEmpty()) "" else "Claude asked: $ask"
+        val asked = if (ask.isEmpty()) "" else "Asked: $ask"
         val waits = open && asked.isNotEmpty()
         val text = promptText(prompt.text)
         return OutlineRow(

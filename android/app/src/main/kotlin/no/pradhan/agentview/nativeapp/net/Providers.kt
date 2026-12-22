@@ -7,7 +7,7 @@ private val CLAUDE_MODES = listOf(
     ModeOption("default", "Default", "Ask before edits and risky commands"),
     ModeOption("acceptEdits", "Accept edits", "Edit files without asking, ask for the rest"),
     ModeOption("plan", "Plan", "Read and plan, no edits"),
-    ModeOption("auto", "Auto", "Claude runs what is safe and asks only for risky actions"),
+    ModeOption("auto", "Auto", "The agent runs what is safe and asks only for risky actions"),
     ModeOption("dontAsk", "Don't ask", "Deny anything not pre-approved"),
 )
 

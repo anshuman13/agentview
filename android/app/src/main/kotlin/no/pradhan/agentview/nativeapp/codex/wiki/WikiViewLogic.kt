@@ -48,7 +48,7 @@ fun citeText(page: String, f: Row, now: Long): String {
     return "$page: ${f.str("text") ?: ""}" + if (srcs.isNotEmpty()) " (${srcs.joinToString(", ")}$at)" else ""
 }
 
-fun olderHeading(toConfirm: Int) = "Not used by Claude" + if (toConfirm > 0) " · $toConfirm to confirm" else ""
+fun olderHeading(toConfirm: Int) = "Not used in chats" + if (toConfirm > 0) " · $toConfirm to confirm" else ""
 
 fun openProposals(g: ClaimGroup) = g.claims.map { it.fact }.filter { it.str("state") == "proposed" }
 

@@ -1272,7 +1272,7 @@ describe('rewind files', () => {
     await s.prompt('fix it', 'ev1');
     handle({ type: 'user', uuid: 'u1', parent_tool_use_id: null, message: { role: 'user', content: 'fix it' } });
     await s.rewind('ev1');
-    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: 'Stop Claude before rewinding files' });
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: 'Stop the agent before rewinding files' });
     result('r1');
     await s.rewind('ev1');
     expect(rewindFiles).toHaveBeenCalledWith('u1');

@@ -224,7 +224,7 @@ export const wikiProposeTool = defineTool({
 export const wikiRetireTool = defineTool({
   name: 'wiki_retire',
   description:
-    'Retire a live or proposed wiki or memory claim the user asked to remove, by its id from wiki_search. It stops being given to Claude; the user can restore it in the wiki.',
+    'Retire a live or proposed wiki or memory claim the user asked to remove, by its id from wiki_search. It stops being given to new chats; the user can restore it in the wiki.',
   schema: { id: z.string(), profile: PROFILE },
   async handler({ id, profile }, { cwd }) {
     const key = id.trim().replace(/^\[(.*)\]$/, '$1');

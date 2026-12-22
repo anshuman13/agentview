@@ -454,7 +454,7 @@ export class AgentSession implements AgentHost {
   }
 
   async rewind(id: string) {
-    if (this.state.session.running) return this.system('Stop Claude before rewinding files');
+    if (this.state.session.running) return this.system('Stop the agent before rewinding files');
     const r = await this.driver.rewind(id);
     if (!r.canRewind) return this.system(`Rewind failed: ${r.error ?? 'no checkpoint for that prompt'}`);
     const files = r.filesChanged ?? [];

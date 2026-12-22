@@ -75,7 +75,7 @@ class Turn {
   }
 
   row(): OutlineRow {
-    const asked = this.ask ? `Claude asked: ${this.ask}` : '';
+    const asked = this.ask ? `Asked: ${this.ask}` : '';
     const outcome = this.open && asked ? asked : [...this.done].join(' · ') || this.reply || asked;
     return {
       id: this.id,

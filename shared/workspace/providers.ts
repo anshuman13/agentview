@@ -11,7 +11,7 @@ const CLAUDE_MODES: Record<(typeof PERMISSION_MODES)[number], Omit<ModeOption, '
   default: { label: 'Default', detail: 'Ask before edits and risky commands' },
   acceptEdits: { label: 'Accept edits', detail: 'Edit files without asking, ask for the rest' },
   plan: { label: 'Plan', detail: 'Read and plan, no edits' },
-  auto: { label: 'Auto', detail: 'Claude runs what is safe and asks only for risky actions' },
+  auto: { label: 'Auto', detail: 'The agent runs what is safe and asks only for risky actions' },
   dontAsk: { label: "Don't ask", detail: 'Deny anything not pre-approved' },
 };
 
