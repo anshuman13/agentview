@@ -7,7 +7,7 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::{Mortgage, PersonalData};
-use super::edit::{Edit, empty_with};
+use super::edit::{Edit, amount, empty_with};
 use super::overview::{legend, split_bar};
 use super::personal_rules::{Loan, loan, loan_days, months_on, mortgage_split};
 use super::portfolio::today;
@@ -45,11 +45,10 @@ impl Default for WhatIf {
     }
 }
 
-// The kroner in "2 500", "2.500" or "2 500,50", and 0 for what is no number.
+// An extra payment, read as the forms read an amount, also with NOK after it; 0 for what is no amount to pay.
 fn kroner(text: &str) -> f64 {
-    let whole = text.split(',').next().unwrap_or_default();
-    let digits: String = whole.chars().filter(char::is_ascii_digit).collect();
-    digits.parse().unwrap_or(0.0)
+    let text = text.trim().trim_end_matches("NOK");
+    amount(text).unwrap_or(0.0).max(0.0)
 }
 
 // "7 years 9 months".
@@ -281,8 +280,19 @@ mod tests {
 
     #[test]
     fn an_own_amount_is_read_as_it_is_written_here() {
-        let read = ["2500", "2 500", "2\u{a0}500 NOK", "2.500", "2 500,50", "", "some"].map(kroner);
-        assert_eq!(read, [2500.0, 2500.0, 2500.0, 2500.0, 2500.0, 0.0, 0.0]);
+        let read = [
+            "2500",
+            "2 500",
+            "2\u{a0}500 NOK",
+            "2.500",
+            "2.500,50",
+            "2.5",
+            "",
+            "some",
+            "-500",
+        ]
+        .map(kroner);
+        assert_eq!(read, [2500.0, 2500.0, 2500.0, 2500.0, 2500.5, 2.5, 0.0, 0.0, 0.0]);
         assert_eq!(span(93), "7 years 9 months");
         assert_eq!(span(12), "1 year");
     }

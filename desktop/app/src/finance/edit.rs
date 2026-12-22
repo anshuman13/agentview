@@ -24,6 +24,8 @@ const PLACES: usize = 6;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Text,
+    // An amount, in which a point may separate thousands.
+    Kroner,
     Number,
     // From 0 to 100.
     Percent,
@@ -78,23 +80,23 @@ impl Ask {
 const CASH: [Ask; 4] = [
     Ask::new("name", "Name", Kind::Text, "").required(),
     Ask::new("bank", "Bank", Kind::Text, ""),
-    Ask::new("balance", "Balance", Kind::Number, "NOK").required().dated(3),
+    Ask::new("balance", "Balance", Kind::Kroner, "NOK").required().dated(3),
     Ask::day("asOf", "As of"),
 ];
 const HOME: [Ask; 6] = [
-    Ask::new("propertyValue", "Value", Kind::Number, "NOK").dated(1),
+    Ask::new("propertyValue", "Value", Kind::Kroner, "NOK").dated(1),
     Ask::day("valueAsOf", "Value as of"),
-    Ask::new("balance", "Loan", Kind::Number, "NOK").dated(3),
+    Ask::new("balance", "Loan", Kind::Kroner, "NOK").dated(3),
     Ask::day("asOf", "Loan as of"),
     Ask::new("ratePct", "Yearly rate", Kind::Percent, "%"),
     Ask::new("termYears", "Years left", Kind::Number, ""),
 ];
 const BUDGET: [Ask; 1] = [Ask {
     hint: "Average of the last payslips",
-    ..Ask::new("income", "Monthly income", Kind::Number, "NOK")
+    ..Ask::new("income", "Monthly income", Kind::Kroner, "NOK")
 }];
 const PENSION: [Ask; 3] = [
-    Ask::new("balance", "Balance", Kind::Number, "NOK").dated(1),
+    Ask::new("balance", "Balance", Kind::Kroner, "NOK").dated(1),
     Ask::day("asOf", "As of"),
     Ask::new("ratePct", "Employer pays", Kind::Percent, "%"),
 ];
@@ -208,7 +210,7 @@ fn filled(edit: &Edit, d: &PersonalData) -> Typed {
     Typed { values, lines }
 }
 
-// "1 234,50" and "1234.50", as the phone reads them; None for what is no number.
+// A rate, or years: "5,125" and "5.125". None for what is no number.
 fn number(text: &str) -> Option<f64> {
     let plain: String = text.chars().filter(|c| !c.is_whitespace()).collect();
     let plain = plain.replace(['−', '–'], "-").replacen(',', ".", 1);
@@ -216,6 +218,31 @@ fn number(text: &str) -> Option<f64> {
         return None;
     }
     plain.parse().ok().filter(|n: &f64| n.is_finite())
+}
+
+// Kroner, where a point before exactly three digits separates thousands: "2.500", "1.234.567" and "1.234,50", beside
+// "2.5" and "1234.50". One that could be either is refused, such as "1234.500", so no amount is saved a thousand times off.
+pub(super) fn amount(text: &str) -> Option<f64> {
+    let text = text.trim();
+    let whole = text.split(',').next().unwrap_or_default();
+    let Some((first, after)) = whole.split_once('.') else {
+        return number(text);
+    };
+    if after.contains(char::is_whitespace) {
+        return None;
+    }
+    let threes = after
+        .split('.')
+        .all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()));
+    let first: String = first.chars().filter(char::is_ascii_digit).collect();
+    // "0.125" and ".500" have no thousands to separate.
+    if !threes || first.trim_start_matches('0').is_empty() {
+        return number(text);
+    }
+    if first.len() > 3 {
+        return None;
+    }
+    number(&text.replace('.', ""))
 }
 
 fn is_day(text: &str) -> bool {
@@ -233,10 +260,14 @@ fn read(ask: &Ask, typed: &str) -> Result<Value, String> {
     }
     match ask.kind {
         Kind::Text => Ok(json!(text)),
-        Kind::Number => match number(text) {
-            Some(n) => Ok(json!(n)),
-            None => Err(format!("{label} must be a number")),
-        },
+        Kind::Kroner | Kind::Number => {
+            let n = if ask.kind == Kind::Kroner {
+                amount(text)
+            } else {
+                number(text)
+            };
+            n.map(|n| json!(n)).ok_or_else(|| format!("{label} must be a number"))
+        }
         Kind::Percent => match number(text).filter(|n| (0.0..=100.0).contains(n)) {
             Some(n) => Ok(json!(n)),
             None => Err(format!("{label} must be a number from 0 to 100")),
@@ -249,14 +280,14 @@ fn read(ask: &Ask, typed: &str) -> Result<Value, String> {
 fn read_lines(typed: &[TypedLine]) -> Result<Value, String> {
     let mut out = vec![];
     for l in typed {
-        let (name, amount) = (l.name.trim(), l.amount.trim());
-        if name.is_empty() && amount.is_empty() {
+        let (name, typed) = (l.name.trim(), l.amount.trim());
+        if name.is_empty() && typed.is_empty() {
             continue;
         }
         if name.is_empty() {
             return Err("Every line needs a name".into());
         }
-        let amount = number(amount).ok_or_else(|| format!("{name} needs an amount"))?;
+        let amount = amount(typed).ok_or_else(|| format!("{name} needs an amount"))?;
         let mut line = json!({ "name": name, "amount": amount });
         if let Some(id) = &l.id {
             line["id"] = json!(id);
@@ -760,7 +791,66 @@ mod tests {
         // What a field is filled with is read back as it was.
         for n in [3_000_000.0, -1234.5, 5.125, 0.0] {
             assert_eq!(number(&nb(n, 0, PLACES)), Some(n));
+            assert_eq!(amount(&nb(n, 0, PLACES)), Some(n));
         }
+    }
+
+    #[test]
+    fn a_point_before_three_digits_parts_thousands_in_kroner() {
+        let cash = |text: &str| {
+            let sent = change(&Edit::Cash(None), &typed(&["Savings", "", text, ""])).ok()?;
+            sent["balance"].as_f64()
+        };
+        let line = |text: &str| {
+            let lines = vec![TypedLine {
+                name: "Food".into(),
+                amount: text.into(),
+                ..Default::default()
+            }];
+            let sent = change(&Edit::Budget, &Typed { lines, ..typed(&[""]) }).ok()?;
+            sent["lines"][0]["amount"].as_f64()
+        };
+        let amounts = [
+            ("2.500", 2500.0),
+            ("−2.500", -2500.0),
+            ("1.234.567", 1_234_567.0),
+            ("1.234,50", 1234.5),
+            ("2.5", 2.5),
+            ("2,5", 2.5),
+            ("2,500", 2.5),
+            ("1234.50", 1234.5),
+            ("1 234,50", 1234.5),
+            ("1 234.50", 1234.5),
+            ("0.125", 0.125),
+            (".500", 0.5),
+        ];
+        for (text, want) in amounts {
+            assert_eq!(cash(text), Some(want), "{text}");
+            assert_eq!(line(text), Some(want), "{text}");
+        }
+        // Neither thousands nor a decimal for sure.
+        for text in [
+            "1234.500",
+            "1 234.500",
+            "2.500 000",
+            "1.23.456",
+            "1.234.56",
+            "1,234.50",
+            "1,234,567",
+            "12x",
+            "5 NOK",
+        ] {
+            assert_eq!(cash(text), None, "{text}");
+            assert_eq!(line(text), None, "{text}");
+        }
+        // The yearly rate and the years left.
+        let home = change(&Edit::Home, &typed(&["5.000.000", "", "2.500", "", "5.125", "12.125"])).unwrap();
+        assert_eq!(home["propertyValue"], json!(5_000_000.0));
+        assert_eq!(home["balance"], json!(2500.0));
+        assert_eq!(home["ratePct"], json!(5.125));
+        assert_eq!(home["termYears"], json!(12.125));
+        let pension = change(&Edit::Pension, &typed(&["", "", "5.125"])).unwrap();
+        assert_eq!(pension["ratePct"], json!(5.125));
     }
 
     #[test]
