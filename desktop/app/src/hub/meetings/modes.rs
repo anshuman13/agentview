@@ -347,7 +347,11 @@ impl Meetings {
                 self.mode == m,
                 &c,
             )
-            .on_click(cx.listener(move |p, _, _, cx| p.set_mode(m, cx)))
+            .on_click(cx.listener(move |p, _, window, cx| {
+                p.set_mode(m, cx);
+                // The arrows go on in the view that was picked.
+                p.focus.focus(window, cx);
+            }))
         });
         kit::title_bar("Meetings", None, &c).child(kit::segmented(items, &c))
     }

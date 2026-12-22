@@ -922,9 +922,16 @@ pub fn segmented(items: impl IntoIterator<Item = Stateful<Div>>, c: &Colors) -> 
         .children(items)
 }
 
+// Tab reaches it, and Enter or Space picks it.
 pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
+    let focus = c.focus;
     div()
         .id(id)
+        .tab_index(0)
+        .key_context(super::keys::CONTROL)
+        .border_1()
+        .border_color(transparent_black())
+        .focus_visible(move |d| d.border_color(focus))
         .flex()
         .items_center()
         .h(px(24.))
@@ -934,7 +941,6 @@ pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bo
         .cursor_pointer()
         .when(on, |d| {
             d.bg(c.card_hover)
-                .border_1()
                 .border_color(c.border_strong)
                 .text_color(c.fg_strong)
                 .font_weight(FontWeight::MEDIUM)

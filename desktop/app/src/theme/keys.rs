@@ -15,6 +15,8 @@ use crate::hub::reveal::into_view;
 actions!(rows, [NextRow, PrevRow]);
 
 pub const CONTEXT: &str = "Rows";
+// A focused control inside a page that has its own Enter or Space: the control gets them.
+pub const CONTROL: &str = "Control";
 // The rows come after the page's controls in the order of Tab, and tell themselves from them by it.
 const ORDER: isize = 1;
 // Controls stepped over on the way from the page to its first row.
@@ -39,6 +41,8 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("down", NextRow, Some(CONTEXT)),
         KeyBinding::new("up", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("enter", NoAction {}, Some(CONTROL)),
+        KeyBinding::new("space", NoAction {}, Some(CONTROL)),
     ]);
 }
 
