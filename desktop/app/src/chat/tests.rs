@@ -318,6 +318,30 @@ fn voice_keeps_the_words_said_before_a_pause() {
 }
 
 #[test]
+fn voice_goes_on_after_an_edit_by_hand() {
+    use super::voice::Words;
+    let mut w = Words::after("");
+    assert_eq!(w.hear("fix the bug", false), "fix the bug");
+    w.edited("Please fix the bug now,");
+    assert_eq!(w.hear("Fix the bug", false), "Please fix the bug now,");
+    assert_eq!(w.hear("Fix the bug and push", true), "Please fix the bug now, and push");
+    assert_eq!(w.hear("Then stop", false), "Please fix the bug now, and push Then stop");
+    w.edited("");
+    assert_eq!(w.hear("Then stop here", false), "here");
+}
+
+#[test]
+fn voice_starts_again_until_it_keeps_ending_at_once() {
+    use super::voice::Restarts;
+    use std::time::Duration;
+    let (quick, long) = (Duration::from_millis(50), Duration::from_secs(20));
+    let mut r = Restarts::default();
+    assert!((0..50).all(|_| r.again(long)));
+    assert!(r.again(quick) && r.again(quick) && r.again(long));
+    assert!(r.again(quick) && r.again(quick) && !r.again(quick));
+}
+
+#[test]
 fn voice_says_where_to_allow_what_macos_refused() {
     use super::voice::allowed;
     assert_eq!(allowed(true, "Microphone"), Ok(()));

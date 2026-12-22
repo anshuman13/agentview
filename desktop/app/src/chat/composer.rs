@@ -1,5 +1,7 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn, Up and Down step
 // through sent prompts and Shift+Tab changes the permission mode. `suggest.rs` is the list for `/` and `@`.
+use std::time::Instant;
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{
     Enter, Escape, IndentInline, InputEvent, MoveDown, MoveUp, OutdentInline, Paste, Textarea, TextareaState,
@@ -16,7 +18,7 @@ use super::head::{
 use super::history::{self, Past};
 use super::suggest::{Kind, Suggest};
 use super::timeline::icon;
-use super::voice::{self, Heard, Listening, Words};
+use super::voice::{self, Heard, Listening, Restarts, Words};
 use crate::net::{Api, by_reason, server};
 use crate::protocol::ClientMessage;
 use crate::shell::{RunInTerminal, frames};
@@ -70,8 +72,9 @@ pub fn not_attached(failed: &[(String, String)]) -> Option<String> {
 // Voice input while the mic is on, or while its last words arrive.
 struct Voice {
     listening: Option<Listening>,
-    // The text it put in the field; another chat or an edit ends voice.
+    // The text it put in the field.
     shown: String,
+    words: Words,
     _task: Task<()>,
 }
 
@@ -288,7 +291,6 @@ impl Composer {
         let list = || history::prompts(&self.store.read(cx).chats.events, self.drafts.read(cx).prompts());
         if let Some(text) = Past::step(&mut self.past, up, &text, caret, list) {
             cx.stop_propagation();
-            self.stop_voice(cx);
             self.put(text, window, cx);
             self.keep(cx);
         }
@@ -418,18 +420,9 @@ impl Composer {
         }
     }
 
-    // An edit by hand ends voice; before the microphone opens, voice takes the typed text as its start.
     fn edited(&mut self, cx: &mut Context<Self>) {
         self.keep(cx);
         self.past = None;
-        let now = self.text(cx);
-        if self
-            .voice
-            .as_ref()
-            .is_some_and(|v| v.listening.is_some() && v.shown != now)
-        {
-            self.stop_voice(cx);
-        }
     }
 
     fn listening(&self) -> bool {
@@ -468,8 +461,8 @@ impl Composer {
         serde_json::json!({ "state": on, "note": self.note })
     }
 
-    // The mic button: listens until it is clicked again, the message is sent, the text is edited by hand or the chat
-    // leaves the screen.
+    // The mic button: listens through pauses and edits until the message is sent, the button is clicked again or the
+    // chat leaves the screen.
     fn toggle_voice(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.notify();
         self.note = None;
@@ -482,30 +475,43 @@ impl Composer {
         }
         self.focus(window, cx);
         let task = cx.spawn_in(window, async move |this, cx| {
-            let (tx, rx) = async_channel::unbounded();
-            let started = voice::ask().await.and_then(|()| Listening::start(tx));
-            let ok = this.update(cx, |c, cx| {
-                cx.notify();
-                let text = c.text(cx);
-                match (started, &mut c.voice) {
-                    (Ok(l), Some(v)) => {
-                        v.listening = Some(l);
-                        v.shown.clone_from(&text);
-                        Some(Words::after(&text))
-                    }
-                    (Err(e), _) => {
-                        c.note = Some(e);
-                        None
-                    }
-                    _ => None,
+            let mut restarts = Restarts::default();
+            let mut asked = voice::ask().await;
+            loop {
+                let (tx, rx) = async_channel::unbounded();
+                let begun = Instant::now();
+                let started = std::mem::replace(&mut asked, Ok(())).and_then(|()| Listening::start(tx));
+                if !this.update(cx, |c, cx| c.opened(started, cx)).unwrap_or(false) {
+                    break;
                 }
-            });
-            if let Ok(Some(mut words)) = ok {
+                let mut failed = None;
                 while let Ok(heard) = rx.recv().await {
-                    let more = this.update_in(cx, |c, window, cx| c.hear(heard, &mut words, window, cx));
-                    if !matches!(more, Ok(true)) {
-                        break;
+                    match heard {
+                        Heard::Text { text, ended } => {
+                            let _ = this.update_in(cx, |c, window, cx| c.hear(&text, ended, window, cx));
+                        }
+                        Heard::Failed(e) => {
+                            failed = Some(e);
+                            break;
+                        }
+                        Heard::Done => break,
                     }
+                }
+                // Turning the mic off before a word was said is no failure.
+                let more = this.update(cx, |c, _| {
+                    let on = c.listening();
+                    if on && !restarts.again(begun.elapsed()) {
+                        c.note = Some(failed.unwrap_or_else(|| "Voice input stopped".into()));
+                        return false;
+                    }
+                    if on && let Some(v) = &mut c.voice {
+                        // The old microphone closes before the next one opens.
+                        v.listening = None;
+                    }
+                    on
+                });
+                if !matches!(more, Ok(true)) {
+                    break;
                 }
             }
             let _ = this.update(cx, |c, cx| {
@@ -516,38 +522,52 @@ impl Composer {
         self.voice = Some(Voice {
             listening: None,
             shown: String::new(),
+            words: Words::default(),
             _task: task,
         });
     }
 
-    // Puts what was heard in the field; false ends voice.
-    fn hear(&mut self, heard: Heard, words: &mut Words, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let now = self.text(cx);
-        let Some(v) = &mut self.voice else { return false };
-        match heard {
-            Heard::Text { text, ended } => {
-                if now != v.shown {
-                    return false;
-                }
-                v.shown = words.hear(&text, ended);
-                let text = v.shown.clone();
-                // The caret goes after the words, which also keeps a long text scrolled to them.
-                self.input.update(cx, |i, cx| {
-                    let end = text.len();
-                    i.set_value(text, window, cx);
-                    i.set_selected_range(end..end, cx);
-                });
+    // What is heard next goes after the text so far; false when the microphone did not open.
+    fn opened(&mut self, started: Result<Listening, String>, cx: &mut Context<Self>) -> bool {
+        cx.notify();
+        let text = self.text(cx);
+        match (started, &mut self.voice) {
+            (Ok(l), Some(v)) => {
+                v.listening = Some(l);
+                v.words = Words::after(&text);
+                v.shown = text;
                 true
             }
-            Heard::Failed(e) => {
-                // Turning the mic off before a word was said is no failure.
-                if self.listening() {
-                    self.note = Some(e);
-                }
+            (Err(e), _) => {
+                self.note = Some(e);
                 false
             }
-            Heard::Done => false,
+            _ => false,
         }
+    }
+
+    // Puts what was heard in the field.
+    fn hear(&mut self, text: &str, ended: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let (now, caret) = (self.text(cx), self.caret(cx));
+        let composing = self.input.read(cx).is_composing();
+        let Some(v) = &mut self.voice else { return };
+        if composing {
+            return;
+        }
+        if now != v.shown {
+            v.words.edited(&now);
+        }
+        let text = v.words.hear(text, ended);
+        v.shown.clone_from(&text);
+        if text == now {
+            return;
+        }
+        // A caret at the end follows the words, which also keeps a long text scrolled to them.
+        let at = if caret >= now.len() { text.len() } else { caret };
+        self.input.update(cx, |i, cx| {
+            i.set_value(text, window, cx);
+            i.set_selected_range(at..at, cx);
+        });
     }
 
     // `stop` is ⌘Enter; text sent while a question or permission waits stops the turn too.
@@ -597,7 +617,6 @@ impl Composer {
         if let Some((key, text)) = back
             && key == self.key
         {
-            self.stop_voice(cx);
             self.put(text, window, cx);
         }
     }

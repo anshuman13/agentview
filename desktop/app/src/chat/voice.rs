@@ -1,4 +1,6 @@
 // Voice input for the composer: Apple's Speech framework on the microphone, on the Mac itself when the language allows.
+use std::time::Duration;
+
 #[derive(Debug)]
 pub enum Heard {
     // The words of the current stretch; `ended` when a pause closed it.
@@ -12,14 +14,23 @@ pub enum Heard {
 pub struct Words {
     before: String,
     ended: String,
+    said: String,
+    // How many of the said words `before` already holds.
+    held: usize,
 }
 
 impl Words {
     pub fn after(before: &str) -> Self {
         Self {
             before: before.to_owned(),
-            ended: String::new(),
+            ..Self::default()
         }
+    }
+
+    // The text was edited by hand: what is said from now on goes after it.
+    pub fn edited(&mut self, text: &str) {
+        text.clone_into(&mut self.before);
+        self.held = self.said.split_whitespace().count();
     }
 
     // The composer's text once `text` is heard.
@@ -36,7 +47,28 @@ impl Words {
         if ended {
             self.ended.clone_from(&said);
         }
-        join(&self.before, &said)
+        let text = join(&self.before, after_words(&said, self.held));
+        self.said = said;
+        text
+    }
+}
+
+fn after_words(text: &str, n: usize) -> &str {
+    (0..n).fold(text.trim_start(), |rest, _| {
+        rest.split_once(char::is_whitespace)
+            .map_or("", |(_, rest)| rest.trim_start())
+    })
+}
+
+// macOS ends recognition by itself, after silence for one, and voice then starts it again. One that keeps ending at once
+// is broken.
+#[derive(Default)]
+pub struct Restarts(u8);
+
+impl Restarts {
+    pub fn again(&mut self, lasted: Duration) -> bool {
+        self.0 = if lasted < Duration::from_secs(1) { self.0 + 1 } else { 0 };
+        self.0 < 3
     }
 }
 

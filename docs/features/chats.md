@@ -63,7 +63,8 @@ Redacted blocks arrive empty and Codex chats send none.
   scrolls to it. Enter and ⇧Enter or the arrows step, Escape closes. With no hit and older messages not loaded it offers
   Load earlier. In the editor ⌘F stays the editor's own find
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
-  until it is clicked again, the message is sent, the text is edited by hand, or another chat or page opens. The icon is
+  until the message is sent. It keeps listening through pauses and edits by hand, and new words go after the edited text.
+  Clicking the mic again or opening another chat or page also turns it off. The icon is
   filled and the line under the box says "Listening…" while the microphone is open. macOS asks for Speech Recognition
   and the microphone the first time; a refusal, a missing microphone or an unavailable recognizer shows on that line.
   Only the installed app can ask (`voice.rs`)
