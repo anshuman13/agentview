@@ -80,7 +80,7 @@ const LONG: PendingRequest = {
     command: `${Array.from({ length: 14 }, (_, i) => `bun run import --shop ${i + 1} &&`).join('\n')}\necho done`,
   },
 };
-const QUESTION: PendingRequest = {
+export const QUESTION: PendingRequest = {
   id: 'ask-colour',
   kind: 'question',
   questions: [

@@ -6,6 +6,8 @@
 // works, and `filled` brings back the first data. What the page writes stays until then (finance.ts). A search for "slow" takes 8 seconds.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
+// POST /stub/chat with `waiting` makes the second chat, c2, ask a question; the answer to it ends the wait. A saved chat opens
+// with the messages of the first chat. With STUB_LARGE=1 ten files are changed, and staging moves them between the lists.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
 // POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging and the outline
 // read the rest.
@@ -32,7 +34,7 @@ import spawned from './fixtures/spawned.json';
 import { outline } from '../../shared/chat/outline';
 import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
-import { BUILD_STATES, buildAfter, buildState } from './build';
+import { BUILD_STATES, QUESTION, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
@@ -100,9 +102,25 @@ const second = {
   session: { ...chat.session, id: 'c2', sessionId: 's2', running: true, pr: 8 },
 };
 
+// The second chat asks a question.
+let waiting = false;
+// The saved chats that were opened, as live ones.
+const openedChats = new Map<string, object>();
+function sendLive() {
+  const asks = waiting ? { running: true, pending: 1, ask: 'Question', request: QUESTION } : { running: !IDLE };
+  const [first, second] = live.map((c) => ({ ...c, running: !IDLE, lastActive: Date.now() }));
+  send({ type: 'live', chats: [first, { ...second, ...asks }, ...openedChats.values()] });
+}
+
 function stateOf(id: string | null, long: boolean) {
   if (id === 'c5' && long) return longChat();
-  const known = { c1: chat, c2: second, c3: diagram, c4: empty, c6: hostile }[id ?? 'c1'];
+  const known = {
+    c1: chat,
+    c2: waiting ? { ...second, pending: [QUESTION] } : second,
+    c3: diagram,
+    c4: empty,
+    c6: hostile,
+  }[id ?? 'c1'];
   // A chat a test added with /stub/send: the first chat's messages under its own id, not running.
   return (
     known ?? { ...chat, pending: [], session: { ...chat.session, running: false, id: id ?? '', sessionId: `s${id}` } }
@@ -223,8 +241,13 @@ function stream() {
 }
 
 function scriptChat(body: string) {
+  if (body.trim() === 'waiting') {
+    waiting = true;
+    sendLive();
+    return json({ ok: true, watching: watching.size });
+  }
   const [, mode = '', chats = '1'] = /^(idle|running|streaming)(?: ([1-3]))?$/.exec(body.trim()) ?? [];
-  if (!mode) return json({ error: 'body: idle, running [1-3] or streaming [1-3]' }, 400);
+  if (!mode) return json({ error: 'body: idle, waiting, running [1-3] or streaming [1-3]' }, 400);
   clearInterval(appends);
   script = { mode, chats: Number(chats), since: Date.now() };
   for (const m of scripted()) send(m);
@@ -592,6 +615,20 @@ const commitDetails = (u: URL) => {
     ],
   };
 };
+// The changed files of the working tree, ten in a large stub. Staging moves them between the two lists.
+const TEN =
+  'src/routes.ts src/session.ts src/mail/reset.ts src/login.test.ts src/pages/SignIn.tsx docs/login.md package.json bun.lock';
+let changedFiles = [
+  { path: 'src/login.ts', status: 'M', staged: false },
+  { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true },
+  ...(process.env.STUB_LARGE === '1' ? TEN.split(' ') : []).map((path) => ({ path, status: 'M', staged: false })),
+];
+function stageFiles(path: string, body: string) {
+  const { paths = [] } = JSON.parse(body || '{}') as { paths?: string[] };
+  const staged = path === '/api/git/stage';
+  changedFiles = changedFiles.map((f) => (paths.includes(f.path) ? { ...f, staged } : f));
+  return json({ ok: true });
+}
 // A file at a revision: the parent side (a `^` rev or a parent hash) has the old timeout.
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
@@ -1270,10 +1307,7 @@ const GET: Record<string, (u: URL) => unknown> = {
     ahead: 2,
     behind: 0,
     hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
-    files: [
-      { path: 'src/login.ts', status: 'M', staged: false },
-      { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true },
-    ],
+    files: changedFiles,
   }),
   '/api/git/branches': () => ({ branches: ['main', 'fix-login'], base: 'main' }),
   '/api/git/branch': () => ({
@@ -1467,9 +1501,35 @@ function openNew(body: string) {
   const [init] = initMessages('c4') as { type: string; state: typeof chat }[];
   send({ ...init, state: { ...init.state, session: { ...init.state.session, cwd: folder, cache: null } } });
 }
+// The server answers `open_session` with the saved chat's init and lists it among the open ones.
+type Saved = { sessionId: string; title: string; cwd: string };
+function openSaved(body: string) {
+  const { type, sessionId } = JSON.parse(body || '{}') as { type?: string; sessionId?: string };
+  if (type !== 'open_session') return;
+  const read = LARGE['/api/sessions'] ?? GET['/api/sessions'];
+  const row = (read(new URL('http://stub/')) as Saved[]).find((c) => c.sessionId === sessionId);
+  if (!row) return;
+  const { title, cwd } = row;
+  const id = `saved-${row.sessionId}`;
+  const [init] = initMessages('c1') as { type: string; state: typeof chat }[];
+  const session = { ...init.state.session, id, sessionId: row.sessionId, title, cwd, running: false };
+  openedChats.set(id, { ...live[0], id, sessionId: row.sessionId, title, cwd, running: false, status: 'Idle' });
+  send({ ...init, state: { ...init.state, status: 'Idle', session } });
+  sendLive();
+}
+// The answer to the question of a waiting chat.
+function answered(body: string) {
+  const { type, id } = JSON.parse(body || '{}') as { type?: string; id?: string };
+  if (!waiting || type !== 'answer') return;
+  waiting = false;
+  send({ type: 'resolved', id });
+  sendLive();
+}
 function command(body: string) {
   view(body);
   openNew(body);
+  openSaved(body);
+  answered(body);
   buildCommand(body);
 }
 function sendAll(messages: Parameters<typeof send>[0][]) {
@@ -1508,6 +1568,7 @@ async function recorded(req: Request) {
   if (u.pathname === '/api/cmd') command(body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (u.pathname === SYNC) return json(hubSync(body));
+  if (req.method === 'POST' && /^\/api\/git\/(un)?stage$/.test(u.pathname)) return stageFiles(u.pathname, body);
   if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);
   return signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req);
 }
