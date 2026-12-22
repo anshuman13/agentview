@@ -14,6 +14,7 @@ import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';
 import { phoneApp } from './integrations/apkBuild.js';
 import { apkShare } from './integrations/apkShare.js';
+import { phoneInstaller } from './integrations/phoneInstall.js';
 import { startSelfUpdate } from './integrations/selfUpdate.js';
 import { startFinanceSync } from './integrations/financeSync.js';
 import { startSampler } from './usage/sampler.js';
@@ -170,8 +171,12 @@ const apk = apkShare({
   peers: () => peerMacs(String(PORT)),
   tell: () => broadcast({ type: 'app_update' }),
 });
-phoneApp.onBuilt(apk.built);
-void phoneApp.buildIfStale();
+const phoneInstall = phoneInstaller();
+phoneApp.onBuilt(() => {
+  void apk.built();
+  void phoneInstall.start();
+});
+void phoneApp.buildIfStale().then(phoneInstall.start);
 startSelfUpdate(
   () => restart(false, false),
   () => peerMacs(String(PORT)),

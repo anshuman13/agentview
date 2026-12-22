@@ -62,7 +62,7 @@ and the outbox is sent on every connect.
   keystore is committed (`.gitignore` lists `*.keystore` and `*.jks`). `versionCode` is `git rev-list --count HEAD`, so
   each commit's build is newer than the last; a debug build gets the same count, and only outside git does a release build fail and a debug build use 1. The first install that
   sets up in-app updates goes over adb once (`android/build.sh <serial>`, or a browser download of `/api/app.apk`);
-  every later one is in-app (below). adb stays the route for the emulator.
+  every later one is in-app or installed by the Mac that built it (both below).
 - A Mac with the AgentView keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
   `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/apkBuild.ts`). When
   `android/` changed since the commit in `~/.agentview/apk-built.sha` (or that file is missing), the server runs
@@ -94,6 +94,17 @@ and the outbox is sent on every connect.
   than the version just reported; when the Mac that has it stopped answering, the phone gets a 503 and Retry. Macs
   ask each other with `?peer=1`, which answers from their own `dist/` only. After a good build the Mac posts
   `/api/apk/built` to its peers, and each sends `app_update` to its own phones.
+- The Mac that builds the phone app also installs it over adb (`server/src/integrations/phoneInstall.ts`), because
+  Android's Advanced Protection may block the in-app update. It is on when `phoneAddress` in `~/.agentview/settings.json`
+  holds the phone's private network address (port 5555 is used), and off where the build itself is off
+  (`AGENTVIEW_NO_SELF_UPDATE`, the sandbox). After a good build, and at server start for a missed one, it connects,
+  installs with `install -r` only when the build is newer than the installed `versionCode`, reads the version back and
+  disconnects. A phone that is offline is tried again after 5 and 15 minutes, then hourly for three days or until a
+  newer build. A closed port, a refused adb key or a refused install sends one notification per build; it never scans
+  ports, pairs or uninstalls. `~/.agentview/apk-phone.json` holds the last build it handled.
+- The phone closes port 5555 when it restarts. To open it again, turn on Wireless debugging on Wi-Fi and run
+  `bun scripts/phone-adb.ts <ip:port>` with the address on that page, on the Mac that builds the app. A Mac the phone
+  does not know yet also needs `<pairing ip:port> <code>` from "Pair device with pairing code".
 - Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and

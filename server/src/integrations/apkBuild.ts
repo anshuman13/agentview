@@ -96,7 +96,7 @@ export function apkBuilder(over: Partial<ApkDeps> = {}) {
     d.built = fn;
   };
 
-  return { enabled, stale, buildIfStale, afterPull, building, onBuilt };
+  return { sdk: d.sdk, enabled, stale, buildIfStale, afterPull, building, onBuilt };
 }
 
 export const phoneApp = apkBuilder();
