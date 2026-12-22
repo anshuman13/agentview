@@ -848,7 +848,14 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
         Route::Keys(keys) => {
             let n = keys.len();
             for k in keys {
-                window.dispatch_keystroke(k, cx);
+                let before = window.focused(cx);
+                window.dispatch_keystroke(k.clone(), cx);
+                // A focused button acts when Space or Enter is let go.
+                window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke: k }), cx);
+                // What took the keys hears them once it is drawn.
+                if window.focused(cx) != before {
+                    window.draw(cx).clear(cx);
+                }
             }
             (200, format!("sent {n} keys"))
         }
