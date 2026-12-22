@@ -62,8 +62,8 @@ impl EventEmitter<CloseHistory> for History {}
 
 impl History {
     pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let a = cx.new(|cx| InputState::new(window, cx).placeholder("From ref (main, a tag, a hash)"));
-        let b = cx.new(|cx| InputState::new(window, cx).placeholder("To ref (empty: HEAD, WORKTREE)"));
+        let a = cx.new(|cx| InputState::new(window, cx).placeholder("From"));
+        let b = cx.new(|cx| InputState::new(window, cx).placeholder("To"));
         let subs = [&a, &b]
             .into_iter()
             .map(|i| {
@@ -489,6 +489,7 @@ impl Render for History {
                         Button::new("compare-run")
                             .label("Compare")
                             .xsmall()
+                            .tooltip("From a branch, tag or hash to another; an empty To is HEAD, WORKTREE the files on disk")
                             .on_click(cx.listener(|h, _, _, cx| h.compare(cx))),
                     )
                     .child(

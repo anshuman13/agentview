@@ -591,6 +591,9 @@ impl Changes {
                     .child(
                         div()
                             .flex_none()
+                            .max_w_full()
+                            .overflow_hidden()
+                            .text_ellipsis()
                             .text_color(tint)
                             .when(deleted, |d| d.line_through())
                             .child(name.to_owned()),
