@@ -52,6 +52,11 @@ impl Theme {
             t.button_primary_hover = c.accent_fill.opacity(0.9);
             t.button_primary_active = c.accent_fill.opacity(0.8);
             t.button_primary_foreground = c.on_accent;
+            // Menus, popovers and tooltips, as the command palette.
+            t.popover = c.surf_overlay;
+            t.popover_foreground = c.fg;
+            t.accent = c.list_selected;
+            t.accent_foreground = c.fg_strong;
             t.link = c.accent;
             t.link_hover = c.accent;
             t.link_active = c.accent;

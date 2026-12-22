@@ -126,7 +126,7 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 Finance, Travel, Usage, Deploy, MCP servers and Pull requests use `ops::header`, `finance::view::section`, `ops::row`,
 `finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them the app blue for primary buttons, checked
-boxes, links and focus. A hub page's main action is `kit::primary`.
+boxes, links and focus, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
 and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. A
