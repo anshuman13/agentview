@@ -238,6 +238,8 @@ impl Board {
                 div()
                     .text_color(c.fg_strong)
                     .line_height(px(19.))
+                    .line_clamp(4)
+                    .text_ellipsis()
                     .child(if card.title.is_empty() {
                         "Untitled".to_string()
                     } else {

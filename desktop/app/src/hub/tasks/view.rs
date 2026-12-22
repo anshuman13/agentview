@@ -340,7 +340,7 @@ impl Tasks {
                     .text_size(tokens::TEXT_SMALL)
                     .cursor_pointer()
                     .hover(|d| d.bg(c.card_hover))
-                    .child(shown_title(r))
+                    .child(div().line_clamp(4).text_ellipsis().child(shown_title(r)))
                     .on_click(cx.listener(move |t, _, window, cx| t.open(&open, window, cx)))
             });
             let picked = self.day == Some(col.day);
