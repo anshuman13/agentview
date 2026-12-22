@@ -33,6 +33,15 @@ pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
 // A 22px icon button.
 pub fn act(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
     let hover = c.list_hover;
+    act_still(id, name, c).cursor_pointer().hover(move |d| d.bg(hover))
+}
+
+// The icon button while it cannot be used.
+pub fn act_off(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
+    act_still(id, name, c).opacity(0.4)
+}
+
+fn act_still(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
         .flex()
@@ -41,9 +50,7 @@ pub fn act(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
         .justify_center()
         .size(px(22.))
         .rounded(tokens::R_CONTROL)
-        .cursor_pointer()
-        .hover(move |d| d.bg(hover))
-        .child(icon(name, px(16.), c.fg))
+        .child(icon(name, px(16.), c.fg_muted))
 }
 
 // The pane's title row.

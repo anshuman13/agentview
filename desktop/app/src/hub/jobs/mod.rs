@@ -224,7 +224,7 @@ impl Jobs {
 
     pub fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let row = rules::new_job(uuid::Uuid::new_v4().to_string(), "work", now_ms());
-        let patch = json!({ "name": "New job", "schedule": "weekdays 08:00", "prompt": "", "enabled": 1 });
+        let patch = json!({ "name": "New routine", "schedule": "weekdays 08:00", "prompt": "", "enabled": 1 });
         self.edit(&row, patch, cx);
         self.open_job(&row, window, cx);
     }

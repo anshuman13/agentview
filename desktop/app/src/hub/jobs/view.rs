@@ -144,7 +144,7 @@ impl Jobs {
             let el = if i == 0 {
                 let active = jobs.iter().filter(|(j, _)| num(j, "enabled") != 0).count();
                 let head = kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
-                    kit::primary("job-new", "New job", "add", &c)
+                    kit::primary("job-new", "New routine", "add", &c)
                         .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
                 );
                 in_column(head, px(36.))
@@ -153,7 +153,8 @@ impl Jobs {
                 let above = if i == 1 { px(24.) } else { px(0.) };
                 in_column(card_row(row, i == 1, i + 1 == n, Some(px(44.)), &c), above)
             } else {
-                let none = "No jobs yet. A job runs a prompt on a schedule, can add tasks, and sends you the result";
+                let none =
+                    "No routines yet. A routine runs a prompt on a schedule, can add tasks, and sends you the result";
                 in_column(kit::empty(none, &c), px(24.))
             };
             el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()

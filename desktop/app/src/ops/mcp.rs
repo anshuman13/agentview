@@ -11,17 +11,17 @@ use serde_json::{Value, json};
 
 use super::data::{ConnectorGroup, McpRow};
 use super::mcp_rules::{self as rules, Filter, Labels, SHOWS};
-use super::{TWO_LINE_ROW_H, chat_id, row, session_field, tag};
-use crate::finance::view::{error_line, group, note, section};
+use super::{CARD_ROW_H, card_row, chat_id, session_field, tag};
+use crate::finance::view::{error_line, note};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::ClientMessage;
 use crate::store::{Changed, Store};
-use crate::theme::in_view::rows_in_view;
+use crate::theme::in_view::list_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, icons, kit, tokens};
 
-const SERVER_ROW_H: Pixels = px(55.);
+const SERVER_ROW_H: Pixels = px(54.);
 
 actions!(mcp, [Back]);
 
@@ -299,6 +299,7 @@ impl McpPage {
             .border_color(c.primary)
             .text_color(c.on_primary)
             .small()
+            .rounded(px(14.))
             .child(icon("chevron-down", px(14.), c.on_primary))
             .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
                 let me = me.clone();
@@ -325,47 +326,14 @@ impl McpPage {
                     m
                 }
             });
-        let search = div()
-            .flex()
-            .items_center()
-            .flex_shrink(1.)
-            .w(px(224.))
-            .min_w_0()
-            .h(tokens::H_CONTROL)
-            .ml(tokens::SPACE_8)
-            .mr(tokens::SPACE_4)
-            .pl(tokens::SPACE_6)
-            .gap(tokens::SPACE_4)
-            .border_1()
-            .border_color(c.border)
-            .rounded(tokens::R_CONTROL)
-            .bg(c.field)
-            .child(icon("search", px(14.), c.fg_muted))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(Input::new(&self.query).appearance(false).small()),
-            );
-        div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .mb(tokens::SPACE_8)
-            .child(
-                div()
-                    .flex_grow(1.)
-                    .flex_shrink_0()
-                    .whitespace_nowrap()
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c.fg_strong)
-                    .child("MCP servers"),
-            )
-            .child(search)
+        let search = kit::field(c)
+            .child(icon("search", px(16.), c.fg_muted))
+            .child(div().flex_1().child(Input::new(&self.query).appearance(false)));
+        let head = kit::title_bar("MCP servers", None, c)
             .child(filter_btn)
             .child(refresh)
-            .child(add)
+            .child(add);
+        div().flex().flex_col().gap(tokens::SPACE_12).child(head).child(search)
     }
 
     fn list_el(&self, rows: &[McpRow], cx: &mut Context<Self>) -> Div {
@@ -381,23 +349,20 @@ impl McpPage {
         let f = rules::valid_filter(&self.filter, &counts);
         let list = rules::mcp_list(&searched, &f, &hidden);
         let loading = rows.is_empty() && self.probed.is_none() && self.error.is_none();
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
+        let mut body = kit::column()
+            .child(self.bar(&counts, &c, cx))
             .children(self.error.clone().map(|e| {
                 let retry = kit::button("mcp-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
                 kit::failed(format!("Could not check the servers: {e}"), Some(retry), &c)
-            }))
-            .child(self.bar(&counts, &c, cx));
+            }));
         if self.probed.is_some() && rows.is_empty() {
-            return body.child(muted("No MCP servers yet", &c));
+            return body.child(kit::empty("No MCP servers yet", &c));
         }
         if rows.is_empty() && self.error.is_some() {
             return body;
         }
         if loading {
-            return body.child(muted("Loading servers…", &c));
+            return body.child(kit::empty("Loading servers…", &c));
         }
         let narrowed = f.show != "all" || f.place != "all";
         if list.is_empty() {
@@ -418,25 +383,17 @@ impl McpPage {
                     }),
             );
         }
-        for (i, (title, items)) in rules::mcp_sections(&list).into_iter().enumerate() {
+        for (title, items) in rules::mcp_sections(&list) {
             let items: Vec<McpRow> = items.into_iter().cloned().collect();
-            let lines = rows_in_view(
+            let lines = list_in_view(
                 items.len(),
                 SERVER_ROW_H,
-                cx.processor(move |p, j: usize, _, cx| p.server_row(&items[j], j > 0, &c, cx).into_any_element()),
+                px(50.),
+                None,
+                &c,
+                cx.processor(move |p, j: usize, _, cx| p.server_row(&items[j], &c, cx).into_any_element()),
             );
-            body = body.child(
-                div()
-                    .when(i > 0, |d| d.mt(tokens::SPACE_24))
-                    .child(
-                        div()
-                            .mb(tokens::SPACE_4)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c.fg_strong)
-                            .child(title),
-                    )
-                    .child(div().flex().flex_col().mx(-tokens::SPACE_8).child(lines)),
-            );
+            body = body.child(kit::group(kit::section(title, &c), lines));
         }
         body
     }
@@ -505,7 +462,7 @@ impl McpPage {
             }))
     }
 
-    fn server_row(&self, r: &McpRow, divider: bool, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn server_row(&self, r: &McpRow, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
         let key = rules::row_key(r);
         let group = rules::group_of(r, &self.groups);
         let web = rules::type_of(r) == "Web";
@@ -520,10 +477,9 @@ impl McpPage {
         };
         let reconnect = self.reconnect_of(r).map(|how| {
             let (row, key) = (r.clone(), key.clone());
-            Button::new(SharedString::from(format!("mcp-reconnect-{key}")))
-                .label(if how == "detail" { "Details" } else { "Reconnect" })
-                .small()
-                .on_click(cx.listener(move |p, _, window, cx| {
+            let label = if how == "detail" { "Details" } else { "Reconnect" };
+            kit::button(SharedString::from(format!("mcp-reconnect-{key}")), label, c).on_click(cx.listener(
+                move |p, _, window, cx| {
                     // The row under it opens the server.
                     cx.stop_propagation();
                     match how {
@@ -534,7 +490,8 @@ impl McpPage {
                         }
                         _ => p.show(key.clone(), window, cx),
                     }
-                }))
+                },
+            ))
         });
         let me = cx.entity().downgrade();
         let (row, is_hidden) = (r.clone(), self.is_hidden(r));
@@ -571,27 +528,14 @@ impl McpPage {
             });
         div()
             .id(SharedString::from(format!("mcp-row-{key}")))
-            .relative()
             .flex()
             .items_center()
             .gap(tokens::SPACE_12)
             .h(SERVER_ROW_H)
             .py(tokens::SPACE_6)
-            .px(tokens::SPACE_8)
-            .rounded(tokens::R_DIALOG)
+            .px(kit::ROW_PAD)
             .cursor_pointer()
-            .hover(|d| d.bg(c.list_hover))
-            .when(divider, |d| {
-                d.child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .left(px(44.))
-                        .right(tokens::SPACE_8)
-                        .h(px(1.))
-                        .bg(c.border),
-                )
-            })
+            .hover(|d| d.bg(c.card_hover))
             .on_click(pick)
             .child(
                 div()
@@ -704,7 +648,7 @@ impl McpPage {
                 .on_click(cx.listener(move |p, _, _, cx| p.hide(&row_c, cx))),
         );
         let (_, reason) = rules::state_of(r);
-        let facts = [
+        let facts: Vec<AnyElement> = [
             ("Status", reason),
             ("Source", rules::source_of(r, &self.labels)),
             ("Type", rules::type_of(r).to_string()),
@@ -713,19 +657,21 @@ impl McpPage {
         .into_iter()
         .chain(r.command.clone().map(|cmd| ("Command", cmd)))
         .map(|(k, v)| {
-            row(
+            card_row(
                 SharedString::from(format!("mcp-fact-{k}")),
                 k.to_string(),
                 String::new(),
                 vec![tag(v, c.fg)],
                 &c,
             )
-        });
+            .into_any_element()
+        })
+        .collect();
         let tools = r.tools.clone().unwrap_or_default();
         let tool_groups: Vec<Div> = rules::tool_groups(&tools)
             .into_iter()
             .map(|(title, list)| {
-                let head = section(format!("{title} {}", list.len()), None, &c);
+                let head = kit::section(title, &c).child(kit::pill(list.len().to_string(), c.fg_muted));
                 let list: Vec<(String, String)> = list
                     .into_iter()
                     .map(|t| {
@@ -733,27 +679,23 @@ impl McpPage {
                         (t.name.clone(), about.to_string())
                     })
                     .collect();
-                group([head]).child(rows_in_view(list.len(), TWO_LINE_ROW_H, move |i, _, _| {
+                let rows = list_in_view(list.len(), CARD_ROW_H, kit::ROW_PAD, None, &c, move |i, _, _| {
                     let (name, about) = list[i].clone();
                     let id = SharedString::from(format!("mcp-tool-{name}"));
-                    row(id, name, about, vec![], &c).into_any_element()
-                }))
+                    card_row(id, name, about, vec![], &c).into_any_element()
+                });
+                kit::group(head, rows)
             })
             .collect();
         div()
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(tokens::SPACE_4)
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_12)
-                    .children(actions),
-            )
+            .flex()
+            .flex_col()
+            .gap(px(28.))
+            .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(actions))
             .when(s.show_error, |d| {
                 d.child(error_line(r.error.clone().unwrap_or_default(), &c))
             })
-            .child(group(facts))
+            .child(kit::list(facts, kit::ROW_PAD, &c))
             .when(tools.is_empty(), |d| {
                 d.child(note(
                     match s.no_tools.hint {
@@ -778,29 +720,13 @@ impl Render for McpPage {
             .cloned();
         let body = match &open {
             Some(r) => {
-                let head = div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_4)
-                    .mb(tokens::SPACE_8)
-                    .child(
-                        Button::new("mcp-back")
-                            .icon(codicon("arrow-left"))
-                            .ghost()
-                            .small()
-                            .tooltip("Back")
-                            .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx))),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_size(tokens::TEXT_TITLE)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c.fg_strong)
-                            .child(rules::short_name(&r.name).to_string()),
-                    );
-                div().child(head).child(self.detail_el(r, cx))
+                let back = kit::action("mcp-back", "MCP servers", "arrow-left", &c)
+                    .ml(-tokens::SPACE_8)
+                    .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx)));
+                kit::column()
+                    .child(div().flex().child(back))
+                    .child(kit::title_bar(rules::short_name(&r.name).to_string(), None, &c))
+                    .child(self.detail_el(r, cx))
             }
             None => self.list_el(&rows, cx),
         };
@@ -830,7 +756,7 @@ impl Render for McpPage {
                     } else {
                         &self.scroll
                     })
-                    .child(div().pt(tokens::SPACE_16).px(tokens::SPACE_12).pb(px(48.)).child(body)),
+                    .child(body),
             )
             .children(note)
     }

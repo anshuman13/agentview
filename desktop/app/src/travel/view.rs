@@ -3,6 +3,7 @@
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -127,10 +128,12 @@ impl Travel {
         let more = div()
             .relative()
             .child(
-                kit::icon_button("tv-more", "kebab-horizontal", &c).on_click(cx.listener(|t, _, _, cx| {
-                    t.menu = !t.menu;
-                    cx.notify();
-                })),
+                kit::icon_button("tv-more", "ellipsis", &c)
+                    .tooltip(|w, cx| Tooltip::new("More").build(w, cx))
+                    .on_click(cx.listener(|t, _, _, cx| {
+                        t.menu = !t.menu;
+                        cx.notify();
+                    })),
             )
             .when(self.menu, |d| {
                 let close = cx.listener(|t, _: &MouseDownEvent, _, cx| {
@@ -146,7 +149,7 @@ impl Travel {
             .mt(px(-20.))
             .child(
                 div().flex().child(
-                    kit::action("tv-back", back_label, "chevron-left", &c)
+                    kit::action("tv-back", back_label, "arrow-left", &c)
                         .ml(px(-8.))
                         .on_click(cx.listener(|t, _, window, cx| t.back(window, cx))),
                 ),

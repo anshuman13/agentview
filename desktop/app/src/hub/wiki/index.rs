@@ -570,7 +570,7 @@ impl Wiki {
                     }));
                     card(more, drift_shown, drift_rows, px(41.))
                 }
-                Item::NoHits => in_column(kit::empty(format!("Nothing in the wiki matches “{q}”"), &c), gap),
+                Item::NoHits => in_column(kit::empty(format!("Nothing in the Library matches “{q}”"), &c), gap),
                 Item::HitPages => in_column(label("Pages".into(), hits.pages.len()), gap),
                 Item::HitPage(i) => card(w.hit_page(&hits.pages[i], &plain, cx), i, hits.pages.len(), px(41.)),
                 Item::HitClaims => in_column(w.hit_claims(&hits, &plain, cx), gap),

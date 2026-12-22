@@ -6,6 +6,7 @@ pub mod rules;
 use std::sync::{Arc, Mutex};
 
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use gpui_webview::WebView;
@@ -362,6 +363,7 @@ impl Sketches {
             .border_color(c.border)
             .child(
                 kit::icon_button("sk-back", "arrow-left", &c)
+                    .tooltip(|w, cx| Tooltip::new("Back").build(w, cx))
                     .on_click(cx.listener(|s, _, window, cx| s.close(window, cx))),
             )
             .child(
@@ -460,7 +462,7 @@ impl Sketches {
                             ),
                         )
                 }
-                _ => div().p(px(32.)).child(kit::empty("Loading", &c)),
+                _ => div().p(px(32.)).child(kit::empty("Loading…", &c)),
             };
         div()
             .flex()
@@ -619,7 +621,7 @@ impl Sketches {
         let waits = failed.is_none();
         let column = column.children(failed);
         let Some(list) = list else {
-            return column.when(waits, |d| d.child(kit::empty("Loading", &c)));
+            return column.when(waits, |d| d.child(kit::empty("Loading…", &c)));
         };
         if list.is_empty() {
             return column.child(kit::empty("No sketches yet. Ask for one with /sketch <what>", &c));

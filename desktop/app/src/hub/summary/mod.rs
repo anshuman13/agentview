@@ -258,7 +258,7 @@ impl Summary {
             );
         }
         kit::group(
-            kit::section(label.to_string(), &c).child(kit::meta(n.to_string(), c.fg_muted)),
+            kit::section(label.to_string(), &c).child(kit::pill(n.to_string(), c.fg_muted)),
             kit::list(els, px(56.), &c),
         )
     }
@@ -354,7 +354,7 @@ impl Render for Summary {
                 })
                 .collect();
             col = col.child(kit::group(
-                kit::section(g.name, &c).child(kit::meta(n.to_string(), c.fg_muted)),
+                kit::section(g.name, &c).child(kit::pill(n.to_string(), c.fg_muted)),
                 kit::list(rows, kit::LEAD_INSET, &c),
             ));
         }

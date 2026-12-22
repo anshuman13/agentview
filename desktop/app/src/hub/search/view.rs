@@ -142,7 +142,7 @@ impl HubSearch {
             if g.group.total == 0 {
                 continue;
             }
-            let head = kit::section(g.label, &c).child(kit::meta(g.group.total.to_string(), c.fg_muted));
+            let head = kit::section(g.label, &c).child(kit::pill(g.group.total.to_string(), c.fg_muted));
             let left = g.group.total - g.group.hits.len();
             let mut rows = Vec::new();
             for h in g.group.hits {
@@ -219,8 +219,6 @@ impl Render for HubSearch {
                             ))
                             .child(
                                 kit::field(&c)
-                                    .h(px(44.))
-                                    .rounded(tokens::R_CARD)
                                     .child(kit::icon("search", px(16.), c.fg_muted))
                                     .child(div().flex_1().child(Input::new(&self.field).appearance(false))),
                             )

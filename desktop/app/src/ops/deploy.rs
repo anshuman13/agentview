@@ -4,14 +4,15 @@ use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
 use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
-use super::{chat_id, frame, header, mono, row, short, tag};
-use crate::finance::view::{error_line, group, note, section};
+use super::{card_row, chat_id, mono, short, tag};
+use crate::finance::view::{error_line, group};
 use crate::hub::wiki::index::small;
 use crate::net::{Api, NO_ANSWER, NO_SERVER};
 use crate::shell::wake::{self, Scope};
@@ -309,10 +310,11 @@ impl Deploy {
         let (e1, e2, e3) = (env.clone(), env.clone(), env.clone());
         let head = s.head.sha.clone();
         trailing.push(
-            Button::new(SharedString::from(format!("dp-deploy-{name}")))
-                .label("Deploy")
-                .tooltip(format!("Deploy {}", short(&head)))
-                .xsmall()
+            kit::button(SharedString::from(format!("dp-deploy-{name}")), "Deploy", c)
+                .tooltip({
+                    let tip = format!("Deploy {}", short(&head));
+                    move |w, cx| Tooltip::new(tip.clone()).build(w, cx)
+                })
                 .on_click(cx.listener(move |d, _, window, cx| {
                     d.open_ask(
                         Ask::Deploy {
@@ -326,7 +328,7 @@ impl Deploy {
                 .into_any_element(),
         );
         trailing.push(
-            small(SharedString::from(format!("dp-ref-{name}")), "Branch…")
+            kit::button(SharedString::from(format!("dp-ref-{name}")), "Branch…", c)
                 .on_click(cx.listener(move |d, _, window, cx| {
                     d.open_ask(
                         Ask::Deploy {
@@ -341,14 +343,14 @@ impl Deploy {
         );
         if env.rollback_to.is_some() && env.deployed.is_some() {
             trailing.push(
-                small(SharedString::from(format!("dp-rollback-{name}")), "Roll back")
+                kit::button(SharedString::from(format!("dp-rollback-{name}")), "Roll back", c)
                     .on_click(
                         cx.listener(move |d, _, window, cx| d.open_ask(Ask::Rollback { env: e3.clone() }, window, cx)),
                     )
                     .into_any_element(),
             );
         }
-        row(
+        card_row(
             SharedString::from(format!("dp-env-{name}")),
             env.label.clone(),
             env_meta(env, s),
@@ -404,8 +406,6 @@ impl Deploy {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
-            .mx(tokens::SPACE_8)
-            .mb(tokens::SPACE_12)
             .p(tokens::SPACE_12)
             .rounded(tokens::R_DIALOG)
             .border_1()
@@ -506,33 +506,30 @@ impl Render for Deploy {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let s = self.status.clone();
-        let mut actions: Vec<AnyElement> = vec![];
+        let title = s.as_ref().map_or("Deploy".to_string(), |s| s.app.clone());
+        let mut head = kit::title_bar(title, None, &c);
         if let Some(s) = s.as_ref().filter(|s| s.apps.len() > 1) {
             let items = s.apps.iter().map(|a| {
                 let app = a.clone();
                 kit::seg_item(SharedString::from(format!("dp-app-{a}")), a.clone(), *a == s.app, &c)
                     .on_click(cx.listener(move |d, _, _, cx| d.pick_app(app.clone(), cx)))
             });
-            actions.push(kit::segmented(items, &c).into_any_element());
+            head = head.child(kit::segmented(items, &c));
         }
-        actions.push(
-            small("dp-refresh", if self.loading { "Loading…" } else { "Refresh" })
-                .on_click(cx.listener(|d, _, _, cx| d.load(cx)))
-                .into_any_element(),
+        let refresh = if self.loading { "loading" } else { "refresh" };
+        let mut body = kit::column().child(
+            head.child(
+                kit::icon_button("dp-refresh", refresh, &c)
+                    .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+                    .on_click(cx.listener(|d, _, _, cx| d.load(cx))),
+            ),
         );
-        let head = header(
-            None,
-            s.as_ref().map_or("Deploy".to_string(), |s| s.app.clone()),
-            actions,
-            &c,
-        );
-        let mut body = div();
         if let Some(e) = &self.error {
             body = body.child(if no_app(e) {
-                note("No deploy app here. This repo has no .deploy/app.yaml", &c)
+                kit::empty("No deploy app here. This repo has no .deploy/app.yaml", &c)
             } else {
                 let retry = kit::button("dp-retry", "Retry", &c).on_click(cx.listener(|d, _, _, cx| d.load(cx)));
-                kit::failed(format!("Could not load the environments: {e}"), Some(retry), &c).mb(tokens::SPACE_12)
+                kit::failed(format!("Could not load the environments: {e}"), Some(retry), &c)
             });
         }
         if let (Some(ask), Some(st)) = (self.ask.clone(), &s) {
@@ -545,20 +542,18 @@ impl Render for Deploy {
                 .map(|e| self.env_row(e, st, &c, cx).into_any_element())
                 .collect();
             let url = st.service_url.clone();
+            let service = kit::row("dp-service", &c)
+                .child(kit::lines("Open in the deploy service", None, &c))
+                .child(kit::icon("link-external", px(14.), c.fg_muted))
+                .on_click(move |_, _, cx| cx.open_url(&url));
             body = body
-                .child(group([section(format!("Environments {}", rows.len()), None, &c)]).children(rows))
-                .child(group([row(
-                    "dp-service",
-                    "Open in the deploy service".into(),
-                    String::new(),
-                    vec![],
-                    &c,
-                )
-                .cursor_pointer()
-                .hover(|d| d.bg(c.list_hover))
-                .on_click(move |_, _, cx| cx.open_url(&url))]));
+                .child(kit::group(
+                    kit::section("Environments", &c).child(kit::pill(rows.len().to_string(), c.fg_muted)),
+                    kit::list(rows, kit::ROW_PAD, &c),
+                ))
+                .child(kit::list(vec![service.into_any_element()], kit::ROW_PAD, &c));
         } else if self.error.is_none() {
-            body = body.child(note("Loading…", &c));
+            body = body.child(kit::empty("Loading…", &c));
         }
         if let Some(job) = self.job.clone() {
             body = body.child(self.job_el(&job, cx));
@@ -569,7 +564,7 @@ impl Render for Deploy {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::cancel))
             .size_full()
-            .child(frame("deploy-scroll", head, None, body, &c))
+            .child(kit::page("deploy-scroll", body))
     }
 }
 

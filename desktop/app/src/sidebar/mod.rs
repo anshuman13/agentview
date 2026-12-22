@@ -598,18 +598,6 @@ impl Sidebar {
 
     fn footer(&self, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let button = |id: &'static str, icon: &str| {
-            div()
-                .id(id)
-                .flex()
-                .items_center()
-                .justify_center()
-                .size(px(22.))
-                .rounded(tokens::R_CONTROL)
-                .cursor_pointer()
-                .hover(|d| d.bg(c.list_hover))
-                .child(Self::icon(icon, px(16.), c.fg_muted))
-        };
         div()
             .flex()
             .flex_none()
@@ -618,7 +606,8 @@ impl Sidebar {
             .h(tokens::H_HEADER)
             .px(tokens::SPACE_8)
             .child(
-                button("foot-help", "question")
+                parts::act("foot-help", "question", &c)
+                    .tooltip(|w, cx| Tooltip::new("Help").build(w, cx))
                     .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::shell::OpenPalette), cx)),
             )
     }
@@ -793,31 +782,14 @@ impl Sidebar {
 
     fn codex_view(&self, focused: bool, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut list = div().flex().flex_col().gap(px(2.)).px(tokens::SPACE_8).child(
-            div()
-                .h(tokens::H_HEADER)
-                .flex()
-                .items_center()
-                .px(tokens::SPACE_8)
-                .text_size(tokens::TEXT_HEADLINE)
-                .font_weight(FontWeight::BOLD)
-                .text_color(c.fg_strong)
-                .child("Codex"),
-        );
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_2)
+            .child(parts::title("Codex", &c));
         for (head, rows) in CODEX {
             if !head.is_empty() {
-                list = list.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .h(px(26.))
-                        .mt(tokens::SPACE_12)
-                        .px(tokens::SPACE_8)
-                        .text_size(tokens::TEXT_SMALL)
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(c.fg_muted)
-                        .child(head),
-                );
+                list = list.child(parts::section(head, head, None, &c).mt(tokens::SPACE_8));
             }
             for &(icon, page) in rows {
                 let on = self.page == page;
@@ -826,10 +798,11 @@ impl Sidebar {
                         .id(SharedString::from(format!("page-{}", page.name())))
                         .flex()
                         .items_center()
-                        .gap(px(10.))
-                        .h(px(30.))
-                        .px(tokens::SPACE_8)
-                        .rounded(px(8.))
+                        .gap(tokens::SPACE_6)
+                        .h(tokens::H_NAV)
+                        .mx(parts::ROW_INSET)
+                        .px(parts::INSET - parts::ROW_INSET)
+                        .rounded(tokens::R_CONTROL)
                         .cursor_pointer()
                         .when(on, |d| {
                             d.bg(if focused {
@@ -841,7 +814,7 @@ impl Sidebar {
                             .font_weight(FontWeight::MEDIUM)
                         })
                         .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.list_hover)))
-                        .child(Self::icon(icon, px(15.), if on { c.accent } else { c.fg_muted }))
+                        .child(Self::icon(icon, px(16.), if on { c.accent } else { c.fg_muted }))
                         .child(
                             div()
                                 .flex_1()

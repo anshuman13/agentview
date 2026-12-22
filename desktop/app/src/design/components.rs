@@ -129,14 +129,7 @@ pub const COMPONENTS: [Component; 16] = [
 ];
 
 // What Finance, Deploy, MCP servers and Settings use beside the kit.
-pub const HELPERS: [Component; 11] = [
-    Component {
-        slug: "pane-header",
-        name: "Pane header",
-        summary: "The title of a denser page, a back button when nested, actions on the right",
-        pieces: &["ops::header"],
-        demo: demos::pane_header,
-    },
+pub const HELPERS: [Component; 10] = [
     Component {
         slug: "pane-section",
         name: "Pane section",

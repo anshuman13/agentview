@@ -251,7 +251,7 @@ impl Meetings {
         let k = key(m);
         let got = self.transcript.as_ref().filter(|(at, _)| *at == k).map(|t| &t.1);
         match got {
-            None | Some(Transcript::Loading) => sec.child(muted("Loading", &c)),
+            None | Some(Transcript::Loading) => sec.child(muted("Loading…", &c)),
             Some(Transcript::Failed(e)) => {
                 let row = m.clone();
                 sec.child(muted(format!("Could not load the transcript: {e}"), &c))

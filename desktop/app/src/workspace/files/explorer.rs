@@ -7,11 +7,13 @@ use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, PreviewFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
 use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, NetResult, TreeEntry, has_language};
+use crate::sidebar::parts;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -527,35 +529,14 @@ impl Render for Explorer {
                 .flex_none()
                 .text_color(color)
         };
-        let act = |id: &'static str, name: &'static str| {
-            div()
-                .id(id)
-                .flex()
-                .items_center()
-                .justify_center()
-                .size(px(22.))
-                .rounded(tokens::R_CONTROL)
-                .cursor_pointer()
-                .hover(|d| d.bg(c.list_hover))
-                .child(icon(name, c.fg))
+        let act = |id: &'static str, name: &'static str, tip: &'static str| {
+            parts::act(id, name, &c).tooltip(move |w, cx| Tooltip::new(tip).build(w, cx))
         };
         let header = |id: &'static str, label: &'static str, fold: Option<(usize, bool)>| {
-            div()
-                .id(id)
+            parts::section(id, label, fold.map(|(_, open)| open), &c)
                 .group(id)
-                .flex()
-                .flex_none()
-                .items_center()
-                .h(tokens::H_TREE)
-                .px(tokens::SPACE_12)
-                .gap(tokens::SPACE_4)
-                .text_size(tokens::TEXT_META)
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(c.fg)
-                .children(fold.map(|(_, open)| icon(if open { "chevron-down" } else { "chevron-right" }, c.fg)))
-                .child(div().flex_1().child(label.to_uppercase()))
                 .when_some(fold, |d, (i, _)| {
-                    d.cursor_pointer().on_click(cx.listener(move |e, _, _, cx| {
+                    d.on_click(cx.listener(move |e, _, _, cx| {
                         e.folds[i] = !e.folds[i];
                         e.load_folds(cx);
                         cx.notify();
@@ -569,7 +550,7 @@ impl Render for Explorer {
         let mut editors = header("open-editors", "Open editors", Some((0, editors_open)))
             .when(count > 0, |d| {
                 d.child(
-                    act("close-all", "close-all")
+                    act("close-all", "close-all", "Close all")
                         .invisible()
                         .group_hover("open-editors", |s| s.visible())
                         .on_click(cx.listener(|e, _, _, cx| {
@@ -579,14 +560,7 @@ impl Render for Explorer {
                             cx.stop_propagation();
                         })),
                 )
-                .child(
-                    div()
-                        .px(tokens::SPACE_6)
-                        .rounded(px(9.))
-                        .bg(c.list_selected)
-                        .font_weight(FontWeight::NORMAL)
-                        .child(count.to_string()),
-                )
+                .child(parts::count_pill(count, &c))
             })
             .into_any_element();
         let mut editor_rows: Vec<AnyElement> = vec![];
@@ -673,18 +647,26 @@ impl Render for Explorer {
                 .flex()
                 .invisible()
                 .group_hover("files-header", |s| s.visible())
-                .child(act("new-file", "new-file").on_click(cx.listener(|e, _, w, cx| e.create(false, w, cx))))
-                .child(act("new-folder", "new-folder").on_click(cx.listener(|e, _, w, cx| e.create(true, w, cx))))
+                .child(
+                    act("new-file", "new-file", "New file").on_click(cx.listener(|e, _, w, cx| e.create(false, w, cx))),
+                )
+                .child(
+                    act("new-folder", "new-folder", "New folder")
+                        .on_click(cx.listener(|e, _, w, cx| e.create(true, w, cx))),
+                )
                 .when(has_sel, |d| {
-                    d.child(act("rename", "edit").on_click(cx.listener(|e, _, w, cx| e.rename(w, cx))))
+                    d.child(act("rename", "edit", "Rename").on_click(cx.listener(|e, _, w, cx| e.rename(w, cx))))
                         .child(
-                            act("delete", "trash")
+                            act("delete", "trash", "Delete")
                                 .when(self.confirm_delete, |d| d.bg(c.err))
                                 .on_click(cx.listener(|e, _, _, cx| e.delete(cx))),
                         )
                 })
-                .child(act("refresh", "refresh").on_click(cx.listener(|e, _, _, cx| e.refresh(cx))))
-                .child(act("collapse", "collapse-all").on_click(cx.listener(|e, _, _, cx| e.collapse_all(cx)))),
+                .child(act("refresh", "refresh", "Refresh").on_click(cx.listener(|e, _, _, cx| e.refresh(cx))))
+                .child(
+                    act("collapse", "collapse-all", "Collapse all")
+                        .on_click(cx.listener(|e, _, _, cx| e.collapse_all(cx))),
+                ),
         );
         let repo = div()
             .flex()
@@ -925,18 +907,7 @@ impl Render for Explorer {
             .flex_col()
             .size_full()
             .text_size(tokens::TEXT_BODY)
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .h(px(35.))
-                    .px(tokens::SPACE_12)
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c.fg)
-                    .child("Explorer"),
-            )
+            .child(parts::title("Explorer", &c))
             .child(editors)
             .children(editor_rows)
             .child(div().h(tokens::SPACE_8).flex_none())

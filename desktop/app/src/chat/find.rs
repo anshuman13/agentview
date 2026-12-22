@@ -204,7 +204,7 @@ impl Transcript {
         };
         let paging = store.paging;
         let steps = if searched && none && earlier > 0 {
-            let label = if paging { "Loading" } else { "Load earlier" };
+            let label = if paging { "Loading…" } else { "Load earlier" };
             let load = kit::button("find-earlier", label, c);
             vec![match paging {
                 true => load.opacity(0.5),

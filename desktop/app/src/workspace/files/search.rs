@@ -10,6 +10,7 @@ use gpui_kit::*;
 
 use super::{OpenFile, SearchInput, fetch, replace_lines, replaced, search_regex};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
+use crate::sidebar::parts;
 use crate::theme::{Theme, file_icon, icons, tokens};
 
 // Files were written by a replace, so a shown file reads itself again.
@@ -306,14 +307,7 @@ impl Render for Search {
                                 },
                             )))
                         })
-                        .child(
-                            div()
-                                .px(tokens::SPACE_6)
-                                .rounded(px(9.))
-                                .bg(c.list_selected)
-                                .text_size(tokens::TEXT_META)
-                                .child(count.to_string()),
-                        )
+                        .child(parts::count_pill(count, &c))
                         .into_any_element(),
                 );
             }

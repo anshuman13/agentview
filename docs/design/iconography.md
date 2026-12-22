@@ -41,6 +41,8 @@ has the same icon on both clients:
 | Open source, Open link | `link-external` | Move to | `arrow-swap` |
 | Not mine | `circle-slash` | Open spec | `go-to-file` |
 
+On the desktop, Back is `arrow-left` and More is `ellipsis`.
+
 ```do
 Rename, Copy and Delete, each with its icon
 ```

@@ -88,8 +88,7 @@ pub struct HubSearch {
 
 impl HubSearch {
     pub fn new(hub: Entity<Hub>, recent: Entity<Recents>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let field =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Search tasks, meetings, transcripts, wiki and jobs"));
+        let field = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
         let heard = cx.new(|_| Heard::new(hub.clone()));
         let subs = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),

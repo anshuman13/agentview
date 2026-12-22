@@ -516,7 +516,7 @@ impl Render for FolderPage {
         column = match (&file, &self.files) {
             (Some(f), _) => column.child(self.file_el(f, cx)),
             (None, Some(files)) => column.children(self.files_el(files, cx)),
-            (None, None) if self.error.is_none() => column.child(muted("Loading files", &c)),
+            (None, None) if self.error.is_none() => column.child(muted("Loading files…", &c)),
             _ => column,
         };
         // Each view has its own scroll place.

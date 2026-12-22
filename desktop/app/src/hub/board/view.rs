@@ -132,7 +132,7 @@ impl Board {
             .flex_col()
             .gap(tokens::SPACE_16)
             .px(px(32.))
-            .pt(px(32.))
+            .pt(px(36.))
             .pb(tokens::SPACE_16)
             .child(
                 kit::title_bar(

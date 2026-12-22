@@ -11,9 +11,10 @@ use gpui_kit::*;
 use super::rules::{self, SUBJECT_MAX};
 use super::{Changes, OpenDiff, ShowHistory};
 use crate::net::GitFile;
+use crate::sidebar::parts;
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, file_icon, icons, tokens};
+use crate::theme::{Theme, file_icon, icons, kit, tokens};
 use crate::workspace::files::OpenFile;
 
 fn icon(name: &str, color: Hsla) -> Svg {
@@ -30,18 +31,11 @@ fn codicon(name: &str) -> Icon {
 
 // A 22px icon button; `on` false greys it out and drops the click.
 fn act(id: impl Into<ElementId>, name: &str, on: bool, c: &Colors) -> Stateful<Div> {
-    let hover = c.list_hover;
-    div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(22.))
-        .rounded(tokens::R_CONTROL)
-        .child(icon(name, c.fg))
-        .when(on, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
-        .when(!on, |d| d.opacity(0.4))
+    if on {
+        parts::act(id, name, c)
+    } else {
+        parts::act_off(id, name, c)
+    }
 }
 
 fn tone(letter: &str, c: &Colors) -> Hsla {
@@ -58,26 +52,17 @@ impl Changes {
     fn title_row(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
         let idle = self.busy.is_none();
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .h(tokens::H_HEADER)
-            .pl(tokens::SPACE_12)
-            .pr(tokens::SPACE_8)
-            .gap(tokens::SPACE_2)
+        parts::title("Source control", c)
+            .child(div().flex_1())
             .child(
-                div()
-                    .flex_1()
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c.fg)
-                    .child("Source control"),
+                parts::act("scm-refresh", "refresh", c)
+                    .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+                    .on_click(cx.listener(|ch, _, _, cx| ch.refresh(cx))),
             )
-            .child(act("scm-refresh", "refresh", true, c).on_click(cx.listener(|ch, _, _, cx| ch.refresh(cx))))
             .child(
                 Button::new("scm-more")
                     .icon(codicon("ellipsis"))
+                    .tooltip("More")
                     .ghost()
                     .xsmall()
                     .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
@@ -230,20 +215,10 @@ impl Changes {
             .child("Amend")
             .child({
                 let on = self.amend;
-                div()
-                    .id("scm-amend")
-                    .flex()
-                    .items_center()
-                    .w(px(32.))
-                    .h(px(16.))
-                    .px(px(2.))
-                    .rounded(px(8.))
-                    .bg(if on { c.accent } else { c.control })
-                    .when(on, |d| d.justify_end())
-                    .when(!has_head, |d| d.opacity(0.4))
-                    .child(div().size(px(12.)).rounded(px(6.)).bg(c.on_primary))
+                kit::toggle("scm-amend", on, c)
+                    .when(!has_head, |d| d.opacity(0.4).cursor_default())
                     .when(has_head, |d| {
-                        d.cursor_pointer().on_click(cx.listener(|ch, _, _, cx| {
+                        d.on_click(cx.listener(|ch, _, _, cx| {
                             ch.amend = !ch.amend;
                             cx.notify();
                         }))
@@ -383,22 +358,8 @@ impl Changes {
         let group: SharedString = format!("{id}-head").into();
         let mut out = vec![];
         let stage_all = all.clone();
-        let mut header = div()
-            .id(id)
+        let mut header = parts::section(id, label, Some(open), c)
             .group(group.clone())
-            .flex()
-            .flex_none()
-            .items_center()
-            .h(tokens::H_TREE)
-            .pl(tokens::SPACE_12)
-            .pr(tokens::SPACE_8)
-            .gap(tokens::SPACE_4)
-            .cursor_pointer()
-            .text_size(tokens::TEXT_META)
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(c.fg)
-            .child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))
-            .child(div().flex_1().child(label.to_uppercase()))
             .on_click(cx.listener(move |ch, _, _, cx| {
                 ch.open[1 - i] = !ch.open[1 - i];
                 cx.notify();
@@ -436,17 +397,7 @@ impl Changes {
                     })),
             )
         };
-        header = header.child(acts).child(
-            div()
-                .px(tokens::SPACE_6)
-                .h(px(18.))
-                .flex()
-                .items_center()
-                .rounded(px(9.))
-                .bg(c.list_selected)
-                .font_weight(FontWeight::NORMAL)
-                .child(files.len().to_string()),
-        );
+        header = header.child(acts).child(parts::count_pill(files.len(), c));
         out.push(header.into_any_element());
         if !open {
             return out;

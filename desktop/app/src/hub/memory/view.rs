@@ -334,7 +334,7 @@ impl Memory {
     fn folders_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let Some(why) = self.folders.error.clone() else {
-            return muted("Loading folders", &c);
+            return muted("Loading folders…", &c);
         };
         let retry = kit::button("memory-retry", "Retry", &c).on_click(cx.listener(|m, _, _, cx| m.load(cx)));
         kit::failed(why, Some(retry), &c)

@@ -277,16 +277,15 @@ impl Home {
                         .child(kit::lines(meeting_title(m), Some(meta), &c))
                         .when(live, |d| d.child(kit::pill("Live", c.ok)))
                         .when_some(link.filter(|_| !live && soon.is_some()), |d, url| {
-                            d.child(
-                                Button::new(("join", i))
-                                    .label("Join")
-                                    .when(std::mem::take(blue), |b| b.primary())
-                                    .xsmall()
-                                    .on_click(move |_, _, cx| {
-                                        cx.stop_propagation();
-                                        cx.open_url(&url);
-                                    }),
-                            )
+                            let join = if std::mem::take(blue) {
+                                kit::primary(("join", i), "Join", "play", &c)
+                            } else {
+                                kit::button(("join", i), "Join", &c)
+                            };
+                            d.child(join.on_click(move |_, _, cx| {
+                                cx.stop_propagation();
+                                cx.open_url(&url);
+                            }))
                         })
                         .on_click(cx.listener({
                             let k = key.clone();

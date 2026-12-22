@@ -284,7 +284,7 @@ impl Render for UsagePage {
             }
             (Some(a), _, Some(_)) => {
                 if self.tokens_open {
-                    let back = kit::action("usage-back", "Usage", "chevron-left", &c)
+                    let back = kit::action("usage-back", "Usage", "arrow-left", &c)
                         .ml(px(-8.))
                         .on_click(cx.listener(|p, _, _, cx| {
                             p.tokens_open = false;

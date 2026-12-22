@@ -144,13 +144,10 @@ impl Pulls {
     fn pr_row(&self, pr: &PullRequest, key: &str, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
         let live = &self.store.read(cx).chats.live;
         let chat = github::pr_chat(live, pr, chat_pr).map(|c| (c.id.clone(), c.title.clone()));
-        let meta = format!(
-            "#{} · {} · {} · {}",
-            pr.number,
-            pr.author,
-            pr.branch,
-            small_ago(&pr.updated_at)
-        );
+        let mut meta = vec![format!("#{}", pr.number), pr.author.clone(), pr.branch.clone()];
+        meta.push(small_ago(&pr.updated_at));
+        meta.retain(|m| !m.is_empty());
+        let meta = meta.join(" · ");
         let (check, check_color) = match pr.checks {
             CheckState::Success => ("pass", c.ok),
             CheckState::Failure => ("error", c.err),
@@ -397,6 +394,7 @@ impl Render for Pulls {
                 .pr(parts::INSET)
                 .child(
                     parts::act("gh-back", "arrow-left", &c)
+                        .tooltip(|w, cx| Tooltip::new("Back").build(w, cx))
                         .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx))),
                 )
                 .child(

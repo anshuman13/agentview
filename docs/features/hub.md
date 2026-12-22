@@ -359,7 +359,7 @@ A job's page has the name, When (`job-schedule.json`), the prompt, Only push whe
 first with their output. The hub stores each run's cost. A job with a repo opens an unattended chat in a new worktree
 instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot.md](../autopilot.md)).
 
-- **Desktop** (`desktop/app/src/hub/jobs/`): New job, the kind buttons, day and time, or a custom line the hub can run
+- **Desktop** (`desktop/app/src/hub/jobs/`): New routine, the kind buttons, day and time, or a custom line the hub can run
   (Custom starts as once, an hour from now), and the tasks a job added. It shows the account and where the job runs but cannot change them
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
   `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In

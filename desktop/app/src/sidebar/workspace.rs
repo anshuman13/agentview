@@ -16,7 +16,7 @@ use crate::net::{Repo, SavedSession, Worktree};
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Store};
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 // Chats shown under a folder before "Show all".
 const PAGE: usize = 5;
@@ -158,33 +158,16 @@ impl WorkspaceView {
 
     fn switch(&self, work: usize, personal: usize, c: &Colors, cx: &mut Context<Self>) -> Div {
         let seg = |id: &'static str, label: &'static str, n: usize, on: bool, cx: &mut Context<Self>| {
-            div()
-                .id(id)
-                .flex()
+            kit::seg_item(id, format!("{label} {n}"), on, c)
                 .flex_1()
-                .items_center()
                 .justify_center()
-                .gap(tokens::SPACE_6)
-                .h_full()
-                .rounded(tokens::R_CONTROL)
-                .cursor_pointer()
-                .text_color(if on { c.fg } else { c.fg_muted })
-                .when(on, |d| d.bg(c.list_selected))
-                .child(label)
-                .child(n.to_string())
                 .on_click(cx.listener(move |w, _, _, cx| w.pick(id == "ws-personal", cx)))
         };
-        div()
-            .flex()
-            .flex_none()
-            .h(tokens::H_CONTROL)
-            .mx(INSET)
-            .mb(tokens::SPACE_8)
-            .p(px(2.))
-            .rounded(tokens::R_CONTROL)
-            .bg(c.field)
-            .child(seg("ws-work", "Work", work, !self.personal, cx))
-            .child(seg("ws-personal", "Personal", personal, self.personal, cx))
+        let items = [
+            seg("ws-work", "Work", work, !self.personal, cx),
+            seg("ws-personal", "Personal", personal, self.personal, cx),
+        ];
+        kit::segmented(items, c).mx(INSET).mb(tokens::SPACE_8)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -323,7 +306,15 @@ impl WorkspaceView {
                     .items_center()
                     .child(icon(l, px(16.), c.fg_muted))
             }))
-            .child(div().flex_1().min_w_0().line_height(px(20.)).child(text))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .line_height(px(20.))
+                    .line_clamp(2)
+                    .text_ellipsis()
+                    .child(text),
+            )
             .child(
                 div()
                     .flex_none()

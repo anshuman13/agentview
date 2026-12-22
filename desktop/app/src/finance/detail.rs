@@ -64,7 +64,7 @@ impl Finance {
             .gap(tokens::SPACE_8)
             .child(
                 div().flex().child(
-                    kit::action("fn-back", "Finance", "chevron-left", &c)
+                    kit::action("fn-back", "Finance", "arrow-left", &c)
                         .ml(px(-8.))
                         .on_click(cx.listener(|f, _, window, cx| f.back(window, cx))),
                 ),
@@ -332,7 +332,7 @@ impl Finance {
             let text = if p.status == "unavailable" {
                 no_data_text(&p.status, p.reason.as_deref())
             } else if p.loading {
-                "Loading history"
+                "Loading history…"
             } else {
                 "Not synced yet"
             };
@@ -452,7 +452,7 @@ impl Finance {
         let top = self.top_el(&key, None, None, cx);
         div().flex().flex_col().gap(px(28.)).child(top).child(match err {
             Some(e) => self.failed(format!("Could not load {key}: {e}"), cx),
-            None => note(format!("Loading {key}"), &c),
+            None => note(format!("Loading {key}…"), &c),
         })
     }
 }

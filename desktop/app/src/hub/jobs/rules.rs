@@ -314,7 +314,7 @@ pub fn can_run_now(j: &Row, prompt: &str, runs: &[Row], now: i64) -> bool {
 pub fn new_job(id: String, profile: &str, now: i64) -> Row {
     json!({
         "id": id, "profile": profile, "version": 0, "updated_at": now, "deleted": 0, "dirty": 1,
-        "field_times": "{}", "name": "New job", "schedule": "weekdays 08:00", "prompt": "", "enabled": 1,
+        "field_times": "{}", "name": "New routine", "schedule": "weekdays 08:00", "prompt": "", "enabled": 1,
         "next_run_at": null, "tools": null, "repo": null, "quiet": null, "account": null, "provider": null,
     })
     .as_object()

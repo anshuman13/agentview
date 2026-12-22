@@ -655,7 +655,7 @@ impl Finance {
         if let Some(page) = open {
             let title = PAGES.iter().find(|(p, _)| *p == page).map_or("", |p| p.1);
             let back = div().flex().child(
-                kit::action("fn-page-back", "Portfolio", "chevron-left", &c)
+                kit::action("fn-page-back", "Portfolio", "arrow-left", &c)
                     .ml(px(-8.))
                     .on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
             );

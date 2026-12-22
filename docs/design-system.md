@@ -54,7 +54,7 @@ page:
 - **Quiet chrome, solid colours.** Surfaces and list colours are solid, so a row looks the same on any pane. Hover is
   instant; nothing glows, lifts or bounces
 - **Two densities on the desktop.** The workbench (sidebar, explorer, Source Control, transcript) has square 22px and 28px
-  rows that run edge to edge. Only the sidebar's chat rows, and the projects in Sessions, have an inset, rounded fill.
+  rows that run edge to edge. Only the sidebar's chat and Codex page rows, and the projects in Sessions, have an inset, rounded fill.
   Hub pages have 40px rows in one rounded card per group
 - **Few sizes.** Hierarchy comes from weight and space first
 - **One accent.** Pink is for focus, position, links and switches that are on; the one primary action is filled with ink. Everything else is grey
@@ -158,9 +158,15 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
 | `segmented`, `seg_item` | a segmented control and its items |
 
+### Sidebar panes
+
+Every pane (Codex, Explorer, Source Control, Pull requests, Sessions, Workspace) is built from `sidebar/parts.rs`: `title`, the
+35px title row; `section`, the uppercase header with its twistie; `count_pill`; `act` and `act_off`, the 22px muted icon
+button with a tooltip; and `chat_row`, the inset, rounded chat row.
+
 ### Other pages
 
-Finance, Travel, Usage, Deploy, MCP servers and Pull requests use `ops::header`, `finance::view::section`, `ops::row`,
+Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_bar`. They also use `finance::view::section`, `ops::row`,
 `finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main

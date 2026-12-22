@@ -15,10 +15,9 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
-use crate::finance::view::note;
 use crate::store::Store;
-use crate::theme::tokens;
 use crate::theme::tokens::Colors;
+use crate::theme::{kit, tokens};
 
 // Opens a chat from an ops page (the chat that made a pull request).
 pub struct OpenChat(pub String);
@@ -35,55 +34,10 @@ pub fn short(sha: &str) -> &str {
     sha.get(..7).unwrap_or(sha)
 }
 
-// The page header: a back button when given, the title, then the actions.
-pub fn header(back: Option<AnyElement>, title: impl Into<SharedString>, actions: Vec<AnyElement>, c: &Colors) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_4)
-        .px(tokens::SPACE_8)
-        .pb(tokens::SPACE_8)
-        .children(back)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .text_size(tokens::TEXT_TITLE)
-                .text_color(c.fg_strong)
-                .child(title.into()),
-        )
-        .children(actions)
-}
-
-// A centred column with the header and note fixed and the body scrolling.
-pub fn frame(id: &'static str, header: Div, note_text: Option<String>, body: impl IntoElement, c: &Colors) -> Div {
-    div().flex().size_full().justify_center().child(
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .max_w(px(760.))
-            .h_full()
-            .pt(tokens::SPACE_16)
-            .child(header)
-            .children(note_text.map(|n| note(n, c)))
-            .child(
-                div()
-                    .id(id)
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .pb(tokens::SPACE_24)
-                    .child(body),
-            ),
-    )
-}
-
 // The height of a `row` with meta.
 const TWO_LINE_ROW_H: Pixels = px(42.);
+// The height of a `card_row` with meta.
+const CARD_ROW_H: Pixels = px(54.);
 
 // A row: the label over muted meta, then trailing elements.
 pub fn row(
@@ -119,6 +73,21 @@ pub fn row(
                 }),
         )
         .children(trailing)
+}
+
+// A `row` in a `kit::list`, as roomy as a `kit::row`.
+pub fn card_row(
+    id: impl Into<ElementId>,
+    label: String,
+    meta: String,
+    trailing: Vec<AnyElement>,
+    c: &Colors,
+) -> Stateful<Div> {
+    row(id, label, meta, trailing, c)
+        .min_h(kit::ROW_MIN)
+        .px(kit::ROW_PAD)
+        .py(tokens::SPACE_6)
+        .rounded_none()
 }
 
 pub fn tag(text: impl Into<SharedString>, color: Hsla) -> AnyElement {

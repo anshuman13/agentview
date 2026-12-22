@@ -269,20 +269,6 @@ pub fn segmented(d: &Design, cx: &mut Cx) -> AnyElement {
     line().child(kit::segmented(items, &c)).into_any_element()
 }
 
-pub fn pane_header(_: &Design, cx: &mut Cx) -> AnyElement {
-    let c = colors(cx);
-    let ghost = |id: &'static str, label: &'static str, cx: &mut Cx| {
-        Button::new(id)
-            .label(label)
-            .ghost()
-            .xsmall()
-            .on_click(press(label, cx))
-            .into_any_element()
-    };
-    let (back, copy) = (ghost("ds-back", "Back", cx), ghost("ds-copy", "Copy", cx));
-    ops::header(Some(back), "Global index fund", vec![copy], &c).into_any_element()
-}
-
 pub fn pane_section(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     finance::section("Holdings", Some(ops::tag("3", c.fg_muted)), &c).into_any_element()

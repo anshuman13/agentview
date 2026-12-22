@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Selectable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -11,6 +12,7 @@ use gpui_kit::*;
 use super::lanes::{Half, Laid, LaneRow, layout};
 use crate::diff::{DiffMode, DiffPane, diff_view};
 use crate::net::{Api, Compared, GraphCommit, NetResult};
+use crate::sidebar::parts;
 use crate::theme::{Colors, Theme, tokens};
 use crate::workspace::files::fetch;
 
@@ -469,7 +471,12 @@ impl Render for History {
                     .h(tokens::H_HEADER)
                     .border_b_1()
                     .border_color(c.border)
-                    .child(div().text_color(c.fg_strong).child("History"))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.fg_strong)
+                            .child("History"),
+                    )
                     .child(div().flex_1().child(Input::new(&self.a)))
                     .child(div().flex_1().child(Input::new(&self.b)))
                     .child(
@@ -493,17 +500,13 @@ impl Render for History {
                             .on_click(cx.listener(|h, _, _, cx| h.compare(cx))),
                     )
                     .child(
-                        Button::new("history-reload")
-                            .label("Refresh")
-                            .ghost()
-                            .xsmall()
+                        parts::act("history-reload", "refresh", &c)
+                            .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
                             .on_click(cx.listener(|h, _, _, cx| h.reload(cx))),
                     )
                     .child(
-                        Button::new("history-close")
-                            .label("Close")
-                            .ghost()
-                            .xsmall()
+                        parts::act("history-close", "close", &c)
+                            .tooltip(|w, cx| Tooltip::new("Close").build(w, cx))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(CloseHistory))),
                     ),
             )
