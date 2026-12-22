@@ -82,6 +82,9 @@ pub fn frame(id: &'static str, header: Div, note_text: Option<String>, body: imp
     )
 }
 
+// The height of a `row` with meta.
+const TWO_LINE_ROW_H: Pixels = px(42.);
+
 // A row: the label over muted meta, then trailing elements.
 pub fn row(
     id: impl Into<ElementId>,

@@ -8,19 +8,21 @@ use gpui_kit::component::tooltip::Tooltip;
 
 use super::data::{CheckState, PullDetail, PullRequest};
 use super::github::{self, groups};
-use super::{OpenChat, chat_id, mono, row, short, tag};
+use super::{OpenChat, TWO_LINE_ROW_H, chat_id, mono, row, short, tag};
 use crate::finance::view::{group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::LiveChat;
 use crate::sidebar::parts;
 use crate::store::Store;
+use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 actions!(pulls, [Back]);
 
 const CONTEXT: &str = "Pulls";
+const PR_ROW_H: Pixels = px(48.);
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -159,6 +161,7 @@ impl Pulls {
             .id(SharedString::from(format!("gh-pr-{key}-{n}")))
             .flex()
             .items_start()
+            .h(PR_ROW_H)
             .gap(tokens::SPACE_6)
             .py(tokens::SPACE_4)
             .px(parts::INSET)
@@ -250,9 +253,12 @@ impl Pulls {
             if list.is_empty() {
                 body = body.child(line(empty.into()));
             }
-            for pr in list {
-                body = body.child(self.pr_row(pr, &key, &c, cx));
-            }
+            let list: Vec<PullRequest> = list.into_iter().cloned().collect();
+            body = body.child(rows_in_view(
+                list.len(),
+                PR_ROW_H,
+                cx.processor(move |p, i: usize, _, cx| p.pr_row(&list[i], &key, &c, cx).into_any_element()),
+            ));
         }
         body
     }
@@ -305,52 +311,62 @@ impl Pulls {
                 .text_color(c.fg)
                 .child(d.body.clone())
         };
-        let checks = d.checks.iter().map(|k| {
-            row(
-                SharedString::from(format!("gh-check-{}", k.name)),
-                k.name.clone(),
-                String::new(),
-                vec![tag(github::check_text(k.state), c.fg_muted)],
-                &c,
-            )
-        });
-        let reviews = d.reviews.iter().enumerate().map(|(i, r)| {
-            let text = github::review_chip(&r.state).map_or(r.state.clone(), |s| s.0.to_string());
-            row(
-                SharedString::from(format!("gh-review-{i}")),
-                r.author.clone(),
-                r.body.lines().next().unwrap_or("").to_string(),
-                vec![tag(text, c.fg_muted)],
-                &c,
-            )
-        });
-        let files = d.files.iter().map(|f| {
-            row(
-                SharedString::from(format!("gh-file-{}", f.path)),
-                f.path.clone(),
-                String::new(),
-                vec![tag(format!("+{} −{}", f.additions, f.deletions), c.fg_muted)],
-                &c,
-            )
-        });
-        let commits = d.commits.iter().map(|m| {
-            row(
-                SharedString::from(format!("gh-commit-{}", m.oid)),
-                m.message.lines().next().unwrap_or("").to_string(),
-                short(&m.oid).to_string(),
-                vec![],
-                &c,
-            )
-        });
+        let shown = |title: &str, n: usize, h: Pixels, draw: Box<dyn Fn(usize) -> Stateful<Div>>| {
+            group([section(format!("{title} {n}"), None, &c)])
+                .child(rows_in_view(n, h, move |i, _, _| draw(i).into_any_element()))
+        };
+        let (checks, reviews, files, commits) =
+            (d.checks.clone(), d.reviews.clone(), d.files.clone(), d.commits.clone());
         div()
             .child(head)
             .child(body)
-            .child(group([section(format!("Checks {}", d.checks.len()), None, &c)]).children(checks))
-            .when(!d.reviews.is_empty(), |el| {
-                el.child(group([section(format!("Reviews {}", d.reviews.len()), None, &c)]).children(reviews))
+            .child(shown(
+                "Checks",
+                checks.len(),
+                tokens::ROW_H,
+                Box::new(move |i| {
+                    let k = &checks[i];
+                    let id = SharedString::from(format!("gh-check-{}", k.name));
+                    let state = tag(github::check_text(k.state), c.fg_muted);
+                    row(id, k.name.clone(), String::new(), vec![state], &c)
+                }),
+            ))
+            .when(!reviews.is_empty(), |el| {
+                el.child(shown(
+                    "Reviews",
+                    reviews.len(),
+                    TWO_LINE_ROW_H,
+                    Box::new(move |i| {
+                        let r = &reviews[i];
+                        let text = github::review_chip(&r.state).map_or(r.state.clone(), |s| s.0.to_string());
+                        let first = r.body.lines().next().unwrap_or("").to_string();
+                        let id = SharedString::from(format!("gh-review-{i}"));
+                        row(id, r.author.clone(), first, vec![tag(text, c.fg_muted)], &c)
+                    }),
+                ))
             })
-            .child(group([section(format!("Files {}", d.files.len()), None, &c)]).children(files))
-            .child(group([section(format!("Commits {}", d.commits.len()), None, &c)]).children(commits))
+            .child(shown(
+                "Files",
+                files.len(),
+                tokens::ROW_H,
+                Box::new(move |i| {
+                    let f = &files[i];
+                    let id = SharedString::from(format!("gh-file-{}", f.path));
+                    let size = tag(format!("+{} −{}", f.additions, f.deletions), c.fg_muted);
+                    row(id, f.path.clone(), String::new(), vec![size], &c)
+                }),
+            ))
+            .child(shown(
+                "Commits",
+                commits.len(),
+                TWO_LINE_ROW_H,
+                Box::new(move |i| {
+                    let m = &commits[i];
+                    let id = SharedString::from(format!("gh-commit-{}", m.oid));
+                    let title = m.message.lines().next().unwrap_or("").to_string();
+                    row(id, title, short(&m.oid).to_string(), vec![], &c)
+                }),
+            ))
     }
 }
 

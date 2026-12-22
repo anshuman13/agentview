@@ -11,14 +11,17 @@ use serde_json::{Value, json};
 
 use super::data::{ConnectorGroup, McpRow};
 use super::mcp_rules::{self as rules, Filter, Labels, SHOWS};
-use super::{chat_id, row, session_field, tag};
+use super::{TWO_LINE_ROW_H, chat_id, row, session_field, tag};
 use crate::finance::view::{error_line, group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::ClientMessage;
 use crate::store::Store;
+use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, icons, kit, tokens};
+
+const SERVER_ROW_H: Pixels = px(55.);
 
 actions!(mcp, [Back]);
 
@@ -412,11 +415,12 @@ impl McpPage {
             );
         }
         for (i, (title, items)) in rules::mcp_sections(&list).into_iter().enumerate() {
-            let lines: Vec<_> = items
-                .into_iter()
-                .enumerate()
-                .map(|(j, r)| self.server_row(r, j > 0, &c, cx).into_any_element())
-                .collect();
+            let items: Vec<McpRow> = items.into_iter().cloned().collect();
+            let lines = rows_in_view(
+                items.len(),
+                SERVER_ROW_H,
+                cx.processor(move |p, j: usize, _, cx| p.server_row(&items[j], j > 0, &c, cx).into_any_element()),
+            );
             body = body.child(
                 div()
                     .when(i > 0, |d| d.mt(tokens::SPACE_24))
@@ -427,7 +431,7 @@ impl McpPage {
                             .text_color(c.fg_strong)
                             .child(title),
                     )
-                    .child(div().flex().flex_col().mx(-tokens::SPACE_8).children(lines)),
+                    .child(div().flex().flex_col().mx(-tokens::SPACE_8).child(lines)),
             );
         }
         body
@@ -473,10 +477,11 @@ impl McpPage {
             .collect();
         div()
             .flex()
-            .flex_wrap()
             .items_center()
             .gap(tokens::SPACE_6)
             .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg_muted)
             .children(bits.into_iter().enumerate().flat_map(|(i, (text, is_pill))| {
@@ -490,7 +495,7 @@ impl McpPage {
                         .line_height(px(18.))
                         .child(text)
                 } else {
-                    div().child(text)
+                    div().min_w_0().overflow_hidden().text_ellipsis().child(text)
                 };
                 sep.into_iter().chain([part.into_any_element()])
             }))
@@ -566,7 +571,7 @@ impl McpPage {
             .flex()
             .items_center()
             .gap(tokens::SPACE_12)
-            .min_h(px(48.))
+            .h(SERVER_ROW_H)
             .py(tokens::SPACE_6)
             .px(tokens::SPACE_8)
             .rounded(tokens::R_DIALOG)
@@ -603,12 +608,15 @@ impl McpPage {
                     .child(
                         div()
                             .flex()
-                            .flex_wrap()
                             .items_center()
                             .gap(tokens::SPACE_6)
                             .min_w_0()
                             .child(
                                 div()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .text_ellipsis()
+                                    .whitespace_nowrap()
                                     .text_color(if off { c.fg_muted } else { c.fg_strong })
                                     .child(rules::short_name(&r.name).to_string()),
                             )
@@ -713,20 +721,18 @@ impl McpPage {
         let tool_groups: Vec<Div> = rules::tool_groups(&tools)
             .into_iter()
             .map(|(title, list)| {
-                group([section(format!("{title} {}", list.len()), None, &c)]).children(list.into_iter().map(|t| {
-                    row(
-                        SharedString::from(format!("mcp-tool-{}", t.name)),
-                        t.name.clone(),
-                        t.description
-                            .clone()
-                            .unwrap_or_default()
-                            .lines()
-                            .next()
-                            .unwrap_or("")
-                            .to_string(),
-                        vec![],
-                        &c,
-                    )
+                let head = section(format!("{title} {}", list.len()), None, &c);
+                let list: Vec<(String, String)> = list
+                    .into_iter()
+                    .map(|t| {
+                        let about = t.description.as_deref().unwrap_or("").lines().next().unwrap_or("");
+                        (t.name.clone(), about.to_string())
+                    })
+                    .collect();
+                group([head]).child(rows_in_view(list.len(), TWO_LINE_ROW_H, move |i, _, _| {
+                    let (name, about) = list[i].clone();
+                    let id = SharedString::from(format!("mcp-tool-{name}"));
+                    row(id, name, about, vec![], &c).into_any_element()
                 }))
             })
             .collect();
