@@ -15,26 +15,30 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `scripts/`: start scripts, lint and git hooks.
 
 ## Checks
-- `bun run check` from the root: format, lint against `lint-baseline.json`, type checks, all unit tests.
-  `bun run format` fixes formatting. Run it once before a push, not after every edit.
-- While working, run the cheapest check that proves the change: a grep, one test file, one screenshot.
+- When a change is done, run `bun run verify` once, and again only after a fix. Take one contact sheet if a screen changed.
+  After a merge, run `bun run verify` on the merged result. The full check runs once at the end of a build and before a push.
+- `bun run verify` picks the checks from the changed files (`docs/macs.md`, Checking a change). `bun run format` fixes
+  formatting. While still working, a grep or one test file is enough.
+- The full check is `bun run check` (format, lint against `lint-baseline.json`, type checks, all unit tests), with
+  `bun run check:rust` when `desktop/` changed and `android/check.sh` when `android/` changed. The pre-push hook runs the
+  first two. `check:rust` needs `cargo-deny` (`brew install cargo-deny`); `desktop/env.sh` uses `sccache` when installed.
 - Run the unit tests with `bun run test` from the root or `server/`, `assistant/` (`bun test <file>` for one file). It
   adds `--parallel`: a plain `bun test` fails 13 tests in `server/`, because frozen `agent/claude/sessions` and
   `session/build` tests still leak state into later files. A plain run passes in `shared/` and `assistant/`.
   Elsewhere tests would use live state in `~/.agentview`, so any test that loads `shared/node/json.ts` refuses to run.
 - A lint finding above the baseline is fixed in the code. The baseline only shrinks: `bun scripts/lint.ts --update`
   after fixing old findings.
-- `android/check.sh` (detekt and unit tests) only when `android/` changes. `bun run check:rust` only when `desktop/` changes (the pre-push hook runs it then); it needs `cargo-deny` (`brew install cargo-deny`); `desktop/env.sh` uses `sccache` when installed, so a clean build reuses cached crates.
 - Desktop app behaviour is tested in the real app through its test bridge (`bun scripts/desktop.ts`, see
   `docs/macs.md`), not in Chrome.
-- Pictures: `bun scripts/shots.ts <screen>... [--steps "..."] [--before <commit>]` gives one sheet in light and dark
-  within seconds. Look at one sheet once per change; no own scripts, sleeps or guessed click points. On the phone use the
-  Roborazzi pictures, and the emulator only for gestures, the keyboard and system dialogs.
+- Desktop pictures come only from `bun scripts/shots.ts <screen>... [--steps "..."] [--before <commit>]`: one contact sheet
+  in light and dark within seconds. Look at it once per change; no own scripts, sleeps or guessed click points.
+- Phone pictures come only from Roborazzi (`docs/macs.md`, Android checks). The emulator is for gestures, the keyboard and
+  system dialogs.
 - A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the stub (`scripts/stub/`) or the
   emulator's readonly mode.
 
 ## When to write a test
-Write one when:
+A small visible fix is the change, one `verify` and one picture. Write a test only when:
 - the user reported a bug: the test fails first, then the fix makes it pass;
 - a rule would break silently: parsers, prompts, queue order, limits, protocol shapes, guards;
 - logic exists on Android and the desktop app: add a case to its `shared/fixtures/*.json` list, every suite runs it.
@@ -55,11 +59,11 @@ at its cause or deleted.
 ## Done
 A task is done when all of these hold:
 1. The change does what was asked, shown by the cheapest check that proves it.
-2. `bun run check` passes, and Android or Rust checks pass where their rule above applies.
+2. `bun run verify` passes; before a push, the full check.
 3. Docs that describe the changed behaviour are updated in the same commit.
 4. The work is committed, one change per commit.
 5. Outside a build run: `git pull --rebase origin main`, rerun the checks if new commits came in, then push without
-   asking. In a build run: commit without pushing.
+   asking. In a build run: commit without pushing; the full check is the build's last step.
 6. The server or hub is restarted when its code changed (Restarts).
 
 Say what is not done and why instead of calling it done.

@@ -13,8 +13,11 @@ runs only the checks they need, side by side (`scripts/verifyPlan.ts` holds the 
 
 It prints one line per check with its time, then the lines that say what failed and the path of the full log. It exits 1
 when a check fails, and stops everything after 10 minutes (`--limit <seconds>`). `--list` says what it would run and
-why. Start it in the background and wait for it to end. It leaves out clippy and `cargo deny`: `bun run check:rust`
-still runs those before a push.
+why. Start it in the background and wait for it to end. Run it once when a change is done, again only after a fix, and
+on the merged result after a merge.
+
+The full check is `bun run check`, with `bun run check:rust` when `desktop/` changed (verify leaves out its clippy and
+`cargo deny`) and `android/check.sh` when `android/` changed. It runs once at the end of a build and before a push.
 
 ## Phone
 
@@ -172,7 +175,7 @@ start of one, then words in one, then an icon's file name (`ellipsis`), which fi
 it hit and how many more fit; a miss lists every text that shows. `shell/words` reads the text from the drawn frame, so
 nothing needs a test id. A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
 
-**Pictures.** To see a change, take one sheet:
+**Pictures.** `scripts/shots.ts` is the only way to take desktop pictures. To see a change, take one sheet:
 
 ```bash
 bun scripts/shots.ts chat usage                     # builds, then each screen in light and dark
@@ -185,7 +188,7 @@ It starts a hidden test copy on the stub, settles before each picture, writes `s
 their paths and stops the copy: 2 s for a screen, 11 s for every page in both themes. Look at the sheet once per change
 and open a single picture only for a detail. `--before` takes a commit, built once and kept in
 `~/Library/Caches/agentview-shots`, or a binary; it has to know these words, so 22 Dec 2026 or later. `--large` fills the
-tool pages. On the phone use the Roborazzi pictures (above), and the emulator only for gestures, the keyboard and system
+tool pages. On the phone, pictures come only from Roborazzi (above); the emulator is for gestures, the keyboard and system
 dialogs.
 
 An app started with `AGENTVIEW_BRIDGE_PORT` never touches your clipboard, browser, Finder or file panels: a layer under

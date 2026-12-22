@@ -185,7 +185,7 @@ function usageBrief(u: BuildUsage, now: number, parts?: string) {
   const part = parts
     ? ` Tell it to read ${parts}/<N>.md for what its task needs, in place of the spec and the notes.`
     : '';
-  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec.${part} Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
+  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, test it by the same rule and commit, without touching the spec.${part} Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, test the merged result, and tick those tasks too with their lines in the notes. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
 }
 
 // The marker buildFlow reads a task's step from.
@@ -194,6 +194,13 @@ const STEP_MARKER =
 
 const UNCLEAR =
   'When a message from me can mean more than one thing, say in one line how you read it and ask, before you change anything for it.';
+
+// AGENTS.md says this in the same words; build.test.ts compares them.
+export const TEST_RULE =
+  'When a change is done, run `bun run verify` once, and again only after a fix. Take one contact sheet if a screen changed. After a merge, run `bun run verify` on the merged result. The full check runs once at the end of a build and before a push.';
+
+// Builds also run in repos that have no verify script.
+const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
 
 // parts: the folder with each open task's own part of the spec and notes, place: this task's file there.
 export function taskBrief(
@@ -213,7 +220,7 @@ export function taskBrief(
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
     : 'If you cannot finish it or need a decision from me, say what you need and finish with ROUND: blocked or ROUND: question.';
-  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}${read}: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add a section to ${notes} that starts with "## Task ${own?.place ?? n}: <name> (<its requirements>), <commits>" and has 2 to 4 short lines: what changed, and what a later task needs to know, with that task's number or requirement. ${UNCLEAR} ${stuck}${usage ? usageBrief(usage, now, own?.parts) : ''}`;
+  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}${read}: make the change, test it, and commit without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add a section to ${notes} that starts with "## Task ${own?.place ?? n}: <name> (<its requirements>), <commits>" and has 2 to 4 short lines: what changed, and what a later task needs to know, with that task's number or requirement. ${UNCLEAR} ${stuck}${usage ? usageBrief(usage, now, own?.parts) : ''}`;
 }
 
 export const moreBrief = (spec: string, until: number) =>

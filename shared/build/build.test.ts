@@ -8,6 +8,7 @@ import {
   parseBuild,
   parsePause,
   retryNote,
+  TEST_RULE,
   taskBrief,
   untilAt,
   type RetryWhy,
@@ -201,6 +202,13 @@ describe('taskBrief', () => {
     );
     expect(brief).toContain('isolation "worktree"');
     expect(brief).toContain('" (in progress: build, round 2, 2 of 9 failed)"');
+  });
+
+  it('says how to test in the words of AGENTS.md', async () => {
+    const agents = await Bun.file(new URL('../../AGENTS.md', import.meta.url)).text();
+    expect(TEST_RULE).toContain('`bun run verify`');
+    expect(taskBrief('x.md', 1, 4, true)).toContain(TEST_RULE);
+    expect(agents.replace(/\s+/g, ' ')).toContain(TEST_RULE);
   });
 
   it('works alone when the projection is over target and says nothing without usage', () => {
