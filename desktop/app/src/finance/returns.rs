@@ -14,6 +14,7 @@ use crate::hub::now_ms;
 use crate::hub::time::day_text;
 use crate::hub::wiki::index::plural;
 use crate::theme::chart::{self, Series};
+use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -178,7 +179,7 @@ impl Finance {
         let gap = rows.iter().find_map(|r| trade_gap(d, &r.symbol));
         let left_out = match (gap, all.skipped) {
             (Some(day), _) => Some(format!(
-                "Trades before {} are not in the IB sync; upload an IB activity statement",
+                "Trades before {} come from an IB statement",
                 day_text(&day, now_ms())
             )),
             (None, 0) => None,
@@ -203,12 +204,17 @@ impl Finance {
             drop.max_pct
                 .map(|n| stat(&format!("Largest drop, {}", self.range), pct1(n), Some(n), days, &c)),
             held.then(|| {
-                stat(
+                let tile = stat(
                     "Tax estimate",
                     nok(Some(tax.tax_nok)),
                     None,
-                    Some("22% × 1,72 of unrealised gain, without ASK and shielding".into()),
+                    Some("If all is sold today".into()),
                     &c,
+                );
+                // A tile has no id, which a tooltip needs, so the frame takes its place in the row.
+                div().flex().flex_1().min_w(px(140.)).child(
+                    tile.id("fn-tax")
+                        .tip("22% × 1,72 of unrealised gain, without ASK and shielding"),
                 )
             }),
         ]

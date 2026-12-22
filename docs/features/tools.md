@@ -44,8 +44,9 @@ Portfolio are then one row with Show. Market data is never hidden. A new device 
 **Markets** starts on the desktop with a line per region (US, Europe, Nordics, Asia, Other): its best and worst index today.
 A click opens the region's indexes under the lines, another click closes them. Then come Macro, with USD/NOK and EUR/NOK first, and
 folded Biggest companies (heatmap or table), Movers (top 5 up and down of the latest session) and US sectors. Every table has
-Today, 1M, YTD and 1Y; a narrow window leaves out 1M and 1Y. The header shows the newest "as of"; a section
-names its own when it is over an hour from that. An index IB has no data for falls back to its proxy ETF ("via EWZ (ETF)");
+Today, 1M, YTD and 1Y; a narrow window leaves out 1M and 1Y. The page ends with the newest "as of", unless a
+failed sync gives the time at the top; a section names its own when it is over an hour from that. An index IB has no
+data for falls back to its proxy ETF ("via EWZ (ETF)");
 an instrument with neither is named under "No data" with the reason, never with a number from elsewhere. Market cap is
 shares outstanding times last times the USD rate. The headings of the companies' and the sectors' table sort them.
 

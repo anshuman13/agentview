@@ -93,9 +93,12 @@ fn no_data(rows: &[&WorldRow], c: &Colors) -> Option<Div> {
     (!rows.is_empty()).then(|| {
         let list: Vec<String> = rows
             .iter()
-            .map(|r| format!("{} ({})", r.name, no_data_text(&r.status, r.reason.as_deref())))
+            .map(|r| {
+                let why = no_data_text(&r.status, r.reason.as_deref());
+                format!("{} ({})", r.name, why.trim_end_matches('.'))
+            })
             .collect();
-        note(format!("No data: {}", list.join(", ")), c).px(tokens::SPACE_8)
+        note(format!("No data: {}", list.join(", ")), c)
     })
 }
 
@@ -507,16 +510,28 @@ impl Finance {
                 None => kit::loading("fn-markets-loading", 8),
             };
         };
+        let c = Theme::of(cx).c;
         let at = markets_as_of(&w);
-        div()
+        let failure = world_failure(&w, now_ms());
+        // The line about a failed sync has the time.
+        let as_of = at
+            .filter(|_| failure.is_none())
+            .map(|t| note(format!("As of {}", when(t)), &c));
+        let sections = div()
             .flex()
             .flex_col()
             .gap(px(28.))
-            .children(world_failure(&w, now_ms()).map(|f| self.sync_failed_el(f, cx)))
+            .children(failure.map(|f| self.sync_failed_el(f, cx)))
             .children(self.regions_el(&w.regions, at, cx))
             .child(self.macro_el(&w.macro_, at, cx))
             .child(self.companies_el(&w.companies, at, cx))
             .child(self.movers_el(&w.companies, at, cx))
-            .children(self.sectors_el(&w.sectors, at, cx))
+            .children(self.sectors_el(&w.sectors, at, cx));
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_4)
+            .child(sections)
+            .children(as_of)
     }
 }

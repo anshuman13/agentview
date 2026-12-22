@@ -551,18 +551,11 @@ impl Render for Finance {
             kit::note(n, c.fg_strong, vec![close], &c)
         });
         let stale = self.stale().map(|e| self.failed(e, cx));
-        let as_of = (self.view == "markets")
-            .then_some(self.world.data.as_ref())
-            .flatten()
-            // The line about a failed sync has the time.
-            .filter(|w| super::world::world_failure(w, now_ms()).is_none())
-            .and_then(super::world::markets_as_of)
-            .map(|t| format!("As of {}", when(t)));
         let head = div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .child(kit::title_bar("Finance", as_of, &c).children(actions))
+            .child(kit::title_bar("Finance", None, &c).children(actions))
             .child(views);
         let over = keys::over(div().id("finance"), CONTEXT, Some(&self.scroll));
         let page = match detail {
