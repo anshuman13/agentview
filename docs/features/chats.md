@@ -193,10 +193,11 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
 
 ## Memory
 
-The phone's Memory sheet lists the repo's instruction file, each account's CLAUDE.md and its memory files for the folder,
-from `/api/memory` (a Codex chat lists AGENTS.md and `~/.codex/AGENTS.md`).
+The phone's Memory sheet shows the chat's folder as the Memory page does ([hub.md](hub.md#memory-page-on-the-phone)): its
+rule file, the global instructions and the memory files, from `/api/memory` (`codex/memory/FolderMemory.kt`).
 
-- The repo instruction file can be edited, and Add a rule appends `- <text>` to it with Undo
+- The folder's rule file can be edited, and Add a rule appends `- <text>` to it, both with Undo. In a sheet the Undo shows
+  at its top, since toasts draw under sheets
 - A Claude memory file (a .md file in an account's `projects/<folder>/memory` under 20,000 characters, never a CLAUDE.md)
   has Edit and Forget, both with Undo. `/api/memory/save` resolves the path with realpath and writes only files that are
   editable in the chat's list; `/api/memory/remove` also takes out the MEMORY.md lines that link to the file
@@ -209,8 +210,6 @@ from `/api/memory` (a Codex chat lists AGENTS.md and `~/.codex/AGENTS.md`).
 - **What a chat learned** (desktop): under the newest finished turn, "Remembered: ..." with Undo for a memory saved from
   your words, or "Wants to remember: ..." with Approve and Reject. It comes from the synced claims by the chat's session id
   (`chat-learned.json`, `desktop/app/src/chat/learned.rs`), so it shows within a minute, and goes when the next turn starts
-- "From the wiki" lists the Memory claims new chats get: pinned first, then newest, up to 6000 characters
-  (`shared/fixtures/preferences-left.json`), each with Open in wiki and Retire
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote
   (`shared/fixtures/used-claim-state.json`, `proposal-state.json`, `remembered.json`)
 

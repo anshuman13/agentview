@@ -9,7 +9,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.app.parseMacs
-import no.pradhan.agentview.nativeapp.chat.MemoryFile
 import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.chat.outline.OutlineRow
 import no.pradhan.agentview.nativeapp.codex.autopilot.parseGitLog
@@ -57,7 +56,6 @@ fun Hub.git(
 suspend fun Hub.terminals() = parseTerms(read("/api/terms"))
 fun Hub.newTerminal(failure: String, done: (Boolean) -> Unit) = write("/api/terms", "", failure, done)
 suspend fun Hub.sketches() = parseSketches(read("/api/sketches"))
-suspend fun Hub.memoryFiles(): List<MemoryFile> = protocolJson.decodeFromString(read("/api/memory"))
 suspend fun Hub.macs(origin: String) = parseMacs(api.get("/api/connect", slow = true), origin)
 suspend fun Hub.featureUseCounts() = api.featureUse()
 suspend fun Hub.subChats(session: String, all: Boolean = false) = api.subChats(session, all)

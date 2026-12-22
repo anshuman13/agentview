@@ -34,7 +34,7 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
-import no.pradhan.agentview.nativeapp.chat.MemorySheet
+import no.pradhan.agentview.nativeapp.codex.memory.MemorySheet
 import no.pradhan.agentview.nativeapp.ops.turnMeter
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Menu

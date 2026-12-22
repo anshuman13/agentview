@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.codex.memory
 
 import no.pradhan.agentview.nativeapp.chat.transcript.MEMORY_FILE
 import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
@@ -10,22 +10,21 @@ import no.pradhan.agentview.nativeapp.codex.wiki.similarClaim
 
 data class MemoryMark(val mark: String, val claim: String)
 
-// What the wiki says of a memory file (never an instruction file or
-// MEMORY.md). Conflicts when it repeats
-// a Memory claim the user rejected, else In wiki when a current Memory claim restates it, else Stale when it has not
-// changed in RETIRE_AFTER.
+private fun isMemoryFile(path: String) = MEMORY_FILE.containsMatchIn(path) && !isMemoryIndex(path)
+
+// What your memories say of a memory file (never an instruction file or MEMORY.md). Conflicts when it repeats a memory
+// you rejected, else In wiki when a current memory restates it, else Stale when it has not changed in RETIRE_AFTER.
 fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): MemoryMark? {
-    if (!MEMORY_FILE.containsMatchIn(file.path) || isMemoryIndex(file.path)) return null
-    val texts = listOf(file.description, file.text).filter { it.isNotEmpty() }
+    val marked = isMemoryFile(file.path)
+    val texts = if (marked) listOf(file.description, file.text).filter { it.isNotEmpty() } else emptyList()
     val rejected = facts.filter {
         !it.deleted && it.str("state") == "rejected" && it.profile == profile && it.str("page_id").isNullOrEmpty()
     }
-    for (t in texts) similarClaim(
-        t,
-        rejected
-    ) { it.str("text") ?: "" }?.let { return MemoryMark("Conflicts", it.str("text") ?: "") }
-    for (t in texts) restatedClaim(t, facts, profile)?.let { return MemoryMark("In wiki", it.str("text") ?: "") }
-    return if (file.at > 0 && now - file.at > RETIRE_AFTER) MemoryMark("Stale", "") else null
+    fun mark(name: String, find: (String) -> Row?) =
+        texts.firstNotNullOfOrNull(find)?.let { MemoryMark(name, it.str("text") ?: "") }
+    return mark("Conflicts") { t -> similarClaim(t, rejected) { it.str("text") ?: "" } }
+        ?: mark("In wiki") { restatedClaim(it, facts, profile) }
+        ?: MemoryMark("Stale", "").takeIf { marked && file.at > 0 && now - file.at > RETIRE_AFTER }
 }
 
 fun markLine(m: MemoryMark, at: Long, now: Long) = when (m.mark) {

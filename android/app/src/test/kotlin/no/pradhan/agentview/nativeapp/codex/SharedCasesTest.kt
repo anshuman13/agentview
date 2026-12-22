@@ -33,10 +33,7 @@ import no.pradhan.agentview.nativeapp.app.hub.SeenMark
 import no.pradhan.agentview.nativeapp.app.hub.mergeSeen
 import no.pradhan.agentview.nativeapp.app.shownFeature
 import no.pradhan.agentview.nativeapp.app.splitText
-import no.pradhan.agentview.nativeapp.chat.MemoryFile
-import no.pradhan.agentview.nativeapp.chat.MemoryMark
 import no.pradhan.agentview.nativeapp.chat.START_MODES
-import no.pradhan.agentview.nativeapp.chat.appendRule
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
@@ -62,7 +59,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
-import no.pradhan.agentview.nativeapp.chat.memoryMark
 import no.pradhan.agentview.nativeapp.chat.mergeTail
 import no.pradhan.agentview.nativeapp.chat.recentInRepo
 import no.pradhan.agentview.nativeapp.chat.startModeFor
@@ -147,8 +143,12 @@ import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.meetings.unanswered
+import no.pradhan.agentview.nativeapp.codex.memory.MemoryFile
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryFolder
+import no.pradhan.agentview.nativeapp.codex.memory.MemoryMark
+import no.pradhan.agentview.nativeapp.codex.memory.appendRule
 import no.pradhan.agentview.nativeapp.codex.memory.memoryGroups
+import no.pradhan.agentview.nativeapp.codex.memory.memoryMark
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot

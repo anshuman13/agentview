@@ -1,9 +1,9 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.codex.memory
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class TodosTest {
+class MemoryFilesTest {
     @Test fun memoryWhereNamesRepoAccountAndMemory() {
         val cwd = "/Users/me/repo"
         assertEquals("Repo instructions", memoryWhere(MemoryFile("$cwd/CLAUDE.md", "CLAUDE.md"), cwd))

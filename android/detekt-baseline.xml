@@ -87,7 +87,6 @@
     <ID>CognitiveComplexMethod:MeetingsLogic.kt$fun filterMeetings(meetings: List&lt;Row&gt;, items: List&lt;Row&gt;, chips: Set&lt;String&gt;, now: Long): List&lt;Row&gt;</ID>
     <ID>CognitiveComplexMethod:MeetingsUi.kt$@Composable fun ColumnScope.ActionMenuItems( r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, close: () -&gt; Unit, onEdit: ((Row) -&gt; Unit)?, extra: @Composable ColumnScope.() -&gt; Unit = { } )</ID>
     <ID>CognitiveComplexMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:MemoryUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List&lt;String&gt;, initial: String? = null, onDismiss: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
@@ -269,8 +268,6 @@
     <ID>CyclomaticComplexMethod:MeetingsUi.kt$@Composable fun ActionLine( r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, from: String? = null, onTask: ((Row) -&gt; Unit)? = null )</ID>
     <ID>CyclomaticComplexMethod:MeetingsUi.kt$@Composable fun ColumnScope.ActionMenuItems( r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, close: () -&gt; Unit, onEdit: ((Row) -&gt; Unit)?, extra: @Composable ColumnScope.() -&gt; Unit = { } )</ID>
     <ID>CyclomaticComplexMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
-    <ID>CyclomaticComplexMethod:MemoryLogic.kt$fun memoryMark(file: MemoryFile, facts: List&lt;Row&gt;, profile: String, now: Long): MemoryMark?</ID>
-    <ID>CyclomaticComplexMethod:MemoryUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List&lt;String&gt;, initial: String? = null, onDismiss: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:MorningLogic.kt$fun liveMorning(rows: List&lt;MorningRow&gt;, items: List&lt;LiveItem&gt;, meetings: List&lt;LiveMeeting&gt;, now: Long): LiveBrief</ID>
     <ID>CyclomaticComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>CyclomaticComplexMethod:NoticeActions.kt$suspend fun runNoticeAction( remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -&gt; String = { UUID.randomUUID().toString() } ): ActionResult</ID>
@@ -372,7 +369,6 @@
     <ID>LongMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, notes: HeldField, onNotes: () -&gt; Unit)</ID>
     <ID>LongMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
-    <ID>LongMethod:MemoryUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List&lt;String&gt;, initial: String? = null, onDismiss: () -&gt; Unit)</ID>
     <ID>LongMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>LongMethod:PagesLogicTest.kt$PagesLogicTest$@Test fun mcpMergesLiveStateAndGroups()</ID>
     <ID>LongMethod:RunReview.kt$@Composable fun RunReview(hub: Hub, run: ChatRun)</ID>
@@ -595,8 +591,6 @@
     <ID>MatchingDeclarationName:DocEdit.kt$DocBlock</ID>
     <ID>MatchingDeclarationName:HubWorkspace.kt$SeenMark</ID>
     <ID>MatchingDeclarationName:MacsLogic.kt$MacOption</ID>
-    <ID>MatchingDeclarationName:MemoryLogic.kt$MemoryMark</ID>
-    <ID>MatchingDeclarationName:MemoryUi.kt$MemoryFile</ID>
     <ID>MatchingDeclarationName:MessageSearch.kt$MessageHit</ID>
     <ID>MatchingDeclarationName:MoreUi.kt$CodexOps</ID>
     <ID>MatchingDeclarationName:NewChatUi.kt$RepoChoice</ID>
@@ -713,7 +707,6 @@
     <ID>ModifierMissing:MeetingPage.kt$MeetingPage</ID>
     <ID>ModifierMissing:MeetingsUi.kt$ActionLine</ID>
     <ID>ModifierMissing:MeetingsUi.kt$MeetingsListPage</ID>
-    <ID>ModifierMissing:MemoryUi.kt$MemorySheet</ID>
     <ID>ModifierMissing:MoreUi.kt$PinList</ID>
     <ID>ModifierMissing:MoreUi.kt$QuestionList</ID>
     <ID>ModifierMissing:NewChatUi.kt$NewChatSheet</ID>
@@ -806,7 +799,6 @@
     <ID>ParameterNaming:FinanceSheets.kt$onSaved</ID>
     <ID>ParameterNaming:InstrumentUi.kt$onWatched</ID>
     <ID>ParameterNaming:MeetingsUi.kt$onSaid</ID>
-    <ID>ParameterNaming:MemoryUi.kt$onSaved</ID>
     <ID>ParameterNaming:PullsUi.kt$onChanged</ID>
     <ID>ParameterNaming:SearchSheet.kt$onAdded</ID>
     <ID>ParameterNaming:StockUi.kt$onWatched</ID>
@@ -859,7 +851,6 @@
     <ID>ReturnCount:MeetingPage.kt$private suspend fun LazyListState.scrollToKey(key: Any): Boolean</ID>
     <ID>ReturnCount:MeetingsLogic.kt$fun meetingState(m: Row, now: Long): MState</ID>
     <ID>ReturnCount:MeetingsLogic.kt$fun searchMeetings( meetings: List&lt;Row&gt;, query: String, said: Set&lt;String&gt; = emptySet(), now: Long = System.currentTimeMillis() ): List&lt;Row&gt;</ID>
-    <ID>ReturnCount:MemoryLogic.kt$fun memoryMark(file: MemoryFile, facts: List&lt;Row&gt;, profile: String, now: Long): MemoryMark?</ID>
     <ID>ReturnCount:MorningLogic.kt$fun gone(r: MorningRow): Boolean</ID>
     <ID>ReturnCount:NoticeActions.kt$suspend fun runNoticeAction( remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -&gt; String = { UUID.randomUUID().toString() } ): ActionResult</ID>
     <ID>ReturnCount:Offline.kt$TranscriptDisk$fun save(id: String, title: String, entry: RecentChats.Entry): Boolean</ID>
