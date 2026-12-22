@@ -703,11 +703,15 @@ impl Sidebar {
                         .rounded(px(8.))
                         .cursor_pointer()
                         .when(on, |d| {
-                            d.bg(c.fg.opacity(if focused { 0.11 } else { 0.08 }))
-                                .text_color(c.fg_strong)
-                                .font_weight(FontWeight::MEDIUM)
+                            d.bg(if focused {
+                                c.list_focus_selected
+                            } else {
+                                c.list_selected
+                            })
+                            .text_color(c.fg_strong)
+                            .font_weight(FontWeight::MEDIUM)
                         })
-                        .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.fg.opacity(0.05))))
+                        .when(!on, |d| d.text_color(c.fg).hover(|d| d.bg(c.list_hover)))
                         .child(Self::icon(icon, px(15.), if on { c.accent } else { c.fg_muted }))
                         .child(
                             div()
