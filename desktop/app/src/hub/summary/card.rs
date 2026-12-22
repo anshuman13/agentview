@@ -85,7 +85,7 @@ fn per_channel(brief: &str, chats: &[(String, String)]) -> Vec<(String, String)>
 }
 
 impl Summary {
-    pub(super) fn asks_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub fn asks_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let c = Theme::of(cx).c;
         let asks = self.asks(cx);
         let row = || {

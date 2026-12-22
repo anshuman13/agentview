@@ -51,7 +51,7 @@ impl Needs {
             .child(small(&l.progress).flex_none())
     }
 
-    fn group(&self, label: &'static str, list: &List, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+    fn rows(list: &List, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let draw = |l: &Line| {
             let id = l.row.clone();
             let row = match l.state {
@@ -62,23 +62,32 @@ impl Needs {
                 .on_click(cx.listener(move |n, _, _, cx| n.open(&id, cx)))
                 .into_any_element()
         };
-        let rows: Vec<AnyElement> = list.rows.iter().map(draw).collect();
-        let more = (list.more > 0).then(|| {
+        list.rows.iter().map(draw).collect()
+    }
+
+    fn more(label: &str, list: &List, c: &Colors, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+        (list.more > 0).then(|| {
             kit::more_link(name("more", label), format!("{} more in Sessions", list.more), c)
                 .debug_selector(|| name("more", label).to_string())
                 .on_click(cx.listener(|n, _, window, cx| n.open_sessions(window, cx)))
-        });
-        (!rows.is_empty())
-            .then(|| kit::group(kit::section(label, c), kit::list(rows, kit::LEAD_INSET, c)).children(more))
+        })
     }
-}
 
-impl Render for Needs {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    // The chats that wait for you, as rows for Home's list, and the line under it that leads to the rest.
+    pub fn call_rows(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, Option<Stateful<Div>>) {
         frames::drew("needs", cx);
         let c = Theme::of(cx).c;
-        let calls = self.group("Needs you", &self.calls, &c, cx);
-        let running = self.group("Running", &self.running, &c, cx);
-        div().flex().flex_col().gap(px(28.)).children(calls).children(running)
+        (
+            Self::rows(&self.calls, &c, cx),
+            Self::more("calls", &self.calls, &c, cx),
+        )
+    }
+
+    pub fn running_group(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let c = Theme::of(cx).c;
+        let rows = Self::rows(&self.running, &c, cx);
+        let more = Self::more("running", &self.running, &c, cx);
+        (!rows.is_empty())
+            .then(|| kit::group(kit::section("Running", &c), kit::list(rows, kit::LEAD_INSET, &c)).children(more))
     }
 }

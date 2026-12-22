@@ -81,10 +81,6 @@ impl Setup {
         }
     }
 
-    pub fn shows(&self) -> bool {
-        !self.rows.is_empty()
-    }
-
     fn fronted(&mut self, front: Option<Page>, cx: &mut Context<Self>) {
         let came = self.front.is_none() && front.is_some();
         self.front = front;

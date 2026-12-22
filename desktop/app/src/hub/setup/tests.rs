@@ -78,8 +78,9 @@ fn a_sign_in_asks_for_what_its_page_needs() {
 struct Root(Entity<Setup>, Frames);
 
 impl Render for Root {
-    fn render(&mut self, _: &mut gpui_kit::Window, _: &mut Context<Self>) -> impl IntoElement {
-        self.1.wrap(div().size_full().child(self.0.clone()))
+    fn render(&mut self, _: &mut gpui_kit::Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let rows = self.0.update(cx, |s, cx| s.row_els(cx));
+        self.1.wrap(div().size_full().children(rows))
     }
 }
 

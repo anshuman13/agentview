@@ -48,7 +48,7 @@ impl Needs {
         }
     }
 
-    pub fn shows(&self) -> bool {
+    fn shows(&self) -> bool {
         !self.calls.rows.is_empty() || !self.running.rows.is_empty()
     }
 

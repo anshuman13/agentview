@@ -156,18 +156,11 @@ impl Setup {
             }
         })
     }
-}
 
-impl Render for Setup {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    // Its rows for Home's list of what needs you.
+    pub fn row_els(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         frames::drew("setup", cx);
         let c = Theme::of(cx).c;
-        let rows: Vec<AnyElement> = self.rows.clone().iter().map(|r| self.row(r, &c, cx)).collect();
-        div().when(!rows.is_empty(), |d| {
-            d.child(kit::group(
-                kit::section("Setup", &c),
-                kit::list(rows, kit::LEAD_INSET, &c),
-            ))
-        })
+        self.rows.iter().map(|r| self.row(r, &c, cx)).collect()
     }
 }

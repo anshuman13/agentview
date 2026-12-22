@@ -1,8 +1,9 @@
 use serde_json::{Value, json};
 
 use super::rules::{
-    LiveItem, LiveMeeting, PlainRow, live_morning, morning_lines, parse_morning_rows, task_rows, today_rows,
+    LiveItem, LiveMeeting, PlainRow, live_morning, morning_lines, next_up, parse_morning_rows, task_rows, today_rows,
 };
+use super::today::today;
 use crate::hub::plan::{PlanTask, at_risk, estimate_min, minutes_text, plan_today};
 use crate::hub::time::{parse, when};
 
@@ -143,4 +144,47 @@ fn a_task_past_the_free_time_is_at_risk() {
     assert_eq!(risk, vec![("x", 90)]);
     assert_eq!(when(at("2026-12-04T09:00:00"), now), "tomorrow morning");
     assert_eq!(when(at("2026-12-03T11:15:00"), now), "11:15");
+}
+
+#[test]
+fn next_is_the_meeting_to_be_in() {
+    const MIN: i64 = 60_000;
+    let spans = [(0, 240 * MIN), (60 * MIN, 90 * MIN), (120 * MIN, 150 * MIN)];
+    assert_eq!(next_up(&spans, -30 * MIN), Some(0));
+    assert_eq!(next_up(&spans, 49 * MIN), Some(0));
+    assert_eq!(next_up(&spans, 50 * MIN), Some(1));
+    assert_eq!(next_up(&[], 0), None);
+}
+
+#[test]
+fn what_stands_under_next_is_not_in_today_too() {
+    let row = |v: Value| v.as_object().unwrap().clone();
+    let task = |id: &str, at: &str| {
+        row(json!({ "profile": "work", "id": id, "title": id, "status": "open", "at": parse(at) }))
+    };
+    let items = [
+        task("day", "2026-12-03T00:00:00"),
+        task("past", "2026-12-03T10:00:00"),
+        task("next", "2026-12-03T15:00:00"),
+        task("later", "2026-12-03T16:00:00"),
+    ];
+    let meeting = |id: &str, from: &str, to: &str| {
+        row(json!({ "profile": "work", "id": id, "title": id, "starts_at": parse(from), "ends_at": parse(to) }))
+    };
+    let meetings = [
+        meeting("fair", "2026-12-03T00:00:00", "2026-12-04T00:00:00"),
+        meeting("sync", "2026-12-03T13:00:00", "2026-12-03T13:30:00"),
+    ];
+    let t = today(&items, &meetings, &[], &[], parse("2026-12-03T12:00:00").unwrap());
+    assert_eq!(t.next_meeting.as_deref(), Some("work:sync"));
+    assert_eq!(t.next_task.as_deref(), Some("work:next"));
+    // A task due at 00:00 has only its day, so it comes after those with a time.
+    let rows = json!(t.entries);
+    let keys: Vec<_> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(keys, ["work:fair", "work:past", "work:later", "work:day"]);
 }

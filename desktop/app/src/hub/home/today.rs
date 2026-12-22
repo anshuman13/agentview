@@ -1,38 +1,62 @@
-// What Home shows now, from the hub rows: web's `split` and `useSplit` cut down to Today, the at-risk notes, and the
-// morning briefs not opened yet.
+// What Home shows now, from the hub rows: what stands under Next, web's `split` and `useSplit` cut down to Today, the
+// tasks no time is left for, and the morning briefs not opened yet.
 use std::collections::{HashMap, HashSet};
 
 use hubstore::sync::{Row, num, text};
 
 use super::rules::{
-    LiveItem, LiveMeeting, PlainRow, TodayEntry, done_count, has_time, live_morning, parse_morning_rows, today_rows,
+    LiveItem, LiveMeeting, PlainRow, TodayEntry, has_time, live_morning, next_up, parse_morning_rows, today_rows,
 };
-use crate::hub::plan::{PlanTask, Span, at_risk, minutes_text, plan_today, timed};
-use crate::hub::rows::{deleted, is_block, key, live, same_event, shown_title, status_time};
-use crate::hub::time::{at_time, day_end, day_start, when};
+use crate::hub::plan::{PlanTask, Span, at_risk, plan_today, timed, work_gaps};
+use crate::hub::rows::{deleted, is_block, key, live, same_event, shown_title};
+use crate::hub::time::{MORNING, at_hour, at_time, day_end, day_start, hour_minute};
+
+const ALL_DAY: i64 = 20 * 3_600_000;
+// When a task that has only a day is due, for the time left.
+const DAY_DONE: i8 = 17;
 
 pub struct Today {
+    // The keys of what stands under Next, which `entries` leaves out.
+    pub next_meeting: Option<String>,
+    pub next_task: Option<String>,
     pub entries: Vec<TodayEntry>,
     pub tasks: HashMap<String, Row>,
     pub meetings: HashMap<String, Row>,
     // Open tasks due today or without a date, by due time.
     pub todo: Vec<Row>,
     pub meetings_today: Vec<Row>,
-    pub risk: HashMap<String, String>,
-    pub done_text: Option<String>,
+    // The tasks still to come today that the free working time before them cannot hold.
+    pub risk: HashSet<String>,
     pub briefs: Vec<Row>,
     pub headline: String,
+}
+
+// A meeting's start and end; one without an end ends as it starts.
+pub fn span_of(m: &Row) -> Span {
+    let starts = at_time(m.get("starts_at")).unwrap_or(0);
+    (starts, at_time(m.get("ends_at")).unwrap_or(starts))
+}
+
+pub fn all_day((starts, ends): Span) -> bool {
+    ends - starts >= ALL_DAY
+}
+
+// A task's due time. One at 00:00 has only its day, which the rules shared with the phone know as 09:00.
+pub fn due_of(r: &Row) -> Option<i64> {
+    let at = at_time(r.get("at"))?;
+    Some(if hour_minute(at) == (0, 0) {
+        at_hour(at, 0, MORNING)
+    } else {
+        at
+    })
 }
 
 pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], now: i64) -> Today {
     let (start, end) = (day_start(now), day_end(now));
     let mut open: Vec<(&Row, Option<i64>)> = Vec::new();
-    let mut done = 0;
     for r in items.iter().filter(|r| !deleted(r)) {
-        match text(r, "status") {
-            "open" if text(r, "source") != "calendar" => open.push((r, at_time(r.get("at")))),
-            "done" => done += usize::from(status_time(r) >= start),
-            _ => {}
+        if text(r, "status") == "open" && text(r, "source") != "calendar" {
+            open.push((r, at_time(r.get("at"))));
         }
     }
     open.sort_by_key(|(r, at)| (at.unwrap_or(0), num(r, "updated_at")));
@@ -49,8 +73,8 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], n
         })
         .map(|(r, _)| (*r).clone())
         .collect();
-    let dated_open = overdue.len() + todo.iter().filter(|r| at_time(r.get("at")).is_some()).count();
-    let done_text = done_count(done, dated_open);
+    let timed_ahead = |r: &&Row| due_of(r).is_some_and(|t| t >= now && has_time(Some(t)));
+    let next_task = todo.iter().filter(timed_ahead).min_by_key(|r| due_of(r)).map(key);
 
     let mut unique: Vec<&Row> = Vec::new();
     for m in live(meetings).filter(|m| at_time(m.get("starts_at")).is_some() && !is_block(text(m, "id"))) {
@@ -58,11 +82,18 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], n
             unique.push(m);
         }
     }
-    let starts = |m: &Row| at_time(m.get("starts_at")).unwrap_or(0);
-    let ends = |m: &Row| at_time(m.get("ends_at")).unwrap_or_else(|| starts(m));
-    let mut ahead: Vec<&Row> = unique.iter().copied().filter(|m| ends(m) > now).collect();
+    let starts = |m: &Row| span_of(m).0;
+    let mut ahead: Vec<&Row> = unique
+        .iter()
+        .copied()
+        .filter(|m| {
+            let span = span_of(m);
+            span.0 < end && span.1.max(span.0) > now && !all_day(span)
+        })
+        .collect();
     ahead.sort_by_key(|m| starts(m));
-    let next = ahead.iter().find(|m| starts(m) < end).copied();
+    let spans: Vec<Span> = ahead.iter().map(|m| span_of(m)).collect();
+    let next = next_up(&spans, now).map(|i| ahead[i]);
     let mut meetings_today: Vec<Row> = unique
         .iter()
         .filter(|m| starts(m) >= start && starts(m) < end)
@@ -89,21 +120,27 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], n
         .iter()
         .filter_map(|(r, at)| {
             let block = format!("{}:block:{}", text(r, "profile"), text(r, "id"));
-            at.filter(|_| !blocked.contains(&block))
-                .map(|d| (key(r), shown_title(r), d))
+            at.filter(|_| !blocked.contains(&block)).map(|d| {
+                (
+                    key(r),
+                    shown_title(r),
+                    if has_time(due_of(r)) {
+                        d
+                    } else {
+                        at_hour(d, 0, DAY_DONE)
+                    },
+                )
+            })
         })
         .collect();
     let dated: Vec<(usize, &str, i64)> = titles.iter().enumerate().map(|(i, t)| (i, t.1.as_str(), t.2)).collect();
-    let risk = at_risk(&dated, &busy, now)
-        .into_iter()
-        .map(|(i, short)| {
-            let (k, _, due) = &titles[i];
-            (
-                k.clone(),
-                format!("At risk · due {} · {} short", when(*due, now), minutes_text(short)),
-            )
-        })
-        .collect();
+    // After working hours nothing fits any more, which says nothing about a task.
+    let risk = if work_gaps(&[], now).is_empty() {
+        HashSet::new()
+    } else {
+        let short = at_risk(&dated, &busy, now).into_iter().map(|(i, _)| &titles[i]);
+        short.filter(|t| t.2 > now).map(|t| t.0.clone()).collect()
+    };
 
     let morning: Vec<Row> = live(briefs)
         .filter(|b| text(b, "kind") == "morning" && at_time(b.get("from_at")) == Some(start))
@@ -116,10 +153,11 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], n
 
     let plain = |r: &Row| PlainRow {
         key: key(r),
-        at: at_time(r.get("at")),
+        at: due_of(r),
         ends_at: None,
         status: Some(text(r, "status").to_string()),
     };
+    let next_meeting = next.map(key);
     let entries = today_rows(
         &overdue.iter().map(plain).collect::<Vec<_>>(),
         &shown
@@ -132,18 +170,19 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], seen: &[String], n
             })
             .collect::<Vec<_>>(),
         &todo.iter().map(plain).collect::<Vec<_>>(),
-        (None, None),
+        (next_meeting.as_deref(), next_task.as_deref()),
         now,
         !unread.is_empty(),
     );
     Today {
+        next_meeting,
+        next_task,
         entries,
         tasks: overdue.iter().chain(&todo).map(|r| (key(r), r.clone())).collect(),
         meetings: shown.iter().map(|m| (key(m), m.clone())).collect(),
         todo,
         meetings_today,
         risk,
-        done_text,
         briefs: unread,
         headline,
     }
@@ -181,7 +220,7 @@ pub fn propose(meetings_today: &[Row], todo: &[Row], now: i64) -> Vec<(String, S
         .iter()
         .zip(&titles)
         .map(|(r, title)| {
-            let due = at_time(r.get("at"));
+            let due = due_of(r);
             PlanTask {
                 task: key(r),
                 title,

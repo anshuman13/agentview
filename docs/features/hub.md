@@ -38,28 +38,34 @@ its newer value for a field that was not typed in, and shows the line under a fi
 
 ### Home
 
-- **Needs you and Running** (desktop, `desktop/app/src/needs/`): first on the page, up to 3 chats and builds of every
+- **Order** (desktop): Needs you, Next, Today, the Slack summary, Running. A part without rows does not show, and a day
+  with nothing in it is one line. The header has the date and Plan your day
+- **Needs you and Running** (desktop, `desktop/app/src/needs/`): Needs you starts with what Setup still needs, such as a
+  calendar that does not sync, and how many Slack asks wait for a review. Then come up to 3 chats and builds of every
   project that need you, failed or finished since you looked, in the order of [What needs you](layout.md#chat-lists).
   A row has the title, the project and what the chat asks, "Failed" or its last line; a closed chat has no last line and
-  says "Finished". Under it, one line for each of up to 3 running chats: the title, what it works on (a build's task, else
-  what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
-  the Sessions list. While the page is open rows keep their order and a new one goes last. A list without rows does not
-  show.
+  says "Finished". Running has one line for each of up to 3 running chats: the title, what it works on (a build's task,
+  else what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
+  the Sessions list. While the page is open rows keep their order and a new one goes last
+- **Next** (desktop): the meeting that runs or starts within 10 minutes, else the next one today, with its people and
+  Join, and the next task that has a time. Neither is in Today as well
 - **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
   tasks due today. Undated tasks are one last row "N without a date" that opens Tasks. Three or more overdue tasks fold
-  into "N overdue", with Move overdue to today in the header. Seven rows show, then "N more in Tasks"
+  into "N overdue", which opens Tasks. Seven rows show, then "N more in Tasks"
   (`shared/fixtures/today-rows.json`)
-- An event on both calendars shows once. A running meeting is marked Live; in the 10 minutes before the start a meeting
-  with a link has Join. Once a task is done the header shows "N of M done"
-- **Morning brief**: a card or row while today's brief is unread, with a live headline ("Now: 2 meetings left, 3 tasks
-  open"). It leaves out meetings that ended and tasks closed since; nothing is written back
+- On the desktop the left column of Today has the time, or the check of a task without one. A task due at 00:00 has only
+  its day. A late task has its day at the right. "No time left for it" stands under a task still to come today when the
+  free working hours before it are too short
+- An event on both calendars shows once, and a running meeting is marked Live. On the phone a meeting with a link has
+  Join in the 10 minutes before its start, and the header shows "N of M done" once a task is done
+- **Morning brief**: the first row of Today while today's brief is unread, with a live headline ("Now: 2 meetings left,
+  3 tasks open"). It leaves out meetings that ended and tasks closed since; nothing is written back
   (`shared/fixtures/morning-live.json`). Read briefs are kept per device
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on Home
-  under the chats that need you: each row of `GET
-  /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on Home in Needs you,
+  on the phone under the chats that need you: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
   opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens

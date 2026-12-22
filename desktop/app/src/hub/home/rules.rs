@@ -95,8 +95,17 @@ pub fn plural(n: usize, word: &str) -> String {
     format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
-pub fn done_count(done: usize, open: usize) -> Option<String> {
-    (done > 0).then(|| format!("{done} of {} done", done + open))
+// A meeting this close to its start is the one to be in.
+pub const SOON: i64 = 10 * 60_000;
+
+// The meeting for Next among those ahead or live, as (start, end) by start: the latest that runs or is about to, else
+// the first to come. So a long one does not hide the Join of the next.
+pub fn next_up(spans: &[(i64, i64)], now: i64) -> Option<usize> {
+    let here = spans.iter().take_while(|s| s.0 <= now + SOON).map(|s| s.0).max();
+    here.map_or_else(
+        || (!spans.is_empty()).then_some(0),
+        |start| spans.iter().position(|s| s.0 == start),
+    )
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
