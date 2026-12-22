@@ -520,12 +520,8 @@ impl Finance {
     // A load that failed: the error and Retry.
     pub(super) fn failed(&self, e: String, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        kit::card(&c)
-            .flex_row()
-            .items_center()
-            .pr(tokens::SPACE_6)
-            .child(div().flex_1().min_w_0().child(error_line(e, &c)))
-            .child(kit::button("fn-retry", "Retry", &c).on_click(cx.listener(|f, _, _, cx| f.load(cx))))
+        let retry = kit::button("fn-retry", "Retry", &c).on_click(cx.listener(|f, _, _, cx| f.load(cx)));
+        kit::failed(e, Some(retry), &c)
     }
 
     fn body_el(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

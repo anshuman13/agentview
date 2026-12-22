@@ -382,9 +382,12 @@ impl Finance {
         let markets = self.view == "markets";
         cx.spawn(async move |this, cx| {
             let got = cx.background_spawn(async move { api.finance_sync(markets) }).await;
-            let _ = this.update(cx, |f, cx| {
-                f.say(got.unwrap_or_else(|e| format!("Sync not started: {e}")), cx);
-                f.load(cx);
+            let _ = this.update(cx, |f, cx| match got {
+                Ok(text) => {
+                    f.say(text, cx);
+                    f.load(cx);
+                }
+                Err(e) => f.say(format!("Sync not started: {e}"), cx),
             });
         })
         .detach();
@@ -396,11 +399,13 @@ impl Finance {
             let s = symbol.clone();
             let got = cx.background_spawn(async move { api.finance_unwatch(&s) }).await;
             let _ = this.update(cx, |f, cx| {
-                f.say(
-                    got.map_or_else(|e| format!("Not removed: {e}"), |()| format!("Removed {symbol}")),
-                    cx,
-                );
-                f.market.data = None;
+                if let Err(e) = got {
+                    return f.say(format!("Not removed: {e}"), cx);
+                }
+                f.say(format!("Removed {symbol}"), cx);
+                if let Some(m) = &mut f.market.data {
+                    m.watchlist.retain(|w| w.symbol != symbol);
+                }
                 f.fetch(
                     "/api/finance/market",
                     vec![],

@@ -270,6 +270,27 @@ pub fn empty(text: impl Into<SharedString>, c: &Colors) -> Div {
     )
 }
 
+// What failed to load or save, in one line, with its Retry when there is one.
+pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &Colors) -> Div {
+    card(c)
+        .flex_row()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .pl(ROW_PAD)
+        .pr(tokens::SPACE_6)
+        .py(tokens::SPACE_4)
+        .min_h(px(36.))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.err)
+                .child(text.into()),
+        )
+        .children(retry)
+}
+
 // The page's one primary action: a blue capsule.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     primary_still(id, label, icon_name, c)

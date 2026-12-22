@@ -165,6 +165,12 @@ pub fn empty(_: &Design, cx: &mut Cx) -> AnyElement {
     kit::empty("No meetings today", &colors(cx)).into_any_element()
 }
 
+pub fn failed(_: &Design, cx: &mut Cx) -> AnyElement {
+    let c = colors(cx);
+    let retry = kit::button("ds-failed-retry", "Retry", &c).on_click(press("Retry", cx));
+    kit::failed("Could not refresh trips: Not connected to the server", Some(retry), &c).into_any_element()
+}
+
 pub fn primary(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     line()
