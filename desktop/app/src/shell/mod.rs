@@ -266,7 +266,9 @@ impl Shell {
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();
-        let home = cx.new(|cx| Home::new(hub.clone(), needs.clone(), setup.clone(), dir.clone(), cx));
+        let summary = cx.new(|cx| Summary::new(hub.clone(), cx));
+        let lists = (needs.clone(), setup.clone(), summary.clone());
+        let home = cx.new(|cx| Home::new(hub.clone(), lists, dir.clone(), cx));
         transcript.update(cx, |t, cx| t.follow_memory(hub.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
@@ -276,7 +278,6 @@ impl Shell {
         let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), recent, window, cx));
-        let summary = cx.new(|cx| Summary::new(hub.clone(), cx));
         let finance = cx.new(|cx| Finance::new(store.read(cx).api(), dir.clone(), window, cx));
         let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));

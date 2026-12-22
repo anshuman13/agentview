@@ -18,6 +18,7 @@ use serde_json::{Map, json};
 use super::plan::Span;
 use super::rows::{key, meeting_title, shown_title};
 use super::setup::Setup;
+use super::summary::Summary;
 use super::tasks::actions;
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
@@ -44,13 +45,14 @@ pub struct Home {
     hub: Entity<Hub>,
     needs: Entity<Needs>,
     setup: Entity<Setup>,
+    summary: Entity<Summary>,
     seen_path: PathBuf,
     // Morning briefs opened here, by profile:id; their Today row leaves for good.
     seen: Vec<String>,
     reading: Vec<Row>,
     plan: Option<Vec<(String, Span)>>,
     note: Option<String>,
-    _subs: [Subscription; 3],
+    _subs: [Subscription; 4],
     _tick: Entity<Every>,
 }
 
@@ -61,8 +63,7 @@ impl EventEmitter<OpenTask> for Home {}
 impl Home {
     pub fn new(
         hub: Entity<Hub>,
-        needs: Entity<Needs>,
-        setup: Entity<Setup>,
+        (needs, setup, summary): (Entity<Needs>, Entity<Setup>, Entity<Summary>),
         dir: PathBuf,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -80,10 +81,12 @@ impl Home {
                 cx.observe(&hub, |_, _, cx| cx.notify()),
                 cx.observe(&needs, |_, _, cx| cx.notify()),
                 cx.observe(&setup, |_, _, cx| cx.notify()),
+                cx.observe(&summary, |_, _, cx| cx.notify()),
             ],
             hub,
             needs,
             setup,
+            summary,
             seen_path,
             seen,
             reading: Vec::new(),
@@ -600,6 +603,9 @@ impl Render for Home {
             }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
+        let summary = self.summary.clone();
+        let note = note.or_else(|| summary.update(cx, |s, cx| s.note_el(cx)));
+        let slack = summary.update(cx, |s, cx| s.home_card(cx));
         let page = kit::page(
             "home",
             kit::column()
@@ -609,7 +615,8 @@ impl Render for Home {
                 .children(self.brief_card(&t, cx))
                 .children(self.morning_card(now, cx))
                 .children(self.plan_card(&t, cx))
-                .child(self.today_list(&t, now, cx)),
+                .child(self.today_list(&t, now, cx))
+                .children(slack),
         );
         div().size_full().child(page).children(note)
     }

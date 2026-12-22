@@ -1,5 +1,6 @@
 // The Slack summary page: the task report for a date range, the latest Slack brief, and the Slack chats read lately
 // grouped as DMs, Mentions and Channels. Summarize asks the hub for a new brief.
+mod card;
 pub mod report;
 
 use std::collections::HashSet;
@@ -18,7 +19,6 @@ use super::search::rules::{Kind, day_label};
 use super::time::clock;
 use super::wiki::index::ago;
 use super::{Hub, now_ms};
-use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use report::{RANGES, STATUSES, brief_head, build_report, chats_in};
@@ -121,6 +121,7 @@ impl Summary {
             "title": report.title,
             "groups": report.groups.iter().map(|g| json!({ "name": g.name, "lines": g.lines.len() })).collect::<Vec<_>>(),
             "brief": self.brief(cx).is_some(),
+            "asks": self.asks(cx),
             "chats": self.chats(cx).len(),
             "busy": self.busy,
             "note": self.note,
@@ -357,24 +358,8 @@ impl Render for Summary {
                 kit::list(rows, kit::LEAD_INSET, &c),
             ));
         }
-        let asks = self.asks(cx);
-        if asks > 0 {
-            col = col.child(kit::list(
-                vec![
-                    kit::row("sm-asks", &c)
-                        .child(kit::tile("comment-discussion", c.accent))
-                        .child(kit::lines(
-                            format!("{asks} from Slack to review"),
-                            Some("Suggested tasks wait in Tasks".to_string()),
-                            &c,
-                        ))
-                        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Go(Page::Tasks))))
-                        .into_any_element(),
-                ],
-                kit::LEAD_INSET,
-                &c,
-            ));
+        if let Some(asks) = self.asks_row(cx) {
+            col = col.child(kit::list(vec![asks], kit::LEAD_INSET, &c));
         }
         let brief = self.brief(cx);
         if let Some(b) = brief.as_ref().filter(|b| !text(b, "text").is_empty()) {
@@ -401,12 +386,6 @@ impl Render for Summary {
             .track_focus(&self.focus)
             .size_full()
             .child(kit::page("summary-body", col))
-            .children(self.note.clone().map(|n| {
-                let close = kit::icon_button("sm-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
-                    s.note = None;
-                    cx.notify();
-                }));
-                kit::note(n, c.fg_strong, vec![close], &c)
-            }))
+            .children(self.note_el(cx))
     }
 }

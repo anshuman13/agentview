@@ -172,6 +172,9 @@ and one button named for the act. An open Slack ask with a draft shows "Reply in
 
 ### Slack summary
 
+On the desktop Home has a card after Today: the latest Slack brief, how many asks wait and Summarize. The brief opens the
+page. Without a brief and asks there is no card (`hub/summary/card.rs`).
+
 The page has Date (Today, This week, Last week, This month) and Status rows, Completed and Not completed tasks with a Copy
 as Markdown, the latest Slack brief from Sonnet, the Slack chats read lately and Summarize, which posts
 `/api/assistant/slack/summary`. The date chooses the tasks and the chats, a chat by its last message
