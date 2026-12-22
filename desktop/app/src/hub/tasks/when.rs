@@ -6,6 +6,8 @@ use jiff::civil::Date;
 use jiff::{ToSpan, Zoned};
 use regex::{Captures, Regex};
 
+use crate::hub::time::{day_start, hour_minute, local, when};
+
 pub const WEEKDAYS: [&str; 7] = [
     "sunday",
     "monday",
@@ -26,6 +28,20 @@ pub struct When {
     // None for "today" without a time, which is no due time.
     pub at: Option<i64>,
     pub spans: Vec<Span>,
+}
+
+// A due time in words. A task due at 00:00 has only its day, so it shows no clock time.
+pub fn due_when(at: i64, now: i64) -> String {
+    if hour_minute(at) != (0, 0) {
+        return when(at, now);
+    }
+    match (day_start(at) - day_start(now) + DAY / 2).div_euclid(DAY) {
+        0 => "today".into(),
+        1 => "tomorrow".into(),
+        -1 => "yesterday".into(),
+        2..=6 => local(at).strftime("%a").to_string(),
+        _ => local(at).strftime("%-d %b").to_string(),
+    }
 }
 
 fn re(s: &str) -> Regex {

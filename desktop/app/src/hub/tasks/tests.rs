@@ -7,7 +7,7 @@ use super::rules::{
     DayRow, TaskDay, add_check, group_order, task_day, task_group, task_origin, toggle_check, week_board, week_strip,
 };
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
-use super::when::{parse_when, strip_when};
+use super::when::{due_when, parse_when, strip_when};
 use crate::hub::time::{local, parse};
 
 fn fixture(name: &str) -> Value {
@@ -48,6 +48,18 @@ fn task_days() {
         let want = ms(&c["out"]).map_or(c["out"].clone(), |d| json!(d));
         assert_eq!(out, want, "{}", c["name"]);
     }
+}
+
+#[test]
+fn a_task_with_only_a_day_shows_no_clock_time() {
+    let at = |s: &str| parse(s).unwrap();
+    let now = at("2026-11-03T12:00");
+    let said = |s: &str| due_when(at(s), now);
+    assert_eq!(said("2026-11-03T00:00"), "today");
+    assert_eq!(said("2026-11-04T00:00"), "tomorrow");
+    assert_eq!(said("2026-11-06T00:00"), "Fri");
+    assert_eq!(said("2026-12-24T00:00"), "24 Dec");
+    assert_eq!(said("2026-11-03T10:30"), "10:30");
 }
 
 #[test]

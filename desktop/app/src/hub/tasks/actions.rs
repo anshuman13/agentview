@@ -5,8 +5,9 @@ use serde_json::{Map, Value, json};
 
 use super::repeat::next_repeat;
 use super::rules::{drop_order, move_to, next_nine, snooze_later_at};
+use super::when::due_when;
 use crate::hub::rows::key;
-use crate::hub::time::{at_time, day_end, today_at, when};
+use crate::hub::time::{at_time, day_end, today_at};
 use crate::hub::undo::{Change, obj};
 
 #[derive(Clone, Debug)]
@@ -48,7 +49,7 @@ pub fn done(row: &Row, rows: &[Row], now: i64) -> Deed {
         let words = format!("{}\n{}", text(row, "title"), text(row, "text"));
         let id = uuid::Uuid::new_v4().to_string();
         let next = new_capture(id, &words, "task", text(row, "profile"), now, Some(at), None);
-        deed.said = format!("Done \u{b7} next {}", when(at, now));
+        deed.said = format!("Done \u{b7} next {}", due_when(at, now));
         deed.changes.push(Change::added("items", next, json!({})));
     }
     deed
@@ -72,12 +73,12 @@ pub fn restore(row: &Row) -> Deed {
 pub fn snooze(row: &Row, now: i64) -> Deed {
     let at = snooze_later_at(at_time(row.get("at")), now, text(row, "profile"));
     let patch = Value::Object(due_patch(Some(at), now));
-    one(row, patch, format!("Snoozed to {}", when(at, now)))
+    one(row, patch, format!("Snoozed to {}", due_when(at, now)))
 }
 
 pub fn tomorrow(row: &Row, now: i64) -> Deed {
     let at = next_nine(now, text(row, "profile"));
-    one(row, on_day(Some(at)), format!("Moved to {}", when(at, now)))
+    one(row, on_day(Some(at)), format!("Moved to {}", due_when(at, now)))
 }
 
 pub fn remove(row: &Row) -> Deed {
@@ -150,7 +151,7 @@ pub fn bulk(kind: Bulk, picked: &[Row], rows: &[Row], now: i64) -> Deed {
     Deed {
         said: match kind {
             Bulk::Done => format!("Done {n}"),
-            Bulk::Tomorrow => format!("Moved {n} to {}", when(next_nine(now, first), now)),
+            Bulk::Tomorrow => format!("Moved {n} to {}", due_when(next_nine(now, first), now)),
             Bulk::Snooze => format!("Snoozed {n}"),
             Bulk::Delete => format!("Deleted {n}"),
         },
