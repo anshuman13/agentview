@@ -482,7 +482,10 @@ impl Wiki {
             &done,
             cx,
         );
-        self.go(View::Index, window, cx);
+        // The index keeps its place when a row in it is archived.
+        if self.view != View::Index {
+            self.go(View::Index, window, cx);
+        }
     }
 
     fn start_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
