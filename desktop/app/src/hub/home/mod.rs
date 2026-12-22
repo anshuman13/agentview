@@ -613,7 +613,7 @@ impl Render for Home {
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
                 .child(kit::icon("info", px(14.), c.fg_muted))
-                .child(s)
+                .child(div().flex_1().min_w_0().child(s))
         });
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {

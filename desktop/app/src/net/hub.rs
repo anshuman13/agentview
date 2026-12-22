@@ -6,7 +6,7 @@ use hubstore::sync::Change;
 use serde_json::{Value, json};
 
 use super::Api;
-use super::api::read;
+use super::api::{error_text, read};
 
 const SYNC_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -35,10 +35,7 @@ impl Api {
             .read_to_string()
             .map_err(|e| e.to_string())?;
         if status >= 400 {
-            let v: Value = serde_json::from_str(&text).unwrap_or_default();
-            return Err(v["error"]
-                .as_str()
-                .map_or_else(|| format!("Hub returned HTTP {status}"), str::to_owned));
+            return Err(error_text(status, &text));
         }
         serde_json::from_str(&text).map_err(|e| e.to_string())
     }
@@ -67,12 +64,10 @@ impl Api {
             .limit(64 << 20)
             .read_to_string()
             .map_err(|e| e.to_string())?;
-        let v: Value = serde_json::from_str(&body).unwrap_or_default();
         if status >= 400 {
-            return Err(v["error"]
-                .as_str()
-                .map_or_else(|| format!("Hub returned HTTP {status}"), str::to_owned));
+            return Err(error_text(status, &body));
         }
+        let v: Value = serde_json::from_str(&body).unwrap_or_default();
         Ok(v["text"].as_str().map(str::to_owned))
     }
 }
@@ -93,7 +88,7 @@ impl Api {
         let status = r.status().as_u16();
         let text = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
         if status >= 400 {
-            return Err(format!("Board info returned HTTP {status}"));
+            return Err(error_text(status, &text));
         }
         serde_json::from_str(&text).map_err(|e| e.to_string())
     }
@@ -119,7 +114,7 @@ impl Api {
         let status = r.status().as_u16();
         let body = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
         if status >= 400 {
-            return Err(format!("Transcript search returned HTTP {status}"));
+            return Err(error_text(status, &body));
         }
         let v: Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
         Ok(v["hits"]

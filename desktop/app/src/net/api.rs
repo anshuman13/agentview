@@ -33,6 +33,7 @@ pub fn set_server(base: &str) {
 const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
 pub const NO_SERVER: &str = "Not connected to the server";
 pub const NO_ANSWER: &str = "The server did not answer in time";
+const NO_HUB: &str = "The hub is not answering";
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
 
@@ -195,11 +196,19 @@ pub(super) fn reply_text(mut r: ureq::http::Response<ureq::Body>) -> NetResult<S
     Ok(text)
 }
 
-fn error_text(status: u16, body: &str) -> String {
-    serde_json::from_str::<Value>(body)
+pub(super) fn error_text(status: u16, body: &str) -> String {
+    let said = serde_json::from_str::<Value>(body)
         .ok()
-        .and_then(|v| v["error"].as_str().map(str::to_owned))
-        .unwrap_or_else(|| format!("Server returned HTTP {status}"))
+        .and_then(|v| v["error"].as_str().map(str::to_owned));
+    match said {
+        // The server's proxy adds the socket error, which says nothing to the user.
+        Some(e) if e.starts_with("Assistant hub unreachable") => {
+            log::warn!("{e}");
+            NO_HUB.to_owned()
+        }
+        Some(e) => e,
+        None => format!("Server returned HTTP {status}"),
+    }
 }
 
 pub fn enc(s: &str) -> String {
@@ -235,6 +244,13 @@ mod tests {
             "a.ts already exists"
         );
         assert_eq!(error_text(502, "<html>"), "Server returned HTTP 502");
+        assert_eq!(
+            error_text(
+                502,
+                r#"{"error":"Assistant hub unreachable: ECONNREFUSED: Unable to connect."}"#
+            ),
+            NO_HUB
+        );
     }
 
     #[test]
