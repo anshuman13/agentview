@@ -606,15 +606,24 @@ impl Wiki {
         })
     }
 
+    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
+        if undo && let Some(k) = self.decided.take() {
+            self.review_at = Some(k);
+        }
+        self.act(cx, |d, cx| d.close_note(undo, cx));
+    }
+
+    // What the shown Undo does, for ⌘Z.
+    pub fn undo_last(&mut self, cx: &mut Context<Self>) {
+        if self.desk.note.can_undo() {
+            self.close_note(true, cx);
+        }
+    }
+
     // What the last action did, with its Undo.
     fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = crate::theme::Theme::of(cx).c;
-        let close = cx.listener(|w, undo: &bool, _, cx| {
-            if *undo && let Some(k) = w.decided.take() {
-                w.review_at = Some(k);
-            }
-            w.act(cx, |d, cx| d.close_note(*undo, cx));
-        });
+        let close = cx.listener(|w, undo: &bool, _, cx| w.close_note(*undo, cx));
         self.desk.note.el("wiki-note", close, &c)
     }
 }

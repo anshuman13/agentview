@@ -87,6 +87,7 @@ actions!(
         NextChat,
         Back,
         Forward,
+        UndoLast,
         Quit
     ]
 );
@@ -169,6 +170,8 @@ fn bindings() -> Vec<KeyBinding> {
         // They come before the code editor's outdent and indent, which Tab keeps.
         KeyBinding::new("cmd-[", Back, None),
         KeyBinding::new("cmd-]", Forward, None),
+        // A field, the editor and the terminal keep their own.
+        KeyBinding::new("cmd-z", UndoLast, Some("!Input && !Terminal")),
         KeyBinding::new("cmd-,", OpenSettings, None),
         KeyBinding::new("cmd-q", Quit, None),
     ]
@@ -891,6 +894,28 @@ impl Shell {
         cx.notify();
     }
 
+    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
+        self.note.close(undo, &self.hub, cx);
+        cx.notify();
+    }
+
+    // Does what the Undo on screen does, the window's own before the page's.
+    fn undo_last(&mut self, _: &UndoLast, _: &mut Window, cx: &mut Context<Self>) {
+        if self.note.can_undo() {
+            return self.close_note(true, cx);
+        }
+        match self.page {
+            Page::Tasks => self.tasks.update(cx, |p, cx| p.undo_last(cx)),
+            Page::Meetings => self.meetings.update(cx, |p, cx| p.undo_last(cx)),
+            Page::Wiki => self.wiki.update(cx, |p, cx| p.undo_last(cx)),
+            Page::Memory => self.memory.update(cx, |p, cx| p.undo_last(cx)),
+            Page::Board => self.board.update(cx, |p, cx| p.undo_last(cx)),
+            Page::Jobs => self.jobs.update(cx, |p, cx| p.undo_last(cx)),
+            _ if self.chat_shows => self.transcript.update(cx, |t, cx| t.undo_learned(cx)),
+            _ => {}
+        }
+    }
+
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
@@ -1561,10 +1586,7 @@ impl Render for Shell {
         } else {
             switcher.read(cx).open.then(|| switcher.into_any_element())
         };
-        let close = cx.listener(|s, undo: &bool, _, cx| {
-            s.note.close(*undo, &s.hub, cx);
-            cx.notify();
-        });
+        let close = cx.listener(|s, undo: &bool, _, cx| s.close_note(*undo, cx));
         let note = self.note.el("shell-note", close, &c);
         let overlay = shown.map(|over| {
             div()
@@ -1598,6 +1620,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::new_chat))
             .on_action(cx.listener(Self::next_chat))
             .on_action(cx.listener(Self::open_selected))
+            .on_action(cx.listener(Self::undo_last))
             .on_action(cx.listener(Self::on_back))
             .on_action(cx.listener(Self::on_forward))
             .child(self.gestures(cx))

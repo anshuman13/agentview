@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::needs_tests::{live, saved};
 use super::open_file_tests::{go, state, window};
 use super::{OpenPalette, Shell, bindings};
-use crate::hub::home::{OpenMeeting, OpenTask};
+use crate::hub::home::{OpenMeeting, OpenTask, Ticked};
 use crate::hub::rows::key;
 use crate::hub::{meetings, tasks};
 use crate::sidebar::Page;
@@ -249,4 +249,46 @@ fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
         }
         go(&shell, Page::Home, cx);
     }
+}
+
+#[gpui_kit::test]
+fn cmd_z_takes_back_the_last_action_but_not_from_a_field(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        tasks::init(cx);
+    });
+    let task = add_tasks(&["Buy milk"], &shell, cx).remove(0);
+    go(&shell, Page::Tasks, cx);
+    cx.simulate_keystrokes("down d");
+    cx.run_until_parked();
+    assert_eq!(status(&task, &shell, cx), "done");
+    cx.simulate_keystrokes("/");
+    cx.run_until_parked();
+    cx.simulate_input("t");
+    cx.simulate_keystrokes("cmd-z");
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["tasks"]["query"], "");
+    // Nothing is left to undo in the field, and the task still stays.
+    cx.simulate_keystrokes("cmd-z");
+    cx.run_until_parked();
+    assert_eq!(status(&task, &shell, cx), "done");
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("cmd-z");
+    cx.run_until_parked();
+    assert_eq!(status(&task, &shell, cx), "open");
+    assert_eq!(state(&shell, cx)["tasks"]["note"], Value::Null);
+    // The window's own note.
+    let tea = add_tasks(&["Buy tea"], &shell, cx).remove(0);
+    let deed = tasks::actions::done(&tea, &[], 0);
+    let (home, hub) = shell.read_with(cx, |s, _| (s.home.clone(), s.hub.clone()));
+    go(&shell, Page::Home, cx);
+    hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
+    home.update(cx, |_, cx| cx.emit(Ticked(deed)));
+    cx.run_until_parked();
+    assert_eq!(status(&tea, &shell, cx), "done");
+    cx.simulate_keystrokes("cmd-z");
+    cx.run_until_parked();
+    assert_eq!(status(&tea, &shell, cx), "open");
 }

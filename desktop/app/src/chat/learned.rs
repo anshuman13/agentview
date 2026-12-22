@@ -141,7 +141,11 @@ impl LearnedLine {
         cx.notify();
     }
 
-    fn take_back(&mut self, cx: &mut Context<Self>) {
+    // What the shown Undo of the last button does, also for ⌘Z.
+    pub fn take_back(&mut self, cx: &mut Context<Self>) {
+        if !self.shows() || !self.note.can_undo() {
+            return;
+        }
         self.note.close(true, &self.hub, cx);
         cx.notify();
     }

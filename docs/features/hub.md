@@ -165,7 +165,7 @@ task of the open sheet, else only on a listed task.
 - The filter menu picks the profile for the list, the strip, the week and the search. While searching it also has the
   filter words, such as `is:done`
 - The empty search field lists the recent searches, the same ones as on Search
-- Every action shows a note with Undo, for the last action only. A task edited again since then keeps that edit
+- Every action shows a note with Undo, for the last action only; ⌘Z does the same. A task edited again since then keeps that edit
 
 It has no reminders, priority or tag fields, estimate suggestions, time log, focus timer, drafts or History.
 

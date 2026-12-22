@@ -315,8 +315,8 @@ impl FolderPage {
         cx.notify();
     }
 
-    fn undo(&mut self, cx: &mut Context<Self>) {
-        let Some(u) = self.note.take().and_then(|n| n.undo) else {
+    pub fn undo(&mut self, cx: &mut Context<Self>) {
+        let Some(u) = self.note.take_if(|n| n.undo.is_some()).and_then(|n| n.undo) else {
             return;
         };
         self.busy = true;

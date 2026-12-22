@@ -693,7 +693,7 @@ impl Tasks {
             .when(self.searching, |d| d.child(self.field_el("search", &self.search, cx)))
     }
 
-    fn sheet_alone(&self) -> bool {
+    pub(super) fn sheet_alone(&self) -> bool {
         self.sheet.is_some() && sheet_alone(self.room, SHEET_W)
     }
 

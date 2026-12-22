@@ -275,6 +275,15 @@ impl Memory {
         cx.notify();
     }
 
+    // What the shown Undo does, for ⌘Z; an open folder has its own.
+    pub fn undo_last(&mut self, cx: &mut Context<Self>) {
+        if self.folder.read(cx).is_open() {
+            self.folder.update(cx, |f, cx| f.undo(cx));
+        } else if self.desk.note.can_undo() {
+            self.act(cx, |d, cx| d.close_note(true, cx));
+        }
+    }
+
     fn start_edit(&mut self, f: &Row, window: &mut Window, cx: &mut Context<Self>) {
         self.desk.edit.stash(cx);
         self.act(cx, |d, cx| d.start_edit(f, false, window, cx));

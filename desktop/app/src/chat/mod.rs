@@ -183,6 +183,12 @@ impl Transcript {
         self.learned = Some(Fitted::new(line, cx));
     }
 
+    pub fn undo_learned(&self, cx: &mut App) {
+        if let Some(l) = &self.learned {
+            l.view.update(cx, |l, cx| l.take_back(cx));
+        }
+    }
+
     pub fn learned_state(&self, cx: &App) -> serde_json::Value {
         let line = self.learned.as_ref().map(|l| l.view.read(cx).bridge_state());
         line.unwrap_or_default()

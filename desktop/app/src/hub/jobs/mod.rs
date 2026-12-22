@@ -190,10 +190,10 @@ impl Jobs {
         cx.notify();
     }
 
-    fn undo_last(&mut self, cx: &mut Context<Self>) {
-        if let Some((row, patch)) = self.undo.take() {
-            self.edit(&row, Value::Object(patch), cx);
-        }
+    // What the shown Undo does, also for ⌘Z.
+    pub fn undo_last(&mut self, cx: &mut Context<Self>) {
+        let Some((row, patch)) = self.undo.take() else { return };
+        self.edit(&row, Value::Object(patch), cx);
         self.note = None;
         cx.notify();
     }

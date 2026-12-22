@@ -282,6 +282,13 @@ impl Board {
         cx.notify();
     }
 
+    // What the shown Undo does, for ⌘Z.
+    pub fn undo_last(&mut self, cx: &mut Context<Self>) {
+        if self.note.can_undo() {
+            self.close_note(true, cx);
+        }
+    }
+
     pub fn start_add(&mut self, col: &'static str, repo: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         self.adding = Some(col);
         self.add_repo = repo;

@@ -457,6 +457,13 @@ impl Tasks {
         cx.notify();
     }
 
+    // What the shown Undo does, for ⌘Z.
+    pub fn undo_last(&mut self, cx: &mut Context<Self>) {
+        if self.note.can_undo() && !self.sheet_alone() {
+            self.close_note(true, cx);
+        }
+    }
+
     fn set_filter(&mut self, profile: Option<&'static str>, cx: &mut Context<Self>) {
         self.filter = profile;
         self.list.top();

@@ -45,6 +45,13 @@ impl Meetings {
         cx.notify();
     }
 
+    // What the shown Undo does, for ⌘Z.
+    pub fn undo_last(&mut self, cx: &mut Context<Self>) {
+        if self.note.can_undo() {
+            self.close_note(true, cx);
+        }
+    }
+
     // A menu item that acts on this page.
     pub(super) fn entry(
         &self,
