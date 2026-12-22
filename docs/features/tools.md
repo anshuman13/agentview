@@ -59,7 +59,8 @@ Claude prompts.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
 stock without prices at most 6 times, and keeps the eye, region and folds in
-`gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry. Search and adding to the watchlist, statement upload, editing My finances, refreshing options and the
+`gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry; a first load
+that fails shows the same line. Search and adding to the watchlist, statement upload, editing My finances, refreshing options and the
 log scale are on the phone only. There a search runs an IB contract search on the mini, up to 2 minutes, and a hit's page
 opens while its history loads.
 

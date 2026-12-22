@@ -450,7 +450,7 @@ impl Finance {
         };
         let top = self.top_el(&key, None, None, cx);
         div().flex().flex_col().gap(px(28.)).child(top).child(match err {
-            Some(e) => error_line(e, &c),
+            Some(e) => self.failed(format!("Could not load {key}: {e}"), cx),
             None => note(format!("Loading {key}"), &c),
         })
     }

@@ -633,7 +633,7 @@ impl Finance {
         let c = Theme::of(cx).c;
         let Some(raw) = &self.data.data else {
             return match &self.data.error {
-                Some(e) => error_line(format!("Could not load finance: {e}"), &c),
+                Some(e) => self.failed(format!("Could not load finance: {e}"), cx),
                 None => note("Loading…", &c),
             };
         };

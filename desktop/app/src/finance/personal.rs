@@ -7,7 +7,7 @@ use gpui_kit::*;
 use super::Finance;
 use super::page;
 use super::personal_rules::{budget_summary, mortgage_split, net_worth};
-use super::view::{Row, card_group, error_line, nb, nok, note, section, stat, stats, value_row};
+use super::view::{Row, card_group, nb, nok, note, section, stat, stats, value_row};
 use crate::theme::{Theme, tokens};
 
 fn pct1(n: Option<f64>) -> String {
@@ -33,7 +33,7 @@ impl Finance {
         }
         let Some(page) = &self.personal.data else {
             return match &self.personal.error {
-                Some(e) => error_line(format!("Could not load my finances: {e}"), &c),
+                Some(e) => self.failed(format!("Could not load my finances: {e}"), cx),
                 None => note("Loading…", &c),
             };
         };

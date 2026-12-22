@@ -575,7 +575,7 @@ impl Finance {
         let c = Theme::of(cx).c;
         let Some(w) = self.world.data.clone() else {
             return match &self.world.error {
-                Some(e) => error_line(format!("Could not load markets: {e}"), &c),
+                Some(e) => self.failed(format!("Could not load markets: {e}"), cx),
                 None => kit::empty("Loading markets…", &c),
             };
         };

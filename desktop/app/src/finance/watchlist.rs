@@ -4,7 +4,7 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::market::{WATCH_SORTS, quotes_as_of, sparkline, watch_rows};
-use super::view::{Row, card_group, error_line, link, nb, note, price, spark, value_row, when};
+use super::view::{Row, card_group, link, nb, note, price, spark, value_row, when};
 use crate::hub::now_ms;
 use crate::theme::{Theme, kit};
 
@@ -17,7 +17,9 @@ impl Finance {
         let c = Theme::of(cx).c;
         let Some(m) = self.market.data.clone() else {
             return match &self.market.error {
-                Some(e) => error_line(format!("Could not load the watchlist: {e}"), &c).into_any_element(),
+                Some(e) => self
+                    .failed(format!("Could not load the watchlist: {e}"), cx)
+                    .into_any_element(),
                 None => crate::theme::kit::empty("Loading…", &c).into_any_element(),
             };
         };

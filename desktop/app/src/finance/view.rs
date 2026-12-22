@@ -517,6 +517,17 @@ impl Finance {
         out
     }
 
+    // A load that failed: the error and Retry.
+    pub(super) fn failed(&self, e: String, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        kit::card(&c)
+            .flex_row()
+            .items_center()
+            .pr(tokens::SPACE_6)
+            .child(div().flex_1().min_w_0().child(error_line(e, &c)))
+            .child(kit::button("fn-retry", "Retry", &c).on_click(cx.listener(|f, _, _, cx| f.load(cx))))
+    }
+
     fn body_el(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.detail.is_some() {
             return self.detail_el(cx).into_any_element();
@@ -550,14 +561,7 @@ impl Render for Finance {
                     })),
                 )
         });
-        let stale = self.stale().map(|e| {
-            kit::card(&c)
-                .flex_row()
-                .items_center()
-                .pr(tokens::SPACE_6)
-                .child(div().flex_1().min_w_0().child(error_line(e, &c)))
-                .child(kit::button("fn-retry", "Retry", &c).on_click(cx.listener(|f, _, _, cx| f.load(cx))))
-        });
+        let stale = self.stale().map(|e| self.failed(e, cx));
         let as_of = (self.view == "markets")
             .then(|| self.world.data.as_ref().and_then(super::world::markets_as_of))
             .flatten()
