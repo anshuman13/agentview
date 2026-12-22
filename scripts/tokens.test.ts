@@ -11,8 +11,8 @@ it('has generated both apps from the source', () => {
     expect(read(file) === text, `${file} is out of date: run ${COMMAND} and commit the result`).toBe(true);
 });
 
-// Until the apps read the generated files, their own lists must say the same. Goes when they do.
-it('holds the colours the apps use now', () => {
+// Until the phone reads its generated file, its own list must say the same. Goes when it does.
+it('holds the colours the phone uses now', () => {
   const inUse = (file: string, blocks: Record<Theme, RegExp>, value: RegExp, hex: (m: RegExpMatchArray) => string) => {
     const list = (theme: Theme) =>
       Object.fromEntries([...(blocks[theme].exec(read(file))?.[0] ?? '').matchAll(value)].map((m) => [m[1], hex(m)]));
@@ -25,14 +25,6 @@ it('holds the colours the apps use now', () => {
       light: Object.fromEntries(all.map((c) => [c.name, c.light])),
     };
   };
-  expect(
-    inUse(
-      'desktop/app/src/theme/tokens.rs',
-      { dark: /pub fn dark[\s\S]*?\n}/, light: /pub fn light[\s\S]*?\n}/ },
-      /(\w+): rgba?\(0x(\w+)\)/g,
-      (m) => `#${m[2]}`,
-    ),
-  ).toEqual(source('desktop'));
   expect(
     inUse(
       'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Tokens.kt',

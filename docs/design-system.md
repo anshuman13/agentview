@@ -15,9 +15,9 @@ Sizes and type are edited apart, because the two apps have different densities. 
 ### One colour source
 
 `shared/design/colours.json` holds every colour token of both apps. `bun scripts/tokens.ts` writes them to
-`desktop/app/src/theme/colours.rs` and the phone's `ui/colors/Colors.kt`; commit all three. The apps do not read those two files yet:
-until they do, a colour changes in the JSON and in the app's own list (`tokens.rs`; `tokens.css` or `NATIVE_COLORS`), and a
-test fails when they differ.
+`desktop/app/src/theme/colours.rs` and the phone's `ui/colors/Colors.kt`; commit all three. The desktop reads its file. The
+phone does not yet: until it does, its colour changes in the JSON and in its own list (`tokens.css` or `NATIVE_COLORS`), and
+a test fails when they differ.
 
 - `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
   `{ "desktop": ..., "phone": ... }` where the apps still differ.
@@ -59,7 +59,7 @@ page:
 
 ## Desktop foundations
 
-The values are in `tokens.rs`; views read them with `Theme::colors(cx)` and never write a hex. The theme follows macOS or
+The scales are in `tokens.rs`, which passes on the generated colours; views read them with `Theme::colors(cx)` and never write a hex. The theme follows macOS or
 the Settings choice.
 
 ### Type

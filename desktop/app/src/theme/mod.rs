@@ -1,6 +1,4 @@
 // The window's colours, light or dark from the macOS appearance or the Settings choice. Views read `Theme::of(cx)`.
-// Generated from shared/design/colours.json; `tokens` still has the lists the views read.
-#[allow(dead_code)]
 mod colours;
 pub mod file_icon;
 pub mod icons;
