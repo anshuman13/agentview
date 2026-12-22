@@ -1,6 +1,7 @@
 import { openJournal, save } from './journal.js';
 import type { AgentDriver, AgentHost, TurnResult } from '../types.js';
 import { explicitChoice, requestModel, turnChoice } from './settings.js';
+import { passingFailure } from '../passing.js';
 import { TurnError } from './stream.js';
 import { compact, size, limits, type Message, runTurn, type RouterTools } from './turn.js';
 
@@ -65,6 +66,7 @@ export function nativeDriver(
         isError: true,
         interrupted,
         text: timeout ? 'OpenRouter turn timed out' : interrupted ? 'Stopped' : failureText(error),
+        ...(!controller.signal.aborted && { passing: passingOf(error) }),
       };
     } finally {
       clearTimeout(timer);
@@ -210,6 +212,12 @@ export function nativeDriver(
     },
   };
 }
+// A request that never reached OpenRouter fails with the network's error code.
+function passingOf(error: unknown) {
+  if (error instanceof TurnError) return error.passing;
+  return error instanceof Error && 'code' in error ? passingFailure(null) : undefined;
+}
+
 function failureText(error: unknown) {
   return error instanceof TurnError ? error.message : 'OpenRouter request failed';
 }

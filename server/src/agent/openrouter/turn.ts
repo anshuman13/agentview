@@ -3,6 +3,7 @@ import type { ChatEvent } from '../../../../shared/protocol.js';
 import type { RouterChoice } from '../../../../shared/workspace/openrouter.js';
 import type { AgentHost } from '../types.js';
 import { LiveText } from '../liveText.js';
+import { passingFailure } from '../passing.js';
 import { completion, requestModel } from './settings.js';
 import { type RouterCall, stream, TurnError } from './stream.js';
 
@@ -77,6 +78,7 @@ export async function runTurn(
         : status === 401 || status === 403
           ? 'OpenRouter authentication failed'
           : 'OpenRouter request failed',
+      passingFailure(status),
     );
   }
 

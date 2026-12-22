@@ -3,7 +3,7 @@ import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { roundOf } from '../../../../shared/workspace/edits.js';
 import { addTokens, type TurnTokens } from '../../../../shared/finance/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';
-import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED } from '../../../../shared/build/build.js';
+import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED, RETRYING } from '../../../../shared/build/build.js';
 
 export const WAITING = 'waiting for your approval';
 export const READY = 'Ready for review';
@@ -180,6 +180,9 @@ export class Runs {
         | 'until'
         | 'helpers'
         | 'setHelpers'
+        | 'sent'
+        | 'retry'
+        | 'retries'
       >
     >,
   ) {
@@ -247,9 +250,13 @@ export class Runs {
     for (const r of reviewed) Object.assign(r, { state: 'running', why: '', review: undefined });
     // Your answer to a blocked or stalled build starts it again at once, so its card does not say Needs you while it works.
     const waiting = this.runs.filter(
-      (r) => r.kind === 'build' && r.chatId === chatId && r.state === 'paused' && ANSWERED.includes(r.why),
+      (r) =>
+        r.kind === 'build' &&
+        r.chatId === chatId &&
+        r.state === 'paused' &&
+        (ANSWERED.includes(r.why) || r.why.startsWith(RETRYING)),
     );
-    for (const r of waiting) Object.assign(r, { state: 'running', why: '' });
+    for (const r of waiting) Object.assign(r, { state: 'running', why: '', nextAt: null });
     if (asked.length || reviewed.length || waiting.length) this.touch();
   }
 

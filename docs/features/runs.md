@@ -22,7 +22,12 @@ searches find nothing. It ends with a recap at the stop time, at 95% weekly usag
 takes effect after the current task. A message from you in a blocked or failed build sets it Running at once. A running
 build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 10) is stopped and told to retry the step with a
 2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
-stalled twice". Task briefs ask for that time limit too. Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
+stalled twice". A task that fails because the connection, the provider's servers or its capacity failed goes again after 1, 5 and
+then 15 minutes (`RETRY_MINUTES`; `passing` on a turn's result, set by each provider); the run says "Retrying at 02:14, connection failed",
+a restart keeps the time and the count, queued messages stay behind the retry, and a message from you starts it at once. A
+fourth failure in a row, a lost sign-in or a refused request waits for you. A task that goes again after a failure, a
+usage limit, a restart, a stall, a process exit or an unticked box gets a brief that says which (`retryNote`) and asks the agent to look at uncommitted
+changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too. Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
 MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15

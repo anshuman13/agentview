@@ -1,3 +1,5 @@
+import { passingFailure } from '../passing.js';
+import { TurnError } from './stream.js';
 import { z } from 'zod';
 import type { RouterCatalog, RouterChoice, RouterModel } from '../../../../shared/workspace/openrouter.js';
 
@@ -60,7 +62,7 @@ export async function catalog(refresh = false, signal?: AbortSignal): Promise<Ro
 export function resolveModel(choice: RouterChoice | null, snapshot: RouterCatalog): RouterModel {
   if (!choice || !modelId.safeParse(choice.id).success) throw new Error('Select an OpenRouter model');
   if (snapshot.stale || !snapshot.fetchedAt || Date.now() - snapshot.fetchedAt >= 300_000)
-    throw new Error('OpenRouter catalog unavailable');
+    throw new TurnError('OpenRouter catalog unavailable', passingFailure(null));
   const found = snapshot.models.find((m) => m.id === choice.id);
   if (choice.billing === 'manual' && !freeId(choice.id) && (!found || found.billing === 'unknown')) {
     return { id: choice.id, billing: 'unknown', tools: false, context: found?.context ?? null, pricing: {} };

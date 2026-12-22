@@ -125,7 +125,7 @@ export type Turn = {
   items: ThreadItem[];
   status: TurnStatus;
   startedAt: number | null;
-  error: { message: string } | null;
+  error: { message: string; codexErrorInfo?: unknown } | null;
 };
 export type Thread = {
   id: string;

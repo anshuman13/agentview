@@ -132,6 +132,19 @@ test('a native build runs each task in a fresh context, pauses when blocked and 
   back.close();
 });
 
+test('a busy provider makes the build wait to retry, a refused key does not', async () => {
+  for (const [status, why] of [
+    [503, /^Retrying at .*, the provider is overloaded$/],
+    [401, /^The last turn failed$/],
+  ] as const) {
+    replies.push(new Response(null, { status }));
+    const s = chat(new Runs());
+    s.build.start(`/build ${spec}`, { spec, request: '', until: null, auto: false });
+    await waitFor(() => expect(s.runs.buildFor(s.id)?.why).toMatch(why), { timeout: 5000 });
+    s.close();
+  }
+});
+
 test('a build on a model without tools or on a chat without tools is refused before work starts', async () => {
   await nativeSettings.save({ selection: { id: 'sample/plain:free', billing: 'free' } });
   const s = chat(new Runs());

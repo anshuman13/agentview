@@ -168,12 +168,13 @@ export function taskBrief(
   auto: boolean,
   usage?: BuildUsage | null,
   now = Date.now(),
+  retry?: RetryWhy,
 ) {
   const notes = notesPath(spec);
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
     : 'If you cannot finish it or need a decision from me, say what you need and finish with ROUND: blocked or ROUND: question.';
-  return `Build run, task ${n} of ${of}. Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
+  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
 }
 
 export const moreBrief = (spec: string, until: number) =>
@@ -196,11 +197,30 @@ export const STALLED = 'Needs you: the task stalled twice';
 // A task sent this many times in a row with its box still unticked pauses the run.
 export const MAX_SENDS = 3;
 export const REPEATED = `Needs you: a task was sent ${MAX_SENDS} times and is not done`;
-export const STALL_RETRY =
-  'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
+// Why a task is sent again.
+export type RetryWhy = 'failed' | 'limit' | 'restart' | 'stall' | 'exit' | 'unfinished';
+const RETRY_NOTE: Record<RetryWhy, string> = {
+  failed: 'The last try at this task ended in an error.',
+  limit: 'The last try at this task stopped at the usage limit.',
+  restart: 'AgentView restarted before this task was done.',
+  stall:
+    'The last try at this task showed no activity for 8 minutes and was stopped. Put a time limit of 2 minutes or less on anything that can hang.',
+  exit: 'The agent process ended during the last try at this task.',
+  unfinished: 'The last try at this task ended without its box ticked.',
+};
+export const retryNote = (why: RetryWhy) =>
+  `${RETRY_NOTE[why]} Look at uncommitted changes and at helper worktrees first. They may be unfinished work from the last try, or belong to someone else. Continue your own, and do not discard what you did not make.`;
+// Sent in the same context, where the agent still knows its last step.
+export const continueBrief = (why: RetryWhy) =>
+  `${retryNote(why)} Then go on from your last step, or say the task is blocked and why.`;
 // Pauses that wait for your answer.
 export const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
 export const WAITING_RESET = 'Waiting for the 5-hour reset';
+export const RETRYING = 'Retrying';
+// The waits before a task goes again after a failure that passes by itself, such as a lost connection.
+export const RETRY_MINUTES = [1, 5, 15];
+// Pauses that end by themselves at the run's nextAt.
+export const endsByItself = (why: string) => why.startsWith(WAITING_RESET) || why.startsWith(RETRYING);
 
 export function nextStep(o: {
   pausing: boolean;

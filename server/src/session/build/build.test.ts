@@ -86,6 +86,122 @@ describe('build at the 5-hour limit', () => {
   });
 });
 
+describe('a task that failed for a passing reason', () => {
+  const MIN = 60_000;
+  // `runs.update` drops nothing, so the saved run after a restart is the same object.
+  async function failing(more: Partial<ChatRun> = {}) {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const dir = await mkdtemp('/tmp/build-retry-');
+    await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n');
+    vi.useFakeTimers({ now: T0 });
+    const f = fake(null);
+    const enqueue = vi.fn();
+    const follow = vi.fn();
+    Object.assign(f.s, { cwd: dir, enqueue, pushEvent: () => undefined, waiting: { follow } });
+    Object.assign(f.run, { spec: 'x.md', auto: true, sent: { task: '1. One', times: 1 }, ...more });
+    const settle = async () => {
+      // The clock is stopped, so real time for the spec's file reads is given by blocking.
+      for (let i = 0; i < 10; i++) {
+        Bun.sleepSync(1);
+        vi.advanceTimersByTime(0);
+        await new Promise((r) => setImmediate(r));
+      }
+    };
+    let id = 0;
+    // The wait is over: the /clear runs, then the brief goes out.
+    const cleared = async (loop = f.loop) => {
+      await settle();
+      expect(enqueue.mock.calls.at(-1)?.[0]).toBe('/clear');
+      f.s.state.session.sessionId = `s-${++id}`;
+      await loop.record('progress', false);
+      await settle();
+      return enqueue.mock.calls.at(-1)?.[0] as string;
+    };
+    const fail = (loop = f.loop) => loop.record('failed', true, false, 'connection failed');
+    return { ...f, enqueue, follow, fail, cleared, settle };
+  }
+
+  test('waits a minute, then goes again and is told so', async () => {
+    const { run, fail, cleared, enqueue, follow, loop } = await failing();
+    await fail();
+    expect(run).toMatchObject({ state: 'paused', why: 'Retrying at 02:01, connection failed', nextAt: T0 + MIN });
+    vi.advanceTimersByTime(MIN - 1);
+    expect(enqueue).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(follow).not.toHaveBeenCalled();
+    const brief = await cleared();
+    expect(brief).toContain('Build run, task 1 of 1. The last try at this task ended in an error.');
+    expect(follow).toHaveBeenCalledTimes(1);
+    expect(run).toMatchObject({ state: 'running', nextAt: null, sent: { times: 1 } });
+    await loop.record('progress', false);
+    expect(run.retries).toBe(0);
+  });
+
+  test('waits 1, 5 and 15 minutes, and the fourth failure waits for you', async () => {
+    const { run, fail, cleared } = await failing();
+    for (const minutes of [1, 5, 15]) {
+      const now = Date.now();
+      await fail();
+      expect(run.nextAt).toBe(now + minutes * MIN);
+      vi.advanceTimersByTime(minutes * MIN);
+      await cleared();
+    }
+    await fail();
+    expect(run).toMatchObject({ state: 'paused', why: 'The last turn failed' });
+  });
+
+  test('a lost sign-in waits for you at once', async () => {
+    const { run, loop, settle } = await failing();
+    await loop.record('failed', true);
+    await settle();
+    expect(run).toMatchObject({ state: 'paused', why: 'The last turn failed', nextAt: null });
+  });
+
+  test('a restart during the wait keeps its time and its count', async () => {
+    const { run, s, fail, cleared, enqueue } = await failing({ retries: 1 });
+    await fail();
+    const next = new BuildLoop(s as unknown as AgentSession);
+    // The old loop is gone with its process, so only the new one may send.
+    vi.clearAllTimers();
+    next.kick();
+    vi.advanceTimersByTime(5 * MIN - 1);
+    expect(enqueue).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(await cleared(next)).toContain('ended in an error');
+    expect(run.retries).toBe(2);
+  });
+
+  test('Pause during the wait stops the retry', async () => {
+    const { run, loop, fail, enqueue, settle } = await failing();
+    await fail();
+    loop.control('pause');
+    vi.advanceTimersByTime(60 * MIN);
+    await settle();
+    expect(run).toMatchObject({ state: 'paused', why: 'Paused by you' });
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  test('a restart in the middle of a task says so in the next brief', async () => {
+    const { loop, cleared } = await failing();
+    loop.kick();
+    expect(await cleared()).toContain('AgentView restarted before this task was done.');
+  });
+
+  test('a first try is not called a retry', async () => {
+    const { loop, cleared } = await failing({ sent: undefined });
+    loop.kick();
+    expect(await cleared()).toContain('Build run, task 1 of 1. Read x.md');
+  });
+
+  test('a process exit is not called a stall', async () => {
+    const { loop, enqueue, settle } = await failing();
+    loop.exited();
+    await settle();
+    expect(enqueue.mock.calls[0][0]).toContain('The agent process ended');
+    expect(enqueue.mock.calls[0][0]).not.toContain('8 minutes');
+  });
+});
+
 test('a turn that ends before the clear ran does not send the task again', async () => {
   const { mkdtemp, writeFile } = await import('node:fs/promises');
   const dir = await mkdtemp('/tmp/build-clear-');

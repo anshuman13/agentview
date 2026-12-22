@@ -7,8 +7,10 @@ import {
   helperCount,
   nextStep,
   parseBuild,
+  retryNote,
   taskBrief,
   untilAt,
+  type RetryWhy,
 } from './build';
 import { limitLabel } from '../workspace/providers';
 
@@ -213,6 +215,7 @@ describe('taskBrief', () => {
       ),
     ).toContain('5-hour usage 65%, resets 12:25 (25 min), about 0.6 pts/min per agent, weekly 30%: work alone');
     expect(taskBrief('.claude/specs/x.md', 1, 4, true)).not.toContain('5-hour');
+    expect(taskBrief('.claude/specs/x.md', 1, 4, true)).not.toContain('last try');
   });
 
   it('names the provider of a Codex round and the account of a Claude one', () => {
@@ -230,4 +233,22 @@ describe('buildSpecPrompt', () => {
   it('asks for like changes merged into one task', () => {
     expect(buildSpecPrompt('x')).toContain('Merge like changes into one task');
   });
+});
+
+describe('retry brief', () => {
+  const said: Record<RetryWhy, string> = {
+    failed: 'ended in an error',
+    limit: 'stopped at the usage limit',
+    restart: 'AgentView restarted',
+    stall: 'no activity for 8 minutes',
+    exit: 'The agent process ended',
+    unfinished: 'without its box ticked',
+  };
+  for (const [why, words] of Object.entries(said) as [RetryWhy, string][])
+    it(`says why: ${why}`, () => {
+      const brief = taskBrief('x.md', 1, 4, true, null, Date.now(), why);
+      expect(brief).toContain(words);
+      expect(brief).toContain('do not discard what you did not make. Read x.md');
+      for (const other of Object.values(said)) if (other !== words) expect(retryNote(why)).not.toContain(other);
+    });
 });

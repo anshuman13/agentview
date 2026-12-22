@@ -389,6 +389,54 @@ describe('waiting messages are kept', () => {
     expect(sent()).toEqual([]);
   });
 
+  // The errors as the CLI reports them after its own retries, measured against a local API that fails.
+  const failedTurn = (handle: (m: unknown) => void, error: string, status: number | null) => {
+    const text = 'API Error';
+    handle({
+      type: 'assistant',
+      parent_tool_use_id: null,
+      error,
+      message: { content: [{ type: 'text', text }], usage: {} },
+    });
+    handle({ type: 'result', subtype: 'success', uuid: 'r1', result: text, is_error: true, api_error_status: status });
+  };
+  const building = (s: AgentSession) =>
+    s.runs.start({ kind: 'build', sessionId: '', chatId: s.id, title: '', what: '', spec: 'x.md', phase: 'task' });
+
+  it('a build that waits to retry keeps them, sends nothing and is not shown as failed', async () => {
+    for (const [error, status, why] of [
+      ['server_error', null, 'connection failed'],
+      ['server_error', 500, 'server error'],
+      ['server_error', 529, 'the provider is overloaded'],
+    ] as const) {
+      const { s, handle, sent, waiting } = started();
+      building(s);
+      await s.prompt('A', 'a');
+      failedTurn(handle, error, status);
+      expect(s.runs.buildFor(s.id)?.why).toMatch(new RegExp(`^Retrying at \\d\\d:\\d\\d, ${why}$`));
+      expect(s.failed).toBe(false);
+      expect(s.state.session.running).toBe(false);
+      expect(waiting()).toEqual(['A']);
+      expect(sent()).toEqual([]);
+      s.build.control('stop');
+    }
+  });
+
+  it('a build does not wait to retry a lost sign-in or a refused request', async () => {
+    for (const [error, status] of [
+      ['authentication_failed', 401],
+      ['authentication_failed', null],
+      ['unknown', 400],
+    ] as const) {
+      const { s, handle } = started();
+      building(s);
+      failedTurn(handle, error, status);
+      await Bun.sleep(5);
+      expect(s.runs.buildFor(s.id)).toMatchObject({ state: 'paused', why: 'The last turn failed' });
+      expect(s.failed).toBe(true);
+    }
+  });
+
   it('Stop leaves a message Claude already read in the chat', async () => {
     const { s, handle, waiting } = started();
     await s.queueNext('B', 'b');

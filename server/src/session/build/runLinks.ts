@@ -67,7 +67,7 @@ export class RunLinks {
         const task = build.phase === 'task' ? build.task : undefined;
         runs.addRound(build.id, { n: build.rounds.length + 1, ...result, ...(task && { task }) });
       }
-      void this.s.build.record(result.outcome, turn.lastError, Boolean(r.interrupted));
+      void this.s.build.record(result.outcome, turn.lastError, Boolean(r.interrupted), r.passing);
     }
     if (this.compareRun) {
       runs.addRound(this.compareRun, { n: 0, ...result });

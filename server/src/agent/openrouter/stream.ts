@@ -1,3 +1,4 @@
+import { passingFailure } from '../passing.js';
 import { z } from 'zod';
 
 const fragment = z.object({
@@ -31,7 +32,14 @@ const chunk = z.object({
     .nullish(),
 });
 export type RouterCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
-export class TurnError extends Error {}
+export class TurnError extends Error {
+  constructor(
+    message: string,
+    readonly passing?: string,
+  ) {
+    super(message);
+  }
+}
 
 async function* frames(body: ReadableStream<Uint8Array>, signal: AbortSignal) {
   const reader = body.getReader();
@@ -92,7 +100,7 @@ export async function stream(
     append(calls, choice.delta.tool_calls, tools);
     finish = choice.finish_reason;
   }
-  throw new TurnError('Incomplete OpenRouter stream');
+  throw new TurnError('Incomplete OpenRouter stream', passingFailure(null));
 }
 
 function validate(calls: RouterCall[], finish?: string | null) {

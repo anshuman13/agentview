@@ -4,7 +4,7 @@ import type { ChatEvent, ServerMessage } from '../../../../shared/protocol.js';
 import { postCompact, rolloutParts } from './context.js';
 import { historyEvents, splitDiff } from './events.js';
 import type { ThreadItem } from './protocol.js';
-import { CodexStream } from './stream.js';
+import { CodexStream, codexPassing } from './stream.js';
 
 // Notifications as `codex app-server` writes them, one per line.
 const lines = readFileSync(new URL('./fixtures/turn.jsonl', import.meta.url), 'utf8')
@@ -114,5 +114,15 @@ describe('CodexStream compaction', () => {
 describe('splitDiff', () => {
   it('ignores the context lines and file headers', () => {
     expect(splitDiff('--- a\n+++ b\n@@ -1,2 +1,2 @@\n keep\n-old\n+new\n')).toEqual({ before: 'old', after: 'new' });
+  });
+});
+
+describe('codexPassing', () => {
+  it('names the failures that may pass by themselves', () => {
+    expect(codexPassing('serverOverloaded')).toBe('the provider is overloaded');
+    expect(codexPassing({ responseStreamDisconnected: { httpStatusCode: null } })).toBe('connection failed');
+    expect(codexPassing({ httpConnectionFailed: { httpStatusCode: 502 } })).toBe('server error');
+    for (const lasting of ['unauthorized', 'badRequest', { httpConnectionFailed: { httpStatusCode: 401 } }, null])
+      expect(codexPassing(lasting)).toBeUndefined();
   });
 });

@@ -10,11 +10,14 @@ import {
   PAUSED_BY_YOU,
   REPEATED,
   STALLED,
-  STALL_RETRY,
+  RETRYING,
+  RETRY_MINUTES,
   WAITING_RESET,
   buildHelpers,
   buildSpecPrompt,
   burnRate,
+  continueBrief,
+  endsByItself,
   hhmm,
   moreBrief,
   nextStep,
@@ -24,6 +27,7 @@ import {
   type BuildArgs,
   type BuildStep,
   type BuildUsage,
+  type RetryWhy,
 } from '../../../../shared/build/build.js';
 import { buildFlow } from '../../../../shared/build/flow.js';
 import type { ChatRun, LiveAgent, RoundOutcome } from '../../../../shared/protocol.js';
@@ -48,8 +52,6 @@ export class BuildLoop {
   private redo = false;
   // The session the pending /clear was sent from.
   private clearFrom: string | null = null;
-  // The task last sent and how many times in a row, until you resume.
-  private sent = { task: '', times: 0 };
   // A step not started because a host restart is pending.
   private held: 'advance' | 'step' | null = null;
 
@@ -137,7 +139,7 @@ export class BuildLoop {
     s.system(`Build keeps going until ${hhmm(until)}`);
   }
 
-  async record(outcome: RoundOutcome, failed: boolean, interrupted = false) {
+  async record(outcome: RoundOutcome, failed: boolean, interrupted = false, passing?: string) {
     const run = this.run;
     if (!run) return;
     const { runs } = this.s;
@@ -146,9 +148,20 @@ export class BuildLoop {
     if (run.phase === 'recap') return runs.end(run.id, run.why || 'done');
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
-    const reset = this.s.usage.reset ?? this.nearLimit();
-    if (reset && run.state === 'running') return this.waitForReset(run, reset);
+    if (run.state === 'running' && this.mustWait(run, failed, passing)) return;
     return this.afterTurn(run, outcome, failed, interrupted);
+  }
+
+  private mustWait(run: ChatRun, failed: boolean, passing?: string) {
+    const limit = this.s.usage.reset;
+    const reset = limit ?? this.nearLimit();
+    // A cut-off try is told so in its next brief; a turn that went well starts the retries over.
+    const cut: RetryWhy | null = limit ? 'limit' : failed ? 'failed' : null;
+    this.s.runs.update(run.id, cut ? { retry: cut } : { retry: undefined, retries: 0 });
+    if (reset) this.waitForReset(run, reset);
+    else if (failed && passing && this.canRetry(run)) this.waitToRetry(run, passing);
+    else return false;
+    return true;
   }
 
   private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean) {
@@ -177,8 +190,28 @@ export class BuildLoop {
   // A step the stall watch stopped is retried once in the same context; a second stall waits for you.
   private retryStall(run: ChatRun) {
     this.stopped = false;
-    if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: STALLED });
-    return this.send(STALL_RETRY);
+    if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: STALLED, retry: 'stall' });
+    return this.send(continueBrief('stall'));
+  }
+
+  private canRetry(run: ChatRun) {
+    return (run.phase === 'task' || run.phase === 'more') && !run.pausing && (run.retries ?? 0) < RETRY_MINUTES.length;
+  }
+
+  // A lost connection or a busy provider often passes: the task goes again after a wait, which a restart keeps.
+  private waitToRetry(run: ChatRun, reason: string) {
+    const retries = run.retries ?? 0;
+    const nextAt = Date.now() + RETRY_MINUTES[retries] * 60_000;
+    this.redo = false;
+    // The chat shows the wait instead of Failed.
+    this.s.failed = false;
+    this.s.runs.update(run.id, {
+      state: 'paused',
+      why: `${RETRYING} at ${hhmm(nextAt)}, ${reason}`,
+      nextAt,
+      retries: retries + 1,
+    });
+    return this.armWait();
   }
 
   // The reset time when the 5-hour window is at STOP_PCT or more, so the next task starts in a fresh window.
@@ -206,7 +239,7 @@ export class BuildLoop {
       if (this.s.state.session.running) void this.s.interrupt();
     } else if (op === 'pause') {
       if (this.s.state.session.running) runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
-      else runs.update(run.id, { state: 'paused', why: PAUSED_BY_YOU });
+      else runs.update(run.id, { state: 'paused', why: PAUSED_BY_YOU, nextAt: null });
     } else this.resume();
   }
 
@@ -223,15 +256,17 @@ export class BuildLoop {
     const run = this.run;
     if (run?.state !== 'running') return;
     this.stalls++;
-    if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
+    if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: FAILED, retry: 'exit' });
     this.s.waiting.follow();
-    this.send(STALL_RETRY);
+    this.send(continueBrief('exit'));
   }
 
   kick() {
     const run = this.run;
-    if (run?.state === 'running' && !this.s.state.session.running)
+    if (run?.state === 'running' && !this.s.state.session.running) {
+      if (!run.clearing) this.s.runs.update(run.id, { retry: 'restart' });
       void (run.clearing ? this.sendStep(run) : this.advance(null));
+    }
     this.armWait();
   }
 
@@ -247,18 +282,24 @@ export class BuildLoop {
     const run = this.run;
     if (this.waitTimer) clearTimeout(this.waitTimer);
     this.waitTimer = null;
-    if (!run?.nextAt || run.state !== 'paused' || !run.why.startsWith(WAITING_RESET)) return;
+    if (!run?.nextAt || run.state !== 'paused' || !endsByItself(run.why)) return;
     this.waitTimer = after(run.nextAt, () => {
       this.waitTimer = null;
       const now = this.run;
-      if (now?.state === 'paused' && now.why.startsWith(WAITING_RESET)) this.resume();
+      if (now?.state !== 'paused' || !endsByItself(now.why)) return;
+      if (now.why.startsWith(WAITING_RESET)) this.resume();
+      else this.goOn(now);
     });
   }
 
   private resume() {
     const run = this.run;
     if (!run) return;
-    this.sent = { task: '', times: 0 };
+    this.s.runs.update(run.id, { retries: 0, ...(run.sent && { sent: { ...run.sent, times: 0 } }) });
+    this.goOn(run);
+  }
+
+  private goOn(run: ChatRun) {
     this.s.runs.update(run.id, {
       state: 'running',
       why: '',
@@ -329,23 +370,35 @@ export class BuildLoop {
       this.held = 'step';
       return;
     }
+    const { retry } = run;
+    // What waits in the queue goes after a retry, not before it.
+    if (retry) this.s.waiting.follow();
+    this.s.runs.update(run.id, { retry: undefined });
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
-    const tasks = specTasks(await readFile(this.abs(run.spec), 'utf8').catch(() => ''));
+    return this.sendTask(run, run.spec, again, retry);
+  }
+
+  private async sendTask(run: ChatRun, spec: string, again: boolean, retry?: RetryWhy) {
+    const file = this.abs(spec);
+    const tasks = specTasks(await readFile(file, 'utf8').catch(() => ''));
     const n = tasks.filter((t) => t.done).length + 1;
     // Counted by the task's text: a task set aside as [~] leaves the list, so the next one has the same number.
     const task = tasks.find((t) => !t.done)?.text ?? '';
-    if (!again) this.sent = { task, times: this.sent.task === task ? this.sent.times + 1 : 1 };
-    if (this.sent.times > MAX_SENDS) {
+    const before = run.sent?.task === task ? run.sent : null;
+    // A try that was cut off does not count as one that left the task undone.
+    const times = (before?.times ?? 0) + (before && (again || retry) ? 0 : 1);
+    this.s.runs.update(run.id, { sent: { task, times } });
+    if (times > MAX_SENDS) {
       if (!run.auto || !task) return this.s.runs.update(run.id, { state: 'paused', why: REPEATED });
       // Nobody answers an unattended run: the task is set aside and the run goes on.
-      const file = this.abs(run.spec);
       await writeFile(file, skipFirstTask(await readFile(file, 'utf8'), `skipped: sent ${MAX_SENDS} times, not done`));
-      this.sent = { task: '', times: 0 };
+      this.s.runs.update(run.id, { sent: undefined });
       return this.advance(null);
     }
     const usage = this.usage(run);
     this.s.runs.update(run.id, { helpers: buildHelpers(usage) });
-    this.send(taskBrief(run.spec, n, tasks.length, Boolean(run.auto), usage));
+    const why: RetryWhy | undefined = before && !again ? (retry ?? 'unfinished') : undefined;
+    this.send(taskBrief(spec, n, tasks.length, Boolean(run.auto), usage, Date.now(), why));
   }
 
   private usage(run: ChatRun): BuildUsage | null {

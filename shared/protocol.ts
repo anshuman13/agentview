@@ -1,3 +1,4 @@
+import type { RetryWhy } from './build/build.js';
 import type { TurnTokens } from './finance/prices.js';
 
 export type PendingQuestion = {
@@ -339,6 +340,12 @@ export type ChatRun = {
   idle?: number;
   progress?: string;
   task?: string;
+  // The task last sent and how many times in a row, not counting tries that were cut off.
+  sent?: { task: string; times: number };
+  // Why the open task goes again, for its next brief.
+  retry?: RetryWhy;
+  // Waits for a passing failure since the last turn that went well.
+  retries?: number;
   // Helper agents the last task brief allowed, besides the build chat.
   helpers?: number;
   // The number of helpers you set for the build; without it a task gets at most 1.

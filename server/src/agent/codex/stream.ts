@@ -3,6 +3,7 @@ import type { AgentHost } from '../types.js';
 import { finishedEvents, planEvents, reasoningEvent, startedEvents } from './events.js';
 import { storeCall } from '../../usage/calls.js';
 import { addUsage, limitUntil, turnCall, turnTokens } from './usage.js';
+import { passingFailure } from '../passing.js';
 import { LiveText } from '../liveText.js';
 import { CodexCollab } from './collab.js';
 import type { ChatEvent } from '../../../../shared/protocol.js';
@@ -193,6 +194,7 @@ export class CodexStream {
     const ok = turn.status === 'completed';
     const text = ok ? this.lastText : (turn.error?.message ?? `Turn ended: ${turn.status}`);
     this.lastText = '';
+    const passing = turn.status === 'failed' ? codexPassing(turn.error?.codexErrorInfo) : undefined;
     const model = this.host.state.session.model ?? null;
     if (this.tokens) storeCall(turnCall(turn.id, this.threadId, model, this.tokens));
     const tokens = this.tokens ? turnTokens(model ?? '', this.tokens) : undefined;
@@ -203,6 +205,24 @@ export class CodexStream {
       text,
       ...(tokens && { tokens }),
       isError: turn.status === 'failed',
+      ...(passing && { passing }),
     });
   }
+}
+
+const PASSING: Record<string, number | null> = {
+  serverOverloaded: 503,
+  internalServerError: 500,
+  httpConnectionFailed: null,
+  responseStreamConnectionFailed: null,
+  responseStreamDisconnected: null,
+  responseTooManyFailedAttempts: null,
+};
+
+// An error kind is a word, or an object with the kind as its key and the HTTP status inside.
+export function codexPassing(info: unknown) {
+  const [kind, detail] = typeof info === 'string' ? [info, null] : (Object.entries(info ?? {})[0] ?? ['', null]);
+  if (!(kind in PASSING)) return undefined;
+  const status = (detail as { httpStatusCode?: number | null } | null)?.httpStatusCode;
+  return passingFailure(status ?? PASSING[kind]);
 }

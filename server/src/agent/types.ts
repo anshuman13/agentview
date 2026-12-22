@@ -50,6 +50,8 @@ export type TurnResult = {
   tokens?: TurnTokens;
   isError: boolean;
   interrupted?: boolean;
+  // Why the turn failed, when the same turn may work after a wait.
+  passing?: string;
 };
 
 // What a session asks of the agent behind it.

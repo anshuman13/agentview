@@ -1,5 +1,5 @@
 import type { ChatEvent } from '../../../shared/protocol.js';
-import { WAITING_RESET } from '../../../shared/build/build.js';
+import { endsByItself } from '../../../shared/build/build.js';
 import type { AgentSession } from './session.js';
 import { after } from './wakeups.js';
 
@@ -70,8 +70,8 @@ export class MessageQueue {
   private resetReached() {
     this.setHold(null);
     const build = this.s.runs.buildFor(this.s.id);
-    // A build waiting for the same reset starts its own turn, and these go after it.
-    const building = build?.state === 'running' || build?.why.startsWith(WAITING_RESET);
+    // A build that waits for a time of its own starts its own turn, and these go after it.
+    const building = build?.state === 'running' || endsByItself(build?.why ?? '');
     if (!this.s.closed && !this.s.state.session.running && !building) this.dequeue();
   }
 

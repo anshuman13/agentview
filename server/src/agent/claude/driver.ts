@@ -12,6 +12,7 @@ import {
   type Effort,
   type Provider,
 } from '../../../../shared/protocol.js';
+import { passingFailure } from '../passing.js';
 import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
 import { InputQueue } from './stream/inputQueue.js';
 import { TranscriptWatch } from './sessions/transcriptWatch.js';
@@ -108,6 +109,8 @@ export class ClaudeDriver implements AgentDriver {
   lean = false;
   // An interrupt was sent during this turn (Stop, Send now, a steer).
   private interrupting = false;
+  // The error the CLI marked its last message with.
+  private apiError: string | undefined;
 
   constructor(
     private host: AgentHost,
@@ -493,9 +496,9 @@ export class ClaudeDriver implements AgentDriver {
         return;
       case 'assistant':
         recordCall(this.openrouter ? 'openrouter' : this.account, msg.session_id, msg.message);
-        return msg.parent_tool_use_id
-          ? this.messages.subagent(msg, msg.parent_tool_use_id)
-          : this.messages.assistant(msg);
+        if (msg.parent_tool_use_id) return this.messages.subagent(msg, msg.parent_tool_use_id);
+        this.apiError = msg.error;
+        return this.messages.assistant(msg);
       case 'user':
         return this.messages.user(msg);
       case 'result':
@@ -550,6 +553,9 @@ export class ClaudeDriver implements AgentDriver {
       msg.subtype === 'error_during_execution' &&
       (this.interrupting || this.host.state.session.stopping || interruptedResult(msg));
     this.interrupting = false;
+    const passing =
+      ok && msg.is_error && PASSING.has(this.apiError ?? '') ? passingFailure(msg.api_error_status) : undefined;
+    this.apiError = undefined;
     this.host.turnResult({
       id: msg.uuid,
       ok,
@@ -557,9 +563,13 @@ export class ClaudeDriver implements AgentDriver {
       tokens: claudeTokens(this.state.session.model ?? '', msg.usage),
       isError: msg.is_error,
       ...(interrupted && { interrupted }),
+      ...(passing && { passing }),
     });
   }
 }
+
+// The CLI also marks a lost connection server_error, after its own retries.
+const PASSING = new Set(['server_error', 'overloaded', 'rate_limit']);
 
 const TURN_END: Record<string, string> = {
   error_max_turns: 'it reached the turn limit',
