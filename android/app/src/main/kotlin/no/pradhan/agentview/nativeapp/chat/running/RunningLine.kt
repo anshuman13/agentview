@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -139,7 +139,7 @@ private fun rememberBuilds(
             .map { Triple(it.id, it.run?.state, it.run?.round) }
     }
     val open = openBuilds(builds).isNotEmpty()
-    LaunchedEffect(sessionId, started, moved, open) {
+    WhileStarted(sessionId, started, moved, open) {
         if (sessionId != null) pollBuilds(hub.api, sessionId, again = open) { builds = it }
     }
     return builds

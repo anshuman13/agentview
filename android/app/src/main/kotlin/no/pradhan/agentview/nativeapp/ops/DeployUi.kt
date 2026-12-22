@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +26,7 @@ import no.pradhan.agentview.nativeapp.app.hub.deployJob
 import no.pradhan.agentview.nativeapp.app.hub.deployStatus
 import no.pradhan.agentview.nativeapp.app.hub.rollbackDeploy
 import no.pradhan.agentview.nativeapp.app.hub.runDeploy
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -85,14 +85,13 @@ private fun envMetaLine(env: DeployEnv, s: DeployStatus, now: Long): AnnotatedSt
 
 @Composable
 private fun PollDeployJob(hub: Hub, job: MutableState<DeployJob?>, reload: () -> Unit) {
-    LaunchedEffect(job.value?.id) {
-        var j = job.value ?: return@LaunchedEffect
+    WhileStarted(job.value?.id) {
+        var j = job.value ?: return@WhileStarted
         while (!j.done && j.id.isNotEmpty()) {
             delay(JOB_POLL_MS)
             val was = j
-            j = runCatching {
-                hub.deployJob(was.id)
-            }.getOrElse { was.copy(lines = was.lines + (it.message ?: "Lost the deploy"), done = true) }
+            j = attempt { hub.deployJob(was.id) }
+                .getOrElse { was.copy(lines = was.lines + (it.message ?: "Lost the deploy"), done = true) }
             job.value = j
         }
         reload()

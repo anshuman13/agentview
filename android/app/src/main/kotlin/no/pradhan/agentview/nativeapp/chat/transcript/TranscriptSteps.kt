@@ -62,10 +62,10 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MonoFont
-import no.pradhan.agentview.nativeapp.ui.Spinner
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WorkArc
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
@@ -161,7 +161,7 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(Tokens.leadWidth), contentAlignment = Alignment.CenterStart) {
                 if (state == "pending") {
-                    Spinner(small = true, modifier = Modifier.size(Tokens.sp6))
+                    WorkArc(color = av.fgMuted)
                 } else {
                     AvIcon(stepIcon(tone), null, Tokens.iconSm, tint = if (bad) av.err else toneColor(tone))
                 }
@@ -395,7 +395,7 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
-                if (card.tone == AlarmTone.Pending) Spinner(small = true, modifier = Modifier.size(Tokens.sp6))
+                if (card.tone == AlarmTone.Pending) WorkArc(color = av.fgMuted)
                 Text(card.status, style = Type.meta, color = if (card.tone == AlarmTone.Error) av.err else av.metaFg)
             }
         }

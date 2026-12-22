@@ -348,10 +348,11 @@ never import material3.
 - `StateIcon`, `StateCount`: the state of a chat or build as one icon (amber arc, amber question mark, green or red dot),
   and the count pill on a folded project
 - `PercentRing`: a 32dp ring filled to a percent with the number inside, for one share in a header (the context used)
-- `StatusDot`: a dot that pulses while running
+- `StatusDot`: a dot that dims every other second while running
+- `WorkArc`: an open ring that makes a quarter turn each second, for a step or chat that works for as long as it takes
 - `Tag`: a static status word on its status container (pull request review state)
 - `SwipeLabel`: the colour, icon and label behind a swiped row
-- `EmptyState`, `Loading`, `Spinner`, `Progress`: nothing here, loading, inline work, and work with a known end
+- `EmptyState`, `Loading`, `Spinner`, `Progress`: nothing here, loading, a short load, and work with a known end
 
 **Cards**
 - `ApprovalCard`: every yes or no Codex asks: the facts, the exact text that goes out, Not now and one button named for the

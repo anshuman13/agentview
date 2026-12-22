@@ -55,6 +55,7 @@ import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
@@ -140,19 +141,19 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
     var limit by remember { mutableIntStateOf(TXN_PAGE) }
     val scope = rememberCoroutineScope()
     val upload = rememberStatementUpload(hub, reload)
-    LaunchedEffect(data) {
+    WhileStarted(data) {
         if (data?.syncing == true) {
             delay(SYNC_POLL_MS)
             reload()
         }
     }
-    LaunchedEffect(marketLoad.data) {
+    WhileStarted(marketLoad.data) {
         if (marketLoad.data?.syncing == true) {
             delay(SYNC_POLL_MS)
             reloadMarket()
         }
     }
-    LaunchedEffect(worldLoad.data) {
+    WhileStarted(worldLoad.data) {
         if (worldLoad.data?.syncing == true) {
             delay(SYNC_POLL_MS)
             reloadWorld()

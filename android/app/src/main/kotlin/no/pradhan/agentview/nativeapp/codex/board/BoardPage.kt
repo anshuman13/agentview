@@ -62,6 +62,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -357,7 +358,7 @@ private fun dropAt(card: ItemRow, key: String, index: Int, view: BoardView, act:
 internal fun rememberCardInfo(cards: List<ItemRow>, api: BoardApi): Map<String, CardInfo> {
     var info by remember { mutableStateOf<Map<String, CardInfo>>(emptyMap()) }
     val body = infoAsk(cards)
-    LaunchedEffect(body, api) {
+    WhileStarted(body, api) {
         while (true) {
             api.info(body).onSuccess { info = it }
             delay(INFO_MS)

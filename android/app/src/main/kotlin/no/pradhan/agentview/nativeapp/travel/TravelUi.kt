@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +71,7 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.TimelineRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.motionOff
@@ -132,7 +132,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad(tick) { hub.travel.travel() }
     val data = load.data
     val reading = data?.receipts?.any { it.read == "pending" } == true
-    LaunchedEffect(reading) {
+    WhileStarted(reading) {
         while (reading) {
             delay(POLL_MS)
             reload()

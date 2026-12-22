@@ -130,7 +130,7 @@ fun progressFraction(value: Float, max: Float = 1f): Float = if (max <= 0f) 0f e
 
 @Composable
 fun Progress(
-    value: Float?,
+    value: Float,
     modifier: Modifier = Modifier,
     max: Float = 1f,
     small: Boolean = false,
@@ -138,31 +138,22 @@ fun Progress(
 ) {
     val m = modifier.fillMaxWidth().height(if (small) Tokens.strokeBold else Tokens.sp2).clip(CircleShape)
     val c = av
-    if (value == null) {
-        LinearProgressIndicator(
-            m,
-            color = tone.color(c),
-            trackColor = c.hover,
-            strokeCap = StrokeCap.Round
-        )
-    } else {
-        LinearProgressIndicator(
-            { progressFraction(value, max) },
-            m,
-            color = tone.color(c),
-            trackColor = c.hover,
-            strokeCap = StrokeCap.Round,
-            gapSize = 0.dp,
-            drawStopIndicator = {}
-        )
-    }
+    LinearProgressIndicator(
+        { progressFraction(value, max) },
+        m,
+        color = tone.color(c),
+        trackColor = c.hover,
+        strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {}
+    )
 }
 
-// A neutral spinner, never the accent.
+// A neutral spinner for a short load, never the accent. It draws every frame, so longer work shows WorkArc.
 @Composable
-fun Spinner(small: Boolean = false, modifier: Modifier = Modifier) =
+fun Spinner(modifier: Modifier = Modifier) =
     CircularProgressIndicator(
-        modifier.size(if (small) Tokens.iconSm else Tokens.iconMd),
+        modifier.size(Tokens.iconMd),
         color = av.fgMuted,
         strokeWidth = Tokens.strokeBold
     )

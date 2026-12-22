@@ -173,7 +173,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
             delay(SYNC_EVERY_MS)
         }
     }
-    LaunchedEffect(Unit) {
+    WhileStarted {
         while (true) {
             delay(MINUTE_MS)
             now = System.currentTimeMillis()

@@ -1,12 +1,5 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import android.provider.Settings
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,24 +14,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 
 private const val PULSE_MIN_ALPHA = 0.6f
-private const val PULSE_DURATIONS = 6
 
 enum class Status { Neutral, Ok, Warn, Err, Run, Agent, Info }
 
@@ -139,9 +128,7 @@ fun dotWord(state: DotState): String? = when (state) {
     DotState.Idle, DotState.Agent -> null
 }
 
-fun pulses(state: DotState, scale: Float) = (state == DotState.Busy || state == DotState.Running) && scale > 0f
-
-// Status dot (web .dot): running and busy pulse.
+// Status dot (web .dot): running and busy dim every other second.
 @Composable
 fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = dotWord(state)) {
     val c = av
@@ -155,15 +142,7 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
         DotState.Idle -> Color.Transparent
         DotState.Agent -> Color.Transparent
     }
-    val resolver = LocalContext.current.contentResolver
-    val scale = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
-    val pulse = if (pulses(state, scale)) {
-        val t = rememberInfiniteTransition(label = "dot")
-        val spec = infiniteRepeatable<Float>(tween(Tokens.dur * PULSE_DURATIONS), RepeatMode.Reverse)
-        t.animateFloat(1f, PULSE_MIN_ALPHA, spec, label = "pulse").value
-    } else {
-        1f
-    }
+    val beat = rememberBeat(state == DotState.Busy || state == DotState.Running)
     val ring = when (state) { DotState.Agent -> c.agent
         DotState.Idle -> c.fgFaint
         else -> null }
@@ -173,9 +152,7 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
             named
         ).size(
             Tokens.dot
-        ).alpha(
-            pulse
-        ).clip(
+        ).graphicsLayer { alpha = if (beat() % 2 == 0) 1f else PULSE_MIN_ALPHA }.clip(
             CircleShape
         ).background(color).then(if (ring != null) Modifier.border(Tokens.stroke, ring, CircleShape) else Modifier)
     )
@@ -196,7 +173,7 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     val named = if (state != null) Modifier.semantics { contentDescription = state.label } else Modifier
     Box(modifier.then(named).size(Tokens.stateIcon), contentAlignment = Alignment.Center) {
         when (state) {
-            RowState.Running -> StateArc()
+            RowState.Running -> WorkArc()
             RowState.Needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.warn)
             RowState.Done, RowState.Failed -> Box(
                 Modifier.size(Tokens.dot).clip(CircleShape).background(if (state == RowState.Done) av.ok else av.err)
@@ -206,18 +183,12 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     }
 }
 
+// Work going on, for as long as it takes: an open ring that makes a quarter turn each second.
 @Composable
-private fun StateArc() {
-    val color = av.warn
-    val resolver = LocalContext.current.contentResolver
-    val scale = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
-    val turn = if (scale > 0f) {
-        val t = rememberInfiniteTransition(label = "arc")
-        t.animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(ARC_MS, easing = LinearEasing)), label = "turn").value
-    } else {
-        0f
-    }
-    Canvas(Modifier.size(Tokens.arc).rotate(turn)) {
+fun WorkArc(modifier: Modifier = Modifier, color: Color = av.warn) {
+    val beat = rememberBeat()
+    val turn = Modifier.graphicsLayer { rotationZ = beat() % ARC_STEPS * FULL_TURN / ARC_STEPS }
+    Canvas(modifier.size(Tokens.arc).then(turn)) {
         val w = Tokens.stroke.toPx()
         drawArc(
             color,
@@ -241,7 +212,7 @@ fun StateCount(n: Int, label: String, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
-        StateArc()
+        WorkArc()
         Text("$n", style = Mono.copy(fontSize = Type.label.fontSize), color = av.fgMuted)
     }
 }
@@ -249,7 +220,7 @@ fun StateCount(n: Int, label: String, modifier: Modifier = Modifier) {
 private const val FULL_TURN = 360f
 private const val ARC_START = 0f
 private const val ARC_SWEEP = 270f
-private const val ARC_MS = 900
+private const val ARC_STEPS = 4
 
 // A small ring filled to `pct` with the number inside, for one share a header shows (the context used).
 @Composable

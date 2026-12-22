@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 
 class ChatBuilds(val list: List<SpawnedBuild>, val reload: () -> Unit) {
@@ -44,7 +44,7 @@ fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, liv
     val has = sessionId != null && (!members.isNullOrEmpty() || live != null)
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     var removed by remember(sessionId) { mutableIntStateOf(0) }
-    LaunchedEffect(has, sessionId, live, removed, members?.size) {
+    WhileStarted(has, sessionId, live, removed, members?.size) {
         if (has && sessionId != null) pollBuilds(hub.api, sessionId, again = true) { builds = it }
     }
     return ChatBuilds(if (has) builds else emptyList()) { removed++ }

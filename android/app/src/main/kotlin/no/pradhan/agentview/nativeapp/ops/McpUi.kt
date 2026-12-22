@@ -90,6 +90,7 @@ import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.motionOff
 import no.pradhan.agentview.nativeapp.ui.pushTransition
@@ -489,10 +490,7 @@ private fun McpLoginRow(hub: Hub, r: McpRow, kind: McpLogin, recheck: () -> Unit
     // web ClaudeAiLogin: after Connect opens claude.ai, fresh connector lists every 5 s for up to 10 min until the
     // login shows up.
     if (kind == McpLogin.ClaudeAi && opened) {
-        LaunchedEffect(
-            r.name,
-            r.account
-        ) {
+        WhileStarted(r.name, r.account) {
             repeat(LOGIN_POLLS) {
                 delay(LOGIN_POLL_MS)
                 recheck()

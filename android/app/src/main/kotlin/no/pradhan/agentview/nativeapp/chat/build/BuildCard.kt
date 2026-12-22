@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 
 // A build the agent started with start_build, with its spec, state, task and last round, Open spec
@@ -55,8 +55,8 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
     val active = card.status != "Done" && card.status != "Stopped"
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(sessionId, tick, active) {
-        if (sessionId == null) return@LaunchedEffect
+    WhileStarted(sessionId, tick, active) {
+        if (sessionId == null) return@WhileStarted
         delay(BUILD_POLL_DELAY_MS)
         pollBuilds(hub.api, sessionId, again = active) { b -> builds = b }
     }

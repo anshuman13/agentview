@@ -1,10 +1,5 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
-import android.provider.Settings
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,9 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -49,6 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberBeat
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -198,35 +193,22 @@ internal fun Working(hub: Hub) {
     }
 }
 
+// Two dots that swap which one is bright each second.
 @Composable
 internal fun WorkDots() {
-    val resolver = LocalContext.current.contentResolver
-    val moving = remember(
-        resolver
-    ) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
-    val t = rememberInfiniteTransition(label = "work")
-    val phase = if (moving) {
-        t.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(Tokens.dur * 8)),
-            label = "phase"
-        ).value
-    } else {
-        0.5f
-    }
+    val beat = rememberBeat()
     Row(
         Modifier.height(Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs)
     ) {
-        listOf(0f, 0.5f).forEach { off ->
-            val x = (phase + off) % 1f
+        repeat(2) { i ->
             Box(
-                Modifier.size(
-                    Tokens.sp2
-                ).alpha(0.35f + 0.65f * (1f - kotlin.math.abs(2f * x - 1f))).clip(CircleShape).background(av.accent)
+                Modifier.size(Tokens.sp2).graphicsLayer { alpha = if (beat() % 2 == i) 1f else DOT_REST_ALPHA }
+                    .clip(CircleShape).background(av.accent)
             )
         }
     }
 }
+
+private const val DOT_REST_ALPHA = 0.35f
