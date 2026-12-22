@@ -9,6 +9,8 @@
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
 // for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
+// POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
+// "wrong" fails and any other signs in, and Codex is done once POST /stub/signin says so.
 // Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
@@ -32,7 +34,7 @@ import { tsRequest } from '../../server/src/workspace/language/tsserver';
 import { PyServer, pyQuery } from '../../server/src/workspace/language/pyright';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/finance/travel';
-import type { SetupRow } from '../../shared/workspace/setup';
+import type { SetupRow, SignIn } from '../../shared/workspace/setup';
 import {
   MACRO,
   SECTOR_ETFS,
@@ -1223,6 +1225,11 @@ function setFail(req: Request, u: URL, body: string) {
   return json(failing);
 }
 const writes: { method: string; path: string; body: string }[] = [];
+// The server answers `view` with that chat's init on the window's own stream.
+function view(body: string) {
+  const viewed = /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1];
+  if (viewed) send(initMessages(viewed)[0]);
+}
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1237,11 +1244,9 @@ async function recorded(req: Request) {
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
   const fail = failFor(req.method, u.pathname);
   if (fail) return json({ error: fail.error }, fail.status);
-  // The server answers `view` with that chat's init on the window's own stream.
-  const viewed = u.pathname === '/api/cmd' ? /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1] : null;
-  if (viewed) send(initMessages(viewed)[0]);
+  if (u.pathname === '/api/cmd') view(body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
-  return answer(req);
+  return signInReply(req, u, body) ?? answer(req);
 }
 
 Bun.serve({
@@ -1312,6 +1317,29 @@ function realPy(req: Request) {
   return req
     .json()
     .then((b) => pyQuery(server, b.path, b.text, b.op, b.pos, b.name, b.others, b.entry, b.end, b.item).then(json));
+}
+
+let signIn: SignIn | null = null;
+const newSignIn = (id: string): SignIn => {
+  const paste = id !== 'codex';
+  const page = { id, state: 'waiting' as const, paste, url: 'https://example.com/sign-in' };
+  return paste ? page : { ...page, userCode: 'ABCD-12345' };
+};
+// By method and path, with the body of the request.
+const SIGN_IN: Record<string, (sent: { id: string; code: string }) => SignIn | null> = {
+  'GET /api/signin': () => signIn,
+  'DELETE /api/signin': () => null,
+  'POST /api/signin': ({ id }) => newSignIn(id),
+  'POST /api/signin/code': ({ code }) =>
+    signIn && (code === 'wrong' ? { ...signIn, state: 'failed', error: 'Invalid code' } : { ...signIn, state: 'done' }),
+  'POST /stub/signin': () => signIn && { ...signIn, state: 'done' },
+};
+function signInReply(req: Request, u: URL, body: string) {
+  const next = SIGN_IN[`${req.method} ${u.pathname}`];
+  if (!next) return null;
+  signIn = next(JSON.parse(body || '{}'));
+  if (req.method === 'DELETE') return json({ ok: true });
+  return signIn ? json(signIn) : json({ error: 'No sign-in' }, 404);
 }
 
 function answer(req: Request) {
