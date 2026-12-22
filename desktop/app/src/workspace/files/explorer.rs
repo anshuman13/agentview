@@ -11,8 +11,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, PreviewFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
-use crate::net::{Api, GraphCommit, TreeEntry, has_language};
-use crate::theme::{Theme, file_icon, icons, tokens};
+use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, TreeEntry, has_language};
+use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Edit {
@@ -31,6 +31,8 @@ pub struct Explorer {
     edit: Option<Edit>,
     confirm_delete: bool,
     error: Option<String>,
+    // Why a folder could not be listed.
+    unread: Option<String>,
     input: Entity<InputState>,
     search: Entity<Search>,
     // The editor's open files with their unsaved state, and the shown one.
@@ -96,6 +98,7 @@ impl Explorer {
             edit: None,
             confirm_delete: false,
             error: None,
+            unread: None,
             input,
             search,
             open: vec![],
@@ -271,6 +274,7 @@ impl Explorer {
         self.expanded.clear();
         self.selected = None;
         self.edit = None;
+        self.unread = None;
         self.changed.clear();
         self.relist(cx);
         self.load_git(cx);
@@ -302,12 +306,26 @@ impl Explorer {
                 e.loading.remove(&path);
                 match r {
                     Ok(list) => {
+                        e.unread = None;
                         e.dirs.insert(path, list);
                     }
-                    // A folder gone since is dropped, so it is not asked for again.
-                    Err(_) => {
-                        e.expanded.remove(&path);
-                        e.dirs.remove(&path);
+                    Err(err) => {
+                        let text = err.to_string();
+                        let (had, root) = (e.dirs.contains_key(&path), path.is_empty());
+                        // What is listed stays while the server is away. A folder gone since is dropped, so it is
+                        // not asked for again.
+                        if !(had && (root || text == NO_SERVER || text == NO_ANSWER)) {
+                            e.expanded.remove(&path);
+                            e.dirs.remove(&path);
+                        }
+                        if !had || root || text == NO_SERVER || text == NO_ANSWER {
+                            e.unread = Some(text);
+                        }
+                        // A list without the root asks for it again at once.
+                        if !e.dirs.contains_key("") {
+                            cx.notify();
+                            return;
+                        }
                     }
                 }
                 e.relist(cx);
@@ -958,6 +976,12 @@ impl Render for Explorer {
                     .clone()
                     .map(|e| div().px(tokens::SPACE_12).text_color(c.err).child(e)),
             )
+            .children(self.unread.clone().map(|e| {
+                let retry = kit::button("ex-retry", "Retry", &c).on_click(cx.listener(|e, _, _, cx| e.refresh(cx)));
+                kit::failed(format!("Could not list the files: {e}"), Some(retry), &c)
+                    .flex_none()
+                    .mx(tokens::SPACE_8)
+            }))
             .when(!searching, |d| d.child(tree))
             .child(fold("outline", "Outline", 1))
             .when(self.folds[1], |d| d.child(fold_list(outline_rows, "No symbols")))
