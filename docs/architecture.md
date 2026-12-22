@@ -183,6 +183,22 @@ shows a sketch's HTML on the Sketches page, loaded with the sandboxed document `
 paints over GPUI content in its bounds, so it is hidden while another page or the palette shows, and ⌘P over Sketches
 opens the files page first.
 
+Energy rules for `desktop/app/src`. A window at rest draws no frames, and a hidden one does no work:
+- Every repeating timer goes through `shell/wake.rs`: `every` and `wait` with a scope (`Window`, `Page` or `Panel`), and
+  `ticking` for a running clock. One-shot debounces stay where they are.
+- No endless animation. Dots and spinners are static (the MCP refresh button turns until its check ends), and the text
+  cursor stops blinking 5 s after the last key.
+- A view of store data subscribes to `Changed` and redraws only for the parts it shows. Nothing observes the whole store.
+- The title bar, sidebar, status bar, message box and chat rows are cached views. A cached view observes every entity it
+  reads that is not drawn inside it, or it shows old content.
+- New content starts no fade or glide: the chat jumps to its end, and shows its scrollbar only once scrolled up.
+- A thread that waits for data blocks on it, without a short read timeout.
+
+`shell/redraw_tests.rs` counts frames and renders per view for a tick, an append, a streamed reply and a hidden window.
+`scripts/desktop-energy.ts` measures a release test copy (see `docs/macs.md`). The limits over 60 s: idle or out of sight
+0 frames and 0.5% CPU, behind another window one frame a second and 1%, one chat running 62 frames and 1%, a reply
+streaming 600 frames and 5%.
+
 Rules Android tests through `shared/fixtures/*.json` run the same files from `desktop/` tests; `shared/protocolParity.test.ts`
 fails for a fixture no suite reads. `bun run check:rust` runs fmt, clippy, tests and `cargo deny` (licences, bans, sources from `desktop/deny.toml`:
 MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it when it changes.
