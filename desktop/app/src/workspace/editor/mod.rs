@@ -466,7 +466,8 @@ impl Editor {
                 self.take_focus = false;
                 view.update(cx, |s, cx| reveal(s, line, col, window, cx));
             } else if std::mem::take(&mut self.take_focus) {
-                if self.groups[g].shows_source(&path) {
+                // The code view is not drawn behind a diff, so it would lose the keys.
+                if self.groups[g].diff.is_none() && self.groups[g].shows_source(&path) {
                     view.update(cx, |s, cx| s.focus(window, cx));
                 } else {
                     window.focus(&self.focus, cx);
@@ -1029,6 +1030,7 @@ impl Editor {
             "blame": self.blame_label(self.focused, cx),
             "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),
             "diff": self.groups.iter().map(|t| t.diff.map(DiffMode::label)).collect::<Vec<_>>(),
+            "changeRow": self.diff_at,
             "gitNote": self.git_note,
             "closing": self.closing,
             "diagnostics": self.focused_view().and_then(|v| v.read(cx).diagnostics().map(|d| d.len())),
