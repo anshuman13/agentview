@@ -1,7 +1,8 @@
 // Source Control: the chat folder's branch with Fetch, Pull and Push, the commit box, and the staged and unstaged
 // files with stage, unstage and discard in the side pane, and the history graph with compare between refs in the
 // main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
-// With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it and Space stages.
+// With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it, Space stages
+// and c goes to the message, where Escape returns to the list.
 pub mod history;
 mod lanes;
 mod rules;
@@ -16,7 +17,7 @@ use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
 use crate::net::{Api, GitFile, GitStatus};
 
-actions!(source_control, [NextFile, PrevFile, ShowDiff, StageFile]);
+actions!(source_control, [NextFile, PrevFile, ShowDiff, StageFile, WriteMessage]);
 
 const CONTEXT: &str = "SourceControl";
 // The message box is inside the pane, so its keys are left to it.
@@ -28,6 +29,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("up", PrevFile, Some(LIST_ONLY)),
         KeyBinding::new("enter", ShowDiff, Some(LIST_ONLY)),
         KeyBinding::new("space", StageFile, Some(LIST_ONLY)),
+        KeyBinding::new("c", WriteMessage, Some(LIST_ONLY)),
         KeyBinding::new("f7", NextChange, Some(LIST_ONLY)),
         KeyBinding::new("shift-f7", PreviousChange, Some(LIST_ONLY)),
     ]);
@@ -396,6 +398,13 @@ impl Changes {
         self.selected = Some(next.map_or((!staged, path.clone()), |f| (staged, f.path.clone())));
         self.reveal.ask();
         self.stage(vec![path], !staged, cx);
+    }
+
+    fn write_message(&mut self, _: &WriteMessage, window: &mut Window, cx: &mut Context<Self>) {
+        // Without changes the box does not show.
+        if self.message.focus_handle(cx).is_rendered(window) {
+            self.message.update(cx, |m, cx| m.focus(window, cx));
+        }
     }
 
     // Why the status could not be read.

@@ -2,7 +2,7 @@
 // the commit box, then Staged Changes and Changes with hover actions and the status letter on each row.
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::Textarea;
+use gpui_kit::component::input::{Escape, Textarea};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
@@ -601,6 +601,8 @@ impl Render for Changes {
             .on_action(cx.listener(|ch, _: &super::PrevFile, _, cx| ch.step(-1, cx)))
             .on_action(cx.listener(Self::show_diff))
             .on_action(cx.listener(Self::stage_file))
+            .on_action(cx.listener(Self::write_message))
+            .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.focus.focus(window, cx)))
             .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
             .on_action(cx.listener(|_, _: &PreviousChange, _, cx| cx.emit(StepDiff(false))))
             .flex()

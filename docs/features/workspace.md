@@ -20,7 +20,8 @@ The desktop page (`desktop/app/src/workspace/changes/`) has the staged and unsta
 The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 
 - **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). The page
-  opens with the keys on the list: ↑ and ↓ move, Enter shows the diff and Space stages ([keyboard.md](keyboard.md)). A row
+  opens with the keys on the list: ↑ and ↓ move, Enter shows the diff, Space stages and `c` goes to the commit message
+  ([keyboard.md](keyboard.md)). A row
   and its group have Stage, Unstage and Discard, which asks first, and the row menu has Open Changes, Open File, the copy
   items and, for untracked files, Add to .gitignore
 - **A row** has the file's icon, name, folder and state letter. The folder is short, as in `src/…/session`; files of one
