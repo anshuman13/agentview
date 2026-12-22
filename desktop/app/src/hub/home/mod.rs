@@ -1,4 +1,4 @@
-// The Home page: the Today list (morning brief, overdue, meetings, tasks in time order), the morning brief card and
+// The Home page: what needs you and what runs, then the Today list (morning brief, overdue, meetings, tasks in time order), the morning brief card and
 // Plan your day, over the hub copy. Rows that open a task or meeting go to its page.
 mod rules;
 #[cfg(test)]
@@ -21,6 +21,7 @@ use super::setup::Setup;
 use super::tasks::actions;
 use super::time::{at_time, clock, today_at, when};
 use super::{Hub, now_ms};
+use crate::needs::Needs;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
@@ -41,6 +42,7 @@ pub struct OpenTask(pub Row);
 
 pub struct Home {
     hub: Entity<Hub>,
+    needs: Entity<Needs>,
     setup: Entity<Setup>,
     seen_path: PathBuf,
     // Morning briefs opened here, by profile:id; their Today row leaves for good.
@@ -48,7 +50,7 @@ pub struct Home {
     reading: Vec<Row>,
     plan: Option<Vec<(String, Span)>>,
     note: Option<String>,
-    _subs: [Subscription; 2],
+    _subs: [Subscription; 3],
     _tick: Entity<Every>,
 }
 
@@ -57,7 +59,13 @@ impl EventEmitter<OpenMeeting> for Home {}
 impl EventEmitter<OpenTask> for Home {}
 
 impl Home {
-    pub fn new(hub: Entity<Hub>, setup: Entity<Setup>, dir: PathBuf, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        hub: Entity<Hub>,
+        needs: Entity<Needs>,
+        setup: Entity<Setup>,
+        dir: PathBuf,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let seen_path = dir.join(SEEN_FILE);
         let seen = std::fs::read_to_string(&seen_path)
             .ok()
@@ -70,9 +78,11 @@ impl Home {
         Self {
             _subs: [
                 cx.observe(&hub, |_, _, cx| cx.notify()),
+                cx.observe(&needs, |_, _, cx| cx.notify()),
                 cx.observe(&setup, |_, _, cx| cx.notify()),
             ],
             hub,
+            needs,
             setup,
             seen_path,
             seen,
@@ -594,6 +604,7 @@ impl Render for Home {
             "home",
             kit::column()
                 .child(top)
+                .children(self.needs.read(cx).shows().then(|| self.needs.clone()))
                 .children(self.setup.read(cx).shows().then(|| self.setup.clone()))
                 .children(self.brief_card(&t, cx))
                 .children(self.morning_card(now, cx))

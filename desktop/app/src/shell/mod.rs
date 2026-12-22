@@ -37,6 +37,7 @@ use crate::hub::setup::ShowMacs;
 use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, OpenMemory, Wiki};
+use crate::needs::Needs;
 use crate::net::{Api, server, set_server};
 use crate::ops::OpenChat;
 use crate::ops::deploy::Deploy;
@@ -88,6 +89,7 @@ pub struct Shell {
     transcript: Entity<Transcript>,
     workspace: Entity<Workspace>,
     hub: Entity<Hub>,
+    needs: Entity<Needs>,
     home: Entity<Home>,
     tasks: Entity<Tasks>,
     meetings: Entity<Meetings>,
@@ -253,11 +255,12 @@ impl Shell {
             .detach();
             Drafts::open(&dir)
         });
-        let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), window, cx));
+        let needs = cx.new(|cx| Needs::new(store.clone(), sidebar.clone(), cx));
+        let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), needs.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();
-        let home = cx.new(|cx| Home::new(hub.clone(), setup.clone(), dir.clone(), cx));
+        let home = cx.new(|cx| Home::new(hub.clone(), needs.clone(), setup.clone(), dir.clone(), cx));
         transcript.update(cx, |t, cx| t.follow_memory(hub.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
@@ -405,6 +408,7 @@ impl Shell {
             transcript,
             workspace,
             hub,
+            needs,
             home,
             tasks,
             meetings,
@@ -842,6 +846,7 @@ impl Shell {
             "ask": self.ask.read(cx).bridge_state(cx),
         });
         state["flow"] = self.transcript.read(cx).flow_state(cx);
+        state["needs"] = self.needs.read(cx).bridge_state();
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
         state["above"] = self.transcript.read(cx).above_state(cx);
         state["learned"] = self.transcript.read(cx).learned_state(cx);
@@ -1152,6 +1157,8 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
 
 #[cfg(test)]
 mod learned_tests;
+#[cfg(test)]
+mod needs_tests;
 #[cfg(test)]
 mod open_file_tests;
 #[cfg(test)]

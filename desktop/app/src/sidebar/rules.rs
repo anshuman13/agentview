@@ -87,28 +87,56 @@ pub fn folded(marks: &[Mark]) -> Option<RowState> {
 
 // One row for the list of what needs you.
 #[derive(Debug, Clone, PartialEq)]
-pub struct NeedsRow {
+pub struct NeedsRow<'a> {
     // The live chat's id, or the session of a closed one.
-    pub id: String,
-    pub title: String,
+    pub id: &'a str,
+    // The listed session it belongs to, which stays the same when the chat opens or closes.
+    pub row: &'a str,
+    pub title: &'a str,
+    pub cwd: &'a str,
     pub last_active: f64,
     pub mark: Mark,
+    pub live: Option<&'a LiveChat>,
+}
+
+impl<'a> NeedsRow<'a> {
+    pub fn saved(s: &'a SavedSession, live: Option<&'a LiveChat>) -> Self {
+        Self {
+            id: live.map_or(&s.session_id, |c| &c.id),
+            row: &s.session_id,
+            title: &s.title,
+            cwd: &s.cwd,
+            last_active: live.map_or(s.last_modified, |c| c.last_active as f64),
+            mark: Mark::of(Some(s), live),
+            live,
+        }
+    }
+
+    // An open chat that is not saved yet.
+    pub fn new(row: &'a str, c: &'a LiveChat) -> Self {
+        Self {
+            id: &c.id,
+            row,
+            title: &c.title,
+            cwd: &c.cwd,
+            last_active: c.last_active as f64,
+            mark: Mark::of(None, Some(c)),
+            live: Some(c),
+        }
+    }
 }
 
 // The longest wait first, then the newest failed and finished ones, then running by title, so its rows do not move.
 // The same order as `needsYou` in `shared/chat/needsYou.ts`.
-pub fn needs_you(rows: Vec<NeedsRow>) -> Vec<(NeedsRow, RowState)> {
-    let mut out: Vec<(NeedsRow, RowState)> = rows
-        .into_iter()
-        .filter_map(|r| r.mark.calls().map(|state| (r, state)))
-        .collect();
+pub fn needs_you<'a>(rows: impl Iterator<Item = NeedsRow<'a>>) -> Vec<(NeedsRow<'a>, RowState)> {
+    let mut out: Vec<_> = rows.filter_map(|r| r.mark.calls().map(|state| (r, state))).collect();
     out.sort_by(|(a, state), (b, other)| {
         let within = match state {
             RowState::Needs => a.last_active.total_cmp(&b.last_active),
-            RowState::Running => a.title.cmp(&b.title),
+            RowState::Running => a.title.cmp(b.title),
             _ => b.last_active.total_cmp(&a.last_active),
         };
-        state.cmp(other).then(within).then_with(|| a.id.cmp(&b.id))
+        state.cmp(other).then(within).then_with(|| a.id.cmp(b.id))
     });
     out
 }
@@ -192,14 +220,8 @@ mod tests {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/needs-you.json");
         let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         for c in cases {
-            let row = |chat: &LiveChat| NeedsRow {
-                id: chat.id.clone(),
-                title: chat.title.clone(),
-                last_active: chat.last_active as f64,
-                mark: Mark::of(None, Some(chat)),
-            };
-            let got = needs_you(c.chats.iter().map(row).collect());
-            let got: Vec<(String, String)> = got.into_iter().map(|(r, s)| (r.id, s.name().into())).collect();
+            let got = needs_you(c.chats.iter().map(|chat| NeedsRow::new(&chat.id, chat)));
+            let got: Vec<(String, String)> = got.into_iter().map(|(r, s)| (r.id.into(), s.name().into())).collect();
             assert_eq!(got, c.expected, "{}", c.name);
             for chat in &c.chats {
                 if let Some(state) = c.states.get(&chat.id) {

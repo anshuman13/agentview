@@ -14,6 +14,8 @@ pub struct Chats {
     pub earlier: u64,
     pub pending: Vec<PendingRequest>,
     pub live: Vec<LiveChat>,
+    // The live list came, also an empty one.
+    pub listed: bool,
     // The builds that have a spec, the newest last.
     pub builds: Vec<BuildRun>,
     // Live chat ids in the sidebar's order: a chat keeps its row, a new one goes first once.
@@ -135,9 +137,9 @@ impl Chats {
                 let ids: Vec<String> = chats.iter().map(|c| c.id.clone()).collect();
                 with_new(&mut self.order, &ids);
                 let order = held_order(&self.order, &ids);
-                changed.live = order != self.order || !same_live(&self.live, &chats);
+                changed.live = !self.listed || order != self.order || !same_live(&self.live, &chats);
                 self.order = order;
-                self.live = chats;
+                (self.live, self.listed) = (chats, true);
             }
             ServerMessage::Runs { mut runs } => {
                 runs.retain(|r| r.kind == "build" && r.spec.is_some());
@@ -147,6 +149,11 @@ impl Chats {
             _ => {}
         }
         changed
+    }
+
+    // The open chat has no messages yet.
+    pub fn fresh(&self) -> bool {
+        self.settled && self.events.is_empty() && self.session.running != Some(true)
     }
 
     pub fn get(&self, id: &str) -> Option<&ChatEvent> {

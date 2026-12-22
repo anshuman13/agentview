@@ -8,8 +8,8 @@ mod rules;
 mod workspace;
 
 pub use folders::chat_place;
-use rules::{Mark, NeedsRow};
-pub use rules::{RowState, row_state, step, work_lines};
+use rules::Mark;
+pub use rules::{NeedsRow, RowState, row_state, step, work_lines};
 
 pub use folders::is_personal;
 use gpui_kit::prelude::*;
@@ -213,6 +213,8 @@ pub struct Sidebar {
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
     saved: Vec<SavedSession>,
+    // The saved chats were read once.
+    pub read: bool,
     filter: Entity<InputState>,
     folded: Vec<String>,
     unfolded: Vec<String>,
@@ -352,6 +354,7 @@ impl Sidebar {
             ws_panel: false,
             opened: None,
             saved: Vec::new(),
+            read: false,
             filter,
             folded: Vec::new(),
             unfolded: Vec::new(),
@@ -372,9 +375,9 @@ impl Sidebar {
                     return s.poll.update(cx, |p, cx| p.due(cx));
                 }
                 if let Ok(v) = saved
-                    && s.saved != v
+                    && (s.saved != v || !s.read)
                 {
-                    s.saved = v;
+                    (s.saved, s.read) = (v, true);
                     cx.notify();
                 }
                 if s.bin != bin {
@@ -393,6 +396,13 @@ impl Sidebar {
             });
         })
         .detach();
+    }
+
+    // The saved chats as if the server had just answered them.
+    #[cfg(test)]
+    pub fn answer(&mut self, saved: Vec<SavedSession>, cx: &mut Context<Self>) {
+        (self.saved, self.read) = (saved, true);
+        cx.notify();
     }
 
     // The view the side panel shows, None while it is closed or holds the workspace pane.
@@ -432,25 +442,13 @@ impl Sidebar {
     }
 
     // The open and saved chats that need you, failed, finished or run, in the order of `rules::needs_you`.
-    pub fn needs_you(&self, cx: &App) -> Vec<(NeedsRow, RowState)> {
+    pub fn needs_you<'a>(&'a self, cx: &'a App) -> Vec<(NeedsRow<'a>, RowState)> {
         let live = self.live_rows(cx);
-        let rows = self.saved.iter().filter(|s| s.parent_id.is_none()).map(|s| {
-            let open = live_of(&live, &s.session_id);
-            NeedsRow {
-                id: open.map_or_else(|| s.session_id.clone(), |c| c.id.clone()),
-                title: s.title.clone(),
-                last_active: open.map_or(s.last_modified, |c| c.last_active as f64),
-                mark: Mark::of(Some(s), open),
-            }
-        });
+        let saved = self.saved.iter().filter(|s| s.parent_id.is_none());
+        let saved = saved.map(|s| NeedsRow::saved(s, live_of(&live, &s.session_id)));
         let unsaved = |row: &str| !self.saved.iter().any(|s| s.session_id == row);
-        let new = live.iter().filter(|(row, _)| unsaved(row)).map(|(_, c)| NeedsRow {
-            id: c.id.clone(),
-            title: c.title.clone(),
-            last_active: c.last_active as f64,
-            mark: Mark::of(None, Some(c)),
-        });
-        rules::needs_you(rows.chain(new).collect())
+        let new = live.iter().filter(|(row, _)| unsaved(row));
+        rules::needs_you(saved.chain(new.map(|(row, c)| NeedsRow::new(row, c))))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

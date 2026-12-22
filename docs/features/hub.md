@@ -38,6 +38,13 @@ its newer value for a field that was not typed in, and shows the line under a fi
 
 ### Home
 
+- **Needs you and Running** (desktop, `desktop/app/src/needs/`): first on the page, up to 3 chats and builds of every
+  project that need you, failed or finished since you looked, in the order of [What needs you](layout.md#chat-lists).
+  A row has the title, the project and what the chat asks, "Failed" or its last line; a closed chat has no last line and
+  says "Finished". Under it, one line for each of up to 3 running chats: the title, what it works on (a build's task, else
+  what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
+  the Sessions list. While the page is open rows keep their order and a new one goes last. A list without rows does not
+  show. An empty chat has the same Needs you list, without Running
 - **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
   tasks due today. Undated tasks are one last row "N without a date" that opens Tasks. Three or more overdue tasks fold
   into "N overdue", with Move overdue to today in the header. Seven rows show, then "N more in Tasks"
@@ -50,8 +57,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on the desktop
-  above Today and above the box of an empty chat, on the phone's Home under the chats that need you: each row of `GET
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on Home
+  under the chats that need you, and on the desktop also above the box of an empty chat: each row of `GET
   /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
   or an empty chat opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,

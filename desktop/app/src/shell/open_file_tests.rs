@@ -12,7 +12,7 @@ use crate::store::Store;
 use crate::theme::Theme;
 
 // A port nothing listens on, so the window never reaches a real server.
-const NOWHERE: &str = "http://127.0.0.1:9";
+pub const NOWHERE: &str = "http://127.0.0.1:9";
 
 pub fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
     cx.executor().allow_parking();
@@ -48,7 +48,7 @@ pub fn state(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     cx.update(|window, cx| shell.read(cx).state(window, cx))
 }
 
-fn go(shell: &Entity<Shell>, page: Page, cx: &mut VisualTestContext) {
+pub fn go(shell: &Entity<Shell>, page: Page, cx: &mut VisualTestContext) {
     let sidebar = shell.read_with(cx, |s, _| s.sidebar.clone());
     sidebar.update(cx, |b, cx| b.open_page(page, cx));
     cx.run_until_parked();

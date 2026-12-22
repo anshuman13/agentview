@@ -6,6 +6,7 @@ pub mod diff;
 pub mod finance;
 pub mod held;
 pub mod hub;
+pub mod needs;
 pub mod net;
 pub mod ops;
 pub mod palette;

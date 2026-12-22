@@ -46,6 +46,7 @@ use waiting::{TakenBack, Waiting};
 
 use crate::hub::Hub;
 use crate::hub::setup::Setup;
+use crate::needs::Needs;
 use crate::net::SavedSession;
 use crate::protocol::ClientMessage;
 use crate::shell::frames;
@@ -62,6 +63,7 @@ pub struct Transcript {
     pub composer: Entity<Composer>,
     box_: Fitted<Composer>,
     // Drawn while the chat is empty, and by Home.
+    needs: Entity<Needs>,
     pub setup: Entity<Setup>,
     working: Entity<Working>,
     flow: Fitted<Flow>,
@@ -101,7 +103,13 @@ pub struct Transcript {
 }
 
 impl Transcript {
-    pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        store: Entity<Store>,
+        drafts: Entity<Drafts>,
+        needs: Entity<Needs>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
         let flow = cx.new(|cx| Flow::new(store.clone(), cx));
@@ -109,6 +117,11 @@ impl Transcript {
         let running = cx.new(|cx| Running::new(store.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
         let subs = vec![
+            cx.observe(&needs, |t, _, cx| {
+                if t.empty(cx) {
+                    cx.notify();
+                }
+            }),
             cx.observe(&setup, |t, _, cx| {
                 if t.empty(cx) {
                     cx.notify();
@@ -140,6 +153,7 @@ impl Transcript {
             scroller,
             box_: Fitted::new(composer.clone(), cx),
             composer,
+            needs,
             setup,
             room: px(0.),
             rows: Vec::new(),
@@ -163,10 +177,8 @@ impl Transcript {
         t
     }
 
-    // The open chat has no messages yet.
     fn empty(&self, cx: &App) -> bool {
-        let chats = &self.store.read(cx).chats;
-        chats.settled && chats.events.is_empty() && !self.shown.0
+        self.store.read(cx).chats.fresh()
     }
 
     pub fn follow_memory(&mut self, hub: Entity<Hub>, cx: &mut Context<Self>) {
@@ -518,7 +530,10 @@ impl Render for Transcript {
         .scrollbar(scrollbar)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
-        let start = self.empty(cx).then(|| start::start(&self.setup, window, cx)).flatten();
+        let start = self
+            .empty(cx)
+            .then(|| start::start(&self.needs, &self.setup, window, cx))
+            .flatten();
         let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
         let learned = learned.map(|l| l.element(self.room));
         let working = self.shown.0.then(|| self.working.clone());
