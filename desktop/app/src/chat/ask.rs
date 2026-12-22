@@ -1,16 +1,21 @@
-// A question or permission request with its answer buttons and one field: what you type is the answer, or the reason
-// that goes with Deny and Keep planning. The open chat shows its own requests so, and the running line a child's.
+// A question or permission request with its answer buttons. A question also takes a typed answer; Deny and Keep planning
+// open a field for the reason. The open chat shows its own requests so, and the running line a child's.
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Disableable, Selectable, Sizable};
+use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::pending::{Picks, answers, asked, pick, sends_on_click};
 use super::timeline;
-use crate::protocol::{ClientMessage, PendingQuestion, PendingRequest};
+use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
 use crate::store::Store;
+use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, Theme, tokens};
+
+const LINE_H: Pixels = px(18.);
+// What shows of a command before Show all: 8 lines.
+const SHORT: Pixels = px(144.);
 
 pub struct AskCard {
     store: Entity<Store>,
@@ -21,6 +26,16 @@ pub struct AskCard {
     picks: Picks,
     // One per question, or the one for a permission's reason.
     fields: Vec<Entity<InputState>>,
+    // The keys of the card, and of each question's choices.
+    keys: FocusHandle,
+    choices: Vec<Vec<FocusHandle>>,
+    // The first choice was not offered the keys yet.
+    fresh: bool,
+    // Deny was clicked, so the field for the reason shows.
+    denying: bool,
+    // The command has more than 8 lines, and Show all was clicked.
+    long: bool,
+    whole: bool,
     // An answer is on its way, and why the last one did not arrive.
     sent: bool,
     failed: Option<String>,
@@ -38,9 +53,9 @@ impl AskCard {
         let (count, hint) = match &request {
             PendingRequest::Question { questions, .. } => (questions.len(), "Or type your answer"),
             PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode" => {
-                (1, "What to change, sent with Keep planning")
+                (1, "What to change, if you like. Enter sends it")
             }
-            PendingRequest::Permission { .. } => (1, "Why not, or what to do instead, sent with Deny"),
+            PendingRequest::Permission { .. } => (1, "Why not, or what to do instead. Enter sends it"),
         };
         let fields: Vec<_> = (0..count)
             .map(|_| cx.new(|cx| InputState::new(window, cx).placeholder(hint)))
@@ -55,12 +70,25 @@ impl AskCard {
                 })
             })
             .collect();
+        let choices: Vec<Vec<FocusHandle>> = match &request {
+            PendingRequest::Question { questions, .. } => questions
+                .iter()
+                .map(|q| q.options.iter().map(|_| cx.focus_handle()).collect())
+                .collect(),
+            PendingRequest::Permission { .. } => Vec::new(),
+        };
         Self {
             store,
             chat,
             request,
             picks: Picks::new(),
             fields,
+            keys: cx.focus_handle(),
+            choices,
+            fresh: true,
+            denying: false,
+            long: false,
+            whole: false,
             sent: false,
             failed: None,
             _subs: subs,
@@ -72,14 +100,67 @@ impl AskCard {
         self.fields.iter().map(text).collect()
     }
 
-    // Enter in a field sends what it says; an empty reason is no answer.
+    // Enter in a field sends the answer, or the denial with its reason.
     fn entered(&mut self, cx: &mut Context<Self>) {
         match &self.request {
             PendingRequest::Question { .. } => self.submit(cx),
-            PendingRequest::Permission { .. } if self.typed(cx).iter().any(|t| !t.is_empty()) => {
-                self.decide(false, false, cx);
+            PendingRequest::Permission { .. } => self.decide(false, false, cx),
+        }
+    }
+
+    // The first click asks for the reason, the second sends the denial with what is typed by then.
+    fn deny(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.denying {
+            return self.decide(false, false, cx);
+        }
+        self.denying = true;
+        if let Some(field) = self.fields.first() {
+            field.update(cx, |f, cx| f.focus(window, cx));
+        }
+        cx.notify();
+    }
+
+    // While a choice has the keys the arrows move, 1 to 9 choose in its question, and Enter sends picks that are
+    // complete. Else Enter clicks the choice.
+    fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if e.keystroke.modifiers.modified() {
+            return;
+        }
+        let all: Vec<(usize, &FocusHandle)> = self
+            .choices
+            .iter()
+            .enumerate()
+            .flat_map(|(q, handles)| handles.iter().map(move |h| (q, h)))
+            .collect();
+        let Some(at) = all.iter().position(|(_, h)| h.is_focused(window)) else {
+            return;
+        };
+        let q = all[at].0;
+        match e.keystroke.key.as_str() {
+            "left" | "up" => all[at.saturating_sub(1)].1.focus(window, cx),
+            "right" | "down" => all[(at + 1).min(all.len() - 1)].1.focus(window, cx),
+            "enter" if self.gathers() && self.ready(cx) => self.submit(cx),
+            key => {
+                let nth = key.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
+                let Some(o) = nth.filter(|o| *o < self.choices[q].len()) else {
+                    return;
+                };
+                self.choose(q, o, cx);
             }
-            PendingRequest::Permission { .. } => {}
+        }
+        cx.stop_propagation();
+    }
+
+    // Several questions or picks, which go out together.
+    fn gathers(&self) -> bool {
+        matches!(&self.request, PendingRequest::Question { questions, .. } if !sends_on_click(questions))
+    }
+
+    // Every question has an answer.
+    fn ready(&self, cx: &App) -> bool {
+        match &self.request {
+            PendingRequest::Question { questions, .. } => answers(questions, &self.picks, &self.typed(cx)).is_some(),
+            PendingRequest::Permission { .. } => false,
         }
     }
 
@@ -97,13 +178,18 @@ impl AskCard {
         );
     }
 
-    fn choose(&mut self, q: usize, label: &str, cx: &mut Context<Self>) {
+    fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
         let PendingRequest::Question { id, questions } = &self.request else {
             return;
         };
+        // Letting go of the Enter that sent the picks clicks the choice too.
+        if self.sent {
+            return;
+        }
+        let label = &questions[q].options[option].label;
         pick(&mut self.picks, questions, q, label);
         if sends_on_click(questions) {
-            let answers = [(questions[q].question.clone(), label.to_owned())].into();
+            let answers = [(questions[q].question.clone(), label.clone())].into();
             let msg = ClientMessage::Answer {
                 id: id.clone(),
                 answers,
@@ -142,7 +228,83 @@ impl AskCard {
         cx.notify();
     }
 
-    fn permission(&self, req: &PendingRequest, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    // What it asks to do: a plan scrolls, anything else shows 8 lines until Show all.
+    fn asked(&self, id: &str, text: String, plan: bool, window: &Window, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let most = match (plan, self.whole) {
+            (true, _) => px(240.),
+            (false, true) => window.viewport_size().height * 0.4,
+            (false, false) => SHORT,
+        };
+        let text = if plan {
+            timeline::markdown(&format!("plan-{id}"), &text).into_any_element()
+        } else {
+            let this = cx.entity().downgrade();
+            div()
+                .font_family(tokens::FONT_CODE)
+                .text_size(tokens::TEXT_SMALL)
+                .line_height(LINE_H)
+                .child(text)
+                .on_prepaint(move |b, window, cx| {
+                    let long = b.size.height > SHORT + px(1.);
+                    let Some(card) = this.upgrade() else { return };
+                    if card.read(cx).long != long {
+                        window.defer(cx, move |_, cx| {
+                            card.update(cx, |a, cx| {
+                                a.long = long;
+                                cx.notify();
+                            });
+                        });
+                    }
+                })
+                .into_any_element()
+        };
+        let clip = div()
+            .id(ElementId::Name(format!("asked-{id}").into()))
+            .max_h(most)
+            .map(|d| match plan || self.whole {
+                true => d.overflow_y_scroll(),
+                false => d.overflow_hidden(),
+            })
+            .child(text);
+        let all = (self.long && !self.whole && !plan).then(|| {
+            div()
+                .id(ElementId::Name(format!("all-{id}").into()))
+                .debug_selector(|| "ask-all".into())
+                .tab_index(0)
+                .flex_none()
+                .rounded(tokens::R_ROW)
+                .border_1()
+                .border_color(transparent_black())
+                .focus_visible(|d| d.border_color(c.focus))
+                .cursor_pointer()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .hover(|d| d.text_color(c.fg_strong))
+                .child("Show all")
+                .on_click(cx.listener(|a, _, _, cx| {
+                    a.whole = true;
+                    cx.notify();
+                }))
+        });
+        let block = div()
+            .w_full()
+            .p(tokens::SPACE_8)
+            .rounded(tokens::R_CARD)
+            .border_1()
+            .border_color(c.border_card)
+            .bg(c.surf_bg)
+            .text_color(c.fg)
+            .child(clip);
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(tokens::SPACE_4)
+            .child(block)
+            .children(all)
+    }
+
+    fn permission(&self, req: &PendingRequest, window: &Window, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let PendingRequest::Permission {
             id,
             title,
@@ -157,128 +319,147 @@ impl AskCard {
         };
         let plan = tool_name == "ExitPlanMode";
         let text = asked(tool_name, input);
-        let body = (!text.is_empty()).then(|| {
-            div()
-                .id(ElementId::Name(format!("asked-{id}").into()))
-                .max_h(px(240.))
-                .overflow_y_scroll()
-                .p(tokens::SPACE_8)
-                .rounded(tokens::R_CARD)
-                .border_1()
-                .border_color(c.border_card)
-                .bg(c.surf_bg)
-                .text_color(c.fg)
-                .child(if plan {
-                    timeline::markdown(&format!("plan-{id}"), &text).into_any_element()
-                } else {
-                    div()
-                        .font_family(tokens::FONT_CODE)
-                        .text_size(tokens::TEXT_SMALL)
-                        .line_height(px(18.))
-                        .child(text)
-                        .into_any_element()
-                })
-        });
-        let button = |label: &'static str, allow: bool, always: bool| {
-            let name = format!("{label}-{id}");
-            Button::new(ElementId::Name(name.into()))
+        let body = (!text.is_empty()).then(|| self.asked(id, text, plan, window, c, cx));
+        let button = |label: &'static str| {
+            Button::new(ElementId::Name(format!("{label}-{id}").into()))
                 .label(label)
                 .debug_selector(|| format!("ask-{label}"))
-                .when(allow && !always, |b| b.primary())
-                .on_click(cx.listener(move |a, _, _, cx| a.decide(allow, always, cx)))
+                .h(tokens::H_CONTROL)
         };
         let buttons = div()
             .flex()
-            .flex_none()
-            .gap(tokens::SPACE_8)
-            .child(button(if plan { "Approve" } else { "Allow" }, true, false))
-            .when(*can_always_allow && !plan, |d| {
-                d.child(button("Always allow", true, true))
-            })
-            .child(button(if plan { "Keep planning" } else { "Deny" }, false, false));
-        let foot = div()
-            .flex()
             .flex_wrap()
-            .items_center()
             .gap(tokens::SPACE_8)
-            .child(buttons)
-            .children(self.fields.first().map(field));
-        let mut out = vec![div().text_color(c.fg_strong).child(title.clone()).into_any_element()];
+            .child(
+                button(if plan { "Approve" } else { "Allow" })
+                    .primary()
+                    .on_click(cx.listener(|a, _, _, cx| a.decide(true, false, cx))),
+            )
+            .when(*can_always_allow && !plan, |d| {
+                d.child(button("Always allow").on_click(cx.listener(|a, _, _, cx| a.decide(true, true, cx))))
+            })
+            .child(
+                button(if plan { "Keep planning" } else { "Deny" })
+                    .on_click(cx.listener(|a, _, window, cx| a.deny(window, cx))),
+            );
+        let reason = self.fields.first().filter(|_| self.denying);
+        let mut out = vec![head(title.clone(), c).into_any_element()];
         out.extend(body.map(IntoElement::into_any_element));
         out.extend(detail.clone().map(|d| super::note(d, c.fg_muted)));
-        out.push(foot.into_any_element());
+        out.push(buttons.into_any_element());
+        out.extend(reason.map(|f| div().flex().child(field(f)).into_any_element()));
         out
     }
 
-    fn question(&self, q: usize, question: &PendingQuestion, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let id = self.request.id();
-        let options = question.options.iter().map(|o| {
-            let on = self.picks.get(&q).is_some_and(|p| p.contains(&o.label));
-            let label = o.label.clone();
-            Button::new(ElementId::Name(format!("{id}-{q}-{}", o.label).into()))
-                .label(o.label.clone())
-                .debug_selector(|| format!("ask-{}", o.label))
-                // Selected, so the hover colours do not hide the pick.
-                .selected(on)
-                .when(on, |b| {
-                    b.bg(c.list_selected).border_color(c.accent).text_color(c.accent)
-                })
-                .when(!o.description.is_empty(), |b| b.tooltip(o.description.clone()))
-                .on_click(cx.listener(move |a, _, _, cx| a.choose(q, &label, cx)))
+    // One choice, as tall as the kit's button; a long one wraps.
+    fn choice(
+        &self,
+        q: usize,
+        o: usize,
+        question: &PendingQuestion,
+        c: &Colors,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let PendingOption { label, description, .. } = &question.options[o];
+        let on = self.picks.get(&q).is_some_and(|p| p.contains(label));
+        let (fill, over) = if on {
+            (c.list_selected, c.list_selected)
+        } else {
+            (c.surf_bg, c.list_hover)
+        };
+        let tip = match (description.is_empty(), o < 9) {
+            (true, true) => format!("Press {}", o + 1),
+            (false, true) => format!("{description} · press {}", o + 1),
+            (_, false) => description.clone(),
+        };
+        div()
+            .id(ElementId::Name(format!("{}-{q}-{label}", self.request.id()).into()))
+            .debug_selector(|| format!("ask-{label}"))
+            .track_focus(&self.choices[q][o].clone().tab_index(0).tab_stop(true))
+            .max_w_full()
+            .min_h(tokens::H_CONTROL)
+            .px(tokens::SPACE_12)
+            .py(tokens::SPACE_4)
+            .rounded(tokens::R_CONTROL)
+            .border_1()
+            .border_color(c.border_strong)
+            .bg(fill)
+            .text_size(tokens::TEXT_SMALL)
+            .line_height(LINE_H)
+            .text_color(if on { c.accent } else { c.fg_strong })
+            .cursor_pointer()
+            .hover(|d| d.bg(over))
+            .focus(|d| d.border_color(c.focus))
+            .when(!tip.is_empty(), |d| d.tip(tip))
+            .child(label.clone())
+            .on_click(cx.listener(move |a, _, _, cx| a.choose(q, o, cx)))
+    }
+
+    // `send` puts Send at the right of its field.
+    fn question(&self, q: usize, question: &PendingQuestion, send: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let choices: Vec<_> = (0..question.options.len())
+            .map(|o| self.choice(q, o, question, c, cx))
+            .collect();
+        let send = send.then(|| {
+            Button::new(ElementId::Name(format!("submit-{}", self.request.id()).into()))
+                .label("Send")
+                .debug_selector(|| "ask-send".into())
+                .h(tokens::H_CONTROL)
+                .primary()
+                .on_click(cx.listener(|a, _, _, cx| a.submit(cx)))
         });
-        let options: Vec<_> = options.collect();
         div()
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_6)
-            .child(div().text_color(c.fg_strong).child(question.question.clone()))
-            .child(div().flex().flex_wrap().gap(tokens::SPACE_6).children(options))
-            .child(div().flex().children(self.fields.get(q).map(field)))
+            .gap(tokens::SPACE_8)
+            .child(head(question.question.clone(), c))
+            .child(div().flex().flex_wrap().gap(tokens::SPACE_8).children(choices))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .children(self.fields.get(q).map(field))
+                    .children(send),
+            )
     }
 
+    // A single question goes out with a click on a choice; Send comes with a typed answer. Several questions or picks
+    // have it once all are answered, by the last field.
     fn questions(&self, questions: &[PendingQuestion], c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let typed = self.typed(cx);
-        let once = sends_on_click(questions) && typed.iter().all(String::is_empty);
-        let ready = answers(questions, &self.picks, &typed).is_some();
-        let label = if questions.len() == 1 {
-            "Send answer"
-        } else {
-            "Send answers"
-        };
-        let mut out: Vec<AnyElement> = questions
+        let send = self.ready(cx);
+        let last = questions.len().saturating_sub(1);
+        questions
             .iter()
             .enumerate()
-            .map(|(q, question)| self.question(q, question, c, cx).into_any_element())
-            .collect();
-        if !once {
-            let button = Button::new(ElementId::Name(format!("submit-{}", self.request.id()).into()))
-                // The kit draws a disabled label too faint to read in dark.
-                .map(|b| match ready {
-                    true => b.label(label),
-                    false => b.child(div().text_color(c.fg_muted).child(label)),
-                })
-                .debug_selector(|| "ask-send".into())
-                .primary()
-                .disabled(!ready)
-                .on_click(cx.listener(|a, _, _, cx| a.submit(cx)));
-            out.push(div().flex().child(button).into_any_element());
-        }
-        out
+            .map(|(q, question)| self.question(q, question, send && q == last, c, cx).into_any_element())
+            .collect()
     }
+}
+
+fn head(text: String, c: &Colors) -> Div {
+    div()
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.fg_strong)
+        .child(text)
 }
 
 fn field(input: &Entity<InputState>) -> Div {
-    div().flex_1().min_w(px(220.)).child(Input::new(input).small())
+    // `Input` has an `h` of its own, for fields of several lines.
+    let input = Styled::h(Input::new(input).small(), tokens::H_CONTROL);
+    div().flex_1().min_w_0().child(input)
 }
 
 impl Render for AskCard {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.request.clone() {
             PendingRequest::Question { questions, .. } => self.questions(&questions, &c, cx),
-            req @ PendingRequest::Permission { .. } => self.permission(&req, &c, cx),
+            req @ PendingRequest::Permission { .. } => self.permission(&req, window, &c, cx),
         };
         div()
+            .track_focus(&self.keys)
+            .on_key_down(cx.listener(Self::key))
             .flex()
             .flex_col()
             .w_full()
@@ -299,14 +480,19 @@ impl Render for AskCard {
 pub struct Asks(Vec<(Entity<AskCard>, Subscription)>);
 
 impl Asks {
-    // Follows the requests, each with the chat that asks. A card that changes draws `cx`'s view again.
+    // Follows the requests, each with the chat that asks. A card that changes draws `cx`'s view again. True when a card
+    // that had the keys went.
     pub fn keep<T: 'static>(
         &mut self,
         wanted: Vec<(String, PendingRequest)>,
         store: &Entity<Store>,
         window: &mut Window,
         cx: &mut Context<T>,
-    ) {
+    ) -> bool {
+        let went = self.0.iter().any(|(card, _)| {
+            let card = card.read(cx);
+            wanted.iter().all(|w| w.1 != card.request) && card.keys.contains_focused(window, cx)
+        });
         self.0
             .retain(|(card, _)| wanted.iter().any(|w| w.1 == card.read(cx).request));
         for (at, (chat, request)) in wanted.into_iter().enumerate() {
@@ -321,6 +507,20 @@ impl Asks {
             });
             self.0.insert(at, card);
         }
+        went
+    }
+
+    // The first choice of a question that came in since the last call.
+    pub fn first_choice(&self, cx: &mut App) -> Option<FocusHandle> {
+        let mut found = None;
+        for (card, _) in &self.0 {
+            card.update(cx, |a, _| {
+                if std::mem::take(&mut a.fresh) && found.is_none() {
+                    found = a.choices.first().and_then(|o| o.first()).cloned();
+                }
+            });
+        }
+        found
     }
 
     pub fn cards(&self) -> impl Iterator<Item = Entity<AskCard>> {

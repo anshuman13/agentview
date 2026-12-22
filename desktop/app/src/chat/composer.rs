@@ -313,6 +313,15 @@ impl Composer {
         self.store.update(cx, |s, cx| s.send(msg, cx));
     }
 
+    // It has the keys and nothing is typed or said yet.
+    pub fn idle(&self, window: &Window, cx: &App) -> bool {
+        let input = self.input.read(cx);
+        self.input.focus_handle(cx).is_focused(window)
+            && input.value().is_empty()
+            && !input.is_composing()
+            && self.voice.is_none()
+    }
+
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.input.update(cx, |i, cx| i.focus(window, cx));
     }

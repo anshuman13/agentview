@@ -48,10 +48,13 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Empty chat** (`start.rs`): the Needs you list and the Setup rows of [Home](hub.md#home), above the box, until you send
   the first message. With nothing to show the page stays empty
 - **Header**: the title, and for a chat started from another one a back arrow with "Started from <title>"
-- **Permission card**: the whole command, the plan, or each input of any other tool (`asked` in `pending.rs`), with
-  Allow, Always allow and Deny; a plan has Approve and Keep planning. What you type in its field goes with Deny or Keep
-  planning as the reason, and Enter sends it. A question card sends on one pick, or with Send answers when it has several
-  questions or picks; each question also takes a typed answer (`ask.rs`)
+- **Permission card** (`ask.rs`): the command, or each input of any other tool (`asked` in `pending.rs`), up to 8 lines and
+  then Show all; a plan scrolls. The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan.
+  Deny and Keep planning open a field for the reason; Enter in it or a second click sends the answer, with or without one
+- **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
+  choose and Enter answers; a choice's tooltip has its description and number. Each question also takes a typed answer,
+  with Send at its right. Several questions, or one with several picks, go out together with Send or Enter once all are
+  answered, and Space changes a pick. After the answer the box has the focus again
 - **Running line** (`chat/running/`): above the box, what runs in this chat: agents, builds, side chats and commands. One
   thing shows its name, latest step or output line, time and Stop. Several are counted ("2 agents, 1 command") and a click
   lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or

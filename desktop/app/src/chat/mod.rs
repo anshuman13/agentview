@@ -225,6 +225,18 @@ impl Transcript {
 
     pub fn build_state(&self, cx: &App) -> serde_json::Value {
         self.build.read(cx).bridge_state(cx)
+    // A new question takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
+    fn hand_keys(&self, went: bool, choice: Option<FocusHandle>, window: &mut Window, cx: &mut Context<Self>) {
+        const TYPING: [&str; 3] = ["Input", "Terminal", "PopupMenu"];
+        let stack = window.context_stack();
+        let typing = stack.iter().any(|c| TYPING.iter().any(|t| c.contains(t)));
+        match choice {
+            Some(choice) if went || !typing || self.composer.read(cx).idle(window, cx) => choice.focus(window, cx),
+            _ if went => self.composer.update(cx, |b, cx| b.focus(window, cx)),
+            _ => {}
+        }
+    }
+
     }
 
     // The cards of the open questions.
@@ -536,7 +548,11 @@ impl Render for Transcript {
             .map(|p| (chats.session.id.clone(), p.clone()))
             .collect();
         let store = self.store.clone();
-        self.asks.keep(asked, &store, window, cx);
+        let went = self.asks.keep(asked, &store, window, cx);
+        let choice = self.asks.first_choice(cx);
+        if went || choice.is_some() {
+            cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));
+        }
         let open = self.build.read(cx).is_open();
         let fit = build::fit(open, f32::from(self.room));
         self.build.update(cx, |b, _| b.instead = fit == Room::Instead);
@@ -559,7 +575,7 @@ impl Render for Transcript {
             .cards()
             // With the list open they are answered there.
             .filter(|_| !open)
-            .map(|card| div().flex_none().px(tokens::SPACE_24).pb(tokens::SPACE_8).child(card));
+            .map(|card| div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(card));
         let asks: Vec<Div> = asks.collect();
         let running = self.running.view.read(cx).shows();
         let running = running.then(|| self.running.element(self.wide));
