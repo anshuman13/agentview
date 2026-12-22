@@ -22,7 +22,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Idle chats go to the bin after a week, never a whole repo.** Auto-archive ran at 2 days and was removed (6 Dec 2026) after it binned whole projects; it came back on 20 Dec 2026 at 7 days, and the latest row of each folder always stays.
 
-**Weekly backups live on the laptop for 8 weeks.** The hub Mac keeps 3 days of dated backups; the laptop pull keeps the newest of each week for 8 weeks and the newest of each kind however old (a stopped backup job never empties the folder), so an old state can be recovered without growing the mini's disk.
+**Only the hub is backed up, once a day, to one other Mac.** The copy is incremental (parts stored once by hash) and kept 8 weeks. Before 22 Dec 2026 each Mac wrote hourly archives and the laptop pulled the hub's, which wrote about 38 GB a day to its SSD. Chats and state of the other Macs are not backed up.
 
 **Working files in `.agentview/`.** Specs, sketches and plans that agents write live in `.agentview/` (git-ignored), not in
 `.claude/`, which keeps only agents, skills, workflows and settings. Older `.claude/specs` and `.claude/sketches` stay readable.

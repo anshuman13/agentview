@@ -1,26 +1,24 @@
 # Assistant Launch Configuration
 
-This directory contains launchd job definitions for running the assistant API and its backup job.
+This directory contains launchd job definition for running the assistant API.
 
 ## Installation
 
-These files have been written but not loaded. To activate them:
+To activate it:
 
 1. Create the assistant directory:
    ```bash
    mkdir -p ~/.agentview/assistant
    ```
 
-2. Copy the plist files to ~/Library/LaunchAgents:
+2. Copy the plist file to ~/Library/LaunchAgents:
    ```bash
    cp no.pradhan.assistant.plist ~/Library/LaunchAgents/
-   cp no.pradhan.assistant.backup.plist ~/Library/LaunchAgents/
    ```
 
-3. Load both jobs:
+3. Load the job:
    ```bash
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/no.pradhan.assistant.plist
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/no.pradhan.assistant.backup.plist
    ```
 
 4. Verify the API is running:
@@ -33,20 +31,19 @@ These files have been written but not loaded. To activate them:
 There are no keys. The API answers only this Mac and the peers in `netbird status`, and knows each device by its
 NetBird name. To cut a device off, remove it in the NetBird dashboard.
 
-## Macs without the hub
+## Backup
 
-Do not install these jobs there. `scripts/start.sh` installs `no.pradhan.agentview.backup`, which runs
-`backup.sh --local` every hour into `~/.agentview/backups`.
+On one other Mac that is always on, set `hubBackup` to `true` in `~/.agentview/settings.json`.
 
 ## Restoring a backup
 
-Stop the hub, run `./restore.sh ~/.agentview/assistant/backups/assistant-<date>.db`, then load the hub again.
+Get the database with `bun scripts/restore-backup.ts` on the Mac that keeps the backup, stop the hub, run
+`./restore.sh <assistant.sqlite>`, then load the hub again.
 [docs/assistant.md](../../docs/assistant.md) says what the script does.
 
 ## Unloading
 
-To stop the services:
+To stop the service:
 ```bash
 launchctl bootout gui/$(id -u) no.pradhan.assistant
-launchctl bootout gui/$(id -u) no.pradhan.assistant.backup
 ```

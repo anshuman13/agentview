@@ -9,8 +9,7 @@ import { loadSettings } from '../settings.js';
 const LOCAL_HUB = 'http://localhost:7790';
 const HUB_AGENT = path.join(os.homedir(), 'Library/LaunchAgents/no.pradhan.assistant.plist');
 
-// Whether this Mac runs the hub: its launch agent is installed. scripts/start.sh uses the same test to decide whether
-// this Mac needs its own --local backup agent.
+// Whether this Mac runs the hub: its launch agent is installed.
 export function hubRunsHere(plist = HUB_AGENT) {
   return existsSync(plist);
 }

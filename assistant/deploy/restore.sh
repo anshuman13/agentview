@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Puts a hub backup (assistant-<day>.db, or databases/assistant.sqlite from a state tarball) in place of the live
+# Puts a hub backup (databases/assistant.sqlite, from scripts/restore-backup.ts) in place of the live
 # database. The hub must be stopped first. The old database and its -wal/-shm move aside as assistant.db.before-restore-*.
 # The hub meta key is deleted, so the hub mints a new id on start and a device that reads it (the phone) drops its cache
 # and pulls from 0. The version counter carries on from the old database's, so a device that ignores the id (the

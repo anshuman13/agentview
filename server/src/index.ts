@@ -11,7 +11,7 @@ import { askFolder } from './workspace/files.js';
 import { onPrsChanged } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
-import { startBackupPull } from './integrations/backupPull.js';
+import { startHubBackup } from './integrations/hubBackup.js';
 import { phoneApp } from './integrations/apkBuild.js';
 import { apkShare } from './integrations/apkShare.js';
 import { phoneInstaller } from './integrations/phoneInstall.js';
@@ -165,7 +165,7 @@ function attentionSources(extra: string[] = []) {
 const fixChat = (item: AttentionItem) =>
   host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
 startAttention(attentionSources, fixChat);
-startBackupPull();
+startHubBackup();
 // Also without a pull: the APK can be stale from an earlier run. Phones install a new build on app_update.
 const apk = apkShare({
   apk: APK,

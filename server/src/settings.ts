@@ -16,6 +16,7 @@ export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.home
 // personalRoot: the folder whose chats use the personal profile and account, also a root; empty means all work.
 // defaultProvider: what a new chat runs on when the client does not pick one. featureUse: whether this Mac counts which features are used. hiddenFeatures: the ids the user hid from the app.
 // phoneAddress: the phone's address on the private network, for installing new phone builds over adb; empty turns that off.
+// hubBackup: whether this Mac keeps the daily backup of the hub.
 // macLabel: the name this Mac shows in place of its hostname; empty uses the hostname.
 export type UnattendedLimits = { allowWrite: string[]; allowedDomains: string[] };
 
@@ -34,6 +35,7 @@ export type Settings = {
   hiddenFeatures: string[];
   macLabel: string;
   phoneAddress: string;
+  hubBackup: boolean;
   ask: Partial<AskSettings>;
 };
 
@@ -58,6 +60,7 @@ export const EMPTY_SETTINGS: Settings = {
   hiddenFeatures: [],
   macLabel: '',
   phoneAddress: '',
+  hubBackup: false,
   ask: {},
 };
 

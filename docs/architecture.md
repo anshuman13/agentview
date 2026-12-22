@@ -414,8 +414,8 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
   `.agentview/specs/*.md`. Commit runs `git commit -a` after approval with hooks, signing and fsmonitor off, so the
   agent cannot create files or run checks.
 - Not available: attachments, rewind, MCP management, unattended jobs.
-- Backups: hourly and daily state archives include the journals, private settings, routes, queued prompts and run
-  checkpoints. Restore into an empty state folder with the host stopped. Treat the archives as credentials.
+- Backups: the hub Mac's daily backup includes the journals, private settings, routes, queued prompts and run
+  checkpoints. Restore into an empty state folder with the host stopped. Treat the backup as credentials.
 - Tests: `bun test server/src/agent/openrouter/`, plus the provider baseline (see Clients), which runs a native chat with no
   vendor CLI on `PATH`.
 
@@ -453,6 +453,7 @@ replaced by the defaults. Keys, all optional:
 | `featureUse` | `false` | Opt-in counts of which features are used. On, a client posts a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
 | `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/workspace/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
 | `phoneAddress` | `''` | The phone's address on the private network. The Mac that builds the phone app installs each new build there over adb ([macs.md](macs.md)); empty turns that off. |
+| `hubBackup` | `false` | Whether this Mac keeps the daily backup of the hub ([assistant.md](assistant.md)). Set it on one Mac that is always on. |
 | `macLabel` | `''` | The name this Mac shows in place of its hostname. `/api/connect` answers it as `hostname`, read on each request, so this Mac's status bar and other Macs' lists (within their 5 s probe cache) show it without a restart. `POST /api/settings` takes `{ macLabel }`: trimmed, at most 64 characters, no control characters; empty clears it, anything else is 400. |
 | `ask` | `{ "port": 7791, "model": "haiku", "perHour": 60 }` | The loopback ask endpoint (`POST /api/ask`). `port` is read at start (0 turns it off; only the server on :7777 starts it), `model` and `perHour` on each request. A bad value falls back to its default. Not in the app's settings. |
 | `unattended` | `{ "allowWrite": [], "allowedDomains": ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org"] }` | Limits of a scheduled coding chat: folders it may write besides its worktree and the temp folder, and the hosts its sandbox and WebFetch may reach. `localhost`, IP addresses and `*.netbird.cloud` entries are dropped; github.com is not a default. |

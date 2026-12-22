@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { STATE_DIR } from '../../config.js';
@@ -292,7 +292,7 @@ test('small windows compact completed exchanges, preserve instructions and rejec
   expect((await transcripts.search(['needle'], 20)).some((h) => h.sessionId === id)).toBe(true);
 });
 
-test('hourly and daily backups restore native history, usage, settings, routing, queue and build state', async () => {
+test('a saved chat holds its usage and never the key', async () => {
   const usage = { prompt_tokens: 20, completion_tokens: 1, cost: 0 };
   replies.push(
     new Response(`${frame({ content: 'saved' }, 'stop')}data: ${JSON.stringify({ choices: [], usage })}\n\n${done}`),
@@ -300,38 +300,8 @@ test('hourly and daily backups restore native history, usage, settings, routing,
   const s = chat();
   await finish(s);
   const id = s.state.session.sessionId ?? '';
-  const root = mkdtempSync(join(tmpdir(), 'router-backup-'));
-  try {
-    const state = join(root, '.agentview');
-    mkdirSync(join(state, 'openrouter-private/chats'), { recursive: true });
-    const journal = `openrouter-private/chats/${id}.json`;
-    const settings = 'openrouter-private/settings.json';
-    for (const name of [journal, settings]) copyFileSync(join(STATE_DIR, name), join(state, name));
-    expect(readFileSync(join(state, journal), 'utf8')).not.toContain(key);
-    expect((await transcripts.read(id))?.at(-1)).toMatchObject({ costUsd: 0, tokens: { input: 20 } });
-    const files = {
-      'chat-providers.json': { [id]: { provider: 'openrouter', runtime: 'openrouter-native' } },
-      'restore.json': { chats: [{ sessionId: id, crons: [], queued: [{ id: 'q', text: 'next' }] }] },
-      'runs.json': [{ kind: 'build', sessionId: id, state: 'paused' }],
-    };
-    for (const [name, value] of Object.entries(files)) writeFileSync(join(state, name), JSON.stringify(value));
-    const script = join(import.meta.dir, '../../../../assistant/deploy/backup.sh');
-    const backup = Bun.spawnSync(['zsh', script, '--local'], {
-      env: { ...process.env, HOME: root, STATE_DIR: state, ASSISTANT_DIR: '', TRAVEL_DIR: '' },
-      timeout: 30000,
-    });
-    expect(backup.exitCode).toBe(0);
-    for (const folder of ['quarter', '']) {
-      const dir = join(state, 'backups', folder);
-      const archive = readdirSync(dir).find((n) => n.startsWith('state-')) ?? '';
-      const empty = mkdtempSync(join(root, 'restore-'));
-      expect(Bun.spawnSync(['tar', '-xzf', join(dir, archive), '-C', empty], { timeout: 10000 }).exitCode).toBe(0);
-      for (const name of [journal, settings, ...Object.keys(files)])
-        expect(readFileSync(join(empty, name)).equals(readFileSync(join(state, name)))).toBe(true);
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  expect(readFileSync(join(STATE_DIR, `openrouter-private/chats/${id}.json`), 'utf8')).not.toContain(key);
+  expect((await transcripts.read(id))?.at(-1)).toMatchObject({ costUsd: 0, tokens: { input: 20 } });
 });
 
 test('completed tool pairs survive a failed follow-up without repeating the calls', async () => {
