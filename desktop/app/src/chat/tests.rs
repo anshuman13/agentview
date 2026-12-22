@@ -282,7 +282,6 @@ fn header_and_composer_read_the_session_as_web() {
     assert_eq!(super::timeline::meter(59_600, 0), "1m 0s");
     assert_eq!(super::timeline::meter(550_000, 32_400), "9m 10s · 32k tokens");
     assert_eq!(super::timeline::meter(5_000, 1_500), "5s · 1.5k tokens");
-    assert!(super::composer::placeholder("Claude", None, false, true).starts_with("Claude reads this"));
 }
 
 #[test]
@@ -423,6 +422,8 @@ fn files_that_were_not_attached_are_named_with_the_reason() {
 struct Strip {
     name: String,
     held: Option<StripHeld>,
+    #[serde(default)]
+    compacting: bool,
     messages: Vec<serde_json::Value>,
     line: String,
     folds: bool,
@@ -461,11 +462,11 @@ fn waiting_messages_read_as_the_shared_list_says() {
             Some(StripHeld { until: Some(at) }) => Held::Until(at),
         };
         let got = waiting(&events);
-        assert_eq!(line(got.len(), &held, "Claude"), c.line, "{}", c.name);
+        assert_eq!(line(got.len(), &held, c.compacting), c.line, "{}", c.name);
         assert_eq!(folds(got.len()), c.folds, "{}", c.name);
         let rows: Vec<_> = got
             .iter()
-            .map(|m| json!({ "id": m.id, "text": m.text, "files": m.files, "actions": m.actions() }))
+            .map(|m| json!({ "id": m.id, "text": m.text, "files": m.files, "actions": m.actions(c.compacting) }))
             .collect();
         assert_eq!(rows, c.rows, "{}", c.name);
         // None of them is a row of the chat as well.

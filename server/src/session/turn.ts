@@ -40,10 +40,9 @@ export class Turn {
       this.expectTurn = false;
       return;
     }
-    const label = providerLabel(s.driver.provider);
     s.setStatus(why ?? 'Woke up for a scheduled or background task');
     const cron = !why && s.crons.length === 1 ? s.crons[0] : null;
-    s.system(why ?? (cron ? `${label} woke up: ${cron.prompt.slice(0, 100)}` : `${label} woke up on its own`));
+    s.system(why ?? (cron ? `Woke up: ${cron.prompt.slice(0, 100)}` : 'Woke up on its own'));
   }
 
   result(r: TurnResult) {

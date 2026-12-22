@@ -8,7 +8,6 @@ use gpui_kit::*;
 use regex::Regex;
 use serde_json::{Value, json};
 
-use super::head::provider_label;
 use crate::hub::now_ms;
 use crate::hub::time::meeting_when;
 use crate::protocol::{ChatEvent, ClientMessage, Sending, SessionInfo};
@@ -31,11 +30,13 @@ pub struct Message {
 }
 
 impl Message {
-    // Its buttons, by what they send. One on its way has none yet.
-    pub fn actions(&self) -> &'static [&'static str] {
-        match (self.sending, self.removable) {
-            (Sending::Taken, true) => &["remove", "send_now"],
-            (Sending::Taken, false) => &["send_now"],
+    // Its buttons, by what they send. One on its way has none yet. While the chat compacts there is no turn to stop, so
+    // Send now would do nothing.
+    pub fn actions(&self, compacting: bool) -> &'static [&'static str] {
+        match (self.sending, self.removable, compacting) {
+            (Sending::Taken, true, false) => &["remove", "send_now"],
+            (Sending::Taken, true, true) => &["remove"],
+            (Sending::Taken, false, false) => &["send_now"],
             _ => &[],
         }
     }
@@ -93,7 +94,7 @@ impl Held {
 }
 
 // What they wait for, with their number when there are several.
-pub fn line(count: usize, held: &Held, label: &str) -> String {
+pub fn line(count: usize, held: &Held, compacting: bool) -> String {
     let what = match count {
         0 => return String::new(),
         1 => "Waiting".to_owned(),
@@ -102,7 +103,8 @@ pub fn line(count: usize, held: &Held, label: &str) -> String {
     match held {
         Held::Until(time) => format!("{what} until {time}"),
         Held::Yes => format!("{what} for Send now"),
-        Held::No if count == 1 => format!("{what} for {label}'s next step"),
+        Held::No if compacting => format!("{what} for compacting to finish"),
+        Held::No if count == 1 => format!("{what} for the agent's next step"),
         Held::No => what,
     }
 }
@@ -119,6 +121,7 @@ pub struct Waiting {
     chat: String,
     messages: Vec<Message>,
     line: String,
+    compacting: bool,
     open: bool,
     // The message Remove was clicked on, until the server says whether the agent had read it.
     taking: Option<(String, String)>,
@@ -139,6 +142,7 @@ impl Waiting {
             chat: String::new(),
             messages: Vec::new(),
             line: String::new(),
+            compacting: false,
             open: false,
             taking: None,
             _sub: sub,
@@ -163,17 +167,14 @@ impl Waiting {
         let back = self.taken(chats, store.failure().is_some());
         let session = &chats.session;
         let messages = waiting(&chats.events);
-        let line = line(
-            messages.len(),
-            &Held::of(session),
-            provider_label(session.provider.as_deref()),
-        );
+        let compacting = session.compacting == Some(true);
+        let line = line(messages.len(), &Held::of(session), compacting);
         if let Some(text) = back {
             cx.emit(TakenBack(text));
         }
-        if messages != self.messages || line != self.line {
+        if messages != self.messages || line != self.line || compacting != self.compacting {
             self.open &= folds(messages.len());
-            (self.messages, self.line) = (messages, line);
+            (self.messages, self.line, self.compacting) = (messages, line, compacting);
             cx.notify();
         }
     }
@@ -229,7 +230,7 @@ impl Waiting {
                     _ => w.send_now(&id, cx),
                 }))
         };
-        let buttons: Vec<_> = m.actions().iter().map(button).collect();
+        let buttons: Vec<_> = m.actions(self.compacting).iter().map(button).collect();
         let said = match m.sending {
             Sending::Late => Some("Sending…".to_owned()),
             _ => alone.then(|| self.line.clone()),

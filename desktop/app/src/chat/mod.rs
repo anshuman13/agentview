@@ -490,7 +490,8 @@ impl Working {
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
-        let running = self.store.read(cx).chats.session.running == Some(true);
+        let session = &self.store.read(cx).chats.session;
+        let running = session.running == Some(true);
         if running != self.tick.is_some() {
             self.tick = running.then(|| wake::ticking(cx, |_, cx| cx.notify()));
         }
@@ -501,11 +502,21 @@ impl Working {
 impl Render for Working {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("working", cx);
-        let (started, out) = head::turn(&self.store.read(cx).chats.session).unzip();
+        let session = &self.store.read(cx).chats.session;
+        let what = if session.compacting == Some(true) {
+            "Compacting the conversation"
+        } else {
+            "Working"
+        };
+        let (started, out) = head::turn(session).unzip();
         let now = jiff::Timestamp::now().as_millisecond();
-        div()
-            .px(tokens::SPACE_16)
-            .child(timeline::working(started, out.unwrap_or(0), now, &Theme::of(cx).c))
+        div().px(tokens::SPACE_16).child(timeline::working(
+            what,
+            started,
+            out.unwrap_or(0),
+            now,
+            &Theme::of(cx).c,
+        ))
     }
 }
 

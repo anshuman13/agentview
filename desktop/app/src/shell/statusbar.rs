@@ -204,6 +204,8 @@ impl Render for StatusBar {
         let live = store.chats.live.iter().find(|l| l.id == store.chat_id());
         let (text, tone) = if !store.linked {
             ("Reconnecting".into(), Tone::Running)
+        } else if session.compacting == Some(true) {
+            ("Compacting".into(), Tone::Running)
         } else if let Some(l) = live {
             header_state(l)
         } else if session.running == Some(true) {

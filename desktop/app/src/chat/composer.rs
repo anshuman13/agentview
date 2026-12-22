@@ -13,7 +13,7 @@ use gpui_kit::*;
 
 use super::head::{
     Model, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
-    model_label, model_row, newest_models, next_mode, provider_label,
+    model_label, model_row, newest_models, next_mode,
 };
 use super::history::{self, Past};
 use super::suggest::{Kind, Suggest};
@@ -784,7 +784,6 @@ impl Render for Composer {
         let chats = &self.store.read(cx).chats;
         let session = &chats.session;
         let hint = placeholder(
-            provider_label(session.provider.as_deref()),
             (!chats.pending.is_empty()).then_some(self.aside),
             session.compacting == Some(true),
             running,
@@ -831,7 +830,7 @@ impl Render for Composer {
             .justify_center()
             .size(px(26.))
             .ml(px(2.))
-            .rounded(tokens::R_CONTROL)
+            .rounded_full()
             .bg(c.border)
             .cursor_pointer()
             .hover(|d| d.bg(c.border_strong))
@@ -975,14 +974,14 @@ pub fn mime_for(name: &str) -> &'static str {
 
 // The empty field's hint, as shared `composerPlaceholder` words it on the desktop.
 // `waiting` is whether an open question is answered in the build's list.
-pub fn placeholder(label: &str, waiting: Option<bool>, compacting: bool, running: bool) -> String {
+pub fn placeholder(waiting: Option<bool>, compacting: bool, running: bool) -> String {
     if let Some(aside) = waiting {
         let place = if aside { "in the build list" } else { "above" };
         format!("Answer {place} · ⌘Enter stops and sends")
     } else if compacting {
         "Sends when compacting is done".into()
     } else if running {
-        format!("{label} reads this at its next step · ⌘Enter stops and sends")
+        "Read at the agent's next step · ⌘Enter stops and sends".into()
     } else {
         "Ask anything · / commands · @ files · @chat: chats".into()
     }

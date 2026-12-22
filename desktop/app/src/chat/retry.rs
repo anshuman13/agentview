@@ -7,13 +7,13 @@ use crate::protocol::{ChatEvent, ClientMessage};
 use crate::store::Changed;
 use crate::theme::{Colors, kit, tokens};
 
-// "Codex stopped: Request failed" and the lines after the first. A text that names the agent itself stands alone.
+// "The agent stopped: Request failed" and the lines after the first. A text that names the agent itself stands alone.
 pub fn stopped(text: &str, label: &str) -> (String, String) {
     let text = text.trim();
     let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
     let line = match first.starts_with(label) {
         true => first.trim_end().to_owned(),
-        false => format!("{label} stopped: {first}").trim_end().to_owned(),
+        false => format!("The agent stopped: {first}").trim_end().to_owned(),
     };
     (line, rest.trim().to_owned())
 }
@@ -130,7 +130,7 @@ mod tests {
     fn the_lines_after_the_first_are_kept() {
         assert_eq!(
             stopped("\nRequest failed\nstatus 500\n", "Codex"),
-            ("Codex stopped: Request failed".to_owned(), "status 500".to_owned())
+            ("The agent stopped: Request failed".to_owned(), "status 500".to_owned())
         );
     }
 }
