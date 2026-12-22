@@ -1217,7 +1217,10 @@ impl Render for Shell {
             cx.defer(move |cx| wake::showing_chat(shows, cx));
         }
         let chat = width.map_or(room, px);
-        self.transcript.update(cx, |t, _| t.room = chat);
+        // Only where it shows: a view touched here redraws the window whenever it changes.
+        if shows {
+            self.transcript.update(cx, |t, _| t.room = chat);
+        }
         let beside = width.map(|w| {
             div()
                 .flex_none()

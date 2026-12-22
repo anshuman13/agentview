@@ -210,12 +210,15 @@ Energy rules for `desktop/app/src`. A window at rest draws no frames, and a hidd
 - No endless animation. Dots and spinners are static (the MCP refresh button turns until its check ends), and the text
   cursor stops blinking 5 s after the last key.
 - A view of store data subscribes to `Changed` and redraws only for the parts it shows. Nothing observes the whole store.
+- The shell's `render` reads or updates a view only when it shows: gpui redraws the window for every entity a frame
+  touched, drawn or not.
 - The title bar, sidebar, status bar, message box and chat rows are cached views. A cached view observes every entity it
   reads that is not drawn inside it, or it shows old content.
 - New content starts no fade or glide: the chat jumps to its end, and shows its scrollbar only once scrolled up.
 - A thread that waits for data blocks on it, without a short read timeout.
 
-`shell/redraw_tests.rs` counts frames and renders per view for a tick, an append, a streamed reply and a hidden window.
+`shell/redraw_tests.rs` counts frames and renders per view for a tick, an append, a streamed reply and a hidden window;
+`shell/needs_tests.rs` checks that a streamed reply redraws no page without the chat.
 `scripts/desktop-energy.ts` measures a release test copy (see `docs/macs.md`). The limits over 60 s: idle or out of sight
 0 frames and 0.5% CPU, behind another window one frame a second and 1%, one chat running 62 frames and 1%, a reply
 streaming 600 frames and 5%.

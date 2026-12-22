@@ -4,9 +4,9 @@ use std::time::Duration;
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext};
 use serde_json::{Value, json};
 
-use super::Shell;
 use super::open_file_tests::{go, say, state, window};
-use crate::sidebar::Page;
+use super::{Shell, wake};
+use crate::sidebar::{PAGES, Page};
 
 pub fn tell(shell: &Entity<Shell>, msg: &Value, cx: &mut VisualTestContext) {
     say(shell, msg, cx);
@@ -108,4 +108,43 @@ fn home_lists_what_needs_you_and_what_runs(cx: &mut TestAppContext) {
     cx.simulate_click(at, Modifiers::default());
     cx.run_until_parked();
     assert_eq!(state(&shell, cx)["page"], "chat");
+}
+
+#[gpui_kit::test]
+fn a_streamed_reply_draws_no_page_without_the_chat(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    saved(&shell, json!([]), cx);
+    let reply = json!({ "kind": "assistant", "id": "a1", "text": "", "streaming": true, "at": 1 });
+    let session = json!({ "id": "c1", "cwd": "/tmp/repo", "running": true });
+    let init = json!({ "type": "init", "state": { "session": session, "events": [reply], "earlier": 0 } });
+    say(&shell, &init, cx);
+    // The test's window starts behind another, where content draws once a second.
+    cx.update(|_, cx| {
+        wake::init(cx);
+        wake::stand(true, true, cx);
+    });
+    let mut held = 0;
+    let mut drawn = |page: Page| {
+        go(&shell, page, cx);
+        let mut frames = || {
+            for i in 0..600 {
+                if i % 5 == 0 {
+                    let more = json!({ "type": "append", "id": "a1", "offset": held, "text": "more " });
+                    say(&shell, &more, cx);
+                    held += 5;
+                }
+                cx.executor().advance_clock(Duration::from_millis(10));
+                cx.run_until_parked();
+                cx.update(|window, cx| window.simulate_next_frame(cx));
+            }
+            shell.read_with(cx, |s, _| s.frames.take())["frames"].as_u64().unwrap()
+        };
+        frames();
+        frames()
+    };
+    assert!(drawn(Page::Chat) > 50);
+    // The status bar's clock ticks once a second while the chat runs.
+    let pages = PAGES.into_iter().map(|p| p.0).filter(|p| !p.is_workspace());
+    let over: Vec<_> = pages.map(|p| (p, drawn(p))).filter(|(_, n)| *n > 7).collect();
+    assert_eq!(over, []);
 }
