@@ -22,18 +22,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.app.hub.command
 import no.pradhan.agentview.nativeapp.app.hub.loadContextUsage
 import no.pradhan.agentview.nativeapp.app.hub.refreshUsage
 import no.pradhan.agentview.nativeapp.app.hub.setAccount
+import no.pradhan.agentview.nativeapp.app.hub.setChatTranscriptView
 import no.pradhan.agentview.nativeapp.app.hub.setDirs
 import no.pradhan.agentview.nativeapp.app.hub.setEffort
 import no.pradhan.agentview.nativeapp.app.hub.setMode
 import no.pradhan.agentview.nativeapp.app.hub.setModel
+import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
 import no.pradhan.agentview.nativeapp.app.hub.setReview
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.effortChoices
+import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
+import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
 import no.pradhan.agentview.nativeapp.chat.transcript.gap
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Capabilities
@@ -63,7 +68,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 internal class Choice(val value: String, val label: String, val detail: String = "")
 
-internal enum class Picker { Add, Settings, Effort, Account, Context, Ring, Connectors, Folders }
+internal enum class Picker { Add, Settings, Effort, Account, Style, View, Context, Ring, Connectors, Folders }
 
 @Composable
 internal fun ComposerSheets(
@@ -93,6 +98,18 @@ internal fun ComposerSheets(
                 hub.setEffort(it)
             },
             EFFORT_NOTE
+        ) { onSheet(null) }
+        Picker.Style -> PickerSheet(
+            "Output style",
+            OUTPUT_STYLES.map { Choice(outputStyleValue(it), it) },
+            outputStyleValue(outputStyleLabel(session?.outputStyle)),
+            { hub.setOutputStyle(it) }
+        ) { onSheet(null) }
+        Picker.View -> PickerSheet(
+            "Transcript view",
+            TRANSCRIPT_VIEWS.map { (value, label) -> Choice(value, label, VIEW_NOTE[value].orEmpty()) },
+            hub.chatView(),
+            { hub.setChatTranscriptView(hub.store.wanted, it) }
         ) { onSheet(null) }
         Picker.Account -> PickerSheet(
             "Select Claude account",
@@ -358,6 +375,30 @@ private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?
                 }
             }
         }
+        ReadingRows(hub, session, onSheet)
+    }
+}
+
+// How this chat writes and shows its replies: Claude's output style, and the view that wins over the one in Settings.
+@Composable
+private fun ReadingRows(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
+    val view = hub.chatView()
+    Group {
+        if (session?.provider != "codex") {
+            ListRow(
+                "Output style",
+                outputStyleLabel(session?.outputStyle),
+                onClick = { onSheet(Picker.Style) },
+                trailing = { Chevron() }
+            )
+            Hairline()
+        }
+        ListRow(
+            "Transcript view",
+            TRANSCRIPT_VIEWS.first { it.first == view }.second,
+            onClick = { onSheet(Picker.View) },
+            trailing = { Chevron() }
+        )
     }
 }
 

@@ -144,9 +144,9 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   before the prompt) or both (`shared/fixtures/rewind-restore.json`)
 - `/subtask <task>` (Claude chats, either client) copies the chat into a new one titled from the task and sends the task
   there; you stay on the parent. The server handles it however it is sent
-- **Chat settings**: the models, permission modes, Account and Effort. The model you pick becomes the default for new
-  chats. The Tools sheet has Memory and Continue in terminal, which copies the `claude --resume` line; stop the chat
-  first so two processes do not write to it
+- **Chat settings**: the models, permission modes, Account, Effort, Claude's Output style and this chat's Transcript
+  view. The model you pick becomes the default for new chats. The Tools sheet has Memory and Continue in terminal, which
+  copies the `claude --resume` line; stop the chat first so two processes do not write to it
 - **Notifications**: one switch per kind in Settings, and quiet hours ([workspace.md](workspace.md))
 - A prompt starting with ! runs as a shell command in the chat's terminal, on both clients
 - The Sessions search also searches every chat's prompts and replies from 3 characters (`/api/sessions/search`, newest

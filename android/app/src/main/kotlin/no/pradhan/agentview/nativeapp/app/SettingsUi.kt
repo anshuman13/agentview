@@ -26,6 +26,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setTheme
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptView
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
+import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
 import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
@@ -45,13 +46,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
 private val SETTINGS_GROUPS = listOf("Appearance", "Notifications", "Models", "Privacy", "About")
-
-private val VIEW_META =
-    mapOf(
-        "normal" to "Thinking and tool steps start shut",
-        "thinking" to "The thought line stays after a turn",
-        "verbose" to "Thinking and tool steps start open"
-    )
 
 // Settings: groups (Appearance, Notifications, Models, Privacy, About), each its own page, and the Mac address.
 @Composable
@@ -113,7 +107,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                         TRANSCRIPT_VIEWS.forEach { (v, label) ->
                             ChoiceRow(
                                 label,
-                                VIEW_META[v],
+                                VIEW_NOTE[v],
                                 checked = transcriptView == v,
                                 onClick = { hub.setTranscriptView(v) }
                             )

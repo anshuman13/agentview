@@ -499,13 +499,18 @@ val RESTORE_LABEL = mapOf(
 )
 
 val TRANSCRIPT_VIEWS = listOf("normal" to "Normal", "thinking" to "Thinking", "verbose" to "Verbose")
+val VIEW_NOTE = mapOf(
+    "normal" to "Thinking and tool steps start shut",
+    "thinking" to "The thought line stays after a turn",
+    "verbose" to "Thinking and tool steps start open"
+)
 
 // Whether a fold starts open under the Default transcript view: Thinking keeps the thought line
 // after the turn ends, Verbose also opens each tool step.
 fun foldOpen(view: String, fold: String): Boolean =
     if (fold == "thinking") view == "thinking" || view == "verbose" else view == "verbose"
 
-// The transcript view a chat shows: its own pick from the chat menu, else the
+// The transcript view a chat shows: its own pick from Chat settings, else the
 // Settings default.
 fun chatTranscriptView(picks: Map<String, String>, chat: String, fallback: String): String {
     val known = TRANSCRIPT_VIEWS.map { it.first }

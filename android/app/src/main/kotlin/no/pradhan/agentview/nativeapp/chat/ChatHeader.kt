@@ -37,22 +37,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
-import no.pradhan.agentview.nativeapp.app.hub.setChatTranscriptView
-import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
-import no.pradhan.agentview.nativeapp.chat.composer.OUTPUT_STYLES
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
-import no.pradhan.agentview.nativeapp.chat.composer.outputStyleLabel
-import no.pradhan.agentview.nativeapp.chat.composer.outputStyleValue
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
 import no.pradhan.agentview.nativeapp.chat.composer.usageHigh
 import no.pradhan.agentview.nativeapp.chat.composer.usageText
 import no.pradhan.agentview.nativeapp.chat.outline.promptText
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
-import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
@@ -335,39 +328,6 @@ private fun ChatMenuItems(
         close()
         onReview?.invoke()
     }, enabled = onReview != null)
-    if (live.provider != "codex") {
-        val style = outputStyleLabel(session?.outputStyle)
-        var styles by remember { mutableStateOf(false) }
-        MenuItem("Output style \u00b7 $style", "comment", { styles = !styles })
-        if (styles) {
-            OUTPUT_STYLES.forEach { l ->
-                MenuItem(l, "", {
-                    close()
-                    hub.setOutputStyle(outputStyleValue(l))
-                }, checked = l == style)
-            }
-        }
-    }
-    val view =
-        run {
-            hub.transcriptView.collectAsStateWithLifecycle().value
-            hub.chatViews.collectAsStateWithLifecycle().value
-            hub.chatView(live.id)
-        }
-    var views by remember { mutableStateOf(false) }
-    MenuItem(
-        "Transcript view \u00b7 ${TRANSCRIPT_VIEWS.first { it.first == view }.second}",
-        "eye",
-        { views = !views }
-    )
-    if (views) {
-        TRANSCRIPT_VIEWS.forEach { (v, label) ->
-            MenuItem(label, "", {
-                close()
-                hub.setChatTranscriptView(live.id, v)
-            }, checked = v == view)
-        }
-    }
     MenuItem("Find in chat", "search", {
         close()
         panels.find = true
