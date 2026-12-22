@@ -12,6 +12,7 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 | ⇧⌘F | Find in files |
 | ⌘J | Toggle the terminal |
 | ⌘, | Settings |
+| ⌘Q | Quit; what was typed in a field is saved first |
 | ⇧⌘Space | Raise the window with the composer focused; works from any app |
 
 One picker is open at a time: another of these keys, Escape or a click outside closes the palette or the file switcher.

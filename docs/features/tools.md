@@ -19,6 +19,9 @@ in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or recei
   filed under the trip whose dates include it, else the current one, else the nearest. A read still pending after 5
   minutes shows as failed
 
+On the desktop, notes that the server does not have yet are kept over a restart, the trip's Notes row then says "Not saved
+yet", and notes changed elsewhere are not written over ([the rule](hub.md#codex)).
+
 Both clients have New trip, Edit, Delete (asks first), Home address and Copy summary. The desktop page
 (`desktop/app/src/travel/`) shows receipts but cannot open, add or edit them, and has no plan item editing or CSV export.
 The phone adds receipts with Take photo (Google's document scanner, else the camera), Choose photo or Add file, scaled to

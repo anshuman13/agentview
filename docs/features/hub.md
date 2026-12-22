@@ -13,8 +13,14 @@ Routines opens from the Status sheet.
 The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
 reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
 with Sync now and each scan. While the hub cannot be reached a banner says how old the data is. While a scan is held by
-an account's usage limit, a line names it and the time the limit ends. The desktop's hub pages
-say "Not synced, your changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
+an account's usage limit, a line names it and the time the limit ends. On the desktop a line under the Ask bar
+says "Not synced, your changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
+
+On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
+lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change
+from another device and is never written. When both changed, the typed text stays in the field unsaved, over a line
+"Changed elsewhere: ..." with Keep mine and Use the other; until one is clicked it is kept in `gpui-unsaved.json` in the
+data folder, also over a restart. Travel's notes and the Mac name in Settings follow the same rule.
 
 ### Home
 
