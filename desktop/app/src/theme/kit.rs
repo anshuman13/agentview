@@ -243,9 +243,7 @@ pub fn check(done: bool, c: &Colors) -> Div {
                 .border_color(c.primary)
                 .child(icon("check", px(12.), c.on_primary))
         })
-        .when(!done, |d| {
-            d.border_color(c.border_strong).hover(|d| d.border_color(c.accent))
-        })
+        .when(!done, |d| d.border_color(c.control).hover(|d| d.border_color(c.accent)))
 }
 
 // A small square icon tile leading a row.
@@ -485,7 +483,7 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .p(px(2.))
         .rounded_full()
         .cursor_pointer()
-        .bg(if on { c.accent } else { c.border_strong })
+        .bg(if on { c.accent } else { c.control })
         .when(on, |d| d.justify_end())
         .child(div().size(px(16.)).rounded_full().bg(c.on_primary).shadow_sm())
 }

@@ -176,7 +176,7 @@ impl Tasks {
                 .size(px(18.))
                 .rounded(px(5.))
                 .border(px(1.5))
-                .border_color(c.border_strong)
+                .border_color(c.control)
                 .when(picked, |d| {
                     d.bg(c.primary)
                         .border_color(c.primary)

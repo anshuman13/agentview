@@ -108,6 +108,7 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | Text | `fg`, `fg_strong` | #efefef, #f7f7f7 | #191919, #0f0f0f |
 | Secondary text | `fg_muted` | #aaaaaa | #616161 |
 | Hairlines | `border`, `border_strong` | #393a3a, #4a4a4a | #e5e5e5, #cfcfcf |
+| Check ring, switch that is off | `control` | #858585 | #767676 |
 | Links and accent text | `accent` | #7aa7f0 | #2b59a8 |
 | Primary fill, text on it | `primary`, `on_primary` | #2f6bd8, #ffffff | #2f6bd8, #ffffff |
 | Focus | `focus` | #257de0 | #257de0 |

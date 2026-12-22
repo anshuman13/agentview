@@ -57,6 +57,7 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         field,
         border,
         border_strong,
+        control,
         fg,
         fg_strong,
         fg_muted,

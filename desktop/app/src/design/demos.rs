@@ -386,6 +386,7 @@ pub fn checkbox(d: &Design, cx: &mut Cx) -> AnyElement {
         )
         .child(
             Switch::new("ds-switch")
+                .color(crate::theme::Theme::of(cx).c.accent)
                 .label("Word wrap")
                 .checked(d.on)
                 .on_click(cx.listener(set)),

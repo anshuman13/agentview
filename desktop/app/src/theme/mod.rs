@@ -67,6 +67,7 @@ impl Theme {
             t.link_hover = c.accent;
             t.link_active = c.accent;
             t.ring = c.focus;
+            t.switch = c.control;
             t.switch_thumb = c.on_primary;
         });
     }
