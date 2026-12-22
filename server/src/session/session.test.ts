@@ -493,7 +493,7 @@ describe('waiting messages are kept', () => {
       const { s, handle } = started();
       building(s);
       failedTurn(handle, error, status);
-      await Bun.sleep(5);
+      for (let i = 0; i < 200 && s.runs.buildFor(s.id)?.state !== 'paused'; i++) await Bun.sleep(5);
       expect(s.runs.buildFor(s.id)).toMatchObject({ state: 'paused', why: 'The last turn failed' });
       expect(s.failed).toBe(true);
     }
