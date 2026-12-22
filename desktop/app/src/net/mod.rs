@@ -13,7 +13,7 @@ mod terms;
 mod travel;
 mod workspace;
 
-pub use api::{Api, NO_ANSWER, NO_SERVER, NetResult, ROW_WINDOW, enc, local, server, set_server};
+pub use api::{Api, NO_ANSWER, NO_SERVER, NOT_CONNECTED, NetResult, ROW_WINDOW, enc, local, server, set_server};
 pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
 pub use git::{
     BlameCommit, BlameHunk, Compared, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit, GraphPage,

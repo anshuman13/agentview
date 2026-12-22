@@ -30,7 +30,7 @@ pub fn set_server(base: &str) {
     }
 }
 // What a command says that got no answer, as on Android.
-const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
+pub const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
 pub const NO_SERVER: &str = "Not connected to the server";
 pub const NO_ANSWER: &str = "The server did not answer in time";
 const NO_HUB: &str = "The hub is not answering";
@@ -88,12 +88,8 @@ impl Api {
             .http_status_as_error(false)
             .build()
             .header("content-type", "application/json")
-            .send(body)
-            .map_err(|e| {
-                log::warn!("command failed: {e}");
-                NOT_CONNECTED.to_owned()
-            })?;
-        reply_text(reply).map(drop).map_err(|e| e.to_string())
+            .send(body);
+        wrote(reply).and_then(reply_text).map(drop).map_err(|e| e.to_string())
     }
 
     // GET /api/chat/events: up to `limit` events before the event `before`.

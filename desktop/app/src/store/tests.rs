@@ -116,6 +116,18 @@ fn session_order_cases() {
 }
 
 #[test]
+fn a_stream_that_is_back_ends_only_the_not_connected_line() {
+    let left = |line: &str| {
+        let mut failed = Some(("a".to_owned(), line.to_owned()));
+        relinked(&mut failed);
+        failed.map(|(_, line)| line)
+    };
+    assert_eq!(left(NOT_CONNECTED), None);
+    assert_eq!(left("This chat was closed").as_deref(), Some("This chat was closed"));
+    assert_eq!(left(crate::net::NO_ANSWER).as_deref(), Some(crate::net::NO_ANSWER));
+}
+
+#[test]
 fn an_ask_sent_again_unchanged_keeps_its_id() {
     let failed = ("What is due?".to_owned(), "1".to_owned());
     assert_eq!(ask_id(Some(&failed), "What is due?"), "1");

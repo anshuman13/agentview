@@ -7,7 +7,7 @@ pub use chats::Chats;
 pub use drafts::{ASK, Drafts, restore_unsent};
 pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_held, with_new};
 
-use crate::net::{Api, EventStream, ROW_WINDOW, StreamEvent};
+use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
 use gpui_kit::{App, AppContext, Context, Entity, Task};
 
@@ -15,6 +15,11 @@ fn ask_id(unheard: Option<&(String, String)>, text: &str) -> String {
     unheard
         .filter(|(sent, _)| sent == text)
         .map_or_else(|| uuid::Uuid::new_v4().to_string(), |(_, id)| id.clone())
+}
+
+// A stream that is back ends the "not connected" line; what the server refused stays until the next command.
+fn relinked(failed: &mut Option<(String, String)>) {
+    failed.take_if(|(_, line)| line == NOT_CONNECTED);
 }
 
 pub struct Store {
@@ -42,7 +47,12 @@ impl Store {
                 while let Ok(ev) = rx.recv().await {
                     let alive = this.update(cx, |store, cx| {
                         let changed = match ev {
-                            StreamEvent::Link(up) => std::mem::replace(&mut store.linked, up) != up,
+                            StreamEvent::Link(up) => {
+                                if up {
+                                    relinked(&mut store.failed);
+                                }
+                                std::mem::replace(&mut store.linked, up) != up
+                            }
                             StreamEvent::Message(msg) => match *msg {
                                 ServerMessage::Error { text } => {
                                     store.refused(text);
@@ -104,9 +114,7 @@ impl Store {
 
     // Sends for the open chat; a failure is the line under its box until the next command. True once the server has it.
     pub fn post(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
-        if self.failed.take().is_some() {
-            cx.notify();
-        }
+        self.clear_failure(cx);
         let (chat, reply) = (self.chat_id().to_owned(), self.call(msg, cx));
         cx.spawn(async move |this, cx| {
             let Err(e) = reply.await else { return true };
@@ -120,6 +128,12 @@ impl Store {
 
     pub fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
         self.post(msg, cx).detach();
+    }
+
+    pub fn clear_failure(&mut self, cx: &mut Context<Self>) {
+        if self.failed.take().is_some() {
+            cx.notify();
+        }
     }
 
     // Why the open chat's last command failed.
