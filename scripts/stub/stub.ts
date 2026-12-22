@@ -1100,7 +1100,30 @@ const pullDetail = () => ({
 
 const usageWindow = (pct: number, hours: number) => ({ pct, resetsAt: Date.now() + hours * 3_600_000 });
 
+const mcpServer = (name: string, status: string, more: object = {}) => ({
+  name,
+  status,
+  scope: 'user',
+  type: 'stdio',
+  command: `/usr/local/bin/${name}`,
+  tools: [],
+  ...more,
+});
+const mcpServers = () => [
+  mcpServer('orders', 'failed', { error: 'The file /usr/local/bin/orders does not exist' }),
+  mcpServer('claude.ai Mail', 'needs-auth', { type: 'claudeai', scope: 'claudeai' }),
+  mcpServer('tickets', 'needs-auth', { type: 'http', command: 'https://tickets.example.com/mcp' }),
+  mcpServer('docs', 'connected', { type: 'http', command: 'https://docs.example.com/mcp' }),
+  mcpServer('database', 'connected', {
+    scope: 'project',
+    tools: [{ name: 'query', description: 'Reads rows with a query', readOnly: true }],
+  }),
+  mcpServer('browser', 'disabled'),
+];
+
 const GET: Record<string, (u: URL) => unknown> = {
+  '/api/mcp/probe': mcpServers,
+  '/api/mcp/groups': () => ({}),
   '/api/usage': () => ({
     accounts: [
       {

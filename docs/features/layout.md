@@ -222,16 +222,18 @@ description, checks (failed first), reviews, files and commits, seven of each un
 setup error shows its fix there. Approve, request changes, comment, merge, check out and the review findings' Fix and
 Dismiss are on the phone only.
 
-**MCP servers** lists the servers in Needs attention (a login or a failure), Active and Off, with search and a filter for
-Show (all, connected, not connected, hidden) and Source (`shared/fixtures/mcp-groups.json`). The phone has one list by
-name, with the servers that need a login or failed first.
+**MCP servers** lists the servers in two groups: Needs attention (a sign-in or a failure) and Working, seven until Show all.
+Servers that are turned off stand behind one line under them. The search and the filter for Show (all, connected, not
+connected, hidden) and Source show all they find (`shared/fixtures/mcp-groups.json`). The phone has one list by name, with
+the servers that need a login or failed first.
 
-- A row has the service's icon, its name without the `claude.ai ` prefix, its state and where it comes from. The server
-  fetches the icon from the service's own site and caches it in `~/.agentview/mcp-icons`
-  (`server/src/integrations/mcpIcons.ts`)
-- A server's page has its facts and tools, and the actions that fit its state: Log in, Reconnect, Enable or Disable for
-  this chat, Hide or Show, and Move to Work or Personal. A claude.ai connector is managed on claude.ai, which opens in
-  the browser
+- A row on the desktop has the name without the `claude.ai ` prefix and, under it, where the server comes from or why it does
+  not work. One that needs attention has the button that helps: Sign in, Retry, or Details. "OAuth via Claude" is a server
+  Claude signs in to itself. On the phone a row has the service's icon, which the server fetches from the service's own
+  site and caches in `~/.agentview/mcp-icons` (`server/src/integrations/mcpIcons.ts`)
+- A server's page has its facts and tools, and the actions that fit its state: Sign in, Retry (Reconnect on the phone),
+  Enable or Disable for this chat, Hide or Show, and Move to Work or Personal. A claude.ai connector is managed on
+  claude.ai, which opens in the browser
 - Add gives the text to add a server: the desktop app copies it, the phone puts the set-up prompt in a chat. The phone
   can also add a claude.ai connector and shows each tool's inputs in a sheet
 - No client can run a tool from a form

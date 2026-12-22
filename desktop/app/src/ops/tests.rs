@@ -2,7 +2,7 @@ use jiff::tz::TimeZone;
 use serde_json::{Value, json};
 
 use super::data::{CheckState, McpRow, PrCheck, PullRequest, UsageReport};
-use super::mcp_rules::{self as mcp, Filter, default_labels};
+use super::mcp_rules::{self as mcp, Filter, Help, default_labels};
 use super::{github, usage};
 
 fn fixture(name: &str) -> Value {
@@ -159,26 +159,40 @@ fn failed_checks_come_first() {
 }
 
 #[test]
-fn mcp_subtitle_and_group() {
+fn mcp_rows_say_what_is_wrong_and_what_helps() {
     let row = |v: Value| serde_json::from_value::<McpRow>(v).unwrap();
     let labels = default_labels();
     let web =
         row(json!({"name": "docs", "status": "connected", "type": "http", "command": "https://mcp.example.com/sse"}));
+    let local =
+        row(json!({"name": "db_local", "status": "failed", "scope": "project", "error": "\nno such file\nat 1"}));
+    let live = row(json!({"name": "beta", "status": "failed", "live": true}));
+    let mail = row(json!({"name": "claude.ai Gmail", "status": "needs-auth", "type": "claudeai", "account": "main"}));
+    // Claude signs in to this one itself, so nothing here helps.
+    let own = row(json!({"name": "wiki", "status": "needs-auth", "scope": "user"}));
+    let off = row(json!({"name": "old", "status": "disabled", "scope": "user"}));
+    let line = |r: &McpRow| mcp::row_line(r, false, &labels);
+    assert_eq!(line(&web), "mcp.example.com");
+    assert_eq!(mcp::row_line(&web, true, &labels), "mcp.example.com · Personal");
     assert_eq!(
-        mcp::subtitle_of(&web, &labels),
-        (None, vec!["Custom connector".into(), "mcp.example.com".into()])
+        (line(&local), mcp::help_of(&local, true)),
+        ("no such file".into(), Some(Help::Details))
     );
-    let local = row(json!({"name": "db_local", "status": "connected", "scope": "project", "command": "uvx db"}));
     assert_eq!(
-        mcp::subtitle_of(&local, &labels),
-        (Some("Repo"), vec!["Local MCP server".into()])
+        (line(&live), mcp::help_of(&live, true)),
+        ("Did not connect".into(), Some(Help::Retry))
     );
-    let conn = row(json!({"name": "claude.ai Gmail", "status": "connected", "type": "claudeai", "account": "main"}));
     assert_eq!(
-        mcp::subtitle_of(&conn, &labels).1,
-        vec!["Connector".to_string(), "Account 1".into()]
+        (line(&mail), mcp::help_of(&mail, false)),
+        ("Not signed in".into(), Some(Help::SignIn("claudeai")))
     );
-    assert_eq!(mcp::group_of(&conn, &Value::Null), "personal");
+    assert_eq!((line(&own), mcp::help_of(&own, true)), ("Your servers".into(), None));
+    assert_eq!(line(&off), "Disabled · Your servers");
+    let rows = [&web, &local, &live, &mail, &own, &off];
+    let sections: Vec<(&str, usize)> = mcp::mcp_sections(&rows).iter().map(|(s, l)| (*s, l.len())).collect();
+    assert_eq!(sections, [("Needs attention", 3), ("Working", 2), ("Off", 1)]);
+
+    assert_eq!(mcp::group_of(&mail, &Value::Null), "personal");
     assert_eq!(mcp::group_of(&local, &json!({"db": "personal"})), "personal");
     assert_eq!(mcp::group_of(&web, &Value::Null), "work");
 }

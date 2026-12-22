@@ -10,7 +10,7 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use super::data::{ConnectorGroup, McpRow};
-use super::mcp_rules::{self as rules, Filter, Labels, SHOWS};
+use super::mcp_rules::{self as rules, Filter, Help, Labels, SHOWS};
 use super::{CARD_ROW_H, card_row, chat_id, session_field, tag};
 use crate::finance::view::{error_line, note};
 use crate::hub::wiki::index::small;
@@ -18,11 +18,13 @@ use crate::net::Api;
 use crate::protocol::ClientMessage;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
-use crate::theme::in_view::list_in_view;
+use crate::theme::in_view::{card_rows, list_in_view};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, icons, keys, kit, tokens};
 
 const SERVER_ROW_H: Pixels = px(54.);
+// Where a server's name starts in its row.
+const ROW_INSET: Pixels = px(50.);
 
 actions!(mcp, [Back]);
 
@@ -46,6 +48,8 @@ pub struct McpPage {
     pub filter: Filter,
     pub open: Option<String>,
     pub note: Option<String>,
+    // The groups that show all their rows.
+    unfolded: Vec<&'static str>,
     pub query: Entity<InputState>,
     // The list keeps its place while a server is open over it.
     scroll: ScrollHandle,
@@ -81,6 +85,7 @@ impl McpPage {
             filter: Filter::default(),
             open: None,
             note: None,
+            unfolded: vec![],
             query,
             scroll: ScrollHandle::new(),
             detail_scroll: ScrollHandle::new(),
@@ -187,12 +192,17 @@ impl McpPage {
         cx.spawn(async move |this, cx| {
             let got = cx.background_spawn(async move { api.mcp_login(&chat, &name) }).await;
             let _ = this.update(cx, |p, cx| match got {
-                Ok(true) => p.say("Log in on the page that opened in Chrome", cx),
-                Ok(false) => p.say("Login started; the server reconnects once it is done", cx),
-                Err(e) => p.say(format!("Could not start the login: {e}"), cx),
+                Ok(true) => p.say("Sign in on the page that opened in Chrome", cx),
+                Ok(false) => p.say("Sign-in started; the server connects once it is done", cx),
+                Err(e) => p.say(format!("Could not start the sign-in: {e}"), cx),
             });
         })
         .detach();
+    }
+
+    fn retry(&mut self, name: &str, cx: &mut Context<Self>) {
+        self.send(ClientMessage::McpReconnect { name: name.to_owned() }, cx);
+        self.say("Connecting again", cx);
     }
 
     fn hide(&mut self, r: &McpRow, cx: &mut Context<Self>) {
@@ -412,86 +422,40 @@ impl McpPage {
             );
             return (head, body);
         }
+        // What was searched for shows in full.
+        let found = narrowed || !query.trim().is_empty();
         for (title, items) in rules::mcp_sections(&list) {
+            let n = items.len();
+            let shown = match title {
+                _ if found || self.unfolded.contains(&title) => n,
+                "Needs attention" => n,
+                "Working" => n.min(kit::FOLD),
+                _ => 0,
+            };
+            let show = cx.listener(move |p, _, _, cx| {
+                p.unfolded.push(title);
+                cx.notify();
+            });
+            if shown == 0 {
+                let label = format!("{n} turned off");
+                body = body.child(kit::more_link("mcp-all-off", label, &c).on_click(show));
+                continue;
+            }
+            let more = (shown < n).then(|| {
+                let id = SharedString::from(format!("mcp-all-{title}"));
+                let more = kit::show_all(id, n, &c).pl(ROW_INSET).on_click(show);
+                div().border_t_1().border_color(c.border).child(more)
+            });
             let items: Vec<McpRow> = items.into_iter().cloned().collect();
-            let lines = list_in_view(
-                items.len(),
-                SERVER_ROW_H,
-                px(50.),
-                None,
-                &c,
-                cx.processor(move |p, j: usize, _, cx| {
-                    let row = p.server_row(&items[j], &c, cx);
-                    kit::stop(row, &c, cx).into_any_element()
-                }),
-            );
-            body = body.child(kit::group(kit::section(title, &c), lines));
+            let draw = cx.processor(move |p, j: usize, _, cx| {
+                let row = p.server_row(&items[j], &c, cx);
+                kit::stop(row, &c, cx).into_any_element()
+            });
+            let rows = card_rows(shown, SERVER_ROW_H, ROW_INSET, true, &c, draw);
+            let card = kit::card(&c).child(rows).children(more);
+            body = body.child(kit::group(kit::section(title, &c), card));
         }
         (head, body)
-    }
-
-    fn name_mark(r: &McpRow, c: &Colors) -> AnyElement {
-        let (status, reason) = rules::state_of(r);
-        if r.status == "pending" || r.status == "probing" {
-            return icon("loading", px(14.), c.fg_muted).into_any_element();
-        }
-        if status == "done" {
-            return icon("verified", px(14.), c.fg_muted).into_any_element();
-        }
-        let (bg, fg) = match status {
-            "failed" => (c.err.opacity(0.1), c.err),
-            "waiting" => (c.warn.opacity(0.1), c.warn),
-            _ => (c.list_selected, c.fg_muted),
-        };
-        let text = if r.status == "needs-auth" && status != "skipped" {
-            "Sign-in expired".to_string()
-        } else {
-            reason
-        };
-        div()
-            .flex_none()
-            .px(tokens::SPACE_6)
-            .rounded_full()
-            .bg(bg)
-            .text_color(fg)
-            .text_size(tokens::TEXT_META)
-            .line_height(px(18.))
-            .child(text)
-            .into_any_element()
-    }
-
-    fn subtitle(&self, r: &McpRow, personal: bool, c: &Colors) -> Div {
-        let (pill, parts) = rules::subtitle_of(r, &self.labels);
-        let bits: Vec<(String, bool)> = pill
-            .map(|p| (p.to_string(), true))
-            .into_iter()
-            .chain(personal.then(|| ("Personal".to_string(), true)))
-            .chain(parts.into_iter().map(|p| (p, false)))
-            .collect();
-        div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_6)
-            .min_w_0()
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .text_size(tokens::TEXT_SMALL)
-            .text_color(c.fg_muted)
-            .children(bits.into_iter().enumerate().flat_map(|(i, (text, is_pill))| {
-                let sep = (i > 0).then(|| div().child("·").into_any_element());
-                let part = if is_pill {
-                    div()
-                        .px(tokens::SPACE_4)
-                        .rounded(tokens::R_CONTROL)
-                        .bg(c.list_selected)
-                        .text_size(tokens::TEXT_META)
-                        .line_height(px(18.))
-                        .child(text)
-                } else {
-                    div().min_w_0().overflow_hidden().text_ellipsis().child(text)
-                };
-                sep.into_iter().chain([part.into_any_element()])
-            }))
     }
 
     fn server_row(&self, r: &McpRow, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -499,6 +463,8 @@ impl McpPage {
         let group = rules::group_of(r, &self.groups);
         let web = rules::type_of(r) == "Web";
         let off = rules::status_group(r) == "Off";
+        let personal = r.account.is_none() && group == "personal";
+        let line = rules::row_line(r, personal, &self.labels);
         let pick = {
             let key = key.clone();
             cx.listener(
@@ -507,24 +473,28 @@ impl McpPage {
                 },
             )
         };
-        let reconnect = self.reconnect_of(r).map(|how| {
+        let help = rules::help_of(r, self.can("mcpEdit", cx)).map(|help| {
             let (row, key) = (r.clone(), key.clone());
-            let label = if how == "detail" { "Details" } else { "Reconnect" };
-            kit::button(SharedString::from(format!("mcp-reconnect-{key}")), label, c).on_click(cx.listener(
+            let label = match help {
+                Help::SignIn(_) => "Sign in",
+                Help::Retry => "Retry",
+                Help::Details => "Details",
+            };
+            kit::button(SharedString::from(format!("mcp-help-{key}")), label, c).on_click(cx.listener(
                 move |p, _, window, cx| {
                     // The row under it opens the server.
                     cx.stop_propagation();
-                    match how {
-                        "connectors" => cx.open_url(CONNECTORS_URL),
-                        "reconnect" => {
-                            p.send(ClientMessage::McpReconnect { name: row.name.clone() }, cx);
-                            p.say("Reconnecting…", cx);
-                        }
-                        _ => p.show(key.clone(), window, cx),
+                    match help {
+                        Help::SignIn(how) => p.login(&row, how, cx),
+                        Help::Retry => p.retry(&row.name, cx),
+                        Help::Details => p.show(key.clone(), window, cx),
                     }
                 },
             ))
         });
+        // Claude signs in to it by itself, so it has no button.
+        let own = (rules::state_of(r).0 == "skipped" && r.status == "needs-auth")
+            .then(|| kit::meta("OAuth via Claude", c.fg_muted));
         let me = cx.entity().downgrade();
         let (row, is_hidden) = (r.clone(), self.is_hidden(r));
         let other = if group == "work" { "personal" } else { "work" };
@@ -584,41 +554,18 @@ impl McpPage {
                     .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .gap(tokens::SPACE_2)
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(tokens::SPACE_6)
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .min_w_0()
-                                    .overflow_hidden()
-                                    .text_ellipsis()
-                                    .whitespace_nowrap()
-                                    .text_color(if off { c.fg_muted } else { c.fg_strong })
-                                    .child(rules::short_name(&r.name).to_string()),
-                            )
-                            .child(Self::name_mark(r, c)),
-                    )
-                    .child(self.subtitle(r, r.account.is_none() && group == "personal", c)),
+                    .child(kit::cut(rules::short_name(&r.name).to_string()).text_color(if off {
+                        c.fg_muted
+                    } else {
+                        c.fg_strong
+                    }))
+                    .child(kit::cut(line).text_size(tokens::TEXT_SMALL).text_color(c.fg_muted)),
             )
-            .children(reconnect)
+            .children(own)
+            .children(help)
             .child(div().flex().flex_none().justify_center().w(tokens::H_NAV).child(more))
     }
 
-    // What a row's Reconnect button does, when it has one (web reconnectOf).
-    fn reconnect_of(&self, r: &McpRow) -> Option<&'static str> {
-        if r.status == "needs-auth" && rules::state_of(r).0 == "waiting" {
-            return Some(if r.kind.as_deref() == Some("claudeai") {
-                "connectors"
-            } else {
-                "detail"
-            });
-        }
-        (r.status == "failed").then_some(if r.live { "reconnect" } else { "detail" })
-    }
     fn detail_el(&self, r: &McpRow, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let s = rules::detail_state(r, self.can("mcpEdit", cx), self.can("connectors", cx));
@@ -628,9 +575,9 @@ impl McpPage {
             actions.push(
                 Button::new("mcp-login")
                     .label(if how == "claudeai" {
-                        "Connect on claude.ai"
+                        "Sign in on claude.ai"
                     } else {
-                        "Log in"
+                        "Sign in"
                     })
                     .primary()
                     .xsmall()
@@ -639,12 +586,7 @@ impl McpPage {
         }
         if s.reconnect {
             let name = r.name.clone();
-            actions.push(
-                small("mcp-reconnect", "Reconnect").on_click(cx.listener(move |p, _, _, cx| {
-                    p.send(ClientMessage::McpReconnect { name: name.clone() }, cx);
-                    p.say("Reconnecting…", cx);
-                })),
-            );
+            actions.push(small("mcp-reconnect", "Retry").on_click(cx.listener(move |p, _, _, cx| p.retry(&name, cx))));
         }
         if let Some(t) = s.toggle {
             let name = r.name.clone();

@@ -286,32 +286,59 @@ pub fn tag_of(r: &McpRow) -> Option<&'static str> {
     }
 }
 
-// The grey line under a row's name: an optional tag, then its parts (web subtitleOf).
-pub fn subtitle_of(r: &McpRow, labels: &Labels) -> (Option<&'static str>, Vec<String>) {
-    let keep = |v: Vec<String>| v.into_iter().filter(|p| !p.is_empty()).collect();
-    if kind(r) == "claudeai" {
-        let account = r.account.as_deref().map(|a| label_of(labels, a)).unwrap_or_default();
-        return (None, keep(vec!["Connector".into(), account]));
-    }
-    if r.connector.is_some() {
-        return (
-            None,
-            keep(vec![
-                "Built-in integration".into(),
-                r.source.clone().unwrap_or_default(),
-            ]),
-        );
-    }
-    if type_of(r) == "Web" {
-        let host = r
-            .command
+// Its row asks for something: a sign-in, or a look at why it failed. One that Claude signs in to itself does not.
+fn needs_you(r: &McpRow) -> bool {
+    r.status == "failed" || (r.status == "needs-auth" && state_of(r).0 == "waiting")
+}
+
+// The grey line under a row's name: why it does not work, else its state while that is not Connected, then where it
+// comes from.
+pub fn row_line(r: &McpRow, personal: bool, labels: &Labels) -> String {
+    if r.status == "failed" {
+        let why = r
+            .error
             .as_deref()
-            .and_then(|c| c.split_once("://"))
-            .map(|(_, rest)| rest.split(['/', '?', '#']).next().unwrap_or("").to_string())
-            .unwrap_or_default();
-        return (None, keep(vec!["Custom connector".into(), host]));
+            .and_then(|e| e.lines().map(str::trim).find(|l| !l.is_empty()));
+        return why.unwrap_or("Did not connect").to_string();
     }
-    (tag_of(r), vec!["Local MCP server".into()])
+    if needs_you(r) {
+        return "Not signed in".into();
+    }
+    let (status, state) = state_of(r);
+    let state = Some(state).filter(|_| status != "done" && r.status != "needs-auth");
+    let host = r
+        .command
+        .as_deref()
+        .and_then(|c| c.split_once("://"))
+        .map(|(_, rest)| rest.split(['/', '?', '#']).next().unwrap_or("").to_string());
+    let from = host.filter(|h| !h.is_empty()).unwrap_or_else(|| source_of(r, labels));
+    let personal = personal.then(|| "Personal".to_string());
+    [state, Some(from), personal]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+// The one button of a row, when something helps.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Help {
+    SignIn(&'static str),
+    Retry,
+    Details,
+}
+
+pub fn help_of(r: &McpRow, edit: bool) -> Option<Help> {
+    if !needs_you(r) {
+        return None;
+    }
+    Some(match r.status.as_str() {
+        "failed" if r.live => Help::Retry,
+        "failed" => Help::Details,
+        _ if kind(r) == "claudeai" => Help::SignIn("claudeai"),
+        _ if edit && r.connector.is_none() => Help::SignIn("oauth"),
+        _ => Help::Details,
+    })
 }
 
 // The Work or Personal group: an account's connectors follow the account, other rows the saved choice.
@@ -493,11 +520,11 @@ pub fn no_match_text(query: &str) -> String {
 
 pub fn mcp_sections<'a>(rows: &[&'a McpRow]) -> Vec<(&'static str, Vec<&'a McpRow>)> {
     let of = |r: &McpRow| match status_group(r) {
-        "Needs login" | "Failed" => "Needs attention",
-        "Connected" => "Active",
-        _ => "Off",
+        _ if needs_you(r) => "Needs attention",
+        "Off" => "Off",
+        _ => "Working",
     };
-    ["Needs attention", "Active", "Off"]
+    ["Needs attention", "Working", "Off"]
         .into_iter()
         .map(|s| (s, rows.iter().copied().filter(|r| of(r) == s).collect::<Vec<_>>()))
         .filter(|(_, l)| !l.is_empty())
