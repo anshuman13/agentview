@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -153,10 +154,12 @@ const DENIED = [
 const real = (p: string) => realpath(p).catch(() => path.resolve(p));
 
 // Whether a resolved path is in the project, so a relative path through a link cannot write elsewhere. A new file
-// resolves through its folder.
+// resolves through the nearest folder that exists.
 export async function insideReal(cwd: string, abs: string) {
   const root = await real(cwd);
-  const at = path.join(await real(path.dirname(abs)), path.basename(abs));
+  let dir = path.dirname(abs);
+  while (!existsSync(dir)) dir = path.dirname(dir);
+  const at = path.join(await real(dir), path.relative(dir, abs));
   return at.startsWith(`${root}${path.sep}`);
 }
 

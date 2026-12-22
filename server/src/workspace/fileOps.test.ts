@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
@@ -18,5 +18,18 @@ describe('file operations', () => {
     await expect(deletePath(cwd, '.', trash)).rejects.toThrow('outside project');
     await expect(deletePath(cwd, '.git', trash)).rejects.toThrow('.git');
     await expect(createPath(cwd, '.git/hooks/x', false)).rejects.toThrow('.git');
+  });
+
+  it('makes new folders in a project reached through a link', async () => {
+    const link = path.join(tmp, 'link');
+    symlinkSync(cwd, link);
+    await createPath(link, 'new.ts', false);
+    expect(await renamePath(link, 'new.ts', 'lib/deep/new.ts')).toEqual({ path: 'lib/deep/new.ts' });
+  });
+
+  it('refuses a new folder behind a link that leaves the project', async () => {
+    symlinkSync(trash, path.join(cwd, 'out'));
+    await expect(createPath(cwd, 'out/new/x.ts', false)).rejects.toThrow('outside project');
+    expect(existsSync(path.join(trash, 'new'))).toBe(false);
   });
 });
