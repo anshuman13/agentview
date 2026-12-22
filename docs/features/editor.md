@@ -87,8 +87,7 @@ the repo root. Folders with over 500 Python files get no auto-imports from unope
 about 1 MB per file.
 
 `/api/ts` also answers more than the desktop app asks for: references, rename, quick fixes, organize imports, signature
-help, call hierarchy, inlay hints and semantic tokens. A save keeps the file's previous text in
-`~/.agentview/local-history` (50 per file, up to 1 MB each); no client shows it.
+help, call hierarchy, inlay hints and semantic tokens. A save overwrites the file and keeps no copy of the old text.
 
 ## Settings
 

@@ -952,10 +952,6 @@ export type TsCompletion = {
   action?: true;
   snippet?: true;
 };
-// One Local History snapshot of a file: the disk text before a save from the editor or an agent write.
-export type HistoryKind = 'save' | 'agent';
-export type HistoryEntry = { id: string; at: number; kind: HistoryKind };
-
 export type TsCompletionEntry = Pick<TsCompletion, 'name' | 'source' | 'data'>;
 // An edit at 0-based offsets of the sent text, from an auto-import.
 export type TsEdit = { from: number; to: number; insert: string };

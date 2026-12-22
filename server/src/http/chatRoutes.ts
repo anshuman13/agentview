@@ -25,7 +25,6 @@ import { formatFile, listFormatters } from '../workspace/language/format.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/language/tsserver.js';
 import { PY_FILE, pyRequest } from '../workspace/language/pyright.js';
-import { localHistory } from '../workspace/localHistory.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
@@ -209,7 +208,6 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
         mtime: Number(q.get('mtime')) || undefined,
         force: q.has('force'),
         encoding: q.get('encoding'),
-        keep: (old) => localHistory.keep(codeDir(chat), q.get('path') ?? '', old, 'save'),
       });
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
     }),
