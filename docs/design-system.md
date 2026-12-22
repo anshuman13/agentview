@@ -112,7 +112,7 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | Links and accent text | `accent` | #7aa7f0 | #2b59a8 |
 | Primary fill, text on it | `primary`, `on_primary` | #2f6bd8, #ffffff | #2f6bd8, #ffffff |
 | Focus | `focus` | #257de0 | #257de0 |
-| Agents | `agent` | #43c9bd | #43c9bd |
+| Agents, and work that runs | `agent` | #43c9bd | #43c9bd |
 | Done, waiting, failed | `ok`, `warn`, `err` | #3fb950, #e49c06, #f87f7f | #0a7218, #855703, #a42629 |
 
 `primary` fills the main button, a done check and a meter. `accent` marks where you are or what you can act on: the open
@@ -120,7 +120,6 @@ tab line, the current diff block, drop lines, links and switches that are on. `a
 
 | Tokens | Use |
 | --- | --- |
-| `running` | the running dot and the working line of a chat |
 | `hue_blue` to `hue_orange` | the eight folder colours, by name |
 | `syn_*`, `bracket1` to `bracket3`, `current_line` | code in the editor and in chat code blocks |
 | `ansi0` to `ansi15` | the terminal's 16 colours |

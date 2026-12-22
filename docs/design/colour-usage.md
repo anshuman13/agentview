@@ -35,7 +35,7 @@ example: colour-only
 - A profile is a dot next to its word in Codex lists, and never in the chat.
 
 ## Agents and areas
-- Agents are teal (`agent`), so they never read as a control.
+- Agents and running work are teal (`agent`) everywhere, so they never read as a control or as failed.
 - Codex areas have a hue on the phone (tasks blue, meetings violet, wiki brown, jobs teal, travel sky, finance green). It
   marks area tiles and icons only, never text.
 - No state or interaction role is violet.

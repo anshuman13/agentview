@@ -100,7 +100,7 @@ pub fn step(
     let dot = if error {
         c.err
     } else if result.is_none() {
-        c.running
+        c.agent
     } else {
         c.ok
     };
@@ -288,7 +288,7 @@ pub fn user(
 // "Working · 9m 10s · 32k tokens" under a running turn, its dots in the timeline's dot column.
 pub fn working(started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
     let meter = started.map(|s| format!("· {}", meter(now - s, tokens_out)));
-    let dot = || div().size(px(4.)).rounded_full().bg(c.running);
+    let dot = || div().size(px(4.)).rounded_full().bg(c.agent);
     div()
         .flex()
         .items_center()

@@ -124,7 +124,6 @@ const KNOWN: Record<string, number> = {
   'light desktop: heatText on heatLoss2': 2.83,
   'light desktop: heatText on heatLoss3': 3.66,
   'light desktop: loss on selected over page': 4.06,
-  'light desktop: running on page': 2.05,
   'light desktop: synString on done 16% over page': 4.03,
   'light desktop: synString on failed 16% over page': 3.91,
   'light phone: muted on selected over page': 4.34,
