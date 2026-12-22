@@ -106,7 +106,7 @@ impl Finance {
             .flex_col()
             .gap(tokens::SPACE_16)
             .children(older)
-            .child(find)
+            .children((!rows.is_empty() || self.txn.is_set()).then_some(find))
             .children(none)
             .child(list)
             .children(more)
