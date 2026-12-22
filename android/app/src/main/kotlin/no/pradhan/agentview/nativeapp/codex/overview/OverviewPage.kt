@@ -49,19 +49,15 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.guessProfile
-import no.pradhan.agentview.nativeapp.codex.ideaTitle
 import no.pradhan.agentview.nativeapp.codex.matchRecipes
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.isLive
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overdue
-import no.pradhan.agentview.nativeapp.codex.pickIdeas
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -166,8 +162,7 @@ private fun rememberOverviewData(st: CodexState, profile: String?, now: Long, br
 private const val MORNING_READ = "morning:read"
 private val COUNT_KINDS = setOf("more", "undated")
 
-// Home: Today only, the unread morning brief as its first row; with nothing for today one line and
-// up to 3 Ideas.
+// Home: Today only, the unread morning brief as its first row; with nothing for today one line.
 @Composable
 fun OverviewPage(
     hub: Hub,
@@ -198,10 +193,7 @@ fun OverviewPage(
             item(key = "failed-calendars") { CalendarNotice(hub, failedCalendars) }
         }
         if (d.today.entries.isNotEmpty()) todaySection(d, now, actions, brief, onOpen, onMeeting, onTasks)
-        if (empty) {
-            item(key = "nothing") { EmptyState("Nothing for today") }
-            ideasSection(hub, st, d, now)
-        }
+        if (empty) item(key = "nothing") { EmptyState("Nothing for today") }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp20)) }
     }
     reading?.let { MorningSheet(st, it, profile, now) { reading = null } }
@@ -297,37 +289,6 @@ private fun TaskLines(st: CodexState, b: Row, label: String, list: List<TaskRow>
                 color = av.fgMuted,
                 modifier = Modifier.fillMaxWidth().padding(top = Tokens.sp2),
             )
-        }
-    }
-}
-
-private const val IDEAS_HIDDEN = "ideas:hidden:list"
-private const val IDEAS_HIDDEN_KEPT = 50
-
-private fun LazyListScope.ideasSection(hub: Hub, st: CodexState, d: OverviewData, now: Long) {
-    item(key = "ideas") {
-        var hidden by remember {
-            mutableStateOf(hub.prefs.getString(IDEAS_HIDDEN, "").orEmpty().split("\n").filter { it.isNotEmpty() })
-        }
-        val ideas = remember(d.s, hidden) { pickIdeas(d.s.overdue + d.s.today + d.s.later, hidden.toSet()) }
-        if (ideas.isEmpty()) return@item
-        val start = { r: Row -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
-        Column {
-            SectionHeader("Ideas")
-            ideas.forEach { r ->
-                val due = r.at
-                val meta = when {
-                    due == null -> "No due date"
-                    due < now -> "Overdue · was due ${whenText(due, now)}"
-                    else -> "Due ${whenText(due, now)}"
-                }
-                ListRow(ideaTitle(shownTitle(r)), meta, onClick = { start(r) }, trailing = {
-                    IconBtn("close", "Not now", {
-                        hidden = (hidden - r.key + r.key).takeLast(IDEAS_HIDDEN_KEPT)
-                        hub.prefs.edit().putString(IDEAS_HIDDEN, hidden.joinToString("\n")).apply()
-                    })
-                })
-            }
         }
     }
 }

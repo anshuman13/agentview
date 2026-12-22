@@ -13,12 +13,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.TodayTaskText
 import no.pradhan.agentview.nativeapp.codex.overview.UpNextPick
 import no.pradhan.agentview.nativeapp.codex.overview.todayRows
 import no.pradhan.agentview.nativeapp.codex.overview.todayTaskText
-import no.pradhan.agentview.nativeapp.codex.tasks.BoardColumn
-import no.pradhan.agentview.nativeapp.codex.tasks.WeekBoard
-import no.pradhan.agentview.nativeapp.codex.tasks.WeekCell
 import no.pradhan.agentview.nativeapp.codex.tasks.taskDay
-import no.pradhan.agentview.nativeapp.codex.tasks.weekBoard
-import no.pradhan.agentview.nativeapp.codex.tasks.weekStrip
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -52,59 +47,6 @@ class OverviewLogicTest {
             val out = c.getValue("out").jsonPrimitive.content
             val want = if (out[0].isDigit()) time(c, "out").toString() else out
             assertEquals(c.getValue("name").jsonPrimitive.content, want, taskDay(time(c, "at"), time(c, "now")!!))
-        }
-    }
-
-    @Test fun weekStripSharedCases() {
-        codexZone = ZoneId.of("Europe/Oslo")
-        val cases = Json.parseToJsonElement(
-            File("../../shared/fixtures/week-strip.json").readText()
-        ).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-        for (c in cases) {
-            val want = c.getValue(
-                "out"
-            ).jsonArray.map { it.jsonObject }.map {
-                WeekCell(
-                    time(it, "day")!!,
-                    it.getValue("tasks").jsonPrimitive.content.toInt(),
-                    it.getValue("meetings").jsonPrimitive.content.toInt()
-                )
-            }
-            assertEquals(
-                c.getValue("name").jsonPrimitive.content,
-                want,
-                weekStrip(rows(c, "tasks"), rows(c, "meetings"), time(c, "now")!!)
-            )
-        }
-    }
-
-    @Test fun weekBoardSharedCases() {
-        codexZone = ZoneId.of("Europe/Oslo")
-        val cases = Json.parseToJsonElement(
-            File("../../shared/fixtures/week-board.json").readText()
-        ).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-        for (c in cases) {
-            val out = c.getValue("out").jsonObject
-            val keys = { o: JsonObject, k: String -> o.getValue(k).jsonArray.map { it.jsonPrimitive.content } }
-            val rest = out.getValue("rest").jsonObject
-            val want = WeekBoard(
-                out.getValue(
-                    "columns"
-                ).jsonArray.map { it.jsonObject }.map {
-                    BoardColumn(
-                        time(it, "day")!!,
-                        keys(it, "tasks"),
-                        keys(it, "meetings")
-                    )
-                },
-                rest.getValue("later").jsonPrimitive.content.toInt(),
-                rest.getValue("nodate").jsonPrimitive.content.toInt()
-            )
-            assertEquals(
-                c.getValue("name").jsonPrimitive.content,
-                want,
-                weekBoard(rows(c, "tasks"), rows(c, "meetings"), time(c, "now")!!)
-            )
         }
     }
 

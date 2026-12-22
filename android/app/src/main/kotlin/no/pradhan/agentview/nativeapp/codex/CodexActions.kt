@@ -278,20 +278,6 @@ class TaskActions(
     }
     fun edit(r: Row, patch: Map<String, Any?>) { store.update(r, patch) }
 
-    fun moveToDay(rows: List<Row>, day: Long, label: String) {
-        val moved = rows.mapNotNull { r -> moveToDay(r.at, day)?.let { r to it } }
-        val before = moved.map { (r, _) ->
-            r to mapOf("at" to r.at, "rolls" to r.rolls, "rolled_from" to r.f["rolled_from"])
-        }
-        var any = false
-        for ((r, at) in moved) any = store.update(r, mapOf("at" to at) + UNROLL) || any
-        if (any) {
-            snack(if (moved.size == 1) "Moved to $label" else "Moved ${moved.size} to $label") {
-                before.forEach { (r, prev) -> store.update(r, prev) }
-            }
-        }
-    }
-
     fun moveToToday(rows: List<Row>) {
         val t = now()
         val before = rows.map { r -> r to mapOf("at" to r.at, "rolls" to r.rolls, "rolled_from" to r.f["rolled_from"]) }

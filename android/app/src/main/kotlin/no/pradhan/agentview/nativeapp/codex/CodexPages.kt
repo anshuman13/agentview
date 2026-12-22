@@ -26,27 +26,21 @@ import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import no.pradhan.agentview.nativeapp.codex.overview.Hit
-import no.pradhan.agentview.nativeapp.codex.overview.PlainRow
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import no.pradhan.agentview.nativeapp.codex.overview.todayDone
 import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
-import no.pradhan.agentview.nativeapp.codex.tasks.WeekBoard
-import no.pradhan.agentview.nativeapp.codex.tasks.WeekStrip
 import no.pradhan.agentview.nativeapp.codex.tasks.allClearText
-import no.pradhan.agentview.nativeapp.codex.tasks.boardRows
 import no.pradhan.agentview.nativeapp.codex.tasks.daySection
 import no.pradhan.agentview.nativeapp.codex.tasks.doneSection
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.overdueSection
 import no.pradhan.agentview.nativeapp.codex.tasks.reviewSection
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.tasks.stripTarget
 import no.pradhan.agentview.nativeapp.codex.tasks.taskDays
 import no.pradhan.agentview.nativeapp.codex.tasks.taskSearchSection
-import no.pradhan.agentview.nativeapp.codex.tasks.weekStrip
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -84,9 +78,6 @@ internal fun TasksPage(
     focus: String?,
     onFocused: () -> Unit,
     onFound: (Row) -> Unit,
-    board: Boolean,
-    week: Boolean,
-    setBoard: (Boolean) -> Unit,
     onSearchAll: (String) -> Unit
 ) {
     val s = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now) }
@@ -97,13 +88,6 @@ internal fun TasksPage(
         scrollToKey(list, "tasks-$focus")
         onFocused()
     }
-    var jump by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(jump) {
-        jump?.let {
-            scrollToKey(list, "tasks-$it")
-            jump = null
-        }
-    }
     val meetings = remember(
         st.meetings,
         profile
@@ -112,18 +96,6 @@ internal fun TasksPage(
             st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) }
         )
     }
-    val cells = remember(
-        s,
-        meetings
-    ) {
-        weekStrip(
-            (s.today + s.later).map { PlainRow(it.key, it.at, status = it.status, rank = it.rank) },
-            meetings.map { PlainRow(it.key, it.startsAt) },
-            now
-        )
-    }
-    val showBoard = board && !searching && picked == null
-    val boardRows = remember(s, meetings, showBoard) { if (showBoard) boardRows(s, meetings, now) else null }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
@@ -160,51 +132,13 @@ internal fun TasksPage(
                     onSearchAll
                 )
                 if (searchOnly) return@LazyColumn
-                if (boardRows != null) {
-                    item(key = "tasks-board") {
-                        WeekBoard(boardRows, now, actions, pick, onOpen, onMeeting) {
-                            setBoard(false)
-                            jump = it
-                        }
-                    }
-                }
-                if (week && !searching && boardRows == null) {
-                    item(key = "tasks-strip") {
-                        WeekStrip(cells, picked?.let { chosen.size }) { i ->
-                            val c = cells[i]
-                            if (picked != null) {
-                                actions.moveToDay(
-                                    chosen,
-                                    c.day,
-                                    if (i == 0) "Today" else dayHeading(c.day, now)
-                                )
-                                setPicked(null)
-                            } else {
-                                jump = stripTarget(days, c.day)
-                            }
-                        }
-                    }
-                }
-                if (boardRows == null) overdueSection(s.overdue, now, actions, picked != null, pick, onOpen)
-                if (boardRows == null) {
-                    days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d ->
-                        daySection(
-                            d,
-                            now,
-                            actions,
-                            pick,
-                            onOpen,
-                            if (d.key == "today") todayDone(s, now) else null
-                        )
-                    }
+                overdueSection(s.overdue, now, actions, picked != null, pick, onOpen)
+                days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d ->
+                    daySection(d, now, actions, pick, onOpen, if (d.key == "today") todayDone(s, now) else null)
                 }
                 reviewSection(null, s.review, st.meetings, now, actions, showProfile, onOpen, onMeeting)
-                if (boardRows == null) {
-                    days.drop(
-                        1
-                    ).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
-                }
-                if (boardRows == null && tasksAllClear(s, days, s.review)) {
+                days.drop(1).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
+                if (tasksAllClear(s, days, s.review)) {
                     item {
                         EmptyState(allClearText(meetings, now), icon = "pass", small = false)
                     }

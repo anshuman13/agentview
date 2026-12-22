@@ -45,9 +45,9 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
-  Ideas, row menus or Undo
+  row menus or Undo
 - **Phone**: a greeting, the status line and Today. Rows swipe and have the Tasks menu. With nothing for today Home shows
-  one line and up to 3 Ideas
+  one line
 
 ### Ask bar
 
@@ -73,12 +73,11 @@ What both clients show:
   the meeting's title or "Slack · <person>" (`task-origin.json`). A task the hub's done check closed reads "Closed by
   Codex · <reason>" with its evidence, and one it could not prove reads "Maybe done"
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
-- The week strip and the week board (`week-strip.json`, `week-board.json`)
 - Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
 - Search over every task and note of the profile ([Search](#search))
 
-**Desktop** (`desktop/app/src/hub/tasks/`): the week strip sits over the list, and Search, Week, Select and Add task in
-the header. A click on a day in the strip opens the week with that day in view and marked. A row opens the sheet on the
+**Desktop** (`desktop/app/src/hub/tasks/`): the week strip (`week-strip.json`) sits over the list, and Search, Week, Select and Add task in
+the header. A click on a day in the strip opens the week (`week-board.json`) with that day in view and marked. A row opens the sheet on the
 right with title, description, checklist, the due presets Today, Tomorrow, Next week and No date, the repeat, Done,
 Accept or Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in
 [keyboard.md](keyboard.md); they act only on a listed task.
@@ -108,7 +107,7 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 - Priority, tags, reminders, estimates and time spent are not shown. They still sync, and an edit leaves them as they are
 - Its foot has Done, Move, Ask Claude, Tidy (the hub's parse cleans the title and notes and reads a due time), Start a
   chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), and Delete
-- "Is this yours?" rows have Mine and Not mine. The week strip and board are switched on in the More menu
+- "Is this yours?" rows have Mine and Not mine
 - Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
 
 Rules the hub and server keep:

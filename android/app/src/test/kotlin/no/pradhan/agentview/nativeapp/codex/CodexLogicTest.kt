@@ -11,8 +11,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
-import no.pradhan.agentview.nativeapp.codex.tasks.WeekCell
-import no.pradhan.agentview.nativeapp.codex.tasks.boardRows
 import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.ranked
@@ -164,38 +162,6 @@ class CodexLogicTest {
             mapOf("status" to "suggested", "tags" to "slack keep-open"),
             reopenPatch("slack auto-done", "suggested")
         )
-    }
-
-    @Test fun boardColumnsHoldTheirRowsWithOverdueFirstInToday() {
-        val items = listOf(
-            item("pm", at = ms(2026, 11, 7, 15)),
-            item("late", at = ms(2026, 11, 6, 9)),
-            item("untimed"),
-            item("tue", at = ms(2026, 11, 10, 9)),
-            item("far", at = ms(2026, 11, 20, 9)),
-            item("done", "done", at = ms(2026, 11, 8, 9)),
-        )
-        val f = SYNCED_FIELDS.getValue("meetings").associateWith {
-            JsonNull as kotlinx.serialization.json.JsonElement
-        }.toMutableMap()
-        f["title"] = JsonPrimitive("Standup")
-        f["starts_at"] = JsonPrimitive(ms(2026, 11, 8, 9))
-        val standup = Row("meetings", "m1", WORK, updatedAt = NOW, f = f)
-        val b = boardRows(split(items, null, NOW), listOf(standup), NOW)
-        assertEquals(7, b.days.size)
-        assertEquals(listOf("late", "pm"), b.days[0].tasks.map { it.id })
-        assertEquals(WeekCell(ms(2026, 11, 8), 0, 1), b.days[1].cell)
-        assertEquals(listOf("m1"), b.days[1].meetings.map { it.id })
-        assertEquals(listOf("tue"), b.days[3].tasks.map { it.id })
-        assertTrue(b.days[2].tasks.isEmpty() && b.days[2].meetings.isEmpty())
-        assertEquals(1, b.later)
-        assertEquals(1, b.nodate)
-    }
-
-    @Test fun moveToDayKeepsTheTimeOfDay() {
-        assertEquals(ms(2026, 11, 10, 15, 20), moveToDay(ms(2026, 11, 7, 15, 20), ms(2026, 11, 10)))
-        assertEquals(ms(2026, 11, 10, 9), moveToDay(null, ms(2026, 11, 10)))
-        assertNull(moveToDay(ms(2026, 11, 10, 8), ms(2026, 11, 10)))
     }
 
     @Test fun rankedRowsKeepTheirDraggedOrder() {

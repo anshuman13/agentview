@@ -210,7 +210,6 @@ fun TaskRowView(
     pick: RowPick? = null,
     mark: String? = null,
     todayLate: Boolean? = null,
-    stacked: Boolean = false,
     onOpen: () -> Unit
 ) {
     val isDone = row.status == "done" || row.status == "dismissed"
@@ -228,7 +227,6 @@ fun TaskRowView(
     } else {
         day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
     }
-    // On a board column the badge goes under the title so the title keeps the column width.
     val badge: (@Composable () -> Unit)? = if (day?.badge != null) {
         (
             {
@@ -270,10 +268,7 @@ fun TaskRowView(
                         }
                     }
                 },
-                state = if (stacked || badge == null) null else ({ badge() }),
-                stateSlot = !stacked,
-                below = if (stacked && badge != null) ({ badge() }) else null,
-                belowGap = Tokens.sp2,
+                state = badge?.let { { it() } },
                 menu = { dismiss -> TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,

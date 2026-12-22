@@ -69,14 +69,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
-import no.pradhan.agentview.nativeapp.codex.tasks.setTasksBoard
-import no.pradhan.agentview.nativeapp.codex.tasks.setTasksWeek
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.tasks.tasksBoard
-import no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
-import no.pradhan.agentview.nativeapp.net.KeyValue
-import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -120,7 +114,7 @@ private fun greeting(now: Long) = when (
 
 private fun fabShown(page: CodexPage) = page == Tasks
 
-private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
+private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
     var page by pageS
     var routeText by routeS
     var editKey by editS
@@ -129,7 +123,6 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     var searching by searchingS
     var query by queryS
     var picked by pickS
-    val board get() = boardS.value
 
     // The Board page's Display sheet, opened from the header.
     var boardDisplay by mutableStateOf(false)
@@ -147,18 +140,6 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     }
     fun toggleChip(c: String) { chipS.value = (if (c in chips) chips - c else chips + c).joinToString(",") }
     fun openRow(r: Row) { editKey = r.key }
-    fun setBoard(on: Boolean) {
-        boardS.value = on
-        setTasksBoard(kv, on)
-    }
-
-    // The Tasks week strip, off until Week is picked in the More menu.
-    var week by mutableStateOf(tasksWeek(kv))
-        private set
-    fun toggleWeek() {
-        week = !week
-        setTasksWeek(kv, week)
-    }
     fun back() {
         if (picked != null) {
             picked = null
@@ -174,7 +155,7 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
 }
 
 @Composable
-private fun rememberCodexNav(kv: KeyValue) = CodexNav(
+private fun rememberCodexNav() = CodexNav(
     rememberSaveable(stateSaver = CodexPageSaver) { mutableStateOf(Overview) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
@@ -184,8 +165,6 @@ private fun rememberCodexNav(kv: KeyValue) = CodexNav(
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     remember { mutableStateOf<Set<String>?>(null) },
-    kv,
-    remember { mutableStateOf(tasksBoard(kv)) },
 )
 
 @Composable
@@ -223,7 +202,7 @@ fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsStateWithLifecycle()
     val filterKey by hub.codexFilter.collectAsStateWithLifecycle()
     val profile = filterKey.takeIf { it != "all" }
-    val nav = rememberCodexNav(remember(hub) { PrefsKeyValue(hub.prefs) })
+    val nav = rememberCodexNav()
     val addRequest by hub.shell.addTask.collectAsStateWithLifecycle()
     LaunchedEffect(addRequest) {
         if (addRequest) {
@@ -395,26 +374,6 @@ private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Co
             val toggle = { nav.decisions = !nav.decisions }
             ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
         }
-    } else if (nav.route == null && page == Tasks && !nav.searching) {
-        { close ->
-            if (nav.board) {
-                MenuItem("List view", "list-unordered", {
-                    close()
-                    nav.setBoard(false)
-                })
-            } else {
-                MenuItem("Board view", "project", {
-                    close()
-                    nav.setBoard(true)
-                })
-            }
-            if (!nav.board) {
-                MenuItem("Week", "calendar", {
-                    close()
-                    nav.toggleWeek()
-                }, checked = nav.week)
-            }
-        }
     } else {
         null
     }
@@ -551,7 +510,7 @@ private fun CodexBody(
             setRecent(
                 foundTask(searchRecent, nav.query, it.key)
             )
-        }, nav.board, nav.week, nav::setBoard) {
+        }) {
             searchQuery = it
             searchScope = "all"
             nav.push("search")

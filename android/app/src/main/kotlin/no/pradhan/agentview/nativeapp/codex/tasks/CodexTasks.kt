@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
-import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.dayEnd
@@ -12,11 +11,8 @@ import no.pradhan.agentview.nativeapp.codex.isAutoDone
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overdue
-import no.pradhan.agentview.nativeapp.codex.overview.PlainRow
 import no.pradhan.agentview.nativeapp.codex.wasUnassigned
-import no.pradhan.agentview.nativeapp.codex.weekday
 import no.pradhan.agentview.nativeapp.codex.whenText
-import no.pradhan.agentview.nativeapp.net.KeyValue
 
 // The open tasks split into sections and day groups, and the item helpers around them.
 class Split(
@@ -114,104 +110,6 @@ fun taskDay(at: Long?, now: Long): String = when {
     at >= dayPlus(now, (UPCOMING_DAYS + 1).toLong()) -> "later"
     else -> dayStart(at).toString()
 }
-
-data class BoardColumn(val day: Long, val tasks: List<String>, val meetings: List<String>)
-data class WeekBoard(val columns: List<BoardColumn>, val later: Int, val nodate: Int)
-
-private val byRank = compareBy<PlainRow> { it.rank ?: RANK_LAST }.thenBy { it.at ?: 0L }
-
-// Today then the next 6 days, overdue open tasks first in Today, each day's open
-// tasks in rank order, meetings in start order.
-fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekBoard {
-    val days = (0L until DAYS_PER_WEEK.toLong()).map { dayPlus(now, it) }
-    val late = mutableListOf<PlainRow>()
-    val due = days.map { mutableListOf<PlainRow>() }
-    var later = 0
-    var nodate = 0
-    for (r in tasks) {
-        if ((r.status ?: "open") != "open") continue
-        when (val d = taskDay(r.at, now)) {
-            "overdue" -> late += r
-            "later" -> later++
-            "nodate" -> nodate++
-            "today" -> due[0] += r
-            else -> due.getOrNull(days.indexOf(d.toLong()))?.add(r)
-        }
-    }
-    val met = days.map { mutableListOf<PlainRow>() }
-    for (r in meetings) {
-        val at = r.at ?: continue
-        if (at >= days[0]) met.getOrNull(days.indexOf(dayStart(at)))?.add(r)
-    }
-    val columns = days.mapIndexed { i, d ->
-        BoardColumn(
-            d,
-            ((if (i == 0) late.sortedWith(byRank) else emptyList()) + due[i].sortedWith(byRank)).map {
-                it.key
-            },
-            met[i].sortedBy { it.at }.map { it.key }
-        )
-    }
-    return WeekBoard(columns, later, nodate)
-}
-
-data class WeekCell(val day: Long, val tasks: Int, val meetings: Int)
-
-data class BoardDay(val cell: WeekCell, val tasks: List<Row>, val meetings: List<Row>)
-data class BoardRows(val days: List<BoardDay>, val later: Int, val nodate: Int)
-
-fun boardRows(s: Split, meetings: List<Row>, now: Long): BoardRows {
-    val tasks = s.overdue + s.today + s.later
-    val taskBy = tasks.associateBy { it.key }
-    val meetingBy = meetings.associateBy { it.key }
-    val b = weekBoard(
-        tasks.map {
-            PlainRow(it.key, it.at, status = it.status, rank = it.rank)
-        },
-        meetings.map { PlainRow(it.key, it.startsAt) },
-        now
-    )
-    val days = b.columns.map { c ->
-        BoardDay(
-            WeekCell(c.day, c.tasks.size, c.meetings.size),
-            c.tasks.mapNotNull(taskBy::get),
-            c.meetings.mapNotNull(meetingBy::get)
-        )
-    }
-    return BoardRows(days, b.later, b.nodate)
-}
-
-const val TASKS_LAYOUT = "tasks_layout"
-
-fun tasksBoard(kv: KeyValue) = kv.get(TASKS_LAYOUT) == "board"
-
-fun setTasksBoard(kv: KeyValue, board: Boolean) = kv.put(TASKS_LAYOUT, if (board) "board" else "list")
-
-const val TASKS_WEEK = "tasks_week"
-
-fun tasksWeek(kv: KeyValue) = kv.get(TASKS_WEEK) == "on"
-
-fun setTasksWeek(kv: KeyValue, on: Boolean) = kv.put(TASKS_WEEK, if (on) "on" else "off")
-
-// The board's columns as counts, overdue left out.
-fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =
-    weekBoard(
-        tasks.filter {
-            taskDay(it.at, now) != "overdue"
-        },
-        meetings,
-        now
-    ).columns.map { WeekCell(it.day, it.tasks.size, it.meetings.size) }
-
-// web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No
-// date.
-fun stripTarget(days: List<Day>, day: Long): String? = days.firstOrNull {
-    it.rows.isNotEmpty() && (it.day ?: Long.MAX_VALUE) >= day
-}?.key
-
-fun stripWeekday(c: WeekCell, i: Int) = if (i == 0) "Today" else weekday(c.day)
-
-fun stripHint(n: Int) = "Tap a day to move $n"
 
 // Today holds what is due before midnight, then one group per source for undated tasks the hub added from a thread
 // (newest first), later tasks by day, then Later, then No date for the other undated tasks (web dayGroups).

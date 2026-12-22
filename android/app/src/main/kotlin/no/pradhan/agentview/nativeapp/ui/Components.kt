@@ -320,7 +320,6 @@ fun ListRow(
     oneLine: Boolean = false,
     clamp: Int = Int.MAX_VALUE,
     below: (@Composable RowScope.() -> Unit)? = null,
-    belowGap: Dp = Tokens.sp4,
     strike: Boolean = false,
     muted: Boolean = false,
     selected: Boolean = false,
@@ -397,7 +396,7 @@ fun ListRow(
             }
             if (below != null) {
                 Row(
-                    Modifier.fillMaxWidth().padding(top = belowGap),
+                    Modifier.fillMaxWidth().padding(top = Tokens.sp4),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
