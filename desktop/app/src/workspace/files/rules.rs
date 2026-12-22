@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use regex::{Captures, Regex, RegexBuilder};
 
-use crate::net::TreeEntry;
+use crate::net::{TreeEntry, by_reason};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TreeRow {
@@ -242,6 +242,15 @@ fn replacement(re: &Regex, m: &Captures, text: &str, by: &str, regex: bool) -> S
     }
     out.push_str(rest);
     out
+}
+
+// What a replace across files says when it is done.
+pub fn replaced(done: usize, failed: &[(String, String)]) -> String {
+    let files = if done == 1 { "file" } else { "files" };
+    match failed {
+        [] => format!("Replaced in {done} {files}"),
+        _ => format!("Replaced in {done} {files}, not in {}", by_reason(failed)),
+    }
 }
 
 // The text with every non-empty match replaced, or only those on the given 1-based lines.

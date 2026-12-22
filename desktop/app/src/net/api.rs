@@ -199,6 +199,22 @@ pub(super) fn error_text(status: u16, body: &str) -> String {
     }
 }
 
+// Files and why each failed, as "a.txt, c.txt (too large); b.png (permission denied)".
+pub fn by_reason(failed: &[(String, String)]) -> String {
+    let mut reasons: Vec<(&str, Vec<&str>)> = Vec::new();
+    for (name, why) in failed {
+        match reasons.iter_mut().find(|(w, _)| w == why) {
+            Some((_, names)) => names.push(name),
+            None => reasons.push((why, vec![name])),
+        }
+    }
+    let parts: Vec<String> = reasons
+        .iter()
+        .map(|(why, names)| format!("{} ({why})", names.join(", ")))
+        .collect();
+    parts.join("; ")
+}
+
 pub fn enc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {

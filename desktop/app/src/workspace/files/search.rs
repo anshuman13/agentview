@@ -8,7 +8,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, SearchInput, fetch, replace_lines, search_regex};
+use super::{OpenFile, SearchInput, fetch, replace_lines, replaced, search_regex};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
 use crate::theme::{Theme, file_icon, icons, tokens};
 
@@ -148,7 +148,8 @@ impl Search {
                         s.hits = r.hits;
                         s.more = r.more;
                     }
-                    Err(e) => s.note = Some(e.to_string()),
+                    // The replace's own failures say more than the search after it.
+                    Err(e) => s.note = Some(s.outcome.take().unwrap_or_else(|| e.to_string())),
                 }
                 cx.notify();
             },
@@ -195,7 +196,7 @@ impl Search {
         fetch(
             cx,
             move || {
-                let (mut done, mut skipped) = (0, 0);
+                let (mut done, mut failed) = (0, Vec::new());
                 for (path, lines) in targets {
                     let wrote = api.read_file(&chat, &path).and_then(|f| {
                         let after = replace_lines(&f.content, &re, &by, regex, Some(&lines));
@@ -204,23 +205,19 @@ impl Search {
                         }
                         match api.write_file(&chat, &path, &after, f.mtime, false)? {
                             Saved::Done(_) => Ok(true),
-                            Saved::Conflict => Err("Changed on disk".into()),
+                            Saved::Conflict => Err("changed on disk".into()),
                         }
                     });
                     match wrote {
                         Ok(true) => done += 1,
                         Ok(false) => {}
-                        Err(_) => skipped += 1,
+                        Err(e) => failed.push((path, e.to_string())),
                     }
                 }
-                (done, skipped)
+                replaced(done, &failed)
             },
-            |s, (done, skipped), cx| {
-                let files = if done == 1 { "file" } else { "files" };
-                s.outcome = Some(match skipped {
-                    0 => format!("Replaced in {done} {files}"),
-                    n => format!("Replaced in {done} {files}, {n} changed on disk or failed"),
-                });
+            |s, outcome, cx| {
+                s.outcome = Some(outcome);
                 cx.emit(FilesChanged);
                 s.search(cx);
             },

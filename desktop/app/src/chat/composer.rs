@@ -12,7 +12,7 @@ use super::head::{
 };
 use super::timeline::icon;
 use super::voice::{self, Heard, Listening, Words};
-use crate::net::{Api, server};
+use crate::net::{Api, by_reason, server};
 use crate::protocol::ClientMessage;
 use crate::shell::RunInTerminal;
 use crate::store::{Drafts, Store};
@@ -39,20 +39,9 @@ pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<Clie
 // A picked or pasted file: its name, mime type, and bytes or why it could not be read.
 type Picked = (String, String, Result<Vec<u8>, String>);
 
-// The line for the files that were not attached; files with the same reason share it.
+// The line for the files that were not attached.
 pub fn not_attached(failed: &[(String, String)]) -> Option<String> {
-    let mut by_reason: Vec<(&str, Vec<&str>)> = Vec::new();
-    for (name, why) in failed {
-        match by_reason.iter_mut().find(|(w, _)| w == why) {
-            Some((_, names)) => names.push(name),
-            None => by_reason.push((why, vec![name])),
-        }
-    }
-    let parts: Vec<String> = by_reason
-        .iter()
-        .map(|(why, names)| format!("{} ({why})", names.join(", ")))
-        .collect();
-    (!parts.is_empty()).then(|| format!("Not attached: {}", parts.join("; ")))
+    (!failed.is_empty()).then(|| format!("Not attached: {}", by_reason(failed)))
 }
 
 // Voice input while the mic is on, or while its last words arrive.
