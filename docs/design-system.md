@@ -125,7 +125,8 @@ The values are in `shared/design/colours.json`, and the Colour page of the Desig
 `primary` fills the main button, a done check and a meter. `accent` marks where you are or what you can act on: the open
 tab line, the current diff block, drop lines, links and switches that are on. `accent_soft` is the wash behind a chosen pill or chip.
 
-In dark every surface is `#191919` and only one tone lies over it, `#252424`: bubbles, menus and the selected row. Cards, fields and panes
+In dark every surface is `#191919` and only one tone lies over it, `#252424`: bubbles, menus and the selected row. The row the
+keys are at is `#3b3a3a`, so that it also shows in a menu. Cards, fields and panes
 are set apart by an outline, never by another grey. The open page in the activity bar is a 36px outlined tile with a 3 by 20px marker at the
 window edge. Other colours have a role of their own:
 
@@ -182,7 +183,7 @@ Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_
 `finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
-buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.
+buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A hub page's main action is `kit::primary`.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
 and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. In a

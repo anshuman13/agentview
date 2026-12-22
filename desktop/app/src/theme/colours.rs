@@ -94,7 +94,7 @@ pub fn dark() -> Colors {
         field: rgb(0x252424).into(),
         list_hover: rgb(0x1f1f1f).into(),
         list_selected: rgb(0x252424).into(),
-        list_focus_selected: rgb(0x252424).into(),
+        list_focus_selected: rgb(0x3b3a3a).into(),
         border: rgba(0xffffff1a).into(),
         border_card: rgba(0xffffff26).into(),
         border_strong: rgba(0xffffff33).into(),

@@ -12,7 +12,7 @@
     "well": { "phone": ["containerLowest"], "dark": "#191919", "light": "#f7f7f5" },
     "hover": { "desktop": ["list_hover"], "phone": ["hover"], "dark": { "desktop": "#1f1f1f", "phone": "#302f2f" }, "light": "#ececeb" },
     "selected": { "desktop": ["list_selected"], "phone": ["selected"], "dark": { "desktop": "#252424", "phone": "#3b3a3a" }, "light": "#e6e5e4" },
-    "focusSelected": { "desktop": ["list_focus_selected"], "dark": "#252424", "light": "#e6e5e4" },
+    "focusSelected": { "desktop": ["list_focus_selected"], "dark": "#3b3a3a", "light": "#e6e5e4" },
     "border": { "desktop": ["border"], "phone": ["border"], "dark": "#ffffff1a", "light": "#0000000f", "werk": "color-hairline-soft" },
     "cardBorder": { "desktop": ["border_card"], "phone": ["borderCard"], "dark": "#ffffff26", "light": "#00000017", "werk": "color-hairline" },
     "outline": { "desktop": ["border_strong"], "dark": "#ffffff33", "light": "#00000029", "werk": "color-hairline-strong" },
