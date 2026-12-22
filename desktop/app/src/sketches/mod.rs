@@ -235,13 +235,14 @@ impl Sketches {
             cx.notify();
             return;
         };
-        self.renaming = None;
         self.note = None;
         if file == name {
+            self.renaming = None;
             cx.notify();
             return;
         }
         let (api, chat) = (self.api.clone(), self.chat.clone());
+        // The field stays until the server took the name.
         self.run(move || api.rename_sketch(&chat, &name, &to), "Not renamed", cx);
     }
 
@@ -262,8 +263,15 @@ impl Sketches {
         cx.spawn(async move |this, cx| {
             let got = cx.background_spawn(async move { call() }).await;
             let _ = this.update(cx, |s, cx| {
-                s.note = got.err().map(|e| format!("{fail}: {e}"));
-                s.load(cx);
+                match got {
+                    Ok(()) => {
+                        s.renaming = None;
+                        s.note = None;
+                        s.load(cx);
+                    }
+                    Err(e) => s.note = Some(format!("{fail}: {e}")),
+                }
+                cx.notify();
             });
         })
         .detach();
@@ -604,11 +612,14 @@ impl Sketches {
                     cx.notify();
                 }))
         }));
+        let failed = self.error.clone().map(|e| {
+            let retry = kit::button("sk-load", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.load(cx)));
+            kit::failed(format!("Could not load sketches: {e}"), Some(retry), &c)
+        });
+        let waits = failed.is_none();
+        let column = column.children(failed);
         let Some(list) = list else {
-            return column.child(match &self.error {
-                Some(e) => kit::empty(format!("Could not load sketches: {e}"), &c).text_color(c.err),
-                None => kit::empty("Loading", &c),
-            });
+            return column.when(waits, |d| d.child(kit::empty("Loading", &c)));
         };
         if list.is_empty() {
             return column.child(kit::empty("No sketches yet. Ask for one with /sketch <what>", &c));
