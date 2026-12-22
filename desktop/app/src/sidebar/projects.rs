@@ -41,19 +41,41 @@ pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
     out
 }
 
-// The session ids of the rows shown, top to bottom: those of open groups, with the started chats of unfolded rows.
-pub fn listed(groups: &[Group], open: impl Fn(&Group) -> bool, unfolded: &[String]) -> Vec<String> {
+// The started chats shown under a row: all of them when it is unfolded, else those at work or waiting on you.
+pub fn under<'a>(row: &Row<'a>, unfolded: &[String], busy: impl Fn(&str) -> bool) -> Vec<&'a SavedSession> {
+    let open = unfolded.contains(&row.chat.session_id);
+    let rows = row.under.iter().copied();
+    rows.filter(|u| open || busy(&u.session_id)).collect()
+}
+
+// The session ids of the rows shown, top to bottom: those of open groups, with the started chats shown under a row.
+pub fn listed(
+    groups: &[Group],
+    open: impl Fn(&Group) -> bool,
+    unfolded: &[String],
+    busy: impl Fn(&str) -> bool,
+) -> Vec<String> {
     let rows = groups.iter().filter(|g| open(g)).flat_map(|g| &g.rows);
-    rows.flat_map(|r| {
-        let under = if unfolded.contains(&r.chat.session_id) {
-            r.under.as_slice()
-        } else {
-            &[]
-        };
-        std::iter::once(r.chat).chain(under.iter().copied())
-    })
-    .map(|c| c.session_id.clone())
-    .collect()
+    rows.flat_map(|r| std::iter::once(r.chat).chain(under(r, unfolded, &busy)))
+        .map(|c| c.session_id.clone())
+        .collect()
+}
+
+// The listed session a chat's session belongs to. A build clears its chat for each task, so its later sessions have the
+// first one as their parent, and only the first is a row.
+pub fn root<'a>(saved: &'a [SavedSession], session: &'a str) -> &'a str {
+    let mut id = session;
+    for _ in 0..8 {
+        match saved
+            .iter()
+            .find(|s| s.session_id == id)
+            .and_then(|s| s.parent_id.as_deref())
+        {
+            Some(parent) => id = parent,
+            None => break,
+        }
+    }
+    id
 }
 
 pub fn inside(path: &str, dir: &str) -> bool {
@@ -89,7 +111,7 @@ pub fn ago(ms: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ago, groups, listed};
+    use super::{ago, groups, listed, root};
     use crate::net::SavedSession;
 
     fn s(id: &str, cwd: &str, at: f64, by: Option<&str>) -> SavedSession {
@@ -124,9 +146,20 @@ mod tests {
             s("c", "/w/x", 2.0, Some("a")),
         ];
         let g = groups(&all);
-        assert_eq!(listed(&g, |_| true, &[]), ["b", "a"]);
-        assert_eq!(listed(&g, |_| true, &["a".into()]), ["b", "a", "c"]);
-        assert_eq!(listed(&g, |g| g.name == "x", &[]), ["a"]);
+        assert_eq!(listed(&g, |_| true, &[], |_| false), ["b", "a"]);
+        assert_eq!(listed(&g, |_| true, &["a".into()], |_| false), ["b", "a", "c"]);
+        assert_eq!(listed(&g, |g| g.name == "x", &[], |_| false), ["a"]);
+        assert_eq!(listed(&g, |_| true, &[], |id| id == "c"), ["b", "a", "c"]);
+    }
+
+    #[test]
+    fn a_later_build_session_belongs_to_the_first() {
+        let mut later = s("later", "/w/x", 2.0, None);
+        later.parent_id = Some("first".into());
+        let all = [s("first", "/w/x", 1.0, Some("a")), later];
+        assert_eq!(root(&all, "later"), "first");
+        assert_eq!(root(&all, "first"), "first");
+        assert_eq!(root(&all, "unsaved"), "unsaved");
     }
 
     #[test]

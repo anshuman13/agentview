@@ -14,8 +14,10 @@ bottom, and the terminal opens over it.
 - **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning; Search hub, Slack summary and
   Design system under More. Up and Down move through the pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`)
 - **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New session here, Start a
-  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A row shows running, needs you or failed;
-  the builds a chat started fold under it. Up and Down move over the listed rows, Enter opens. The footer has Settings
+  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A row shows running, needs you or failed,
+  and a running one lists its agents (or its status) and a build's "7 of 18 done" under the title. The builds a chat
+  started fold under it; those running or waiting on you show even when folded, and a folded
+  project shows the most urgent state inside it. Up and Down move over the listed rows, Enter opens. The footer has Settings
   and Help, which opens the palette. There is no row menu yet (rename, pin, mute, mark unread, archive)
 - **Workspace view**: Work or Personal, then each repo with its chats and worktrees: New chat here, New chat in this
   folder, the branch chip, 5 chats and then Show all
