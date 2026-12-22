@@ -44,6 +44,9 @@ use row::RowView;
 use running::Running;
 use waiting::{TakenBack, Waiting};
 
+use crate::design::step::DesignStep;
+use crate::design::step::cards::card;
+use crate::design::step::rules::{Card, chat_width};
 use crate::hub::Hub;
 use crate::hub::setup::Setup;
 use crate::needs::Needs;
@@ -68,6 +71,11 @@ pub struct Transcript {
     working: Entity<Working>,
     build: Entity<Build>,
     build_line: Fitted<BuildLine>,
+    // The design of its build, beside the chat, and the card of each version under the row it came after.
+    pub design: Entity<DesignStep>,
+    cards: HashMap<String, Vec<Card>>,
+    // The design was on show when it was last looked at.
+    designs: bool,
     running: Fitted<Running>,
     waiting: Fitted<Waiting>,
     // What the newest turn taught Memory, once the hub is there.
@@ -114,10 +122,11 @@ impl Transcript {
         cx: &mut Context<Self>,
     ) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
-        let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
+        let design = cx.new(|cx| DesignStep::new(store.clone(), window, cx));
+        let composer = cx.new(|cx| Composer::new(store.clone(), drafts, design.clone(), window, cx));
         let host = cx.weak_entity();
         let build = cx.new(|cx| Build::new(store.clone(), host, cx));
-        let build_line = cx.new(|cx| BuildLine::new(build.clone(), cx));
+        let build_line = cx.new(|cx| BuildLine::new(build.clone(), design.clone(), cx));
         let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
         let running = cx.new(|cx| Running::new(store.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
@@ -135,8 +144,21 @@ impl Transcript {
             // They come and go with the build, the work and the messages.
             cx.observe(&build, |t, build, cx| {
                 let open = build.read(cx).is_open();
+                // Beside the chat there is room for one of them.
+                if open && t.design.read(cx).on_show() {
+                    t.design.update(cx, |d, cx| d.open(false, cx));
+                }
                 t.composer.update(cx, |b, cx| b.answers_aside(open, cx));
                 t.leave_out_helpers(cx);
+                cx.notify();
+            }),
+            cx.observe(&design, |t, design, cx| {
+                let shows = design.read(cx).on_show();
+                if shows && !std::mem::replace(&mut t.designs, shows) && t.build.read(cx).is_open() {
+                    t.build.update(cx, |b, cx| b.toggle(cx));
+                }
+                t.designs = shows;
+                t.place_cards(cx);
                 cx.notify();
             }),
             cx.subscribe(&build, |t, _, _: &build::Read, cx| t.leave_out_helpers(cx)),
@@ -159,6 +181,9 @@ impl Transcript {
             working: cx.new(|cx| Working::new(store.clone(), cx)),
             build,
             build_line: Fitted::new(build_line, cx),
+            design,
+            cards: HashMap::new(),
+            designs: false,
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
             learned: None,
@@ -213,6 +238,7 @@ impl Transcript {
     pub fn above_state(&self, cx: &App) -> serde_json::Value {
         serde_json::json!({
             "build": self.build_line.view.read(cx).bridge_state(),
+            "design": self.build_line.view.read(cx).design_state(),
             "running": self.running.view.read(cx).bridge_state(),
             "waiting": self.waiting.view.read(cx).bridge_state(),
         })
@@ -237,8 +263,32 @@ impl Transcript {
         self.running.view.update(cx, |r, cx| r.leave_out(ids, cx));
     }
 
-    // Brings the chat back when its build's list has its place.
+    // Puts each version's card under the row it came after, and measures the rows whose cards changed.
+    fn place_cards(&mut self, cx: &mut Context<Self>) {
+        let store = self.store.clone();
+        let chats = &store.read(cx).chats;
+        let at = |r: &Row| chats.events.get(r.event).map_or(i64::MAX, |e| e.at());
+        let times: Vec<i64> = self.rows.iter().map(at).collect();
+        let whole = chats.earlier == 0;
+        let mut cards: HashMap<String, Vec<Card>> = HashMap::new();
+        for (ix, card) in self.design.read(cx).cards(&times, whole) {
+            cards.entry(self.rows[ix].key.clone()).or_default().push(card);
+        }
+        let old = std::mem::replace(&mut self.cards, cards);
+        let moved = |r: &Row| old.get(&r.key) != self.cards.get(&r.key);
+        let changed: Vec<usize> = (0..self.rows.len()).filter(|ix| moved(&self.rows[*ix])).collect();
+        for ix in changed {
+            self.remeasure(ix, cx);
+        }
+    }
+
+    // Brings the chat back when its build's list or design has its place.
     pub fn uncover(&self, cx: &mut Context<Self>) {
+        self.design.update(cx, |d, cx| {
+            if d.instead && d.on_show() {
+                d.open(false, cx);
+            }
+        });
         self.build.update(cx, |b, cx| {
             if b.instead && b.is_open() {
                 b.toggle(cx);
@@ -302,7 +352,13 @@ impl Transcript {
             let view = cx.new(|cx| RowView::new(list, row, &event, cx));
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
         }
-        self.views[&row.key].element(self.wide)
+        let view = self.views[&row.key].element(self.wide);
+        let Some(cards) = self.cards.get(&row.key) else {
+            return view;
+        };
+        let c = Theme::of(cx).c;
+        let cards = cards.iter().map(|v| card(&self.design, v, &c));
+        div().child(view).children(cards).into_any_element()
     }
 
     // Brings the list in line with the held events: a new chat starts over, the same chat splices. The rows of the
@@ -386,6 +442,7 @@ impl Transcript {
                 cx.notify();
             });
         }
+        self.place_cards(cx);
         let empty = self.empty(cx);
         self.setup.update(cx, |s, cx| s.set_empty_chat(empty, cx));
         self.land(cx);
@@ -537,8 +594,16 @@ impl Render for Transcript {
             .collect();
         let store = self.store.clone();
         self.asks.keep(asked, &store, window, cx);
+        let designs = self.design.read(cx).on_show();
+        let chat_w = chat_width(f32::from(self.room));
+        self.design.update(cx, |d, _| d.instead = designs && chat_w.is_none());
+        if designs && chat_w.is_none() {
+            return div().flex().size_full().child(self.design.clone());
+        }
+        let area = chat_w.filter(|_| designs);
+        let total = area.map_or(self.room, px);
         let open = self.build.read(cx).is_open();
-        let fit = build::fit(open, f32::from(self.room));
+        let fit = build::fit(open, f32::from(total));
         self.build.update(cx, |b, _| b.instead = fit == Room::Instead);
         // Drawn again only when it changes itself.
         let list = |w: DefiniteLength| {
@@ -550,7 +615,7 @@ impl Render for Transcript {
             return div().flex().size_full().child(list(relative(1.)));
         }
         let beside = (fit == Room::Beside).then(|| list(px(build::PANEL_W).into()));
-        let room = self.room - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
+        let room = total - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
         self.wide = room.min(tokens::CHAT_W);
         let line = self.build_line.view.read(cx).shows();
         let line = line.then(|| self.build_line.element(self.wide));
@@ -623,7 +688,19 @@ impl Render for Transcript {
                     .children(waiting)
                     .child(self.box_.element(self.wide)),
             );
-        div().flex().size_full().bg(c.surf_bg).child(chat).children(beside)
+        // The chat's own width beside the design, which takes the rest.
+        let chat = match area {
+            Some(w) => div().flex().flex_none().w(px(w)).h_full().child(chat),
+            None => chat,
+        };
+        let design = area.map(|_| div().flex_1().min_w_0().h_full().child(self.design.clone()));
+        div()
+            .flex()
+            .size_full()
+            .bg(c.surf_bg)
+            .child(chat)
+            .children(design)
+            .children(beside)
     }
 }
 

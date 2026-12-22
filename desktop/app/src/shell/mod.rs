@@ -23,6 +23,7 @@ use serde_json::json;
 
 use crate::chat::Transcript;
 use crate::design::Design;
+use crate::design::step::ShowChat;
 use crate::finance::{self, Finance};
 use crate::held::Unsaved;
 use crate::hub::Hub;
@@ -119,6 +120,8 @@ pub struct Shell {
     page: Page,
     // The transcript is drawn, as `wake` was told.
     chat_shows: bool,
+    // The chat's page shows, and nothing lies over it, as the design beside the chat was told.
+    design_shows: (bool, bool),
     focus: FocusHandle,
     quick: QuickEntry,
     dir: PathBuf,
@@ -313,6 +316,7 @@ impl Shell {
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts, window, cx));
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
+        let beside_chat = transcript.read(cx).design.clone();
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
         let frames = Frames::default();
@@ -403,6 +407,9 @@ impl Shell {
                 let page = go.0;
                 s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
             }),
+            cx.subscribe(&beside_chat, |s, _, _: &ShowChat, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Chat, cx));
+            }),
             cx.subscribe_in(&palette, window, |s, _, run: &Run, window, cx| {
                 s.run_command(&run.0, window, cx)
             }),
@@ -465,6 +472,7 @@ impl Shell {
             palette,
             page: Page::Chat,
             chat_shows: false,
+            design_shows: (false, false),
             focus: cx.focus_handle(),
             quick,
             dir,
@@ -905,6 +913,7 @@ impl Shell {
             "ask": self.ask.read(cx).bridge_state(cx),
         });
         state["build"] = self.transcript.read(cx).build_state(cx);
+        state["buildDesign"] = self.transcript.read(cx).design.read(cx).bridge_state(cx);
         state["needs"] = self.needs.read(cx).bridge_state();
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
         state["above"] = self.transcript.read(cx).above_state(cx);
@@ -1217,6 +1226,13 @@ impl Render for Shell {
             self.chat_shows = shows;
             cx.defer(move |cx| wake::showing_chat(shows, cx));
         }
+        let clear = !self.palette.read(cx).open && !self.workspace.read(cx).switcher.read(cx).open;
+        let design_shows = (self.page == Page::Chat, clear);
+        if self.design_shows != design_shows {
+            self.design_shows = design_shows;
+            let design = self.transcript.read(cx).design.clone();
+            cx.defer(move |cx| design.update(cx, |d, cx| d.set_shown(design_shows.0, clear, cx)));
+        }
         let chat = width.map_or(room, px);
         // Only where it shows: a view touched here redraws the window whenever it changes.
         if shows {
@@ -1310,6 +1326,8 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
     }
 }
 
+#[cfg(test)]
+mod design_tests;
 #[cfg(test)]
 mod keys_tests;
 #[cfg(test)]

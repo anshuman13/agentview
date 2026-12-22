@@ -9,13 +9,15 @@ use gpui_kit::*;
 use gpui_webview::WebView;
 use serde_json::Value;
 
-use super::pins::{self, Spot};
+use super::pins::{self, Heard, Look, Pin, Spot};
 use crate::sketches::rules::sketch_doc;
-use crate::theme::Theme;
+use crate::theme::{Theme, hex};
 
 // The sizes a page is laid out at.
 const DESKTOP: (f32, f32) = (1280., 800.);
 const PHONE: (f32, f32) = (390., 844.);
+// A pin's size on screen, however far the page is scaled.
+const PIN: f64 = 22.;
 // What the document reports once loaded, for the test bridge: a native view is not in `shot`.
 const PROBE: &str = "JSON.stringify({theme: document.documentElement.dataset.theme, w: innerWidth, h: innerHeight, text: (document.body && document.body.innerText || '').slice(0, 60)})";
 
@@ -33,8 +35,11 @@ pub struct Preview {
     web: Option<Entity<WebView>>,
     stage: Size<Pixels>,
     probe: Arc<Mutex<Option<String>>>,
-    // Where clicks go, none for a preview that only shows.
-    spots: Option<Sender<Spot>>,
+    // What its pages tell, none for a preview that only shows.
+    spots: Option<Sender<Heard>>,
+    pins: Vec<Pin>,
+    // What the page shows of the pins, none until it has loaded.
+    drawn: Option<(Vec<Pin>, Look)>,
 }
 
 impl EventEmitter<Spot> for Preview {}
@@ -47,17 +52,26 @@ impl Default for Preview {
             stage: Size::default(),
             probe: Arc::default(),
             spots: None,
+            pins: Vec::new(),
+            drawn: None,
         }
     }
 }
 
 impl Preview {
-    // One where a click does nothing but emit its `Spot`.
+    // One where a click does nothing but emit its `Spot`, and that can show pins.
     pub fn with_spots(cx: &mut Context<Self>) -> Self {
         let (tx, rx) = async_channel::unbounded();
         cx.spawn(async move |this, cx| {
-            while let Ok(spot) = rx.recv().await {
-                if this.update(cx, |_, cx| cx.emit(spot)).is_err() {
+            while let Ok(heard) = rx.recv().await {
+                let told = this.update(cx, |p: &mut Self, cx| match heard {
+                    Heard::Spot(spot) => cx.emit(spot),
+                    Heard::Ready => {
+                        p.drawn = Some(Default::default());
+                        p.draw_pins(cx);
+                    }
+                });
+                if told.is_err() {
                     break;
                 }
             }
@@ -72,6 +86,7 @@ impl Preview {
     // Shows the document, also in place of itself in another state or theme. The web view is made on first use.
     pub fn load(&mut self, doc: &Doc, window: &mut Window, cx: &mut Context<Self>) -> wry::Result<()> {
         *self.probe.lock().unwrap() = None;
+        self.drawn = None;
         let web = match &self.web {
             Some(web) => web.clone(),
             None => {
@@ -107,6 +122,36 @@ impl Preview {
         cx.notify();
     }
 
+    // Back from `hide`, with the document it had and where that was scrolled to.
+    pub fn show(&mut self, cx: &mut Context<Self>) {
+        if let Some(web) = &self.web {
+            web.update(cx, |w, _| w.show());
+        }
+        cx.notify();
+    }
+
+    pub fn set_pins(&mut self, pins: Vec<Pin>, cx: &mut Context<Self>) {
+        self.pins = pins;
+        self.draw_pins(cx);
+    }
+
+    // On a page that has loaded, when it shows other pins or shows them otherwise.
+    fn draw_pins(&mut self, cx: &App) {
+        let (Some(web), Some(drawn)) = (&self.web, &mut self.drawn) else {
+            return;
+        };
+        let c = Theme::of(cx).c;
+        let look = Look {
+            size: PIN / f64::from(zoom(self.device, self.stage)),
+            back: hex(c.accent),
+            text: hex(c.surf_bg),
+        };
+        if drawn.0 != self.pins || (drawn.1 != look && !self.pins.is_empty()) {
+            pins::show(web.read(cx).raw(), &self.pins, &look);
+            *drawn = (self.pins.clone(), look);
+        }
+    }
+
     // The document as the page reports it, from the previous call: the next call has this one's answer.
     pub fn probe(&self, cx: &App) -> Option<Value> {
         let web = self.web.as_ref().filter(|w| w.read(cx).visible())?;
@@ -121,34 +166,38 @@ impl Preview {
             .and_then(|t| serde_json::from_str(&t).ok())
     }
 
-    fn device_size(&self) -> (f32, f32) {
-        if self.device == "phone" { PHONE } else { DESKTOP }
-    }
-
-    // How far the page is scaled so the device fits the stage, at most 1; the page itself zooms by this.
     pub fn zoom(&self) -> f32 {
-        let (w, h) = self.device_size();
-        let (sw, sh) = (f32::from(self.stage.width), f32::from(self.stage.height));
-        if sw <= 0. {
-            return 1.;
-        }
-        let fit = (sw / w).min(1.);
-        if self.device == "phone" && sh > 0. {
-            fit.min(sh / h)
-        } else {
-            fit
-        }
+        zoom(self.device, self.stage)
     }
 
     // The frame's size in the stage: the device's width (desktop fills the height), scaled down to fit.
     fn frame_size(&self) -> (Pixels, Pixels) {
-        let (w, h) = self.device_size();
+        let (w, h) = device_size(self.device);
         let scale = self.zoom();
         if self.device == "phone" {
             (px(w * scale), px(h * scale))
         } else {
             (px(w * scale), self.stage.height.max(px(1.)))
         }
+    }
+}
+
+fn device_size(device: &str) -> (f32, f32) {
+    if device == "phone" { PHONE } else { DESKTOP }
+}
+
+// How far the page is scaled so the device fits the stage, at most 1; the page itself zooms by this.
+fn zoom(device: &str, stage: Size<Pixels>) -> f32 {
+    let (w, h) = device_size(device);
+    let (sw, sh) = (f32::from(stage.width), f32::from(stage.height));
+    if sw <= 0. {
+        return 1.;
+    }
+    let fit = (sw / w).min(1.);
+    if device == "phone" && sh > 0. {
+        fit.min(sh / h)
+    } else {
+        fit
     }
 }
 
@@ -162,6 +211,7 @@ impl Render for Preview {
         {
             let _ = web.read(cx).set_zoom(zoom);
         }
+        self.draw_pins(cx);
         let view = cx.entity();
         div()
             .relative()

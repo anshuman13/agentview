@@ -1,21 +1,28 @@
 // A web view for pins.test.ts, set up as desktop/app/src/design/pins.rs does it: `osascript -l JavaScript pins.jxa.js
-// <pins.js> <page.html> <x> <y>` loads the page, clicks that point as a user would and prints what the page and the
-// app's script saw.
+// <pins.js> <page.html> <x> <y> [<pins>]` loads the page, shows the pins as pins.rs does, clicks that point as a user
+// would and prints what the page and the app's script saw, with the colours in and beside a pin at 100, 150.
 ObjC.import('WebKit');
 ObjC.import('AppKit');
 
 const SIZE = { width: 400, height: 300 };
 
-function run([script, page, x, y]) {
+function colour(image, x, y) {
+  const bitmap = $.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation);
+  const scale = bitmap.pixelsWide / SIZE.width;
+  const at = bitmap.colorAtXY(x * scale, y * scale).colorUsingColorSpace($.NSColorSpace.sRGBColorSpace);
+  return [at.redComponent, at.greenComponent, at.blueComponent].map((part) => Math.round(part * 255));
+}
+
+function run([script, page, x, y, pins]) {
   const read = (file) => $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, $());
-  const got = { spot: [], page: [] };
+  const got = { spot: [], page: [], ready: [] };
   ObjC.registerSubclass({
     name: 'Heard',
     methods: {
       'userContentController:didReceiveScriptMessage:': {
         types: ['void', ['id', 'id']],
         implementation: (_, message) => {
-          got[message.name.js].push(JSON.parse(message.body.js));
+          got[message.name.js].push(JSON.parse(message.body.js || '{}'));
         },
       },
     },
@@ -38,12 +45,12 @@ function run([script, page, x, y]) {
     controller.addUserScript(
       $.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnlyInContentWorld(source, at, true, world),
     );
-  controller.addScriptMessageHandlerContentWorldName(heard, own, 'spot');
+  for (const name of ['spot', 'ready']) controller.addScriptMessageHandlerContentWorldName(heard, own, name);
   add(read(script), own, 0);
   // What a script of the page could see, once it has loaded and again after the click.
   controller.addScriptMessageHandlerContentWorldName(heard, pageWorld, 'page');
   const look = `webkit.messageHandlers.page.postMessage(JSON.stringify({
-    ran: window.ran ?? null, spot: typeof webkit.messageHandlers.spot, href: location.href }))`;
+    ran: window.ran ?? null, width: document.documentElement.scrollWidth, spot: typeof webkit.messageHandlers.spot, href: location.href }))`;
   add(`addEventListener('load', () => ${look}); addEventListener('mouseup', () => setTimeout(() => ${look}, 100))`, pageWorld, 0);
 
   const frame = $.NSMakeRect(0, 0, SIZE.width, SIZE.height);
@@ -51,7 +58,16 @@ function run([script, page, x, y]) {
   const window = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(frame, 0, 2, false);
   window.contentView = web;
   web.loadHTMLStringBaseURL(read(page), $());
-  wait('the page', () => got.page.length === 1);
+  wait('the page', () => got.page.length === 1 && got.ready.length === 1);
+  if (pins) {
+    web.evaluateJavaScriptInFrameInContentWorldCompletionHandler(pins, $(), own, $());
+    let image;
+    const snap = () =>
+      web.takeSnapshotWithConfigurationCompletionHandler($(), (shot) => (image = shot));
+    snap();
+    wait('a picture', () => image);
+    got.colours = [93, 60].map((at) => colour(image, at, 150));
+  }
   const event = (type) =>
     $.NSEvent.mouseEventWithTypeLocationModifierFlagsTimestampWindowNumberContextEventNumberClickCountPressure(
       type,

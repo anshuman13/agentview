@@ -16,7 +16,7 @@ pub struct Chats {
     pub live: Vec<LiveChat>,
     // The live list came, also an empty one.
     pub listed: bool,
-    // The builds that have a spec, the newest last.
+    // The builds that have a spec or a design, the newest last.
     pub builds: Vec<BuildRun>,
     // Live chat ids in the sidebar's order: a chat keeps its row, a new one goes first once.
     pub order: Vec<String>,
@@ -142,7 +142,7 @@ impl Chats {
                 (self.live, self.listed) = (chats, true);
             }
             ServerMessage::Runs { mut runs } => {
-                runs.retain(|r| r.kind == "build" && r.spec.is_some());
+                runs.retain(|r| r.kind == "build" && (r.spec.is_some() || r.design.is_some()));
                 changed.runs = runs != self.builds;
                 self.builds = runs;
             }
@@ -160,7 +160,7 @@ impl Chats {
         self.find(id).map(|i| &self.events[i])
     }
 
-    // The chat's newest build, once its spec is written.
+    // The chat's newest build, once it has a design or a spec.
     pub fn build(&self, chat: &str) -> Option<&BuildRun> {
         self.builds.iter().rfind(|r| r.chat_id == chat)
     }

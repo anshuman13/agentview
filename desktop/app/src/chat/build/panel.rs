@@ -373,6 +373,7 @@ impl Build {
         let act = n.act.map(|act| {
             let label = match act {
                 Act::Resume(label) => label,
+                Act::Design => "Show design",
                 Act::Review => "Review changes",
             };
             Button::new("build-act")
@@ -389,6 +390,14 @@ impl Build {
                 .debug_selector(|| "build-spec".into())
                 .small()
                 .on_click(cx.listener(|b, _, _, cx| b.open_spec(cx)))
+        });
+        let start = n.start.then(|| {
+            Button::new("build-design")
+                .label("Start design")
+                .debug_selector(|| "build-design".into())
+                .small()
+                .disabled(self.acting)
+                .on_click(cx.listener(|b, _, _, cx| b.start_design(cx)))
         });
         let buttons = act.is_some() || spec.is_some();
         div()
@@ -411,7 +420,9 @@ impl Build {
                         .flex()
                         .gap(tokens::SPACE_8)
                         .mt(tokens::SPACE_8)
+                        .flex_wrap()
                         .children(act)
+                        .children(start)
                         .children(spec),
                 )
             })

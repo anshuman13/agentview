@@ -126,6 +126,9 @@ pub fn phase(run: &BuildRun) -> Option<&'static str> {
         Some("check") => Some("Final check and review"),
         Some("more") => Some("Looking for more work"),
         Some("recap") => Some("Writing the recap"),
+        Some("design") => Some("Drawing the design"),
+        Some("spec") => Some("Writing the spec"),
+        Some("compare") => Some("Comparing the built screens"),
         _ => None,
     }
 }
@@ -134,6 +137,8 @@ pub fn phase(run: &BuildRun) -> Option<&'static str> {
 pub enum Act {
     // Goes on, with the button's label.
     Resume(&'static str),
+    // The answer is given beside the chat, on the design or the built screens.
+    Design,
     Review,
 }
 
@@ -148,6 +153,8 @@ pub struct Notice {
     pub spec: bool,
     // It waits for you.
     pub needs: bool,
+    // Before the first task its screens can still be designed first.
+    pub start: bool,
 }
 
 // `asks`: a question waits in the chat, and its answer lets the build go on.
@@ -160,6 +167,7 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
         primary: true,
         spec: false,
         needs: false,
+        start: false,
     };
     if run.state == "done" {
         return Some(finished(run, flow, &tally));
@@ -185,6 +193,7 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
             act: Some(Act::Resume("Build all")),
             spec: true,
             needs: true,
+            start: run.design.is_some(),
             ..resume(
                 format!("Ready to build · {}", plural(flow.total as usize, "task")),
                 "Nothing starts before you say so.".into(),
@@ -204,6 +213,11 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
                 "Try now",
             )
         }
+        w if w.starts_with("Choose how to start") || w.starts_with("Look at the ") => Notice {
+            act: Some(Act::Design),
+            needs: true,
+            ..resume(w.to_owned(), String::new())
+        },
         "Paused by you" => resume("Paused by you".into(), format!("{tally}.")),
         w => {
             let title = match blocked {
@@ -265,6 +279,7 @@ fn finished(run: &BuildRun, flow: &BuildFlow, tally: &str) -> Notice {
         primary: true,
         spec: false,
         needs: false,
+        start: false,
     }
 }
 
@@ -514,6 +529,14 @@ mod tests {
             )
         );
         assert_eq!(paused("Paused by you", json!({})).1, "2 of 7 done.");
+        // Resume does nothing for an answer that is given on the screens themselves.
+        let looks = notice(
+            &run(json!({ "state": "paused", "why": "Look at the design" })),
+            &f,
+            false,
+        )
+        .unwrap();
+        assert_eq!((looks.act, looks.needs), (Some(Act::Design), true));
         assert_eq!(notice(&run(json!({ "state": "running" })), &f, false), None);
         // An answer lets the build go on, so Resume would only be in its way.
         let stuck = run(json!({ "state": "paused", "why": "waiting for your approval" }));

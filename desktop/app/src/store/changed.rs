@@ -10,7 +10,7 @@ pub struct Changed {
     pub session: bool,
     pub live: bool,
     pub pending: bool,
-    // The builds with a spec.
+    // The builds with a spec or a design.
     pub runs: bool,
     // The stream's link, a failed command, and the older page's state.
     pub link: bool,

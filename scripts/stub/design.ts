@@ -12,7 +12,7 @@ import { STOPPED_BY_YOU, Runs } from '../../server/src/session/build/runs';
 import type { AgentSession } from '../../server/src/session/session';
 import { designRoutes } from '../../server/src/http/designRoutes';
 import type { RouteDeps } from '../../server/src/http/routeTypes';
-import { APPROVE, PAUSED_BY_YOU } from '../../shared/build/build';
+import { APPROVE, FAILED, PAUSED_BY_YOU } from '../../shared/build/build';
 import {
   CHOOSE_PATH,
   COMPARING,
@@ -104,7 +104,9 @@ const STEPS = [
   'done',
 ] as const;
 type Step = (typeof STEPS)[number];
-export const DESIGN_STATES = STEPS.map((s) => `design-${s}`);
+// The turn that draws version 4 fails.
+const LOST = 'design-failed';
+export const DESIGN_STATES = [...STEPS.map((s) => `design-${s}`), LOST];
 
 export class DesignBuild {
   private readonly events: ChatEvent[] = [];
@@ -193,14 +195,18 @@ export class DesignBuild {
       runs: () => this.runs.list(),
       host: { req: async ({ act }: { act: DesignAct }) => this.acts.act(act) },
     } as unknown as RouteDeps);
-    for (const step of STEPS.slice(0, DESIGN_STATES.indexOf(name) + 1)) this.steps[step]();
+    const last = name === LOST ? 'design-redraw' : name;
+    for (const step of STEPS.slice(0, DESIGN_STATES.indexOf(last) + 1)) this.steps[step]();
+    if (name === LOST) this.pause(FAILED);
     this.made = true;
   }
 
   // The parts of a chat session that the design code uses.
   private session() {
     const push = (event: ChatEvent) => {
-      this.events.push(event);
+      // The first steps take their time from the clock of the versions, so each message is before its version.
+      if (!this.made) this.clock += MIN;
+      this.events.push(this.made ? event : { ...event, at: this.clock });
       this.changed();
     };
     const running = () => this.run.state === 'running';

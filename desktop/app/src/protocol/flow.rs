@@ -1,6 +1,8 @@
 // A build run and its tasks as lanes: the `ChatRun` fields the window reads, and `BuildFlow` of shared/build/flow.ts.
 use serde::Deserialize;
 
+use super::RunDesign;
+
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BuildRun {
@@ -29,6 +31,8 @@ pub struct BuildRun {
     // The commit it started from.
     pub base: Option<String>,
     pub check: Option<BuildCheck>,
+    // Its screens are designed or were asked about, from before it has a spec.
+    pub design: Option<RunDesign>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

@@ -53,6 +53,17 @@ Redacted blocks arrive empty and Codex chats send none.
   question is answered in its row. The chat's own build has its line above this one, and its helpers show in the build's
   list only ([runs.md](runs.md)). A click on a command shows its output, on a build or side chat opens it. The rules are
   shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
+- **Design of a build** (`desktop/app/src/design/step/`, [runs.md](runs.md#design-step)): right of the chat while its build waits for a choice, a
+  design or the spec; Build closes it. In a narrow window it takes the chat's place, with a way back. Closed, a line above
+  the box says what waits and opens it. It starts with the three paths, the picked one marked with its reason, Change, and
+  Start design or Write the spec; Start design also stands beside Build all. Then the steps on top, a tab per screen
+  (ticked when approved), its versions and states in one bar, the design, and a foot with what is approved, Compare with
+  the reference, and Approve. A version being drawn shows "Drawing version 3" with Stop, a turn that failed its reason with
+  Try again, and a version that is gone or too large says so and offers the others. The chat has a card for each version
+  - A click on the design pins a numbered note, written in the field under it, since a web view covers what the app draws on
+    it. A click on a pin or a note edits it. The notes go along with the next message
+  - While the design waits, the box ("Say what to change") asks for the next version of the one on show, also empty when
+    notes are pinned there. "Approve ..." and commands go as typed
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
   usage limit resets. Remove puts the text back in an empty box, so it is also how you edit. One the agent had read by

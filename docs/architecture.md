@@ -188,7 +188,9 @@ and `usage.json`),
 `settings/` (Settings: Appearance, Editor, Models, Macs, Tools and About groups; `prefs.rs` keeps
 `gpui-settings.json`, and picking a Mac restarts the app on it), `design/` (the design system site: guidelines from
 `docs/design/*.md`, the token swatches in dark and light, and the shared GPUI pieces with live demos; beside it
-`preview.rs` and `pins.rs`, the guarded web view for HTML an agent drew),
+`preview.rs` and `pins.rs`, the guarded web view for HTML an agent drew, and `step/`, the design of a build beside its
+chat: `mod.rs` holds what the server says and what you are doing, `rules.rs` decides what shows, and the choice, the
+area and the version cards draw in `choice.rs`, `view.rs` and `cards.rs`),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read
 lately), `sketches/` (the chat's HTML sketches; `rules.rs` ports `shared/text/sketches.ts` with the `sketch-*.json`
 fixtures), `palette/` (the ⌘K command palette over every sidebar page, the workbench actions, the chats and
@@ -206,8 +208,9 @@ sandboxed document `sketch_doc` builds, in the theme and the state (`html[data-s
 the size of a desktop or a phone and scaled to fit. A preview made `with_spots` also emits a `Spot` for each click: the
 place in percent of the page and the text of the element there. The script that finds it, `pins.js`, is added by
 `pins.rs` in a WebKit content world of its own, so a page cannot reach it; `scripts/pins.test.ts` runs it in a real web
-view, behind the head of `sketch_doc`. A native web view paints over GPUI content in its bounds, so it is hidden while
-another page or the palette shows, and ⌘P over Sketches opens the files page first.
+view, behind the head of `sketch_doc`. It also draws the numbered pins of the notes inside the page, in a closed shadow
+root, because GPUI cannot draw over a web view. A native web view paints over GPUI content in its bounds, so it is hidden while
+another page, the palette or a menu shows, and ⌘P over Sketches opens the files page first.
 
 Energy rules for `desktop/app/src`. A window at rest draws no frames, and a hidden one does no work:
 - Every repeating timer goes through `shell/wake.rs`: `every` and `wait` with a scope (`Window`, `Page` or `Panel`), and
