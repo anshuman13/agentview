@@ -16,6 +16,9 @@ use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, NetResult, TreeEntry, h
 use crate::sidebar::parts;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
+// A repo with up to this many files and folders at its top opens with those folders unfolded.
+const FEW: usize = 8;
+
 #[derive(Debug, Clone, PartialEq)]
 enum Edit {
     Create { parent: String, dir: bool },
@@ -28,6 +31,8 @@ pub struct Explorer {
     dirs: HashMap<String, Vec<TreeEntry>>,
     expanded: HashSet<String>,
     loading: HashSet<String>,
+    // The chat's repo is not listed yet since the chat opened.
+    fresh: bool,
     pub rows: Vec<TreeRow>,
     pub selected: Option<String>,
     edit: Option<Edit>,
@@ -90,6 +95,7 @@ impl Explorer {
             dirs: HashMap::new(),
             expanded: HashSet::new(),
             loading: HashSet::new(),
+            fresh: true,
             rows: vec![],
             selected: None,
             edit: None,
@@ -264,6 +270,8 @@ impl Explorer {
         self.chat = chat.to_owned();
         self.dirs.clear();
         self.expanded.clear();
+        self.loading.clear();
+        self.fresh = true;
         self.selected = None;
         self.edit = None;
         self.unread = None;
@@ -290,15 +298,22 @@ impl Explorer {
         if self.chat.is_empty() || !self.loading.insert(path.clone()) {
             return;
         }
-        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let (api, chat, of) = (self.api.clone(), self.chat.clone(), self.chat.clone());
         fetch(
             cx,
             move || (api.dir(&chat, &path), path),
-            |e, (r, path), cx| {
+            move |e, (r, path), cx| {
+                // Another chat opened since.
+                if e.chat != of {
+                    return;
+                }
                 e.loading.remove(&path);
                 match r {
                     Ok(list) => {
                         e.unread = None;
+                        if path.is_empty() && std::mem::take(&mut e.fresh) {
+                            e.unfold_top(&list);
+                        }
                         e.dirs.insert(path, list);
                     }
                     Err(err) => {
@@ -323,6 +338,13 @@ impl Explorer {
                 e.relist(cx);
             },
         );
+    }
+
+    fn unfold_top(&mut self, top: &[TreeEntry]) {
+        let shown = || top.iter().filter(|t| !t.hidden);
+        if shown().count() <= FEW {
+            self.expanded.extend(shown().filter(|t| t.dir).map(|t| t.name.clone()));
+        }
     }
 
     fn relist(&mut self, cx: &mut Context<Self>) {
