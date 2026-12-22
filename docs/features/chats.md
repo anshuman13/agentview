@@ -76,11 +76,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 - The header is one line: Chats, the title over "folder · Working 3m", a ring with the context used (amber from 80%, a tap
   opens Context) and the menu, which starts with New chat and has the chat that started this one, its pull request and
-  its agents when there are any. At most one more row sits under it: offline, the build's task line, or the builds this
-  chat started, folded
+  its agents when there are any. At most one more row sits under it: offline, or the build's task line
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the folder and state line, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
-  prompt, or the title when there is none, and the tab bar hides. Scrolling up or reaching the end brings both back
+  prompt, or the title when there is none, and the tab bar and the Running line hide. Scrolling up or reaching the end
+  brings them back
 - An older turn shows its prompt, one line for its work and its final reply. The last turn keeps Claude's text between its
   runs of steps, in order (`foldTurns` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
 - A run of steps is one muted line in words, "Edited 3 files, ran 2 commands", with failures counted in red (`stepWords` in
@@ -95,10 +95,16 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A subagent shows where its Agent call ran, with type, steps, tokens and time. Agents started together form one group:
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
-- Background shells are listed above the composer with their label, time, Stop and last 40 output lines
-  (`BackgroundShellsLogic.kt`, `shared/fixtures/shell-rows.json`). On the phone the list
-  scrolls after four rows, and a tap on the Running heading folds it to one line in every chat until it is opened again
-- The latest to-do list shows as a card above the composer until all items are done and the turn has ended
+- **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build, 3
+  commands", or "To do 2 of 5" when only Claude's list is open), with "needs you" when a build or side chat waits. The
+  right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens Sessions. A
+  build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
+  or type it shows only when something needs you
+- **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
+  chats (from `/subtask`, while they are open), Commands (time, last output line, Stop; a tap shows the command and its
+  last 40 output lines) and To do. A chat on a run has the run's state on top, and agents that have ended are folded at
+  the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both; the command rows
+  are in `BackgroundShellsLogic.kt` (`shared/fixtures/shell-rows.json`)
 - A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there.
   When Claude reported finished tasks meanwhile it says "3 things done", and a tap lists them (`doneWhileAway`). Leaving the app counts as leaving the chat
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
@@ -222,8 +228,9 @@ commit (`GET /api/chat/subchats`); a tap opens one read-only, paged from `GET /a
 
 ## Agents
 
-The phone's Agents sheet lists the chat's subagents with status, time and tokens; a tap opens the report, prompt and
-steps, and Back returns to the list. Agents started by a Workflow call are listed under the workflow's name. A running
+The phone's Running sheet, also opened by Agents in the chat's menu, lists the running subagents with their latest step
+and time, and the ended ones with status, time and tokens. A tap opens the report, prompt and steps, and Back returns to
+the list. Ended agents of a Workflow call are listed under the workflow's name. A running
 agent's time counts from its Agent call, or from the server's live agent list when that call is not loaded.
 
 A chat rebuilt from its Claude session file after a host restart puts each subagent's steps right after its Agent call.

@@ -50,7 +50,7 @@ instructions; the review buttons send a prompt that ends in report findings, and
 mid-turn. Continue in terminal copies `codex resume <id>` (an OpenRouter chat has no such row). The MCP page of a Codex
 chat probes the servers in `~/.codex/config.toml` (read through Codex's own `config/read`) plus `agentview`; Add, Disable and Log in
 write that file through Codex (never the `agentview` entry), and the connector rows are the ChatGPT apps, with a toggle and a Sign in
-link. Spawned Codex subagents show in the phone's Agents sheet, also after a reopen. Chat search, Sessions search and @chat mentions find
+link. Spawned Codex subagents show in the phone's Running sheet, also after a reopen. Chat search, Sessions search and @chat mentions find
 Codex chats too, and idle Codex chats get summaries. Every turn records its tokens, and the Usage page has a Codex section with the plan limits. A scheduled coding job can run on Codex: the job page offers the enabled
 providers, and the job chat runs in Codex's own sandbox (worktree and temp folder writable, approval never, network only to the
 allowed domains).

@@ -1,5 +1,0 @@
-[
-  { "name": "in progress item by its active form", "items": [{ "content": "Read code", "activeForm": "Reading code", "status": "completed" }, { "content": "Write test", "activeForm": "Writing the test", "status": "in_progress" }, { "content": "Ship", "activeForm": "Shipping", "status": "pending" }], "progress": "1 of 3", "current": "Writing the test" },
-  { "name": "first pending when nothing is in progress", "items": [{ "content": "Read code", "activeForm": "", "status": "completed" }, { "content": "Ship", "activeForm": "", "status": "pending" }], "progress": "1 of 2", "current": "Ship" },
-  { "name": "in progress wins over an earlier pending", "items": [{ "content": "A", "activeForm": "", "status": "pending" }, { "content": "B", "activeForm": "Doing B", "status": "in_progress" }], "progress": "0 of 2", "current": "Doing B" }
-]

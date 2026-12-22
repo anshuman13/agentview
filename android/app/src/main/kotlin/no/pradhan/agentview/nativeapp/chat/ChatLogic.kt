@@ -6,10 +6,8 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
 
@@ -33,10 +31,6 @@ fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
     else -> StatusLine("Idle", ChatTone.Idle)
 }
 
-// The agents chip beside the status line (web runLogic agentChipCount): while agents run, the running count the line
-// shows; else every agent in the chat.
-fun agentChipCount(all: Int, running: Int) = if (running > 0) running else all
-
 // How long a turn has worked, in whole minutes, "" in its first one.
 fun workedMinutes(ms: Long): String {
     val m = (ms / MINUTE_MS).toInt()
@@ -52,9 +46,6 @@ fun replyTime(at: Long, now: Long): String = when {
     dayStart(at) == dayStart(now) -> clock(at)
     else -> "${dayLabel(at)} ${clock(at)}"
 }
-
-// Running agents whose Agent call is not loaded yet (web AgentsPane unseen).
-fun unseenAgents(running: List<LiveAgent>, agents: List<Agent>) = running.filter { r -> agents.none { it.id == r.id } }
 
 // What a screen reader hears when a turn ends (web composerLogic turnEnd), checked by shared/fixtures/turn-end.json.
 fun turnEnd(events: List<ChatEvent>, label: String): String {

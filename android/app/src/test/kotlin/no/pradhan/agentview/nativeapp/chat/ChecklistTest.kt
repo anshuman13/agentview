@@ -4,8 +4,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.chat.composer.checklistCurrent
-import no.pradhan.agentview.nativeapp.chat.composer.checklistProgress
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -35,7 +33,7 @@ class ChecklistTest {
     )
 
     @Test
-    fun readsTheNewestListOfTheChatAndNamesWhatIsInProgress() {
+    fun readsTheNewestListOfTheChat() {
         val events =
             listOf(
                 write("a", item("Old", "pending")),
@@ -44,8 +42,6 @@ class ChecklistTest {
             )
         val list = latestChecklist(events)!!
         assertEquals(listOf("Read", "Test", "Ship"), list.map { it.content })
-        assertEquals("1 of 3", checklistProgress(list))
-        assertEquals("Testing", checklistCurrent(list))
         assertNull(latestChecklist(emptyList()))
     }
 

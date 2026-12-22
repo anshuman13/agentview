@@ -70,6 +70,16 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
+// True while the reader scrolls down or types: the bars around the conversation then make room for it.
+@Composable
+internal fun rememberReading(hub: Hub): Boolean {
+    val scrolled by hub.shell.navHidden.collectAsStateWithLifecycle()
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    return scrolled || typing
+}
+
 // While the reader scrolls down or types, one low line with the prompt being read; else the full header.
 @Composable
 internal fun ChatHeader(
@@ -81,12 +91,9 @@ internal fun ChatHeader(
     facts: HeaderFacts,
     onChats: (() -> Unit)?
 ) {
-    val reading by hub.shell.navHidden.collectAsStateWithLifecycle()
-    val ime = WindowInsets.ime
-    val density = LocalDensity.current
-    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val reading = rememberReading(hub)
     Box(Modifier.fillMaxWidth().animateContentSize(tween(Tokens.dur * 2))) {
-        if (reading || typing) {
+        if (reading) {
             ReadingLine(hub, live, panels)
         } else {
             FullHeader(hub, live, session, panels, cwd, facts, onChats)
@@ -162,7 +169,7 @@ private fun FullHeader(
             if (facts.agents > 0 || facts.hasRun) {
                 MenuItem(if (facts.agents > 0) "Agents \u00b7 ${facts.agents}" else "Run", "sparkle", {
                     close()
-                    panels.agents = true
+                    panels.running = true
                 })
             }
             ChatMenuItems(hub, live, session, panels, facts.running, facts.onReview, close)

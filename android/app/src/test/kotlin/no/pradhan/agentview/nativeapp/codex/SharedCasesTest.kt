@@ -36,7 +36,6 @@ import no.pradhan.agentview.nativeapp.app.splitText
 import no.pradhan.agentview.nativeapp.chat.MemoryFile
 import no.pradhan.agentview.nativeapp.chat.MemoryMark
 import no.pradhan.agentview.nativeapp.chat.START_MODES
-import no.pradhan.agentview.nativeapp.chat.agentChipCount
 import no.pradhan.agentview.nativeapp.chat.appendRule
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
@@ -49,8 +48,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
-import no.pradhan.agentview.nativeapp.chat.composer.checklistCurrent
-import no.pradhan.agentview.nativeapp.chat.composer.checklistProgress
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
@@ -926,22 +923,6 @@ class SharedCasesTest {
         for (c in cases("load-error")) assertEquals(c.str("name"), c.str("expected"), loadErrorText(c.str("raw")))
     }
 
-    @Test fun checklist() {
-        for (c in cases("checklist")) {
-            val items = c.getValue(
-                "items"
-            ).jsonArray.map {
-                ChecklistItem(
-                    it.jsonObject.str("content"),
-                    it.jsonObject.str("activeForm"),
-                    it.jsonObject.str("status")
-                )
-            }
-            assertEquals(c.str("name"), c.str("progress"), checklistProgress(items))
-            assertEquals(c.str("name"), c.str("current"), checklistCurrent(items))
-        }
-    }
-
     private fun JsonObject.nullable(k: String) = this[k]?.takeIf { it !is JsonNull }
 
     private inline fun <reified T> JsonElement.decode(): T = protocolJson.decodeFromJsonElement(this)
@@ -1293,16 +1274,6 @@ class SharedCasesTest {
             }
             assertEquals(c.str("name"), c.str("expected"), usedClaimState(facts, c.str("id")))
         }
-    }
-
-    @Test fun agentChipCounts() {
-        for (c in cases(
-            "agent-count"
-        )) assertEquals(
-            c.str("name"),
-            c.getValue("expected").jsonPrimitive.int,
-            agentChipCount(c.getValue("all").jsonPrimitive.int, c.getValue("running").jsonPrimitive.int)
-        )
     }
 
     @Test fun chatState() {

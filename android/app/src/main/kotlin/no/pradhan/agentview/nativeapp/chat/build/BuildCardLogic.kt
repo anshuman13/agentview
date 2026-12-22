@@ -51,7 +51,7 @@ private val STATUS = mapOf(
 
 private val newChat = Regex("new chat \\(([^)]+)\\)")
 
-private fun taskText(b: SpawnedBuild) = when {
+internal fun taskText(b: SpawnedBuild) = when {
     b.total == 0 -> ""
     b.state == "done" || b.state == "stopped" -> "${b.done} of ${b.total} tasks"
     b.state == "running" || b.state == "needs" || b.state == "paused" -> "Task ${minOf(
@@ -99,8 +99,7 @@ data class BuildRow(
 
 fun openBuilds(builds: List<SpawnedBuild>) = builds.filter { it.state != "done" && it.state != "stopped" }
 
-// Every build a chat started, finished ones too, as rows in the build bar with Build
-// all or Resume.
+// Every build a chat started, finished ones too, as rows with Build all or Resume.
 fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
     BuildRow(
         b.sessionId,
@@ -122,5 +121,3 @@ fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
 }
 
 private const val REQUEST_WORDS = 6
-
-fun buildsTitle(n: Int) = if (n == 1) "1 build" else "$n builds"

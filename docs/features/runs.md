@@ -41,16 +41,16 @@ On the phone the tool call shows in the calling chat as a build card (`BuildCard
 spec name, the state (Writing spec, Waiting for approval, Running, Paused, Needs you, Done, Stopped), "Task n of N", the last
 round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events change and every 30 s until the build ends. A
 card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
-build the chat started is open, a bar under the chat header (`BuildBar.kt`, `build-rows.json`) shows one wrapped line per
-build with the same buttons, three builds and then Show all. It is folded to one line until a build waits on you or a tap
-opens it. The build chat's header shows "Started from <parent title>",
+build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
+`build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
+([chats.md](chats.md#phone-transcript)). The build chat's header shows "Started from <parent title>",
 which opens the parent, and what the build does now: "Task n of N · <task> · until HH:MM".
 
 The desktop app has the "Started from" line and its back arrow, but no build card or bar: open the build chat from the
 sidebar and answer there. The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
-On the phone a chat's run heads its Agents sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,
+On the phone a chat's run heads its Running sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,
 and Pause or Resume on a build. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
 run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.

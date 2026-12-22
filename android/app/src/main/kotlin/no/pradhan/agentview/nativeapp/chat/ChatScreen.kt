@@ -27,11 +27,11 @@ import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.app.sketchLink
-import no.pradhan.agentview.nativeapp.chat.build.BuildBar
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.outline.OutlineSheet
+import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.StepsSheet
@@ -43,16 +43,13 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
-import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ops.PullRequest
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.branchPr
-import no.pradhan.agentview.nativeapp.ops.withLiveAgents
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -74,9 +71,9 @@ import no.pradhan.agentview.nativeapp.workspace.ChangesPager
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
 class ChatPanels {
-    var agents by mutableStateOf(false)
+    var running by mutableStateOf(false)
 
-    // The agent open in the Agents sheet; null shows the list.
+    // The agent open in the Running sheet; null shows the list.
     var agent by mutableStateOf<String?>(null)
     var memory by mutableStateOf(false)
     var tools by mutableStateOf(false)
@@ -93,8 +90,8 @@ class ChatPanels {
     internal var composerSheet by mutableStateOf<Picker?>(null)
 
     fun shownAgent(list: List<Agent>): Agent? = agent?.let { id -> list.firstOrNull { it.id == id } }
-    fun closeAgents() {
-        agents = false
+    fun closeRunning() {
+        running = false
         agent = null
     }
     fun openFile(
@@ -207,7 +204,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             HeaderFacts(
                 running,
                 remember(view.events) { lastReplyAt(view.events) },
-                agentChipCount(view.agents.size, live.agentList.size),
+                view.agents.size,
                 run != null,
                 prLoad.data,
                 onReview = if (left.isEmpty()) null else ({ review = 0 }),
@@ -215,7 +212,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             ),
             onChats
         )
-        HeaderExtra(hub, live, session, run, panels, view.events, offline = !connected && hasEvents)
+        HeaderExtra(hub, live, run, panels, offline = !connected && hasEvents)
         Hairline()
         if (panels.find) {
             BackHandler { panels.find = false }
@@ -286,6 +283,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             }
         }
         run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
+        Running(hub, live, session, view, panels, onOpenAgent, onChats)
         if (session?.readOnly == true) {
             EmptyState("Folder missing: this chat is read-only")
         } else {
@@ -303,18 +301,16 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
     if (panels.outline) {
         OutlineSheet(hub, live, running, view.events, earlier) { panels.outline = false }
     }
-    ChatSheets(hub, live, session, withLiveAgents(view.agents, live.agentList), panels, cwd, onOpenAgent, run)
+    ChatSheets(hub, live, session, panels, cwd)
 }
 
-// The one row the header may add: offline, else the build's task line, else the builds this chat started.
+// The one row the header may add: offline, else the build's task line.
 @Composable
 private fun HeaderExtra(
     hub: Hub,
     live: LiveChat,
-    session: SessionInfo?,
     run: ChatRun?,
     panels: ChatPanels,
-    events: List<ChatEvent>,
     offline: Boolean
 ) {
     val openSpec = { spec: String -> panels.openFile(spec, null, live.id, live.sessionId) }
@@ -335,7 +331,6 @@ private fun HeaderExtra(
                 null
             }
         )
-        else -> BuildBar(hub, session?.sessionId, events, openSpec)
     }
 }
 

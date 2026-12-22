@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.chat
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
 
-// The composer's background list: running shells, then the finished ones, each with a muted duration ("Failed" in
+// The rows of background commands: running shells, then the finished ones, each with a muted duration ("Failed" in
 // danger colour for a failed one, a muted "Stopped" for a stopped one) and opening to its command and output.
 data class ShellRow(val toolUseId: String, val label: String, val time: String, val failed: Boolean, val detail: String)
 

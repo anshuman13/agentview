@@ -12,14 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,7 +37,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -49,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -73,14 +69,9 @@ import no.pradhan.agentview.nativeapp.app.hub.chatFiles
 import no.pradhan.agentview.nativeapp.app.hub.interrupt
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.setDirs
-import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
-import no.pradhan.agentview.nativeapp.chat.ShellRow
-import no.pradhan.agentview.nativeapp.chat.shellRows
 import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.chat.transcript.shellText
-import no.pradhan.agentview.nativeapp.chat.transcript.shellTokens
 import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceButton
 import no.pradhan.agentview.nativeapp.net.SessionInfo
@@ -95,7 +86,6 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.fileMention
 
@@ -178,7 +168,6 @@ internal fun Composer(
                 s.set(TextFieldValue(next, TextRange(next.length)))
             }
         }
-        BackgroundShells(hub)
         StaleNote(hub)
         Column(
             Modifier.fillMaxWidth().clip(
@@ -254,114 +243,6 @@ internal fun Composer(
         }
     }
     ComposerSheets(hub, s, session, panels.composerSheet, attach) { panels.composerSheet = it }
-}
-
-// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop;
-// a finished one drops off. Every row opens to its command and output. The heading folds the list to one line, in every
-// chat until it is opened again.
-@Composable
-private fun BackgroundShells(hub: Hub) {
-    val shells by hub.store.state.select { it.session?.shells.orEmpty() }
-    var shown by remember { mutableStateOf(hub.prefs.getBoolean(SHELLS_SHOWN, true)) }
-    val now by rememberNow(shown && shells.any { it.endedAt == null })
-    val rows = shellRows(shells, now)
-    if (rows.running.isEmpty()) return
-    var open by remember { mutableStateOf<String?>(null) }
-    // While any task runs every row keeps a Stop-sized slot at its end, so times and chevrons line up.
-    val slot = rows.running.isNotEmpty()
-
-    @Composable fun ShellLine(t: ShellRow, stop: Boolean) {
-        val expanded = open == t.toolUseId
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable {
-                open = if (expanded) null else t.toolUseId
-            }.semantics {
-                contentDescription = "${t.label}, ${t.time}"
-            },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            AvIcon(if (t.failed) "error" else "terminal", tint = if (t.failed) av.err else av.fgMuted)
-            Text(
-                t.label,
-                Modifier.weight(1f),
-                style = Type.footnote,
-                color = av.fg,
-            )
-            Text(t.time, style = Type.footnote, color = if (t.failed) av.err else av.fgMuted)
-            AvIcon(
-                "chevron-right",
-                null,
-                Tokens.icon,
-                Modifier.rotate(if (expanded) CHEVRON_OPEN_DEG else 0f),
-                tint = av.fgMuted
-            )
-            if (stop) {
-                IconBtn("debug-stop", "Stop ${t.label}", {
-                    hub.stopTask(t.toolUseId)
-                }, enabled = !hub.readOnly, iconSize = Tokens.icon)
-            } else if (slot) {
-                Spacer(Modifier.width(Tokens.touch))
-            }
-        }
-        if (expanded) {
-            // The open output follows its end as a running command writes more.
-            val scroll = rememberScrollState()
-            LaunchedEffect(t.detail, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-            val command = shells.firstOrNull { it.toolUseId == t.toolUseId }?.command.orEmpty()
-            val head = "$ $command"
-            val colored = command.isNotEmpty() && t.detail.startsWith(head)
-            val cmdText = if (colored) shellText(remember(command) { shellTokens(command) }) else null
-            Text(
-                if (cmdText != null) {
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = av.synOperator)) {
-                            append("$ ")
-                        }
-                        append(cmdText)
-                        append(t.detail.substring(head.length))
-                    }
-                } else {
-                    androidx.compose.ui.text.AnnotatedString(t.detail)
-                },
-                Modifier.fillMaxWidth().heightIn(
-                    max = Tokens.touch * 5
-                ).clip(
-                    RoundedCornerShape(Tokens.radiusSm)
-                ).background(av.sunken).verticalScroll(scroll).padding(Tokens.sp4),
-                style = Type.footnote.copy(fontFamily = FontFamily.Monospace),
-                color = av.fg,
-            )
-        }
-    }
-    Column(Modifier.fillMaxWidth().semantics { contentDescription = "Background tasks" }) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(
-                onClickLabel = if (shown) "Hide" else "Show",
-                role = Role.Button
-            ) {
-                shown = !shown
-                hub.prefs.edit().putBoolean(SHELLS_SHOWN, shown).apply()
-            },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            Text("Running ${rows.running.size}", style = Type.footnote, color = av.fgMuted)
-            AvIcon(
-                "chevron-right",
-                null,
-                Tokens.icon,
-                Modifier.rotate(if (shown) CHEVRON_OPEN_DEG else 0f),
-                tint = av.fgMuted
-            )
-        }
-        // Capped, so a long list scrolls instead of pushing the transcript and the message box off the screen.
-        if (shown) {
-            Column(Modifier.heightIn(max = Tokens.touch * SHELL_ROWS).verticalScroll(rememberScrollState())) {
-                rows.running.forEach { key(it.toolUseId) { ShellLine(it, true) } }
-            }
-        }
-    }
 }
 
 @Composable
@@ -591,9 +472,6 @@ internal fun RoundFace(enabled: Boolean = true, glyph: @Composable () -> Unit) {
     }
 }
 
-private const val CHEVRON_OPEN_DEG = 90f
-private const val SHELLS_SHOWN = "shellsShown"
-private const val SHELL_ROWS = 4
 private const val STALE_AFTER_S = 30
 private const val TAIL_CHARS = 12
 private const val STOP_CORNER_PERCENT = 15

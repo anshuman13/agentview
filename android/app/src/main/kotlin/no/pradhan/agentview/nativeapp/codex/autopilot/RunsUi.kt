@@ -21,7 +21,7 @@ import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
-// The run's head in a chat's Agents sheet: Pause or Resume on a build, and Stop.
+// The run's head in a chat's Running sheet: Pause or Resume on a build, and Stop.
 @Composable
 fun RunActions(hub: Hub, run: ChatRun) {
     if (run.kind == "build") {
