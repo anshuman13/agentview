@@ -62,7 +62,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
-import no.pradhan.agentview.nativeapp.chat.leftOutPreferences
 import no.pradhan.agentview.nativeapp.chat.memoryMark
 import no.pradhan.agentview.nativeapp.chat.mergeTail
 import no.pradhan.agentview.nativeapp.chat.recentInRepo
@@ -1889,7 +1888,8 @@ class SharedCasesTest {
             "superseded_by",
             "contested",
             "at",
-            "used_at"
+            "used_at",
+            "pinned"
         )) o[k]?.let { f[k] = it }
         Row("facts", o.str("id"), o.str("profile"), f = f)
     }
@@ -1903,7 +1903,7 @@ class SharedCasesTest {
                     preferenceFacts(c),
                     c.str("profile"),
                     c.getValue("now").jsonPrimitive.long
-                ).map { it.id }
+                ).given.map { it.id }
             )
         }
     }
@@ -1913,7 +1913,7 @@ class SharedCasesTest {
             assertEquals(
                 c.str("name"),
                 c.getValue("expected").jsonPrimitive.int,
-                leftOutPreferences(preferenceFacts(c), c.str("profile"), c.getValue("now").jsonPrimitive.long)
+                givenPreferences(preferenceFacts(c), c.str("profile"), c.getValue("now").jsonPrimitive.long).left.size
             )
         }
     }

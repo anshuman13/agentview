@@ -44,7 +44,7 @@ There is no delete or edit tool; contest, resolve and delete stay with me.
 
 ### Rules in the system prompt
 
-Claude and OpenRouter chats also get "The user's approved preferences:" after the rules: the chat's profile's live Memory claims (no page, not superseded, not old), newest first, at most 15 and 1500 characters (`preferencesText` in `tools/wiki.ts`). It reads the server's hub mirror when the chat starts and pulls again for the next one, so a hub that is down adds no delay and the claim list can lag one chat start. Codex chats do not get it yet.
+Every new chat, Claude, OpenRouter or Codex, also gets "The user's approved preferences:" after the rules: the chat's profile's live Memory claims (no page, not superseded, not contested), pinned first, then newest, up to 6000 characters (`preferencesText` in `tools/wiki.ts`, `shared/fixtures/preferences.json`). A claim that does not fit is skipped, and the text then ends with "N more: use wiki_search". It reads the server's hub mirror when the chat starts and pulls again for the next one, so a hub that is down adds no delay and the claim list can lag one chat start.
 
 Propose facts that stay true: decisions, ownership, how a system works, people and my preferences. One sentence,
 with a source (the chat link, plus Slack, Linear or PR links when known). Search first; do not repeat a live,
@@ -61,7 +61,7 @@ the chat's folder; Claude can mark a claim personal when it is about my personal
 
 | Table | New columns | Notes |
 | --- | --- | --- |
-| facts | state, replaces, added_by | `state` proposed, live or rejected (null means live, so existing rows stay live); `replaces` is the live claim a proposal would supersede; `added_by` is `<provider>:<chat id>` (`claude`, `openrouter` or `codex`), `meeting:<id>`, `slack:<id>` or `you` |
+| facts | state, replaces, added_by, pinned | `state` proposed, live or rejected (null means live, so existing rows stay live); `replaces` is the live claim a proposal would supersede; `added_by` is `<provider>:<chat id>` (`claude`, `openrouter` or `codex`), `meeting:<id>`, `slack:<id>` or `you`; `pinned` is the time a memory was pinned, or null (no client sets it yet) |
 | pages | state | A page Claude proposes is `proposed` until a claim on it is approved |
 
 Approving a claim sets it live, makes its proposed page live, and sets `superseded_by` on the claim it replaces.

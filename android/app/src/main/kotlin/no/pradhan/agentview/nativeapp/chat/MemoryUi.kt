@@ -31,7 +31,6 @@ import no.pradhan.agentview.nativeapp.app.hub.saveFile
 import no.pradhan.agentview.nativeapp.app.hub.saveMemory
 import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.codex.wiki.MEMORY
-import no.pradhan.agentview.nativeapp.codex.wiki.PREFERENCES
 import no.pradhan.agentview.nativeapp.codex.wiki.PREFERENCE_CHARS
 import no.pradhan.agentview.nativeapp.codex.wiki.givenPreferences
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
@@ -286,7 +285,8 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
         }
         if (list != null && !hub.readOnly) AddRule(hub, file, reload)
         // The wiki's Memory claims that new chats in this profile start with.
-        val given = givenPreferences(facts, segmentOf(cwd), now)
+        val preferences = givenPreferences(facts, segmentOf(cwd), now)
+        val given = preferences.given
         SectionHeader("From the wiki", given.size.takeIf { it > 0 }?.toString())
         Text(
             "New chats get these",
@@ -340,10 +340,10 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
                 )
             }
         }
-        val left = leftOutPreferences(facts, segmentOf(cwd), now)
+        val left = preferences.left.size
         if (left > 0) {
             Text(
-                "$left more not given: new chats get the $PREFERENCES newest, up to $PREFERENCE_CHARS characters",
+                "$left more not given: new chats get up to $PREFERENCE_CHARS characters",
                 Modifier.padding(horizontal = Tokens.listPad),
                 style = Type.footnote,
                 color = av.fgMuted

@@ -199,7 +199,7 @@ from `/api/memory` (a Codex chat lists AGENTS.md and `~/.codex/AGENTS.md`).
   editable in the chat's list; `/api/memory/remove` also takes out the MEMORY.md lines that link to the file
 - A memory row is marked Conflicts (like a Memory claim you rejected), In wiki (a current claim restates it) or Stale
   (over 90 days old), by `memoryMark` and `shared/fixtures/memory-marks.json`
-- "From the wiki" lists the Memory claims new chats get: the 15 newest, up to 1500 characters
+- "From the wiki" lists the Memory claims new chats get: pinned first, then newest, up to 6000 characters
   (`shared/fixtures/preferences-left.json`), each with Open in wiki and Retire
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote
   (`shared/fixtures/used-claim-state.json`, `proposal-state.json`, `remembered.json`)

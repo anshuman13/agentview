@@ -364,45 +364,29 @@ fun isOld(f: Row, now: Long): Boolean {
         (f.str("state") != "proposed" && at != null && at > 0 && now - at > RETIRE_AFTER && !recentlyUsed)
 }
 
-const val PREFERENCES = 15
-const val PREFERENCE_CHARS = 1500
+const val PREFERENCE_CHARS = 6000
 
-// The profile's Memory claims that chats get; mirrors shared/workspace/preferences.ts givenPreferences, checked by
-// shared/fixtures/preferences.json.
-fun givenPreferences(facts: List<Row>, profile: String, now: Long): List<Row> {
-    val live = liveRows(
-        facts
-    ).filter {
+// given: the Memory claims chats get, pinned first, then newest; left: those that do not fit in PREFERENCE_CHARS.
+class Preferences(val given: List<Row>, val left: List<Row>)
+
+// Mirrors shared/workspace/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json and
+// preferences-left.json.
+fun givenPreferences(facts: List<Row>, profile: String, now: Long): Preferences {
+    var chars = 0
+    val (given, left) = liveRows(facts).filter {
         it.profile == profile && it.str("page_id").isNullOrEmpty() && it.str("superseded_by").isNullOrEmpty() &&
             it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.str("text") != null
-    }
-    val given = ArrayList<Row>()
-    var chars = 0
-    for (f in live.sortedByDescending { it.long("at") ?: 0L }.take(PREFERENCES)) {
+    }.sortedWith(
+        compareByDescending<Row> { (it.long("pinned") ?: 0L) > 0 }.thenByDescending { it.long("at") ?: 0L }
+    ).partition { f ->
         val length = "- ${f.str("text")!!.replace(Regex("\\s+"), " ").trim()}".length
-        if (chars + length > PREFERENCE_CHARS) break
-        given.add(f)
-        chars += length
+        (chars + length <= PREFERENCE_CHARS).also { if (it) chars += length }
     }
-    return given
+    return Preferences(given, left)
 }
 
-fun ungivenPreferences(facts: List<Row>, now: Long): Set<String> {
-    val given = facts.map { it.profile }.distinct().flatMap { p ->
-        givenPreferences(
-            facts,
-            p,
-            now
-        ).map { it.key }
-    }.toSet()
-    val current = currentClaims(facts)
-    return liveRows(
-        facts
-    ).filter {
-        it.str("page_id").isNullOrEmpty() && current(it) && it.str("contested").isNullOrEmpty() && !isOld(it, now) &&
-            it.key !in given
-    }.map { it.key }.toSet()
-}
+fun ungivenPreferences(facts: List<Row>, now: Long): Set<String> =
+    facts.map { it.profile }.distinct().flatMap { givenPreferences(facts, it, now).left }.map { it.key }.toSet()
 
 class Claim(val fact: Row, val old: List<Row>)
 class ClaimGroup(val heading: String, val claims: List<Claim>)

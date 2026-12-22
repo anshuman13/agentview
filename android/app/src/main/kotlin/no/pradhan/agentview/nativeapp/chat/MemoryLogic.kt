@@ -4,7 +4,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.MEMORY_FILE
 import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.RETIRE_AFTER
-import no.pradhan.agentview.nativeapp.codex.wiki.givenPreferences
 import no.pradhan.agentview.nativeapp.codex.wiki.restatedClaim
 import no.pradhan.agentview.nativeapp.codex.wiki.shortDate
 import no.pradhan.agentview.nativeapp.codex.wiki.similarClaim
@@ -28,11 +27,6 @@ fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): 
     for (t in texts) restatedClaim(t, facts, profile)?.let { return MemoryMark("In wiki", it.str("text") ?: "") }
     return if (file.at > 0 && now - file.at > RETIRE_AFTER) MemoryMark("Stale", "") else null
 }
-
-// How many of the profile's claims chats would get on their own
-// that the 15 or 1500 character limit leaves out.
-fun leftOutPreferences(facts: List<Row>, profile: String, now: Long) =
-    facts.count { givenPreferences(listOf(it), profile, now).isNotEmpty() } - givenPreferences(facts, profile, now).size
 
 fun markLine(m: MemoryMark, at: Long, now: Long) = when (m.mark) {
     "Conflicts" -> "Similar to a claim you rejected: ${m.claim}"

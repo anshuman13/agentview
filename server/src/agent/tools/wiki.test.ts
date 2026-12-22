@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'bun:test';
 import { givenPreferences, type Preference } from '../../../../shared/workspace/preferences.js';
 import { preferencesText, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
+import { hubRows } from '../../integrations/assistant.js';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing.js';
 
 afterEach(() => unstubAllGlobals());
@@ -117,15 +118,46 @@ test('wiki_propose saves nothing for a rejected, narrow, already proposed or liv
   expect(pushed).toHaveLength(2);
 });
 
+type PreferenceCase<T> = { name: string; profile: string; now: number; facts: Preference[]; expected: T };
+const preferenceCases = <T>(file: string) =>
+  JSON.parse(
+    readFileSync(new URL(`../../../../shared/fixtures/${file}.json`, import.meta.url), 'utf8'),
+  ) as PreferenceCase<T>[];
+
 test('givenPreferences follows the shared cases', () => {
-  const cases = JSON.parse(
-    readFileSync(new URL('../../../../shared/fixtures/preferences.json', import.meta.url), 'utf8'),
-  ) as { name: string; profile: string; now: number; facts: Preference[]; expected: string[] }[];
-  for (const c of cases)
+  for (const c of preferenceCases<string[]>('preferences'))
     expect(
-      givenPreferences(c.facts, c.profile, c.now).map((f) => f.id),
+      givenPreferences(c.facts, c.profile, c.now).given.map((f) => f.id),
       c.name,
     ).toEqual(c.expected);
+  for (const c of preferenceCases<number>('preferences-left'))
+    expect(givenPreferences(c.facts, c.profile, c.now).left, c.name).toBe(c.expected);
+});
+
+test('preferencesText ends with how many claims did not fit', async () => {
+  const now = Date.now();
+  const fact = (id: string, text: string, at: number) => ({
+    table: 'facts',
+    id,
+    profile: 'work',
+    deleted: false,
+    updated_at: at,
+    fields: { text, state: 'live', at },
+  });
+  const changes = [
+    fact('short1', 'Use tabs', now),
+    fact('long', 'long rule '.repeat(601), now - 1),
+    fact('short2', 'Write plainly', now - 2),
+  ];
+  // Version 0 is below the mirror's, so it drops the rows of the tests before.
+  stubGlobal(
+    'fetch',
+    vi.fn(async () => json(200, { version: 0, hasMore: false, changes })),
+  );
+  await hubRows('facts');
+  expect(preferencesText('/tmp')).toBe(
+    "The user's approved preferences:\n- Use tabs\n- Write plainly\n1 more: use wiki_search",
+  );
 });
 
 test('preferencesText is empty and does not throw while the hub is unreachable', async () => {

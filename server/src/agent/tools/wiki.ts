@@ -28,13 +28,13 @@ export const WIKI_RULES = [
   'When the user asks to remove a claim, retire it with wiki_retire.',
 ].join(' ');
 
-// The profile's approved Memory claims for the system text, newest first. It reads what the hub mirror holds and pulls
+// The profile's approved Memory claims for the system text, pinned first, then newest. It reads what the hub mirror holds and pulls
 // again for the next chat, so a hub that is down never delays a chat start.
 export function preferencesText(cwd: string): string {
   void hubRows('facts').catch(() => undefined);
-  const lines = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profileOf(cwd)).map((r) =>
-    preferenceLine(r.text as string),
-  );
+  const { given, left } = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profileOf(cwd));
+  const lines = given.map((r) => preferenceLine(r.text as string));
+  if (left) lines.push(`${left} more: use wiki_search`);
   return lines.length ? `The user's approved preferences:\n${lines.join('\n')}` : '';
 }
 

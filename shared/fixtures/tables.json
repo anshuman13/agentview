@@ -45,7 +45,8 @@
     "used_at",
     "why",
     "decided_at",
-    "reject_reason"
+    "reject_reason",
+    "pinned"
   ],
   "pages": [
     "title",

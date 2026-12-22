@@ -46,6 +46,7 @@ export const TABLES: Record<string, string[]> = {
     'why',
     'decided_at',
     'reject_reason',
+    'pinned',
   ],
   pages: ['title', 'section', 'summary', 'sort', 'state'],
   meetings: [
