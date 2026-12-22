@@ -38,7 +38,14 @@ example: boxed-groups
 ## Density
 - Desktop rows are 22px in trees (Explorer, Source Control), 28px in the sidebar and 40px on hub pages, and grow when
   their text wraps. Controls are 26px.
-- Phone rows are 56dp with a title and 72dp with meta.
+- Phone rows are 56dp with a title and 72dp with meta, or 56dp with meta too on Codex Home and in task lists.
+
+## Screen space on the phone
+- The content gets the screen: at most one fixed bar at the top and one at the bottom, and no banner, tip or empty section
+  with a permanent row. Search and the one row of chips scroll away with the list.
+- Home, Tasks and Sessions show at least 8 rows on the first screen when they have them.
+- While you read down a chat its header is one low line, and the tab bar and the Running line hide.
+- Side margins are 16dp, and a card never sits inside another card.
 
 ## Folding
 - A screen holds 5 to 7 rows before anything folds; a list shows its first rows, then "Show all N" or "N more".

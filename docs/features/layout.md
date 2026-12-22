@@ -33,10 +33,9 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
 
 ## Phone
 
-- **Tabs**: Codex, Chat, Sessions and Agents. A quick sideways swipe moves between them, and the new tab slides in from
-  its side. The Chat tab shows a count of what waits on you; Codex, Sessions (chats elsewhere that are Done or need
-  you) and Agents (agents running in the chat on screen) show a dot. Every badge reads one count store (`appCounts` in
-  `CountsLogic.kt`, `shared/fixtures/counts.json`)
+- **Tabs**: Codex, Chat, Sessions and More, which opens the More sheet. The Chat tab counts the requests that wait in the
+  chat on screen, and Sessions the other chats that are Done or need you (`appCounts` in `CountsLogic.kt`,
+  `shared/fixtures/counts.json`)
 - **More sheet**: Settings, Usage, Finance and MCP servers, then Files, Terminal, Source control and Pull requests, then
   Travel, Sketches and Deploy under Other. A link that opens a page closes the sheet
 - **Bottom bar**: the tab bar is a floating pill with a filled pill on the selected tab. Empty and without the
@@ -62,7 +61,7 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
   row deletes instead of snoozing. Every swipe that completes, snoozes, moves, deletes, pins or archives shows one snack
   with Undo for 5 s; a newer swipe replaces it
 - **Haptics**: a swipe action, a completed task, a long press, a pull refresh and a drop give a short tap
-- **Touch targets** are at least 44 dp high
+- **Touch targets** are at least 48 dp high
 - **Offline**: an Offline and reconnecting badge shows after 2 s without the stream. A page that cannot load, and a
   write that fails, say "Can't reach the Mac" or "The Mac took too long to answer", with Retry where the page has it
   (`ui/Format.kt`). The interval sync runs only while the app is visible
@@ -115,8 +114,8 @@ On the phone:
 - A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
   each build row shows "3 of 18" while it runs
 - The row menu (long press) has Resume for a stalled chat, Retry for a failed one, Answer for one that needs you, Pin,
-  Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and left to archive, which asks first.
-  A running or waiting chat only swipes right, and nothing swipes in read-only mode
+  Mark as unread, Mute, Rename, Nest under, Move to section, Close chat and Archive. A row swipes right to pin and left
+  to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode
 - The Bin under the projects shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
   the search has text, a last row "Show N in the bin" lists the binned matches (`shared/fixtures/bin-search.json`)
 - An open chat that failed ends with "Claude stopped: <the error's first line>" and Retry; a stalled one has Resume above

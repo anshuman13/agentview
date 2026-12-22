@@ -147,8 +147,7 @@ Rules the hub and server keep:
 
 **Approvals** on the phone: every yes or no is an `ApprovalCard` with the exact text that goes out, its To line, Not now
 and one button named for the act. An open Slack ask with a draft shows "Reply in Slack" or up to 3 Suggestions
-(`suggestions.json`); Send posts the text as shown. A meeting action to review is the same card, and so is an Autopilot dry
-run whose ask is still open.
+(`suggestions.json`); Send posts the text as shown. A meeting action to review is the same card.
 
 ### Slack summary
 
@@ -273,8 +272,8 @@ only Open.
 The wiki is built from claims with sources (Slack, Linear, PR, Doc, Meeting, Chat). A page belongs to Teams, Projects,
 People, Practices or Pages; claims without a page are Memory.
 
-- **Index**: a search over pages and claims, New page, Ask (a new chat with the claims), Review, Memory and the sections
-  with Needs review marks
+- **Index**: a search over pages and claims, New page, Propose claim (phone), Ask (a new chat with the claims), Review,
+  Memory and the sections with Needs review marks
 - **Claims to look at**: claims untouched for 90 days (Stale), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
