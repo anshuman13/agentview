@@ -1,5 +1,6 @@
 // What the stub answers with STUB_LARGE=1 (`desktop-test.sh --stub --large`): the tool pages and Sessions with about a year of use.
 // Every value is generated from its index, with very long names, words without spaces and empty fields among them.
+import finance from './fixtures/finance.json';
 import sessions from './fixtures/sessions.json';
 
 type Get = Record<string, (u: URL) => unknown>;
@@ -193,7 +194,9 @@ export function largeGet(base: Get): Get {
     '/api/repos': (u) => [...listOf('/api/repos', u), ...sessions.moreRepos],
     '/api/finance': (u) => {
       const page = of('/api/finance', u);
-      const holdings = list(150, holding(firstOf(page, 'holdings')));
+      // The fixture's seven, two of them without a quote and one without a value in NOK, and 18 more.
+      const seven = finance.holdings.map((h) => ({ ...h, day: ago(0) }));
+      const holdings: Row[] = [...seven, ...list(18, holding(firstOf(page, 'holdings')))];
       const sum = (rows: Row[]) => rows.reduce((n, r) => n + Number(r.valueNok ?? 0), 0);
       // The line ends at what these holdings are worth.
       const scale = sum(holdings) / sum(page.holdings as Row[]);
@@ -204,12 +207,15 @@ export function largeGet(base: Get): Get {
         txns: list(3000, txn(firstOf(page, 'txns'))),
       };
     },
-    '/api/finance/market': (u) => ({
-      ...of('/api/finance/market', u),
-      watchlist: list(300, watched),
-      quotes: bySymbol(300, quote),
-      closes: bySymbol(300, closes),
-    }),
+    '/api/finance/market': (u) => {
+      const page = of('/api/finance/market', u);
+      return {
+        ...page,
+        watchlist: [...(page.watchlist as Row[]), ...list(290, watched)],
+        quotes: { ...(page.quotes as Row), ...bySymbol(290, quote) },
+        closes: { ...(page.closes as Row), ...bySymbol(290, closes) },
+      };
+    },
     '/api/travel': () => ({ trips: [longTrip(), ...list(79, trip)], receipts: list(400, receipt), home: '' }),
     '/api/gh/prs': () => list(200, pull),
     '/api/gh/pr/999': pullDetail,

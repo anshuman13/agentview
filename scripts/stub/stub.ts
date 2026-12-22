@@ -970,7 +970,7 @@ const olderDividends = (now: number) =>
     ];
   });
 
-// Buys of Equinor before the sell in the fixture and after it, so a held stock has both on its line.
+// Buys of Equinor before the sell in the fixture and after it, so its line has both. It is held with `--large` only.
 const heldBuys = (now: number) =>
   [
     { key: 'EQNR1', back: 200, quantity: 120, price: 262.5 },
@@ -989,6 +989,10 @@ const heldBuys = (now: number) =>
     amountNok: -quantity * price,
   }));
 
+// Two of the fixture's holdings, one in each account, as a small portfolio is; `--large` has them all (large.ts).
+const smallPortfolio = finance.holdings.filter((h) => ['AAPL', 'VWCE'].includes(h.symbol));
+const nokOf = (rows: { valueNok: number | null }[]) => rows.reduce((sum, h) => sum + (h.valueNok ?? 0), 0);
+
 // The value of both accounts on every weekday of the last 400 days: up over the year, down over the last month, with
 // 20 000 paid in on the way. It ends at what the holdings are worth.
 function snapshotsOf(now: number) {
@@ -1001,7 +1005,7 @@ function snapshotsOf(now: number) {
   };
   const paidIn = days.length - 69;
   return finance.accounts.flatMap(({ id }) => {
-    const end = finance.holdings.reduce((sum, h) => sum + (h.accountId === id ? (h.valueNok ?? 0) : 0), 0);
+    const end = nokOf(smallPortfolio.filter((h) => h.accountId === id));
     const before = id === 'ASK' ? 1 - 20_000 / (end * shape(paidIn)) : 1;
     return days.map((t, i) => ({
       accountId: id,
@@ -1024,13 +1028,12 @@ function financePage() {
     ...finance,
     accounts,
     txns: [...finance.txns, ...heldBuys(now), ...olderBuys(now), ...olderDividends(now)],
-    holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })),
+    holdings: smallPortfolio.map((h) => ({ ...h, day: ymd(now) })),
     snapshots: snapshotsOf(now),
     syncing: false,
   };
 }
 
-// My finances with made-up values: the last 14 payslips (one with holiday pay), dated accounts and weekly net worth over 400 days.
 // Seven used features over the last days, so Feature use shows Used with "Show all".
 function featureUse() {
   const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
@@ -1042,51 +1045,60 @@ function featureUse() {
   return { on: true, days, clients };
 }
 
-function personalPage() {
+// Net worth on each of the last `days` days, up to `end` today: pay and the loan once a month, the investments daily.
+function worthDays(days: number, end: { cash: number; investments: number; equity: number; pension: number }) {
   const now = Date.now();
-  const day = 86_400_000;
+  return Array.from({ length: days }, (_, i) => {
+    const back = days - 1 - i;
+    const months = (shift: number) => Math.floor((back + shift) / 30);
+    const cash = end.cash - months(25) * 1500;
+    const investments = Math.round(end.investments * (1 - back * 0.0004 + 0.02 * Math.sin(back / 9)));
+    const equity = end.equity - months(18) * 4300;
+    const pension = end.pension - months(2) * 2600;
+    const total = cash + investments + equity + pension;
+    return { day: ymd(now - back * 86_400_000), cash, investments, equity, pension, total };
+  });
+}
+
+// Your own finances with made-up values: payslips up to this month (June with holiday pay, less pay in earlier years),
+// an account that was last updated 50 days ago, and net worth for each day.
+function personalPage(months = 14, days = 21, investments = nokOf(smallPortfolio)) {
+  const now = Date.now();
   const today = ymd(now);
   const d = new Date(now);
-  const payslips = Array.from({ length: 14 }, (_, i) => {
-    const m = new Date(d.getFullYear(), d.getMonth() - 13 + i, 20);
+  const payslips = Array.from({ length: months }, (_, i) => {
+    const m = new Date(d.getFullYear(), d.getMonth() - months + 1 + i, 20);
     const month = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
     const holiday = m.getMonth() === 5;
+    const less = (d.getFullYear() - m.getFullYear()) * 1000;
     return {
       month,
       payDate: `${month}-20`,
-      gross: holiday ? 66000 : 52000,
-      tax: holiday ? 0 : 16000,
-      net: holiday ? 65500 : 35500,
+      gross: (holiday ? 66000 : 52000) - less * 1.5,
+      tax: holiday ? 0 : 16000 - less * 0.5,
+      net: (holiday ? 65500 : 35500) - less,
       base: 50000,
       extras: holiday ? [{ label: 'Holiday pay', amount: 60000 }] : [],
       source: `${month}.txt`,
       edited: i === 12,
     };
   });
-  const snapshots = Array.from({ length: 58 }, (_, w) => {
-    const cash = 150_000 + w * 500,
-      investments = 400_000 + w * 900,
-      equity = 1_900_000 + w * 2_000,
-      pension = 380_000 + w * 300;
-    return {
-      day: ymd(now - (57 - w) * 7 * day),
-      cash,
-      investments,
-      equity,
-      pension,
-      total: cash + investments + equity + pension,
-    };
-  });
   const p = personal.data;
+  const cash = p.cash.map((a, i) => ({ ...a, asOf: i ? ymd(now - 50 * 86_400_000) : today }));
   return {
-    ...personal,
+    investments,
     data: {
       ...p,
       payslips,
-      snapshots,
-      cash: p.cash.map((a) => ({ ...a, asOf: today })),
+      cash,
       mortgage: { ...p.mortgage, valueAsOf: today, asOf: today },
       pension: { ...p.pension, asOf: today },
+      snapshots: worthDays(days, {
+        cash: cash.reduce((sum, a) => sum + a.balance, 0),
+        investments,
+        equity: p.mortgage.propertyValue - p.mortgage.balance,
+        pension: p.pension.balance,
+      }),
     },
   };
 }
@@ -1374,7 +1386,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/world': worldPage,
   '/api/finance/search': () => searchHits,
   '/api/finance/opened': opened,
-  '/api/finance/personal': personalPage,
+  '/api/finance/personal': () => personalPage(),
   '/api/feature-use': featureUse,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
@@ -1391,7 +1403,13 @@ const LONG: Record<string, (u: URL) => unknown> = {
   '/api/finance': () => longHoldings(financePage()),
 };
 
-const LARGE = process.env.STUB_LARGE === '1' ? largeGet(GET) : {};
+const large = largeGet(GET);
+const largeHoldings = (u: URL) =>
+  (large['/api/finance']?.(u) as ReturnType<typeof financePage> | undefined)?.holdings ?? [];
+const LARGE: typeof GET =
+  process.env.STUB_LARGE === '1'
+    ? { ...large, '/api/finance/personal': (u) => personalPage(36, 3 * 365 + 1, nokOf(largeHoldings(u))) }
+    : {};
 
 // With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
