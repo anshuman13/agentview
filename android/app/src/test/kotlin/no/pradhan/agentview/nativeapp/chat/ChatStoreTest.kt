@@ -67,6 +67,16 @@ class ChatStoreTest {
     }
 
     @Test
+    fun aSentMessageShowsInTheChatTheServerOpened() {
+        val s = ChatStore()
+        s.handle(init("a", ev("1")))
+        s.send(s.wanted, ChatEvent("p", "user", text = "Hi"))
+        assertEquals(listOf("1", "p"), s.state.value.events.map { it.id })
+        s.handle(ServerMessage.Event(ChatEvent("p", "user", text = "Hi")))
+        assertEquals(emptyList<Outgoing>(), s.state.value.outgoing)
+    }
+
+    @Test
     fun liveMessageEvictsClosedChatsFromCache() {
         val s = ChatStore()
         s.show("a")

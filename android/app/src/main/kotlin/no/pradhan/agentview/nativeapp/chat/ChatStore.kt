@@ -213,9 +213,11 @@ class ChatStore(
         }
     }
 
-    // Draws a prompt that leaves for the server. One sent again that the server had shows already.
-    fun send(chat: String, e: ChatEvent) {
+    // Draws a prompt that leaves for the server. One sent again that the server had shows already. `to` is empty for
+    // the chat the server opened by itself, the one shown.
+    fun send(to: String, e: ChatEvent) {
         state.update { s ->
+            val chat = to.ifEmpty { s.shownId }
             if (s.shownId == chat && s.events.any { it.id == e.id }) return@update s
             s.drawn(s.outgoing + Outgoing(chat, e.copy(sending = true)))
         }
