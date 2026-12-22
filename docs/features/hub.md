@@ -294,7 +294,11 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
 
 - **Desktop** (`desktop/app/src/hub/jobs/`): New job, the kind buttons, day and time, or a custom line the hub can run
   (Custom starts as once, an hour from now), and the tasks a job added. It shows the account and where the job runs but cannot change them
-- **Phone**: "Reply for me in Slack" is under Watching, below the routines ([autopilot.md](../autopilot.md#modes)). An empty
+- **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
+  `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In
+  chats with the timers and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the
+  page opens and when a chat starts or ends a turn; a tap opens the chat), and Finished, folded, with the one-off routines
+  that will not run again and Delete on each. In chats and Finished are left out when empty. An empty
   list offers four presets. New routine, a preset, and the settings rows and instructions on a routine's page open one
   form (`codex/jobs/RoutineFormUi.kt`): Name, Instructions, Account (Auto runs on the profile's account), Allowed tools
   (`toggle-connector.json`), Repeats, Day, Time and the push switch. Nothing is saved before its button, and only what

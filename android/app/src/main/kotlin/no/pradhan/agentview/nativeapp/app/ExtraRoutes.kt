@@ -15,7 +15,8 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.JobPageView
-import no.pradhan.agentview.nativeapp.codex.jobs.JobsListPage
+import no.pradhan.agentview.nativeapp.codex.jobs.RoutineNav
+import no.pradhan.agentview.nativeapp.codex.jobs.RoutinesPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
@@ -181,7 +182,14 @@ fun ExtraContent(
                 )
             }
         }
-        route == "jobs" -> JobsListPage(hub, st, profile, now, actions, onTask) { push("job:${it.key}") }
+        route == "jobs" -> RoutinesPage(
+            hub,
+            st,
+            profile,
+            now,
+            actions,
+            RoutineNav(onTask, { push("job:${it.key}") }, openChat)
+        )
         else -> {
             val j = st.jobs.firstOrNull { it.key == key && !it.deleted }
             if (j == null) {

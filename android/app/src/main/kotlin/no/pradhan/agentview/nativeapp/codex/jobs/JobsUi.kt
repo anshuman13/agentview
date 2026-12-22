@@ -1,33 +1,21 @@
 package no.pradhan.agentview.nativeapp.codex.jobs
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
-import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.jobName
-import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.attempt
@@ -35,8 +23,6 @@ import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.ops.mcpScope
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -44,8 +30,6 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -69,7 +53,7 @@ fun runJobNow(hub: Hub, actions: TaskActions, j: Row) {
     if (hub.codex.update(j, mapOf("next_run_at" to System.currentTimeMillis()))) actions.say("Starts within a minute")
 }
 
-private fun deleteJob(actions: TaskActions, j: Row) = actions.change(
+internal fun deleteJob(actions: TaskActions, j: Row) = actions.change(
     j,
     mapOf("deleted" to true),
     "Deleted ${jobName(j)}"
@@ -256,109 +240,4 @@ internal fun JobMenu(
         close()
         deleteJob(actions, j)
     }, danger = true)
-}
-
-@Composable
-fun JobsListPage(
-    hub: Hub,
-    st: CodexState,
-    profile: String?,
-    now: Long,
-    actions: TaskActions,
-    onTask: (Row) -> Unit,
-    onOpen: (Row) -> Unit
-) {
-    var making by rememberSaveable { mutableStateOf<RoutineForm?>(null) }
-    val jobs = remember(st.jobs, profile) { jobsOf(st.jobs, profile) }
-    LazyColumn(Modifier.fillMaxWidth()) {
-        if (!hub.readOnly) {
-            item {
-                Button(
-                    "New routine",
-                    { making = RoutineForm() },
-                    Modifier.padding(start = Tokens.listPad, top = Tokens.sp4),
-                    size = ButtonSize.Sm,
-                    icon = "add"
-                )
-            }
-        }
-        if (jobs.isEmpty()) {
-            item {
-                EmptyState(
-                    "No routines yet",
-                    "A routine runs a prompt on a schedule, can add tasks, and sends you the result",
-                    icon = "history",
-                    small = false,
-                    hue = av.cJob
-                )
-            }
-            if (!hub.readOnly) item { PresetButtons { making = presetForm(it) } }
-        } else {
-            item { JobList(hub, st, jobs, profile == null, now, actions, onOpen) }
-        }
-        item { SectionHeader("Watching") }
-        item { SlackRow(hub, st.items, now, onTask) }
-        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-    }
-    making?.let { NewRoutineSheet(hub, actions, profile ?: WORK, it) { making = null } }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PresetButtons(onPick: (JobPreset) -> Unit) = FlowRow(
-    Modifier.padding(horizontal = Tokens.listPad),
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-) {
-    JOB_PRESETS.forEach { p -> Button(p.name, { onPick(p) }, size = ButtonSize.Sm, icon = "sparkle") }
-}
-
-@Composable
-private fun JobList(
-    hub: Hub,
-    st: CodexState,
-    jobs: List<Row>,
-    showProfile: Boolean,
-    now: Long,
-    actions: TaskActions,
-    onOpen: (Row) -> Unit
-) {
-    val byJob = remember(st.runs) { runsByJob(st.runs) }
-    Group {
-        jobs.forEachIndexed { i, j ->
-            if (i > 0) Hairline()
-            val own = byJob.of(j)
-            val whose = if (showProfile) profileLabel(j.profile) else null
-            val meta = listOfNotNull(jobMeta(j, own, st.paused, now), whose).joinToString(" · ")
-            JobRow(hub, actions, j, own, meta, now) { onOpen(j) }
-        }
-    }
-}
-
-@Composable
-private fun JobRow(
-    hub: Hub,
-    actions: TaskActions,
-    j: Row,
-    own: List<Row>,
-    meta: String,
-    now: Long,
-    onOpen: () -> Unit
-) {
-    val haptic = LocalHapticFeedback.current
-    val state = jobState(j, own, now)
-    val menu = remember(j.key) { mutableStateOf(false) }
-    ListRow(
-        jobName(j),
-        meta,
-        onClick = onOpen,
-        onLongClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            menu.value = true
-        },
-        trailing = {
-            if (state != null) StateBadge(state)
-            MoreButton(expanded = menu) { close -> JobMenu(hub, actions, j, canRunNow(j, own, now), close) }
-        }
-    )
 }

@@ -16,6 +16,7 @@ import no.pradhan.agentview.nativeapp.chat.voice.voiceAnswer
 import no.pradhan.agentview.nativeapp.chat.voice.voicePrompt
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
+import no.pradhan.agentview.nativeapp.codex.jobs.ChatCron
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeResolved
 import no.pradhan.agentview.nativeapp.codex.meetings.questionKey
@@ -52,6 +53,9 @@ internal suspend fun Hub.syncResolved() {
     if (!readOnly) posted.forEach { attempt { api.resolveQuestion(it) } }
     holdResolved((posted + server + resolvedQuestions.value).distinct().take(RESOLVED_KEEP))
 }
+
+// The timers the open chats have set.
+suspend fun Hub.chatCrons(): List<ChatCron> = protocolJson.decodeFromString(api.get("/api/crons"))
 
 // The profile a new task or question goes to when the filter shows both.
 var Hub.codexProfile: String
