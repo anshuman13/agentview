@@ -530,7 +530,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const now = q.has('force') || q.has('now');
       return d.restart(now, now || q.has('full'), minutes && minutes * 60_000);
     }),
-    // Sent by the main Mac after a push; the update runs in the background. With ?app=1 the desktop window app asks for its rebuild.
+    // Sent by the Mac that runs the hub after a push; the update runs in the background. With ?app=1 the desktop window app asks for its rebuild.
     'POST /api/update': entry(async ({ url }) => {
       if (url.searchParams.has('app')) return { app: await desktopApp.request() };
       void selfUpdate(() => d.restart(false, false));

@@ -72,7 +72,6 @@
  "suspicious/noConsole server/src/integrations/backupPull.ts": 1,
  "suspicious/noConsole server/src/integrations/financeSync.ts": 4,
  "suspicious/noConsole server/src/integrations/mcpClient.ts": 1,
- "suspicious/noConsole server/src/integrations/selfUpdate.ts": 2,
  "suspicious/noConsole server/src/settings.ts": 1,
  "suspicious/noConsole server/src/socket.ts": 1,
  "suspicious/noExplicitAny server/src/agent/claude/sessions/history.test.ts": 2,

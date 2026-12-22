@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { RunCommand } from './buildJob.js';
-import { appStale, appUpdater, needsRestart, pullMain } from './selfUpdate.js';
+import { appStale, appUpdater, hubNeedsRestart, needsRestart, pullMain } from './selfUpdate.js';
 
 const git =
   (answers: Record<string, string>, calls: string[] = []): RunCommand =>
@@ -28,6 +28,14 @@ describe('needsRestart', () => {
     expect(needsRestart(['docs/a.md', 'android/b.kt', 'app/src-tauri/src/lib.rs'])).toBe(false);
     expect(needsRestart(['server/src/x.ts'])).toBe(true);
     expect(needsRestart(['shared/x.ts'])).toBe(true);
+  });
+});
+
+describe('hubNeedsRestart', () => {
+  it('restarts the hub for its own code, shared code and dependencies', () => {
+    expect(hubNeedsRestart(['server/src/x.ts', 'docs/a.md'])).toBe(false);
+    for (const f of ['assistant/src/server.ts', 'shared/tables.ts', 'bun.lock'])
+      expect(hubNeedsRestart([f])).toBe(true);
   });
 });
 

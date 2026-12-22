@@ -171,9 +171,9 @@ most 64 characters, no control characters; empty goes back to the hostname). `/a
 `hostname`, read on each request, so the other Macs' lists show it
 within their 5 s probe cache.
 
-Other Macs follow the main Mac (the one running the hub). When the main Mac's `origin/main` moves after a push, it sends
-`POST /api/update` to every other Mac on NetBird; each Mac also checks once when its server starts. The update
-fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than its code (desktop or shared
+Every Mac follows `origin/main`. The Mac that runs the hub checks it every 5 minutes, takes the update, sends
+`POST /api/update` to every other Mac on NetBird, and restarts the hub when `assistant/`, `shared/` or the dependencies
+changed. Each Mac also checks once, 2 minutes after its server starts. The update fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than its code (desktop or shared
 changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
 update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server when
 `server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.

@@ -165,7 +165,7 @@ const fixChat = (item: AttentionItem) =>
   host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
 startAttention(attentionSources, fixChat);
 startBackupPull();
-// Also on the main Mac, which never pulls but can still have a stale APK. Phones install a new build on app_update.
+// Also without a pull: the APK can be stale from an earlier run. Phones install a new build on app_update.
 phoneApp.onBuilt(() => broadcast({ type: 'app_update' }));
 void phoneApp.buildIfStale();
 startSelfUpdate(
