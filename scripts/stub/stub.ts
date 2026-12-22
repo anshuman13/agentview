@@ -4,6 +4,8 @@
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
+// POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
+// for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
 // Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
@@ -1163,6 +1165,23 @@ const LONG: Record<string, (u: URL) => unknown> = {
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
 
 const canned = new Map<string, unknown>();
+let failing: { path: string; method: string; status: number; error: string }[] = [];
+const failFor = (method: string, path: string) =>
+  failing.find(
+    (f) =>
+      (!f.method || f.method === method) &&
+      (f.path.endsWith('*') ? path.startsWith(f.path.slice(0, -1)) : path === f.path),
+  );
+function setFail(req: Request, u: URL, body: string) {
+  const path = u.searchParams.get('path') ?? '';
+  failing = failing.filter((f) => path && f.path !== path);
+  if (req.method === 'DELETE') return json(failing);
+  const status = Number(u.searchParams.get('status') ?? 500);
+  if (!path || !(status >= 400 && status <= 599))
+    return json({ error: 'needs a path and a status from 400 to 599' }, 400);
+  failing.push({ path, method: u.searchParams.get('method') ?? '', status, error: body || 'Refused by the stub' });
+  return json(failing);
+}
 const writes: { method: string; path: string; body: string }[] = [];
 async function recorded(req: Request) {
   const u = new URL(req.url);
@@ -1177,7 +1196,10 @@ async function recorded(req: Request) {
     canned.set(u.searchParams.get('path') ?? '', JSON.parse(body));
     return json({ ok: true });
   }
+  if (u.pathname === '/stub/fail') return setFail(req, u, body);
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+  const fail = failFor(req.method, u.pathname);
+  if (fail) return json({ error: fail.error }, fail.status);
   // The server answers `view` with that chat's init on the window's own stream.
   const viewed = u.pathname === '/api/cmd' ? /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1] : null;
   if (viewed) send(initMessages(viewed)[0]);
