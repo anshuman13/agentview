@@ -106,8 +106,8 @@ pub fn card(c: &Colors) -> Div {
         .flex_col()
         .rounded(tokens::R_CARD)
         .border_1()
-        .border_color(c.border)
-        .bg(c.card)
+        .border_color(c.border_card)
+        .bg(c.surf_bg)
         .overflow_hidden()
 }
 
@@ -236,8 +236,8 @@ pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c
             d.bg(c.fg_strong).border_color(c.fg_strong).text_color(c.surf_bg)
         })
         .when(!on, |d| {
-            d.border_color(c.border)
-                .bg(c.card)
+            d.border_color(c.border_card)
+                .bg(c.surf_bg)
                 .text_color(c.fg)
                 .hover(|d| d.bg(c.card_hover))
         })
@@ -467,8 +467,8 @@ pub fn field(c: &Colors) -> Div {
         .px(tokens::SPACE_12)
         .rounded(px(10.))
         .border_1()
-        .border_color(c.border)
-        .bg(c.card)
+        .border_color(c.border_card)
+        .bg(c.surf_bg)
 }
 
 // The group name rows carry, so their hover-only actions show.
@@ -569,8 +569,8 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .px(tokens::SPACE_12)
         .rounded_full()
         .border_1()
-        .border_color(c.border)
-        .bg(c.card_hover)
+        .border_color(c.border_card)
+        .bg(c.surf_bg)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_strong)
         .whitespace_nowrap()

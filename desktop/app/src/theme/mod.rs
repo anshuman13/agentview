@@ -1,6 +1,7 @@
 // The window's colours, light or dark from the macOS appearance or the Settings choice. Views read `Theme::of(cx)`.
 mod colours;
 pub mod file_icon;
+pub mod fonts;
 pub mod icons;
 pub mod in_view;
 pub mod kit;
@@ -48,6 +49,7 @@ impl Theme {
         gpui_kit::component::Theme::update(cx, |t| {
             // In here, not after: `update` hands the theme to the code blocks of chats when it ends.
             t.highlight_theme = crate::workspace::editor::highlight_theme(&c, dark);
+            t.font_family = tokens::FONT_UI.into();
             t.background = c.surf_bg;
             t.foreground = c.fg;
             t.muted = c.surf_panel;

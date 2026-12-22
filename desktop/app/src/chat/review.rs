@@ -62,8 +62,10 @@ fn hunk(this: &Entity<Transcript>, id: &str, file: &str, k: usize, h: &ReviewHun
         .child(
             div()
                 .rounded(tokens::R_CONTROL)
+                .border_1()
+                .border_color(c.border_card)
                 .overflow_hidden()
-                .bg(c.field)
+                .bg(c.surf_bg)
                 .font_family(tokens::FONT_CODE)
                 .text_size(tokens::TEXT_SMALL)
                 .child(

@@ -685,8 +685,8 @@ impl Tasks {
             .px(tokens::SPACE_12)
             .rounded(tokens::R_CARD)
             .border_1()
-            .border_color(c.border)
-            .bg(c.card)
+            .border_color(c.border_card)
+            .bg(c.surf_bg)
             .shadow_md()
             .child(
                 div()

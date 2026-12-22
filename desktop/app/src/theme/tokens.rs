@@ -13,6 +13,7 @@ pub const TEXT_READING: Pixels = px(15.);
 pub const TEXT_HEADLINE: Pixels = px(15.);
 pub const TEXT_LARGE_TITLE: Pixels = px(26.);
 pub const CODE: Pixels = px(13.);
+pub const FONT_UI: &str = "Inter";
 pub const FONT_CODE: &str = ".SF NS Mono";
 
 pub const SPACE_2: Pixels = px(2.);

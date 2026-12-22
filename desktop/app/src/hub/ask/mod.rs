@@ -292,8 +292,8 @@ impl Render for AskBar {
                             .py(tokens::SPACE_8)
                             .rounded(tokens::R_COMPOSER)
                             .border_1()
-                            .border_color(c.border)
-                            .bg(c.card)
+                            .border_color(c.border_card)
+                            .bg(c.surf_bg)
                             .shadow_sm()
                             .child(
                                 div()

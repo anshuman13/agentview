@@ -163,8 +163,10 @@ impl AskCard {
                 .max_h(px(240.))
                 .overflow_y_scroll()
                 .p(tokens::SPACE_8)
-                .rounded(tokens::R_CONTROL)
-                .bg(c.field)
+                .rounded(tokens::R_CARD)
+                .border_1()
+                .border_color(c.border_card)
+                .bg(c.surf_bg)
                 .text_color(c.fg)
                 .child(if plan {
                     timeline::markdown(&format!("plan-{id}"), &text).into_any_element()

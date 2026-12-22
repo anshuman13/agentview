@@ -150,7 +150,7 @@ pub fn in_column(row: impl IntoElement, above: Pixels) -> Div {
 // row, and a separator from `inset` over the others.
 pub fn card_row(mut row: AnyElement, first: bool, last: bool, inset: Option<Pixels>, c: &Colors) -> Div {
     kit::round_row(&mut row, first, last);
-    let mut part = div().border_l_1().border_r_1().border_color(c.border).bg(c.card);
+    let mut part = div().border_l_1().border_r_1().border_color(c.border_card).bg(c.surf_bg);
     if first {
         part = part.border_t_1().rounded_t(tokens::R_CARD);
     } else if let Some(inset) = inset {

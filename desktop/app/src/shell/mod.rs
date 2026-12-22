@@ -167,6 +167,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     pulls::init(cx);
     sketches::init(cx);
     crate::design::init(cx);
+    crate::theme::fonts::load(cx);
     crate::workspace::editor::init(cx);
     cx.bind_keys(bindings());
     cx.on_action(|_: &Quit, cx| cx.quit());
