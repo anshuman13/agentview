@@ -131,10 +131,31 @@ impl Render for RowView {
             _ if row.kind.timeline() => px(0.),
             _ => tokens::SPACE_4,
         };
+        let hit = t.find.as_ref().is_some_and(|f| f.hit.as_ref() == Some(&self.key));
         let unpaged = store.unpaged().filter(|_| ix == 0);
         div()
             .w_full()
             .children(unpaged.map(|why| Transcript::unpaged(&this, why, cx)))
-            .child(div().px(tokens::SPACE_16).py(gap).child(body))
+            .child(
+                div()
+                    .relative()
+                    .px(tokens::SPACE_16)
+                    .py(gap)
+                    .child(body)
+                    // Over the row, so the outline takes no room.
+                    .when(hit, |d| {
+                        d.child(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .bottom_0()
+                                .left(tokens::SPACE_8)
+                                .right(tokens::SPACE_8)
+                                .rounded(tokens::R_DIALOG)
+                                .border_2()
+                                .border_color(c.accent),
+                        )
+                    }),
+            )
     }
 }

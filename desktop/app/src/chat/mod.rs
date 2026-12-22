@@ -1,6 +1,7 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
 // events in at the top, with answer buttons for pending questions and permissions.
 mod composer;
+mod find;
 mod fitted;
 mod head;
 mod history;
@@ -24,6 +25,7 @@ use gpui_kit::component::{Disableable, Selectable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use find::Find;
 use fitted::Fitted;
 use row::RowView;
 
@@ -57,6 +59,7 @@ pub struct Transcript {
     picks: HashMap<String, Picks>,
     // The line for older events that did not load, over the first row.
     unpaged: Option<String>,
+    find: Option<Find>,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
@@ -88,6 +91,7 @@ impl Transcript {
             open: HashSet::new(),
             picks: HashMap::new(),
             unpaged: None,
+            find: None,
             saved: Vec::new(),
             _subs: subs,
         };
@@ -103,6 +107,9 @@ impl Transcript {
         let grew = changed.grown.iter().all(|id| self.grow(id, cx));
         if !grew || changed.chat() || changed.link || !changed.events.is_empty() {
             self.sync(changed, cx);
+        }
+        if changed.all || changed.link || !changed.events.is_empty() || !changed.grown.is_empty() {
+            self.refind(cx);
         }
         if changed.pending || changed.live {
             let pending = &self.store.read(cx).chats.pending;
@@ -188,6 +195,7 @@ impl Transcript {
             self.open.clear();
             self.picks.clear();
             self.views.clear();
+            self.find = None;
             self.chat = chat;
             let api = self.store.read(cx).api();
             cx.spawn(async move |this, cx| {
@@ -501,6 +509,7 @@ impl Render for Transcript {
             .size_full()
             .bg(c.surf_bg)
             .child(head::header(&self.store, &self.saved, &c, cx))
+            .children(self.find_bar(&c, cx))
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)
             .children(self.pending(cx))

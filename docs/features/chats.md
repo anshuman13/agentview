@@ -58,13 +58,16 @@ Redacted blocks arrive empty and Codex chats send none.
   for that id (`newInFolder` in `server/src/host/chats.ts`). Without an id, as from the phone, each Ask starts a chat
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
   the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
+- **Find in chat** (⌘F, `find.rs`): searches the loaded prompts and replies for every word typed, outlines the hit and
+  scrolls to it. Enter and ⇧Enter or the arrows step, Escape closes. With no hit and older messages not loaded it offers
+  Load earlier. In the editor ⌘F stays the editor's own find
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
   until it is clicked again, the message is sent, the text is edited by hand, or another chat or page opens. The icon is
   filled and the line under the box says "Listening…" while the microphone is open. macOS asks for Speech Recognition
   and the microphone the first time; a refusal, a missing microphone or an unavailable recognizer shows on that line.
   Only the installed app can ask (`voice.rs`)
 
-Not in the desktop app: the rest of an earlier prompt shown while typing, find in chat, removing a queued message, fork,
+Not in the desktop app: the rest of an earlier prompt shown while typing, fork,
 rewind, the agents and memory lists, a running subagent's progress and the context panel.
 
 ## Phone transcript

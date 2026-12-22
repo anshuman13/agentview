@@ -62,6 +62,7 @@ actions!(
         FocusComposer,
         GoToFile,
         FindInFiles,
+        FindInChat,
         ToggleTerminal,
         OpenPalette,
         OpenSettings,
@@ -136,6 +137,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         KeyBinding::new("cmd-shift-space", FocusComposer, None),
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
+        KeyBinding::new("cmd-f", FindInChat, None),
         KeyBinding::new("cmd-j", ToggleTerminal, None),
         KeyBinding::new("cmd-shift-p", OpenPalette, None),
         KeyBinding::new("f1", OpenPalette, None),
@@ -643,6 +645,18 @@ impl Shell {
         composer.update(cx, |c, cx| c.focus(window, cx));
     }
 
+    // The editor's own ⌘F comes first when it has the keys.
+    fn find_in_chat(&mut self, _: &FindInChat, window: &mut Window, cx: &mut Context<Self>) {
+        let room = window.viewport_size().width - self.sidebar.read(cx).width();
+        let beside = self.page.is_workspace() && beside_width(f32::from(room)).is_some();
+        if self.page != Page::Chat && !beside {
+            cx.propagate();
+            return;
+        }
+        self.close_overlay(window, cx);
+        self.transcript.update(cx, |t, cx| t.open_find(window, cx));
+    }
+
     // New sketch: the chat's composer starts the command.
     fn new_sketch(&mut self, _: &sketches::NewSketch, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
@@ -733,6 +747,7 @@ impl Shell {
             "transcriptRows": self.transcript.read(cx).row_count(),
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),
             "box": self.transcript.read(cx).composer.read(cx).box_state(window, cx),
+            "find": self.transcript.read(cx).find_state(cx),
             "failure": store.failure(),
             "voice": self.transcript.read(cx).composer.read(cx).voice_state(),
             "running": store.chats.session.running == Some(true),
@@ -1016,6 +1031,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::new_sketch))
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
+            .on_action(cx.listener(Self::find_in_chat))
             .on_action(cx.listener(Self::toggle_terminal))
             .on_action(cx.listener(Self::run_in_terminal))
             .on_action(cx.listener(Self::open_palette))
