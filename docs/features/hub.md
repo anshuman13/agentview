@@ -188,8 +188,9 @@ and one button named for the act. An open Slack ask with a draft shows "Reply in
 
 ### Slack summary
 
-On the desktop Home has a card after Today: the latest Slack brief, how many asks wait and Summarize. The brief opens the
-page. Without a brief and asks there is no card (`hub/summary/card.rs`).
+On the desktop Home has a card after Today: one line for each of the first 3 channels in the latest Slack brief, with
+how old it is. A click opens the page. The channel is a heading with #, else the chat a line links to, else the heading
+above it. Without a brief there is no card (`hub/summary/card.rs`).
 
 The page has Date (Today, This week, Last week, This month) and Status rows, Completed and Not completed tasks with a Copy
 as Markdown, the latest Slack brief from Sonnet, the Slack chats read lately and Summarize, which posts
