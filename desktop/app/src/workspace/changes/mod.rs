@@ -150,11 +150,12 @@ impl Changes {
         );
     }
 
-    // Runs a git write, then reads the status again; a refusal shows its text.
+    // Runs a git write, then reads the status again; a refusal shows its text, and so does what failed after the write
+    // itself was done (`Ok(Some(text))`).
     fn write(
         &mut self,
         what: &'static str,
-        work: impl FnOnce(&Api, &str) -> crate::net::NetResult<()> + Send + 'static,
+        work: impl FnOnce(&Api, &str) -> crate::net::NetResult<Option<String>> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
         if self.busy.is_some() || self.chat.is_empty() {
@@ -171,11 +172,13 @@ impl Changes {
             move |c, r, cx| {
                 c.busy = None;
                 match r {
-                    Ok(()) if what == "commit" => {
-                        c.committed = true;
-                        c.amend = false;
+                    Ok(after) => {
+                        if what == "commit" {
+                            c.committed = true;
+                            c.amend = false;
+                        }
+                        c.error = after;
                     }
-                    Ok(()) => {}
                     Err(e) => c.error = Some(e),
                 }
                 cx.emit(Wrote);
@@ -190,7 +193,7 @@ impl Changes {
         }
         self.write(
             route,
-            move |api, chat| api.git_post(chat, route, json!({ "paths": paths })),
+            move |api, chat| api.git_post(chat, route, json!({ "paths": paths })).map(|()| None),
             cx,
         );
     }
@@ -200,7 +203,11 @@ impl Changes {
     }
 
     fn sync(&mut self, route: &'static str, cx: &mut Context<Self>) {
-        self.write(route, move |api, chat| api.git_post(chat, route, json!({})), cx);
+        self.write(
+            route,
+            move |api, chat| api.git_post(chat, route, json!({})).map(|()| None),
+            cx,
+        );
     }
 
     fn ask_discard(&mut self, paths: Vec<String>, cx: &mut Context<Self>) {
@@ -295,13 +302,16 @@ impl Changes {
                     api.stage(chat, &all, true)?;
                 }
                 api.commit(chat, &text, amend)?;
-                if publish == Some(true) && upstream {
-                    api.git_post(chat, "pull", json!({}))?;
-                }
-                if publish.is_some() {
-                    api.git_post(chat, "push", json!({}))?;
-                }
-                Ok(())
+                let send = || {
+                    if publish == Some(true) && upstream {
+                        api.git_post(chat, "pull", json!({}))?;
+                    }
+                    if publish.is_some() {
+                        api.git_post(chat, "push", json!({}))?;
+                    }
+                    crate::net::NetResult::Ok(())
+                };
+                Ok(send().err().map(|e| format!("Committed, but not pushed: {e}")))
             },
             cx,
         );
