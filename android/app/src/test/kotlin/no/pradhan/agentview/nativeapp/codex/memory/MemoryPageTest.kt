@@ -97,6 +97,23 @@ class MemoryPageTest {
         check(fact("q", "state" to "proposed"), ops::reject, "state" to "rejected", "reject_reason" to null)
     }
 
+    @Test fun aChangeOfAPinnedMemoryStaysPinned() {
+        val old = fact("old", "text" to "a", "at" to 1, "state" to "live", "pinned" to 7)
+        val next = fact("next", "text" to "b", "at" to 2, "state" to "proposed", "replaces" to "old")
+        val store = CodexStore(
+            CoroutineScope(Dispatchers.Unconfined),
+            { _, _ -> error("") },
+            { error("") },
+            { true },
+            {}
+        )
+        store.add(old)
+        store.add(next)
+        MemoryOps(store, { _, _ -> }).approve(next)
+        assertEquals("7", store.current(next).str("pinned"))
+        assertEquals("next", store.current(old).str("superseded_by"))
+    }
+
     @Test fun aFolderSaysWhatItHolds() {
         fun folder(vararg files: String) = MemoryFolder("/w/shop", files.map { FolderFile(it, "f") })
         val memory = "/a/.claude/projects/-w-shop/memory"

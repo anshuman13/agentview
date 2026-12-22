@@ -54,8 +54,15 @@ fun approveChanges(
 ): List<Change> {
     val page = pageOf(pages, fact)?.takeIf { it.str("state") == "proposed" }
     val old = replacedClaim(fact, facts, replaces)
+    // A pinned memory stays pinned in its new words.
+    val pin = old?.long("pinned")?.takeIf { it > 0 }
+    val approved = Change(fact, decided("live", at), UNDECIDED)
     return listOfNotNull(
-        Change(fact, decided("live", at), UNDECIDED),
+        if (pin == null) {
+            approved
+        } else {
+            Change(fact, approved.patch + ("pinned" to pin), approved.undo + ("pinned" to null))
+        },
         page?.let { Change(it, mapOf("state" to "live"), mapOf("state" to "proposed")) },
         old?.let { Change(it, mapOf("superseded_by" to fact.id), mapOf("superseded_by" to null)) },
     )
