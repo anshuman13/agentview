@@ -21,6 +21,8 @@ const DATES_H: Pixels = px(24.);
 const GUTTER: Pixels = px(8.);
 // More days than this between two points is a hole in the line.
 const GAP: i64 = 7;
+// How close to a trade's triangle the mouse points at it.
+const TRADE: Pixels = px(6.);
 const AREA: f32 = 0.18;
 const EPOCH: Date = jiff::civil::date(1970, 1, 1);
 
@@ -168,19 +170,38 @@ fn walk(days: &[i64], at: Option<i64>, by: i64) -> Option<i64> {
     Some(days[if by < 0 { far.min(next) } else { far.max(next) }])
 }
 
-// The lowest and highest value the chart shows: 8% air around the values, which span at least 2% of their size.
-fn range(values: impl IntoIterator<Item = f64>, percent: bool) -> Option<(f64, f64)> {
+// The day the mouse points at: a trade within `reach` days of it, else the nearest day with a value.
+fn pointed(days: &[i64], trades: &[i64], at: f64, reach: f64) -> Option<i64> {
+    let far = |day: i64| (day as f64 - at).abs();
+    let near = trades.iter().copied().filter(|d| far(*d) <= reach);
+    near.min_by(|a, b| far(*a).total_cmp(&far(*b)))
+        .or_else(|| nearest(days, at).map(|i| days[i]))
+}
+
+fn ends(values: impl IntoIterator<Item = f64>) -> Option<(f64, f64)> {
     let (lo, hi) = values
         .into_iter()
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
-    if lo > hi {
-        return None;
-    }
+    (lo <= hi).then_some((lo, hi))
+}
+
+// The lowest and highest value the chart shows: 8% air around the values, which span at least 2% of their size.
+fn range(values: impl IntoIterator<Item = f64>, percent: bool) -> Option<(f64, f64)> {
+    let (lo, hi) = ends(values)?;
     let size = lo.abs().max(hi.abs());
     let least = if percent || size == 0.0 { 2.0 } else { size * 0.02 };
     let room = (least - (hi - lo)).max(0.0) / 2.0;
     let air = (hi - lo + room * 2.0) * 0.08;
     Some((lo - room - air, hi + room + air))
+}
+
+// `range` for a log scale, with the same air in its height; none when a value is not above 0.
+fn log_range(values: impl IntoIterator<Item = f64>) -> Option<(f64, f64)> {
+    let (lo, hi) = ends(values).filter(|(lo, _)| *lo > 0.0)?;
+    let span = (hi / lo).ln();
+    let room = (1.02f64.ln() - span).max(0.0) / 2.0;
+    let more = (room + (span + room * 2.0) * 0.08).exp();
+    Some((lo / more, hi * more))
 }
 
 // Three values between `lo` and `hi` at the largest step of 1, 2, 2.5 or 5 times a power of ten that has three there.
@@ -202,6 +223,23 @@ fn steps(lo: f64, hi: f64, zero: bool) -> Vec<f64> {
         }
     }
     vec![]
+}
+
+// Three values for a log scale: the first and last of 1, 2 and 5 times a power of ten, with the one closest to halfway
+// in height. A range too short for three takes even steps.
+fn log_steps(lo: f64, hi: f64) -> Vec<f64> {
+    let (from, to) = (lo.log10().floor() as i32, hi.log10().floor() as i32);
+    let round: Vec<f64> = (from..=to)
+        .flat_map(|power| [1.0, 2.0, 5.0].map(|n| n * 10f64.powi(power)))
+        .filter(|v| (lo..=hi).contains(v))
+        .collect();
+    if let [first, inner @ .., last] = &round[..] {
+        let gap = |v: f64| (v / *first).min(*last / v);
+        if let Some(half) = inner.iter().max_by(|a, b| gap(**a).total_cmp(&gap(**b))) {
+            return vec![*first, *half, *last];
+        }
+    }
+    steps(lo, hi, false)
 }
 
 // Up to `n` evenly spread days from the first to the last with their words, each word once in a row.
@@ -252,6 +290,7 @@ pub struct Chart {
     format: fn(f64) -> String,
     percent: bool,
     baseline: Option<f64>,
+    log: bool,
     marks: Vec<(i64, bool)>,
 }
 
@@ -269,6 +308,7 @@ pub fn chart(
         format,
         percent: false,
         baseline: None,
+        log: false,
         marks: vec![],
     }
 }
@@ -284,6 +324,12 @@ impl Chart {
     // A value that is always in view, with a line.
     pub fn baseline(mut self, value: f64) -> Self {
         self.baseline = Some(value);
+        self
+    }
+
+    // Equal heights are equal percentages. Values at or under 0 keep the even scale.
+    pub fn log(mut self, on: bool) -> Self {
+        self.log = on;
         self
     }
 
@@ -350,6 +396,7 @@ impl RenderOnce for Chart {
                 format: self.format,
                 percent: self.percent,
                 baseline: self.baseline,
+                log: self.log,
                 marks: self.marks,
                 c,
             })
@@ -498,6 +545,7 @@ struct Scale {
     last: i64,
     lo: f64,
     hi: f64,
+    log: bool,
 }
 
 impl Scale {
@@ -507,7 +555,8 @@ impl Scale {
         } else {
             0.5
         };
-        let y = (self.hi - value) / (self.hi - self.lo);
+        let height = |v: f64| if self.log { v.ln() } else { v };
+        let y = (height(self.hi) - height(value)) / (height(self.hi) - height(self.lo));
         point(
             self.plot.left() + self.plot.size.width * x as f32,
             self.plot.top() + self.plot.size.height * y as f32,
@@ -529,6 +578,7 @@ struct Plot {
     format: fn(f64) -> String,
     percent: bool,
     baseline: Option<f64>,
+    log: bool,
     marks: Vec<(i64, bool)>,
     c: Colors,
 }
@@ -641,12 +691,17 @@ impl Element for Plot {
         }
         let (first, last) = (*self.days.first()?, *self.days.last()?);
         let points = self.series.iter().flat_map(|s| s.points.iter().map(|p| p.1));
-        let (lo, hi) = range(points.chain(self.baseline), self.percent)?;
+        let shown: Vec<f64> = points.chain(self.baseline).collect();
+        let on_log = self.log.then(|| log_range(shown.iter().copied())).flatten();
+        let log = on_log.is_some();
+        let (lo, hi) = on_log.or_else(|| range(shown, self.percent))?;
+        let lines = if log {
+            log_steps(lo, hi)
+        } else {
+            steps(lo, hi, self.percent)
+        };
         let text = |t: String| shape(t, tokens::TEXT_META, self.c.fg_muted, window);
-        let values: Vec<_> = steps(lo, hi, self.percent)
-            .into_iter()
-            .map(|v| (v, text((self.format)(v))))
-            .collect();
+        let values: Vec<_> = lines.into_iter().map(|v| (v, text((self.format)(v)))).collect();
         let gutter = values.iter().map(|(_, t)| t.width()).fold(px(0.), Pixels::max) + GUTTER;
         let n = if bounds.size.width >= WIDE { 5 } else { 3 };
         let dates = dates(first, last, n).into_iter().map(|(d, t)| (d, text(t))).collect();
@@ -661,6 +716,7 @@ impl Element for Plot {
                 last,
                 lo,
                 hi,
+                log,
             },
             hitbox: window.insert_hitbox(bounds, HitboxBehavior::Normal),
             values,
@@ -723,13 +779,6 @@ impl Element for Plot {
         for s in &self.series {
             self.series(s, &scale, window);
         }
-        if let Some(s) = self.series.first() {
-            for (day, up) in &self.marks {
-                if let Some(p) = s.points.iter().find(|p| p.0 >= *day) {
-                    triangle(scale.at(p.0 as f64, p.1), *up, &c, window);
-                }
-            }
-        }
         if let Some(day) = self.day {
             let x = scale.at(day as f64, 0.).x.round();
             let bounds = Bounds::new(point(x, plot.top()), size(px(1.), plot.size.height));
@@ -742,14 +791,25 @@ impl Element for Plot {
                 }
             }
         }
+        // Over the pointed day's dot, so a trade stays visible while it is read.
+        let mut trades = vec![];
+        if let Some(s) = self.series.first() {
+            for (day, up) in &self.marks {
+                if let Some(p) = s.points.iter().find(|p| p.0 >= *day) {
+                    triangle(scale.at(p.0 as f64, p.1), *up, &c, window);
+                    trades.push(p.0);
+                }
+            }
+        }
         let (cursor, days, hitbox) = (self.cursor.clone(), self.days.clone(), f.hitbox);
         window.on_mouse_event(move |ev: &MouseMoveEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble {
                 return;
             }
             let over = hitbox.is_hovered(window);
-            let day = over.then(|| nearest(&days, scale.day(ev.position.x))).flatten();
-            let day = day.map(|i| days[i]);
+            let at = scale.day(ev.position.x);
+            let reach = scale.day(ev.position.x + TRADE) - at;
+            let day = over.then(|| pointed(&days, &trades, at, reach)).flatten();
             cursor.update(cx, |k, cx| {
                 if day.is_some() || !k.keys {
                     k.set(day, false, cx);
@@ -807,6 +867,57 @@ mod tests {
             assert_eq!(s.len(), 3, "{lo} to {hi}");
             assert!(s[0] >= lo && s[2] <= hi, "{lo} to {hi}");
         }
+    }
+
+    #[test]
+    fn a_log_scale_has_equal_heights_for_equal_percentages() {
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        let plot = Bounds::new(point(px(0.), px(0.)), size(px(100.), px(240.)));
+        let (first, last) = (0, 10);
+        let scale = |lo, hi, log| Scale {
+            plot,
+            first,
+            last,
+            lo,
+            hi,
+            log,
+        };
+        let y = |s: &Scale, v| f64::from(s.at(0., v).y);
+        assert!((y(&scale(10., 1000., true), 100.) - 120.).abs() < 0.01);
+        assert!((y(&scale(10., 1000., false), 505.) - 120.).abs() < 0.01);
+        // 8% of the height above and below, also where 8% of the span would go under 0.
+        let (lo, hi) = log_range([10., 1000.]).unwrap();
+        assert!(lo > 0. && near(lo * hi, 10_000.));
+        assert!(near((10. / lo).ln(), 100f64.ln() * 0.08));
+        let (lo, hi) = log_range([100., 100.]).unwrap();
+        assert!(hi / lo > 1.02);
+        assert_eq!(log_range([0., 5.]), None);
+        assert_eq!(log_range([]), None);
+    }
+
+    #[test]
+    fn a_log_scale_has_three_round_value_lines() {
+        let is = |lo, hi, want: [f64; 3]| {
+            let got = log_steps(lo, hi);
+            let same = got.len() == 3 && got.iter().zip(want).all(|(a, b)| (a / b - 1.).abs() < 1e-9);
+            assert!(same, "{lo} to {hi}: {got:?}");
+        };
+        is(9., 1100., [10., 100., 1000.]);
+        is(0.4, 6., [0.5, 2., 5.]);
+        is(47., 213., [50., 100., 200.]);
+        // Too short for three of 1, 2 and 5.
+        is(60., 230., [100., 150., 200.]);
+        is(173.2, 181., [175., 177.5, 180.]);
+    }
+
+    #[test]
+    fn a_trade_close_to_the_mouse_is_the_pointed_day() {
+        let days = [10, 11, 14, 21, 30];
+        assert_eq!(pointed(&days, &[14, 21], 12.4, 2.), Some(14));
+        assert_eq!(pointed(&days, &[14, 21], 12.4, 1.), Some(11));
+        assert_eq!(pointed(&days, &[14, 21], 18., 5.), Some(21));
+        assert_eq!(pointed(&days, &[], 29., 5.), Some(30));
+        assert_eq!(pointed(&[], &[], 29., 5.), None);
     }
 
     #[test]
