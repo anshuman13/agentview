@@ -294,8 +294,8 @@ pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &C
 // Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
 pub fn changed(other: &str, mine: Stateful<Div>, theirs: Stateful<Div>, c: &Colors) -> Div {
     let line = other.lines().find(|l| !l.trim().is_empty()).map_or_else(
-        || "Cleared on another device too".to_string(),
-        |l| format!("Changed on another device too: {}", l.trim()),
+        || "Cleared elsewhere".to_string(),
+        |l| format!("Changed elsewhere: {}", l.trim()),
     );
     div()
         .flex()
@@ -306,7 +306,7 @@ pub fn changed(other: &str, mine: Stateful<Div>, theirs: Stateful<Div>, c: &Colo
         .py(tokens::SPACE_4)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::NORMAL)
-        .child(div().flex_1().min_w(px(160.)).text_color(c.warn).truncate().child(line))
+        .child(div().flex_1().min_w(px(240.)).text_color(c.warn).truncate().child(line))
         .child(div().flex().flex_none().gap(tokens::SPACE_8).child(mine).child(theirs))
 }
 
