@@ -79,7 +79,8 @@ it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips
 has Undo. A photo or a canned question from / is always for Claude unless you tap the chip. Messages show above the bar
 and above a chat's composer, also with the keyboard open. On the desktop a new task is undated.
 
-The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
+The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again, or a minute without a
+word (`Voice.kt`).
 
 ### Tasks
 

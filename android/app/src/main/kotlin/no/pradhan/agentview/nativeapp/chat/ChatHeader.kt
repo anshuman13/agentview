@@ -144,7 +144,7 @@ private fun FullHeader(
         if (onChats != null) IconBtn("menu", "Chats", onChats, tint = av.fg) else Spacer(Modifier.width(Tokens.sp6))
         HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts, Modifier.weight(1f))
         contextPercent(session?.context, session?.contextWindow)?.takeIf { session?.readOnly != true }?.let { pct ->
-            ContextRing(pct) { panels.composerSheet = Picker.Ring }
+            ContextRing(pct) { panels.composerSheet = Picker.Settings }
         }
         MoreButton { close ->
             MenuItem("New chat", "edit", {
@@ -319,6 +319,10 @@ private fun ChatMenuItems(
     MenuItem("Find in chat", "search", {
         close()
         panels.find = true
+    })
+    MenuItem("Chat settings", "settings-gear", {
+        close()
+        panels.composerSheet = Picker.Settings
     })
     MenuItem("Rename", "edit", {
         close()

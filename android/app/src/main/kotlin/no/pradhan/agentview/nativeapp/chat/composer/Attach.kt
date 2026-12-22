@@ -16,12 +16,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
@@ -40,8 +36,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.attach
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -105,28 +99,8 @@ private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStrea
 }
 
 @Composable
-fun AttachButton(hub: Hub, onUploading: (Int) -> Unit, choose: Boolean = true, onPath: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val attach = rememberAttach(hub, onUploading, onPath = onPath)
-    if (!choose) return IconBtn("device-camera", "Take photo", attach.takePhoto)
-    Box {
-        IconBtn("add", "Attach image", { open = true })
-        Menu(open, { open = false }) {
-            MenuItem("Take photo", "device-camera", {
-                open = false
-                attach.takePhoto()
-            })
-            MenuItem("Choose photo", "file-media", {
-                open = false
-                attach.choosePhoto()
-            })
-            MenuItem("Choose file", "file", {
-                open = false
-                attach.chooseFile()
-            })
-        }
-    }
-}
+fun PhotoButton(hub: Hub, onUploading: (Int) -> Unit, onPath: (String) -> Unit) =
+    IconBtn("device-camera", "Take photo", rememberAttach(hub, onUploading, onPath = onPath).takePhoto)
 
 class Attach(
     val takePhoto: () -> Unit,

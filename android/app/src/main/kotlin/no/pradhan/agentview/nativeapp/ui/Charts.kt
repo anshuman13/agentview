@@ -833,3 +833,20 @@ fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
 
 private fun pickRow(onSelect: ((String) -> Unit)?, key: String): Modifier =
     if (onSelect == null) Modifier else Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { onSelect(key) }
+
+// A voice level from 0 to 1 over time, newest on the right. Reading it while drawing redraws only the line.
+@Composable
+fun LevelLine(levels: () -> List<Float>, modifier: Modifier = Modifier) {
+    val color = av.accentText
+    Canvas(modifier.height(Tokens.sp12).semantics { contentDescription = "Listening" }) {
+        val step = Tokens.sp2.toPx()
+        val stroke = Tokens.strokeBold.toPx()
+        val now = levels()
+        for (i in 0 until (size.width / step).toInt()) {
+            val level = now.getOrElse(now.size - 1 - i) { 0f }
+            val half = maxOf(stroke / 2, level * (size.height - stroke) / 2)
+            val x = size.width - stroke / 2 - i * step
+            drawLine(color, Offset(x, center.y - half), Offset(x, center.y + half), stroke, StrokeCap.Round)
+        }
+    }
+}

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -72,8 +75,6 @@ import no.pradhan.agentview.nativeapp.app.hub.setDirs
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.chat.voice.Dictation
-import no.pradhan.agentview.nativeapp.chat.voice.VoiceButton
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
@@ -103,9 +104,8 @@ internal fun Composer(
 ) {
     val s = remember(chatId) { ComposerState(hub, chatId) }
     LaunchedEffect(chatId, sessionId) { if (sessionId != null) hub.setDraft(chatId, s.full) }
-    val dictation = remember(chatId) { Dictation() }
+    val dictation = rememberComposerDictation(hub, s)
     var uploading by remember { mutableIntStateOf(0) }
-    var multiline by remember(chatId) { mutableStateOf(false) }
     val trigger = commandTrigger(s.text.text, s.text.selection.end)
     val suggestions = rememberSuggestions(s, trigger, session)
     val prompts by hub.savedPrompts.items.collectAsStateWithLifecycle()
@@ -145,13 +145,14 @@ internal fun Composer(
     LaunchedEffect(s.full.isEmpty()) {
         bar = barState(bar, if (s.full.isEmpty()) BarEvent.TextEmpty else BarEvent.TextFilled)
     }
-    LaunchedEffect(bar) { hub.shell.composing.value = barHidden(bar) }
+    val listening = dictation.voice.listening
+    LaunchedEffect(bar, listening) { hub.shell.composing.value = barHidden(bar) || listening }
     DisposableEffect(chatId) { onDispose { hub.shell.composing.value = false } }
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
-    val shape = RoundedCornerShape(
-        if (multiline || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill
-    )
+    val typing = (bar.focused && imeVisible) || listening
+    val open = typing || s.text.text.isNotEmpty()
+    val shape = RoundedCornerShape(if (open || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill)
     Column(
         Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth().background(
             c.bg
@@ -214,36 +215,49 @@ internal fun Composer(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                if (uploading > 0) {
-                    Box(
-                        Modifier.size(Tokens.touch).semantics {
-                            contentDescription = "Uploading"
-                        },
-                        contentAlignment = Alignment.Center
-                    ) { Spinner() }
-                } else {
-                    IconBtn("add", "Add", { panels.composerSheet = Picker.Add })
+            ComposerBox(
+                open,
+                add = {
+                    when {
+                        listening -> IconBtn("close", "Cancel dictation", dictation::cancel)
+                        uploading > 0 -> Box(
+                            Modifier.size(Tokens.touch).semantics { contentDescription = "Uploading" },
+                            contentAlignment = Alignment.Center
+                        ) { Spinner() }
+                        else -> AddMenu(hub, chatId, session, attach, if (canTalk) dictation::talk else null) {
+                            panels.composerSheet = Picker.Connectors
+                        }
+                    }
+                },
+                field = {
+                    KeyboardImages(
+                        if (session?.capabilities?.attachments == false) { _, _ -> } else attach.image
+                    ) {
+                        ComposerInput(
+                            s,
+                            composerPlaceholder(
+                                providerLabel(session?.provider),
+                                placeholderState(waiting, session?.compacting == true, running)
+                            ),
+                            Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
+                                bar = barState(bar, if (it.isFocused) BarEvent.Focus else BarEvent.Blur)
+                            },
+                            dictation::typed,
+                            typing
+                        )
+                    }
+                },
+                actions = {
+                    if (listening) {
+                        DictationControls(dictation, uploading)
+                    } else {
+                        ComposerActions(hub, s, running, uploading, open, if (canTalk) dictation::dictate else null)
+                    }
                 }
-                KeyboardImages(if (session?.capabilities?.attachments == false) { _, _ -> } else attach.image) {
-                    ComposerInput(
-                        s,
-                        composerPlaceholder(
-                            providerLabel(session?.provider),
-                            placeholderState(waiting, session?.compacting == true, running),
-                            canTalk
-                        ),
-                        Modifier.weight(1f).focusRequester(focus).onFocusChanged {
-                            bar = barState(bar, if (it.isFocused) BarEvent.Focus else BarEvent.Blur)
-                        },
-                        { multiline = it },
-                    )
-                }
-                ComposerActions(hub, s, running, uploading, dictation, canTalk)
-            }
+            )
         }
     }
-    ComposerSheets(hub, s, session, panels.composerSheet, attach) { panels.composerSheet = it }
+    ComposerSheets(hub, session, panels.composerSheet) { panels.composerSheet = it }
 }
 
 @Composable
@@ -360,17 +374,55 @@ private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -
     }
 }
 
+// One row with the controls beside the text, or, when open, the text at full width over them. The field keeps its place
+// in the composition, so it keeps the focus when the box opens.
 @Composable
-private fun ComposerInput(s: ComposerState, placeholder: String, modifier: Modifier, onMultiline: (Boolean) -> Unit) {
+private fun ComposerBox(
+    open: Boolean,
+    add: @Composable () -> Unit,
+    field: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit
+) {
+    Layout({
+        Box { add() }
+        Box { field() }
+        Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+    }, Modifier.fillMaxWidth()) { (addBox, fieldBox, actionsBox), limits ->
+        val width = limits.maxWidth
+        val left = addBox.measure(Constraints())
+        val right = actionsBox.measure(Constraints(maxWidth = (width - left.width).coerceAtLeast(0)))
+        val controls = maxOf(left.height, right.height)
+        val (start, end) = Tokens.sp6.roundToPx().let { if (open) it to it else left.width to right.width }
+        val text = fieldBox.measure(Constraints.fixedWidth((width - start - end).coerceAtLeast(0)))
+        val top = if (open) text.height else 0
+        val height = maxOf(text.height, top + controls)
+        layout(width, height) {
+            text.placeRelative(start, 0)
+            left.placeRelative(0, height - controls)
+            right.placeRelative(width - right.width, height - controls)
+        }
+    }
+}
+
+@Composable
+private fun ComposerInput(
+    s: ComposerState,
+    placeholder: String,
+    modifier: Modifier,
+    onType: (TextFieldValue) -> Unit,
+    typing: Boolean
+) {
     val c = av
     BasicTextField(
         value = s.text,
-        onValueChange = { s.set(it) },
+        onValueChange = {
+            onType(it)
+            s.set(it)
+        },
         modifier = modifier.padding(vertical = Tokens.sp2),
         textStyle = Type.body.copy(color = c.fg),
         cursorBrush = SolidColor(c.accent),
-        maxLines = 6,
-        onTextLayout = { onMultiline(it.lineCount > 1) },
+        maxLines = if (typing) TYPING_LINES else DRAFT_LINES,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         decorationBox = { inner ->
             Box(Modifier.heightIn(min = Tokens.touch - Tokens.sp4), contentAlignment = Alignment.CenterStart) {
@@ -389,56 +441,36 @@ private fun ComposerActions(
     s: ComposerState,
     running: Boolean,
     uploading: Int,
-    dictation: Dictation,
-    canTalk: Boolean
+    open: Boolean,
+    onDictate: (() -> Unit)?
 ) {
     val c = av
-    val text = s.text
     val typed = s.full.isNotBlank()
-    var talking by remember { mutableStateOf(false) }
-    var dictating by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    val fill = { spoken: String, final: Boolean ->
-        dictation.apply(
-            text.text,
-            text.selection.end,
-            spoken,
-            final
-        )?.let { (t, caret) -> s.set(TextFieldValue(t, TextRange(caret))) }
-        Unit
-    }
-    if (!typed || dictating) VoiceButton(fill, { hub.notify(it) }, onListening = { dictating = it })
+    onDictate?.let { IconBtn("mic", "Dictate", it) }
     val canSend = typed && uploading == 0
     when {
-        talking || (canTalk && !typed && !running) -> VoiceButton(fill, {
-            hub.notify(it)
-        }, onSubmit = { s.submit(false, uploading, voice = true) }, onListening = { talking = it })
         running && !typed -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
             Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
         }
-        else -> SendCircle(
+        // Empty and in one row there is nothing to send, so the text gets the space.
+        typed || open || onDictate == null -> SendCircle(
             if (running) "Queue" else "Send",
             canSend,
             {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 s.submit(false, uploading)
             },
-            if (running && hub.store.state.value.session?.capabilities?.steering != false) {
-                (
-                    {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        s.submit(true, uploading)
-                    }
-                    )
-            } else {
-                null
-            }
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                s.submit(true, uploading)
+            }.takeIf { running && hub.store.state.value.session?.capabilities?.steering != false }
         ) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) c.bg else c.fgFaint) }
     }
 }
 
 @Composable
-private fun SendCircle(
+internal fun SendCircle(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -464,7 +496,7 @@ private fun SendCircle(
 }
 
 @Composable
-internal fun RoundFace(enabled: Boolean = true, glyph: @Composable () -> Unit) {
+private fun RoundFace(enabled: Boolean = true, glyph: @Composable () -> Unit) {
     Box(
         Modifier.size(Tokens.sp20).clip(CircleShape).background(if (enabled) av.fg else av.hover),
         contentAlignment = Alignment.Center
@@ -473,6 +505,9 @@ internal fun RoundFace(enabled: Boolean = true, glyph: @Composable () -> Unit) {
     }
 }
 
+// How far the text grows while you type or dictate, and how much of a draft shows without the keyboard.
+private const val TYPING_LINES = 6
+private const val DRAFT_LINES = 2
 private const val STALE_AFTER_S = 30
 private const val TAIL_CHARS = 12
 private const val STOP_CORNER_PERCENT = 15

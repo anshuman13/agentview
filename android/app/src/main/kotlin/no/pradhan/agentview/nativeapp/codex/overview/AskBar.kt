@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
-import no.pradhan.agentview.nativeapp.chat.composer.AttachButton
+import no.pradhan.agentview.nativeapp.chat.composer.PhotoButton
 import no.pradhan.agentview.nativeapp.chat.composer.appendWord
 import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceButton
@@ -130,7 +130,7 @@ private fun AskField(hub: Hub, text: String, mode: AskMode, onPhoto: (String) ->
         Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         verticalAlignment = Alignment.Bottom
     ) {
-        AttachButton(hub, { n -> hub.codexUploads.update { it + n } }, choose = false) { mark ->
+        PhotoButton(hub, { n -> hub.codexUploads.update { it + n } }) { mark ->
             onPhoto(appendWord(hub.codexDraft.value, "$mark "))
         }
         TextField(

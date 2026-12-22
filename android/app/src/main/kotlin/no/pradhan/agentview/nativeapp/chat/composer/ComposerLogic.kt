@@ -8,8 +8,6 @@ import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.PlanUsage
 import no.pradhan.agentview.nativeapp.net.SavedSession
-import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.ops.mcpSlug
 import no.pradhan.agentview.nativeapp.ops.tokens
 
@@ -214,30 +212,6 @@ fun modelRow(shown: List<ModelInfo>, model: String?): String? {
     return (shown.firstOrNull { it.value == model } ?: shown.firstOrNull { shortModel(it.displayName) == name })?.value
 }
 
-// "Opus 5.5 · Medium · Auto"; the effort only when set and the provider
-// offers it.
-fun settingsLabel(
-    model: String,
-    effort: String?,
-    canEffort: Boolean,
-    provider: String?,
-    mode: String,
-    review: Boolean
-) =
-    "${shortModel(
-        model
-    )}${if (effort != null && canEffort) " · ${EFFORT_LABEL[effort] ?: effort}" else ""} · ${menuModes(
-        provider,
-        mode,
-        review
-    ).label}"
-
-fun modelName(s: SessionInfo?): String {
-    if (s == null) return "Model"
-    val row = modelRow(s.models, s.model ?: "default")
-    return s.models.firstOrNull { it.value == row }?.displayName ?: s.model ?: "Default"
-}
-
 val IMAGE_MARK = Regex("\\[Image: ([^\\]]+)]")
 
 // A user message split into text and the pasted images it names.
@@ -316,11 +290,11 @@ fun ghostFor(text: String, history: List<String>): String {
 }
 
 // The empty field's hint; state is waiting, compacting, running or idle.
-fun composerPlaceholder(label: String, state: String, talk: Boolean = true) = when (state) {
+fun composerPlaceholder(label: String, state: String) = when (state) {
     "waiting" -> "Answer above, or message $label to stop and send"
     "compacting" -> "Sends when compacting is done"
     "running" -> "$label reads this at its next step"
-    else -> if (talk) "Reply to $label or hold to talk" else "Ask anything · / commands · @ files · @chat: chats"
+    else -> "Reply to $label"
 }
 
 // A prompt starting with "!" is a shell command for the chat's terminal, as on the web; null when it is a prompt or

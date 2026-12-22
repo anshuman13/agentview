@@ -83,6 +83,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -298,10 +299,16 @@ private class DragOnlyToSheet : NestedScrollConnection {
 
 // Menu (web Menu): raised card with elevation 3; items are touch height, danger items red.
 @Composable
-fun Menu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Menu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    keepKeyboard: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
     DropdownMenu(
         expanded,
         onDismiss,
+        properties = PopupProperties(focusable = !keepKeyboard),
         modifier = Modifier.widthIn(min = Tokens.menuMin),
         shape = RoundedCornerShape(Tokens.radiusLg),
         containerColor = av.raised,
@@ -317,27 +324,12 @@ fun MenuItem(
     onClick: () -> Unit,
     danger: Boolean = false,
     enabled: Boolean = true,
-    checked: Boolean = false
+    checked: Boolean = false,
+    value: String = ""
 ) {
     val color = if (danger) av.err else av.fg
     DropdownMenuItem(
-        text = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (checked || icon.isNotEmpty()) {
-                    AvIcon(
-                        if (checked) "check" else icon,
-                        null,
-                        Tokens.iconMd
-                    )
-                } else {
-                    Spacer(Modifier.size(Tokens.iconMd))
-                }
-                Text(text, style = Type.body)
-            }
-        },
+        text = { MenuItemText(text, if (checked) "check" else icon, value) },
         onClick = onClick,
         enabled = enabled,
         colors = MenuDefaults.itemColors(textColor = color, leadingIconColor = color),
@@ -346,6 +338,18 @@ fun MenuItem(
             horizontal = Tokens.sp2
         ).clip(RoundedCornerShape(Tokens.radius)).heightIn(min = Tokens.touch),
     )
+}
+
+@Composable
+private fun MenuItemText(text: String, icon: String, value: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon.isEmpty()) Spacer(Modifier.size(Tokens.iconMd)) else AvIcon(icon, null, Tokens.iconMd)
+        Text(text, Modifier.weight(1f), style = Type.body)
+        if (value.isNotEmpty()) Text(value, style = Type.subheadline, color = av.fgMuted)
+    }
 }
 
 @Composable

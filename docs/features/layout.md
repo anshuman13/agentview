@@ -39,12 +39,20 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
   `CountsLogic.kt`, `shared/fixtures/counts.json`)
 - **More sheet**: Settings, Usage, Finance and MCP servers, then Files, Terminal, Source control and Pull requests, then
   Travel, Sketches and Deploy under Other. A link that opens a page closes the sheet
-- **Bottom bar**: the tab bar is a floating pill with a filled pill on the selected tab. The composer is a pill row: +,
-  the text, and a mic while empty, Send with text or Stop while running. While you compose the tab bar slides away
-  until the field is left empty; a draft keeps it hidden (`BottomBarLogic.kt`)
-- **The + sheet**: Photo, Take photo, Choose file, Chat settings, Context (opens the context panel), Connectors and Add
-  folder. Connectors lists the chat's MCP servers with a switch that turns one off for this chat, and Manage opens the
-  MCP page. Add folder (Claude chats) lets Claude use a second folder, kept per session in
+- **Bottom bar**: the tab bar is a floating pill with a filled pill on the selected tab. Empty and without the
+  keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
+  width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines.
+  While you compose the tab bar slides away until the field is left empty; a draft keeps it hidden (`BottomBarLogic.kt`)
+- **The + menu** (`AddMenu.kt`) opens over the box and leaves the keyboard open: Camera, Photos, Files, Talk, Ask on the
+  side, Connectors and Permission with its current value, which is picked in the menu. Connectors lists the chat's MCP
+  servers with a switch that turns one off for this chat, and Manage opens the MCP page
+- **Dictation** (`ComposerDictation.kt`): the mic turns the row under the text into Cancel, a level line, Stop and Send. The
+  words appear in the text while you speak, and it listens through pauses until Stop or Send, a minute without a word or
+  10 minutes. Cancel takes out only what was dictated, not what you typed meanwhile. Talk in the + menu is the same
+  without Stop: Send ends it and marks the prompt as spoken
+- **Chat settings**, from the ring in the header or the chat's menu: Context, permission mode, model, effort, account,
+  output style, transcript view and Add folder. Add folder (Claude chats) lets Claude use a second folder, kept per
+  session in
   `~/.agentview/added-dirs.json`; each shows as a chip above the field with a close mark
 - **Page header**: Deploy, MCP Servers, Settings, Files, Source Control and Pull Requests have one header row: Back, the
   title, a muted subtitle and at most one trailing control. Back, also the system back, returns to the tab open before

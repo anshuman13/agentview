@@ -22,67 +22,26 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.core.content.ContextCompat
-import no.pradhan.agentview.nativeapp.chat.composer.RoundFace
-import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
-
-// Writes spoken text into a field at the caret and keeps replacing its own partial text until it is final.
-class Dictation {
-    private class Run(val pre: String, val post: String, var wrote: String)
-
-    private var run: Run? = null
-    private var edited = false
-
-    // The field's new text and caret, or null when the user edited the field since the last partial result.
-    fun apply(current: String, caret: Int, spoken: String, final: Boolean): Pair<String, Int>? {
-        val r = run
-        if (r != null && current != r.wrote) edited = true
-        if (edited) {
-            if (final) reset()
-            return null
-        }
-        val at = caret.coerceIn(0, current.length)
-        val pre = r?.pre ?: current.substring(0, at)
-        val post = r?.post ?: current.substring(at)
-        val say = if (spoken.isNotEmpty() && pre.isNotEmpty() && !pre.last().isWhitespace()) " $spoken" else spoken
-        val tail = if (say.isNotEmpty() && post.isNotEmpty() && !post.first().isWhitespace()) " " else ""
-        val text = pre + say + tail + post
-        val next = pre.length + say.length
-        if (final) reset() else run = (r ?: Run(pre, post, "")).also { it.wrote = text }
-        return text to next
-    }
-
-    private fun reset() {
-        run = null
-        edited = false
-    }
-}
 
 fun speechError(code: Int): String? = when (code) {
     SpeechRecognizer.ERROR_CLIENT -> null
@@ -102,8 +61,17 @@ fun speechError(code: Int): String? = when (code) {
 // How long a stop waits for the recognizer's last result before it cancels the session.
 const val STOP_WAIT_MS = 2000L
 
-// The longest one dictation listens for.
+// The longest one dictation listens for, and how long it waits for the first or next word.
 const val SESSION_MS = 10 * 60_000L
+const val QUIET_MS = 60_000L
+
+// A recognizer that ends sooner than this after it started heard no pause, it is failing.
+private const val RESTART_MS = 700L
+
+private const val LEVELS_MAX = 80
+
+internal fun listensOn(now: Long, endsAt: Long, wordsAt: Long, listenedAt: Long) =
+    now < endsAt && now - wordsAt < QUIET_MS && now - listenedAt > RESTART_MS
 
 fun rmsLevel(db: Float): Float = ((db + 2f) / 12f).coerceIn(0f, 1f)
 
@@ -151,195 +119,218 @@ internal fun listener(
     override fun onEvent(t: Int, p: Bundle?) = Unit
 }
 
-// Tap to dictate and tap again to stop; on Android 13+ it keeps listening through pauses until then, on-device when the
-// phone has the language.
-// A second tap while it is stopping, or a stop that hears nothing back in STOP_WAIT_MS, cancels it so the mic can
-// always start again. The mic permission is asked on first use. While listening a ring behind the mic follows the voice
-// level.
-// With onSubmit it is the round Talk button: a hold ends on release, and when the dictation ends with words heard
-// onSubmit sends them, with none it says so.
-@Composable
-fun VoiceButton(
-    onText: (String, Boolean) -> Unit,
-    onNotice: (String) -> Unit,
-    onSubmit: (() -> Unit)? = null,
-    onListening: (Boolean) -> Unit = {}
-) {
-    val ctx = LocalContext.current
-    var listening by remember { mutableStateOf(false) }
-    var level by remember { mutableFloatStateOf(0f) }
-    val text by rememberUpdatedState(onText)
-    val notice by rememberUpdatedState(onNotice)
-    val submit by rememberUpdatedState(onSubmit)
-    val listeningNow by rememberUpdatedState(onListening)
-    // One recognizer for the button's lifetime: destroying one while the next binds drops the new session with no
+// One microphone for one field. It keeps listening through pauses, on-device when the phone has the language, until
+// stop, cancel, SESSION_MS or QUIET_MS without a word.
+@Stable
+class VoiceControl internal constructor(private val ctx: Context) {
+    var listening by mutableStateOf(false)
+        private set
+
+    // The voice level lately, newest last.
+    var levels by mutableStateOf(emptyList<Float>())
+        private set
+
+    internal var onText: (String, Boolean) -> Unit = { _, _ -> }
+    internal var onNotice: (String) -> Unit = {}
+
+    // One recognizer for the control's lifetime: destroying one while the next binds drops the new session with no
     // callback.
-    val rec = remember { arrayOfNulls<SpeechRecognizer>(1) }
-    val session = remember { intArrayOf(0) }
-    val heard = remember { arrayOf(Heard()) }
-    val stopping = remember { booleanArrayOf(false) }
-    val onDevice = remember { booleanArrayOf(onDeviceAvailable(ctx)) }
-    val main = remember { Handler(Looper.getMainLooper()) }
-
-    fun newRecognizer() = if (onDevice[0] && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
-    } else {
-        SpeechRecognizer.createSpeechRecognizer(ctx)
-    }
-    fun recognizer() = rec[0] ?: newRecognizer().also {
-        rec[0] = it
-    }
-    fun drop() {
-        rec[0]?.destroy()
-        rec[0] = null
-    }
-
-    fun flush(failed: Boolean = false) {
-        session[0]++
-        stopping[0] = false
-        val h = heard[0]
-        val last = h.segment("")
-        if (last.isNotEmpty()) text(last, true)
-        val all = h.text
-        listening = false
-        level = 0f
-        submit?.let { go -> if (all.isNotEmpty()) go() else if (!failed) notice("No speech heard") }
-    }
+    private var rec: SpeechRecognizer? = null
+    private var session = 0
+    private var heard = Heard()
+    private var stopping = false
+    private var onDevice = onDeviceAvailable(ctx)
+    private var then: ((Boolean) -> Unit)? = null
+    private var endsAt = 0L
+    private var wordsAt = 0L
+    private var listenedAt = 0L
+    private val main = Handler(Looper.getMainLooper())
 
     fun start() {
-        if (!onDevice[0] && !SpeechRecognizer.isRecognitionAvailable(ctx)) {
-            notice(
-                "Speech recognition is not available on this device"
-            )
+        if (listening) return
+        if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(ctx)) {
+            onNotice("Speech recognition is not available on this device")
             return
         }
-        val r = recognizer()
-        val id = ++session[0]
-        val h = Heard().also { heard[0] = it }
-        fun close(spoken: String) {
-            val seg = h.segment(spoken)
-            if (seg.isNotEmpty()) text(seg, true)
-        }
-        r.setRecognitionListener(
-            listener(
-                onPartial = {
-                    if (session[0] == id) {
-                        h.partial(it)
-                        text(it, false)
-                    }
-                },
-                onSegment = { if (session[0] == id) close(it) },
-                onResult = {
-                    if (session[0] == id) {
-                        close(it)
-                        flush()
-                    }
-                },
-                onSessionEnd = { if (session[0] == id) flush() },
-                onError = { code ->
-                    if (session[0] == id) {
-                        val language = isLanguageError(code)
-                        if (language && onDevice[0] && h.text.isEmpty()) {
-                            // Create the network recognizer before destroying the on-device one: destroying first drops
-                            // the new session.
-                            onDevice[0] = false
-                            session[0]++
-                            val old = rec[0]
-                            rec[0] = null
-                            start()
-                            old?.destroy()
-                        } else {
-                            if (dropsRecognizer(code)) drop()
-                            val quiet = stopping[0] || h.text.isNotEmpty()
-                            if (!quiet) notice(speechError(code) ?: "Voice input stopped. Tap the mic to try again")
-                            flush(failed = !quiet)
-                        }
-                    }
-                },
-                onLevel = { if (session[0] == id) level = it },
-            )
-        )
-        stopping[0] = false
+        val now = SystemClock.uptimeMillis()
+        heard = Heard()
+        stopping = false
+        then = null
+        endsAt = now + SESSION_MS
+        wordsAt = now
         listening = true
-        r.startListening(dictationIntent(continuous = true))
+        listen()
     }
 
-    fun stop() {
-        if (stopping[0]) {
-            rec[0]?.cancel()
+    // Ends the dictation and then says whether words were heard. A second call while it is stopping ends it at once.
+    fun stop(done: ((Boolean) -> Unit)? = null) {
+        if (!listening) return
+        if (done != null) then = done
+        if (stopping) {
+            rec?.cancel()
             flush()
             return
         }
-        stopping[0] = true
-        rec[0]?.stopListening()
-        val id = session[0]
+        stopping = true
+        rec?.stopListening()
+        val id = session
         // No answer to the stop: the recognizer is stuck, so a fresh one serves the next tap.
         main.postDelayed({
-            if (session[0] == id) {
-                rec[0]?.cancel()
+            if (session == id) {
+                rec?.cancel()
                 drop()
                 flush()
             }
         }, STOP_WAIT_MS)
     }
 
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) start() else notice("Microphone blocked. Allow it in the app settings")
+    // Ends it without the words still being recognized.
+    fun cancel() {
+        session++
+        rec?.cancel()
+        heard = Heard()
+        end()
     }
-    DisposableEffect(
-        Unit
-    ) {
-        onDispose {
-            session[0]++
-            main.removeCallbacksAndMessages(null)
-            rec[0]?.destroy()
-            rec[0] = null
-        }
-    }
-    LaunchedEffect(listening) { listeningNow(listening) }
-    val toggle = {
-        when {
-            listening -> stop()
-            canRecord(ctx) -> start()
-            else -> permission.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-    val toggleNow by rememberUpdatedState(toggle)
-    val listeningRef by rememberUpdatedState(listening)
 
-    Box(contentAlignment = Alignment.Center) {
-        if (listening) ListeningRing(level)
-        if (onSubmit == null) {
-            IconBtn(
-                if (listening) "mic-filled" else "mic",
-                if (listening) "Stop dictation" else "Dictate",
-                { toggle() },
-                on = listening
-            )
-        } else {
-            val label = if (listening) "Stop and send" else "Talk"
-            Box(
-                Modifier.size(
-                    Tokens.touch
-                ).semantics {
-                    contentDescription = label
-                    onClick(label) {
-                        toggleNow()
-                        true
+    internal fun release() {
+        cancel()
+        main.removeCallbacksAndMessages(null)
+        drop()
+    }
+
+    private fun listen() {
+        val r = rec ?: newRecognizer().also { rec = it }
+        val id = ++session
+        val live = { session == id }
+        r.setRecognitionListener(
+            listener(
+                onPartial = {
+                    if (live()) {
+                        heard.partial(it)
+                        wordsAt = SystemClock.uptimeMillis()
+                        onText(it, false)
                     }
-                }.pointerInput(Unit) {
-                    detectTapGestures(onPress = {
-                        val started = !listeningRef
-                        val at = SystemClock.uptimeMillis()
-                        toggleNow()
-                        if (tryAwaitRelease() && heldDown(started, at) && listeningRef) toggleNow()
-                    })
                 },
-                contentAlignment = Alignment.Center,
-            ) {
-                RoundFace { AvIcon(if (listening) "debug-stop" else "unmute", null, Tokens.iconLg, tint = av.bg) }
+                onSegment = { if (live()) close(it) },
+                onResult = {
+                    if (live()) {
+                        close(it)
+                        goOn()
+                    }
+                },
+                onSessionEnd = { if (live()) goOn() },
+                onError = { if (live()) failed(it) },
+                onLevel = { if (live()) levels = (levels + it).takeLast(LEVELS_MAX) },
+            )
+        )
+        listenedAt = SystemClock.uptimeMillis()
+        r.startListening(dictationIntent(continuous = true))
+    }
+
+    private fun failed(code: Int) {
+        val quiet = stopping || heard.text.isNotEmpty()
+        when {
+            isLanguageError(code) && onDevice && heard.text.isEmpty() -> {
+                // Create the network recognizer before destroying the on-device one: destroying first drops the new
+                // session.
+                onDevice = false
+                val old = rec
+                rec = null
+                listen()
+                old?.destroy()
+            }
+            isPause(code) -> {
+                close("")
+                goOn()
+            }
+            else -> {
+                if (dropsRecognizer(code)) drop()
+                if (!quiet) onNotice(speechError(code) ?: "Voice input stopped. Tap the mic to try again")
+                flush()
             }
         }
+    }
+
+    // A recognizer without segmented sessions ends at every pause, so it is started again.
+    private fun goOn() {
+        val now = SystemClock.uptimeMillis()
+        if (stopping || !listensOn(now, endsAt, wordsAt, listenedAt)) {
+            if (!stopping && heard.text.isEmpty()) onNotice("No speech heard")
+            flush()
+            return
+        }
+        val id = session
+        main.post { if (session == id && !stopping) listen() else if (session == id) flush() }
+    }
+
+    private fun close(spoken: String) {
+        val said = heard.segment(spoken)
+        if (said.isEmpty()) return
+        wordsAt = SystemClock.uptimeMillis()
+        onText(said, true)
+    }
+
+    private fun flush() {
+        session++
+        close("")
+        val done = then
+        val words = heard.text.isNotEmpty()
+        end()
+        done?.invoke(words)
+    }
+
+    private fun end() {
+        stopping = false
+        then = null
+        listening = false
+        levels = emptyList()
+    }
+
+    private fun newRecognizer() = if (onDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+    } else {
+        SpeechRecognizer.createSpeechRecognizer(ctx)
+    }
+
+    private fun drop() {
+        rec?.destroy()
+        rec = null
+    }
+}
+
+// The microphone for a field, and the tap that starts it: the permission is asked on first use. A new key ends what the
+// old one was hearing and keeps its words.
+@Composable
+fun rememberVoice(
+    key: Any?,
+    onText: (String, Boolean) -> Unit,
+    onNotice: (String) -> Unit
+): Pair<VoiceControl, () -> Unit> {
+    val ctx = LocalContext.current
+    val voice = remember(key) { VoiceControl(ctx) }
+    SideEffect {
+        voice.onText = onText
+        voice.onNotice = onNotice
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) voice.start() else voice.onNotice("Microphone blocked. Allow it in the app settings")
+    }
+    DisposableEffect(voice) { onDispose { voice.release() } }
+    return voice to { if (canRecord(ctx)) voice.start() else permission.launch(Manifest.permission.RECORD_AUDIO) }
+}
+
+// Tap to dictate and tap again to stop. While listening a ring behind the mic follows the voice level.
+@Composable
+fun VoiceButton(onText: (String, Boolean) -> Unit, onNotice: (String) -> Unit) {
+    val (voice, start) = rememberVoice(Unit, onText, onNotice)
+    Box(contentAlignment = Alignment.Center) {
+        if (voice.listening) ListeningRing(voice.levels.lastOrNull() ?: 0f)
+        IconBtn(
+            if (voice.listening) "mic-filled" else "mic",
+            if (voice.listening) "Stop dictation" else "Dictate",
+            { if (voice.listening) voice.stop() else start() },
+            on = voice.listening
+        )
     }
 }
 
@@ -386,4 +377,5 @@ private fun dropsRecognizer(code: Int) = code == SpeechRecognizer.ERROR_RECOGNIZ
 private fun canRecord(ctx: Context) =
     ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-private fun heldDown(started: Boolean, at: Long) = started && SystemClock.uptimeMillis() - at > HOLD_MS
+private fun isPause(code: Int) =
+    code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT

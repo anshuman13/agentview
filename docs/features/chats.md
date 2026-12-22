@@ -75,7 +75,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 ## Phone transcript
 
 - The header is one line: Chats, the title over "folder · Working 3m", a ring with the context used (amber from 80%, a tap
-  opens Context) and the menu, which starts with New chat and has the chat that started this one, its pull request and
+  opens Chat settings, which has Context) and the menu, which starts with New chat and has the chat that started this one, its pull request and
   its agents when there are any. At most one more row sits under it: offline, or the build's task line
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the folder and state line, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
@@ -113,7 +113,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   worked on, so results stay right when tasks are done out of order
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
-- **Ask on the side**, on a reply's menu and in the + sheet, sends a question to a copy of the chat (`/subtask`) and leaves
+- **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves
   the draft alone. In the side chat, Use in main chat puts its reply in the main composer
 - **Chats sheet**: the other open chats, also under Other chats in the chat's menu: needs you (the longest wait first),
   finished since you looked, then running, with progress ("7 of 18 done") and what each does now. The first chat that asks
@@ -219,7 +219,7 @@ pending and at least one passed. A failed merge posts "Auto-merge failed" and st
 
 The meter shows the share of the context in use. Past 200k tokens, or past 80% of the model's window when the agent
 reports one, AgentView compacts the conversation when the turn ends. A failed compact is retried once the context has
-grown by another 20k tokens. On the phone the Context row in the + sheet opens a panel with the CLI's rows (messages,
+grown by another 20k tokens. On the phone the Context row in Chat settings opens a panel with the CLI's rows (messages,
 tools, skills, memory files, free space), read through `context_usage`; Codex shows the total only.
 
 ## Sub-chats
