@@ -158,8 +158,8 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
 `/tries 3 <prompt>` (2 to 4) starts the prompt in that many new chats, each in its own worktree on a `tries/` branch off
 the default branch. Paseo makes the worktrees; without Paseo they are plain git worktrees in a hidden `.tries` folder
 next to the repo. The parent chat gets a `tries` run, and every try's report is a round. When all have reported, the
-parent gets one turn that compares them and recommends one, and the run ends. The phone's tries board (Agents sheet >
-Open board) shows each try's branch, state, last report, diff size and cost, with Open, Keep try N and Send to all.
+parent gets one turn that compares them and recommends one, and the run ends. The tries are ordinary chats in Sessions; no
+client has a board for them.
 
 ## Memory
 

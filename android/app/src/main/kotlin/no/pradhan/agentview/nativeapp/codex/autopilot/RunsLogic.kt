@@ -4,12 +4,9 @@ import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.jobs.money
 import no.pradhan.agentview.nativeapp.net.ChatRun
-import no.pradhan.agentview.nativeapp.net.Edits
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Round
-import no.pradhan.agentview.nativeapp.net.RunTry
 import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.dollars
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -79,45 +76,8 @@ fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: 
 
 fun nextRoundText(at: Long?) = "Next round" + (at?.let { " ${clock(it)}" } ?: "")
 
-// One column of the tries board: the try's state, last report, diff
-// size and cost.
-data class TryColumn(
-    val n: Int,
-    val branch: String,
-    val state: String,
-    val line: String,
-    val edits: Edits?,
-    val cost: Double,
-    val archived: Boolean
-)
-
 // A run's cost as the run card shows it: its summed tokens priced, or the provider's billing word.
 fun runCost(run: ChatRun) = money(dollars(run.tokens), billing(run.provider))
-
-fun tryColumn(run: ChatRun, t: RunTry, live: List<LiveChat>): TryColumn {
-    val chat = live.firstOrNull { it.sessionId == t.sessionId }
-    val rounds = run.rounds.filter { it.n == t.n }
-    val last = rounds.lastOrNull()
-    val state = when {
-        t.dropped -> "Archived"
-        chat?.pending?.let { it > 0 } == true || last?.outcome == "blocked" || last?.outcome == "question" ->
-            "Needs you"
-        chat?.running == true || last == null -> "Running"
-        last.outcome == "failed" -> "Failed"
-        else -> "Done"
-    }
-    return TryColumn(
-        t.n,
-        t.branch,
-        state,
-        last?.line?.replace(Regex("^Try \\d+: "), "") ?: chat?.last ?: "",
-        chat?.edits,
-        chat?.cost ?: rounds.sumOf {
-            dollars(it.tokens)
-        },
-        t.dropped
-    )
-}
 
 private fun roundOutcome(r: Round) = when {
     r.outcome == "quiet" -> "nothing to do"

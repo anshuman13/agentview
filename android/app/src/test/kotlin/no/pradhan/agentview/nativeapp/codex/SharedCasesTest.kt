@@ -115,9 +115,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.usedClaimState
 import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.chat.trimHeld
 import no.pradhan.agentview.nativeapp.chat.turnEnd
-import no.pradhan.agentview.nativeapp.codex.autopilot.TryColumn
 import no.pradhan.agentview.nativeapp.codex.autopilot.runCost
-import no.pradhan.agentview.nativeapp.codex.autopilot.tryColumn
 import no.pradhan.agentview.nativeapp.codex.jobs.failedJobs
 import no.pradhan.agentview.nativeapp.codex.jobs.heldUntil
 import no.pradhan.agentview.nativeapp.codex.jobs.jobEdits
@@ -190,7 +188,6 @@ import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.Connector
-import no.pradhan.agentview.nativeapp.net.Edits
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -198,8 +195,6 @@ import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.Repo
-import no.pradhan.agentview.nativeapp.net.Round
-import no.pradhan.agentview.nativeapp.net.RunTry
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.Worktree
@@ -1376,33 +1371,6 @@ class SharedCasesTest {
                     got.mcp.needsYou
                 )
             )
-        }
-    }
-
-    @Test fun tryColumn() {
-        for (c in cases("try-column")) {
-            val rounds = c.getValue("run").jsonObject.getValue("rounds").jsonArray.map { it.decode<Round>() }
-            val t = c.getValue("try").decode<RunTry>()
-            val live = c.getValue("live").jsonArray.map { it.decode<LiveChat>() }
-            val e = c.getValue("expected").jsonObject
-            val edits = e.nullable(
-                "edits"
-            )?.jsonObject?.let {
-                Edits(
-                    it.getValue("add").jsonPrimitive.long.toInt(),
-                    it.getValue("del").jsonPrimitive.long.toInt()
-                )
-            }
-            val expected = TryColumn(
-                e.getValue("n").jsonPrimitive.long.toInt(),
-                e.str("branch"),
-                e.str("state"),
-                e.str("line"),
-                edits,
-                e.getValue("cost").jsonPrimitive.content.toDouble(),
-                e.getValue("archived").jsonPrimitive.booleanOrNull!!
-            )
-            assertEquals(c.str("name"), expected, tryColumn(ChatRun("r", rounds = rounds, tries = listOf(t)), t, live))
         }
     }
 

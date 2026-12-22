@@ -48,8 +48,6 @@ import no.pradhan.agentview.nativeapp.net.setOutputStyleCmd
 import no.pradhan.agentview.nativeapp.net.setReviewCmd
 import no.pradhan.agentview.nativeapp.net.steerCmd
 import no.pradhan.agentview.nativeapp.net.stopTaskCmd
-import no.pradhan.agentview.nativeapp.net.triesKeepCmd
-import no.pradhan.agentview.nativeapp.net.triesSendCmd
 import no.pradhan.agentview.nativeapp.net.usageCmd
 import no.pradhan.agentview.nativeapp.workspace.TermTab
 import no.pradhan.agentview.nativeapp.workspace.parseTerms
@@ -191,9 +189,6 @@ fun Hub.runControl(run: ChatRun, op: String) {
     post(runCmd(run.id, op), store.wanted)
     if (op == "stop" && !readOnly) undoable.tryEmit(Undoable(stoppedText(run), null))
 }
-
-fun Hub.triesKeep(run: ChatRun, n: Int) = post(triesKeepCmd(run.id, n), store.wanted)
-fun Hub.triesSend(run: ChatRun, text: String) = post(triesSendCmd(run.id, text), store.wanted)
 
 fun Hub.answer(id: String, answers: Map<String, String>, chat: String? = null) = post(
     answerCmd(id, answers),

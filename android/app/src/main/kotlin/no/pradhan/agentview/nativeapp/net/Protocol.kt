@@ -625,14 +625,6 @@ fun runCmd(run: String, op: String) = cmd("run") {
     put("op", op)
 }
 
-fun triesKeepCmd(run: String, n: Int) = cmd("tries_keep") {
-    put("run", run)
-    put("n", n)
-}
-fun triesSendCmd(run: String, text: String) = cmd("tries_send") {
-    put("run", run)
-    put("text", text)
-}
 fun permissionCmd(id: String, allow: Boolean, always: Boolean = false) = cmd("permission") {
     put("id", id)
     put("allow", allow)

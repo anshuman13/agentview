@@ -2,12 +2,9 @@ package no.pradhan.agentview.nativeapp.codex.autopilot
 
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ChatRun
-import no.pradhan.agentview.nativeapp.net.Edits
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Round
-import no.pradhan.agentview.nativeapp.net.RunTry
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,27 +60,6 @@ class RunsTest {
             Regex("Round 1 · \\d\\d:\\d\\d · progress: round").matches(loopNow(r, LiveNow("Working", 300)).title)
         )
         assertEquals("First round 14:20", loopNow(r.copy(rounds = emptyList()), LiveNow("Old", 50)).title)
-    }
-
-    @Test fun triesColumnsFollowTheChatAndItsLastReport() {
-        val tries = listOf(
-            RunTry(1, "c1", "s1", "tries/a-1"),
-            RunTry(2, "c2", "s2", "tries/a-2"),
-            RunTry(3, "c3", "s3", "tries/a-3", dropped = true)
-        )
-        val r = run(
-            "t",
-            kind = "tries",
-            rounds = listOf(Round(1, 0, "done", "Try 1: patched it"), Round(2, 0, "question", "Try 2: which one?"))
-        ).copy(tries = tries)
-        val live = listOf(LiveChat("c1", sessionId = "s1", edits = Edits(4, 1), cost = 0.7))
-        assertEquals("Tries · 2 chats", runLine(r))
-        assertEquals(
-            TryColumn(1, "tries/a-1", "Done", "patched it", Edits(4, 1), 0.7, false),
-            tryColumn(r, tries[0], live)
-        )
-        assertEquals("Needs you", tryColumn(r, tries[1], live).state)
-        assertEquals("Archived", tryColumn(r, tries[2], live).state)
     }
 
     @Test fun oldJobPayloadsParse() {

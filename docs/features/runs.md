@@ -50,8 +50,8 @@ The desktop app has the "Started from" line and its back arrow, but no build car
 sidebar and answer there. The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
-On the phone a chat's run heads its Agents sheet (`RunActions` and `RunRows` in `RunsUi.kt`): tries show Open board and Stop,
-jobs Stop. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
+On the phone a chat's run heads its Agents sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,
+and Pause or Resume on a build. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
 run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 
