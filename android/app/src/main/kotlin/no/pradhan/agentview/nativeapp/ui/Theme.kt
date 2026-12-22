@@ -44,8 +44,6 @@ private const val FONT_BOLD = 700
 val LocalAv = staticCompositionLocalOf { DarkColors }
 val av: AvColors @Composable get() = LocalAv.current
 
-fun Color.tinted() = copy(alpha = Tokens.tint)
-
 @OptIn(ExperimentalTextApi::class)
 private fun variable(res: Int, vararg weights: Int) = FontFamily(
     weights.map {

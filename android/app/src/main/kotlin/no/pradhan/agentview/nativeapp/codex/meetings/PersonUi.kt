@@ -128,7 +128,7 @@ fun PersonPage(
         }
         item { SectionHeader("Meetings", mine.size.toString()) }
         if (mine.isEmpty()) {
-            item { EmptyState("No meetings", icon = "calendar", hue = av.cMeeting) }
+            item { EmptyState("No meetings", icon = "calendar") }
         } else {
             foldedRows(mine, all, {
                 all = true

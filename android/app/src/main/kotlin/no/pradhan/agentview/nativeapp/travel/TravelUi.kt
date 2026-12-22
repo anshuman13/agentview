@@ -79,7 +79,6 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.pushTransition
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
-import no.pradhan.agentview.nativeapp.ui.tinted
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -214,7 +213,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
             )
         } else {
             Column(Modifier.fillMaxSize()) {
-                PageHeader("Travel", onBack, icon = "briefcase", hue = av.cTravel) {
+                PageHeader("Travel", onBack, icon = "briefcase") {
                     if (data != null) {
                         IconBtn("add", "New trip", { adding = true })
                         MoreButton { close ->
@@ -594,10 +593,10 @@ private fun Thumb(hub: Hub, r: Receipt) {
         )
     ) {
         return Box(
-            Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.cTravel.tinted()),
+            Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken),
             contentAlignment = Alignment.Center
         ) {
-            AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.cTravel)
+            AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.fgMuted)
         }
     }
     val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, THUMB_PX) }

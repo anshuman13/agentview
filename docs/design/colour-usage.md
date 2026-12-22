@@ -20,6 +20,7 @@ example: many-primaries
 - `ok` is done, `warn` at risk, `err` failed, late or destructive. A status colour always appears next to a word
   or an icon, never alone.
 - A soft tint of a status colour holds a pill, badge or banner: 10% behind coloured text, 14% behind the icon of a tile.
+  The phone uses the solid status containers instead.
 - Never: red for emphasis, green for a primary action.
 
 ```do
@@ -34,10 +35,10 @@ example: colour-only
 - Work blue and Personal magenta are the only identity colours on tasks and lists.
 - A profile is a dot next to its word in Codex lists, and never in the chat.
 
-## Agents and areas
+## Agents and pages
 - Agents and running work are teal (`agent`) everywhere, so they never read as a control or as failed.
-- Codex areas have a hue on the phone (tasks blue, meetings violet, wiki brown, jobs teal, travel sky, finance green). It
-  marks area tiles and icons only, never text.
+- Page and area icons are neutral on the phone: `fgMuted`, on a `sunken` tile in page headers and lists. Colour stays on
+  state, Work and Personal, charts and file types.
 - No state or interaction role is violet.
 
 ## Surfaces

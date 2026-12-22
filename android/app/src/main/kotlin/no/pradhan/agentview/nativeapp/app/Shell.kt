@@ -110,7 +110,6 @@ import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.select
@@ -402,7 +401,7 @@ private fun MoreGroup(items: List<MoreItem>, go: (MoreItem) -> Unit) {
             if (i > 0) Hairline(lead = true)
             ListRow(
                 m.label,
-                leading = { AvIcon(m.icon, null, Tokens.iconMd, tint = areaHue(m.route, av) ?: av.fgMuted) },
+                leading = { AvIcon(m.icon, null, Tokens.iconMd, tint = av.fgMuted) },
                 onClick = { go(m) }
             )
         }

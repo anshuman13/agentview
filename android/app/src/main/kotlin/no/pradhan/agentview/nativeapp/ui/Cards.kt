@@ -250,11 +250,11 @@ fun Tile(
     }
 }
 
-// A row's leading icon on a square tinted in its colour: the wiki's page and note glyphs (Android only).
+// A row's leading icon on a grey square: the wiki's page and note glyphs (Android only).
 @Composable
-fun IconTile(icon: String, tint: Color, modifier: Modifier = Modifier) = Box(
-    modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(tint.tinted()),
+fun IconTile(icon: String, modifier: Modifier = Modifier) = Box(
+    modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.sunken),
     contentAlignment = Alignment.Center
 ) {
-    AvIcon(icon, null, tint = tint)
+    AvIcon(icon, null, tint = av.fgMuted)
 }

@@ -245,8 +245,7 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
             "Finance",
             onBack,
             subtitle = asOf?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted) } },
-            icon = "graph-line",
-            hue = av.cFinance
+            icon = "graph-line"
         ) {
             IconBtn("search", "Search", { searching = true })
             MoreButton { close ->
@@ -332,7 +331,6 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
                                     "The daily IB sync fills this page, or upload an activity statement",
                                     icon = "graph-line",
                                     small = false,
-                                    hue = av.cFinance,
                                     action = { Button("Upload statement", upload) }
                                 )
                             }

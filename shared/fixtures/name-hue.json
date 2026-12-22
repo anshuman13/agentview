@@ -1,9 +1,0 @@
-{
-  "palette": 8,
-  "cases": [
-    { "name": "", "index": 0 },
-    { "name": "Polly is a very long name that overflows the 32-bit hash several times", "index": 6 },
-    { "name": "Bjørn Ærøy", "index": 1 },
-    { "name": "👩‍💻 dev", "index": 4 }
-  ]
-}

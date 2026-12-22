@@ -97,7 +97,6 @@ fun PageHeader(
     onMenu: (() -> Unit)? = null,
     trailing: String? = null,
     icon: String? = null,
-    hue: Color? = null,
     actions: @Composable RowScope.() -> Unit = {
     }
 ) {
@@ -111,13 +110,12 @@ fun PageHeader(
         if (onBack != null) {
             IconBtn("arrow-left", "Back", onBack)
         } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
-        // Area pages (web CodexHead .codex-tile): the page icon on a wash of the area hue.
-        if (icon != null && hue != null) {
+        if (icon != null) {
             Box(
-                Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()),
+                Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(av.sunken),
                 contentAlignment = Alignment.Center
             ) {
-                AvIcon(icon, null, Tokens.iconLg, tint = hue)
+                AvIcon(icon, null, Tokens.iconLg, tint = av.fgMuted)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -549,43 +547,32 @@ fun Loading(text: String) {
     }
 }
 
-// Empty state (web EmptyState): optional faint icon, one grey line, a fainter hint and at most one action.
+// Empty state (web EmptyState): optional grey icon, one grey line, a fainter hint and at most one action.
 @Composable
 fun EmptyState(
     title: String,
     hint: String? = null,
     icon: String? = null,
     small: Boolean = true,
-    hue: Color? = null,
     action: (@Composable () -> Unit)? = null
 ) {
     // A page-level empty state fills the height it is given (none inside a scrolling list) and sits in its middle.
     Column(
-        (if (small) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(
-            start = Tokens.sp8,
-            end = Tokens.sp8,
-            top = if (small) Tokens.sp12 else Tokens.sp24 * 2,
-            bottom = if (small) Tokens.sp12 else Tokens.sp24
-        ),
+        if (small) {
+            Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp12)
+        } else {
+            Modifier.fillMaxSize().padding(horizontal = Tokens.sp8).padding(top = Tokens.sp24 * 2, bottom = Tokens.sp24)
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2, Alignment.CenterVertically),
     ) {
-        if (icon != null && hue != null) {
-            Box(
-                Modifier.padding(
-                    bottom = Tokens.sp2
-                ).size(if (small) 36.dp else 48.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()),
-                contentAlignment = Alignment.Center
-            ) {
-                AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, tint = hue)
-            }
-        } else if (icon != null) {
+        if (icon != null) {
             AvIcon(
                 icon,
                 null,
                 if (small) Tokens.iconLg else Tokens.iconXl,
                 Modifier.padding(bottom = Tokens.sp2),
-                av.fgFaint
+                av.fgMuted
             )
         }
         Text(

@@ -1,7 +1,0 @@
-{
-  "cases": [
-    { "key": "today", "area": "task" },
-    { "key": "meetings", "area": "meeting" },
-    { "key": "chats", "area": null }
-  ]
-}

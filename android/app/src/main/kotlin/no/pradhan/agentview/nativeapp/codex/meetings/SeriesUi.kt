@@ -66,8 +66,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                 EmptyState(
                     "No meetings",
                     icon = "calendar",
-                    small = false,
-                    hue = av.cMeeting
+                    small = false
                 )
             }
             return@LazyColumn

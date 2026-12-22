@@ -33,13 +33,12 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.nameHue
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 private const val REMEMBER_MAX = 400
 
 @Composable
-internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")), nameHue(p.id, av))
+internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")))
 
 // A retired page with Restore, as a Library search lists it.
 @Composable
@@ -79,8 +78,7 @@ internal fun NotesSheet(
             EmptyState(
                 "No notes yet",
                 "Notes you save and asks marked Nothing asked show here",
-                icon = "note",
-                hue = av.cKnowledge
+                icon = "note"
             )
         } else {
             Group(Modifier.padding(top = Tokens.sp4)) {
@@ -107,7 +105,7 @@ internal fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean,
         shownTitle(r),
         "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}",
         leading = {
-            IconTile("note", av.cKnowledge)
+            IconTile("note")
         },
         onClick = if (readOnly) null else ({ onOpen(r) }),
         menu = if (readOnly) {

@@ -58,7 +58,6 @@ import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 
@@ -359,7 +358,6 @@ private fun NoMeetings(chips: Set<String>, query: String, onChip: (String) -> Un
             "Try fewer filters",
             icon = "calendar",
             small = false,
-            hue = av.cMeeting,
             action = { Button("Clear filters", { chips.forEach(onChip) }, size = ButtonSize.Sm) }
         )
     } else {
@@ -371,8 +369,7 @@ private fun NoMeetings(chips: Set<String>, query: String, onChip: (String) -> Un
                 "Coming meetings are listed by day"
             },
             icon = "calendar",
-            small = false,
-            hue = av.cMeeting
+            small = false
         )
     }
 }

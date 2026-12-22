@@ -68,7 +68,6 @@ object Tokens {
     val motionEaseIn = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val motionEaseOut = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     val stateHover = 0.08f
-    val tint = 0.14f
     val elev2 = 6.dp
     val elev3 = 32.dp
     // Sizes tokens.css does not have.

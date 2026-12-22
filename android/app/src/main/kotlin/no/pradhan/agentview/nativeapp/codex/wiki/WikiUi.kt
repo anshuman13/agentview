@@ -40,7 +40,6 @@ import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.plural
 import androidx.compose.foundation.layout.Row as LayoutRow
@@ -342,15 +341,13 @@ fun WikiPageView(
                     EmptyState(
                         "Nothing remembered yet",
                         "Use Remember to add one",
-                        icon = "book",
-                        hue = av.cKnowledge
+                        icon = "book"
                     )
                 } else {
                     EmptyState(
                         "No claims yet",
                         "They appear here as meetings, Slack threads and issues mention $title",
-                        icon = "book",
-                        hue = av.cKnowledge
+                        icon = "book"
                     )
                 }
             }

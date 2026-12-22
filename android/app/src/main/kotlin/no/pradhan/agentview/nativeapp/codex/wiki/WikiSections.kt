@@ -216,7 +216,6 @@ internal fun LazyListScope.pageSections(
             EmptyState(
                 "No pages yet",
                 icon = "book",
-                hue = av.cKnowledge,
                 action = if (readOnly) {
                     null
                 } else {

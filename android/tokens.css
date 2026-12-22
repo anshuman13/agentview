@@ -146,7 +146,6 @@
 /* Tints: how much of a colour covers what is under it. */
 :root {
   --state-hover: 8%;
-  --tint: 14%;
 }
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */

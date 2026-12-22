@@ -38,7 +38,6 @@ import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // Everything that runs by itself: the hub's routines, the Slack check, the timers of open chats, and the one-offs that
@@ -139,8 +138,7 @@ private fun NewRoutineButton(onClick: () -> Unit) = Button(
 private fun NoRoutines() = EmptyState(
     "No routines yet",
     "A routine runs a prompt on a schedule, can add tasks, and sends you the result",
-    icon = "history",
-    hue = av.cJob
+    icon = "history"
 )
 
 @Composable

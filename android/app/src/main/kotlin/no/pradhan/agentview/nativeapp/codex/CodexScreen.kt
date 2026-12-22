@@ -90,9 +90,7 @@ import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.currentContentColor
 import no.pradhan.agentview.nativeapp.ui.openWithMotion
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
@@ -399,7 +397,7 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
             }
             ListRow(
                 if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
-                leading = { AvIcon(icon, tint = areaHue(id.key, av) ?: currentContentColor) },
+                leading = { AvIcon(icon) },
                 // The icon box is as wide as the glyph, so icon, title and Other all start 24dp in.
                 leadMin = Tokens.icon,
                 selected = page == id,
@@ -579,8 +577,7 @@ private fun CodexTopBar(
         back,
         onMenu = onMenu,
         trailing = profileLabel,
-        icon = icon,
-        hue = area?.let { areaHue(it, av) }
+        icon = icon
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
         if (onDisplay != null) IconBtn("settings", "Display", onDisplay)

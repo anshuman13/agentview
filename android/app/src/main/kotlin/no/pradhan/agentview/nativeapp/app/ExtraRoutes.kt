@@ -36,7 +36,6 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The pages the Codex tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
@@ -104,7 +103,7 @@ fun ExtraContent(
         route.startsWith("meeting:") -> {
             val m = st.meetings.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (m == null) {
-                EmptyState("This meeting is gone", icon = "calendar", small = false, hue = av.cMeeting, action = {
+                EmptyState("This meeting is gone", icon = "calendar", small = false, action = {
                     Button("Back", pop, size = ButtonSize.Sm)
                 })
             } else {
@@ -160,7 +159,7 @@ fun ExtraContent(
         route.startsWith("wiki:") -> {
             val p = st.pages.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (p == null) {
-                EmptyState("This page is gone", icon = "book", small = false, hue = av.cKnowledge, action = {
+                EmptyState("This page is gone", icon = "book", small = false, action = {
                     Button("Back", pop, size = ButtonSize.Sm)
                 })
             } else {
@@ -193,7 +192,7 @@ fun ExtraContent(
         else -> {
             val j = st.jobs.firstOrNull { it.key == key && !it.deleted }
             if (j == null) {
-                EmptyState("This routine is gone", icon = "history", small = false, hue = av.cJob, action = {
+                EmptyState("This routine is gone", icon = "history", small = false, action = {
                     Button("Back", pop, size = ButtonSize.Sm)
                 })
             } else {
