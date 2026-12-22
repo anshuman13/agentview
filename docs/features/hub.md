@@ -121,10 +121,14 @@ What both clients show:
 - Search over every task and note of the profile ([Search](#search))
 
 **Desktop** (`desktop/app/src/hub/tasks/`): the week strip (`week-strip.json`) sits over the list, and Search, Week, Select and Add task in
-the header. A click on a day in the strip opens the week (`week-board.json`) with that day in view and marked. A row opens the sheet on the
-right with title, description, checklist, the due presets Today, Tomorrow, Next week and No date, the repeat, Done,
-Accept or Dismiss, Reopen and Delete. In a narrow page the sheet takes the whole page. The keys are in
+the header. A click on a day in the strip opens the week (`week-board.json`) with that day in view and marked. The keys are in
 [keyboard.md](keyboard.md); they act only on a listed task.
+
+- A row opens the sheet on the right. The check in front of the title is Done, or Reopen on a done task; a task to review
+  has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date) and Repeat are one line each and show their choices on
+  a click. An empty description or checklist is a "+" button at the end, and Delete is in the "…" menu. In a narrow page
+  the sheet takes the whole page
+- A task due at 00:00 has only a day and shows no time
 
 - Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
