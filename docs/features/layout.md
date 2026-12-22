@@ -20,10 +20,11 @@ bottom, and the terminal opens over it.
   status) and a build's "7 of 18 done" under the title. The builds a chat started fold under it; those that run, wait on
   you or have news show even when folded. A folded project shows the most urgent state inside it, a failure you have seen
   last. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
-- **Row menu** (right-click a chat in Sessions, `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or
-  leaving the field saves, Escape keeps the old name) and Archive, which shows Undo until it is closed. A chat that runs or
-  waits on you, or that started one that does, cannot be archived. Archive takes the builds a chat started with it; on such
-  a build it takes only that one
+- **Row menu** (the ··· button that takes the age's place while you hover a chat in Sessions, or a right-click,
+  `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or leaving the field saves, Escape keeps the old
+  name) and Delete, which moves the chat to the Bin and shows Undo until it is closed. Delete is greyed out for a chat that
+  runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
+  `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
 - **Workspace view**: Work or Personal, then each repo with its chats and worktrees: New chat here, New chat in this
   folder, the branch chip, 5 chats and then Show all
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
@@ -107,7 +108,7 @@ The rules both clients or the server apply:
   (`chatMatches` in `Folders.kt`)
 - **Order** is taken when the list is shown and kept while it is open: a chat that changes state keeps its place and a
   new one goes first once (`shared/fixtures/session-order.json`)
-- **Bin**: Archive moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
+- **Bin**: Archive (Delete on the desktop) moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
   `~/.agentview/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
   (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,

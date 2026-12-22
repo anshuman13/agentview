@@ -2,8 +2,8 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::theme::icons;
 use crate::theme::tokens::{self, Colors};
+use crate::theme::{icons, kit};
 
 // The left and right inset of titles, section headers and rows.
 pub const INSET: Pixels = px(12.);
@@ -11,10 +11,11 @@ pub const INSET: Pixels = px(12.);
 // How far the fill of a chat or project row stays from the sidebar's edges.
 pub const ROW_INSET: Pixels = px(8.);
 
-// A chat's row, its fill inset and rounded; `left` is where its content starts from the sidebar's edge.
+// A chat's row, its fill inset and rounded, in the group its hover-only button follows; `left` is where its content starts from the sidebar's edge.
 pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful<Div> {
     div()
         .id(id)
+        .group(kit::ROW_GROUP)
         .flex()
         .items_start()
         .gap(gap)

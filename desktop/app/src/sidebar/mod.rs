@@ -32,7 +32,7 @@ use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Marked, Store};
 use crate::theme::icons;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 use workspace::{WorkspaceEvent, WorkspaceView};
 
 actions!(sidebar, [SelectPrev, SelectNext, OpenSelected]);
@@ -226,6 +226,8 @@ pub struct Sidebar {
     edits: u64,
     renaming: Option<row_menu::Renaming>,
     note: Option<row_menu::Note>,
+    // The chat whose menu is open from its button.
+    menu_of: Option<String>,
     // The chats ⇧⌘N opened in a row; going anywhere else ends it.
     walk: Vec<String>,
 }
@@ -289,8 +291,7 @@ struct ChatRow<'a> {
     under: usize,
     // Another chat started it.
     started: bool,
-    // It or one it started runs or waits on you.
-    busy: bool,
+    menu: row_menu::Menu,
 }
 
 impl Sidebar {
@@ -344,6 +345,7 @@ impl Sidebar {
             edits: 0,
             renaming: None,
             note: None,
+            menu_of: None,
             walk: Vec::new(),
             store,
             focus: cx.focus_handle(),
@@ -468,6 +470,7 @@ impl Sidebar {
             "needsYou": needs.collect::<Vec<_>>(),
             "bin": self.bin.iter().map(|b| &b.title).collect::<Vec<_>>(),
             "renaming": self.renaming.as_ref().map(|r| r.text(cx)),
+            "menu": self.menu_of,
             "note": self.note.as_ref().map(|n| &n.text),
             "walk": self.walk,
         })
@@ -868,17 +871,17 @@ impl Sidebar {
         }
     }
 
-    fn chat_row(&self, row: &ChatRow, viewing: Option<&str>, focused: bool, cx: &Context<Self>) -> AnyElement {
-        let &ChatRow {
+    fn chat_row(&self, row: ChatRow, viewing: Option<&str>, focused: bool, cx: &Context<Self>) -> AnyElement {
+        let ChatRow {
             chat,
             live,
             under,
             started,
-            busy,
+            menu,
         } = row;
         let c = Theme::of(cx).c;
         let on = viewing == Some(chat.session_id.as_str()) && self.page == Page::Chat;
-        let mark = Mark::of(Some(chat), live);
+        let mark = menu.mark;
         let state = mark.state;
         let renaming = self.renaming.as_ref().filter(|r| r.id == chat.session_id);
         let work = live.filter(|_| state == Some(RowState::Running)).map(work_lines);
@@ -887,6 +890,7 @@ impl Sidebar {
         let indent = if started { tokens::SPACE_16 } else { px(0.) };
         let id = chat.session_id.clone();
         let fold_id = id.clone();
+        let menu_open = self.menu_of.as_ref() == Some(&id);
         let cursor = focused && self.cursor.as_deref() == Some(chat.session_id.as_str());
         let row = parts::chat_row(
             SharedString::from(format!("chat-{id}")),
@@ -967,18 +971,20 @@ impl Sidebar {
                 .items_center()
                 .text_size(tokens::TEXT_META)
                 .text_color(c.fg_muted)
-                .child(projects::ago(now() - last)),
+                .relative()
+                .min_w(px(22.))
+                .justify_end()
+                .child(
+                    div()
+                        .when(menu_open, |d| d.opacity(0.))
+                        .group_hover(kit::ROW_GROUP, |s| s.opacity(0.))
+                        .child(projects::ago(now() - last)),
+                )
+                .child(menu.clone().button(menu_open, cx.entity())),
         );
         if renaming.is_some() {
             return row.into_any_element();
         }
-        let menu = row_menu::Menu {
-            id: id.clone(),
-            title: chat.title.clone(),
-            mark,
-            alone: started,
-            busy,
-        };
         row.on_click(cx.listener(move |s, _, window, cx| {
             s.focus.focus(window, cx);
             s.cursor = Some(id.clone());
@@ -1062,24 +1068,30 @@ impl Sidebar {
                 let of = |id: &str| live_of(&live, id);
                 let row_live = of(&row.chat.session_id);
                 let view = viewing.as_deref();
-                let busy = |id: &str| of(id).is_some_and(rules::busy);
+                let menu = |chat: &SavedSession| row_menu::Menu {
+                    id: chat.session_id.clone(),
+                    title: chat.title.clone(),
+                    mark: Mark::of(Some(chat), of(&chat.session_id)),
+                    alone: projects::started(chat, &self.saved),
+                    deletable: projects::deletable(chat, &self.saved, |id| of(id).is_some_and(rules::busy)),
+                };
                 let first = ChatRow {
                     chat: row.chat,
                     live: row_live,
                     under: row.under.len(),
                     started: false,
-                    busy: busy(&row.chat.session_id) || row.under.iter().any(|u| busy(&u.session_id)),
+                    menu: menu(row.chat),
                 };
-                list = list.child(self.chat_row(&first, view, focused, cx));
+                list = list.child(self.chat_row(first, view, focused, cx));
                 for u in projects::under(row, &self.unfolded, |id| self.calls(id, &live)) {
                     let row = ChatRow {
                         chat: u,
                         live: of(&u.session_id),
                         under: 0,
                         started: true,
-                        busy: busy(&u.session_id),
+                        menu: menu(u),
                     };
-                    list = list.child(self.chat_row(&row, view, focused, cx));
+                    list = list.child(self.chat_row(row, view, focused, cx));
                 }
             }
         }
@@ -1138,10 +1150,8 @@ impl Sidebar {
         let open = self.bin_open;
         let rows = shown.into_iter().filter(|_| open).map(|b| {
             let id = b.session_id.clone();
-            let group: SharedString = format!("bin-{id}").into();
             let repo = b.cwd.rsplit('/').next().unwrap_or("").to_owned();
-            parts::chat_row(group.clone(), px(30.), tokens::SPACE_6)
-                .group(group.clone())
+            parts::chat_row(SharedString::from(format!("bin-{id}")), px(30.), tokens::SPACE_6)
                 .hover(|d| d.bg(c.list_hover))
                 .child(
                     div()
@@ -1164,7 +1174,7 @@ impl Sidebar {
                         ),
                 )
                 .child(
-                    div().invisible().group_hover(group, |s| s.visible()).child(
+                    div().invisible().group_hover(kit::ROW_GROUP, |s| s.visible()).child(
                         parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
                             .tooltip(|w, cx| Tooltip::new("Restore").build(w, cx))
                             .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),

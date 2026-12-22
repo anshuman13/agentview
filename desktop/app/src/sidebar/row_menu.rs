@@ -1,24 +1,27 @@
-// The menu of a chat's row in Sessions: Mark as unread or read, Rename in place, and Archive with Undo.
-use gpui_kit::component::Sizable;
+// The menu of a chat's row in Sessions, on a right click and from the button at its end: Mark as unread or read, Rename
+// in place, and Delete, which moves the chat to the Bin and shows Undo.
+use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
-use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
+use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rules::Mark;
 use super::{OpenSelected, RowState, SelectNext, SelectPrev, Sidebar};
-use crate::theme::{Colors, kit, tokens};
+use crate::theme::{Colors, icons, kit, tokens};
 
 type Act = Box<dyn Fn(&mut Sidebar, &mut Window, &mut Context<Sidebar>)>;
 
+#[derive(Clone)]
 pub struct Menu {
     pub id: String,
     pub title: String,
     pub mark: Mark,
-    // A chat another one started: Archive leaves the one that started it.
+    // A chat another one started: Delete leaves the one that started it.
     pub alone: bool,
-    // It runs or waits on you, or one it started does, so it cannot be archived.
-    pub busy: bool,
+    // `projects::deletable`
+    pub deletable: bool,
 }
 
 impl Menu {
@@ -39,9 +42,38 @@ impl Menu {
             let (id, title) = (self.id.clone(), self.title.clone());
             let rename = item("Rename", Box::new(move |s, w, cx| s.rename(id.clone(), &title, w, cx)));
             let (id, alone) = (self.id.clone(), self.alone);
-            let archive = item("Archive", Box::new(move |s, _, cx| s.archive(id.clone(), alone, cx)));
-            m.item(mark).item(rename).separator().item(archive.disabled(self.busy))
+            let delete = item("Delete", Box::new(move |s, _, cx| s.delete(id.clone(), alone, cx)));
+            m.item(mark)
+                .item(rename)
+                .separator()
+                .item(delete.disabled(!self.deletable))
         }
+    }
+
+    // The button at the row's end, over its age. It shows while the row is hovered or its menu is open.
+    pub fn button(self, open: bool, bar: Entity<Sidebar>) -> impl IntoElement {
+        let (id, at) = (self.id.clone(), bar.clone());
+        div()
+            .id(SharedString::from(format!("chat-more-{id}")))
+            .absolute()
+            .right_0()
+            .when(!open, |d| d.opacity(0.).group_hover(kit::ROW_GROUP, |s| s.opacity(1.)))
+            // A click on the button does not open the chat.
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(
+                Button::new(SharedString::from(format!("chat-menu-{id}")))
+                    .icon(Icon::empty().path(icons::path("ellipsis")))
+                    .ghost()
+                    .xsmall()
+                    .tooltip("More")
+                    .dropdown_menu_with_anchor(Anchor::TopRight, self.build(bar))
+                    .on_open_change(move |open, _, cx| {
+                        at.update(cx, |s, cx| {
+                            s.menu_of = open.then(|| id.clone());
+                            cx.notify();
+                        });
+                    }),
+            )
     }
 }
 
@@ -74,7 +106,7 @@ impl Renaming {
 // What the last action did, or why it failed, with the chat Undo brings back.
 pub struct Note {
     pub text: String,
-    archived: Option<String>,
+    deleted: Option<String>,
 }
 
 impl Sidebar {
@@ -85,8 +117,8 @@ impl Sidebar {
         cx.notify();
     }
 
-    pub(super) fn say(&mut self, text: String, archived: Option<String>, cx: &mut Context<Self>) {
-        self.note = Some(Note { text, archived });
+    pub(super) fn say(&mut self, text: String, deleted: Option<String>, cx: &mut Context<Self>) {
+        self.note = Some(Note { text, deleted });
         cx.notify();
     }
 
@@ -134,15 +166,15 @@ impl Sidebar {
         );
     }
 
-    fn archive(&mut self, id: String, alone: bool, cx: &mut Context<Self>) {
+    fn delete(&mut self, id: String, alone: bool, cx: &mut Context<Self>) {
         let row = id.clone();
         let done = move |s: &mut Self, cx: &mut Context<Self>| {
             s.saved
                 .retain(|c| c.session_id != row && (alone || c.spawned_by.as_ref() != Some(&row)));
-            s.say("Chat archived".into(), Some(row.clone()), cx);
+            s.say("Chat moved to the Bin".into(), Some(row.clone()), cx);
             s.edited(cx);
         };
-        self.call(cx, move |api| api.archive(&id, alone), "Not archived", done);
+        self.call(cx, move |api| api.archive(&id, alone), "Not deleted", done);
     }
 
     // Asks the server off the foreground thread; a refusal shows in the note and the list is read again.
@@ -169,7 +201,7 @@ impl Sidebar {
 
     pub(super) fn note_el(&self, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         let note = self.note.as_ref()?;
-        let undo = note.archived.clone().map(|id| {
+        let undo = note.deleted.clone().map(|id| {
             kit::action("chat-undo", "Undo", "history", c).on_click(cx.listener(move |s, _, _, cx| {
                 s.note = None;
                 s.restore(id.clone(), cx);
@@ -180,7 +212,7 @@ impl Sidebar {
             s.note = None;
             cx.notify();
         }));
-        let tone = if note.archived.is_some() { c.fg_strong } else { c.err };
+        let tone = if note.deleted.is_some() { c.fg_strong } else { c.err };
         let end = undo.into_iter().chain([close]).collect();
         Some(kit::note(note.text.clone(), tone, end, c))
     }

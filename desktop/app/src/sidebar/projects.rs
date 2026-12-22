@@ -41,6 +41,20 @@ pub fn groups(chats: &[SavedSession]) -> Vec<Group<'_>> {
     out
 }
 
+// Whether another chat in the list started this one, so Delete takes only this one. Ask it of all saved chats, not of
+// those a search shows: without that the server deletes the chat that started it too.
+pub fn started(chat: &SavedSession, saved: &[SavedSession]) -> bool {
+    let by = chat.spawned_by.as_deref();
+    by.is_some_and(|by| saved.iter().any(|s| s.session_id == by))
+}
+
+// Delete takes a chat and those it started, so none of them may run or wait on you. Of all saved chats, as `started`.
+pub fn deletable(chat: &SavedSession, saved: &[SavedSession], busy: impl Fn(&str) -> bool) -> bool {
+    let id = chat.session_id.as_str();
+    let with = |s: &&SavedSession| s.spawned_by.as_deref() == Some(id);
+    !busy(id) && (started(chat, saved) || !saved.iter().filter(with).any(|s| busy(&s.session_id)))
+}
+
 // The started chats shown under a row: all of them when it is unfolded, else those at work or waiting on you.
 pub fn under<'a>(row: &Row<'a>, unfolded: &[String], busy: impl Fn(&str) -> bool) -> Vec<&'a SavedSession> {
     let open = unfolded.contains(&row.chat.session_id);
@@ -111,7 +125,7 @@ pub fn ago(ms: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ago, groups, listed, root};
+    use super::{ago, deletable, groups, listed, root, started};
     use crate::net::SavedSession;
 
     fn s(id: &str, cwd: &str, at: f64, by: Option<&str>) -> SavedSession {
@@ -150,6 +164,20 @@ mod tests {
         assert_eq!(listed(&g, |_| true, &["a".into()], |_| false), ["b", "a", "c"]);
         assert_eq!(listed(&g, |g| g.name == "x", &[], |_| false), ["a"]);
         assert_eq!(listed(&g, |_| true, &[], |id| id == "c"), ["b", "a", "c"]);
+    }
+
+    #[test]
+    fn a_chat_is_deleted_only_at_rest_with_those_it_started() {
+        let all = [
+            s("chat", "/w/x", 1.0, None),
+            s("build", "/w/x", 2.0, Some("chat")),
+            s("alone", "/w/y", 3.0, Some("gone")),
+        ];
+        let can = |at_work: &'static str| all.each_ref().map(|c| deletable(c, &all, |id| id == at_work));
+        assert_eq!(can("none"), [true, true, true]);
+        assert_eq!(can("build"), [false, false, true]);
+        assert_eq!(can("chat"), [false, true, true]);
+        assert_eq!(all.each_ref().map(|c| started(c, &all)), [false, true, false]);
     }
 
     #[test]
