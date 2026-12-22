@@ -141,6 +141,20 @@ pub fn needs_you<'a>(rows: impl Iterator<Item = NeedsRow<'a>>) -> Vec<(NeedsRow<
     out
 }
 
+// The chat to open next: the first in `order` that this walk, `seen`, has not opened. After the last one it starts again,
+// with another chat than the one just opened when there is one.
+pub fn next_need<'a>(order: &[&'a str], seen: &mut Vec<String>) -> Option<&'a str> {
+    let fresh = order.iter().find(|id| !seen.iter().any(|s| s == *id));
+    let next = fresh.or_else(|| {
+        let last = seen.pop();
+        seen.clear();
+        let other = order.iter().find(|id| Some(**id) != last.as_deref());
+        other.or(order.first())
+    })?;
+    seen.push((*next).to_owned());
+    Some(next)
+}
+
 // What a busy chat is on, one line each: a build's "7 of 18 done", then its running agents, or its status without any.
 pub fn work_lines(c: &LiveChat) -> Vec<String> {
     const SHOWN: usize = 5;
@@ -182,6 +196,20 @@ mod tests {
 
     fn live(json: &str) -> LiveChat {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn next_goes_round_the_chats_that_need_you() {
+        let walk = |orders: &[&[&'static str]], start: &[&str]| -> Vec<Option<&'static str>> {
+            let mut seen: Vec<String> = start.iter().map(|s| s.to_string()).collect();
+            orders.iter().map(|o| next_need(o, &mut seen)).collect()
+        };
+        let all: &[&str] = &["a", "b", "c"];
+        assert_eq!(walk(&[all; 5], &[]), ["a", "b", "c", "a", "b"].map(Some));
+        // It goes on from the open chat, and one that opened leaves the list when it had only finished.
+        assert_eq!(walk(&[all, &["a", "c"], &["a"]], &["a"]), ["b", "c", "a"].map(Some));
+        assert_eq!(walk(&[&["a"], &["a"]], &["a"]), ["a", "a"].map(Some));
+        assert_eq!(walk(&[&[], &["a"]], &["x"]), [None, Some("a")]);
     }
 
     #[test]

@@ -186,8 +186,8 @@ and `usage.json`),
 `docs/design/*.md`, the token swatches in dark and light, and the shared GPUI pieces with live demos),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read
 lately), `sketches/` (the chat's HTML sketches; `rules.rs` ports `shared/text/sketches.ts` with the `sketch-*.json`
-fixtures), `palette/` (the ⇧⌘P / F1 command palette over every sidebar page, the workbench actions and the chats;
-`rules.rs` ranks the commands) and
+fixtures), `palette/` (the ⌘K command palette over every sidebar page, the workbench actions, the chats and
+the hub rows; `rules.rs` ranks them) and
 `theme/` (the design tokens in `tokens.rs`, light and dark from the macOS appearance).
 
 The crate `desktop/hubstore` holds the local hub copy the app's `hub/` uses: the SQLite store and the sync with the

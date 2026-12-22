@@ -380,6 +380,12 @@ impl Kind {
             Kind::Job => "job",
         }
     }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Kind::Task, Kind::Meeting, Kind::Wiki, Kind::Memory, Kind::Job]
+            .into_iter()
+            .find(|k| k.name() == name)
+    }
 }
 
 // Recently opened keys ("<kind>:<profile>:<id>") read back from the current rows, so the state is live; gone rows

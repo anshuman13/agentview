@@ -1,0 +1,96 @@
+// The keys and clicks that lead to a chat, a page or a search, in the window.
+use gpui_kit::{Entity, KeyContext, Modifiers, TestAppContext, VisualTestContext};
+use serde_json::{Value, json};
+
+use super::needs_tests::{live, saved};
+use super::open_file_tests::{go, state, window};
+use super::{OpenPalette, Shell, bindings};
+use crate::sidebar::Page;
+
+fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    state(shell, cx)["page"].clone()
+}
+
+// The chats the key opened in a row.
+fn walk(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    state(shell, cx)["sessions"]["walk"].clone()
+}
+
+#[gpui_kit::test]
+fn next_opens_each_chat_that_needs_you(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    saved(&shell, json!([]), cx);
+    go(&shell, Page::Home, cx);
+    cx.simulate_keystrokes("cmd-shift-n");
+    assert_eq!(page(&shell, cx), "home");
+    let chats = json!([
+        { "id": "c2", "sessionId": "s2", "pending": 1, "lastActive": 2 },
+        { "id": "c3", "sessionId": "s3", "pending": 1, "lastActive": 3 },
+        { "id": "c4", "sessionId": "s4", "running": true, "lastActive": 1 },
+    ]);
+    live(&shell, &chats, cx);
+    cx.simulate_keystrokes("cmd-shift-n");
+    assert_eq!(page(&shell, cx), "chat");
+    assert_eq!(walk(&shell, cx), json!(["s2"]));
+    cx.simulate_keystrokes("cmd-shift-n");
+    assert_eq!(walk(&shell, cx), json!(["s2", "s3"]));
+    let at = cx.debug_bounds("status-needs").expect("the count").center();
+    cx.simulate_click(at, Modifiers::default());
+    assert_eq!(walk(&shell, cx), json!(["s2"]));
+}
+
+#[gpui_kit::test]
+fn the_palette_finds_pages_and_chats_and_ends_in_the_full_search(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    saved(
+        &shell,
+        json!([{ "sessionId": "s9", "title": "Old plan", "cwd": "/tmp/repo" }]),
+        cx,
+    );
+    let mut rows = |query: &str| -> Vec<String> {
+        cx.simulate_keystrokes("cmd-k");
+        cx.simulate_input(query);
+        cx.run_until_parked();
+        serde_json::from_value(state(&shell, cx)["palette"]["rows"].clone()).unwrap()
+    };
+    assert_eq!(rows("mcp servers")[0], "View: MCP servers");
+    assert_eq!(rows("design system")[0], "View: Design system");
+    assert_eq!(rows("slack summary")[0], "Codex: Slack summary");
+    assert_eq!(rows("old plan"), ["Old plan", "Search everything for “old plan”"]);
+    assert_eq!(rows("zzqx"), ["Search everything for “zzqx”"]);
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    let now = state(&shell, cx);
+    assert_eq!(now["page"], "hub-search");
+    assert_eq!(now["hubSearch"]["query"], "zzqx");
+    assert_eq!(now["palette"]["recent"], json!([]));
+}
+
+#[gpui_kit::test]
+fn a_new_chat_starts_with_the_composer(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Home, cx);
+    cx.simulate_keystrokes("cmd-n");
+    cx.run_until_parked();
+    assert_eq!(page(&shell, cx), "chat");
+    cx.simulate_input("Hello");
+    assert_eq!(state(&shell, cx)["composer"], "Hello");
+}
+
+#[test]
+fn the_terminal_keeps_its_clear_key() {
+    let bindings = bindings();
+    let palette = |context: &[&str]| {
+        let at: Vec<KeyContext> = context.iter().map(|n| KeyContext::parse(n).unwrap()).collect();
+        bindings
+            .iter()
+            .filter(|b| b.action().partial_eq(&OpenPalette) && b.keystrokes()[0].inner().key == "k")
+            .any(|b| b.predicate().is_none_or(|p| p.depth_of(&at).is_some()))
+    };
+    assert!(palette(&["Sidebar"]));
+    assert!(palette(&["Composer", "Input"]));
+    assert!(!palette(&["Terminal"]));
+}

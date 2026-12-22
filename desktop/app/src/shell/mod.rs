@@ -70,6 +70,8 @@ actions!(
         ToggleTerminal,
         OpenPalette,
         OpenSettings,
+        NewChat,
+        NextChat,
         Quit
     ]
 );
@@ -121,6 +123,27 @@ pub struct Shell {
     _subs: Vec<Subscription>,
 }
 
+fn bindings() -> Vec<KeyBinding> {
+    // Inside the window the key works even while another app holds the global one.
+    vec![
+        KeyBinding::new("cmd-shift-space", FocusComposer, None),
+        KeyBinding::new("cmd-p", GoToFile, None),
+        KeyBinding::new("cmd-shift-f", FindInFiles, None),
+        KeyBinding::new("cmd-f", FindInChat, None),
+        // A binding for the whole window outranks an earlier one for a field, so the code editor's comes after it.
+        KeyBinding::new("cmd-f", gpui_kit::component::input::Search, Some("CodeEditor > Input")),
+        KeyBinding::new("cmd-j", ToggleTerminal, None),
+        KeyBinding::new("cmd-shift-p", OpenPalette, None),
+        KeyBinding::new("f1", OpenPalette, None),
+        // In the terminal it clears.
+        KeyBinding::new("cmd-k", OpenPalette, Some("!Terminal")),
+        KeyBinding::new("cmd-n", NewChat, None),
+        KeyBinding::new("cmd-shift-n", NextChat, None),
+        KeyBinding::new("cmd-,", OpenSettings, None),
+        KeyBinding::new("cmd-q", Quit, None),
+    ]
+}
+
 // Opens the window and wires the raise requests, the quick entry key and the bridge to it.
 pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &mut App) {
     init(cx);
@@ -141,20 +164,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     sketches::init(cx);
     crate::design::init(cx);
     crate::workspace::editor::init(cx);
-    // Inside the window the key works even while another app holds the global one.
-    cx.bind_keys([
-        KeyBinding::new("cmd-shift-space", FocusComposer, None),
-        KeyBinding::new("cmd-p", GoToFile, None),
-        KeyBinding::new("cmd-shift-f", FindInFiles, None),
-        KeyBinding::new("cmd-f", FindInChat, None),
-        // A binding for the whole window outranks an earlier one for a field, so the code editor's comes after it.
-        KeyBinding::new("cmd-f", gpui_kit::component::input::Search, Some("CodeEditor > Input")),
-        KeyBinding::new("cmd-j", ToggleTerminal, None),
-        KeyBinding::new("cmd-shift-p", OpenPalette, None),
-        KeyBinding::new("f1", OpenPalette, None),
-        KeyBinding::new("cmd-,", OpenSettings, None),
-        KeyBinding::new("cmd-q", Quit, None),
-    ]);
+    cx.bind_keys(bindings());
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.set_global(Unsaved::open(&dir));
     let prefs = Prefs::load(&dir);
@@ -654,23 +664,8 @@ impl Shell {
     fn open_palette(&mut self, _: &OpenPalette, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
         self.sketches.update(cx, |k, cx| k.set_shown(false, window, cx));
-        let chats: Vec<(String, String)> = self
-            .store
-            .read(cx)
-            .chats
-            .rows()
-            .map(|c| {
-                (
-                    c.id.clone(),
-                    if c.title.is_empty() {
-                        "New chat".to_string()
-                    } else {
-                        c.title.clone()
-                    },
-                )
-            })
-            .collect();
-        let commands = palette::commands(&chats);
+        let mut commands = palette::commands(self.sidebar.read(cx).chat_names(cx));
+        commands.extend(palette::hub_commands(self.hub.read(cx)));
         self.palette.update(cx, |p, cx| p.show(commands, window, cx));
     }
 
@@ -696,6 +691,29 @@ impl Shell {
             self.sidebar.update(cx, |s, cx| s.open_page(page, cx));
         } else if let Some(chat) = id.strip_prefix("chat:") {
             self.sidebar.update(cx, |s, cx| s.open_chat(chat, cx));
+        } else if let Some(session) = id.strip_prefix("saved:") {
+            self.sidebar.update(cx, |s, cx| s.open_saved(session, cx));
+        } else if let Some(text) = id.strip_prefix(palette::EVERYTHING) {
+            self.sidebar.update(cx, |s, cx| s.open_page(Page::HubSearch, cx));
+            self.hub_search
+                .update(cx, |s, cx| s.set_query(text.to_owned(), window, cx));
+        } else if let Some(hit) = id.strip_prefix("hit:") {
+            let mut parts = hit.splitn(3, ':');
+            let kind = parts.next().and_then(Kind::from_name);
+            if let (Some(kind), Some(profile), Some(id)) = (kind, parts.next(), parts.next()) {
+                let (profile, id) = (profile.to_owned(), id.to_owned());
+                let said = None;
+                self.open_hit(
+                    &search::Open {
+                        kind,
+                        profile,
+                        id,
+                        said,
+                    },
+                    window,
+                    cx,
+                );
+            }
         } else {
             match id {
                 "file" => self.go_to_file(&GoToFile, window, cx),
@@ -703,6 +721,8 @@ impl Shell {
                 "terminal" => self.toggle_terminal(&ToggleTerminal, window, cx),
                 "composer" => self.focus_composer(&FocusComposer, window, cx),
                 "settings" => self.open_settings(&OpenSettings, window, cx),
+                "newChat" => self.new_chat(&NewChat, window, cx),
+                "nextChat" => self.next_chat(&NextChat, window, cx),
                 _ => {}
             }
         }
@@ -713,6 +733,16 @@ impl Shell {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
         let composer = self.transcript.read(cx).composer.clone();
         composer.update(cx, |c, cx| c.focus(window, cx));
+    }
+
+    fn new_chat(&mut self, _: &NewChat, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.new_here(cx));
+        self.focus_composer(&FocusComposer, window, cx);
+    }
+
+    fn next_chat(&mut self, _: &NextChat, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
+        self.sidebar.update(cx, |s, cx| s.open_next(cx));
     }
 
     // The editor's own ⌘F comes first when it has the keys.
@@ -1124,6 +1154,8 @@ impl Render for Shell {
             .on_action(cx.listener(Self::run_in_terminal))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_settings))
+            .on_action(cx.listener(Self::new_chat))
+            .on_action(cx.listener(Self::next_chat))
             // Its own element, so a click beside a control does not take the focus from the page.
             .child(div().absolute().track_focus(&self.focus))
             .child(self.titlebar.clone().cached(fixed().w_full().h(titlebar::H)))
@@ -1166,6 +1198,8 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
     }
 }
 
+#[cfg(test)]
+mod keys_tests;
 #[cfg(test)]
 mod learned_tests;
 #[cfg(test)]

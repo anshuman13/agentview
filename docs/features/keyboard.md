@@ -7,7 +7,9 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 
 | Key | Action |
 | --- | --- |
-| ⇧⌘P or F1 | Command palette: every page, Go to File, Find in Files, Toggle Terminal, Focus Composer, Open Settings and each open chat |
+| ⌘K, ⇧⌘P or F1 | Command palette: pages, actions, chats, open tasks, meetings, Library pages and routines; its last row searches everything. In the terminal ⌘K clears |
+| ⌘N | New chat in the open chat's folder |
+| ⇧⌘N | The next chat that needs you, then failed and finished ones; after the last it starts again |
 | ⌘P | Go to File |
 | ⇧⌘F | Find in files |
 | ⌘J | Toggle the terminal |

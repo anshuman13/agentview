@@ -1,5 +1,6 @@
-// ⇧⌘P or F1: the command palette over every page. Commands go to each sidebar page, the workbench actions with
-// their keys, and each chat; typing ranks them as web's palette does, recent ones first (kept in `gpui-palette.json`).
+// ⌘K, ⇧⌘P or F1: the one search, over every page. It finds the pages, the workbench actions with their keys, open and
+// saved chats, open tasks, meetings, Library pages and routines, recent ones first (kept in `gpui-palette.json`). Its last
+// row takes the text to the hub Search page, the only place that asks the hub for transcripts.
 // Up/Down pick, Enter runs, Escape closes and gives the keys back.
 pub mod rules;
 
@@ -8,16 +9,27 @@ use std::path::{Path, PathBuf};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use hubstore::sync::{Row as HubRow, text};
 use serde_json::{Value, json};
 
-use crate::sidebar::PAGES;
-use crate::theme::{Theme, tokens};
+use crate::hub::Hub;
+use crate::hub::jobs::rules::job_name;
+use crate::hub::meetings::rules::starts;
+use crate::hub::rows::{live, meeting_title, shown_title};
+use crate::hub::search::rules::{Kind, day_label, is_task};
+use crate::hub::wiki::rules::page_title;
+use crate::sidebar::{ChatName, PAGES};
+use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
-use rules::{Command, MAX_ROWS, Row, rank_commands, remember};
+use rules::{Command, From, MAX_ROWS, Row, rank_commands, remember};
 
 const FILE: &str = "gpui-palette.json";
 
-// A picked command's id for the shell to run: `page:<name>`, `chat:<id>` or a workbench action.
+// The id of the last row, before the text to search for.
+pub const EVERYTHING: &str = "everything:";
+
+// A picked command's id for the shell to run: `page:<name>`, `chat:<id>` of an open chat, `saved:<session>`,
+// `hit:<kind>:<profile>:<id>` of a hub row, `everything:<text>` or a workbench action.
 pub struct Run(pub String);
 
 // The palette closed, picked or not.
@@ -28,6 +40,8 @@ pub struct Palette {
     pub picked: usize,
     commands: Vec<Command>,
     recent: Vec<String>,
+    // The rows for the text in the field.
+    shown: Vec<Row>,
     path: PathBuf,
     input: Entity<InputState>,
     back: Option<FocusHandle>,
@@ -42,11 +56,23 @@ fn cmd(id: impl Into<String>, label: impl Into<String>, key: Option<&'static str
         id: id.into(),
         label: label.into(),
         key,
+        from: None,
     }
 }
 
-// Every page, the workbench actions, then the chats by title.
-pub fn commands(chats: &[(String, String)]) -> Vec<Command> {
+fn found(id: String, label: String, kind: &'static str, more: &str) -> Command {
+    let note = match more {
+        "" => kind.to_owned(),
+        more => format!("{kind} · {more}"),
+    };
+    Command {
+        from: Some(From { kind, note }),
+        ..cmd(id, label, None)
+    }
+}
+
+// Every page, the workbench actions, then the chats.
+pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
     let page_key = |name: &str| match name {
         "search" => Some("⇧⌘F"),
         "settings" => Some("⌘,"),
@@ -65,14 +91,39 @@ pub fn commands(chats: &[(String, String)]) -> Vec<Command> {
         cmd("file", "Go to File", Some("⌘P")),
         cmd("findInFiles", "Search: Find in Files", Some("⇧⌘F")),
         cmd("terminal", "View: Toggle Terminal", Some("⌘J")),
+        cmd("newChat", "Chat: New Chat", Some("⌘N")),
+        cmd("nextChat", "Chat: Next Chat That Needs You", Some("⇧⌘N")),
         cmd("composer", "Chat: Focus Composer", Some("⇧⌘Space")),
         cmd("settings", "Preferences: Open Settings", Some("⌘,")),
     ]);
-    out.extend(
-        chats
-            .iter()
-            .map(|(id, title)| cmd(format!("chat:{id}"), format!("Chat: {title}"), None)),
-    );
+    out.extend(chats.into_iter().map(|c| {
+        let (id, kind) = if c.open {
+            (format!("chat:{}", c.id), "Open chat")
+        } else {
+            (format!("saved:{}", c.id), "Chat")
+        };
+        found(id, c.title, kind, &c.project)
+    }));
+    out
+}
+
+// The hub's open tasks, meetings with the latest first, Library pages and routines.
+pub fn hub_commands(hub: &Hub) -> Vec<Command> {
+    let hit = |kind: Kind, r: &HubRow, label: String, name: &'static str, more: &str| {
+        let id = format!("hit:{}:{}:{}", kind.name(), text(r, "profile"), text(r, "id"));
+        found(id, label, name, more)
+    };
+    let tasks = hub.rows("items").iter();
+    let tasks = tasks.filter(|r| is_task(r) && text(r, "status") != "done");
+    let mut out: Vec<Command> = tasks.map(|r| hit(Kind::Task, r, shown_title(r), "Task", "")).collect();
+    let mut meetings: Vec<&HubRow> = live(hub.rows("meetings")).collect();
+    meetings.sort_by_key(|m| std::cmp::Reverse(starts(m)));
+    out.extend(meetings.into_iter().map(|m| {
+        let day = starts(m).map(day_label).unwrap_or_default();
+        hit(Kind::Meeting, m, meeting_title(m), "Meeting", &day)
+    }));
+    out.extend(live(hub.rows("pages")).map(|p| hit(Kind::Wiki, p, page_title(p), "Library", "")));
+    out.extend(live(hub.rows("jobs")).map(|j| hit(Kind::Job, j, job_name(j), "Routine", "")));
     out
 }
 
@@ -86,11 +137,14 @@ fn load(path: &Path) -> Vec<String> {
 
 impl Palette {
     pub fn new(dir: &Path, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Type a command or a page"));
+        let input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Search pages, actions, chats, tasks, meetings and more")
+        });
         let sub = cx.subscribe_in(&input, window, |p, _, ev: &InputEvent, window, cx| match ev {
             InputEvent::PressEnter { .. } => p.choose(p.picked, window, cx),
             InputEvent::Change => {
                 p.picked = 0;
+                p.rank(cx);
                 cx.notify();
             }
             _ => {}
@@ -100,6 +154,7 @@ impl Palette {
             open: false,
             picked: 0,
             commands: vec![],
+            shown: vec![],
             recent: load(&path),
             path,
             input,
@@ -117,11 +172,25 @@ impl Palette {
             i.set_value("", window, cx);
             i.focus(window, cx);
         });
+        self.rank(cx);
         cx.notify();
     }
 
-    pub fn rows(&self, cx: &App) -> Vec<Row> {
-        rank_commands(&self.commands, &self.input.read(cx).value(), &self.recent, MAX_ROWS)
+    fn rank(&mut self, cx: &App) {
+        let query = self.input.read(cx).value();
+        let query = query.trim();
+        self.shown = rank_commands(&self.commands, query, &self.recent, MAX_ROWS);
+        if !query.is_empty() {
+            self.shown.push(Row {
+                cmd: cmd(
+                    format!("{EVERYTHING}{query}"),
+                    format!("Search everything for “{query}”"),
+                    None,
+                ),
+                hits: vec![],
+                recent: false,
+            });
+        }
     }
 
     pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -136,17 +205,19 @@ impl Palette {
     }
 
     fn choose(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(row) = self.rows(cx).into_iter().nth(i) else {
+        let Some(row) = self.shown.get(i).cloned() else {
             return;
         };
-        self.recent = remember(&self.recent, &row.cmd.id, MAX_ROWS);
-        let _ = std::fs::write(&self.path, json!({ "recent": self.recent }).to_string());
+        if !row.cmd.id.starts_with(EVERYTHING) {
+            self.recent = remember(&self.recent, &row.cmd.id, MAX_ROWS);
+            let _ = std::fs::write(&self.path, json!({ "recent": self.recent }).to_string());
+        }
         self.close(window, cx);
         cx.emit(Run(row.cmd.id));
     }
 
     fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let n = self.rows(cx).len();
+        let n = self.shown.len();
         match ev.keystroke.key.as_str() {
             "up" => self.picked = self.picked.saturating_sub(1),
             "down" => self.picked = (self.picked + 1).min(n.saturating_sub(1)),
@@ -162,7 +233,7 @@ impl Palette {
             "open": self.open,
             "query": self.input.read(cx).value().to_string(),
             "picked": self.picked,
-            "rows": self.open.then(|| self.rows(cx).into_iter().map(|r| r.cmd.label).collect::<Vec<_>>()),
+            "rows": self.open.then(|| self.shown.iter().map(|r| &r.cmd.label).collect::<Vec<_>>()),
             "recent": self.recent,
         })
     }
@@ -172,8 +243,8 @@ impl Render for Palette {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let rows: Vec<_> = self
-            .rows(cx)
-            .into_iter()
+            .shown
+            .iter()
             .enumerate()
             .map(|(i, r)| {
                 div()
@@ -186,33 +257,22 @@ impl Render for Palette {
                     .rounded(tokens::R_CONTROL)
                     .when(i == self.picked, |d| d.bg(c.list_focus_selected))
                     .when(i != self.picked, |d| d.hover(|d| d.bg(c.list_hover)))
-                    .child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().child(
+                    .child(div().flex_1().min_w_0().truncate().child(
                         StyledText::new(r.cmd.label.clone()).with_highlights(char_ranges(
                             &r.cmd.label,
                             &r.hits,
                             c.accent,
                         )),
                     ))
-                    .when(r.recent, |d| {
-                        d.child(
-                            div()
-                                .text_size(tokens::TEXT_SMALL)
-                                .text_color(c.fg_muted)
-                                .child("recently used"),
-                        )
-                    })
-                    .children(
-                        r.cmd
-                            .key
-                            .map(|k| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(k)),
-                    )
+                    .when(r.recent, |d| d.child(kit::meta("recently used", c.fg_muted)))
+                    .children(r.cmd.from.as_ref().map(|f| kit::meta(f.note.clone(), c.fg_muted)))
+                    .children(r.cmd.key.map(|k| kit::meta(k, c.fg_muted)))
                     .on_click(cx.listener(move |p, _, window, cx| p.choose(i, window, cx)))
             })
             .collect();
-        let empty = rows.is_empty();
         div()
             .w(px(560.))
-            .max_h(px(420.))
+            .max_h(px(460.))
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
@@ -225,14 +285,6 @@ impl Render for Palette {
             .on_mouse_down_out(cx.listener(|p, _, window, cx| p.close(window, cx)))
             .capture_key_down(cx.listener(|p, ev, window, cx| p.key(ev, window, cx)))
             .child(Input::new(&self.input))
-            .when(empty, |d| {
-                d.child(
-                    div()
-                        .px(tokens::SPACE_8)
-                        .text_color(c.fg_muted)
-                        .child("No matching commands"),
-                )
-            })
             .child(
                 div()
                     .id("palette-rows")

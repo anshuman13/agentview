@@ -257,13 +257,18 @@ impl Render for StatusBar {
                 d
             }
         });
-        let runs = (running > 0 || waiting > 0).then(|| {
+        let needs = (waiting > 0).then(|| {
+            Self::press(Self::item("needs", &c), &c)
+                .debug_selector(|| "status-needs".into())
+                .text_color(c.warn)
+                .child(Self::icon("bell", c.warn))
+                .child(format!("{waiting} {} you", if waiting == 1 { "needs" } else { "need" }))
+                .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.open_next(cx))))
+        });
+        let runs = (running > 0).then(|| {
             Self::press(Self::item("runs", &c), &c)
                 .child(Self::icon("sync", c.fg_muted))
                 .child(format!("{running} running"))
-                .when(waiting > 0, |d| {
-                    d.child(div().text_color(c.warn).child(format!("· {waiting} need you")))
-                })
                 .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.show_sessions(cx))))
         });
         let usage = (!accounts.is_empty()).then(|| {
@@ -322,6 +327,7 @@ impl Render for StatusBar {
             .child(div().flex_1())
             .children(update)
             .children(runs)
+            .children(needs)
             .children(usage)
             .children(cache)
             .child(

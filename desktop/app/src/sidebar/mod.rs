@@ -226,6 +226,17 @@ pub struct Sidebar {
     edits: u64,
     renaming: Option<row_menu::Renaming>,
     note: Option<row_menu::Note>,
+    // The chats ⇧⌘N opened in a row; going anywhere else ends it.
+    walk: Vec<String>,
+}
+
+// A chat by name, for the palette.
+pub struct ChatName {
+    // The live chat's id, or the session of a closed one.
+    pub id: String,
+    pub title: String,
+    pub project: String,
+    pub open: bool,
 }
 
 // What the sidebar shows of the open chat: its id, folder, and whether it is here and the stream is up.
@@ -333,6 +344,7 @@ impl Sidebar {
             edits: 0,
             renaming: None,
             note: None,
+            walk: Vec::new(),
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -410,6 +422,7 @@ impl Sidebar {
     }
 
     pub fn open_chat(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.walk.clear();
         self.page = Page::Chat;
         if self.selected(cx) != Some(id) {
             self.opened = Some(id.to_owned());
@@ -456,6 +469,7 @@ impl Sidebar {
             "bin": self.bin.iter().map(|b| &b.title).collect::<Vec<_>>(),
             "renaming": self.renaming.as_ref().map(|r| r.text(cx)),
             "note": self.note.as_ref().map(|n| &n.text),
+            "walk": self.walk,
         })
     }
 
@@ -465,6 +479,7 @@ impl Sidebar {
         match live.map(|(_, c)| c.id.clone()) {
             Some(id) => self.open_chat(&id, cx),
             None => {
+                self.walk.clear();
                 self.page = Page::Chat;
                 self.store.update(cx, |s, cx| s.open_saved(session, cx));
                 cx.notify();
@@ -474,13 +489,52 @@ impl Sidebar {
 
     // A new chat in a folder; the stream switches to it.
     fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
+        self.walk.clear();
         self.page = Page::Chat;
         self.opened = None;
         self.store.update(cx, |s, cx| s.new_in(cwd, cx));
         cx.notify();
     }
 
+    // A new chat in the open chat's folder.
+    pub fn new_here(&mut self, cx: &mut Context<Self>) {
+        let cwd = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+        self.new_in(&cwd, cx);
+    }
+
+    // Opens the next chat that needs you, failed or finished.
+    pub fn open_next(&mut self, cx: &mut Context<Self>) {
+        let mut walk = std::mem::take(&mut self.walk);
+        if walk.is_empty() && self.page == Page::Chat {
+            walk.extend(self.viewing(cx));
+        }
+        let rows = self.needs_you(cx);
+        let calls = rows.iter().filter(|(_, state)| *state != RowState::Running);
+        let order: Vec<&str> = calls.map(|(r, _)| r.row).collect();
+        if let Some(id) = rules::next_need(&order, &mut walk).map(str::to_owned) {
+            self.open_saved(&id, cx);
+        }
+        self.walk = walk;
+    }
+
+    // Every open chat, then the saved ones that are closed.
+    pub fn chat_names(&self, cx: &App) -> Vec<ChatName> {
+        let name = |id: &str, title: &str, cwd: &str, open| ChatName {
+            id: id.to_owned(),
+            title: if title.is_empty() { "New chat" } else { title }.to_owned(),
+            project: cwd.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_owned(),
+            open,
+        };
+        let live = self.live_rows(cx);
+        let closed = self.saved.iter().filter(|s| live_of(&live, &s.session_id).is_none());
+        let open = self.store.read(cx).chats.rows();
+        open.map(|c| name(&c.id, &c.title, &c.cwd, true))
+            .chain(closed.map(|s| name(&s.session_id, &s.title, &s.cwd, false)))
+            .collect()
+    }
+
     pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
+        self.walk.clear();
         if page == Page::GitHub {
             self.ws_panel = false;
             self.shown = false;
@@ -938,7 +992,6 @@ impl Sidebar {
         let c = Theme::of(cx).c;
         let now = now();
         let viewing = self.viewing(cx);
-        let here = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
         let (chats, q) = self.matching(cx);
         let live = self.live_rows(cx);
         let mut list = div().flex().flex_col();
@@ -1030,12 +1083,11 @@ impl Sidebar {
                 }
             }
         }
-        let new_here = here.clone();
         let head = parts::section("projects", "Projects", None, &c)
             .child(
                 parts::act("projects-new", "add", &c)
-                    .tooltip(|w, cx| Tooltip::new("New session here").build(w, cx))
-                    .on_click(cx.listener(move |s, _, _, cx| s.new_in(&new_here, cx))),
+                    .tooltip(|w, cx| Tooltip::new("New chat here (⌘N)").build(w, cx))
+                    .on_click(cx.listener(|s, _, _, cx| s.new_here(cx))),
             )
             .child(
                 parts::act("projects-folder", "new-folder", &c)

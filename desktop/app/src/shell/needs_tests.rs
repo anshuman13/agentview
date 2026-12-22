@@ -8,18 +8,18 @@ use super::Shell;
 use super::open_file_tests::{go, say, state, window};
 use crate::sidebar::Page;
 
-fn tell(shell: &Entity<Shell>, msg: &Value, cx: &mut VisualTestContext) {
+pub fn tell(shell: &Entity<Shell>, msg: &Value, cx: &mut VisualTestContext) {
     say(shell, msg, cx);
     // The store tells what follows an answer a moment later.
     cx.executor().advance_clock(Duration::from_secs(1));
     cx.run_until_parked();
 }
 
-fn live(shell: &Entity<Shell>, chats: &Value, cx: &mut VisualTestContext) {
+pub fn live(shell: &Entity<Shell>, chats: &Value, cx: &mut VisualTestContext) {
     tell(shell, &json!({ "type": "live", "chats": chats }), cx);
 }
 
-fn saved(shell: &Entity<Shell>, chats: Value, cx: &mut VisualTestContext) {
+pub fn saved(shell: &Entity<Shell>, chats: Value, cx: &mut VisualTestContext) {
     let sidebar = shell.read_with(cx, |s, _| s.sidebar.clone());
     sidebar.update(cx, |b, cx| b.answer(serde_json::from_value(chats).unwrap(), cx));
     cx.run_until_parked();
