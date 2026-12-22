@@ -1,7 +1,7 @@
 // How the Board draws: the head with the view choices, the hidden-columns row, columns (or lanes by repo, or the
 // list) of cards, the hidden-cards line and the card sheet beside them.
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::input::Input;
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
@@ -310,14 +310,14 @@ impl Board {
                 d.child(
                     kit::hover_button(SharedString::from(format!("board-hide-{col}")), "eye-closed", &c)
                         .size(px(24.))
-                        .tooltip(|w, cx| Tooltip::new("Hide column").build(w, cx))
+                        .tip("Hide column")
                         .on_click(cx.listener(move |b, _, _, cx| b.save_view(|v| v.hidden.push(col.to_string()), cx))),
                 )
             })
             .child(
                 kit::icon_button(SharedString::from(format!("board-add-{col}")), "add", &c)
                     .size(px(24.))
-                    .tooltip(|w, cx| Tooltip::new("Add card").build(w, cx))
+                    .tip("Add card")
                     .on_click(cx.listener(move |b, _, window, cx| b.start_add(col, repo.clone(), window, cx))),
             );
         let field = adding.then(|| {

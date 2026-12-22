@@ -1,8 +1,8 @@
 // The messages the agent has not read yet, above the box: one line each, more than two as a count that opens. The phone
 // runs the same cases (`shared/fixtures/queue-strip.json`).
+use crate::theme::kit::Tip as _;
 use std::sync::LazyLock;
 
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use regex::Regex;
@@ -223,7 +223,7 @@ impl Waiting {
             let key = format!("{name}-{id}");
             kit::icon_button(SharedString::from(key.clone()), icon, c)
                 .debug_selector(|| key)
-                .tooltip(move |w, cx| Tooltip::new(tip).build(w, cx))
+                .tip(tip)
                 .on_click(cx.listener(move |w, _, _, cx| match name {
                     "remove" => w.remove(&id, cx),
                     _ => w.send_now(&id, cx),

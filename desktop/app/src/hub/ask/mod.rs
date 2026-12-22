@@ -5,8 +5,8 @@ pub mod rules;
 #[cfg(test)]
 mod tests;
 
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::new_capture;
@@ -204,7 +204,7 @@ impl Render for AskBar {
             let other = if profile == "work" { "personal" } else { "work" };
             chips.push(
                 kit::chip("ask-mode", label, false, &c)
-                    .tooltip(|w, cx| Tooltip::new("A task or a question for Claude").build(w, cx))
+                    .tip("A task or a question for Claude")
                     .on_click(cx.listener(move |a, _, _, cx| {
                         a.mode = Some(flip);
                         cx.notify();
@@ -218,7 +218,7 @@ impl Render for AskBar {
                     false,
                     &c,
                 )
-                .tooltip(|w, cx| Tooltip::new("Work or personal").build(w, cx))
+                .tip("Work or personal")
                 .on_click(cx.listener(move |a, _, _, cx| {
                     a.profile = Some(other.into());
                     cx.notify();

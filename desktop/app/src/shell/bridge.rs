@@ -2,9 +2,12 @@
 // `keys` types with GPUI key events, `click`, `hover`, `scroll` and `drag` act at a point, `window` minimises, hides or
 // shows it, `shot` saves the window as a PNG, `frames` counts the draws since the last call and what asked for them.
 // In a test copy only, `clipboard` fills its clipboard and `pick` answers its next file panel (`shell::system`).
-// `scripts/desktop.ts` calls it. Requests are answered on the foreground thread by the shell.
+// `open` goes to a page or chat, `click` and `hover` also take a label that shows (`shell::words`), `theme` sets light or
+// dark without saving it, `settle` answers once the window is at rest (`shell::settle`) and `sheet` puts pictures on one.
+// Labels, `settle` and `sheet` work in a test copy only. `scripts/desktop.ts` calls it. Requests are answered on the foreground thread by the shell.
 
 use super::system;
+use super::words::sheet::{self, Sheet};
 use gpui_kit::{ClipboardItem, Keystroke, Modifiers};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -25,7 +28,12 @@ pub fn port() -> u16 {
 pub enum Route {
     State,
     Keys(Vec<Keystroke>),
+    Open(String),
     Click(Click),
+    Label(Label),
+    Theme(&'static str),
+    Settle,
+    Sheet(Sheet),
     Hover(f32, f32),
     Scroll(f32, f32, f32),
     Drag([f32; 4]),
@@ -60,6 +68,31 @@ pub struct Click {
     pub y: f32,
     pub right: bool,
     pub count: usize,
+}
+
+// A click, or with `hover` only the mouse, on what shows this text, tooltip or icon.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Label {
+    pub text: String,
+    pub hover: bool,
+    pub right: bool,
+    pub count: usize,
+}
+
+// Text in double quotes, then [right] [double] as for a point; without quotes the whole body is the text.
+fn label(body: &str, hover: bool) -> Option<Label> {
+    let body = body.trim();
+    let (text, flags) = body
+        .strip_prefix('"')
+        .and_then(|b| b.rsplit_once('"'))
+        .unwrap_or((body, ""));
+    let flags: Vec<&str> = flags.split_whitespace().collect();
+    (!text.trim().is_empty()).then(|| Label {
+        text: text.to_owned(),
+        hover,
+        right: flags.contains(&"right"),
+        count: if flags.contains(&"double") { 2 } else { 1 },
+    })
 }
 
 pub fn click(body: &str) -> Result<Click, String> {
@@ -152,13 +185,31 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             Ok(keys) => Route::Keys(keys),
             Err(e) => return (400, e),
         },
-        "/click" => match click(body) {
-            Ok(c) => Route::Click(c),
-            Err(e) => return (400, e),
+        "/open" => Route::Open(body.trim().to_owned()),
+        "/theme" => match body.trim() {
+            "light" => Route::Theme("light"),
+            "dark" => Route::Theme("dark"),
+            _ => return (400, "body: light or dark".to_string()),
         },
-        "/hover" => match numbers(body) {
-            Some([x, y]) => Route::Hover(x, y),
-            None => return (400, "body: x y".to_string()),
+        "/settle" => Route::Settle,
+        "/sheet" => match sheet::parse(body) {
+            Some(s) => Route::Sheet(s),
+            None => {
+                return (
+                    400,
+                    "body: an absolute path, columns and width, then label<tab>path lines".to_string(),
+                );
+            }
+        },
+        "/click" => match (click(body), label(body, false)) {
+            (Ok(c), _) => Route::Click(c),
+            (_, Some(l)) => Route::Label(l),
+            (Err(e), None) => return (400, e),
+        },
+        "/hover" => match (numbers(body), label(body, true)) {
+            (Some([x, y]), _) => Route::Hover(x, y),
+            (None, Some(l)) => Route::Label(l),
+            (None, None) => return (400, "body: x y, or a label".to_string()),
         },
         "/scroll" => match numbers(body) {
             Some([x, y, dy]) => Route::Scroll(x, y, dy),
@@ -190,7 +241,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
         _ => {
             return (
                 404,
-                "use /state, /keys, /click, /hover, /scroll, /drag, /window, /shot, /frames, /clipboard or /pick"
+                "use /state, /open, /keys, /click, /hover, /scroll, /drag, /theme, /settle, /window, /shot, /sheet, /frames, /clipboard or /pick"
                     .to_string(),
             );
         }
@@ -301,6 +352,16 @@ mod tests {
             }
         );
         assert!(click("10").is_err());
+    }
+
+    #[test]
+    fn a_label_is_quoted_when_flags_follow() {
+        let of = |body: &str| label(body, false).map(|l| (l.text, l.right, l.count));
+        assert_eq!(of("Stop helper"), Some(("Stop helper".into(), false, 1)));
+        assert_eq!(of("\"Fix the bug\" right"), Some(("Fix the bug".into(), true, 1)));
+        assert_eq!(of("\"a.rs\" double"), Some(("a.rs".into(), false, 2)));
+        assert_eq!(of("\"\""), None);
+        assert_eq!(of(" "), None);
     }
 
     #[test]

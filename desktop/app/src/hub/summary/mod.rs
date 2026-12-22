@@ -3,10 +3,10 @@
 mod card;
 pub mod report;
 
+use crate::theme::kit::Tip as _;
 use std::collections::HashSet;
 
 use gpui_kit::component::text::TextView;
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -179,7 +179,7 @@ impl Summary {
             .child(div().flex_1().min_w_0().child(kit::meta(range, c.fg_muted)))
             .child(
                 kit::icon_button("sm-brief-copy", "copy", &c)
-                    .tooltip(|w, cx| Tooltip::new("Copy summary").build(w, cx))
+                    .tip("Copy summary")
                     .on_click(cx.listener(move |s, _, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(full.clone()));
                         s.note = Some("Summary copied".to_string());

@@ -7,6 +7,7 @@ mod row_menu;
 mod rules;
 mod workspace;
 
+use crate::theme::kit::Tip as _;
 pub use folders::chat_place;
 use rules::Mark;
 pub use rules::{NeedsRow, RowState, row_state, step, work_lines};
@@ -22,7 +23,6 @@ use std::time::Duration;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::ContextMenuExt;
-use gpui_kit::component::tooltip::Tooltip;
 use serde_json::{Value, json};
 
 use crate::net::{Binned, SavedSession};
@@ -536,6 +536,12 @@ impl Sidebar {
             .collect()
     }
 
+    // The chat list beside whatever page shows.
+    pub fn show_chats(&mut self, cx: &mut Context<Self>) {
+        (self.view, self.shown, self.ws_panel) = (View::Sessions, true, false);
+        cx.notify();
+    }
+
     pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
         self.walk.clear();
         if page == Page::GitHub {
@@ -607,7 +613,7 @@ impl Sidebar {
             .px(tokens::SPACE_8)
             .child(
                 parts::act("foot-help", "question", &c)
-                    .tooltip(|w, cx| Tooltip::new("Help").build(w, cx))
+                    .tip("Help")
                     .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::shell::OpenPalette), cx)),
             )
     }
@@ -1018,7 +1024,7 @@ impl Sidebar {
                     .child(
                         div().invisible().group_hover(group, |s| s.visible()).child(
                             parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
-                                .tooltip(|w, cx| Tooltip::new("New chat in this project").build(w, cx))
+                                .tip("New chat in this project")
                                 .on_click(cx.listener(move |s, _, _, cx| {
                                     cx.stop_propagation();
                                     s.new_in(&start, cx);
@@ -1071,12 +1077,12 @@ impl Sidebar {
         let head = parts::section("projects", "Projects", None, &c)
             .child(
                 parts::act("projects-new", "add", &c)
-                    .tooltip(|w, cx| Tooltip::new("New chat here (⌘N)").build(w, cx))
+                    .tip("New chat here (⌘N)")
                     .on_click(cx.listener(|s, _, _, cx| s.new_here(cx))),
             )
             .child(
                 parts::act("projects-folder", "new-folder", &c)
-                    .tooltip(|w, cx| Tooltip::new("Start a chat in a folder").build(w, cx))
+                    .tip("Start a chat in a folder")
                     .on_click(cx.listener(|_, _, _, cx| {
                         let pick = cx.prompt_for_paths(PathPromptOptions {
                             files: false,
@@ -1149,7 +1155,7 @@ impl Sidebar {
                 .child(
                     div().invisible().group_hover(kit::ROW_GROUP, |s| s.visible()).child(
                         parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
-                            .tooltip(|w, cx| Tooltip::new("Restore").build(w, cx))
+                            .tip("Restore")
                             .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),
                     ),
                 )

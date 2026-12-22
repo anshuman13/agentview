@@ -1,10 +1,10 @@
 // The Workspace view, as web's Sessions: the title with search, open-folder and new-chat buttons, a Work/Personal
 // switch with counts, then repos grouped by kind with their worktrees and saved chats.
+use crate::theme::kit::Tip as _;
 use std::time::Duration;
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -130,7 +130,7 @@ impl WorkspaceView {
             .child(div().flex_1().min_w_0().child(Input::new(&self.filter).small()))
             .child(
                 act("ws-open", "folder-opened", c)
-                    .tooltip(|w, cx| Tooltip::new("Start a chat in a folder").build(w, cx))
+                    .tip("Start a chat in a folder")
                     .on_click(cx.listener(|_, _, _, cx| {
                         let pick = cx.prompt_for_paths(PathPromptOptions {
                             files: false,
@@ -151,7 +151,7 @@ impl WorkspaceView {
             )
             .child(
                 act("ws-new", "add", c)
-                    .tooltip(|w, cx| Tooltip::new("New chat here").build(w, cx))
+                    .tip("New chat here")
                     .on_click(cx.listener(move |_, _, _, cx| cx.emit(WorkspaceEvent::New(cwd.clone())))),
             )
     }
@@ -271,7 +271,7 @@ impl WorkspaceView {
             .child(
                 div().invisible().group_hover(group, |s| s.visible()).child(
                     act(SharedString::from(format!("ws-new-{}", d.cwd)), "add", c)
-                        .tooltip(|w, cx| Tooltip::new("New chat in this folder").build(w, cx))
+                        .tip("New chat in this folder")
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.stop_propagation();
                             cx.emit(WorkspaceEvent::New(start.clone()));

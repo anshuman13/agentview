@@ -1,10 +1,9 @@
 // The GitHub sidebar view: the open chat's repository's open PRs in three groups (waiting for my review, mine, all),
 // and a PR's description, checks, reviews, files and commits.
+use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
-
-use gpui_kit::component::tooltip::Tooltip;
 
 use super::data::{CheckState, PullDetail, PullRequest};
 use super::github::{self, groups};
@@ -195,9 +194,7 @@ impl Pulls {
             .children(state.map(|(text, warn)| chip(text, if warn { c.warn } else { c.fg_muted }, c)))
             .children(chat.map(|(id, title)| {
                 parts::act(SharedString::from(format!("gh-chat-{key}-{n}")), "comment", c)
-                    .tooltip(move |w, cx| {
-                        Tooltip::new(format!("Open the chat that created this pull request: {title}")).build(w, cx)
-                    })
+                    .tip(format!("Open the chat that created this pull request: {title}"))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         cx.stop_propagation();
                         cx.emit(OpenChat(id.clone()))
@@ -378,7 +375,7 @@ impl Render for Pulls {
         let c = Theme::of(cx).c;
         let pr = self.open.and_then(|n| self.prs.iter().find(|p| p.number == n)).cloned();
         let refresh = parts::act("gh-refresh", if self.loading { "loading" } else { "refresh" }, &c)
-            .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+            .tip("Refresh")
             .on_click(cx.listener(|p, _, _, cx| {
                 cx.stop_propagation();
                 p.load(true, cx)
@@ -394,7 +391,7 @@ impl Render for Pulls {
                 .pr(parts::INSET)
                 .child(
                     parts::act("gh-back", "arrow-left", &c)
-                        .tooltip(|w, cx| Tooltip::new("Back").build(w, cx))
+                        .tip("Back")
                         .on_click(cx.listener(|p, _, window, cx| p.back(&Back, window, cx))),
                 )
                 .child(

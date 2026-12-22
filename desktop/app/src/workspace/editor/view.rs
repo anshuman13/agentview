@@ -1,5 +1,6 @@
 // The editor's view: per group a tab strip over the editor, the "Changed on disk" banner, the close prompt and the
 // Go to Line input.
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Editor as CodeEditor, EditorState, GutterStyle, Input};
@@ -7,7 +8,6 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use gpui_kit::component::text::{TextView, TextViewStyle};
-use gpui_kit::component::tooltip::Tooltip;
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
@@ -197,7 +197,7 @@ impl Editor {
                 .size(px(22.))
                 .rounded(tokens::R_CONTROL)
                 .hover(|d| d.bg(c.list_selected))
-                .tooltip(move |window, cx| Tooltip::new(tip).build(window, cx))
+                .tip(tip)
                 .child(icon(name, px(16.), if on { c.accent } else { c.fg }))
         };
         let doc = is_doc(path);

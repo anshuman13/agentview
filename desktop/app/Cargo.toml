@@ -49,6 +49,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 jiff = "0.2"
 log = "0.4.35"
 lsp-types = "0.97"
+# Named by gpui's `PlatformWindow` (shell/words/layer.rs).
+raw-window-handle = "0.6"
 regex = "1.12"
 serde = { version = "1.0.230", features = ["derive"] }
 # Without float_roundtrip a file's mtime can come back one step off, and the next save looks like a conflict.

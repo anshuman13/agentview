@@ -1,5 +1,6 @@
 use crate::protocol::{BuildFlow, ClientMessage, Earlier, SpawnedBuild};
 use std::error::Error;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use serde_json::Value;
@@ -44,6 +45,23 @@ pub const ROW_WINDOW: usize = 150;
 
 pub type NetResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
+// Requests on their way, for the test bridge's `settle`; the event stream has its own agent and is not one of them.
+static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+
+pub fn in_flight() -> usize {
+    IN_FLIGHT.load(Ordering::Relaxed)
+}
+
+fn counted(
+    request: ureq::http::Request<ureq::SendBody>,
+    next: ureq::middleware::MiddlewareNext,
+) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
+    IN_FLIGHT.fetch_add(1, Ordering::Relaxed);
+    let reply = next.handle(request);
+    IN_FLIGHT.fetch_sub(1, Ordering::Relaxed);
+    reply
+}
+
 // The server's HTTP API. No Origin header is sent, as on Android, so the access check passes as for the phone.
 #[derive(Clone)]
 pub struct Api {
@@ -56,6 +74,7 @@ impl Api {
         let agent = ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(5)))
             .timeout_global(Some(Duration::from_secs(60)))
+            .middleware(counted)
             .build()
             .new_agent();
         Self {

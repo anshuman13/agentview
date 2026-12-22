@@ -1,13 +1,13 @@
 // The Explorer pane: Open Editors, then the chat folder as a tree (folders open on click and load on first open,
 // files open in the editor, git changes tinted), then the Outline and Timeline folds. The Files header creates,
 // renames (a new folder in the path moves it) and deletes (to the trash) the selected entry.
+use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -529,9 +529,7 @@ impl Render for Explorer {
                 .flex_none()
                 .text_color(color)
         };
-        let act = |id: &'static str, name: &'static str, tip: &'static str| {
-            parts::act(id, name, &c).tooltip(move |w, cx| Tooltip::new(tip).build(w, cx))
-        };
+        let act = |id: &'static str, name: &'static str, tip: &'static str| parts::act(id, name, &c).tip(tip);
         let header = |id: &'static str, label: &'static str, fold: Option<(usize, bool)>| {
             parts::section(id, label, fold.map(|(_, open)| open), &c)
                 .group(id)

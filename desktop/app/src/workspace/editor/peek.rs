@@ -1,5 +1,6 @@
 // The change peek: the lines at HEAD under a changed block, with Stage, Unstage and Revert. A click on a change bar
 // opens it, ⌥F5 and ⇧⌥F5 go to the next and previous change. The editor leaves blank rows for it, and it is drawn there.
+use crate::theme::kit::Tip as _;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -188,7 +189,7 @@ impl Editor {
         let step = |id: &'static str, icon: &'static str, tip: &'static str, forward: bool| {
             kit::icon_button(id, icon, &c)
                 .size(px(22.))
-                .tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(tip).build(window, cx))
+                .tip(tip)
                 .on_click(cx.listener(move |e, _, window, cx| {
                     let (Some(k), n) = (e.peek.as_ref().map(|p| p.block), count) else {
                         return;

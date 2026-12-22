@@ -1,7 +1,8 @@
 // The clipboard, links, Finder and the file panel. A normal start uses the Mac's own. A test copy (one started with
 // AGENTVIEW_BRIDGE_PORT) gets `Stand`, a layer over the real platform that keeps the clipboard in memory, records opened
 // links and answers the file panel with the paths the bridge gave it, so a test never reaches the user's clipboard,
-// browser or files. As it sits under gpui, the kit's own inputs and links go through it too.
+// browser or files. As it sits under gpui, the kit's own inputs and links go through it too. The text system and the
+// window get a layer as well, with which the bridge reads what shows (`shell::words`).
 
 use std::cell::RefCell;
 use std::ffi::OsString;
@@ -12,6 +13,8 @@ use std::sync::Arc;
 use futures_channel::oneshot;
 use gpui_kit::*;
 use serde_json::{Value, json};
+
+use super::words::{TextLayer, WindowLayer};
 
 #[derive(Default)]
 pub struct Desk {
@@ -152,6 +155,15 @@ macro_rules! hand_on {
 }
 
 impl Platform for Stand {
+    fn text_system(&self) -> Arc<dyn PlatformTextSystem> {
+        Arc::new(TextLayer::over(self.real.text_system()))
+    }
+
+    fn open_window(&self, handle: AnyWindowHandle, options: WindowParams) -> Result<Box<dyn PlatformWindow>> {
+        let real = self.real.open_window(handle, options)?;
+        Ok(WindowLayer::over(real, self.real.text_system()))
+    }
+
     fn read_from_clipboard(&self) -> Option<ClipboardItem> {
         self.desk.clipboard.borrow().clone()
     }
@@ -193,7 +205,6 @@ impl Platform for Stand {
         fn platform_info() -> PlatformInfo;
         fn background_executor() -> BackgroundExecutor;
         fn foreground_executor() -> ForegroundExecutor;
-        fn text_system() -> Arc<dyn PlatformTextSystem>;
         fn run(launched: Box<dyn 'static + FnOnce()>);
         fn quit();
         fn set_initial_windowing(request: WindowingRequest);
@@ -212,7 +223,6 @@ impl Platform for Stand {
         fn window_stack() -> Option<Vec<AnyWindowHandle>>;
         fn is_screen_capture_supported() -> bool;
         fn screen_capture_sources() -> oneshot::Receiver<Result<Vec<Rc<dyn ScreenCaptureSource>>>>;
-        fn open_window(handle: AnyWindowHandle, options: WindowParams) -> Result<Box<dyn PlatformWindow>>;
         fn window_appearance() -> WindowAppearance;
         fn set_window_appearance(appearance: Option<WindowAppearance>);
         fn on_open_urls(callback: Box<dyn FnMut(Vec<String>)>);

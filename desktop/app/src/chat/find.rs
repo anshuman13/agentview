@@ -1,7 +1,7 @@
 // ⌘F: finds the loaded prompts and replies that hold every word of the query and steps through them.
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Enter, Escape, Input, InputEvent, InputState};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -199,7 +199,7 @@ impl Transcript {
         let arrow = |id: &'static str, icon: &'static str, tip: &'static str, on: bool| match none {
             true => kit::icon_button_off(id, icon, c),
             false => kit::icon_button(id, icon, c)
-                .tooltip(move |w, cx| Tooltip::new(tip).build(w, cx))
+                .tip(tip)
                 .on_click(cx.listener(move |t, _, _, cx| t.step_find(on, cx))),
         };
         let paging = store.paging;
@@ -217,7 +217,7 @@ impl Transcript {
             ]
         };
         let close = kit::icon_button("find-close", "close", c)
-            .tooltip(|w, cx| Tooltip::new("Close").build(w, cx))
+            .tip("Close")
             .on_click(cx.listener(|t, _, window, cx| t.close_find(window, cx)));
         Some(
             div()

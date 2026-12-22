@@ -1,9 +1,9 @@
 // The Travel page in the hub's style: a large title with its actions, trips as cards, Archived folded, and the open
 // trip with its timeline in cards, then the checklist, receipts and notes.
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -129,7 +129,7 @@ impl Travel {
             .relative()
             .child(
                 kit::icon_button("tv-more", "ellipsis", &c)
-                    .tooltip(|w, cx| Tooltip::new("More").build(w, cx))
+                    .tip("More")
                     .on_click(cx.listener(|t, _, _, cx| {
                         t.menu = !t.menu;
                         cx.notify();

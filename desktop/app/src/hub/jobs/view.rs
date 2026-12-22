@@ -1,7 +1,7 @@
 // How Routines draws: the job list with each row's actions, and a job's page.
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, Textarea};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -105,7 +105,7 @@ impl Jobs {
             )
             .child(if can_run {
                 kit::icon_button(run_id, "play", &c)
-                    .tooltip(|w, cx| Tooltip::new("Run now").build(w, cx))
+                    .tip("Run now")
                     .on_click(cx.listener(move |p, _, _, cx| {
                         cx.stop_propagation();
                         p.run_now(&run, cx);
@@ -115,7 +115,7 @@ impl Jobs {
             })
             .child(
                 kit::hover_button(SharedString::from(format!("job-del-{k}")), "trash", &c)
-                    .tooltip(|w, cx| Tooltip::new("Delete").build(w, cx))
+                    .tip("Delete")
                     .on_click(cx.listener(move |p, _, window, cx| {
                         cx.stop_propagation();
                         p.remove(&del, window, cx);
@@ -360,7 +360,7 @@ impl Jobs {
                     ))
                     .child(
                         kit::icon_button("job-page-del", "trash", &c)
-                            .tooltip(|w, cx| Tooltip::new("Delete").build(w, cx))
+                            .tip("Delete")
                             .on_click(cx.listener(move |p, _, window, cx| p.remove(&del, window, cx))),
                     )
                     .child(if can_run {

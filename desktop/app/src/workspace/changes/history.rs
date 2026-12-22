@@ -1,10 +1,10 @@
 // The history graph over all refs, paged, and compare between two refs: the files changed from one to the other
 // (or from their merge base), each opening as a diff. Clicking a commit compares it with its first parent.
+use crate::theme::kit::Tip as _;
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Selectable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -511,12 +511,12 @@ impl Render for History {
                     )
                     .child(
                         parts::act("history-reload", "refresh", &c)
-                            .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+                            .tip("Refresh")
                             .on_click(cx.listener(|h, _, _, cx| h.reload(cx))),
                     )
                     .child(
                         parts::act("history-close", "close", &c)
-                            .tooltip(|w, cx| Tooltip::new("Close").build(w, cx))
+                            .tip("Close")
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(CloseHistory))),
                     ),
             )

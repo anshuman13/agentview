@@ -12,6 +12,11 @@ const SECOND: Duration = Duration::from_secs(1);
 // The least time between two redraws for new content in the active window.
 const BATCH: Duration = Duration::from_millis(100);
 
+// One short wait for a loop that ends by itself: the test bridge's `settle`.
+pub async fn tick(ms: u64, cx: &AsyncApp) {
+    cx.background_executor().timer(Duration::from_millis(ms)).await;
+}
+
 // What has to show for a timer to run. All but `Clock` also need the window to be the active one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {

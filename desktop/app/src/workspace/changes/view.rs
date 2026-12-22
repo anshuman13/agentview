@@ -1,9 +1,9 @@
 // The Source Control pane as the web draws it: the title row, the sync bar (branch, last fetch, Fetch, Pull, Push),
 // the commit box, then Staged Changes and Changes with hover actions and the status letter on each row.
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Textarea;
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenuItem};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -56,7 +56,7 @@ impl Changes {
             .child(div().flex_1())
             .child(
                 parts::act("scm-refresh", "refresh", c)
-                    .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+                    .tip("Refresh")
                     .on_click(cx.listener(|ch, _, _, cx| ch.refresh(cx))),
             )
             .child(
@@ -372,7 +372,7 @@ impl Changes {
         let acts = if staged {
             acts.child(
                 act("scm-unstage-all", "remove", idle, c)
-                    .tooltip(|w, cx| Tooltip::new("Unstage All Changes").build(w, cx))
+                    .tip("Unstage All Changes")
                     .on_click(cx.listener(move |ch, _, _, cx| {
                         cx.stop_propagation();
                         ch.stage(stage_all.clone(), false, cx)
@@ -382,7 +382,7 @@ impl Changes {
             let discard_all = all.clone();
             acts.child(
                 act("scm-discard-all", "discard", idle, c)
-                    .tooltip(|w, cx| Tooltip::new("Discard All Changes").build(w, cx))
+                    .tip("Discard All Changes")
                     .on_click(cx.listener(move |ch, _, _, cx| {
                         cx.stop_propagation();
                         ch.ask_discard(discard_all.clone(), cx)
@@ -390,7 +390,7 @@ impl Changes {
             )
             .child(
                 act("scm-stage-all", "add", idle, c)
-                    .tooltip(|w, cx| Tooltip::new("Stage All Changes").build(w, cx))
+                    .tip("Stage All Changes")
                     .on_click(cx.listener(move |ch, _, _, cx| {
                         cx.stop_propagation();
                         ch.stage(stage_all.clone(), true, cx)
@@ -465,7 +465,7 @@ impl Changes {
                 .when(!deleted, |d| {
                     d.child(
                         act((key, n * 3), "go-to-file", true, c)
-                            .tooltip(|w, cx| Tooltip::new("Open File").build(w, cx))
+                            .tip("Open File")
                             .on_click(cx.listener(move |_, _, _, cx| {
                                 cx.stop_propagation();
                                 cx.emit(OpenFile {
@@ -478,7 +478,7 @@ impl Changes {
                 .when(!staged, |d| {
                     d.child(
                         act((key, n * 3 + 1), "discard", idle, c)
-                            .tooltip(|w, cx| Tooltip::new("Discard Changes").build(w, cx))
+                            .tip("Discard Changes")
                             .on_click(cx.listener(move |ch, _, _, cx| {
                                 cx.stop_propagation();
                                 ch.ask_discard(vec![gone.clone()], cx)
@@ -487,9 +487,7 @@ impl Changes {
                 })
                 .child(
                     act((key, n * 3 + 2), if staged { "remove" } else { "add" }, idle, c)
-                        .tooltip(move |w, cx| {
-                            Tooltip::new(if staged { "Unstage Changes" } else { "Stage Changes" }).build(w, cx)
-                        })
+                        .tip(if staged { "Unstage Changes" } else { "Stage Changes" })
                         .on_click(cx.listener(move |ch, _, _, cx| {
                             cx.stop_propagation();
                             ch.stage(vec![flip.clone()], !staged, cx)
@@ -552,10 +550,7 @@ impl Changes {
                     .text_color(tint)
                     .child(letter.clone()),
             )
-            .tooltip({
-                let tip = format!("{} • {}", f.path, rules::status_name(&letter));
-                move |w, cx| Tooltip::new(tip.clone()).build(w, cx)
-            })
+            .tip(format!("{} • {}", f.path, rules::status_name(&letter)))
             .on_click(cx.listener(move |ch, _, _, cx| {
                 ch.selected = Some((staged, path.clone()));
                 cx.emit(OpenDiff(path.clone()));

@@ -6,14 +6,16 @@ pub mod frames;
 pub mod instance;
 pub mod link;
 mod quick;
+mod settle;
 mod statusbar;
 pub mod system;
 mod titlebar;
 pub(crate) mod update;
 pub mod wake;
+pub mod words;
 
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -38,7 +40,7 @@ use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, OpenMemory, Wiki};
 use crate::needs::Needs;
-use crate::net::{Api, server, set_server};
+use crate::net::{Api, in_flight, server, set_server};
 use crate::ops::OpenChat;
 use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
@@ -53,12 +55,14 @@ use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
-use bridge::{Request, Route, WindowTo};
+use bridge::{Click, Label, Request, Route, WindowTo};
 use frame::Rect;
 use frames::{Cause, Frames};
 use quick::QuickEntry;
+use settle::{Seen, Settle};
 use statusbar::StatusBar;
 use titlebar::TitleBar;
+use words::Hit;
 
 actions!(
     shell,
@@ -241,6 +245,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
                     .iter()
                     .try_for_each(|k| press(handle, k, cx))
                     .map(|()| (200, format!("sent {} keys", keys.len()))),
+                Route::Settle => settled(&shell, handle, cx).await,
                 route => handle.update(cx, |_, window, cx| answer(&shell, route, window, cx)),
             };
             let _ = reply.send(out.unwrap_or((500, "window closed".to_string())));
@@ -998,11 +1003,98 @@ fn press(handle: AnyWindowHandle, k: &Keystroke, cx: &mut AsyncApp) -> Result<()
     Ok(())
 }
 
+// Answers once the window is at rest. A hidden window gets no frames from macOS, so each look draws one.
+async fn settled(shell: &Entity<Shell>, handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(u16, String)> {
+    let start = Instant::now();
+    let mut settle = Settle::default();
+    loop {
+        let seen = handle.update(cx, |_, window, cx| {
+            let frame = window.simulate_next_frame(cx) > 0;
+            window.draw(cx).clear(cx);
+            Seen {
+                linked: shell.read(cx).store.read(cx).linked,
+                requests: in_flight(),
+                frame,
+                layout: words::layout(window),
+            }
+        })?;
+        match settle.look(start.elapsed().as_millis() as u64, seen) {
+            Some(Ok(said)) => return Ok((200, said)),
+            Some(Err(said)) => return Ok((504, said)),
+            None => wake::tick(settle::TICK_MS, cx).await,
+        }
+    }
+}
+
+fn open(shell: &Entity<Shell>, id: &str, window: &mut Window, cx: &mut App) -> (u16, String) {
+    let page = PAGES.iter().map(|p| p.0).chain([Page::Chat]).find(|p| p.name() == id);
+    shell.update(cx, |s, cx| {
+        s.close_overlay(window, cx);
+        let chat = s.sidebar.read(cx).chat_names(cx).into_iter().find(|c| c.id == id);
+        if page.is_none() && chat.is_none() {
+            let pages: Vec<&str> = PAGES.iter().map(|p| p.0.name()).collect();
+            return (404, format!("no page or chat {id}. Pages: chat, {}", pages.join(", ")));
+        }
+        s.sidebar.update(cx, |b, cx| {
+            match (page, chat) {
+                (Some(page), _) => b.open_page(page, cx),
+                (None, Some(c)) if c.open => b.open_chat(id, cx),
+                (None, _) => b.open_saved(id, cx),
+            }
+            if page.is_none_or(|p| p == Page::Chat) {
+                b.show_chats(cx);
+            }
+        });
+        (200, format!("opened {id}"))
+    })
+}
+
+fn at_label(shell: &Entity<Shell>, l: &Label, window: &mut Window, cx: &mut App) -> (u16, String) {
+    let hit = match words::locate(&l.text, window, cx) {
+        Ok(hit) => hit,
+        Err(e) => return (404, e),
+    };
+    let Hit { x, y, what, others } = hit;
+    let (right, count) = (l.right, l.count);
+    let route = if l.hover {
+        Route::Hover(x, y)
+    } else {
+        Route::Click(Click { x, y, right, count })
+    };
+    let (status, done) = answer(shell, route, window, cx);
+    let more = if others > 0 {
+        format!(", the first of {}", others + 1)
+    } else {
+        String::new()
+    };
+    (status, format!("{done}: {what}{more}"))
+}
+
 // Outside any update of the shell, so the views it reaches can update.
 fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App) -> (u16, String) {
     match route {
         Route::State => (200, shell.read(cx).state(window, cx).to_string()),
-        Route::Keys(_) => unreachable!("pressed one by one"),
+        Route::Keys(_) | Route::Settle => unreachable!("answered over several frames"),
+        Route::Open(id) => open(shell, &id, window, cx),
+        Route::Label(l) => at_label(shell, &l, window, cx),
+        Route::Theme(theme) => {
+            let theme = theme.to_owned();
+            prefs::apply(
+                Prefs {
+                    theme,
+                    ..Prefs::of(cx).clone()
+                },
+                cx,
+            );
+            Theme::follow(window.appearance(), cx);
+            Theme::sync_components(window, cx);
+            window.refresh();
+            (200, format!("theme {}", Prefs::of(cx).theme))
+        }
+        Route::Sheet(sheet) => match words::sheet::write(&sheet) {
+            Ok(()) => (200, "saved".to_string()),
+            Err(e) => (500, e.to_string()),
+        },
         Route::Click(c) => {
             let button = if c.right { MouseButton::Right } else { MouseButton::Left };
             let modifiers = Modifiers::default();

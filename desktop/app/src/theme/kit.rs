@@ -1,16 +1,32 @@
 // The hub pages' shared pieces: a centred page column, large titles, section labels, grouped cards with hairline
 // separators, pills and round checks. See .agentview/specs/gpui-codex-design.md.
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::icons;
 use super::tokens::{self, Colors};
+use crate::shell::{system, words};
 
 pub const COLUMN_W: Pixels = px(780.);
 pub const ROW_MIN: Pixels = px(44.);
 pub const ROW_PAD: Pixels = px(14.);
 // Where a separator starts in a row with a leading check or icon: padding, the 18px lead and the gap.
 pub const LEAD_INSET: Pixels = px(44.);
+
+// A tooltip the test bridge can click by (`shell::words`).
+pub trait Tip {
+    fn tip(self, text: impl Into<SharedString>) -> Self;
+}
+
+impl Tip for Stateful<Div> {
+    fn tip(self, text: impl Into<SharedString>) -> Self {
+        let text = text.into();
+        let note = system::desk().map(|_| words::note(text.clone()));
+        self.children(note)
+            .tooltip(move |w, cx| Tooltip::new(text.clone()).build(w, cx))
+    }
+}
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)

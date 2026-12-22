@@ -1,12 +1,12 @@
 // How the Library index draws: the head (search, New page, Feed, Ask, Archived), search results, or Review, the
 // overview, the sections and Needs a look; plus the shared row and button pieces the other views use.
+use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -374,7 +374,7 @@ impl Wiki {
             .when(review, |d| d.child(kit::pill("Needs review", c.accent)))
             .child(
                 kit::hover_button(SharedString::from(format!("archive-{}", key(p))), "archive", &c)
-                    .tooltip(|w, cx| Tooltip::new("Archive").build(w, cx))
+                    .tip("Archive")
                     .on_click(cx.listener(move |w, _, window, cx| {
                         cx.stop_propagation();
                         w.archive(&row, window, cx);

@@ -1,4 +1,4 @@
-use gpui_kit::component::tooltip::Tooltip;
+use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -76,7 +76,7 @@ impl Running {
         let line = above::row()
             .id(("running-row", at))
             .debug_selector(|| format!("running-row-{at}"))
-            .tooltip(move |w, cx| Tooltip::new(whole.clone()).build(w, cx))
+            .tip(whole.clone())
             .when(clicks, |d| {
                 d.cursor_pointer()
                     .on_click(cx.listener(move |r, _, _, cx| r.pick(at, cx)))

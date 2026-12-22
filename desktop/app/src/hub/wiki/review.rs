@@ -1,7 +1,7 @@
 // How Review draws: filter chips, the proposals by page with a pick circle, Approve per claim, the replaced and
 // similar claims, and the bar that approves or rejects the picked ones (with a reason).
+use crate::theme::kit::Tip as _;
 use gpui_kit::component::button::ButtonVariants;
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -94,7 +94,7 @@ impl Wiki {
                 )
                 .child(
                     kit::icon_button(format!("open-{k}"), "book", &c)
-                        .tooltip(|w, cx| Tooltip::new("Open page").build(w, cx))
+                        .tip("Open page")
                         .on_click(cx.listener(move |w, _, window, cx| {
                             cx.stop_propagation();
                             w.open_claim(&open, window, cx);

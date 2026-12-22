@@ -1,6 +1,6 @@
 // The pieces every Finance view draws with: Norwegian number text, value rows, stat tiles, segmented choices and line
 // charts, and the page frame with the view switch and the actions.
-use gpui_kit::component::tooltip::Tooltip;
+use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -517,7 +517,7 @@ impl Finance {
         let mut out: Vec<AnyElement> = vec![];
         out.push(
             kit::icon_button("fn-mine", eye, &c)
-                .tooltip(move |w, cx| Tooltip::new(if mine { "Hide portfolio" } else { "Show portfolio" }).build(w, cx))
+                .tip(if mine { "Hide portfolio" } else { "Show portfolio" })
                 .on_click(cx.listener(move |f, _, _, cx| f.set_mine(!mine, cx)))
                 .into_any_element(),
         );
@@ -526,7 +526,7 @@ impl Finance {
                 .relative()
                 .child(
                     kit::icon_button("fn-more", "ellipsis", &c)
-                        .tooltip(|w, cx| Tooltip::new("More").build(w, cx))
+                        .tip("More")
                         .on_click(cx.listener(|f, _, _, cx| {
                             f.menu = !f.menu;
                             cx.notify();

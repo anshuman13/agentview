@@ -1,10 +1,10 @@
 // The Deploy page: the open chat's repo's deploy app, each environment with what is deployed there, Deploy (HEAD or a
 // typed branch or commit) and Roll back after a confirm, and the running deploy's log, polled every 3 s.
+use crate::theme::kit::Tip as _;
 use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -311,10 +311,7 @@ impl Deploy {
         let head = s.head.sha.clone();
         trailing.push(
             kit::button(SharedString::from(format!("dp-deploy-{name}")), "Deploy", c)
-                .tooltip({
-                    let tip = format!("Deploy {}", short(&head));
-                    move |w, cx| Tooltip::new(tip.clone()).build(w, cx)
-                })
+                .tip(format!("Deploy {}", short(&head)))
                 .on_click(cx.listener(move |d, _, window, cx| {
                     d.open_ask(
                         Ask::Deploy {
@@ -520,7 +517,7 @@ impl Render for Deploy {
         let mut body = kit::column().child(
             head.child(
                 kit::icon_button("dp-refresh", refresh, &c)
-                    .tooltip(|w, cx| Tooltip::new("Refresh").build(w, cx))
+                    .tip("Refresh")
                     .on_click(cx.listener(|d, _, _, cx| d.load(cx))),
             ),
         );

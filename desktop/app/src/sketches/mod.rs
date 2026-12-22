@@ -3,10 +3,10 @@
 // sandboxed web view loaded with the framed document; it is hidden whenever the page or the sketch is not shown.
 pub mod rules;
 
+use crate::theme::kit::Tip as _;
 use std::sync::{Arc, Mutex};
 
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use gpui_webview::WebView;
@@ -363,7 +363,7 @@ impl Sketches {
             .border_color(c.border)
             .child(
                 kit::icon_button("sk-back", "arrow-left", &c)
-                    .tooltip(|w, cx| Tooltip::new("Back").build(w, cx))
+                    .tip("Back")
                     .on_click(cx.listener(|s, _, window, cx| s.close(window, cx))),
             )
             .child(
