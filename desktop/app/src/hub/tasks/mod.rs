@@ -1,7 +1,8 @@
 // The Tasks page over the hub copy: Overdue, Today, To review, This week, Later, No date, Waiting on others and Done, or
 // one day of them, or the week board; search, a filter menu, a selection with the bulk bar, the editor sheet, a row
 // menu, drag to another place or day, Undo in the note, and keys
-// (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape).
+// (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape; in the week also
+// Left/Right, with alt to move the task).
 pub(crate) mod actions;
 pub(crate) mod capture;
 mod groups;
@@ -51,6 +52,10 @@ actions!(
     [
         NextRow,
         PrevRow,
+        DayBefore,
+        DayAfter,
+        MoveBefore,
+        MoveAfter,
         OpenRow,
         ToggleDone,
         PickRow,
@@ -73,6 +78,10 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("down", NextRow, Some(CONTEXT)),
         KeyBinding::new("k", PrevRow, Some(LIST_ONLY)),
         KeyBinding::new("up", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("left", DayBefore, Some(LIST_ONLY)),
+        KeyBinding::new("right", DayAfter, Some(LIST_ONLY)),
+        KeyBinding::new("alt-left", MoveBefore, Some(LIST_ONLY)),
+        KeyBinding::new("alt-right", MoveAfter, Some(LIST_ONLY)),
         KeyBinding::new("enter", OpenRow, Some(CONTEXT)),
         KeyBinding::new("space", OpenRow, Some(LIST_ONLY)),
         KeyBinding::new("d", ToggleDone, Some(LIST_ONLY)),
@@ -353,8 +362,9 @@ impl Tasks {
     }
 
     fn keys(&self, cx: &App) -> Vec<String> {
-        if self.board && !self.searching && self.picked.is_none() {
-            return Vec::new();
+        if self.week_shown() {
+            let week = self.days(cx);
+            return week.board.columns.iter().flat_map(|c| c.tasks.clone()).collect();
         }
         let recent = self.queries(cx).into_iter().map(|q| format!("{RECENT}{q}"));
         recent
@@ -505,10 +515,12 @@ impl Tasks {
                 t.take_cursor(cx);
                 t.run(deed, cx);
             }
+            t.keep_card();
             t.focus.focus(window, cx);
             cx.notify();
         }));
         self.sheet = Some(sheet);
+        self.keep_card();
         cx.notify();
     }
 
@@ -571,17 +583,46 @@ impl Tasks {
         let row = self.cursor_row(cx)?;
         let (k, keys) = (key(&row), self.keys(cx));
         let i = keys.iter().position(|x| *x == k)?;
-        self.cursor = keys.get(i + 1).or(i.checked_sub(1).and_then(|j| keys.get(j))).cloned();
-        self.list.ask();
+        let beside = keys.get(i + 1).or(i.checked_sub(1).and_then(|j| keys.get(j))).cloned();
+        if self.week_shown() {
+            self.cursor = self.day_beside(&k, cx).or(beside);
+            self.keep_card();
+        } else {
+            self.cursor = beside;
+            self.list.ask();
+        }
         Some(row)
     }
 
+    // Up and down stay within a day of the week.
     fn next_row(&mut self, _: &NextRow, _: &mut Window, cx: &mut Context<Self>) {
+        if self.week_shown() {
+            return self.week_step(0, 1, cx);
+        }
         self.step(1, cx);
     }
 
     fn prev_row(&mut self, _: &PrevRow, _: &mut Window, cx: &mut Context<Self>) {
+        if self.week_shown() {
+            return self.week_step(0, -1, cx);
+        }
         self.step(-1, cx);
+    }
+
+    fn day_before(&mut self, _: &DayBefore, _: &mut Window, cx: &mut Context<Self>) {
+        self.week_step(-1, 0, cx);
+    }
+
+    fn day_after(&mut self, _: &DayAfter, _: &mut Window, cx: &mut Context<Self>) {
+        self.week_step(1, 0, cx);
+    }
+
+    fn move_before(&mut self, _: &MoveBefore, _: &mut Window, cx: &mut Context<Self>) {
+        self.week_move(-1, cx);
+    }
+
+    fn move_after(&mut self, _: &MoveAfter, _: &mut Window, cx: &mut Context<Self>) {
+        self.week_move(1, cx);
     }
 
     fn open_row(&mut self, _: &OpenRow, window: &mut Window, cx: &mut Context<Self>) {
@@ -605,6 +646,7 @@ impl Tasks {
     fn pick_key(&mut self, _: &PickRow, _: &mut Window, cx: &mut Context<Self>) {
         match self.cursor_row(cx) {
             Some(r) => self.pick(&r, cx),
+            None if self.week_shown() => self.week_step(0, 1, cx),
             None => self.step(1, cx),
         }
     }
@@ -734,8 +776,8 @@ impl Tasks {
             self.focus.focus(window, cx);
         }
         self.board = on;
-        if on && self.day_shown().is_some() {
-            self.week.ask();
+        if on {
+            self.week_opened(cx);
         }
         cx.notify();
     }
@@ -751,6 +793,7 @@ impl Tasks {
             self.adding = false;
         } else if let Some(s) = self.sheet.take() {
             s.update(cx, |s, cx| s.escape(window, cx));
+            self.keep_card();
         } else if self.picked.is_some() {
             self.picked = None;
         } else if self.searching {
@@ -806,6 +849,7 @@ impl Tasks {
             [] => {
                 if let Some(old) = self.sheet.take() {
                     old.update(cx, |s, cx| s.save(cx));
+                    self.keep_card();
                     self.focus.focus(window, cx);
                 }
             }

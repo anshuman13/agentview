@@ -707,7 +707,7 @@ impl Tasks {
     }
 
     // The week takes the place of the sections, but not of results or a selection.
-    fn week_shown(&self) -> bool {
+    pub(super) fn week_shown(&self) -> bool {
         self.board && !self.searching && self.picked.is_none()
     }
 }
@@ -749,6 +749,10 @@ impl Render for Tasks {
             }))
             .on_action(cx.listener(Self::next_row))
             .on_action(cx.listener(Self::prev_row))
+            .on_action(cx.listener(Self::day_before))
+            .on_action(cx.listener(Self::day_after))
+            .on_action(cx.listener(Self::move_before))
+            .on_action(cx.listener(Self::move_after))
             .on_action(cx.listener(Self::open_row))
             .on_action(cx.listener(Self::done_key))
             .on_action(cx.listener(Self::pick_key))
