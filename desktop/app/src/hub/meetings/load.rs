@@ -42,7 +42,11 @@ pub fn hours_text(h: f64) -> String {
     if h < 0.05 {
         return "0 h".into();
     }
-    format!("{h:.1} h")
+    if h < 9.95 {
+        format!("{h:.1} h")
+    } else {
+        format!("{h:.0} h")
+    }
 }
 
 fn hours(ms: i64) -> f64 {
