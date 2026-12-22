@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -192,6 +193,70 @@ private fun ReviewSelectionBar(
 
 private const val RECENT_SHOWN = 20
 
+// The claims the page lists, one list per chip.
+private class ReviewLists(
+    val proposed: ReviewList,
+    val stale: List<Row>,
+    val changed: List<Drift>,
+    val recent: List<FeedEntry>,
+    val pages: List<Row>,
+    private val facts: List<Row>
+) {
+    val titles = pages.associate { it.id to pageTitle(it) }
+    val chips = reviewChips(proposed, stale.size, changed.size, recent.size)
+
+    fun shown(filter: String) = (chips.firstOrNull { it.key == filter } ?: chips.first()).key
+
+    // The proposals a selection can hold; none under the chips of the other claims.
+    fun waiting(shown: String) = if (shown in setOf(STALE, CHANGED, RECENT)) emptyList() else proposals(facts)
+}
+
+@Composable
+private fun rememberReviewLists(st: CodexState, profile: String?, now: Long, filter: String): ReviewLists =
+    remember(st.pages, st.facts, st.meetings, profile, filter, now / MINUTE_MS) {
+        val pages = st.pages.filter { matchesProfile(profile, it) }
+        val facts = st.facts.filter { matchesProfile(profile, it) }
+        val meetings = st.meetings.filter { matchesProfile(profile, it) }
+        ReviewLists(
+            reviewList(pages, facts, filter),
+            staleFacts(facts, pages, meetings, now),
+            driftFacts(facts, pages, meetings, now),
+            wikiFeed(facts).take(RECENT_SHOWN),
+            pages,
+            facts
+        )
+    }
+
+// Where the page's rows lead.
+class ReviewNav(val back: () -> Unit, val claim: (Row) -> Unit, val chat: (String) -> Unit)
+
+private fun LazyListScope.proposalSections(
+    sections: List<ReviewSection>,
+    readOnly: Boolean,
+    onSelect: (Set<String>) -> Unit,
+    row: @Composable (Row) -> Unit
+) = sections.forEach { s ->
+    item(key = "head:${s.key}") {
+        SectionHeader(
+            s.title,
+            s.claims.size.toString(),
+            action = if (readOnly) {
+                null
+            } else {
+                {
+                    Button(
+                        "Select",
+                        { onSelect(s.claims.map { it.key }.toSet()) },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm
+                    )
+                }
+            }
+        )
+    }
+    lazyGroup(s.claims, key = { it.key }, row = row)
+}
+
 // The claims to look at: every proposal by page with source chips and a selection to decide many at once, then the
 // stale, the maybe changed and the newest claims, each under its own chip.
 @Composable
@@ -202,97 +267,55 @@ fun ReviewListPage(
     actions: TaskActions,
     ops: ReviewOps,
     readOnly: Boolean,
-    onBack: () -> Unit,
-    onClaim: (Row) -> Unit,
-    onOpenChat: (String) -> Unit
+    nav: ReviewNav
 ) {
     var filter by rememberSaveable { mutableStateOf("all") }
     var picked by remember { mutableStateOf(emptySet<String>()) }
-    val pages = remember(st.pages, profile) { st.pages.filter { matchesProfile(profile, it) } }
-    val facts = remember(st.facts, profile) { st.facts.filter { matchesProfile(profile, it) } }
-    val view = remember(pages, facts, filter) { reviewList(pages, facts, filter) }
-    val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
-    val minute = now / MINUTE_MS
-    val stale = remember(pages, facts, meetings, minute) { staleFacts(facts, pages, meetings, now) }
-    val changed = remember(pages, facts, meetings, minute) { driftFacts(facts, pages, meetings, now) }
-    val recent = remember(facts) { wikiFeed(facts).take(RECENT_SHOWN) }
-    val titles = remember(pages) { pages.associate { it.id to pageTitle(it) } }
-    val chips = reviewChips(view, stale.size, changed.size, recent.size)
-    if (chips.isEmpty()) {
+    val lists = rememberReviewLists(st, profile, now, filter)
+    if (lists.chips.isEmpty()) {
         EmptyState("Nothing waits for review", icon = "check", small = false, action = {
-            Button("Back", onBack, size = ButtonSize.Sm)
+            Button("Back", nav.back, size = ButtonSize.Sm)
         })
         return
     }
-    val shown = (chips.firstOrNull { it.key == filter } ?: chips.first()).key
-    val proposing = shown !in setOf(STALE, CHANGED, RECENT)
-    val chosen = if (proposing) proposals(facts).filter { it.key in picked } else emptyList()
-    fun decide(act: (List<Row>) -> Unit) {
-        act(chosen)
-        picked = emptySet()
-    }
+    val shown = lists.shown(filter)
+    val chosen = lists.waiting(shown).filter { it.key in picked }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth()) {
-            item {
-                ChipRow {
-                    chips.forEach { c ->
-                        Chip(
-                            if (c.key == RECENT) c.label else "${c.label} ${c.count}",
-                            { filter = c.key },
-                            on = shown == c.key
-                        )
-                    }
-                }
-            }
+            item { ReviewChips(lists.chips, shown) { filter = it } }
             when (shown) {
-                STALE -> staleClaims(stale, titles, now, actions, readOnly, onClaim)
-                CHANGED -> changedClaims(changed, titles, now, onClaim)
-                RECENT -> recentClaims(recent, pages, now, onClaim)
-            }
-            if (proposing) {
-                view.sections.forEach { s ->
-                    item(key = "head:${s.key}") {
-                        SectionHeader(
-                            s.title,
-                            s.claims.size.toString(),
-                            action = if (readOnly) {
-                                null
-                            } else {
-                                (
-                                    {
-                                        Button("Select", {
-                                            picked = picked + s.claims.map { it.key }
-                                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                                    }
-                                    )
-                            }
-                        )
-                    }
-                    lazyGroup(s.claims, key = { it.key }) { f ->
-                        ReviewClaimRow(st, f, ops, readOnly, f.key in picked, {
-                            picked = if (f.key in picked) picked - f.key else picked + f.key
-                        }, onClaim, onOpenChat)
-                    }
+                STALE -> staleClaims(lists.stale, lists.titles, now, actions, readOnly, nav.claim)
+                CHANGED -> changedClaims(lists.changed, lists.titles, now, nav.claim)
+                RECENT -> recentClaims(lists.recent, lists.pages, now, nav.claim)
+                else -> proposalSections(lists.proposed.sections, readOnly, { picked = picked + it }) { f ->
+                    ReviewClaimRow(st, f, ops, readOnly, f.key in picked, {
+                        picked = if (f.key in picked) picked - f.key else picked + f.key
+                    }, nav.claim, nav.chat)
                 }
             }
             // Always clear the page's end, as the other Codex lists do, and the selection bar while it shows.
             item { Spacer(Modifier.padding(bottom = Tokens.sp16 + if (chosen.isNotEmpty()) Tokens.fab else 0.dp)) }
         }
         if (!readOnly && chosen.isNotEmpty()) {
+            val decide = { act: (List<Row>) -> Unit ->
+                act(chosen)
+                picked = emptySet()
+            }
             ReviewSelectionBar(
                 chosen.size,
-                {
-                    picked = picked + view.sections.flatMap { s ->
-                        s.claims.map {
-                            it.key
-                        }
-                    }
-                },
+                { picked = picked + lists.proposed.sections.flatMap { s -> s.claims.map { it.key } } },
                 { decide(ops::approve) },
                 { reason -> decide { ops.reject(it, reason) } },
                 { picked = emptySet() },
                 Modifier.align(Alignment.BottomCenter),
             )
         }
+    }
+}
+
+@Composable
+private fun ReviewChips(chips: List<ReviewFilter>, shown: String, onPick: (String) -> Unit) = ChipRow {
+    chips.forEach { c ->
+        Chip(if (c.key == RECENT) c.label else "${c.label} ${c.count}", { onPick(c.key) }, on = shown == c.key)
     }
 }

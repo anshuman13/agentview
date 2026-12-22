@@ -63,7 +63,13 @@ fun archivedPages(pages: List<Row>) = pages.filter {
 // The archived pages a Library search finds. The word "archived" lists them all.
 fun searchArchived(pages: List<Row>, query: String): List<Row> {
     val w = queryWords(query)
-    return if (w.isEmpty()) emptyList() else archivedPages(pages).filter { matchesWords(w, "archived", it.title, it.str("summary")) }
+    return if (w.isEmpty()) {
+        emptyList()
+    } else {
+        archivedPages(
+            pages
+        ).filter { matchesWords(w, "archived", it.title, it.str("summary")) }
+    }
 }
 
 fun currentClaims(facts: List<Row>): (Row) -> Boolean {

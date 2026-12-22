@@ -183,8 +183,8 @@ const val STALE = "stale"
 const val CHANGED = "changed"
 const val RECENT = "recent"
 
-// The chips of the Review page: the proposal filters while a proposal waits, then the stale and the maybe changed claims
-// and the newest ones.
+// The chips of the Review page: the proposal filters while a proposal waits, then the stale, the maybe changed and the
+// newest claims.
 fun reviewChips(list: ReviewList, stale: Int, changed: Int, recent: Int): List<ReviewFilter> = buildList {
     if (list.sections.isNotEmpty()) addAll(list.filters)
     add(ReviewFilter(STALE, "Stale", stale))

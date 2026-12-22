@@ -27,6 +27,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.wiki.MEMORY
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewListPage
+import no.pradhan.agentview.nativeapp.codex.wiki.ReviewNav
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiIndexPage
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiPageView
 import no.pradhan.agentview.nativeapp.codex.wiki.memoryPage
@@ -135,9 +136,7 @@ fun ExtraContent(
             actions,
             ops.review,
             hub.readOnly,
-            pop,
-            { f -> push(claimRoute(f)) },
-            openChat
+            ReviewNav(pop, { f -> push(claimRoute(f)) }, openChat)
         )
         route == "autopilot" -> AutopilotPage(hub, st, now, onTask)
         route.startsWith(
