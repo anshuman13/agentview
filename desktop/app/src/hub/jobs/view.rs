@@ -238,7 +238,7 @@ impl Jobs {
         if runs.is_empty() {
             return sec.child(muted("No runs yet", &c));
         }
-        for r in runs.iter().take(20) {
+        for r in &runs {
             let id = text(r, "id").to_string();
             let open = self.runs_open.contains(&id);
             let output = text(r, "output").to_string();
