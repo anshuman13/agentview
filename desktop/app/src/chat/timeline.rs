@@ -112,6 +112,7 @@ pub fn step(
         div()
             .flex_none()
             .max_w(relative(0.5))
+            .truncate()
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.err)
             .child(first)
@@ -132,13 +133,13 @@ pub fn step(
         .rounded(tokens::R_CONTROL)
         .cursor_pointer()
         .text_color(if error { c.err } else { c.fg_strong })
-        .child(div().flex_1().min_w_0().whitespace_normal().child({
-            // The muted tool name runs inline with the text, so a long line wraps under the name as on web.
+        // One line whatever the text: the opened row has all of it.
+        .child(div().flex_1().min_w_0().truncate().child({
             let muted = HighlightStyle {
                 color: Some(c.fg_muted),
                 ..Default::default()
             };
-            let text = format!("{tool}\u{a0}\u{a0}{object}");
+            let text = format!("{tool}\u{a0}\u{a0}{}", object.replace('\n', " "));
             StyledText::new(text).with_highlights([(0..tool.len(), muted)])
         }))
         .child(end)

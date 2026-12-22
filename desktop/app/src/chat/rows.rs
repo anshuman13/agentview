@@ -1,3 +1,5 @@
+mod command;
+
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
@@ -171,7 +173,7 @@ pub fn plan(old: &[Row], new: &[Row]) -> Option<Vec<(Range<usize>, usize)>> {
     Some(ops)
 }
 
-// A tool step's muted tool name and the text after it, as web's `stepText` and `stepLabel` word them.
+// A tool step's muted tool name and the text after it.
 pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &str) -> (String, String) {
     let s = |k: &str| input.get(k).and_then(|v| v.as_str()).unwrap_or_default();
     let rel = |p: &str| {
@@ -187,7 +189,7 @@ pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &st
     }
     let object = match name {
         "Bash" => match s("description") {
-            "" => s("command").lines().next().unwrap_or_default().to_owned(),
+            "" => command::command_label(s("command")),
             d => d.to_owned(),
         },
         "Read" | "Edit" | "MultiEdit" | "Write" => rel(s("file_path")),

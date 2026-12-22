@@ -5,6 +5,11 @@
   {"name": "a package script", "tool": "Bash", "input": {"command": "PATH=/x:$PATH bun run check:rust 2>&1 | tail -3"}, "cwd": "/r", "verb": "Ran", "object": "check:rust", "cmd": "PATH=/x:$PATH bun run check:rust 2>&1 | tail -3", "tone": "run"},
   {"name": "the tests", "tool": "Bash", "input": {"command": "bun test src/a.test.ts"}, "cwd": "/r", "verb": "Ran", "object": "the tests", "cmd": "bun test src/a.test.ts", "tone": "run"},
   {"name": "an unknown program", "tool": "Bash", "input": {"command": "./scripts/deploy.sh prod"}, "cwd": "/r", "verb": "Ran", "object": "deploy.sh", "cmd": "./scripts/deploy.sh prod", "tone": "run"},
+  {"name": "a leading variable for a path is skipped", "tool": "Bash", "input": {"command": "S=/tmp/demo-app/build-7; cd $S; bun test src/login.test.ts 2>&1 | tail -20"}, "cwd": "/r", "verb": "Ran", "object": "the tests", "cmd": "S=/tmp/demo-app/build-7; cd $S; bun test src/login.test.ts 2>&1 | tail -20", "tone": "run"},
+  {"name": "date first is skipped", "tool": "Bash", "input": {"command": "date; git log --oneline -5"}, "cwd": "/r", "verb": "Looked at", "object": "the git history", "cmd": "date; git log --oneline -5", "tone": "run"},
+  {"name": "date alone", "tool": "Bash", "input": {"command": "date +%H:%M"}, "cwd": "/r", "verb": "Ran", "object": "date", "cmd": "date +%H:%M", "tone": "run"},
+  {"name": "python cut at the quote", "tool": "Bash", "input": {"command": "python3 -c \"\nimport json\nprint(json.load(open('/tmp/demo.json'))['name'])\n\""}, "cwd": "/r", "verb": "Ran", "object": "python3", "cmd": "python3 -c \"\nimport json\nprint(json.load(open('/tmp/demo.json'))['name'])\n\"", "tone": "run"},
+  {"name": "only setup steps", "tool": "Bash", "input": {"command": "cd /r/src"}, "cwd": "/r", "verb": "Ran", "object": "a command", "cmd": "cd /r/src", "tone": "run"},
   {"name": "mcp tool", "tool": "mcp__linear__get_issue", "input": {}, "cwd": "", "verb": "Called", "object": "get_issue (linear)", "tone": "mcp"},
   {"name": "unknown tool", "tool": "Frobnicate", "input": {}, "cwd": "", "verb": "Used", "object": "Frobnicate", "tone": "other"}
 ]

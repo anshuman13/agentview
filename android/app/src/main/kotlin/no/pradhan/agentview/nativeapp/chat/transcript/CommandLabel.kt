@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
-// Checked by shared/fixtures/step-label.json.
+// The desktop's `chat/rows/command.rs` words commands the same; both run shared/fixtures/step-label.json.
 private val SETUP = setOf("cd", "export", "set", "source", ".", "true", "sleep")
 
 private val GIT = mapOf(
@@ -34,14 +34,16 @@ private fun base(p: String) = p.substringAfterLast('/')
 
 private fun unquote(s: String) = s.removePrefix("\"").removePrefix("'").removeSuffix("\"").removeSuffix("'")
 
+// The words of the first command that says what the step does: setup steps are skipped, and `date` when more follows.
 private fun firstCommand(cmd: String): List<String> {
-    for (part in cmd.split(Regex("&&|\\|\\||[;|\\n]"))) {
-        val words = part.trim().split(Regex("\\s+"))
-            .filter { it.isNotEmpty() }
-            .dropWhile { Regex("^\\w+=").containsMatchIn(it) }
-        if (words.isNotEmpty() && words[0] !in SETUP) return words
-    }
-    return emptyList()
+    val parts = cmd.split(Regex("&&|\\|\\||[;|\\n]"))
+        .map { part ->
+            part.trim().split(Regex("\\s+"))
+                .filter { it.isNotEmpty() }
+                .dropWhile { Regex("^\\w+=").containsMatchIn(it) }
+        }
+        .filter { it.isNotEmpty() && it[0] !in SETUP }
+    return parts.firstOrNull { it[0] != "date" } ?: parts.firstOrNull().orEmpty()
 }
 
 private fun runLabel(args: List<String>): Pair<String, String> {

@@ -226,7 +226,7 @@ fn text_before_a_step_is_a_note_and_the_last_text_the_reply() {
 }
 
 #[test]
-fn step_labels_read_as_web_words_them() {
+fn step_labels() {
     let l = |name: &str, input: serde_json::Value, summary: &str| {
         let (a, b) = step_label(name, &input, summary, "/repo");
         format!("{a}|{b}")
@@ -235,7 +235,7 @@ fn step_labels_read_as_web_words_them() {
         l("Bash", json!({ "command": "ls\nx", "description": "List" }), ""),
         "Bash|List"
     );
-    assert_eq!(l("Bash", json!({ "command": "ls -a\npwd" }), ""), "Bash|ls -a");
+    assert_eq!(l("Bash", json!({ "command": "ls -a\npwd" }), ""), "Bash|Listed files");
     assert_eq!(l("Read", json!({ "file_path": "/repo/a/b.rs" }), ""), "Read|a/b.rs");
     assert_eq!(l("Read", json!({ "file_path": "/other/b.rs" }), ""), "Read|/other/b.rs");
     assert_eq!(
