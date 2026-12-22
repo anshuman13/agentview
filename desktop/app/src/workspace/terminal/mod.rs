@@ -28,11 +28,13 @@ pub struct Terminal {
     active: String,
     pub open: bool,
     error: Option<String>,
+    // Holds the shown pane, so its focus says whether the terminal has the keys.
+    pub body: FocusHandle,
     _load: Option<Task<()>>,
 }
 
 impl Terminal {
-    pub fn new(api: Api) -> Self {
+    pub fn new(api: Api, cx: &mut Context<Self>) -> Self {
         Self {
             api,
             chat: String::new(),
@@ -40,6 +42,7 @@ impl Terminal {
             active: String::new(),
             open: false,
             error: None,
+            body: cx.focus_handle(),
             _load: None,
         }
     }
@@ -288,7 +291,13 @@ impl Render for Terminal {
                     )
             })
             .when_some(self.error.clone(), |d, e| d.child(div().text_color(c.err).child(e)));
-        let body = self.open.then(|| div().h(PANEL_H).flex_none().children(self.pane(cx)));
+        let body = self.open.then(|| {
+            div()
+                .track_focus(&self.body)
+                .h(PANEL_H)
+                .flex_none()
+                .children(self.pane(cx))
+        });
         div().flex().flex_col().flex_none().child(head).children(body)
     }
 }

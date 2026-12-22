@@ -35,7 +35,7 @@ pub struct Workspace {
     // The history graph shows in place of the editor.
     pub show_history: bool,
     focus: FocusHandle,
-    // Chat events seen, and the read of git status and open files an agent's burst of edits waits for.
+    // Chat events seen, and the read of git status and open files that a burst of edits waits for.
     events: usize,
     status_soon: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -49,9 +49,12 @@ impl Workspace {
         let switcher = cx.new(|cx| Switcher::new(api.clone(), window, cx));
         let changes = cx.new(|cx| Changes::new(api.clone(), window, cx));
         let history = cx.new(|cx| History::new(api.clone(), window, cx));
-        let terminal = cx.new(|_| Terminal::new(api.clone()));
+        let terminal = cx.new(|cx| Terminal::new(api.clone(), cx));
         let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
+        let typed = terminal.read(cx).body.clone();
         let subs = vec![
+            // A command or an editor in the terminal may have changed the open files.
+            cx.on_focus_out(&typed, window, |w, _, window, cx| w.read_soon(window, cx)),
             cx.subscribe_in(&store, window, |w, _, changed: &Changed, window, cx| {
                 w.follow_chat(cx);
                 if changed.all || !changed.events.is_empty() {
@@ -131,9 +134,10 @@ impl Workspace {
                 };
                 w.explorer.update(cx, |x, cx| x.set_open(open, shown, cx));
             }),
-            cx.subscribe(&editor, |w, _, _: &GitChanged, cx| {
+            cx.subscribe_in(&editor, window, |w, _, _: &GitChanged, window, cx| {
                 w.changes.update(cx, |c, cx| c.refresh(cx));
                 w.explorer.update(cx, |e, cx| e.load_git(cx));
+                w.editor.update(cx, |e, cx| e.reload_changed(window, cx));
             }),
         ];
         Self {
@@ -192,6 +196,10 @@ impl Workspace {
             return;
         }
         self.events = n;
+        self.read_soon(window, cx);
+    }
+
+    fn read_soon(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.status_soon = Some(cx.spawn_in(window, async move |w, cx| {
             cx.background_executor()
                 .timer(std::time::Duration::from_millis(300))
@@ -272,5 +280,43 @@ impl Render for Workspace {
                 .child(div().flex_1().min_h_0().child(main))
                 .child(self.terminal.clone()),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Store, Workspace};
+    use crate::net::{Api, local};
+    use crate::theme::Theme;
+    use gpui_kit::{TestAppContext, WindowAppearance};
+
+    #[gpui_kit::test]
+    fn leaving_the_terminal_reads_the_open_files_again(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let store = cx.update(|cx| {
+            gpui_kit::init(cx);
+            Theme::follow(WindowAppearance::Dark, cx);
+            crate::shell::wake::stand(true, true, cx);
+            Store::connect(Api::new(local()), "", cx)
+        });
+        let dir = std::env::temp_dir().join(format!("agentview-workspace-{}", uuid::Uuid::new_v4()));
+        let (w, cx) = cx.add_window_view(|window, cx| Workspace::new(store, dir, window, cx));
+        cx.update(|window, cx| {
+            // GPUI reports focus only in an active window.
+            window.activate_window();
+            let body = w.update(cx, |w, cx| {
+                w.terminal.update(cx, |t, cx| {
+                    t.open = true;
+                    cx.notify();
+                    t.body.clone()
+                })
+            });
+            body.focus(window, cx);
+        });
+        cx.run_until_parked();
+        assert!(w.read_with(cx, |w, _| w.status_soon.is_none()));
+        cx.update(|window, cx| w.read(cx).focus.clone().focus(window, cx));
+        cx.run_until_parked();
+        assert!(w.read_with(cx, |w, _| w.status_soon.is_some()));
     }
 }
