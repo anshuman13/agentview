@@ -617,7 +617,7 @@ impl Sketches {
         let shown: Vec<&SketchFile> = list.iter().filter(|s| sketch_matches(&s.name, &query)).collect();
         let n = shown.len();
         let take = if self.all || !query.is_empty() { n } else { FOLD };
-        let rows: Vec<AnyElement> = shown
+        let mut rows: Vec<AnyElement> = shown
             .into_iter()
             .take(take)
             .enumerate()
@@ -628,17 +628,18 @@ impl Sketches {
         } else {
             format!("{n} of {}", list.len())
         };
-        let mut card = kit::list(rows, ROW_INSET, &c);
         if take < n {
-            card = card.child(div().ml(ROW_INSET).h(px(1.)).bg(c.separator)).child(
+            rows.push(
                 kit::more_row("sk-all", format!("Show all {n}"), &c)
                     .pl(ROW_INSET)
                     .on_click(cx.listener(|s, _, _, cx| {
                         s.all = true;
                         cx.notify();
-                    })),
+                    }))
+                    .into_any_element(),
             );
         }
+        let card = kit::list(rows, ROW_INSET, &c);
         column
             .when(list.len() > SEARCH_MIN || !query.is_empty(), |d| {
                 d.child(

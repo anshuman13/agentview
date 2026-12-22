@@ -113,7 +113,7 @@ impl Wiki {
         )
     }
 
-    pub fn claim_el(&self, claim: &Claim, ctx: &ClaimCtx, cx: &mut Context<Self>) -> Div {
+    pub fn claim_el(&self, claim: &Claim, ctx: &ClaimCtx, (first, last): (bool, bool), cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let f = &claim.fact;
         let k = key(f);
@@ -121,56 +121,15 @@ impl Wiki {
         let editing = self.editing.as_deref() == Some(k.as_str());
         let contesting = self.contesting.as_deref() == Some(k.as_str());
         let pick = k.clone();
-        let mut el = div().flex().flex_col().pb(tokens::SPACE_4).child(
-            div()
-                .id(ElementId::Name(format!("claim-{k}").into()))
-                .flex()
-                .flex_col()
-                .gap(px(3.))
-                .px(px(14.))
-                .py(tokens::SPACE_8)
-                .cursor_pointer()
-                .when(on, |d| d.bg(c.card_hover))
-                .hover(|d| d.bg(c.card_hover))
-                .on_click(cx.listener(move |w, _, _, cx| {
-                    w.cursor = if w.cursor.as_deref() == Some(pick.as_str()) {
-                        None
-                    } else {
-                        Some(pick.clone())
-                    };
-                    cx.notify();
-                }))
-                .child(if editing {
-                    div().child(Input::new(&self.edit).small()).into_any_element()
-                } else {
-                    div()
-                        .text_color(if state(f) == Some("retired") {
-                            c.fg_muted
-                        } else {
-                            c.fg_strong
-                        })
-                        .child(text(f, "text").to_string())
-                        .into_any_element()
-                })
-                .child(
-                    div()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(if rules::contest_of(f).is_some() {
-                            c.warn
-                        } else {
-                            c.fg_muted
-                        })
-                        .child(Self::claim_meta(f)),
-                ),
-        );
+        let mut under: Vec<Div> = Vec::new();
         if contesting {
-            el = el.child(div().px(px(14.)).child(Input::new(&self.edit).small()));
+            under.push(div().px(px(14.)).child(Input::new(&self.edit).small()));
         }
         for old in &claim.old {
-            el = el.child(struck(text(old, "text"), "Replaces", &c));
+            under.push(struck(text(old, "text"), "Replaces", &c));
         }
         if let Some(s) = ctx.similar.get(&k) {
-            el = el.child(struck(text(s, "text"), "Similar to", &c));
+            under.push(struck(text(s, "text"), "Similar to", &c));
         }
         if let (Some(title), false) = (ctx.mention_title, state(f) == Some("proposed")) {
             let found = rules::mentions_of(ctx.items, ctx.meetings, f, title);
@@ -183,7 +142,7 @@ impl Wiki {
                 if found.len() > MENTIONS_SHOWN {
                     shown.push(format!("{} more", found.len() - MENTIONS_SHOWN));
                 }
-                el = el.child(
+                under.push(
                     div()
                         .flex()
                         .items_center()
@@ -198,9 +157,55 @@ impl Wiki {
             }
         }
         if on && !editing && !contesting {
-            el = el.child(self.actions_el(f, ctx, cx));
+            under.push(self.actions_el(f, ctx, cx));
         }
-        el
+        div()
+            .flex()
+            .flex_col()
+            .when(!under.is_empty(), |d| d.pb(tokens::SPACE_4))
+            .child(
+                kit::round_ends(div(), first, last && under.is_empty())
+                    .id(ElementId::Name(format!("claim-{k}").into()))
+                    .flex()
+                    .flex_col()
+                    .gap(px(3.))
+                    .px(px(14.))
+                    .py(tokens::SPACE_8)
+                    .cursor_pointer()
+                    .when(on, |d| d.bg(c.card_hover))
+                    .hover(|d| d.bg(c.card_hover))
+                    .on_click(cx.listener(move |w, _, _, cx| {
+                        w.cursor = if w.cursor.as_deref() == Some(pick.as_str()) {
+                            None
+                        } else {
+                            Some(pick.clone())
+                        };
+                        cx.notify();
+                    }))
+                    .child(if editing {
+                        div().child(Input::new(&self.edit).small()).into_any_element()
+                    } else {
+                        div()
+                            .text_color(if state(f) == Some("retired") {
+                                c.fg_muted
+                            } else {
+                                c.fg_strong
+                            })
+                            .child(text(f, "text").to_string())
+                            .into_any_element()
+                    })
+                    .child(
+                        div()
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(if rules::contest_of(f).is_some() {
+                                c.warn
+                            } else {
+                                c.fg_muted
+                            })
+                            .child(Self::claim_meta(f)),
+                    ),
+            )
+            .children(under)
     }
 
     pub fn page_el(&self, id: &str, cx: &mut Context<Self>) -> Div {
@@ -310,7 +315,11 @@ impl Wiki {
             let claims: Vec<AnyElement> = g
                 .claims
                 .iter()
-                .map(|claim| self.claim_el(claim, &ctx, cx).into_any_element())
+                .enumerate()
+                .map(|(i, claim)| {
+                    let ends = (i == 0, i + 1 == g.claims.len());
+                    self.claim_el(claim, &ctx, ends, cx).into_any_element()
+                })
                 .collect();
             body.push(
                 kit::group(
@@ -336,12 +345,14 @@ impl Wiki {
             if self.older_open {
                 let claims: Vec<AnyElement> = older
                     .iter()
-                    .map(|f| {
+                    .enumerate()
+                    .map(|(i, f)| {
                         let claim = Claim {
                             fact: f.clone(),
                             old: Vec::new(),
                         };
-                        self.claim_el(&claim, &ctx, cx).into_any_element()
+                        self.claim_el(&claim, &ctx, (i == 0, i + 1 == older.len()), cx)
+                            .into_any_element()
                     })
                     .collect();
                 body.push(kit::list(claims, px(14.), &c).into_any_element());

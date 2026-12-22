@@ -95,10 +95,29 @@ pub fn card(c: &Colors) -> Div {
         .overflow_hidden()
 }
 
-// A card of rows with hairline separators starting at `inset`.
+// Rounds a card's first and last row to the inside of its border: a card clips to a rectangle, so a filled row would
+// show square corners.
+pub(crate) fn round_ends<E: Styled>(mut el: E, first: bool, last: bool) -> E {
+    let r = tokens::R_CARD - px(1.);
+    if first {
+        el = el.rounded_t(r);
+    }
+    if last {
+        el = el.rounded_b(r);
+    }
+    el
+}
+
+// A card of rows with hairline separators starting at `inset`. A row that fills only a part of itself rounds that part
+// with `round_ends`.
 pub fn list(rows: Vec<AnyElement>, inset: Pixels, c: &Colors) -> Div {
     let mut card = card(c);
-    for (i, r) in rows.into_iter().enumerate() {
+    let last = rows.len().saturating_sub(1);
+    for (i, mut r) in rows.into_iter().enumerate() {
+        if let Some(row) = r.downcast_mut::<Stateful<Div>>() {
+            let style = std::mem::take(row.style());
+            *row.style() = round_ends(style, i == 0, i == last);
+        }
         if i > 0 {
             card = card.child(div().ml(inset).h(px(1.)).bg(c.separator));
         }

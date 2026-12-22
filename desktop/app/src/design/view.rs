@@ -108,11 +108,9 @@ impl Design {
 
     fn colour_card(&self, label: &'static str, theme: Colors, cx: &mut Context<Self>) -> Div {
         let colours = colours(&theme);
-        let last = colours.len() - 1;
         let rows = colours
             .into_iter()
-            .enumerate()
-            .map(|(i, (name, color))| {
+            .map(|(name, color)| {
                 let swatch = div()
                     .flex_none()
                     .size(px(18.))
@@ -123,9 +121,6 @@ impl Design {
                 let id = format!("ds-colour-{label}-{name}");
                 self.copy_row(id, name, Some(hex(color)), Some(swatch), &theme, cx)
                     .min_h(px(32.))
-                    // A card does not clip its corners, and the other theme's fill shows there on hover.
-                    .when(i == 0, |d| d.rounded_t(tokens::R_CARD))
-                    .when(i == last, |d| d.rounded_b(tokens::R_CARD))
                     .into_any_element()
             })
             .collect();

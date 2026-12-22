@@ -42,7 +42,14 @@ impl Wiki {
         cx.notify();
     }
 
-    fn review_row(&self, f: &Row, facts: &[Row], similar: Option<&Row>, cx: &mut Context<Self>) -> Div {
+    fn review_row(
+        &self,
+        f: &Row,
+        facts: &[Row],
+        similar: Option<&Row>,
+        (first, last): (bool, bool),
+        cx: &mut Context<Self>,
+    ) -> Div {
         let c = Theme::of(cx).c;
         let k = key(f);
         let picked = self.picked.contains(&k);
@@ -57,8 +64,10 @@ impl Wiki {
             None => meta,
         };
         let (pick, one, open) = (k.clone(), f.clone(), rules::page_of(f).map(str::to_string));
+        let replaced = rules::replaced_claim(f, facts);
+        let bare = replaced.is_none() && similar.is_none();
         let mut el = div().flex().flex_col().child(
-            div()
+            kit::round_ends(div(), first, last && bare)
                 .id(ElementId::Name(format!("review-{k}").into()))
                 .flex()
                 .items_center()
@@ -110,7 +119,7 @@ impl Wiki {
                 .child(l.to_string())
                 .child(div().flex_1().min_w_0().line_through().child(t.to_string()))
         };
-        if let Some(old) = rules::replaced_claim(f, facts) {
+        if let Some(old) = replaced {
             el = el.child(label("Replaces", text(old, "text")));
         }
         if let Some(s) = similar {
@@ -164,7 +173,12 @@ impl Wiki {
             let rows: Vec<AnyElement> = s
                 .claims
                 .iter()
-                .map(|f| self.review_row(f, &facts, similar.get(&key(f)), cx).into_any_element())
+                .enumerate()
+                .map(|(i, f)| {
+                    let ends = (i == 0, i + 1 == s.claims.len());
+                    self.review_row(f, &facts, similar.get(&key(f)), ends, cx)
+                        .into_any_element()
+                })
                 .collect();
             body.push(
                 kit::group(

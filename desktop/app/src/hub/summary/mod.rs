@@ -211,7 +211,7 @@ impl Summary {
                     .child(TextView::markdown("sm-brief", shown)),
             )
             .when(long, |d| {
-                d.child(div().h(px(1.)).bg(c.separator)).child(
+                d.child(div().h(px(1.)).bg(c.separator)).child(kit::round_ends(
                     kit::more_row(
                         "sm-brief-more",
                         if self.all_brief { "Show less" } else { "Show all" },
@@ -222,7 +222,9 @@ impl Summary {
                         s.all_brief = !s.all_brief;
                         cx.notify();
                     })),
-                )
+                    false,
+                    true,
+                ))
             })
     }
 
@@ -372,8 +374,8 @@ impl Render for Summary {
         }
         let asks = self.asks(cx);
         if asks > 0 {
-            col = col.child(
-                kit::card(&c).child(
+            col = col.child(kit::list(
+                vec![
                     kit::row("sm-asks", &c)
                         .child(kit::tile("comment-discussion", c.accent))
                         .child(kit::lines(
@@ -382,9 +384,12 @@ impl Render for Summary {
                             &c,
                         ))
                         .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Go(Page::Tasks)))),
-                ),
-            );
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Go(Page::Tasks))))
+                        .into_any_element(),
+                ],
+                kit::LEAD_INSET,
+                &c,
+            ));
         }
         let brief = self.brief(cx);
         if let Some(b) = brief.as_ref().filter(|b| !text(b, "text").is_empty()) {

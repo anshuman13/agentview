@@ -109,7 +109,7 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | `page`, `column` | the scrolling page and its centred column |
 | `title_bar` | a large title over an optional muted line, actions on the right, below when narrow |
 | `section`, `group` | a label row over its body, 8px apart |
-| `card`, `list` | the rounded card, and a card of rows with hairline separators |
+| `card`, `list` | the rounded card, and a card of rows with hairline separators; `list` rounds its first and last row to the card |
 | `row`, `still_row` | a clickable row, and one without pointer or hover |
 | `lines`, `meta` | a title over a muted line, and trailing muted text |
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
