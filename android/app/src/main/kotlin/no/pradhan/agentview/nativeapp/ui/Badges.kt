@@ -3,9 +3,7 @@ package no.pradhan.agentview.nativeapp.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -97,7 +95,7 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Default, modifier: Modifier 
         BadgeTone.Done -> c.okContainer to c.onOkContainer
         BadgeTone.Failed -> c.errContainer to c.onErrContainer
         BadgeTone.New -> c.infoContainer to c.onInfoContainer
-        BadgeTone.Running -> c.accentFill to c.onAccent
+        BadgeTone.Running -> c.agentContainer to c.onAgentContainer
     }
     Box(
         modifier.defaultMinSize(
@@ -137,7 +135,7 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
         DotState.Ok -> c.ok
         DotState.Bad -> c.err
         DotState.Warn -> c.warn
-        DotState.Busy, DotState.Running -> c.accent
+        DotState.Busy, DotState.Running -> c.agent
         DotState.Unread -> c.info
         DotState.Idle -> Color.Transparent
         DotState.Agent -> Color.Transparent
@@ -166,8 +164,8 @@ enum class RowState(val label: String) {
     Done("Done"),
 }
 
-// One glyph per state in a 12dp box, as on web: an amber arc while working, an amber question mark when it needs a
-// yes, a green dot for done and unread, a red dot for failed; idle (null) keeps the box empty.
+// One glyph per state in a 12dp box, as on web: an arc in the agent colour while working, an amber question mark when
+// it needs a yes, a green dot for done and unread, a red dot for failed; idle (null) keeps the box empty.
 @Composable
 fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     val named = if (state != null) Modifier.semantics { contentDescription = state.label } else Modifier
@@ -185,7 +183,7 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
 
 // Work going on, for as long as it takes: an open ring that makes a quarter turn each second.
 @Composable
-fun WorkArc(modifier: Modifier = Modifier, color: Color = av.warn) {
+fun WorkArc(modifier: Modifier = Modifier, color: Color = av.agent) {
     val beat = rememberBeat()
     val turn = Modifier.graphicsLayer { rotationZ = beat() % ARC_STEPS * FULL_TURN / ARC_STEPS }
     Canvas(modifier.size(Tokens.arc).then(turn)) {
@@ -199,21 +197,6 @@ fun WorkArc(modifier: Modifier = Modifier, color: Color = av.warn) {
             size = Size(size.width - w, size.height - w),
             style = Stroke(w)
         )
-    }
-}
-
-@Composable
-fun StateCount(n: Int, label: String, modifier: Modifier = Modifier) {
-    if (n == 0) return
-    Row(
-        modifier.semantics(mergeDescendants = true) { contentDescription = label }
-            .clip(RoundedCornerShape(Tokens.radiusPill)).background(av.warnContainer)
-            .padding(horizontal = Tokens.sp4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
-    ) {
-        WorkArc()
-        Text("$n", style = Mono.copy(fontSize = Type.label.fontSize), color = av.fgMuted)
     }
 }
 

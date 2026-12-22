@@ -51,6 +51,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -158,7 +159,7 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
     fun send(data: String) { if (hub.writes.allowed()) socket.send(termInput(data)) }
 
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().background(av.surface)) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(av.containerLow)) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tokens.sp4), state = list) {
                 itemsIndexed(
                     lines,
@@ -206,27 +207,15 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
     }
 }
 
-@Composable
-private fun termColor(c: Int): Color {
-    val p = av
-    return when (c) {
-        0 -> p.fgFaint
-        1, 9 -> p.hueRed
-        2, 10 -> p.hueGreen
-        3, 11 -> p.hueAmber
-        4, 12 -> p.hueBlue
-        5, 13 -> p.hueMagenta
-        6, 14 -> p.hueSky
-        8 -> p.fgFaint
-        15 -> p.fgStrong
-        else -> p.fg
-    }
-}
+internal fun termColors(c: AvColors): List<Color> = listOf(
+    c.ansi0, c.ansi1, c.ansi2, c.ansi3, c.ansi4, c.ansi5, c.ansi6, c.ansi7,
+    c.ansi8, c.ansi9, c.ansi10, c.ansi11, c.ansi12, c.ansi13, c.ansi14, c.ansi15,
+)
 
 @Composable
 private fun termText(l: TermLine): AnnotatedString {
     if (l.runs.isEmpty()) return AnnotatedString(l.text)
-    val colors = (0..15).map { termColor(it) }
+    val colors = termColors(av)
     return buildAnnotatedString {
         append(l.text)
         for (r in l.runs) if (r.end <= l.text.length) addStyle(SpanStyle(color = colors[r.color]), r.start, r.end)

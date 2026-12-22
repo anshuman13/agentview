@@ -73,7 +73,7 @@ private fun dotColor(s: StepState): @Composable () -> Color = {
         StepState.Done -> av.ok
         StepState.Failed -> av.err
         StepState.Blocked -> av.warn
-        StepState.Running -> av.accent
+        StepState.Running -> av.agent
         StepState.Stopped -> av.fgFaint
     }
 }
@@ -98,7 +98,8 @@ internal fun RailLine(
     body: (@Composable () -> Unit)? = null,
 ) {
     var open by rememberSaveable(key) { mutableStateOf(startOpen) }
-    RailRow(dotColor(state)(), if (state == StepState.Running) av.accentSoft else null, STATE_WORD.getValue(state)) {
+    val ring = if (state == StepState.Running) av.agentContainer else null
+    RailRow(dotColor(state)(), ring, STATE_WORD.getValue(state)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = railRowH).then(
                 if (body != null) Modifier.clickable { open = !open } else Modifier

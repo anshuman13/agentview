@@ -67,7 +67,7 @@ fun Tabs(items: List<TabItem>, selected: String?, onSelect: (String) -> Unit, mo
                     Box(
                         Modifier.fillMaxWidth().height(
                             Tokens.strokeBold
-                        ).clip(CircleShape).background(if (on) c.accentFill else c.bg.copy(alpha = 0f))
+                        ).clip(CircleShape).background(if (on) c.accent else c.bg.copy(alpha = 0f))
                     )
                 }
             }
@@ -123,7 +123,7 @@ fun Table(columns: List<TableColumn>, rows: List<List<String>>, modifier: Modifi
 
 enum class ProgressTone { Accent, Ok, Neutral }
 
-fun ProgressTone.color(c: AvColors) = when (this) { ProgressTone.Accent -> c.accentFill
+fun ProgressTone.color(c: AvColors) = when (this) { ProgressTone.Accent -> c.primary
     ProgressTone.Ok -> c.ok
     ProgressTone.Neutral -> c.fgMuted }
 
@@ -246,7 +246,7 @@ fun Meter(
     val c = av
     val s = meterState(value, limit, near)
     val fill = when (s.level) {
-        MeterLevel.Ok -> c.accentFill
+        MeterLevel.Ok -> c.primary
         MeterLevel.Near -> c.warn
         MeterLevel.Over -> c.err
     }

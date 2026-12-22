@@ -205,7 +205,7 @@ internal fun WorkDots() {
         repeat(2) { i ->
             Box(
                 Modifier.size(Tokens.sp2).graphicsLayer { alpha = if (beat() % 2 == i) 1f else DOT_REST_ALPHA }
-                    .clip(CircleShape).background(av.accent)
+                    .clip(CircleShape).background(av.agent)
             )
         }
     }

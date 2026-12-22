@@ -439,7 +439,7 @@ private fun BarLine(
     onSelect: ((String) -> Unit)?
 ) {
     val tone = if (plain) 0.0 else Math.signum(r.value)
-    val bar = if (plain) av.accentFill else if (r.value < 0) av.loss else av.gain
+    val bar = if (plain) av.primary else if (r.value < 0) av.loss else av.gain
     val base = av.chartGrid
     Row(
         modifier = pickRow(onSelect, r.key),

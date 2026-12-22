@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { failures, type Source, type Theme } from './contrast.js';
+import { APPS, failures, hexOf, type Source, THEMES, type Theme } from './contrast.js';
 import { COMMAND, generate, readSource, root } from './tokens.js';
 
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
@@ -43,30 +43,23 @@ const KNOWN: Record<string, number> = {
   'dark desktop: primary on cardHover': 2.95,
   'dark desktop: primary on field': 2.88,
   'dark desktop: primary on hover': 2.88,
-  'dark desktop: primary on selected over page': 2.49,
+  'dark desktop: primary on selected': 2.49,
   'dark desktop: primary on focusSelected': 2.78,
   'dark desktop: onPrimary on accent': 2.43,
   'dark desktop: onPrimary on failed': 2.51,
   'dark desktop: failed and done, deuteranopia': 5.35,
   'dark desktop: waiting and done, protanopia': 3.79,
   'dark desktop: ansi0 on panel': 1.13,
-  'dark desktop: loss on selected over page': 4.36,
-  'dark phone: muted on selected over page': 3.67,
-  'dark phone: muted on selected over groupCard': 3.9,
-  'dark phone: accent on selected over page': 3.94,
-  'dark phone: accent on selected over groupCard': 4.18,
-  'dark phone: done on selected over page': 3.78,
-  'dark phone: done on selected over groupCard': 4.01,
-  'dark phone: waiting on selected over page': 4.14,
-  'dark phone: waiting on selected over groupCard': 4.4,
-  'dark phone: failed on selected over page': 3.81,
-  'dark phone: failed on selected over groupCard': 4.05,
-  'dark phone: info on selected over page': 3.63,
-  'dark phone: info on selected over groupCard': 3.86,
+  'dark desktop: loss on selected': 4.36,
+  'dark phone: muted on selected': 3.67,
+  'dark phone: accent on selected': 3.94,
+  'dark phone: done on selected': 3.78,
+  'dark phone: waiting on selected': 4.14,
+  'dark phone: failed on selected': 3.81,
+  'dark phone: info on selected': 3.63,
   'dark phone: focus on field': 2.92,
-  'dark phone: focus on selected over page': 2.33,
-  'dark phone: focus on selected over groupCard': 2.47,
-  'dark phone: control on selected over page': 2.6,
+  'dark phone: focus on selected': 2.33,
+  'dark phone: control on selected': 2.6,
   'dark phone: done on own 10% over overlay': 4.41,
   'dark phone: failed on own 10% over overlay': 4.45,
   'dark phone: synKeyword on done 16% over page': 4.36,
@@ -80,8 +73,8 @@ const KNOWN: Record<string, number> = {
   'dark phone: synInvalid on failed 16% over page': 4.3,
   'dark phone: synInvalid on diffAddSoft over page': 4.29,
   'dark phone: synInvalid on diffDelSoft over page': 4.46,
-  'dark phone: gain on selected over page': 3.78,
-  'dark phone: loss on selected over page': 3.37,
+  'dark phone: gain on selected': 3.78,
+  'dark phone: loss on selected': 3.37,
   'dark phone: accent and work': 1.59,
   'dark phone: accent and work, protanopia': 1.7,
   'dark phone: accent and work, deuteranopia': 1.52,
@@ -98,7 +91,7 @@ const KNOWN: Record<string, number> = {
   'light desktop: agent on cardHover': 1.78,
   'light desktop: agent on field': 1.7,
   'light desktop: agent on hover': 1.7,
-  'light desktop: agent on selected over page': 1.54,
+  'light desktop: agent on selected': 1.54,
   'light desktop: agent on focusSelected': 1.64,
   'light desktop: agent on own 10% over page': 1.89,
   'light desktop: agent on own 10% over side': 1.72,
@@ -111,7 +104,7 @@ const KNOWN: Record<string, number> = {
   'light desktop: ansi0 on panel': 1.15,
   'light desktop: bracket2 on page': 3.92,
   'light desktop: gain on cardHover': 4.46,
-  'light desktop: gain on selected over page': 3.84,
+  'light desktop: gain on selected': 3.84,
   // The zero tile writes in fg_strong, so this one does not show.
   'light desktop: heatText on heat0': 1.34,
   'light desktop: heatText on heatGain1': 2.15,
@@ -120,13 +113,10 @@ const KNOWN: Record<string, number> = {
   'light desktop: heatText on heatLoss1': 2.19,
   'light desktop: heatText on heatLoss2': 2.83,
   'light desktop: heatText on heatLoss3': 3.66,
-  'light desktop: loss on selected over page': 4.06,
+  'light desktop: loss on selected': 4.06,
   'light desktop: synString on done 16% over page': 4.03,
   'light desktop: synString on failed 16% over page': 3.91,
-  'light phone: muted on selected over page': 4.34,
-  'light phone: muted on selected over groupCard': 4.18,
-  'light phone: done on selected over groupCard': 4.46,
-  'light phone: modified on selected over groupCard': 4.4,
+  'light phone: muted on selected': 4.34,
   'light phone: muted on done 16% over page': 4.41,
   'light phone: muted on failed 16% over page': 4.28,
   'light phone: muted on diffDelSoft over page': 4.43,
@@ -145,8 +135,8 @@ const KNOWN: Record<string, number> = {
   'light phone: synComment on diffDelSoft over page': 4.11,
   'light phone: synComment on diffAddSoft over well': 4.26,
   'light phone: synComment on diffDelSoft over well': 4.19,
-  'light phone: gain on selected over page': 3.84,
-  'light phone: loss on selected over page': 4.05,
+  'light phone: gain on selected': 3.84,
+  'light phone: loss on selected': 4.05,
   'light phone: chart2 on groupCard': 2.98,
   'light phone: chart3 on page': 2.74,
   'light phone: chart3 on side': 2.81,
@@ -170,6 +160,13 @@ const KNOWN: Record<string, number> = {
 
 it('keeps text readable and meanings apart, but for the known failures', () => {
   expect(failures(readSource())).toEqual(KNOWN);
+});
+
+it('fills rows with solid colours', () => {
+  const { roles } = readSource();
+  for (const name of ['hover', 'selected', 'focusSelected'])
+    for (const app of APPS)
+      for (const theme of THEMES) expect(hexOf(roles[name], app, theme)).toMatch(/^#[0-9a-f]{6}$/);
 });
 
 const withColours = (theme: Theme, values: Record<string, string>): Source => {

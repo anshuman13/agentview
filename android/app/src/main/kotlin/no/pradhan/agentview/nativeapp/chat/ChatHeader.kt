@@ -227,7 +227,7 @@ private fun ContextRing(pct: Int, onClick: () -> Unit) {
         Modifier.size(Tokens.touch).clip(CircleShape).clickable(onClickLabel = "Context", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$pct% context" },
         contentAlignment = Alignment.Center
-    ) { PercentRing(pct, if (pct >= CONTEXT_HIGH) av.warn else av.accentFill) }
+    ) { PercentRing(pct, if (pct >= CONTEXT_HIGH) av.warn else av.primary) }
 }
 
 private const val CONTEXT_HIGH = 80

@@ -79,7 +79,7 @@ fun Button(
 ) {
     val c = av
     val (bg, fg) = when (variant) {
-        ButtonVariant.Filled -> c.accent to c.onAccent
+        ButtonVariant.Filled -> c.primary to c.onPrimary
         ButtonVariant.Tinted -> c.accentSoft to c.onSecondaryContainer
         ButtonVariant.Gray -> c.sunken to c.accentText
         ButtonVariant.Plain -> Color.Transparent to c.accentText

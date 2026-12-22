@@ -72,7 +72,7 @@ fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
     val c = if (dark) DarkColors else LightColors
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
-        primary = c.accent, onPrimary = c.onAccent,
+        primary = c.accent, onPrimary = c.onPrimary,
         primaryContainer = c.primaryContainer, onPrimaryContainer = c.onPrimaryContainer,
         secondary = c.fgMuted, onSecondary = c.bg,
         secondaryContainer = c.accentSoft, onSecondaryContainer = c.onSecondaryContainer,

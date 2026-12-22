@@ -242,7 +242,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 | label | 12/16 | 500 |
 | Mono | 14/20 | 400 |
 
-- **Chat header** (`ChatHeader`) is 52dp: a hamburger that opens the Sessions tab, a one-line headline title over one muted line with the folder and state, `PercentRing` with the context used, and the chat menu, which starts with New chat. The prompt being read replaces the muted line, and while you scroll down or type the header is that one line, 34dp. Everything above the messages is at most 104dp. The Sessions tab bar (`PillTabBar` below 840dp) is a floating `surface` pill with a 1px `border`, icon above label and a neutral `selected` pill on the active tab (#E0E0E0 light, #444545 dark measured); the rail from 840dp takes the same indicator. A selected ListRow is `selected` too, with `fgMutedSelected` meta. The composer (`ComposerBox`) is a one-row pill of Add, field and mic while empty, and a `radiusLg` box with the text over its controls while you type, dictate or have a draft. Dictating, the controls are Cancel, `LevelLine`, Stop and Send.
+- **Chat header** (`ChatHeader`) is 52dp: a hamburger that opens the Sessions tab, a one-line headline title over one muted line with the folder and state, `PercentRing` with the context used, and the chat menu, which starts with New chat. The prompt being read replaces the muted line, and while you scroll down or type the header is that one line, 34dp. Everything above the messages is at most 104dp. The Sessions tab bar (`PillTabBar` below 840dp) is a floating `surface` pill with a 1px `border`, icon above label and a neutral `selected` pill on the active tab (#E0E0E0 light, #444545 dark); the rail from 840dp takes the same indicator. A selected ListRow is `selected` too, with `fgMutedSelected` meta. The composer (`ComposerBox`) is a one-row pill of Add, field and mic while empty, and a `radiusLg` box with the text over its controls while you type, dictate or have a draft. Dictating, the controls are Cancel, `LevelLine`, Stop and Send.
 - **Running line** (`RunningLine`) sits on a hairline above the composer, 48dp, in footnote text: what runs in the chat in `fg` on the left, other chats in `fgMuted` with a chevron on the right, each its own tap target. Only the words that need the user are `warn`.
 - **Chats sheet** (`ChatsSheet`) is flat: sections of rows on the sheet with `StateIcon`, and one `AskCard` under the first chat that asks something, so no card sits in another. A new card takes no taps for half a second, because it appears where the last answer was given.
 - **Header** is at least 64dp with a 22sp title that wraps and an optional muted subheadline subtitle, and at most one action on a page (more go in a More menu). The scope chip shows only on tab roots, never on a page with a back button. Codex roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
@@ -264,14 +264,14 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | containerLow | `containerLow` | #1E1E1E | #F9F9F9 | sheets |
 | container | `surface` / `groupCard` | #232424 / #202020 | #FCFCFC / #F7F7F7 | grouped cards, nav bar, rail, tool result cards, terminal |
 | containerHigh | `raised` | #303030 | #FFFFFF | composer, menus, dialogs, pickers, active tab |
-| containerHighest | `sunken` / `hover` | #363636 / #343434 | #F3F3F3 / #EFEFF0 | text fields, Gray button, Default and Quiet badges, empty-state icon disc |
+| containerHighest | `sunken` / `hover` | #363636 / #343434 | #F3F3F3 / #EFEFF0 | text fields, Gray button, Default and Quiet badges, icon tiles |
 | onSurface | `fg`, `fgStrong` | #EFEFEF / #F7F7F7 | #191919 / #0F0F0F | text |
 | onSurfaceVariant | `fgMuted`, `metaFg` | #A0A0A0 | #666666 | secondary text |
 | outline | `fgFaint` / `borderStrong` | #9A9A9A / #858585 | #6B6B6B / #767676 | icons, disabled, check rings; never text |
 | outlineVariant | `border` / `borderCard` | #393A3A / #2B2B2B | #E2E2E3 / #EBEBEB | hairlines |
-| primary | `accent`, `accentText`, `link` | #7AA7F0 | #2B59A8 | links, selection, focus |
-| primary fill | `accentFill` | #7AA7F0 | #2F6BD8 | primary button |
-| onPrimary | `onAccent` | #0B2350 | #FFFFFF | text on the fill |
+| primary | `accent`, `accentText`, `link` | #7AA7F0 | #2B59A8 | links, the open tab, the picked day, switches that are on |
+| primary fill | `primary` | #7AA7F0 | #2F6BD8 | primary button, ticked checkbox, meters |
+| onPrimary | `onPrimary` | #0B2350 | #FFFFFF | text on the fill and on `accent` |
 | primaryContainer | `primaryContainer` | #1D3B6E | #D8E4FF | FAB |
 | onPrimaryContainer | `onPrimaryContainer` | #D8E4FF | #0B2350 | FAB glyph |
 | secondaryContainer | `accentSoft` | #2F3340 | #E3E9F5 | selected chip, Tinted button, selected row |
@@ -304,8 +304,10 @@ Rules:
 - Accent is only for the primary action, links and selection, never for status.
 - A status colour always appears with an icon or a word. There is no decorative colour.
 - Profile hues are only 8dp dots beside the profile word.
-- Toggle on is primary blue, not green.
-- Terminal ANSI 0 and 8 follow `fgFaint`, and terminal default text follows `fg`, so both shift with the theme.
+- A switch that is on is `accent`, not green. Running is `agent`: dots, `WorkArc`, the Running badge and the timeline.
+- Page and area icons are `fgMuted`, on a `sunken` tile where they have one. No page has a colour of its own.
+- Row fills (`hover`, `selected`) are solid.
+- The terminal draws `ansi0` to `ansi15` on `containerLow`, with normal and bright apart, and default text in `fg`.
 
 ### Interaction
 - Every clickable has the default Material ripple (`indication = null` only on a scrim); IconBtn's is circular.
@@ -375,8 +377,7 @@ never import material3.
 
 **Status**
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row
-- `StateIcon`, `StateCount`: the state of a chat or build as one icon (amber arc, amber question mark, green or red dot),
-  and the count pill on a folded project
+- `StateIcon`: the state of a chat or build as one icon (an arc in the agent colour, amber question mark, green or red dot)
 - `PercentRing`: a 32dp ring filled to a percent with the number inside, for one share in a header (the context used)
 - `StatusDot`: a dot that dims every other second while running
 - `WorkArc`: an open ring that makes a quarter turn each second, for a step or chat that works for as long as it takes
@@ -388,7 +389,7 @@ never import material3.
 - `ApprovalCard`: every yes or no Codex asks: the facts, the exact text that goes out, Not now and one button named for the
   act. Never Yes/No or Approve
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes
-- `Tile`, `IconTile`: a Board card, and the wiki's tinted page glyph
+- `Tile`, `IconTile`: a Board card, and the wiki's page glyph on a grey tile
 
 **Numbers and charts** (rules in [Charts](#charts))
 - `StatTile`: one number and the change that explains it, beside one chart (`shared/fixtures/stat-change.json`)

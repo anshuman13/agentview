@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.sessions
 
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -35,6 +37,12 @@ class SessionRowsScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun rows() {
+        // The running arc's turn is shared by every test in the process, so it must stand still.
+        Settings.Global.putFloat(
+            RuntimeEnvironment.getApplication().contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f
+        )
         var theme by mutableStateOf("light")
         val actions =
             RowActions(pinned = false, canPin = true, onPin = {}, onRename = {}, onClose = null, onArchive = {})

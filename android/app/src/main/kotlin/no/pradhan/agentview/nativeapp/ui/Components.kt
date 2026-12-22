@@ -441,7 +441,7 @@ fun ListRow(
                     enabled = toggle.enabled,
                     colors = SwitchDefaults.colors(
                         disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-                        disabledCheckedThumbColor = av.onAccent
+                        disabledCheckedThumbColor = av.onPrimary
                     )
                 )
             }

@@ -76,7 +76,7 @@ private fun ContextBar(panel: ContextPanel) {
             .clip(RoundedCornerShape(Tokens.gapXs)).background(av.border)
     ) {
         if (panel.rows.isEmpty()) {
-            Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(av.accentFill))
+            Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(av.primary))
             return@Row
         }
         val used = panel.rows.filter { it.kind == "used" }

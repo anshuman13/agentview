@@ -79,7 +79,7 @@ Installing and updating the phone app is in [macs.md](../macs.md#native-android-
 The rules both clients or the server apply:
 
 - **States**: Needs you (amber question mark), Failed (red dot, the last turn errored, cleared when the next starts),
-  Running (amber arc) and Done (green dot, a turn ended since you last had the chat on screen)
+  Running (arc in the agent colour) and Done (green dot, a turn ended since you last had the chat on screen)
 - **Seen** is kept on the server, per row, so a chat split by /clear or run by a build has one mark. `seen.json` in
   `~/.agentview` holds when you last opened the chat (0 is Mark as unread) and `turn-ends.json` when its last turn ended
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job

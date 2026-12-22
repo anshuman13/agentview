@@ -247,7 +247,7 @@ enum class ChoiceSize(val scale: Float) { Sm(CHOICE_SM_SCALE), Md(1f) }
 
 fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
     invalid -> c.err
-    focused -> c.borderStrong
+    focused -> c.focus
     else -> Color.Transparent
 }
 
@@ -280,7 +280,7 @@ private fun FieldNote(hint: String?, error: String?, indent: Dp = 0.dp) {
     }
 }
 
-// Checkbox (web): a yes/no saved with a form or several picks; the whole row toggles, accentFill when checked.
+// Checkbox (web): a yes/no saved with a form or several picks; the whole row toggles, primary when checked.
 @Composable
 fun Checkbox(
     checked: Boolean,
@@ -306,9 +306,9 @@ fun Checkbox(
         null,
         enabled = enabled,
         colors = CheckboxDefaults.colors(
-            checkedColor = av.accentFill,
+            checkedColor = av.primary,
             uncheckedColor = av.borderStrong,
-            checkmarkColor = av.onAccent
+            checkmarkColor = av.onPrimary
         )
     )
 }
@@ -339,7 +339,7 @@ fun Switch(
         enabled = enabled,
         colors = SwitchDefaults.colors(
             disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-            disabledCheckedThumbColor = av.onAccent
+            disabledCheckedThumbColor = av.onPrimary
         )
     )
 }
