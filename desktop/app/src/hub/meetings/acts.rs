@@ -2,45 +2,33 @@
 // said (Make task, Raise with a person), points to raise, and the menu of a meeting's row.
 use std::rc::Rc;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
 use super::deeds;
-use super::list::{header, line};
+use super::list::{Part, group, header, wrapped};
 use super::rules::{actions_of, display_name, first_name, people_of, same_name, starts};
 use super::text::to_markdown;
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
-use crate::hub::menu::{self, Entry};
+use crate::hub::menu::Entry;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::tasks::actions::{self, Deed};
 use crate::hub::time::{at_time, week_day, when};
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, kit};
 
 // More people than this in a menu hide its other items.
 const MENU_PEOPLE: usize = 8;
 
-pub(super) fn with_menu(id: &str, row: Stateful<Div>, entries: Rc<Vec<Entry>>) -> AnyElement {
-    let row = row.group(kit::ROW_GROUP).child(menu::button(id, entries.clone()));
-    menu::on_right_click(id, row, entries)
-}
-
-// The last line of a card or section: a field that adds a row on Enter.
-fn add_line(icon: &str, input: &Entity<InputState>, c: &Colors) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .min_h(px(36.))
-        .px(tokens::SPACE_8)
+// The last row of a card: a field that adds a row on Enter.
+pub(super) fn add_line(id: &'static str, icon: &str, input: &Entity<InputState>, c: &Colors) -> Stateful<Div> {
+    kit::still_row(id)
         .child(kit::icon(icon, px(14.), c.fg_muted))
-        .child(div().flex_1().child(Input::new(input).appearance(false)))
+        .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }
 
 impl Meetings {
@@ -70,40 +58,32 @@ impl Meetings {
         })
     }
 
-    pub(super) fn action_row(&self, r: &Row, m: &Row, cx: &mut Context<Self>) -> AnyElement {
+    // A row that opens its task on Tasks.
+    fn task_row(&self, id: &str, r: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let now = now_ms();
-        let k = key(r);
+        let open = r.clone();
+        kit::stop(kit::row(SharedString::from(id.to_string()), &c), &c, cx)
+            .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
+    }
+
+    pub(super) fn action_row(&self, r: &Row, m: &Row, cx: &mut Context<Self>) -> Part {
+        let c = Theme::of(cx).c;
+        let id = format!("action-{}", key(r));
         let done = text(r, "status") == "done";
-        let row = r.clone();
         let who = text(r, "assignee").trim();
-        let due = at_time(r.get("at")).filter(|_| !done).map(|a| when(a, now));
+        let due = at_time(r.get("at")).filter(|_| !done).map(|a| when(a, now_ms()));
         let meta: Vec<String> = due
             .into_iter()
             .chain((!who.is_empty()).then(|| first_name(&display_name(who))))
             .collect();
-        let el = line(
-            SharedString::from(format!("action-{k}")),
-            shown_title(r),
-            Some(meta.join(" \u{b7} ")),
-            &c,
-        )
-        .child(
-            div()
-                .id(SharedString::from(format!("action-done-{k}")))
-                .flex_none()
-                .cursor_pointer()
-                .child(kit::check(done, &c))
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    let deed = if text(&row, "status") == "done" {
-                        actions::reopen(&row)
-                    } else {
-                        actions::done(&row, p.items(cx), now_ms())
-                    };
-                    p.run(deed, cx);
-                })),
-        );
-        with_menu(&format!("action-{k}"), el, self.action_menu(r, m, cx))
+        let row = self
+            .task_row(&id, r, cx)
+            .child(self.done_check(&id, r, &c, cx))
+            .child(wrapped(shown_title(r), None, &c))
+            .when(!meta.is_empty(), |d| {
+                d.child(kit::meta(meta.join(" \u{b7} "), c.fg_muted))
+            });
+        Part::with_menu(&id, row, self.action_menu(r, m, cx))
     }
 
     pub(super) fn action_menu(&self, r: &Row, m: &Row, cx: &Context<Self>) -> Rc<Vec<Entry>> {
@@ -147,26 +127,30 @@ impl Meetings {
         Rc::new(out)
     }
 
-    pub(super) fn review_row(&self, r: &Row, m: &Row, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn review_row(&self, r: &Row, m: &Row, cx: &mut Context<Self>) -> Part {
         let c = Theme::of(cx).c;
         let k = key(r);
-        let (yes, no) = (r.clone(), r.clone());
+        let id = format!("review-{k}");
         let due = at_time(r.get("at")).map(|a| when(a, now_ms()));
-        let el = line(SharedString::from(format!("review-{k}")), shown_title(r), due, &c)
-            .child(
-                Button::new(SharedString::from(format!("accept-{k}")))
-                    .label("Accept")
-                    .xsmall()
-                    .on_click(cx.listener(move |p, _, _, cx| p.run(deeds::accept(&yes), cx))),
-            )
-            .child(
-                Button::new(SharedString::from(format!("dismiss-{k}")))
-                    .label("Not mine")
-                    .xsmall()
-                    .ghost()
-                    .on_click(cx.listener(move |p, _, _, cx| p.run(deeds::not_mine(&no), cx))),
-            );
-        with_menu(&format!("review-{k}"), el, self.action_menu(r, m, cx))
+        let (yes, no) = (r.clone(), r.clone());
+        let accept = kit::button(SharedString::from(format!("accept-{k}")), "Accept", &c).on_click(cx.listener(
+            move |p, _, _, cx| {
+                cx.stop_propagation();
+                p.run(deeds::accept(&yes), cx);
+            },
+        ));
+        let dismiss = kit::button(SharedString::from(format!("dismiss-{k}")), "Not mine", &c).on_click(cx.listener(
+            move |p, _, _, cx| {
+                cx.stop_propagation();
+                p.run(deeds::not_mine(&no), cx);
+            },
+        ));
+        let row = self
+            .task_row(&id, r, cx)
+            .child(wrapped(shown_title(r), due, &c))
+            .child(accept)
+            .child(dismiss);
+        Part::with_menu(&id, row, self.action_menu(r, m, cx))
     }
 
     pub(super) fn add_action(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -179,12 +163,8 @@ impl Meetings {
         self.run(deed, cx);
     }
 
-    pub(super) fn add_action_el(&self, c: &Colors) -> Div {
-        add_line("add", &self.action.input, c)
-    }
-
     // Adds the unticked lines of the notes that are no action yet.
-    pub(super) fn unmade_el(&self, m: &Row, cx: &mut Context<Self>) -> Option<Button> {
+    pub(super) fn unmade_el(&self, m: &Row, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
         let lines = deeds::unmade(text(m, "notes"), &actions_of(self.items(cx), m), now_ms());
         let label = match lines.len() {
             0 => return None,
@@ -193,9 +173,7 @@ impl Meetings {
         };
         let m = m.clone();
         Some(
-            Button::new("notes-actions")
-                .label(label)
-                .xsmall()
+            kit::button("notes-actions", label, &Theme::of(cx).c)
                 .on_click(cx.listener(move |p, _, _, cx| p.run(deeds::add_unmade(&lines, &m, now_ms()), cx))),
         )
     }
@@ -237,11 +215,11 @@ impl Meetings {
         m: &Row,
         to: &[String],
         cx: &Context<Self>,
-    ) -> AnyElement {
-        with_menu(id, row, self.said_menu(said, m, to, cx))
+    ) -> Part {
+        Part::with_menu(id, row, self.said_menu(said, m, to, cx))
     }
 
-    pub(super) fn pin_row(&self, r: &Row, c: &Colors, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn pin_row(&self, r: &Row, c: &Colors, cx: &Context<Self>) -> Part {
         let id = format!("pin-{}", key(r));
         let act = |label: &'static str, icon, f: fn(&Row) -> Deed| {
             let row = r.clone();
@@ -251,8 +229,8 @@ impl Meetings {
             act("Make task", "add", deeds::pin_to_task),
             act("Unpin", "close", deeds::unpin),
         ];
-        let row = line(SharedString::from(id.clone()), shown_title(r), None, c);
-        with_menu(&id, row, Rc::new(entries))
+        let row = kit::still_row(SharedString::from(id.clone())).child(wrapped(shown_title(r), None, c));
+        Part::with_menu(&id, row, Rc::new(entries))
     }
 
     fn raise(&mut self, said: &str, who: &str, profile: &str, cx: &mut Context<Self>) -> bool {
@@ -275,38 +253,36 @@ impl Meetings {
 
     // A point to raise with Raised at its end. On a person's page it names the meeting it waits for, on a meeting's the
     // person.
-    fn point_row(&self, r: &Row, on_person: bool, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn point_row(&self, r: &Row, on_person: bool, cx: &mut Context<Self>) -> Part {
         let c = Theme::of(cx).c;
         let k = key(r);
-        let meta = if on_person {
+        let under = if on_person {
             deeds::point_meeting(r, self.meetings(cx)).map(|m| {
                 let day = starts(m).map(|s| week_day(s, now_ms())).unwrap_or_default();
                 format!("{} \u{b7} {day}", meeting_title(m))
             })
         } else {
-            Some(display_name(text(r, "people")))
+            Some(format!("Raise with {}", display_name(text(r, "people"))))
         };
         let row = r.clone();
-        line(SharedString::from(format!("point-{k}")), shown_title(r), meta, &c).child(
-            Button::new(SharedString::from(format!("raised-{k}")))
-                .label("Raised")
-                .ghost()
-                .xsmall()
-                .on_click(cx.listener(move |p, _, _, cx| p.run(deeds::raised(&row), cx))),
-        )
+        let raised = kit::button(SharedString::from(format!("raised-{k}")), "Raised", &c)
+            .on_click(cx.listener(move |p, _, _, cx| p.run(deeds::raised(&row), cx)));
+        let row = kit::still_row(SharedString::from(format!("point-{k}")))
+            .child(wrapped(shown_title(r), under, &c))
+            .child(raised);
+        Part::plain(row)
     }
 
-    pub(super) fn point_rows(&self, points: &[Row], on_person: bool, cx: &mut Context<Self>) -> Vec<Stateful<Div>> {
+    pub(super) fn point_rows(&self, points: &[Row], on_person: bool, cx: &mut Context<Self>) -> Vec<Part> {
         points.iter().map(|r| self.point_row(r, on_person, cx)).collect()
     }
 
     // The points that wait for this person, and the field that adds one.
     pub(super) fn raise_el(&self, shown: &str, points: &[Row], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        div()
-            .child(header(format!("Raise with {}", first_name(shown)), &c))
-            .children(self.point_rows(points, true, cx))
-            .child(add_line("comment", &self.point.input, &c))
+        let mut rows = self.point_rows(points, true, cx);
+        rows.push(Part::plain(add_line("point-field", "comment", &self.point.input, &c)));
+        group(header(format!("Raise with {}", first_name(shown)), &c), rows, &c)
     }
 
     // Points whose meeting has ended count as raised, without a word.

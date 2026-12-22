@@ -194,7 +194,8 @@ pub fn narrow(groups: &[Group], by: &Narrow) -> Vec<(usize, Vec<usize>)> {
     out
 }
 
-fn who(people: &[String]) -> String {
+// "Ada, Grace +1".
+pub(super) fn who(people: &[String]) -> String {
     let two: Vec<String> = people.iter().take(2).map(|p| first_name(p)).collect();
     match people.len() {
         n if n > 2 => format!("{} +{}", two.join(", "), n - 2),
@@ -405,6 +406,11 @@ impl Meetings {
     pub(super) fn open_decision(&mut self, k: String, said: String, window: &mut Window, cx: &mut Context<Self>) {
         self.go(View::Meeting(k), window, cx);
         self.page.ask_part();
+        self.mark(said, cx);
+    }
+
+    // Marks a line of the open meeting for a moment.
+    pub(super) fn mark(&mut self, line: String, cx: &mut Context<Self>) {
         let fade = cx.spawn(async move |this, cx| {
             cx.background_executor().timer(MARKED).await;
             let _ = this.update(cx, |p, cx| {
@@ -412,7 +418,7 @@ impl Meetings {
                 cx.notify();
             });
         });
-        self.marked = Some((said, fade));
+        self.marked = Some((line, fade));
     }
 
     pub(super) fn open_log_key(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {

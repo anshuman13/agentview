@@ -4,9 +4,9 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::rules::{
-    Entry, FoldFacts, action_count, attends, decision_log, decisions_with, display_name, filter_meetings,
-    fold_meetings, group_meetings, in_series, meeting_state, page_meta, rank_meetings, same_name, search_meetings,
-    series_title,
+    Entry, FoldFacts, action_counts, attends, decision_log, decisions_with, display_name, filter_meetings,
+    fold_meetings, group_meetings, in_series, meeting_state, page_time, people_count, people_of, rank_meetings,
+    same_name, search_meetings, series_title,
 };
 use super::text::{
     SUMMARY_TEMPLATES, decisions_markdown, notes_template_caret, notes_template_chips, notes_template_text,
@@ -105,7 +105,8 @@ fn meetings_cases() {
     for c in list(&f["pageMeta"]) {
         let m = meeting_of(&c["meeting"]);
         let now = super::rules::starts(&m).unwrap_or(0);
-        assert_eq!(page_meta(&m, false, now), c["expected"], "{}", c["name"]);
+        let line = format!("{} \u{b7} {}", page_time(&m, now), people_count(people_of(&m).len()));
+        assert_eq!(line, c["expected"], "{}", c["name"]);
     }
     for c in list(&f["inSeries"]) {
         let ms: Vec<Row> = list(&c["meetings"]).iter().map(meeting_of).collect();
@@ -122,14 +123,13 @@ fn meetings_cases() {
         assert_eq!(display_name(a), c["display"], "{}", c["name"]);
         assert_eq!(same_name(a, b), c["same"], "{}", c["name"]);
     }
-    let cal_a = row(json!({ "profile": "work", "id": "cal:a" }));
     for c in list(&f["actionCount"]) {
         let items: Vec<Row> = list(&c["items"])
             .iter()
             .enumerate()
             .map(|(i, r)| item_of(r, i))
             .collect();
-        let n = action_count(&items, &cal_a);
+        let n = action_counts(&items).get("work:cal:a").copied().unwrap_or_default();
         let got = json!({ "total": n.total, "done": n.done, "review": n.review, "unassigned": n.unassigned, "dismissed": n.dismissed });
         assert_eq!(got, c["expected"], "{}", c["name"]);
     }

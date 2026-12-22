@@ -53,12 +53,11 @@ type Page = {
 const PORTFOLIO_END = ['"Portfolio"', 'scroll 900 560 4000'];
 const PAGES: Record<string, Page> = {
   tasks: { name: 'tasks', table: 'items', search: '/' },
-  // Earlier is the last row of its list.
   meetings: {
     name: 'meetings',
     table: 'meetings',
     search: '/',
-    parts: { earlier: [...Array(4).fill('scroll 900 560 4000'), '1227 740'] },
+    parts: { earlier: ['scroll 900 560 4000'] },
   },
   memory: { name: 'Memory', search: '880 150' },
   board: { name: 'board', table: 'items', parts: { list: ['467 153'] } },

@@ -3,8 +3,6 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -12,43 +10,43 @@ use hubstore::sync::{Row, num, text};
 use super::Meetings;
 use super::deeds::points_of;
 use super::inbox::{claims_mentioning, person_inbox};
-use super::list::{back_bar, header, line, muted, titled};
+use super::list::{Part, Place, back_bar, group, header, titled};
 use super::modes::{Block, Line, To};
 use super::rules::{
     Decision, Question, State, cadence_of, commitments_of, decision_log, decisions_with, list_of, meeting_state,
-    meetings_of, name_of, next_in_series, open_questions, series_meetings, series_people, starts,
+    meetings_of, name_of, next_in_series, open_questions, people_count, series_meetings, series_people, starts,
 };
 use super::text::decisions_markdown;
 use crate::hub::long::in_column;
-use crate::hub::menu;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::{clock, week_day};
-use crate::hub::wiki::index::ago;
+use crate::hub::wiki::index::{ago, plural};
 use crate::hub::wiki::rules::{page_of, page_title};
 use crate::hub::{Hub, now_ms};
 use crate::theme::{Theme, kit, tokens};
 
-const DECISIONS_SHOWN: usize = 20;
-const BLOCK_SHOWN: usize = 5;
-// The key of a person's decisions among the sections that show all.
+// The groups of a person that show all their rows, by their name in `opened`.
 const DECISIONS: &str = "Decisions";
+const MEETINGS: &str = "Meetings";
+
+#[derive(Clone, Copy)]
+enum SeriesItem {
+    Open,
+    Label,
+    Meeting(usize),
+    Empty,
+}
 
 #[derive(Clone, Copy)]
 enum PersonItem {
+    // All above the decisions.
     Head,
+    Label(&'static str),
     Decision(usize),
-    AllDecisions,
-    Meetings,
     Meeting(usize),
+    // The last row of a card, with how many rows its group has and how many show.
+    All(&'static str, usize, usize),
     Claims,
-}
-
-fn plural(n: usize, one: &str) -> String {
-    if n == 1 {
-        format!("1 {one}")
-    } else {
-        format!("{n} {one}s")
-    }
 }
 
 pub struct Series {
@@ -95,36 +93,19 @@ fn between(person: &str, hub: &Hub) -> Vec<Block> {
         .map(|w| Line::new(w.subject.clone(), format!("sent {}", ago(w.sent_at)), link(&w.url)));
     let tasks = inbox.tasks.iter().map(|r| Line::task(r, now_ms()));
     let mut out = vec![
-        Block::new("Slack DM", BLOCK_SHOWN, dm),
+        Block::new("Slack DM", dm),
         Block::new(
             "Waiting on you",
-            BLOCK_SHOWN,
             inbox.asks.iter().chain(&inbox.promises).map(Line::ask),
         ),
-        Block::new("Unanswered mail", BLOCK_SHOWN, mail),
-        Block::new("Open tasks", BLOCK_SHOWN, tasks),
+        Block::new("Unanswered mail", mail),
+        Block::new("Open tasks", tasks),
     ];
     out.retain(|b| !b.lines.is_empty());
     out
 }
 
 impl Meetings {
-    fn meeting_link(
-        &self,
-        id: String,
-        label: String,
-        meta: Option<String>,
-        m: &Row,
-        cx: &mut Context<Self>,
-    ) -> Stateful<Div> {
-        let c = Theme::of(cx).c;
-        let to = m.clone();
-        line(SharedString::from(id), label, meta, &c)
-            .cursor_pointer()
-            .hover(|d| d.bg(c.card_hover))
-            .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&to, window, cx)))
-    }
-
     fn series_of(&self, profile: &str, series: &str, cx: &App) -> Rc<Series> {
         let key_ = (self.hub.read(cx).stamp(), profile.to_string(), series.to_string());
         self.series.get(key_, || {
@@ -159,38 +140,61 @@ impl Meetings {
         })
     }
 
-    // The series as a list: all above its occurrences in one row, then those.
+    // The series as a list: what is open across it, then its meetings.
     pub fn series_list(&self, profile: String, series: String, cx: &mut Context<Self>) -> Div {
         let s = self.series_of(&profile, &series, cx);
-        let mut rows = vec![("page".to_string(), None)];
-        rows.extend(s.members.iter().map(|m| (key(m), None)));
-        let n = rows.len();
+        let mut rows = Vec::new();
+        if !s.open.is_empty() {
+            rows.push((SeriesItem::Open, "open".to_string()));
+        }
+        if s.members.is_empty() {
+            rows.push((SeriesItem::Empty, "empty".into()));
+        } else {
+            rows.push((SeriesItem::Label, "meetings".into()));
+        }
+        let members = s.members.iter().enumerate();
+        rows.extend(members.map(|(i, m)| (SeriesItem::Meeting(i), key(m))));
+        let (items, rows): (Vec<_>, Vec<_>) = rows.into_iter().map(|(i, k)| (i, (k, None))).unzip();
         self.page.set(rows, None);
         let head = self.series_title(&s, cx);
         let list = self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
-            let el = match i.checked_sub(1) {
-                None => in_column(p.series_head(&s, cx), tokens::SPACE_4),
-                Some(i) => in_column(p.occurrence(&s, i, cx), px(0.)),
+            let c = Theme::of(cx).c;
+            let gap = if i == 0 { tokens::SPACE_4 } else { px(28.) };
+            let el = match items[i] {
+                SeriesItem::Open => in_column(p.series_open(&s, cx), gap),
+                SeriesItem::Label => in_column(header(MEETINGS, &c), gap),
+                SeriesItem::Empty => in_column(kit::empty("No meetings", &c), gap),
+                SeriesItem::Meeting(i) => {
+                    let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
+                    in_column(p.occurrence(&s, i, cx).draw(i, s.members.len(), &c), above)
+                }
             };
-            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         }));
         kit::held(head, list)
     }
 
-    fn occurrence(&self, s: &Series, i: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn occurrence(&self, s: &Series, i: usize, cx: &mut Context<Self>) -> Part {
+        let c = Theme::of(cx).c;
         let (m, left) = (&s.members[i], s.left[i]);
         let decisions = list_of(text(m, "decisions")).len();
-        let meta: Vec<String> = [
+        let missing = meeting_state(m, now_ms()) == State::Missing;
+        let under: Vec<String> = [
             (decisions > 0).then(|| plural(decisions, "decision")),
             (left > 0).then(|| format!("{left} open")),
+            missing.then(|| "Not recorded".to_string()),
         ]
         .into_iter()
         .flatten()
         .collect();
         let at = starts(m).unwrap_or(0);
-        let label = format!("{}, {}", week_day(at, now_ms()), clock(at));
-        self.meeting_link(format!("occurrence-{i}"), label, Some(meta.join(", ")), m, cx)
-            .when(meeting_state(m, now_ms()) == State::Missing, |d| d.opacity(0.6))
+        let to = m.clone();
+        let id = format!("occurrence-{i}");
+        let row = kit::stop(kit::row(SharedString::from(id.clone()), &c), &c, cx)
+            .child(kit::lines(week_day(at, now_ms()), Some(under.join(" · ")), &c))
+            .child(kit::end(clock(at), c.fg_muted))
+            .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&to, window, cx)));
+        Part::with_menu(&id, row, self.meeting_menu(m, cx))
     }
 
     fn series_title(&self, s: &Series, cx: &mut Context<Self>) -> Div {
@@ -199,50 +203,31 @@ impl Meetings {
         let Some(first) = s.members.first() else {
             return back;
         };
-        let people = (s.people > 0).then(|| match s.people {
-            1 => "1 person".to_string(),
-            n => format!("{n} people"),
-        });
+        let people = (s.people > 0).then(|| people_count(s.people));
         let sub: Vec<String> = cadence_of(&s.members)
             .map(str::to_string)
             .into_iter()
             .chain(people)
             .collect();
         let next = s.next.clone().map(|n| {
-            Button::new("open-next")
-                .label("Open next")
-                .primary()
-                .xsmall()
+            kit::primary("open-next", "Open next", "arrow-right", &c)
                 .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&n, window, cx)))
         });
         let head = kit::title_bar(meeting_title(first), Some(sub.join(" · ")), &c).children(next);
         titled(back, head)
     }
 
-    fn series_head(&self, s: &Series, cx: &mut Context<Self>) -> Div {
+    fn series_open(&self, s: &Series, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let page = div().flex().flex_col();
-        if s.members.is_empty() {
-            return page.child(muted("No meetings", &c));
+        let mut rows = Vec::new();
+        for (i, (m, r)) in s.open.iter().enumerate() {
+            let id = format!("series-open-{i}");
+            let day = starts(m).map(|s| week_day(s, now_ms())).unwrap_or_default();
+            let row = self.said_in(&id, &shown_title(r), format!("Open since {day}"), m, false, cx);
+            rows.push(Part::with_menu(&id, row, self.action_menu(r, m, cx)));
         }
-        let open_rows: Vec<_> = s
-            .open
-            .iter()
-            .enumerate()
-            .map(|(i, (m, r))| {
-                self.meeting_link(
-                    format!("series-open-{i}"),
-                    shown_title(r),
-                    starts(m).map(|s| week_day(s, now_ms())),
-                    m,
-                    cx,
-                )
-            })
-            .collect();
-        page.child(header("Open across the series", &c))
-            .when(open_rows.is_empty(), |d| d.child(muted("Nothing open", &c)))
-            .children(open_rows)
-            .child(header("Occurrences", &c))
+        let rows = self.folded("Still open", rows, cx);
+        group(header("Still open", &c), rows, &c)
     }
 
     pub(super) fn person_of(&self, person: &str, cx: &App) -> Rc<Person> {
@@ -259,7 +244,7 @@ impl Meetings {
             let claims = facts.iter().map(|f| Line::claim(f, page(f).unwrap_or_default()));
             Person {
                 between: between(person, hub),
-                claims: Block::new("In the Library", BLOCK_SHOWN, claims),
+                claims: Block::new("In the Library", claims),
                 shown,
                 commitments: commitments_of(meetings, person),
                 questions: open_questions(&mine, now_ms()),
@@ -276,27 +261,32 @@ impl Meetings {
         who.mine.first().map_or("work", |m| text(m, "profile")).to_string()
     }
 
-    // The person as a list: all above the decisions in one row, then those and their meetings.
+    // How many of the `n` rows of a person's group show.
+    fn person_shown(&self, group: &str, n: usize) -> usize {
+        if self.opened.contains(group) {
+            n
+        } else {
+            n.min(kit::FOLD)
+        }
+    }
+
+    // The person as a list: all above the decisions in one row, then those, their meetings and what the Library says.
     pub fn person_list(&self, person: String, cx: &mut Context<Self>) -> Div {
         let who = self.person_of(&person, cx);
-        let total = who.decisions.len();
-        let shown = if self.opened.contains(DECISIONS) {
-            total
-        } else {
-            total.min(DECISIONS_SHOWN)
-        };
         let mut rows = vec![(PersonItem::Head, "page".to_string())];
-        rows.extend((0..shown).map(|i| (PersonItem::Decision(i), format!("decision:{i}"))));
-        if shown < total {
-            rows.push((PersonItem::AllDecisions, "all-decisions".into()));
-        }
-        rows.push((PersonItem::Meetings, "meetings".into()));
-        rows.extend(
-            who.mine
-                .iter()
-                .enumerate()
-                .map(|(i, m)| (PersonItem::Meeting(i), key(m))),
-        );
+        let mut add = |name: &'static str, n: usize, item: fn(usize) -> PersonItem| {
+            if n == 0 {
+                return;
+            }
+            let shown = self.person_shown(name, n);
+            rows.push((PersonItem::Label(name), format!("label:{name}")));
+            rows.extend((0..shown).map(|i| (item(i), format!("{name}:{i}"))));
+            if shown < n {
+                rows.push((PersonItem::All(name, n, shown), format!("all:{name}")));
+            }
+        };
+        add(DECISIONS, who.decisions.len(), PersonItem::Decision);
+        add(MEETINGS, who.mine.len(), PersonItem::Meeting);
         if !who.claims.lines.is_empty() {
             rows.push((PersonItem::Claims, "claims".into()));
         }
@@ -305,39 +295,34 @@ impl Meetings {
         let head = self.person_title(&person, &who, cx);
         let list = self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
+            // The rows of a group's card, with its Show all.
+            let card = |row: Part, i: usize, name: &str, n: usize| {
+                let shown = p.person_shown(name, n);
+                let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
+                in_column(row.draw(i, shown + usize::from(shown < n), &c), above)
+            };
             let el = match items[i] {
                 PersonItem::Head => in_column(p.person_head(&person, &who, cx), tokens::SPACE_4),
+                PersonItem::Label(DECISIONS) => {
+                    let md = decisions_markdown(&who.decisions);
+                    let copy = kit::action("copy-decisions", "Copy", "copy", &c)
+                        .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Decisions", cx)));
+                    in_column(header(DECISIONS, &c).child(copy), px(28.))
+                }
+                PersonItem::Label(name) => in_column(header(name, &c), px(28.)),
                 PersonItem::Decision(i) => {
                     let d = &who.decisions[i];
-                    let title = Some(meeting_title(&d.meeting));
                     let id = format!("pdecision-{i}");
-                    let row = p.meeting_link(id.clone(), d.text.clone(), title, &d.meeting, cx);
-                    let to = [person.clone()];
-                    in_column(p.said_row(&id, row, &d.text, &d.meeting, &to, cx), px(0.))
+                    let row = p.said_in(&id, &d.text, meeting_title(&d.meeting), &d.meeting, true, cx);
+                    let row = p.said_row(&id, row, &d.text, &d.meeting, std::slice::from_ref(&person), cx);
+                    card(row, i, DECISIONS, who.decisions.len())
                 }
-                PersonItem::AllDecisions => {
-                    let more = kit::more_row("all-decisions", format!("Show all {total}"), &c)
-                        .pl(tokens::SPACE_8)
-                        .rounded(tokens::R_DIALOG)
-                        .on_click(cx.listener(|p, _, _, cx| {
-                            p.opened.insert(DECISIONS.into());
-                            cx.notify();
-                        }));
-                    in_column(more, px(0.))
-                }
-                PersonItem::Meetings => in_column(
-                    div()
-                        .child(header("Meetings", &c))
-                        .when(who.mine.is_empty(), |d| d.child(muted("No meetings", &c))),
-                    px(0.),
-                ),
-                PersonItem::Claims => in_column(div().children(p.section_el(&who.claims, cx)), px(0.)),
                 PersonItem::Meeting(i) => {
-                    let m = &who.mine[i];
-                    let row = p.meeting_row(m, false, cx);
-                    let menu = p.meeting_menu(m, cx);
-                    in_column(menu::on_right_click(&format!("meeting-{}", key(m)), row, menu), px(0.))
+                    let row = p.meeting_row(&who.mine[i], Place::Other, cx);
+                    card(row, i, MEETINGS, who.mine.len())
                 }
+                PersonItem::All(name, n, at) => card(Part::plain(p.all_row(name, n, cx)), at, name, n),
+                PersonItem::Claims => in_column(div().children(p.section_el(&who.claims, cx)), px(28.)),
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         }));
@@ -360,57 +345,29 @@ impl Meetings {
 
     fn person_head(&self, person: &str, who: &Person, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let Person {
-            shown,
-            commitments,
-            questions,
-            decisions,
-            points,
-            between,
-            ..
-        } = who;
         let to = [person.to_string()];
-        let md = decisions_markdown(decisions);
-        let commit_rows: Vec<_> = commitments
-            .iter()
-            .enumerate()
-            .map(|(i, (m, what))| {
-                let id = format!("commit-{i}");
-                let row = self.meeting_link(id.clone(), what.clone(), Some(meeting_title(m)), m, cx);
-                self.said_row(&id, row, what, m, &to, cx)
-            })
-            .collect();
-        let question_rows: Vec<_> = questions
-            .iter()
-            .enumerate()
-            .map(|(i, q)| {
-                let (id, m) = (format!("question-{i}"), &q.meeting);
-                let row = self.meeting_link(id.clone(), q.text.clone(), Some(meeting_title(m)), m, cx);
-                self.said_row(&id, row, &q.text, m, &to, cx)
-            })
-            .collect();
-        let between: Vec<Div> = between.iter().filter_map(|b| self.section_el(b, cx)).collect();
-        div()
-            .flex()
-            .flex_col()
-            .children(between)
-            .when(!commit_rows.is_empty(), |d| {
-                d.child(header("Commitments", &c)).children(commit_rows)
-            })
-            .child(self.raise_el(shown, points, cx))
-            .when(!question_rows.is_empty(), |d| {
-                d.child(header("Open questions", &c)).children(question_rows)
-            })
-            .when(!decisions.is_empty(), |d| {
-                d.child(
-                    header("Decisions", &c).child(
-                        Button::new("copy-decisions")
-                            .label("Copy")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Decisions", cx))),
-                    ),
-                )
-            })
+        let mut groups: Vec<Div> = who.between.iter().filter_map(|b| self.section_el(b, cx)).collect();
+        let mut said = Vec::new();
+        for (i, (m, what)) in who.commitments.iter().enumerate() {
+            let id = format!("commit-{i}");
+            let row = self.said_in(&id, what, meeting_title(m), m, false, cx);
+            said.push(self.said_row(&id, row, what, m, &to, cx));
+        }
+        if !said.is_empty() {
+            let rows = self.folded("Commitments", said, cx);
+            groups.push(group(header("Commitments", &c), rows, &c));
+        }
+        groups.push(self.raise_el(&who.shown, &who.points, cx));
+        let mut asked = Vec::new();
+        for (i, q) in who.questions.iter().enumerate() {
+            let (id, m) = (format!("question-{i}"), &q.meeting);
+            let row = self.said_in(&id, &q.text, meeting_title(m), m, false, cx);
+            asked.push(self.said_row(&id, row, &q.text, m, &to, cx));
+        }
+        if !asked.is_empty() {
+            let rows = self.folded("Open questions", asked, cx);
+            groups.push(group(header("Open questions", &c), rows, &c));
+        }
+        div().flex().flex_col().gap(px(28.)).children(groups)
     }
 }

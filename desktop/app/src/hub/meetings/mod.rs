@@ -1,9 +1,11 @@
-// The Meetings page over the hub copy: the list (Today, Next 7 days, Earlier with routine meetings folded, or search
-// results by day with filter chips and tracked topics) and its other modes (Decisions, Load, Week), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
-// a series and a person. What a page changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
+// The Meetings page over the hub copy: the list (Now and next, Today, the coming days, then Earlier by day, or what a
+// search and the filters find) and its other modes (Decisions, Load, Week), a meeting, a series and a person. What a page
+// changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; on the other pages
+// the arrows move between the rows that open something. Escape goes back.
 mod acts;
 mod decisions;
 mod deeds;
+mod groups;
 mod inbox;
 pub(crate) mod list;
 mod load;
@@ -42,11 +44,12 @@ use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use decisions::Decisions;
+use groups::When;
 use load::LoadView;
 use modes::{Block, Mode};
 use page::{Prep, Said};
 use people::{Person, Series};
-use rules::{Entry, series_title};
+use rules::{ActionCount, Entry, series_title};
 use topics::Topics;
 use week::WeekView;
 
@@ -58,6 +61,13 @@ const PAGE_CONTEXT: &str = "MeetingPage";
 
 // The search field is inside the list, so letters are left to it.
 const LIST_ONLY: &str = "MeetingList && !Input";
+
+// Notes are saved this long after the last key, and the page says so for a while.
+const SAVE_AFTER: Duration = Duration::from_millis(800);
+const SAID_SAVED: Duration = Duration::from_secs(2);
+// Parts of a meeting's page that show although they are empty, by their key in `opened`.
+const NOTES: &str = "notes";
+const ACTIONS: &str = "actions";
 
 pub(super) fn bindings() -> Vec<KeyBinding> {
     vec![
@@ -106,20 +116,20 @@ pub struct Meetings {
     // The field that adds a topic, while it shows.
     tracking: bool,
     topic: Entity<InputState>,
-    earlier_open: bool,
     folds: HashSet<String>,
     cursor: Option<String>,
     list: LongList,
     // The rows of the open meeting, series or person.
     page: LongList,
-    // The sections that show all their rows.
+    // The groups that show all their rows, and the empty parts that show.
     opened: HashSet<String>,
     // What the views compute from all rows, by the hub's stamp and what they show.
-    shown: Memo<Shown, Vec<(String, Vec<ListRow>)>>,
+    shown: Memo<Shown, Vec<Section>>,
     history: Memo<((u64, i64), String), Vec<Block>>,
     // How much is new on each topic.
     fresh: Memo<Tracked, Vec<usize>>,
     in_series: Memo<u64, HashSet<String>>,
+    counts: Memo<u64, HashMap<String, ActionCount>>,
     prep: Memo<((u64, i64), String), Prep>,
     person: Memo<((u64, i64), String), Person>,
     series: Memo<((u64, i64), String, String), Series>,
@@ -132,6 +142,9 @@ pub struct Meetings {
     point: Field<InputState>,
     notes: Field<TextareaState>,
     notes_for: Option<String>,
+    // The save that waits for a pause in the typing, and how long "Saved" still shows.
+    notes_due: Option<Task<()>>,
+    saved: Option<Task<()>>,
     transcript: Option<(String, Transcript)>,
     transcript_open: bool,
     transcript_query: Entity<InputState>,
@@ -147,14 +160,13 @@ pub struct Meetings {
 impl EventEmitter<OpenTask> for Meetings {}
 impl EventEmitter<Open> for Meetings {}
 
-// The hub's stamp, the query, how many transcripts have its words, the chips, the topics, whether Earlier is open and the open folds.
+// The hub's stamp, the query, how many transcripts have its words, the chips, the topics and the open folds.
 type Shown = (
     (u64, i64),
     String,
     usize,
     Vec<&'static str>,
     Vec<String>,
-    bool,
     HashSet<String>,
 );
 
@@ -165,6 +177,13 @@ type Tracked = ((u64, i64), Vec<topics::Topic>);
 pub enum ListRow {
     One(Row),
     Fold(String, Vec<Row>),
+}
+
+// A group of the list as it shows.
+pub struct Section {
+    pub label: String,
+    pub when: When,
+    pub rows: Vec<ListRow>,
 }
 
 impl ListRow {
@@ -179,7 +198,11 @@ impl ListRow {
 impl Meetings {
     pub fn new(hub: Entity<Hub>, dir: &Path, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search meetings (words, @person)"));
-        let notes = cx.new(|cx| TextareaState::new(window, cx).auto_grow(4, 24).placeholder("My notes"));
+        let notes = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(4, 24)
+                .placeholder("Write notes")
+        });
         let transcript_query = cx.new(|cx| InputState::new(window, cx).placeholder("Search transcript"));
         let action =
             cx.new(|cx| InputState::new(window, cx).placeholder("Add an action, like: send the slides friday"));
@@ -219,10 +242,10 @@ impl Meetings {
                     cx.notify();
                 }
             }),
-            cx.subscribe(&notes, |m, _, ev: &InputEvent, cx| {
-                if matches!(ev, InputEvent::Blur) {
-                    m.save_notes(cx);
-                }
+            cx.subscribe(&notes, |m, _, ev: &InputEvent, cx| match ev {
+                InputEvent::Change => m.notes_typed(cx),
+                InputEvent::Blur => m.save_notes(cx),
+                _ => {}
             }),
             cx.subscribe(&transcript_query, |_, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
@@ -247,7 +270,6 @@ impl Meetings {
             topics: Topics::open(dir),
             tracking: false,
             topic,
-            earlier_open: false,
             folds: HashSet::new(),
             cursor: None,
             list: LongList::default(),
@@ -257,6 +279,7 @@ impl Meetings {
             history: Memo::default(),
             fresh: Memo::default(),
             in_series: Memo::default(),
+            counts: Memo::default(),
             prep: Memo::default(),
             person: Memo::default(),
             series: Memo::default(),
@@ -267,6 +290,8 @@ impl Meetings {
             point: Field::new(point),
             notes: Field::new(notes),
             notes_for: None,
+            notes_due: None,
+            saved: None,
             transcript: None,
             transcript_open: false,
             transcript_query,
@@ -311,10 +336,19 @@ impl Meetings {
         Some(hit.1.clone())
     }
 
-    fn is_series(&self, m: &Row, cx: &App) -> bool {
+    fn series_keys(&self, cx: &App) -> Rc<HashSet<String>> {
         self.in_series
             .get(self.hub.read(cx).rev, || rules::in_series(self.meetings(cx)))
-            .contains(&key(m))
+    }
+
+    fn is_series(&self, m: &Row, cx: &App) -> bool {
+        self.series_keys(cx).contains(&key(m))
+    }
+
+    // How many actions came out of each meeting, by its key.
+    fn counts(&self, cx: &App) -> Rc<HashMap<String, ActionCount>> {
+        self.counts
+            .get(self.hub.read(cx).rev, || rules::action_counts(self.items(cx)))
     }
 
     pub fn find(&self, k: &str, cx: &App) -> Option<Row> {
@@ -322,63 +356,61 @@ impl Meetings {
     }
 
     // The list rows in screen order: folds count as one row, folded meetings show only while their fold is open.
-    pub fn rows(&self, cx: &App) -> Rc<Vec<(String, Vec<ListRow>)>> {
+    pub fn rows(&self, cx: &App) -> Rc<Vec<Section>> {
         let key = (
             self.hub.read(cx).stamp(),
             self.query(cx),
             self.heard.read(cx).hits(&self.words(cx)).len(),
             self.chips.clone(),
             self.topics.on.clone(),
-            self.earlier_open,
             self.folds.clone(),
         );
         self.shown.get(key, || self.make_rows(cx))
     }
 
-    fn make_rows(&self, cx: &App) -> Vec<(String, Vec<ListRow>)> {
-        let now = now_ms();
-        let meetings = self.meetings(cx);
-        let items = self.items(cx);
+    // The meetings that the search, the filters and the topics leave.
+    fn found(&self, now: i64, cx: &App) -> Vec<Row> {
+        let mut filtered = rules::filter_meetings(self.meetings(cx), self.items(cx), &self.chips, now);
+        if !self.topics.on.is_empty() {
+            filtered.retain(|m| topics::on_any(m, &self.topics.on));
+        }
         let q = self.query(cx);
+        if q.is_empty() {
+            return filtered;
+        }
+        let parsed = parse_query(&q);
+        rules::search_meetings(&filtered, &parsed.words, &parsed.people, &self.heard_in(cx), now)
+    }
+
+    fn make_rows(&self, cx: &App) -> Vec<Section> {
+        let now = now_ms();
         if !self.plain(cx) {
-            let mut filtered = rules::filter_meetings(meetings, items, &self.chips, now);
-            if !self.topics.on.is_empty() {
-                filtered.retain(|m| topics::on_any(m, &self.topics.on));
-            }
-            let found: Vec<Row> = if q.is_empty() {
-                filtered
-            } else {
-                let parsed = parse_query(&q);
-                rules::search_meetings(&filtered, &parsed.words, &parsed.people, &self.heard_in(cx), now)
+            let all = |g: groups::Group| Section {
+                label: g.label,
+                when: g.when,
+                rows: g.rows.into_iter().map(ListRow::One).collect(),
             };
-            return rules::group_meetings(&found, now)
+            return groups::groups(&self.found(now, cx), true, now)
                 .into_iter()
-                .map(|(label, rows)| (label, rows.into_iter().map(ListRow::One).collect()))
+                .map(all)
                 .collect();
         }
-        let series = rules::in_series(meetings);
-        let counts = rules::action_counts(items);
+        let (series, counts) = (self.series_keys(cx), self.counts(cx));
         let facts = |m: &Row| rules::fold_facts(m, &counts, &series, now);
-        let days = rules::meeting_days(meetings, now);
-        let mut out = vec![(
-            "Today".to_string(),
-            self.entries(rules::fold_by_day(&days.today, facts)),
-        )];
-        if !days.week.is_empty() {
-            out.push((
-                "Next 7 days".into(),
-                self.entries(rules::fold_by_day(&days.week, facts)),
-            ));
-        }
-        if !days.earlier.is_empty() {
-            let rows = if self.earlier_open {
-                self.entries(rules::fold_by_day(&days.earlier, facts))
+        let folded = |g: groups::Group| Section {
+            // Now and next never folds what it is there to show.
+            rows: if g.when == When::Now {
+                g.rows.into_iter().map(ListRow::One).collect()
             } else {
-                Vec::new()
-            };
-            out.push(("Earlier".to_string(), rows));
-        }
-        out
+                self.entries(rules::fold_meetings(&g.rows, facts))
+            },
+            label: g.label,
+            when: g.when,
+        };
+        groups::groups(self.meetings(cx), false, now)
+            .into_iter()
+            .map(folded)
+            .collect()
     }
 
     fn entries(&self, entries: Vec<Entry<Row>>) -> Vec<ListRow> {
@@ -413,7 +445,7 @@ impl Meetings {
         }
         self.rows(cx)
             .iter()
-            .flat_map(|(_, rows)| rows.iter().map(ListRow::key))
+            .flat_map(|s| s.rows.iter().map(ListRow::key))
             .collect()
     }
 
@@ -432,6 +464,8 @@ impl Meetings {
         self.opened.clear();
         self.jump = None;
         self.marked = None;
+        self.notes_due = None;
+        self.saved = None;
         self.note.clear();
         self.mark_raised(cx);
         match &self.view {
@@ -446,6 +480,7 @@ impl Meetings {
                 .unwrap_or_default();
             self.notes.fill(format!("meeting:{k}:notes"), &notes, window, cx);
             self.notes_for = Some(k.clone());
+            self.keep_notes(cx);
         } else {
             self.notes_for = None;
         }
@@ -646,6 +681,23 @@ impl Meetings {
         self.point.stash(cx);
     }
 
+    // Notes with text stay on the page, also while they are emptied.
+    fn keep_notes(&mut self, cx: &App) {
+        if !self.notes.text(cx).trim().is_empty() {
+            self.opened.insert(NOTES.into());
+        }
+    }
+
+    fn notes_typed(&mut self, cx: &mut Context<Self>) {
+        self.keep_notes(cx);
+        self.saved = None;
+        self.notes_due = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SAVE_AFTER).await;
+            let _ = this.update(cx, |p, cx| p.save_notes(cx));
+        }));
+        cx.notify();
+    }
+
     fn save_notes(&mut self, cx: &mut Context<Self>) {
         let Some(m) = self.noted(cx) else {
             return;
@@ -655,6 +707,14 @@ impl Meetings {
         };
         if let Ok(patch) = serde_json::from_value(json!({ "notes": typed })) {
             self.hub.update(cx, |h, cx| h.edit_row("meetings", m, patch, cx));
+            self.saved = Some(cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(SAID_SAVED).await;
+                let _ = this.update(cx, |p, cx| {
+                    p.saved = None;
+                    cx.notify();
+                });
+            }));
+            cx.notify();
         }
     }
 
@@ -664,7 +724,8 @@ impl Meetings {
             n.set_value(body, window, cx);
             n.focus(window, cx);
         });
-        cx.notify();
+        // Text set by the app is not heard as typed.
+        self.notes_typed(cx);
     }
 
     fn copy(&mut self, body: String, what: &str, cx: &mut Context<Self>) {
@@ -808,10 +869,10 @@ impl Meetings {
         let sections: Vec<Value> = if self.view == View::List && self.mode == Mode::List {
             self.rows(cx)
                 .iter()
-                .map(|(label, rows)| {
+                .map(|s| {
                     json!({
-                        "label": label,
-                        "rows": rows.iter().map(|r| match r {
+                        "label": s.label,
+                        "rows": s.rows.iter().map(|r| match r {
                             ListRow::One(m) => crate::hub::rows::meeting_title(m),
                             ListRow::Fold(_, rs) => rules::fold_label(rs.len()),
                         }).collect::<Vec<_>>(),

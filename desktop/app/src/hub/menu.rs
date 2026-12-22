@@ -6,9 +6,9 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Selectable, Sizable};
 use gpui_kit::prelude::*;
-use gpui_kit::{Anchor, AnyElement, App, Div, SharedString, Window, div};
+use gpui_kit::{Anchor, AnyElement, App, Div, Hsla, SharedString, Window, div, px};
 
-use crate::theme::{icons, kit};
+use crate::theme::{icons, kit, tokens};
 
 type Act = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -103,6 +103,20 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
         .outline()
         .dropdown_caret(true)
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
+// Muted text in a page's header that opens what it counts, such as the names behind "3 people".
+pub fn count(id: &'static str, label: String, tip: String, entries: Vec<Entry>, color: Hsla) -> impl IntoElement {
+    Button::new(id)
+        .label(label)
+        .ghost()
+        .small()
+        .px(tokens::SPACE_4)
+        .text_color(color)
+        .tooltip(tip)
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
+            fill(m.max_h(px(420.)).scrollable(true), &entries)
+        })
 }
 
 // The rest of a page's actions, in its header.

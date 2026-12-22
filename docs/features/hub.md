@@ -233,13 +233,12 @@ tasks related to its title and people (`shared/fixtures/related-to-task.json`).
 
 ### Meetings
 
-The hub imports the calendar every half hour. The list has Today, Next 7 days and a folded Earlier. In each day, two or
-more routine meetings (in a series, with no notes, recording, summary or actions) fold into one row
-(`shared/fixtures/meeting-fold.json`). The filter button beside the search narrows the past list: Mine, With actions,
-Not recorded and Series, and also has Track a topic.
+The hub imports the calendar every half hour. In each day, two or more routine meetings (in a series, with no notes,
+recording, summary or actions) fold into one row (`shared/fixtures/meeting-fold.json`). The filter button beside the
+search has Mine, With actions, Not recorded and Series, and on the desktop the tracked topics and Track a topic.
 
-A meeting's page shows its meta, Join, My actions, To review, Summary with its pinned text, Decisions, Prep before it
-starts, My notes with the 1:1, Standup and Decision templates (`notes-templates.json`), what others took on, the people and
+A meeting's page has Join, my actions, those to review, the summary with its pinned text, the decisions, Prep before it
+starts, my notes with the 1:1, Standup and Decision templates (`notes-templates.json`), what others took on, the people and
 the transcript with a search. The summary's format comes from `summary-template.json`. Links in the transcript keep their
 text (`readable` in `assistant/src/meetings/transcripts.ts`). A meeting without a transcript is retried 8 times, or 2 when
 the previous meeting of the same title had none.
@@ -248,18 +247,31 @@ the previous meeting of the same title had none.
 Markdown checklist without a model call.
 
 **Series** (2 or more past meetings with the same title): cadence, people, what is open across it and the occurrences.
-**Person**: their commitments, open questions, decisions with Copy (20 until Show all), and meetings. Questions stay
+**Person**: their commitments, open questions, decisions with Copy, and meetings. Questions stay
 listed until resolved; resolved keys are kept in `~/.agentview/questions-resolved.json` (newest 500).
 
 **Points to raise** (desktop) with a person wait for the first meeting with them after they were raised, show in its Prep
 and on the person's page, and count as raised once that meeting ends.
 
-**Desktop** (`desktop/app/src/hub/meetings/`): the list search ranks as Search does and groups by day. A meeting whose
-transcript has the words shows the line and opens at it. Notes are saved on leaving the field or with Save notes; a click
-on a person opens their page.
+**Desktop** (`desktop/app/src/hub/meetings/`):
 
-- My actions ends with a field that adds an action and reads a due time from it. Unticked `- [ ]` lines in saved notes
-  get an Add actions button
+- The list starts with Now and next (`groups.rs`): what runs and the next one today, with the people and Join from 10
+  minutes before the start until the end. Then come Today, Tomorrow and each day of the next week, and under Earlier
+  every day behind, newest first. A past row says what came out of it: "2 decisions · 1 action for you"
+- What a search or a filter finds stands in the same day groups, without Now and next and with all coming days. A meeting
+  whose transcript has the words shows the line and opens at it
+- A meeting's title, time, Join, Copy and Calendar stay in view while the page scrolls. "3 people" has the names in its
+  tooltip, and a click lists them to open a person's page
+- Before a meeting and while it runs the page starts with Prep, 7 rows until Show all, and Notes. After it come the
+  summary, Decisions, My actions, To review, They took on, Notes and Links, and once there is a transcript that, closed
+  until a click. A part without content does not show, but a past meeting without a summary says why
+- Notes save 0.8 s after typing and on leaving the field, and then say "Saved" for 2 seconds. The templates show while the
+  field is empty
+- Add an action, at the end of the page, opens a field that reads a due time from the text; Write notes is there when the
+  notes do not show. Unticked `- [ ]` lines in saved notes get an Add actions button
+- A meeting opened at a decision or a transcript line scrolls to it and marks it for 2 seconds
+- On a person's and a series' page each group shows 7 rows until Show all; a series lists all its meetings
+- A click on an action opens it on Tasks
 - An action's row menu has Edit (opens it on Tasks), Snooze, Not mine, Assign, New Linear issue, Copy as message and Delete
 - On a meeting's page the row menu of a decision, an open question, or what someone took on has Make task and Raise with a
   person. A pinned text has Make task and Unpin

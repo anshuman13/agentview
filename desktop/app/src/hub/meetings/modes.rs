@@ -6,14 +6,13 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
-use super::acts::with_menu;
-use super::list::{header, icon_line};
+use super::list::{Part, group, header, icon_line};
 use super::rules::people_of;
 use super::topics::{self, Kind};
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
-use crate::hub::long::{card_row, in_column};
-use crate::hub::menu::{self, Entry};
+use crate::hub::long::in_column;
+use crate::hub::menu::Entry;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::search::{self, Open};
@@ -24,8 +23,6 @@ use crate::hub::wiki::rules::page_of;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-// Rows of a topic's block until Show all.
-const SHOWN: usize = kit::FOLD;
 // Who a decision can be raised with from the log.
 const RAISE_TO: usize = 6;
 
@@ -118,23 +115,15 @@ impl Line {
 pub struct Block {
     pub label: String,
     pub lines: Vec<Line>,
-    // How many lines show until Show all.
-    pub cap: usize,
 }
 
 impl Block {
-    pub fn new(label: &str, cap: usize, lines: impl IntoIterator<Item = Line>) -> Self {
+    pub fn new(label: &str, lines: impl IntoIterator<Item = Line>) -> Self {
         Self {
             label: label.into(),
             lines: lines.into_iter().collect(),
-            cap,
         }
     }
-}
-
-// Row `i` of the `n` rows in a card.
-fn in_card(row: Stateful<Div>, i: usize, n: usize, c: &Colors) -> Div {
-    card_row(row.into_any_element(), i == 0, i + 1 == n, Some(kit::ROW_PAD), c)
 }
 
 fn from_meeting(m: &Row, at: i64, now: i64) -> String {
@@ -157,10 +146,7 @@ fn topic_blocks(topic: &str, meetings: &[Row], facts: &[Row], now: i64) -> Vec<B
         let l = Line::new(e.text, when(e.at, now), to).icon(icon);
         if e.kind == Kind::Decision { l.said() } else { l }
     });
-    let mut out = vec![
-        Block::new("Open questions", SHOWN, asked),
-        Block::new("History", SHOWN, events),
-    ];
+    let mut out = vec![Block::new("Open questions", asked), Block::new("History", events)];
     out.retain(|b| !b.lines.is_empty());
     out
 }
@@ -197,7 +183,7 @@ impl Meetings {
         if self.opened.contains(&b.label) {
             b.lines.len()
         } else {
-            b.lines.len().min(b.cap)
+            b.lines.len().min(kit::FOLD)
         }
     }
 
@@ -277,15 +263,17 @@ impl Meetings {
     fn line_el(&self, id: &str, l: &Line, cx: &mut Context<Self>) -> (Stateful<Div>, Option<Rc<Vec<Entry>>>) {
         let c = Theme::of(cx).c;
         let to = l.to.clone();
-        let mut row = icon_line(SharedString::from(id.to_string()), l.icon, l.label.clone(), None, &c);
-        row = row
+        let mut row = icon_line(SharedString::from(id.to_string()), l.icon, l.label.clone(), None, &c)
+            .px(kit::ROW_PAD)
+            .rounded_none()
             .when(!l.meta.is_empty(), |d| {
                 d.child(kit::meta(l.meta.clone(), c.fg_muted).max_w(px(320.)))
             })
             .children(l.flag.map(|f| kit::pill(f, c.warn)));
 
         if !matches!(l.to, To::Nothing) {
-            row = row
+            row = self
+                .stop(row, cx)
                 .cursor_pointer()
                 .hover(|d| d.bg(c.card_hover))
                 .on_click(cx.listener(move |p, _, window, cx| p.follow_line(&to, window, cx)));
@@ -304,66 +292,42 @@ impl Meetings {
         (row, entries)
     }
 
-    fn all_el(&self, b: &Block, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
-        let label = b.label.clone();
-        kit::more_row(
-            SharedString::from(format!("all-{label}")),
-            format!("Show all {}", b.lines.len()),
-            c,
-        )
-        .pl(tokens::SPACE_8)
-        .on_click(cx.listener(move |p, _, _, cx| {
-            p.opened.insert(label.clone());
-            cx.notify();
-        }))
+    fn line_part(&self, b: &Block, i: usize, cx: &mut Context<Self>) -> Part {
+        let id = format!("{}:{i}", b.label);
+        match self.line_el(&id, &b.lines[i], cx) {
+            (row, Some(entries)) => Part::with_menu(&id, row, entries),
+            (row, None) => Part::plain(row),
+        }
     }
 
-    // A block as a section of a person's page.
+    // A block as a group of a person's page.
     pub(super) fn section_el(&self, b: &Block, cx: &mut Context<Self>) -> Option<Div> {
         if b.lines.is_empty() {
             return None;
         }
         let c = Theme::of(cx).c;
         let shown = self.shown_of(b);
-        let rows: Vec<AnyElement> = b.lines[..shown]
-            .iter()
-            .enumerate()
-            .map(|(i, l)| {
-                let id = format!("{}:{i}", b.label);
-                match self.line_el(&id, l, cx) {
-                    (row, Some(entries)) => with_menu(&id, row, entries),
-                    (row, None) => row.into_any_element(),
-                }
-            })
-            .collect();
-        let all = (shown < b.lines.len()).then(|| self.all_el(b, &c, cx).rounded(tokens::R_DIALOG));
-        Some(div().child(header(b.label.clone(), &c)).children(rows).children(all))
+        let mut rows: Vec<Part> = (0..shown).map(|i| self.line_part(b, i, cx)).collect();
+        if shown < b.lines.len() {
+            rows.push(Part::plain(self.all_row(&b.label, b.lines.len(), cx)));
+        }
+        Some(group(header(b.label.clone(), &c), rows, &c))
     }
 
     // A line as a row of its block's card in a long list.
     pub(super) fn card_line(&self, b: &Block, i: usize, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
-        let id = format!("{}:{i}", b.label);
-        let (row, entries) = self.line_el(&id, &b.lines[i], cx);
-        let row = row.px(kit::ROW_PAD).rounded_none();
-        let row = match &entries {
-            Some(e) => row.group(kit::ROW_GROUP).child(menu::button(&id, e.clone())),
-            None => row,
-        };
         let shown = self.shown_of(b);
         let n = shown + usize::from(shown < b.lines.len());
-        let row = in_card(row, i, n, &c);
-        let row = match entries {
-            Some(e) => menu::on_right_click(&id, row, e),
-            None => row.into_any_element(),
-        };
+        let row = self.line_part(b, i, cx).draw(i, n, &c);
         in_column(row, if i == 0 { tokens::SPACE_8 } else { px(0.) }).into_any_element()
     }
 
     pub(super) fn card_all(&self, b: &Block, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let i = self.shown_of(b);
-        in_column(in_card(self.all_el(b, &c, cx).pl(kit::ROW_PAD), i, i + 1, &c), px(0.))
+        let row = Part::plain(self.all_row(&b.label, b.lines.len(), cx));
+        in_column(row.draw(i, i + 1, &c), px(0.))
     }
 
     pub(super) fn card_label(&self, b: &Block, cx: &App) -> Div {

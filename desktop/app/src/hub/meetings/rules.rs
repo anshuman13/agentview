@@ -1,4 +1,4 @@
-// The Meetings page's rules over hub rows: state, days and folds, series, people, action counts, filters,
+// The Meetings page's rules over hub rows: state, times and folds, series, people, action counts, filters,
 // search ranking and open questions.
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -7,10 +7,11 @@ use hubstore::sync::{Row, num, text};
 use regex::Regex;
 use serde_json::Value;
 
-use crate::hub::rows::{key, live, same_event};
+use crate::hub::rows::{key, live};
 use crate::hub::time::{at_time, clock, day_end, day_start, week_day};
 
 pub const DAY: i64 = 86_400_000;
+const ALL_DAY: i64 = 20 * 3_600_000;
 
 pub fn starts(m: &Row) -> Option<i64> {
     at_time(m.get("starts_at"))
@@ -224,10 +225,6 @@ pub fn action_counts(items: &[Row]) -> HashMap<String, ActionCount> {
         }
     }
     out
-}
-
-pub fn action_count(items: &[Row], m: &Row) -> ActionCount {
-    action_counts(items).get(&key(m)).copied().unwrap_or_default()
 }
 
 pub fn pins_of(actions: &[Row]) -> Vec<Row> {
@@ -463,19 +460,21 @@ const CALL_HOSTS: [&str; 5] = [
     "whereby.com",
 ];
 
-fn host(url: &str) -> &str {
+pub fn host(url: &str) -> &str {
     let rest = url.split_once("://").map_or("", |p| p.1);
     let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
     let auth = auth.rsplit('@').next().unwrap_or(auth);
     auth.split(':').next().unwrap_or(auth)
 }
 
+// Whether a link opens a video call.
+pub fn is_call(url: &str) -> bool {
+    let h = host(url).to_lowercase();
+    CALL_HOSTS.iter().any(|c| h == *c || h.ends_with(&format!(".{c}")))
+}
+
 pub fn is_event(m: &Row) -> bool {
-    is_solo(m)
-        && !links_of(m).iter().any(|(_, url)| {
-            let h = host(url).to_lowercase();
-            CALL_HOSTS.iter().any(|c| h == *c || h.ends_with(&format!(".{c}")))
-        })
+    is_solo(m) && !links_of(m).iter().any(|(_, url)| is_call(url))
 }
 
 pub fn meeting_state(m: &Row, now: i64) -> State {
@@ -499,16 +498,12 @@ pub fn meeting_state(m: &Row, now: i64) -> State {
     }
 }
 
-pub fn meeting_empty(state: State, summary: bool) -> (&'static str, &'static str) {
-    match (summary, state) {
-        (true, State::Missing) => ("No summary", "There is no transcript to write it from"),
-        (true, _) => ("No summary yet", "Written from the transcript after the meeting"),
-        (false, State::Missing) => ("No transcript", "Add actions yourself"),
-        (false, State::Done) => ("Nothing for you", "The transcript gave you no actions"),
-        (false, _) => (
-            "No actions yet",
-            "Your actions from the transcript land here and in Today",
-        ),
+// What stands in for the summary of a meeting that has none.
+pub fn no_summary(state: State) -> &'static str {
+    if state == State::Missing {
+        "No summary. There is no transcript to write it from"
+    } else {
+        "No summary yet. It is written from the transcript"
     }
 }
 
@@ -516,18 +511,18 @@ pub fn is_live_now(m: &Row, now: i64) -> bool {
     starts(m).is_some_and(|s| s <= now && ends(m).unwrap_or(s) > now)
 }
 
-pub fn meeting_meta(m: &Row, now: i64, no_day: bool) -> String {
-    let Some(s) = starts(m) else {
-        return String::new();
-    };
-    let other_day = s >= day_end(now) || s < day_start(now);
-    let day = if !no_day && other_day {
-        format!("{}, ", week_day(s, now))
-    } else {
-        String::new()
-    };
-    let end = ends(m).map_or_else(String::new, |e| format!(" - {}", clock(e)));
-    format!("{day}{}{end}", clock(s))
+pub fn is_all_day(m: &Row) -> bool {
+    starts(m).zip(ends(m)).is_some_and(|(s, e)| e - s >= ALL_DAY)
+}
+
+// "10:00-10:45", without its day.
+pub fn time_span(m: &Row) -> String {
+    match (starts(m), ends(m)) {
+        (None, _) => String::new(),
+        _ if is_all_day(m) => "All day".into(),
+        (Some(s), Some(e)) if e > s => format!("{}-{}", clock(s), clock(e)),
+        (Some(s), _) => clock(s),
+    }
 }
 
 pub fn has_recording(m: &Row) -> bool {
@@ -591,60 +586,11 @@ pub fn fold_meetings<M: Clone>(rows: &[M], facts: impl Fn(&M) -> FoldFacts) -> V
     out
 }
 
-pub struct Days {
-    pub today: Vec<Row>,
-    pub week: Vec<Row>,
-    pub earlier: Vec<Row>,
-}
-
-pub fn meeting_days(meetings: &[Row], now: i64) -> Days {
-    let today = day_start(now);
-    let tomorrow = day_end(now);
-    let end = today + 8 * DAY;
-    let mut dated: Vec<Row> = live(meetings).filter(|m| starts(m).is_some()).cloned().collect();
-    dated.sort_by_key(|m| starts(m).unwrap_or(0));
-    let mut unique: Vec<Row> = Vec::new();
-    for m in dated {
-        if !unique.iter().any(|k| same_event(k, &m)) {
-            unique.push(m);
-        }
-    }
-    let s = |m: &Row| starts(m).unwrap_or(0);
-    let before = |m: &Row| s(m) < today && ends(m).unwrap_or(s(m)) <= now;
-    let mut earlier: Vec<Row> = unique.iter().filter(|m| before(m)).cloned().collect();
-    earlier.sort_by_key(|m| (std::cmp::Reverse(day_start(s(m))), s(m)));
-    Days {
-        today: unique
-            .iter()
-            .filter(|m| !before(m) && s(m) < tomorrow)
-            .cloned()
-            .collect(),
-        week: unique
-            .iter()
-            .filter(|m| s(m) >= tomorrow && s(m) < end)
-            .cloned()
-            .collect(),
-        earlier,
-    }
-}
-
-pub fn fold_by_day(rows: &[Row], facts: impl Fn(&Row) -> FoldFacts) -> Vec<Entry<Row>> {
-    let mut days: Vec<Vec<Row>> = Vec::new();
-    for m in rows {
-        let d = day_start(starts(m).unwrap_or(0));
-        match days.last_mut() {
-            Some(last) if day_start(starts(&last[0]).unwrap_or(0)) == d => last.push(m.clone()),
-            _ => days.push(vec![m.clone()]),
-        }
-    }
-    days.iter().flat_map(|d| fold_meetings(d, &facts)).collect()
-}
-
 pub fn fold_label(n: usize) -> String {
     format!("{n} routine meetings")
 }
 
-// Past meetings by day, newest day first and in time order within a day, for search results.
+// Past meetings by day, newest day first and in time order within a day.
 pub fn group_meetings(meetings: &[Row], now: i64) -> Vec<(String, Vec<Row>)> {
     let mut past: Vec<Row> = live(meetings)
         .filter(|m| starts(m).is_some_and(|s| s <= now))
@@ -669,30 +615,6 @@ pub fn group_meetings(meetings: &[Row], now: i64) -> Vec<(String, Vec<Row>)> {
         }
     }
     groups
-}
-
-fn span(ms: i64) -> String {
-    let min = (ms + 59_999) / 60_000;
-    if min < 60 {
-        return format!("{min} min");
-    }
-    match min % 60 {
-        0 => format!("{}h", min / 60),
-        r => format!("{}h {r}m", min / 60),
-    }
-}
-
-pub fn countdown(m: &Row, now: i64) -> Option<String> {
-    let s = starts(m)?;
-    if s > now {
-        return Some(if s - now < 60_000 {
-            "Starts now".into()
-        } else {
-            format!("Starts in {}", span(s - now))
-        });
-    }
-    let e = ends(m).filter(|e| *e > now)?;
-    Some(format!("Ends in {}", span(e - now)))
 }
 
 pub const MEETING_CHIPS: [&str; 4] = ["Mine", "With actions", "Not recorded", "Series"];
@@ -887,32 +809,21 @@ pub fn open_questions(meetings: &[Row], now: i64) -> Vec<Question> {
     list
 }
 
-pub fn page_meta(m: &Row, event: bool, now: i64) -> String {
-    let n = people_of(m).len();
-    let time = starts(m).map_or_else(String::new, |s| {
-        let end = ends(m).map_or_else(String::new, |e| format!("-{}", clock(e)));
-        format!("{} {}{end}", week_day(s, now), clock(s))
-    });
-    if event {
-        return time;
+pub fn people_count(n: usize) -> String {
+    if n == 1 {
+        "1 person".into()
+    } else {
+        format!("{n} people")
     }
-    let rec = num(m, "recorded_ms");
-    [
-        time,
-        text(m, "room").to_string(),
-        match n {
-            0 => String::new(),
-            1 => "1 person".into(),
-            n => format!("{n} people"),
-        },
-        if rec > 0 {
-            format!("Recorded {} min", (rec as f64 / 60_000.0).round() as i64)
-        } else {
-            String::new()
-        },
-    ]
-    .into_iter()
-    .filter(|s| !s.is_empty())
-    .collect::<Vec<_>>()
-    .join(" · ")
+}
+
+// "Mon 21 Dec 11:00-12:00", with the room when it has one.
+pub fn page_time(m: &Row, now: i64) -> String {
+    let time = starts(m).map_or_else(String::new, |s| format!("{} {}", week_day(s, now), time_span(m)));
+    let room = text(m, "room").to_string();
+    [time, room]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
