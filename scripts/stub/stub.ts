@@ -1,6 +1,7 @@
 // Stands in for the AgentView server and the hub: the desktop test copy
 // (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running, STUB_LARGE=1 gives the
-// tool pages a year of generated rows (large.ts).
+// tool pages (large.ts), the hub pages (hubLarge.ts) and Sessions long lists.
+// The hub pages have the rows of hub.ts. POST /stub/hub with `empty` as the body clears them and `filled` brings them back.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
@@ -14,7 +15,7 @@
 // "same". Codex is done once POST /stub/signin says so.
 // POST /stub/build with a state of build.ts (working, permission, question, round, approval, limit, retry, blocked, paused,
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
-// Requests that are not a GET are recorded: GET /stub/writes lists them, DELETE /stub/writes empties the list.
+// Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
@@ -30,7 +31,10 @@ import { outline } from '../../shared/chat/outline';
 import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, buildAfter, buildState } from './build';
-import { largeGet, memories } from './large';
+import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
+import { hubSync, searchTranscripts, setHub, transcript } from './hub';
+import { boardInfo } from './hubRows';
+import { largeGet } from './large';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1041,17 +1045,13 @@ const GET: Record<string, (u: URL) => unknown> = {
       : [],
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': () => ({ version: 1, changes: [] }),
-  '/api/assistant/transcripts/search': (u) => ({
-    hits: /rollout/i.test(u.searchParams.get('q') ?? '')
-      ? [
-          {
-            profile: 'work',
-            id: 'm2',
-            snippet: 'so the rollout goes to ten percent of the stores first, then we wait a full week before the rest',
-          },
-        ]
-      : [],
-  }),
+  '/api/assistant/transcripts/search': searchTranscripts,
+  '/api/assistant/transcript': (u) => transcript(u) ?? json({ error: 'No transcript' }, 404),
+  '/api/board': boardInfo,
+  '/api/deploy/status': deployStatus,
+  '/api/deploy/run': deployJob,
+  '/api/deploy/rollback': deployJob,
+  '/api/deploy/job/deploy-1': deployJob,
   '/api/assistant/autopilot': () => ({
     config: {
       enabled: false,
@@ -1176,9 +1176,12 @@ const GET: Record<string, (u: URL) => unknown> = {
   }),
   '/api/git/log': fileLog,
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
-  '/api/git/compare': () => ({
+  '/api/git/compare': (u) => ({
     ...branchDiff,
-    commits: [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
+    commits:
+      u.searchParams.get('a') === STAGING
+        ? waitingCommits()
+        : [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
   }),
   '/api/git/pull': () => json({ error: 'fatal: Not possible to fast-forward, aborting.' }, 409),
   '/api/gh/prs': () => [
@@ -1274,28 +1277,46 @@ function view(body: string) {
   const viewed = /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1];
   if (viewed) send(initMessages(viewed)[0]);
 }
+// The server answers `new_session` (⌘N) with the init of an empty chat in that folder, which the window then shows.
+function openNew(body: string) {
+  const { type, cwd } = JSON.parse(body || '{}') as { type?: string; cwd?: string };
+  if (type !== 'new_session') return;
+  const folder = cwd || chat.session.cwd;
+  const [init] = initMessages('c4') as { type: string; state: typeof chat }[];
+  send({ ...init, state: { ...init.state, session: { ...init.state.session, cwd: folder, cache: null } } });
+}
 function command(body: string) {
   view(body);
+  openNew(body);
   buildCommand(body);
 }
 function sendAll(messages: Parameters<typeof send>[0][]) {
   for (const m of messages) send(m);
   return json({ ok: true, watching: watching.size });
 }
+const SYNC = '/api/assistant/sync';
+function record(req: Request, u: URL, body: string) {
+  if (req.method === 'GET' || (u.pathname === SYNC && body.includes('"changes":[]'))) return;
+  writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+}
+const scriptHub = (state: string) =>
+  setHub(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
+  if (u.pathname === '/stub/hub') return scriptHub(body.trim());
   if (u.pathname === '/stub/chat') return scriptChat(body);
   if (u.pathname === '/stub/build') return scriptBuild(body.trim());
   if (u.pathname === '/stub/send') return sendAll([JSON.parse(body)].flat());
   if (u.pathname === '/stub/hold' || u.pathname === '/stub/get') return keep(u, JSON.parse(body));
   if (u.pathname === '/stub/fail') return setFail(req, u, body);
-  if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+  record(req, u, body);
   const fail = failFor(req.method, u.pathname);
   if (fail) return json({ error: fail.error }, fail.status);
   if (u.pathname === '/api/cmd') command(body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
+  if (u.pathname === SYNC) return json(hubSync(body));
   return signInReply(req, u, body) ?? answer(req);
 }
 
@@ -1417,13 +1438,10 @@ function signInReply(req: Request, u: URL, body: string) {
   return signIn ? json(signIn) : json({ error: 'No sign-in' }, 404);
 }
 
-const hubRows = process.env.STUB_LARGE === '1' ? memories() : [];
-
 function answer(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
-  if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync')
-    return json({ ok: true, version: 1, changes: hubRows });
+  if (u.pathname === '/api/cmd') return json({ ok: true });
   if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
   if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
   if (u.pathname === '/api/finance/instrument') {

@@ -3,5 +3,38 @@
   "chats": [
     { "sessionId": "s1", "title": "Fix the login bug", "cwd": "/repo", "gitBranch": "worktree-agent-a40af731e45f0b52f", "lastModified": 0, "provider": "claude", "buildMembers": ["b1"] },
     { "sessionId": "s3", "title": "Detached checkout with a title long enough to need cutting on a phone", "cwd": "/repo", "gitBranch": "HEAD", "lastModified": 0, "provider": "claude" }
+  ],
+  "more": [
+    { "cwd": "/repo", "title": "Speed up the e2e suite" },
+    { "cwd": "/work/shop-app", "title": "Search finds words with a hyphen", "unseen": true },
+    { "cwd": "/work/stock-import", "title": "Start the import at 01:30" },
+    { "cwd": "/work/shop-app", "title": "Underline the links" },
+    { "cwd": "/work/handbook", "title": "Write the training page for new shops" },
+    { "cwd": "/work/stock-import", "title": "Why did 41 shops open with old prices", "failed": true, "unseen": true },
+    { "cwd": "/repo", "title": "Retry a failed login once" },
+    { "cwd": "/work/shop-app", "title": "Gift cards on the payment page", "unseen": true },
+    { "cwd": "/work/handbook", "title": "Checklist for people on call" },
+    { "cwd": "/work/stock-import", "title": "Read the opening hours from the till" },
+    { "cwd": "/work/shop-app", "title": "Empty pages say what to do" },
+    { "cwd": "/repo", "title": "Move the session store to one table" },
+    { "cwd": "/work/shop-app", "title": "Print labels from the phone" },
+    { "cwd": "/work/handbook", "title": "How a release gets to the shops" },
+    { "cwd": "/work/stock-import", "title": "Skip rows that are already in" },
+    { "cwd": "/work/shop-app", "title": "The return form loses the photo when the network drops for a moment" },
+    { "cwd": "/repo", "title": "Upgrade the test runner" },
+    { "cwd": "/work/stock-import", "title": "Suppliers that send two files a night" },
+    { "cwd": "/work/shop-app", "title": "Dark mode for the size guide" },
+    { "cwd": "/work/handbook", "title": "Fix the spelling in the help texts" },
+    { "cwd": "/repo", "title": "Remove the old auth code" },
+    { "cwd": "/work/stock-import", "title": "Alert when the supplier file is late" },
+    { "cwd": "/work/shop-app", "title": "Show the delivery time before paying" },
+    { "cwd": "/work/handbook", "title": "Who answers for what" },
+    { "cwd": "/work/shop-app", "title": "Loyalty points after a return" },
+    { "cwd": "/work/stock-import", "title": "Test the import with an empty file" }
+  ],
+  "moreRepos": [
+    { "name": "shop-app", "root": "/work", "kind": "app", "cwd": "/work/shop-app", "branch": "main", "dirty": 3, "lastCommit": 0, "paseo": false },
+    { "name": "stock-import", "root": "/work", "kind": "data", "cwd": "/work/stock-import", "branch": "main", "dirty": 0, "lastCommit": 0, "paseo": false },
+    { "name": "handbook", "root": "/work", "kind": "docs", "cwd": "/work/handbook", "branch": "main", "dirty": 1, "lastCommit": 0, "paseo": false }
   ]
 }

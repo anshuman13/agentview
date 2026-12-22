@@ -5,7 +5,7 @@
 // is open, in the words of scripts/desktop.ts: --steps 'click "Next"; hover Close; keys cmd+k'. `stub <path> <body>`
 // posts to the stub first, such as 'stub /stub/build working'. --before puts the old version beside the new one; that
 // version needs these bridge words too. A commit is built once and kept in ~/Library/Caches/agentview-shots.
-// --large fills the tool pages with a year of use. --no-build takes the release build as it is.
+// --large fills the hub and tool pages with a year of use. --no-build takes the release build as it is.
 // Prints the sheet, the single pictures and how long it took, and stops what it started.
 import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import os from 'node:os';

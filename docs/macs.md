@@ -193,7 +193,7 @@ It starts a hidden test copy on the stub, settles before each picture, writes `s
 their paths and stops the copy: 2 s for a screen, 11 s for every page in both themes. Look at the sheet once per change
 and open a single picture only for a detail. `--before` takes a commit, built once and kept in
 `~/Library/Caches/agentview-shots`, or a binary; it has to know these words, so 22 Dec 2026 or later. `--large` fills the
-tool pages. On the phone, pictures come only from Roborazzi (above); the emulator is for gestures, the keyboard and system
+hub and tool pages. On the phone, pictures come only from Roborazzi (above); the emulator is for gestures, the keyboard and system
 dialogs.
 
 An app started with `AGENTVIEW_BRIDGE_PORT` never touches your clipboard, browser, Finder or file panels: a layer under
@@ -203,7 +203,7 @@ panel. `state.system` has `clipboard` (its text or image), `opened` and `panels`
 panel; without a pick the panel is cancelled. A normal start uses the Mac's own, and both routes answer 409 there.
 
 `scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with
-seeded chats and hub rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned Finance, Usage and GitHub
+seeded chats and hub rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned hub rows, Finance, Usage, Deploy and GitHub
 data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
 for measuring; any other copy starts with `AGENTVIEW_AWAKE=1`, which counts its window as shown and active so that its
 timers (`shell/wake.rs`) also run behind the lock screen,
@@ -212,7 +212,8 @@ timers (`shell/wake.rs`) also run behind the lock screen,
 `--large` adds the generated hub rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
 300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields) and makes the sandbox's demo folder a
 repository with 3,000 changed files, a folder of 5,000 files and a file of 50,000 lines (`scripts/audit/seed-repo.ts`); with `--stub`
-it fills the tool pages instead (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
+it fills the hub (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines), the
+sessions list (28 chats in 4 projects) and the tool pages (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
 requests, 300 sketches, 60 MCP servers), and
 `scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
 Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This
@@ -223,6 +224,11 @@ unlocked screen, since macOS draws no windows behind the lock. `--binary <path>`
 step, a letter in its search field, a press of its Show more and, with `--hub=<sandbox hub>`, one changed row from the hub; it works behind the lock too.
 The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp+tools sketches+all pulls+pull`), the repository
 pages the sandbox (`changes+diff explorer+many editor+big`).
+The stub's hub rows (`scripts/stub/hubRows.ts`) are a working week dated from the moment it starts: meetings behind, now and ahead,
+three decisions that change an earlier one of their series, tasks, a Library, memories, routines with a failed run, board cards and Slack
+chats. The stub keeps what a click writes, through the hub's own merge, until it stops. `POST /stub/hub` with `empty` deletes every
+row and with `filled` brings them back. An open window follows at its next `settle`. Deploy shows production up to date, staging 4 commits
+behind and test being deployed. ⌘N (`keys cmd+n`) opens an empty new chat.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
 `permission`, `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the

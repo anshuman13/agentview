@@ -3,7 +3,7 @@
 # port, on a sandbox server and hub (scripts/audit/sandbox.sh) or on the stub (scripts/stub/stub.ts).
 #   scripts/desktop-test.sh [--large] [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--hidden] [--no-build | --binary PATH]
 #   scripts/desktop-test.sh stop <dir>     stop everything the start began
-# --large fills the sandbox hub, or the stub's tool pages, with a year of use, and makes the sandbox's demo folder a
+# --large fills the sandbox hub, or the stub's hub and tool pages, with a year of use, and makes the sandbox's demo folder a
 # repository with thousands of changed files (scripts/audit/seed-repo.ts). --idle leaves no chat running on the stub, for
 # measuring: without it the copy counts as shown and active behind the lock screen too, so its timers run. --at uses a
 # sandbox or stub that is already up and leaves it running.

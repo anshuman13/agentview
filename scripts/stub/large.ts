@@ -1,5 +1,7 @@
-// What the stub answers with STUB_LARGE=1 (`desktop-test.sh --stub --large`): the tool pages with about a year of use.
+// What the stub answers with STUB_LARGE=1 (`desktop-test.sh --stub --large`): the tool pages and Sessions with about a year of use.
 // Every value is generated from its index, with very long names, words without spaces and empty fields among them.
+import sessions from './fixtures/sessions.json';
+
 type Get = Record<string, (u: URL) => unknown>;
 type Page = Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -171,10 +173,23 @@ const usageOf = (account: Row) => ({
   days: list(30, (i) => ({ day: ago(29 - i), input: 1e5 + i, output: 5e4 + i * 9, cacheWrite: 2e5, cacheRead: 3e6 })),
 });
 
+// More saved chats, in four projects, the newest first.
+const moreChats = () =>
+  sessions.more.map((c, i) => ({
+    ...c,
+    sessionId: `more-${i}`,
+    gitBranch: 'main',
+    provider: 'claude',
+    lastModified: Date.now() - (2 + i * i) * 3_600_000,
+  }));
+
 export function largeGet(base: Get): Get {
   const of = (path: string, u: URL) => base[path]?.(u) as Page;
+  const listOf = (path: string, u: URL) => (base[path]?.(u) ?? []) as Row[];
   const firstOf = (page: Page, key: string) => (page[key] as Row[])[0] ?? {};
   return {
+    '/api/sessions': (u) => [...listOf('/api/sessions', u), ...moreChats()],
+    '/api/repos': (u) => [...listOf('/api/repos', u), ...sessions.moreRepos],
     '/api/finance': (u) => {
       const page = of('/api/finance', u);
       return {
@@ -210,42 +225,6 @@ export function largeGet(base: Get): Get {
     '/api/mcp/groups': () => ({}),
     '/api/usage': (u) => ({ accounts: (of('/api/usage', u).accounts as Row[]).map(usageOf) }),
   };
-}
-
-// The hub's answer with memories of every kind the Memory page shows: waiting, pinned, saved from your words, old,
-// contested and retired.
-export function memories() {
-  const now = Date.now();
-  const said = { id: 'chat-1', title: 'Fix the login bug' };
-  const row = (id: string, days: number, text: string, more: Record<string, unknown> = {}, profile = 'work') => {
-    const at = now - days * DAY;
-    const fields = { text, at, sources: '[]', added_by: 'you', ...more };
-    return { table: 'facts', id, profile, version: 1, updated_at: at, deleted: false, fields, field_times: {} };
-  };
-  const chat = { added_by: `claude:${said.id}`, sources: JSON.stringify([{ kind: 'chat', label: said.title }]) };
-  return [
-    row('learn:1', 0, 'Runs the full test suite before every push, also for changes to docs.', {
-      ...chat,
-      state: 'proposed',
-      why: 'always run everything before you push',
-    }),
-    row('learn:2', 1, 'Prefers European hosting for new services.', { ...chat, state: 'proposed' }, 'personal'),
-    row('m1', 40, 'Keep commits small: one change each, pushed as it lands.', { pinned: now - 30 * DAY }),
-    row('said:1', 1, 'Any task that takes more than ten seconds runs in the background.', chat),
-    row('m2', 6, 'Answer the direct question first, then start, stop or change work.'),
-    row(
-      'm3',
-      12,
-      'Ask questions as plain text in the chat, so they can be answered in the normal message box, and end the message with the question when it asks for approval.',
-    ),
-    row('m4', 20, 'Deploys go out on weekdays before 15:00.', {
-      contested: JSON.stringify({ by: 'you', at: now - DAY, note: 'Fridays are off now' }),
-    }),
-    row('m5', 130, 'The staging database is reset every Monday morning.'),
-    row('m6', 3, 'Meal suggestions say where, when it is open and what it costs.', {}, 'personal'),
-    row('m7', 9, 'Books morning trains with a table seat.', {}, 'personal'),
-    row('m8', 60, 'Use the old release checklist.', { state: 'retired' }),
-  ];
 }
 
 function memoryFiles(folder: string) {
