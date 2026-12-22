@@ -514,12 +514,18 @@ impl Meetings {
             To::Series(m) => self.open_series(m, window, cx),
             To::Person(name) => self.go(View::Person(name.clone()), window, cx),
             To::Task(r) => cx.emit(OpenTask(r.clone())),
-            To::Claim(f) => cx.emit(Open {
-                kind: search::rules::Kind::Wiki,
-                profile: text(f, "profile").into(),
-                id: page_of(f).unwrap_or("").into(),
-                said: None,
-            }),
+            To::Claim(f) => {
+                let (kind, id) = match page_of(f) {
+                    Some(page) => (search::rules::Kind::Wiki, page),
+                    None => (search::rules::Kind::Memory, text(f, "id")),
+                };
+                cx.emit(Open {
+                    kind,
+                    profile: text(f, "profile").into(),
+                    id: id.into(),
+                    said: None,
+                });
+            }
             To::Link(url) => cx.open_url(url),
             To::Copy(body, what) => self.copy(body.clone(), what, cx),
         }

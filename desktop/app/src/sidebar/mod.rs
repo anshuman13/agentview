@@ -9,6 +9,7 @@ mod workspace;
 pub use folders::chat_place;
 pub use rules::{RowState, row_state, step, work_lines};
 
+pub use folders::is_personal;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -36,11 +37,12 @@ const CONTEXT: &str = "Sidebar";
 const ACTIVITY_W: Pixels = px(48.);
 
 // The page rows in sidebar order with their titles.
-pub const PAGES: [(Page, &str); 20] = [
+pub const PAGES: [(Page, &str); 21] = [
     (Page::Home, "Home"),
     (Page::Tasks, "Tasks"),
     (Page::Meetings, "Meetings"),
     (Page::Wiki, "Library"),
+    (Page::Memory, "Memory"),
     (Page::Board, "Board"),
     (Page::Jobs, "Routines"),
     (Page::HubSearch, "Search hub"),
@@ -66,6 +68,7 @@ pub enum Page {
     Tasks,
     Meetings,
     Wiki,
+    Memory,
     Board,
     Jobs,
     HubSearch,
@@ -92,6 +95,7 @@ impl Page {
             Page::Tasks => "tasks",
             Page::Meetings => "meetings",
             Page::Wiki => "wiki",
+            Page::Memory => "memory",
             Page::Board => "board",
             Page::Jobs => "jobs",
             Page::HubSearch => "hub-search",
@@ -155,7 +159,7 @@ const VIEWS: [(&str, &str, Target); 6] = [
     ("repo", "Workspace", Target::View(View::Workspace)),
 ];
 const PAGE_ICONS: [(&str, Page); 6] = [
-    ("plug", Page::Mcp),
+    ("lightbulb", Page::Memory),
     ("paintcan", Page::Sketches),
     ("briefcase", Page::Travel),
     ("graph-line", Page::Finance),
@@ -390,7 +394,7 @@ impl Sidebar {
     }
 
     // A saved chat: its live chat when one is open, else the server opens it.
-    fn open_saved(&mut self, session: &str, cx: &mut Context<Self>) {
+    pub fn open_saved(&mut self, session: &str, cx: &mut Context<Self>) {
         let live = self.live_rows(cx).into_iter().find(|(row, _)| *row == session);
         match live.map(|(_, c)| c.id.clone()) {
             Some(id) => self.open_chat(&id, cx),

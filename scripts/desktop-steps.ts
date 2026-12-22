@@ -60,7 +60,7 @@ const PAGES: Record<string, Page> = {
     parts: { earlier: [...Array(4).fill('scroll 900 560 4000'), '1227 740'] },
   },
   board: { name: 'board', table: 'items', parts: { list: ['467 153'] } },
-  wiki: { name: 'Library', table: 'pages', search: '880 156', parts: { review: ['1194 232'], memory: ['780 318'] } },
+  wiki: { name: 'Library', table: 'pages', search: '880 156', parts: { review: ['1194 232'] } },
   jobs: { name: 'Routines', table: 'jobs' },
   'hub-search': { name: 'Search hub', table: 'items', search: '880 168' },
   finance: {

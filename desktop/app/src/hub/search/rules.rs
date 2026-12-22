@@ -365,6 +365,8 @@ pub enum Kind {
     Task,
     Meeting,
     Wiki,
+    // A claim without a page.
+    Memory,
     Job,
 }
 
@@ -374,6 +376,7 @@ impl Kind {
             Kind::Task => "task",
             Kind::Meeting => "meeting",
             Kind::Wiki => "wiki",
+            Kind::Memory => "memory",
             Kind::Job => "job",
         }
     }

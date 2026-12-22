@@ -1,17 +1,17 @@
-// The Library (wiki) over the hub copy: the index (search, Memory, sections, Needs a look, Feed, Ask, archived pages),
-// a page or Memory (propose or remember, pending proposals, claims by heading with their edits, Older), and the
-// Review list (filter chips, pick, approve or reject with a reason). Escape goes back; the last edit can be undone.
+// The Library (wiki) over the hub copy: the index (search, sections, Needs a look, Feed, Ask, archived pages), a page
+// (propose, pending proposals, claims by heading with their edits, Older), and the Review list (filter chips, pick,
+// approve or reject with a reason). Escape goes back; the last edit can be undone.
 pub mod claims;
+pub mod desk;
 pub(crate) mod index;
-mod never_store;
+pub(crate) mod never_store;
 mod page;
 mod review;
 pub mod rules;
 #[cfg(test)]
-mod tests;
+pub mod tests;
 
-use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
+use std::collections::HashSet;
 
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
@@ -22,10 +22,11 @@ use serde_json::{Value, json};
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{deleted, key};
-use super::undo::{Change, Note, obj};
+use super::undo::Change;
 use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
-use claims::{edited_claim_text, state};
+use claims::state;
+use desk::{Desk, Word};
 use index::{Hits, Library};
 use never_store::never_store;
 use page::PageData;
@@ -34,7 +35,6 @@ use rules::{page_of, page_title};
 actions!(wiki, [Back]);
 
 const CONTEXT: &str = "Wiki";
-pub const MEMORY: &str = "memory";
 // Above the head of a page or Review, and above each of its parts.
 const TOP: Pixels = px(28.);
 const GAP: Pixels = px(20.);
@@ -46,7 +46,7 @@ pub fn init(cx: &mut App) {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum View {
     Index,
-    // A page by its id, or `MEMORY`.
+    // A page by its id.
     Page(String),
     Review,
 }
@@ -66,6 +66,9 @@ pub struct AskChat {
     pub id: Option<String>,
 }
 
+// Shows a claim without a page on the Memory page, by its row key.
+pub struct OpenMemory(pub String);
+
 pub struct Wiki {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
@@ -80,12 +83,9 @@ pub struct Wiki {
     sending: Option<String>,
     draft: Field<InputState>,
     drafting: bool,
-    edit: Field<InputState>,
-    // The claim being edited or contested, by row key.
-    editing: Option<String>,
+    desk: Desk,
     // The claim whose actions show.
     cursor: Option<String>,
-    contesting: Option<String>,
     older_open: bool,
     look_open: bool,
     all_stale: bool,
@@ -95,18 +95,17 @@ pub struct Wiki {
     reasons: bool,
     // The open page was opened from Review, so back goes there.
     from_review: bool,
-    note: Note,
     // The rows of the view that shows.
     list: LongList,
     library: Memo<(u64, i64), Library>,
     hits: Memo<(u64, String), Hits>,
     page_data: Memo<((u64, i64), String), PageData>,
     review: Memo<(u64, String), rules::ReviewList>,
-    similar: Memo<u64, HashMap<String, Row>>,
     _subs: Vec<Subscription>,
 }
 
 impl EventEmitter<AskChat> for Wiki {}
+impl EventEmitter<OpenMemory> for Wiki {}
 
 impl Wiki {
     pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -114,12 +113,10 @@ impl Wiki {
         let new_page = cx.new(|cx| InputState::new(window, cx).placeholder("Page title"));
         let ask = cx.new(|cx| InputState::new(window, cx).placeholder("Ask the wiki"));
         let draft = cx.new(|cx| InputState::new(window, cx).placeholder("New claim (Enter to save)"));
-        let edit = cx.new(|cx| InputState::new(window, cx).placeholder("What is wrong or out of date?"));
+        let desk = Desk::new(hub.clone(), Word::Claim, "What is wrong or out of date?", window, cx);
         let subs = vec![
             cx.observe_in(&hub, window, |w, _, window, cx| {
-                if let Some((_, row)) = w.edited(cx) {
-                    w.edit.follow(&row, window, cx);
-                }
+                w.desk.follow(window, cx);
                 cx.notify();
             }),
             cx.subscribe(&search, |w, _, ev: &InputEvent, cx| {
@@ -142,7 +139,7 @@ impl Wiki {
                 InputEvent::Blur => w.stash(cx),
                 _ => {}
             }),
-            cx.subscribe_in(&edit, window, |w, _, ev: &InputEvent, window, cx| match ev {
+            cx.subscribe_in(&desk.edit.input, window, |w, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => w.save_edit(window, cx),
                 InputEvent::Blur => w.stash(cx),
                 _ => {}
@@ -161,10 +158,8 @@ impl Wiki {
             sending: None,
             draft: Field::new(draft),
             drafting: false,
-            edit: Field::new(edit),
-            editing: None,
+            desk,
             cursor: None,
-            contesting: None,
             older_open: false,
             look_open: false,
             all_stale: false,
@@ -173,13 +168,11 @@ impl Wiki {
             picked: HashSet::new(),
             reasons: false,
             from_review: false,
-            note: Note::default(),
             list: LongList::default(),
             library: Memo::default(),
             hits: Memo::default(),
             page_data: Memo::default(),
             review: Memo::default(),
-            similar: Memo::default(),
             _subs: subs,
         }
     }
@@ -188,29 +181,12 @@ impl Wiki {
         self.hub.read(cx).rows(table)
     }
 
-    // By proposal, the live claim it repeats.
-    fn similar(&self, cx: &App) -> Rc<HashMap<String, Row>> {
-        self.similar.get(self.hub.read(cx).rev, || {
-            let facts = self.rows("facts", cx);
-            rules::similar_live(&rules::proposals(facts), facts)
-        })
-    }
-
     fn query(&self, cx: &App) -> String {
         self.search.read(cx).value().trim().to_string()
     }
 
-    // The shown page: a live, proposed or retired page, or Memory with its summary.
+    // The shown page: a live, proposed or retired one.
     pub fn page(&self, id: &str, cx: &App) -> Option<Row> {
-        if id == MEMORY {
-            return Some(
-                json!({ "id": MEMORY, "profile": "work", "title": "Memory",
-                    "summary": "What Claude remembers about you and your work outside the wiki pages." })
-                .as_object()
-                .cloned()
-                .unwrap_or_default(),
-            );
-        }
         self.rows("pages", cx)
             .iter()
             .find(|p| text(p, "id") == id && !deleted(p) && state(p) != Some("rejected"))
@@ -219,14 +195,14 @@ impl Wiki {
 
     // Keeps what is typed in the open fields, for when they are left and when the app quits.
     pub fn stash(&self, cx: &mut App) {
-        for field in [&self.new_page, &self.ask, &self.draft, &self.edit] {
+        for field in [&self.new_page, &self.ask, &self.draft, &self.desk.edit] {
             field.stash(cx);
         }
     }
 
     // Escape closes every open field and gives up the text of the one it is pressed in.
     fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for field in [&mut self.new_page, &mut self.ask, &mut self.draft, &mut self.edit] {
+        for field in [&mut self.new_page, &mut self.ask, &mut self.draft, &mut self.desk.edit] {
             field.escape(window, cx);
         }
         self.back(window, cx);
@@ -239,18 +215,6 @@ impl Wiki {
         }
     }
 
-    // The claim that is edited or contested, with the text it has where the field writes.
-    fn edited(&self, cx: &App) -> Option<(Row, String)> {
-        let k = self.editing.as_ref().or(self.contesting.as_ref())?;
-        let f = self.find_fact(k, cx)?;
-        let row = if self.editing.is_some() {
-            text(&f, "text").to_string()
-        } else {
-            rules::contest_of(&f).map(|c| c.note).unwrap_or_default()
-        };
-        Some((f, row))
-    }
-
     pub fn go(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         self.stash(cx);
         self.view = view;
@@ -259,9 +223,8 @@ impl Wiki {
         }
         self.drafting = false;
         self.asking = false;
-        self.editing = None;
+        self.desk.close();
         self.cursor = None;
-        self.contesting = None;
         self.older_open = false;
         self.reasons = false;
         self.from_review = false;
@@ -271,15 +234,22 @@ impl Wiki {
         cx.notify();
     }
 
-    pub fn open(&mut self, id: Option<&str>, window: &mut Window, cx: &mut Context<Self>) {
-        self.go(View::Page(id.unwrap_or(MEMORY).to_string()), window, cx);
+    pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(View::Page(id.to_string()), window, cx);
+    }
+
+    // The claim where it lives: on its page, or on the Memory page.
+    fn open_claim(&mut self, f: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        match page_of(f) {
+            Some(id) => self.open(id, window, cx),
+            None => cx.emit(OpenMemory(key(f))),
+        }
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.stash(cx);
-        if self.editing.is_some() || self.contesting.is_some() || self.drafting || self.asking {
-            self.editing = None;
-            self.contesting = None;
+        if self.desk.is_open() || self.drafting || self.asking {
+            self.desk.close();
             self.drafting = false;
             self.asking = false;
             self.focus.focus(window, cx);
@@ -306,7 +276,7 @@ impl Wiki {
     }
 
     fn say(&mut self, text: impl Into<String>, undo: Vec<Change>, cx: &mut Context<Self>) {
-        self.note.say(text, undo);
+        self.desk.note.say(text, undo);
         cx.notify();
     }
 
@@ -315,54 +285,22 @@ impl Wiki {
         self.hub.update(cx, |h, cx| h.edit_row(table, row, patch, cx));
     }
 
-    // Applies the changes and keeps their undo for the note's Undo.
-    fn run(&mut self, changes: Vec<Change>, done: String, cx: &mut Context<Self>) {
-        self.hub.update(cx, |h, cx| h.apply(&changes, cx));
-        self.say(done, changes, cx);
-    }
-
-    fn edit_one(
-        &mut self,
-        table: &'static str,
-        row: &Row,
-        patch: Value,
-        undo: Value,
-        done: &str,
-        cx: &mut Context<Self>,
-    ) {
-        let change = Change {
-            table,
-            row: row.clone(),
-            patch: obj(patch),
-            undo: obj(undo),
-        };
-        self.run(vec![change], done.to_string(), cx);
-    }
-
-    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
-        self.note.close(undo, &self.hub, cx);
+    // Does something to a claim and shows what the note says of it.
+    fn act(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Desk, &mut App)) {
+        f(&mut self.desk, cx);
         cx.notify();
     }
 
-    fn approve(&mut self, list: Vec<Row>, cx: &mut Context<Self>) {
-        let n = list.len();
-        let changes = rules::approve_all_changes(&list, self.rows("pages", cx), self.rows("facts", cx), now_ms());
-        self.run(changes, format!("Approved {}", claims_n(n)), cx);
+    fn start_edit(&mut self, f: &Row, contest: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.stash(cx);
+        self.act(cx, |d, cx| d.start_edit(f, contest, window, cx));
     }
 
-    fn replace(&mut self, fact: &Row, old: &Row, cx: &mut Context<Self>) {
-        let mut f = fact.clone();
-        f.insert("replaces".into(), json!(text(old, "id")));
-        let mut changes = rules::approve_changes(&f, self.rows("pages", cx), self.rows("facts", cx), now_ms());
-        changes[0].patch.insert("replaces".into(), json!(text(old, "id")));
-        changes[0].undo.insert("replaces".into(), Value::Null);
-        self.run(changes, "Approved 1 claim, replacing the old one".into(), cx);
-    }
-
-    fn reject(&mut self, list: Vec<Row>, reason: Option<&str>, cx: &mut Context<Self>) {
-        let n = list.len();
-        let changes = rules::reject_changes(&list, self.rows("pages", cx), self.rows("facts", cx), reason, now_ms());
-        self.run(changes, format!("Rejected {}", claims_n(n)), cx);
+    fn save_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.desk.save_edit(window, cx) {
+            self.focus.focus(window, cx);
+        }
+        cx.notify();
     }
 
     fn create_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -380,7 +318,7 @@ impl Wiki {
         let page = rules::new_page(uuid::Uuid::new_v4().to_string(), &title, sort, "work", now_ms());
         let id = text(&page, "id").to_string();
         self.write("pages", &page, json!({}), cx);
-        self.open(Some(&id), window, cx);
+        self.open(&id, window, cx);
     }
 
     pub fn start_adding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -398,7 +336,7 @@ impl Wiki {
         cx.notify();
     }
 
-    // Proposes the draft on a page, or saves it to Memory replacing a claim it restates.
+    // Proposes the draft on the open page.
     fn save_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let View::Page(id) = self.view.clone() else { return };
         let Some(page) = self.page(&id, cx) else { return };
@@ -414,117 +352,10 @@ impl Wiki {
             return;
         }
         let new_id = uuid::Uuid::new_v4().to_string();
-        if id != MEMORY {
-            let fact = rules::new_fact(new_id, &body, Some(&id), text(&page, "profile"), now_ms());
-            self.edit_one("facts", &fact, json!({}), json!({ "deleted": 1 }), "Claim proposed", cx);
-            return;
-        }
-        let Some(fact) = rules::memory_claim(new_id, &body, "work", now_ms()) else {
-            return;
-        };
-        let old = rules::restated_claim(&body, self.rows("facts", cx), "work").cloned();
-        let mut changes = vec![Change {
-            table: "facts",
-            row: fact.clone(),
-            patch: obj(old.as_ref().map_or(json!({}), |o| json!({ "replaces": text(o, "id") }))),
-            undo: obj(json!({ "deleted": 1 })),
-        }];
-        if let Some(o) = &old {
-            changes.push(Change {
-                table: "facts",
-                row: o.clone(),
-                patch: obj(json!({ "superseded_by": text(&fact, "id") })),
-                undo: obj(json!({ "superseded_by": null })),
-            });
-        }
-        let done = if old.is_some() {
-            "Saved to Memory, replacing a similar claim"
-        } else {
-            "Saved to Memory"
-        };
-        self.run(changes, done.into(), cx);
-    }
-
-    fn start_edit(&mut self, f: &Row, contest: bool, window: &mut Window, cx: &mut Context<Self>) {
-        self.stash(cx);
-        if contest {
-            self.contesting = Some(key(f));
-            self.editing = None;
-        } else {
-            self.editing = Some(key(f));
-            self.contesting = None;
-        }
-        if let Some((_, row)) = self.edited(cx) {
-            let field = if contest { "contest" } else { "text" };
-            self.edit.fill(format!("claim:{}:{field}", key(f)), &row, window, cx);
-        }
-        self.edit.input.update(cx, |i, cx| i.focus(window, cx));
-        cx.notify();
-    }
-
-    // The text wins or gives way in the open field; saving stays with Enter.
-    fn settle_edit(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((_, row)) = self.edited(cx) {
-            self.edit.settle(&row, mine, window, cx);
-        }
-        self.edit.input.update(cx, |i, cx| i.focus(window, cx));
-        cx.notify();
-    }
-
-    fn find_fact(&self, k: &str, cx: &App) -> Option<Row> {
-        self.rows("facts", cx).iter().find(|f| key(f) == k).cloned()
-    }
-
-    fn save_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((f, row)) = self.edited(cx) else {
-            return self.say("Not saved: this claim is gone", Vec::new(), cx);
-        };
-        self.edit.follow(&row, window, cx);
-        if !self.edit.may_save(&row, cx) {
-            return cx.notify();
-        }
-        let typed = self.edit.text(cx);
-        if let Some(kind) = never_store(&typed) {
-            return self.say(format!("Not saved: it contains {kind}"), Vec::new(), cx);
-        }
-        self.edit.clear(window, cx);
-        if self.editing.take().is_some() {
-            if let Some(next) = edited_claim_text(Some(&row), &typed) {
-                let old = json!({ "text": row });
-                self.edit_one("facts", &f, json!({ "text": next }), old, "Claim updated", cx);
-            }
-        } else if self.contesting.take().is_some() && (row.is_empty() || typed.trim() != row) {
-            let c = json!({ "by": "you", "at": now_ms(), "note": typed.trim() }).to_string();
-            self.edit_one(
-                "facts",
-                &f,
-                json!({ "contested": c }),
-                json!({ "contested": f.get("contested").cloned().unwrap_or(Value::Null) }),
-                "Claim contested",
-                cx,
-            );
-        }
-        self.focus.focus(window, cx);
-        cx.notify();
-    }
-
-    fn confirm(&mut self, f: &Row, cx: &mut Context<Self>) {
-        let undo = json!({ "at": f.get("at").cloned().unwrap_or(Value::Null) });
-        self.edit_one("facts", f, json!({ "at": now_ms() }), undo, "Claim confirmed", cx);
-    }
-
-    fn set_state(&mut self, f: &Row, retire: bool, cx: &mut Context<Self>) {
-        let (to, from, done) = if retire {
-            (json!("retired"), Value::Null, "Claim retired")
-        } else {
-            (Value::Null, json!("retired"), "Claim restored")
-        };
-        self.edit_one("facts", f, json!({ "state": to }), json!({ "state": from }), done, cx);
-    }
-
-    fn resolve(&mut self, f: &Row, cx: &mut Context<Self>) {
-        let undo = json!({ "contested": f.get("contested").cloned().unwrap_or(Value::Null) });
-        self.edit_one("facts", f, json!({ "contested": null }), undo, "Marked as resolved", cx);
+        let fact = rules::new_fact(new_id, &body, Some(&id), text(&page, "profile"), now_ms());
+        self.act(cx, |d, cx| {
+            d.edit_one("facts", &fact, json!({}), json!({ "deleted": 1 }), "Claim proposed", cx);
+        });
     }
 
     fn cite(&mut self, f: &Row, page: &str, cx: &mut Context<Self>) {
@@ -535,14 +366,16 @@ impl Wiki {
 
     fn archive(&mut self, page: &Row, window: &mut Window, cx: &mut Context<Self>) {
         let done = format!("Archived {}", page_title(page));
-        self.edit_one(
-            "pages",
-            page,
-            json!({ "state": "retired" }),
-            json!({ "state": null }),
-            &done,
-            cx,
-        );
+        self.act(cx, |d, cx| {
+            d.edit_one(
+                "pages",
+                page,
+                json!({ "state": "retired" }),
+                json!({ "state": null }),
+                done,
+                cx,
+            );
+        });
         // The index keeps its place when a row in it is archived.
         if self.view != View::Index {
             self.go(View::Index, window, cx);
@@ -569,7 +402,7 @@ impl Wiki {
         }
         self.sending = Some(self.ask.key().to_string());
         let page = match &self.view {
-            View::Page(id) if id != MEMORY => Some(id.clone()),
+            View::Page(id) => Some(id.clone()),
             _ => None,
         };
         let profile = page
@@ -621,7 +454,7 @@ impl Wiki {
                         "sections": rules::sections(pages).iter().map(|(n, ps)| json!({
                             "name": n, "pages": ps.iter().map(page_title).collect::<Vec<_>>(),
                         })).collect::<Vec<_>>(),
-                        "stale": rules::stale_facts(facts, pages, self.rows("meetings", cx), now).len(),
+                        "stale": index::stale_on_pages(facts, pages, self.rows("meetings", cx), now).len(),
                         "drift": rules::drift_facts(facts, pages, self.rows("meetings", cx), now, 90).len(),
                         "sheet": self.sheet.map(|s| format!("{s:?}").to_lowercase()),
                     })
@@ -635,7 +468,7 @@ impl Wiki {
                 }
             }
             View::Page(id) => {
-                let pid = (id != MEMORY).then_some(id.as_str());
+                let pid = Some(id.as_str());
                 json!({
                     "kind": "page",
                     "id": id,
@@ -647,8 +480,8 @@ impl Wiki {
                     "pending": rules::proposals(facts).iter().filter(|f| page_of(f) == pid).count(),
                     "older": rules::older_claims(facts, pid, now).len(),
                     "drafting": self.drafting,
-                    "editing": self.editing,
-                    "contesting": self.contesting,
+                    "editing": self.desk.editing,
+                    "contesting": self.desk.contesting,
                     "asking": self.asking,
                 })
             }
@@ -665,11 +498,14 @@ impl Wiki {
                 })
             }
         };
-        let clash = self.edited(cx).is_some_and(|(_, row)| self.edit.clash(&row, cx));
+        let clash = self
+            .desk
+            .edited(cx)
+            .is_some_and(|(_, row)| self.desk.edit.clash(&row, cx));
         json!({
-            "view": view, "query": self.query(cx), "note": self.note.text, "undo": self.note.can_undo(),
+            "view": view, "query": self.query(cx), "note": self.desk.note.text, "undo": self.desk.note.can_undo(),
             "typed": { "page": self.new_page.text(cx), "ask": self.ask.text(cx),
-                "claim": self.draft.text(cx), "edit": self.edit.text(cx) },
+                "claim": self.draft.text(cx), "edit": self.desk.edit.text(cx) },
             "clash": clash,
         })
     }
@@ -677,8 +513,8 @@ impl Wiki {
     // What the last action did, with its Undo.
     fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = crate::theme::Theme::of(cx).c;
-        let close = cx.listener(|w, undo: &bool, _, cx| w.close_note(*undo, cx));
-        self.note.el("wiki-note", close, &c)
+        let close = cx.listener(|w, undo: &bool, _, cx| w.act(cx, |d, cx| d.close_note(*undo, cx)));
+        self.desk.note.el("wiki-note", close, &c)
     }
 }
 
@@ -701,8 +537,4 @@ impl Render for Wiki {
             .child(body)
             .children(note)
     }
-}
-
-fn claims_n(n: usize) -> String {
-    format!("{n} claim{}", if n == 1 { "" } else { "s" })
 }

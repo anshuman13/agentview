@@ -337,13 +337,8 @@ impl HubSearch {
             Pick::Hit(group, h) => match (group, h.page.clone()) {
                 ("tasks", Some(page)) => (Kind::Meeting, Hit { id: page, ..h }),
                 ("tasks", None) => (Kind::Task, h),
-                ("wiki", page) => (
-                    Kind::Wiki,
-                    Hit {
-                        id: page.unwrap_or_default(),
-                        ..h
-                    },
-                ),
+                ("wiki", Some(page)) => (Kind::Wiki, Hit { id: page, ..h }),
+                ("wiki", None) => (Kind::Memory, h),
                 ("jobs", _) => (Kind::Job, h),
                 ("transcripts", _) => {
                     said = Some(parse_query(&self.query(cx)).words.join(" "));
@@ -353,7 +348,7 @@ impl HubSearch {
             },
         };
         let q = self.query(cx);
-        if !(kind == Kind::Wiki && h.id.is_empty()) {
+        if kind != Kind::Memory {
             let k = format!("{}:{}:{}", kind.name(), h.profile, h.id);
             self.recent.update(cx, |r, cx| r.opened(&q, &k, cx));
         }

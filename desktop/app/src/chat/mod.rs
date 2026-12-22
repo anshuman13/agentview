@@ -19,6 +19,7 @@ mod voice;
 pub use composer::{Composer, message};
 pub use pending::{Picks, answers, asked, pick, sends_on_click};
 pub use rows::{Kind, Row, line_count, plan, rows, step_label};
+pub(crate) use timeline::markdown;
 
 use std::collections::{HashMap, HashSet};
 

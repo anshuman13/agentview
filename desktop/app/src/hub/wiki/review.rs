@@ -43,9 +43,9 @@ impl Wiki {
     fn decide(&mut self, approve: bool, reason: Option<&str>, cx: &mut Context<Self>) {
         let list = self.chosen(cx);
         if approve {
-            self.approve(list, cx);
+            self.act(cx, |d, cx| d.approve(&list, cx));
         } else {
-            self.reject(list, reason, cx);
+            self.act(cx, |d, cx| d.reject(&list, reason, cx));
         }
         self.picked.clear();
         self.reasons = false;
@@ -66,7 +66,7 @@ impl Wiki {
             Some(chat) => format!("{meta} · chat {chat}"),
             None => meta,
         };
-        let (pick, one, open) = (k.clone(), f.clone(), rules::page_of(f).map(str::to_string));
+        let (pick, one, open) = (k.clone(), f.clone(), f.clone());
         let replaced = rules::replaced_claim(f, self.rows("facts", cx));
         let bare = replaced.is_none() && similar.is_none();
         let mut el = div().flex().flex_col().child(
@@ -97,7 +97,7 @@ impl Wiki {
                         .tooltip(|w, cx| Tooltip::new("Open page").build(w, cx))
                         .on_click(cx.listener(move |w, _, window, cx| {
                             cx.stop_propagation();
-                            w.open(open.as_deref(), window, cx);
+                            w.open_claim(&open, window, cx);
                             w.from_review = true;
                         })),
                 )
@@ -105,7 +105,7 @@ impl Wiki {
                     kit::chip(format!("approve-{k}"), "Approve", false, &c).on_click(cx.listener(
                         move |w, _, _, cx| {
                             cx.stop_propagation();
-                            w.approve(vec![one.clone()], cx);
+                            w.act(cx, |d, cx| d.approve(std::slice::from_ref(&one), cx));
                         },
                     )),
                 ),
@@ -130,7 +130,7 @@ impl Wiki {
             el = el.child(
                 label("Similar to", text(s, "text")).child(
                     small(format!("replace-{k}"), "Replace it")
-                        .on_click(cx.listener(move |w, _, _, cx| w.replace(&fact, &old, cx))),
+                        .on_click(cx.listener(move |w, _, _, cx| w.act(cx, |d, cx| d.replace(&fact, &old, cx)))),
                 ),
             );
         }
@@ -210,7 +210,7 @@ impl Wiki {
                 Item::Section(i) => in_column(w.review_section(&v.sections[i], cx), GAP),
                 Item::Claim(i, j) => {
                     let claims = &v.sections[i].claims;
-                    let (f, similar) = (&claims[j], w.similar(cx));
+                    let (f, similar) = (&claims[j], w.desk.similar(cx));
                     let (first, last) = (j == 0, j + 1 == claims.len());
                     let el = w.review_row(f, similar.get(&key(f)), (first, last), cx);
                     let above = if first { tokens::SPACE_8 } else { px(0.) };

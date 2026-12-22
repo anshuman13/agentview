@@ -4,6 +4,7 @@ mod finance;
 mod git;
 mod hub;
 mod language;
+mod memory;
 mod ops;
 mod sessions;
 mod settings;
@@ -24,6 +25,7 @@ pub use git::{
 pub use language::{
     TsCompletion, TsDetails, TsDiagnostic, TsEdit, TsInfo, TsReply, TsSignature, TsSpan, TsSymbol, has_language,
 };
+pub use memory::{Forgotten, MemoryFile};
 pub use sessions::SavedSession;
 pub use sse::{BACKOFF_SECONDS, SseItem, SseParser, backoff_ms};
 pub use stream::{EventStream, StreamEvent};

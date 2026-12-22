@@ -29,13 +29,14 @@ use crate::hub::board::{self, Board};
 use crate::hub::home::{Go, Home, OpenMeeting, OpenTask};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
+use crate::hub::memory::{self, Memory, OpenSession};
 use crate::hub::search::recent::Recents;
 use crate::hub::search::rules::Kind;
 use crate::hub::search::{self, HubSearch};
 use crate::hub::setup::ShowMacs;
 use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
-use crate::hub::wiki::{self, AskChat, Wiki};
+use crate::hub::wiki::{self, AskChat, OpenMemory, Wiki};
 use crate::net::{Api, server, set_server};
 use crate::ops::OpenChat;
 use crate::ops::deploy::Deploy;
@@ -91,6 +92,7 @@ pub struct Shell {
     tasks: Entity<Tasks>,
     meetings: Entity<Meetings>,
     wiki: Entity<Wiki>,
+    memory: Entity<Memory>,
     board: Entity<Board>,
     jobs: Entity<Jobs>,
     hub_search: Entity<HubSearch>,
@@ -123,6 +125,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     tasks::init(cx);
     meetings::init(cx);
     wiki::init(cx);
+    memory::init(cx);
     board::init(cx);
     jobs::init(cx);
     search::init(cx);
@@ -257,6 +260,7 @@ impl Shell {
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
+        let memory = cx.new(|cx| Memory::new(hub.clone(), window, cx));
         let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), recent, window, cx));
@@ -322,6 +326,12 @@ impl Shell {
                     s.wiki.update(cx, |p, cx| p.asked(sent, window, cx));
                 });
             }),
+            cx.subscribe_in(&wiki, window, |s, _, open: &OpenMemory, window, cx| {
+                s.open_memory(&open.0, window, cx);
+            }),
+            cx.subscribe(&memory, |s, _, open: &OpenSession, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
+            }),
             cx.subscribe_in(&ask, window, |s, _, ask: &AskChat, window, cx| {
                 s.ask_chat(ask, window, cx, |s, sent, window, cx| {
                     s.ask.update(cx, |p, cx| p.asked(sent, window, cx));
@@ -378,8 +388,8 @@ impl Shell {
             ($($page:ident),*) => { $(subs.push(cx.observe(&$page, |s, _, _| s.frames.ask(Cause::Page)));)* };
         }
         pages!(
-            transcript, workspace, home, tasks, meetings, wiki, board, jobs, hub_search, summary, finance, travel,
-            deploy, pulls, mcp, usage, settings, design, sketches
+            transcript, workspace, home, tasks, meetings, wiki, memory, board, jobs, hub_search, summary, finance,
+            travel, deploy, pulls, mcp, usage, settings, design, sketches
         );
         Theme::sync_components(window, cx);
         wake::window(window, cx);
@@ -396,6 +406,7 @@ impl Shell {
             tasks,
             meetings,
             wiki,
+            memory,
             board,
             jobs,
             hub_search,
@@ -427,6 +438,7 @@ impl Shell {
         self.tasks.update(cx, |p, cx| p.save_typed(cx));
         self.meetings.update(cx, |p, cx| p.save_typed(cx));
         self.wiki.update(cx, |p, cx| p.stash(cx));
+        self.memory.update(cx, |p, cx| p.stash(cx));
         self.board.update(cx, |p, cx| p.save_typed(cx));
         self.jobs.update(cx, |p, cx| p.save(cx));
         self.travel.update(cx, |p, cx| p.hold_typed(cx));
@@ -470,6 +482,9 @@ impl Shell {
         }
         if page == Page::Wiki {
             self.wiki.read(cx).focus.clone().focus(window, cx);
+        }
+        if page == Page::Memory {
+            self.memory.update(cx, |m, cx| m.show(window, cx));
         }
         if page == Page::Board {
             self.board.read(cx).focus.clone().focus(window, cx);
@@ -563,6 +578,12 @@ impl Shell {
         .detach();
     }
 
+    // Shows a memory by its row key, or the page for none.
+    fn open_memory(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |b, cx| b.open_page(Page::Memory, cx));
+        self.memory.update(cx, |m, cx| m.open(k, window, cx));
+    }
+
     // A Search hit opens its page: a task's sheet, a meeting, a Library page or a routine.
     fn open_hit(&mut self, open: &search::Open, window: &mut Window, cx: &mut Context<Self>) {
         let k = format!("{}:{}", open.profile, open.id);
@@ -588,9 +609,9 @@ impl Shell {
             }
             Kind::Wiki => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Wiki, cx));
-                let id = Some(open.id.as_str()).filter(|i| !i.is_empty());
-                self.wiki.update(cx, |w, cx| w.open(id, window, cx));
+                self.wiki.update(cx, |w, cx| w.open(&open.id, window, cx));
             }
+            Kind::Memory => self.open_memory(&k, window, cx),
             Kind::Job => {
                 self.sidebar.update(cx, |b, cx| b.open_page(Page::Jobs, cx));
                 if let Some(j) = find("jobs", cx) {
@@ -801,6 +822,7 @@ impl Shell {
             "tasks": self.tasks.read(cx).bridge_state(cx),
             "meetings": self.meetings.read(cx).bridge_state(cx),
             "wiki": self.wiki.read(cx).bridge_state(cx),
+            "memory": self.memory.read(cx).bridge_state(cx),
             "board": self.board.read(cx).bridge_state(cx),
             "jobs": self.jobs.read(cx).bridge_state(cx),
             "hubSearch": self.hub_search.read(cx).bridge_state(cx),
@@ -1004,6 +1026,7 @@ impl Render for Shell {
             }
             Page::Meetings => self.meetings.clone().into_any_element(),
             Page::Wiki => self.wiki.clone().into_any_element(),
+            Page::Memory => self.memory.clone().into_any_element(),
             Page::Board => {
                 self.board.update(cx, |p, _| p.room = room);
                 self.board.clone().into_any_element()

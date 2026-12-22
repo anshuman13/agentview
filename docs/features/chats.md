@@ -205,6 +205,7 @@ from `/api/memory` (a Codex chat lists AGENTS.md and `~/.codex/AGENTS.md`).
   the files of every agent, and the folder's own CLAUDE.md or AGENTS.md (`rules`) can be saved but not removed
 - A memory row is marked Conflicts (like a Memory claim you rejected), In wiki (a current claim restates it) or Stale
   (over 90 days old), by `memoryMark` and `shared/fixtures/memory-marks.json`
+- On the desktop the files are on the Memory page ([hub.md](hub.md#memory-desktop))
 - "From the wiki" lists the Memory claims new chats get: pinned first, then newest, up to 6000 characters
   (`shared/fixtures/preferences-left.json`), each with Open in wiki and Retire
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote

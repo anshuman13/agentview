@@ -3,7 +3,7 @@ use gpui_kit::component::input::{Escape, Input};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{Hit, Kind, SCOPES, filter_chips_shown, hit_meta};
+use super::rules::{Hit, SCOPES, filter_chips_shown, hit_meta};
 use super::{CONTEXT, HubSearch, Pick, ScopeGroup};
 use crate::hub::tasks::search::{TASK_CHIPS, has_token, toggle_token};
 use crate::theme::{Theme, kit, tokens};
@@ -15,6 +15,7 @@ fn scope_icon(key: &str) -> &'static str {
         "meetings" | "meeting" => "calendar",
         "transcripts" => "mic",
         "wiki" => "book",
+        "memory" => "lightbulb",
         "jobs" | "job" => "history",
         _ => "search",
     }
@@ -30,22 +31,20 @@ impl HubSearch {
                 h.title_hits.clone(),
                 hit_meta(h, true),
                 h.done,
-                scope_icon(key),
+                scope_icon(if *key == "wiki" && h.page.is_none() {
+                    "memory"
+                } else {
+                    key
+                }),
             ),
             Pick::Opened(kind, h) => {
                 let h: &Hit = h;
-                let key = match kind {
-                    Kind::Task => "task",
-                    Kind::Meeting => "meeting",
-                    Kind::Wiki => "wiki",
-                    Kind::Job => "job",
-                };
                 (
                     h.title.clone(),
                     h.title_hits.clone(),
                     hit_meta(h, true),
                     h.done,
-                    scope_icon(key),
+                    scope_icon(kind.name()),
                 )
             }
         };

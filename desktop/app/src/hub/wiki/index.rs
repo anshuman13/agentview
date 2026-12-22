@@ -1,5 +1,5 @@
 // How the Library index draws: the head (search, New page, Feed, Ask, Archived), search results, or Review, the
-// overview, Memory, the sections and Needs a look; plus the shared row and button pieces the other views use.
+// overview, the sections and Needs a look; plus the shared row and button pieces the other views use.
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -10,6 +10,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
+use serde_json::json;
 
 use super::rules::{self, FeedKind, page_of, page_title};
 use super::{Sheet, View, Wiki};
@@ -83,7 +84,7 @@ enum Item {
     Sheet(Sheet),
     NewPage,
     ToReview,
-    Top,
+    Overview,
     NoPages,
     Section(usize),
     Page(usize, usize),
@@ -100,6 +101,7 @@ enum Item {
 
 // What the index shows of all pages and claims, computed once per change of the rows.
 pub struct Library {
+    overview: Option<Row>,
     pub sections: Vec<(String, Vec<Row>)>,
     pub stats: HashMap<Option<String>, rules::PageStats>,
     pub proposed: HashSet<String>,
@@ -116,6 +118,13 @@ pub struct Hits {
     claims_n: usize,
 }
 
+// The claims to confirm here. The memories among them are on the Memory page.
+pub fn stale_on_pages(facts: &[Row], pages: &[Row], meetings: &[Row], now: i64) -> Vec<Row> {
+    let mut out = rules::stale_facts(facts, pages, meetings, now);
+    out.retain(|f| page_of(f).is_some());
+    out
+}
+
 impl Wiki {
     pub fn library(&self, cx: &App) -> Rc<Library> {
         self.library.get(self.hub.read(cx).stamp(), || {
@@ -126,12 +135,13 @@ impl Wiki {
             );
             let now = now_ms();
             Library {
+                overview: rules::overview(pages),
                 sections: rules::sections(pages),
                 stats: rules::stats_by_page(facts),
                 proposed: rules::proposed_page_ids(facts),
                 waiting: rules::page_proposals(facts).len(),
                 archived: !rules::archived_pages(pages).is_empty(),
-                stale: rules::stale_facts(facts, pages, meetings, now),
+                stale: stale_on_pages(facts, pages, meetings, now),
                 drift: rules::drift_facts(facts, pages, meetings, now, 90),
             }
         })
@@ -224,7 +234,7 @@ impl Wiki {
                     } else {
                         ""
                     };
-                    let (pid, anchor) = (page_of(&f).map(str::to_string), key(&f));
+                    let (claim, anchor) = (f.clone(), key(&f));
                     out = out.child(
                         nav(
                             format!("feed-{anchor}"),
@@ -232,7 +242,7 @@ impl Wiki {
                             Some(format!("{page} · {by}{}{flag}", ago(at))),
                             &c,
                         )
-                        .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx))),
+                        .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx))),
                     );
                 }
             }
@@ -252,14 +262,8 @@ impl Wiki {
                             kit::chip(format!("restore-{}", key(&p)), "Restore", false, &c).on_click(cx.listener(
                                 move |w, _, _, cx| {
                                     let done = format!("Restored {}", page_title(&row));
-                                    w.edit_one(
-                                        "pages",
-                                        &row,
-                                        serde_json::json!({ "state": null }),
-                                        serde_json::json!({ "state": "retired" }),
-                                        &done,
-                                        cx,
-                                    );
+                                    let (to, from) = (json!({ "state": null }), json!({ "state": "retired" }));
+                                    w.act(cx, |d, cx| d.edit_one("pages", &row, to, from, done, cx));
                                 },
                             )),
                         ),
@@ -286,7 +290,7 @@ impl Wiki {
             meta,
             &c,
         )
-        .on_click(cx.listener(move |w, _, window, cx| w.open(Some(&id), window, cx)))
+        .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)))
     }
 
     fn hit_claims(&self, hits: &Hits, plain: &str, cx: &mut Context<Self>) -> Div {
@@ -302,10 +306,9 @@ impl Wiki {
             .iter()
             .map(|f| {
                 let body = text(f, "text").to_string();
-                let pid = page_of(f).map(str::to_string);
-                let meta = pid.as_deref().map_or_else(|| "Memory".to_string(), title);
+                let (meta, claim) = (page_of(f).map_or_else(|| "Memory".to_string(), title), f.clone());
                 hit_row(format!("claim-hit-{}", key(f)), "note", lit(&body, plain, &c), meta, &c)
-                    .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
+                    .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
                     .into_any_element()
             })
             .collect();
@@ -348,32 +351,15 @@ impl Wiki {
             .on_click(cx.listener(|w, _, window, cx| w.go(View::Review, window, cx)))
     }
 
-    // The overview page and Memory.
-    fn top_el(&self, cx: &mut Context<Self>) -> Div {
+    fn overview_el(&self, o: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut top: Vec<AnyElement> = Vec::new();
-        if let Some(o) = rules::overview(self.rows("pages", cx)) {
-            let id = text(&o, "id").to_string();
-            top.push(
-                kit::row("wiki-overview", &c)
-                    .child(kit::tile("home", c.accent))
-                    .child(kit::lines(page_title(&o), Some(text(&o, "summary").to_string()), &c))
-                    .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                    .on_click(cx.listener(move |w, _, window, cx| w.open(Some(&id), window, cx)))
-                    .into_any_element(),
-            );
-        }
-        let memory = self.library(cx).stats.get(&None).map_or(0, |s| s.claims);
-        top.push(
-            kit::row("wiki-memory", &c)
-                .child(kit::tile("sparkle", c.accent))
-                .child(kit::lines("Memory", Some("What Claude remembers about you".into()), &c))
-                .child(kit::meta(plural(memory, "claim"), c.fg_muted))
-                .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                .on_click(cx.listener(|w, _, window, cx| w.open(None, window, cx)))
-                .into_any_element(),
-        );
-        kit::list(top, px(54.), &c)
+        let id = text(o, "id").to_string();
+        let row = kit::row("wiki-overview", &c)
+            .child(kit::tile("home", c.accent))
+            .child(kit::lines(page_title(o), Some(text(o, "summary").to_string()), &c))
+            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)));
+        kit::list(vec![row.into_any_element()], px(54.), &c)
     }
 
     fn page_row(&self, p: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -394,7 +380,7 @@ impl Wiki {
                         w.archive(&row, window, cx);
                     })),
             )
-            .on_click(cx.listener(move |w, _, window, cx| w.open(Some(&id), window, cx)))
+            .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)))
     }
 
     // Needs a look: stale claims to confirm and claims a later decision may have changed.
@@ -413,9 +399,6 @@ impl Wiki {
     }
 
     fn claim_page(&self, f: &Row, cx: &App) -> String {
-        if page_of(f).is_none() {
-            return "Memory".into();
-        }
         self.rows("pages", cx)
             .iter()
             .find(|p| Some(text(p, "id")) == page_of(f) && text(p, "profile") == text(f, "profile"))
@@ -433,7 +416,7 @@ impl Wiki {
         };
         let page = self.claim_page(f, cx);
         let meta = format!("Stale · {page} · {}{used}", plural(months as usize, "month"));
-        let (pid, row) = (page_of(f).map(str::to_string), f.clone());
+        let (claim, row) = (f.clone(), f.clone());
         kit::row(SharedString::from(format!("stale-{}", key(f))), &c)
             .child(kit::icon("history", px(15.), c.warn))
             .child(kit::lines(text(f, "text").to_string(), Some(meta), &c))
@@ -441,11 +424,11 @@ impl Wiki {
                 kit::chip(format!("confirm-{}", key(f)), "Confirm", false, &c).on_click(cx.listener(
                     move |w, _, _, cx| {
                         cx.stop_propagation();
-                        w.confirm(&row, cx);
+                        w.act(cx, |d, cx| d.confirm(&row, cx));
                     },
                 )),
             )
-            .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
+            .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
 
     fn drift_row(&self, f: &Row, d: &Decision, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -457,11 +440,11 @@ impl Wiki {
             when(d.at, now_ms()),
             d.text
         );
-        let pid = page_of(f).map(str::to_string);
+        let claim = f.clone();
         kit::row(SharedString::from(format!("drift-{}", key(f))), &c)
             .child(kit::icon("warning", px(15.), c.warn))
             .child(kit::lines(text(f, "text").to_string(), Some(meta), &c))
-            .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
+            .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
 
     pub fn index_el(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -491,7 +474,9 @@ impl Wiki {
             if lib.waiting > 0 {
                 items.push((Item::ToReview, "review".into(), None));
             }
-            items.push((Item::Top, "top".into(), None));
+            if lib.overview.is_some() {
+                items.push((Item::Overview, "overview".into(), None));
+            }
             if lib.sections.is_empty() && !self.adding {
                 items.push((Item::NoPages, "none".into(), None));
             }
@@ -553,7 +538,7 @@ impl Wiki {
                     in_column(w.field_el(icon, &w.new_page.input, &c), gap)
                 }
                 Item::ToReview => in_column(w.to_review(lib.waiting, cx), gap),
-                Item::Top => in_column(w.top_el(cx), gap),
+                Item::Overview => in_column(div().children(lib.overview.as_ref().map(|o| w.overview_el(o, cx))), gap),
                 Item::NoPages => in_column(kit::empty("No pages yet", &c), gap),
                 Item::Section(i) => {
                     let (name, pages) = &lib.sections[i];

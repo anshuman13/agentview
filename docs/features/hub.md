@@ -31,7 +31,7 @@ choice is there when it opens again.
 A field with its own Save or Enter is never written by itself. What was typed in it is kept in the same file when the
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
-page has its own), and for a new task, a task's new checklist item
+page has its own), for Memory's new memory, edit and file edit, and for a new task, a task's new checklist item
 and a new card's title (one per column and lane). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
 Keep mine, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
 its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
@@ -278,10 +278,10 @@ only Open.
 ### Library
 
 The wiki is built from claims with sources (Slack, Linear, PR, Doc, Meeting, Chat). A page belongs to Teams, Projects,
-People, Practices or Pages; claims without a page are Memory.
+People, Practices or Pages; claims without a page are Memory, which has its own page on the desktop.
 
 - **Index**: a search over pages and claims, New page, Propose claim (phone), Ask (a new chat with the claims), Review,
-  Memory and the sections with Needs review marks
+  the sections with Needs review marks, and Memory on the phone
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
@@ -298,9 +298,27 @@ People, Practices or Pages; claims without a page are Memory.
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
 
-The desktop page is `desktop/app/src/hub/wiki/`; it has no rename, Notes, row menus, or opening of a mentioned task or
+The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, row menus, or opening of a mentioned task or
 meeting. The phone also has Notes, Rename, Copy as Markdown, Open chat on a claim a chat proposed, and swipes to approve
 and reject. In read-only mode it hides every write.
+
+### Memory (desktop)
+
+What every new chat is told, and the rules and memory files of each folder. Under the title it says how many memories reach
+new chats (`preferences-left.json`). One search covers memories, folders and files; the filter shows both profiles or one.
+
+- **Groups**, in this order, each hidden when empty (`memory-groups.json`): Needs your OK, You (pinned first, then newest),
+  Still true? (over 90 days old and not used lately), Projects, and a folded Retired
+- **A row** says where the memory came from, when, and its chat as a link. A suggestion has Approve and Reject, a memory
+  saved from your words has Undo for 14 days, an old one Retire and Confirm. A click shows Edit, Pin, Retire and Open chat.
+  All have Undo. What replaces a pinned memory is pinned too
+- **Remember** saves a memory at once, in the profile shown (Work for both), in place of one it restates
+- **Projects**: a folder opens its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
+  and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.
+  The files are read when the folder opens and after an edit. A file an agent changed meanwhile is not written over
+- A search hit on a memory opens it here
+
+The page is `desktop/app/src/hub/memory/`.
 
 ### Routines
 

@@ -9,7 +9,7 @@ Left to right: the activity bar, the sidebar, the page (or the editor) and the c
 bottom, and the terminal opens over it.
 
 - **Activity bar**: the sidebar toggle, then Codex, Explorer, Source control, GitHub pull requests, Sessions and
-  Workspace, then MCP servers, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the part
+  Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the part
   above Settings scrolls. No page is a web view; only the Sketches preview is
 - **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning; Search hub, Slack summary and
   Design system under More. Up and Down move through the pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`)

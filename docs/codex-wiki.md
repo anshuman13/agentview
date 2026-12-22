@@ -23,7 +23,7 @@ No data goes in the code: this repo is public, so there is no sample data or fix
 
 ## Claude proposes claims
 
-Any chat can propose wiki claims on its own judgement; nothing goes live until I approve it in Codex. Memory has one way in from chats: the learner (see Learning from chats).
+Any chat can propose wiki claims on its own judgement; nothing goes live until I approve it in Codex. Memory has one way in from chats: the learner (see Learning from chats). On the desktop memories are approved, edited and retired on the Memory page ([hub.md](features/hub.md#memory-desktop)), not in the Library.
 The data lives only in the hub database, never in this repo.
 
 ### Tools
