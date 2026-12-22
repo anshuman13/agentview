@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use crate::hub::Hub;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::rules::starts;
+use crate::hub::plan::split_estimate;
 use crate::hub::rows::{live, meeting_title, shown_title};
 use crate::hub::search::rules::{Kind as Hit, is_task};
 use crate::hub::wiki::rules::page_title;
@@ -94,6 +95,13 @@ pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
     out
 }
 
+// A task's title without its estimate, as the Tasks page shows it.
+fn task_label(r: &HubRow) -> String {
+    let title = shown_title(r);
+    let (plain, _) = split_estimate(&title);
+    if plain.is_empty() { title } else { plain }
+}
+
 // The hub's open tasks, meetings with the latest first, Library pages and routines.
 pub fn hub_commands(hub: &Hub) -> Vec<Command> {
     let hit = |kind: Kind, of: Hit, r: &HubRow, label: String, more: String| {
@@ -103,7 +111,7 @@ pub fn hub_commands(hub: &Hub) -> Vec<Command> {
     let tasks = hub.rows("items").iter();
     let tasks = tasks.filter(|r| is_task(r) && text(r, "status") != "done");
     let mut out: Vec<Command> = tasks
-        .map(|r| hit(Kind::Task, Hit::Task, r, shown_title(r), String::new()))
+        .map(|r| hit(Kind::Task, Hit::Task, r, task_label(r), String::new()))
         .collect();
     let mut meetings: Vec<&HubRow> = live(hub.rows("meetings")).collect();
     meetings.sort_by_key(|m| std::cmp::Reverse(starts(m)));
