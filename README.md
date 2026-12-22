@@ -24,6 +24,7 @@ installed and their logins.
 | `bun run native [-- <adb serial>]` | Test and build the native Android app (`android/`), and install it on that device |
 | `bun run check` | Format, lint, type checks and all unit tests |
 | `bun run test` | Unit tests only (server, shared and scripts) |
+| `bun run bump [minor\|major]` | Print the version both apps show, or raise it; the last number rises with every commit |
 | `bun run check:rust` | Format, clippy, tests and licence check of the desktop app |
 | `cd assistant && bun test` | Hub tests (bun test) |
 

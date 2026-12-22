@@ -4,11 +4,14 @@
 set -e
 cd "$(dirname "$0")"
 DEST=${1:-/Applications/AgentView.app}
-AGENTVIEW_SHA=$(git rev-parse --short HEAD) ./env.sh cargo build --release
+VERSION=$(../scripts/version.sh)
+AGENTVIEW_VERSION=$VERSION AGENTVIEW_SHA=$(git rev-parse --short HEAD) ./env.sh cargo build --release
 APP=target/release/bundle/AgentView.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Info.plist "$APP/Contents/"
+plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$VERSION" "$APP/Contents/Info.plist"
 cp icon.icns "$APP/Contents/Resources/"
 cp target/release/agentview "$APP/Contents/MacOS/"
 ./env.sh sh -c 'codesign --force --sign "${APPLE_SIGNING_IDENTITY:--}" --identifier no.pradhan.agentview "$0"' "$APP"

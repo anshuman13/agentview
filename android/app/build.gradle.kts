@@ -11,6 +11,12 @@ val signingKey = file(
         .getOrElse("${System.getProperty("user.home")}/.android-keys/agentview.keystore"),
 )
 
+// One version for both apps, raised by every commit (scripts/version.sh).
+val appVersion: String = providers.exec {
+    workingDir = rootDir
+    commandLine("../scripts/version.sh")
+}.standardOutput.asText.get().trim()
+
 // Every commit's build is newer than the last; null when git cannot answer (release fails, debug uses 1).
 val commitCount: Int? = runCatching {
     val git = providers.exec {
@@ -30,7 +36,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = commitCount ?: 1
-        versionName = "0.2.14"
+        versionName = appVersion
     }
 
     signingConfigs {

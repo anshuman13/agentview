@@ -77,6 +77,8 @@ Time matters as much as quality.
 ## Commits
 - Subject only: imperative, 50 characters or fewer, no trailing period, no body, no trailers. The `commit-msg` hook
   checks it, and the pre-push hook runs `bun run check` (`bun install` installs the hooks).
+- Both apps show one version (`scripts/version.sh`); its last number rises with every commit. The push that finishes a
+  spec raises the middle one in its own commit (`bun run bump minor`) and updates `README.md` where it no longer fits.
 - Small commits, one change each. No ticket ids in branches or titles.
 - The repo is public: no employer or client names, colleagues, channels, internal systems, private addresses or work
   data in code, fixtures, docs or commits. The pre-commit hook checks added lines against a private list of names.

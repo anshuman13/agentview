@@ -1,5 +1,6 @@
 {
   "name": "agentview",
+  "version": "0.3.0",
   "license": "MIT",
   "private": true,
   "workspaces": [
@@ -17,6 +18,7 @@
     "lint": "biome format . && bun scripts/lint.ts",
     "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd shared && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
     "hooks": "h=\"$(git rev-parse --git-path hooks)\" && cp scripts/pre-commit scripts/commit-msg scripts/pre-push \"$h\" && chmod +x \"$h\"/pre-commit \"$h\"/commit-msg \"$h\"/pre-push",
+    "bump": "scripts/version.sh",
     "prepare": "bun run hooks",
     "check:rust": "cd desktop && ./env.sh cargo fmt --check && ./env.sh cargo clippy --all-targets -- -D warnings && ./env.sh cargo test && ./env.sh cargo-deny check licenses bans sources"
   },
