@@ -91,6 +91,8 @@ struct Doc {
     mtime: Option<f64>,
     loaded: bool,
     error: Option<String>,
+    // A save or a later read that failed; the text stays.
+    problem: Option<Problem>,
     binary: bool,
     // An image file, shown once `image` holds its bytes.
     picture: bool,
@@ -120,7 +122,18 @@ struct Doc {
     _subs: Vec<Subscription>,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+enum Problem {
+    Save(String),
+    Read(String),
+}
+
 impl Doc {
+    // Text only this app has: typed, or brought back by hot exit and not shown yet because the read did not work.
+    fn unsaved(&self) -> bool {
+        self.dirty || (self.draft.is_some() && (!self.loaded || self.error.is_some()))
+    }
+
     fn view(&self) -> Option<&Entity<EditorState>> {
         self.views.iter().flatten().next()
     }
@@ -306,6 +319,13 @@ impl Editor {
         );
     }
 
+    // Reads a file again whose first read failed, with the unsaved text hot exit kept for it.
+    fn load_again(&mut self, path: &str, cx: &mut Context<Self>) {
+        let draft = self.docs.remove(path).and_then(|d| d.draft);
+        self.load(path, draft, cx);
+        cx.notify();
+    }
+
     fn load_image(&mut self, path: &str, cx: &mut Context<Self>) {
         let (api, chat, p, key) = (self.api.clone(), self.chat.clone(), path.to_owned(), path.to_owned());
         fetch(
@@ -368,6 +388,10 @@ impl Editor {
                 let Some(doc) = e.docs.get_mut(&key) else {
                     return;
                 };
+                if r.is_ok() && matches!(doc.problem, Some(Problem::Read(_))) {
+                    doc.problem = None;
+                    cx.notify();
+                }
                 match r {
                     Ok(f) if changed && f.content == doc.disk => {
                         doc.mtime = f.mtime;
@@ -385,12 +409,19 @@ impl Editor {
                         doc.draft = None;
                         doc.dirty = false;
                         doc.conflict = false;
+                        doc.problem = None;
                         e.closing.retain(|p| *p != key);
                         for v in doc.views.iter().flatten() {
                             v.update(cx, |s, cx| s.set_value(doc.disk.clone(), window, cx));
                         }
                     }
-                    Err(err) => doc.error = Some(err.to_string()),
+                    Err(err) => {
+                        if !matches!(doc.problem, Some(Problem::Save(_))) {
+                            doc.problem = Some(Problem::Read(err.to_string()));
+                        }
+                        cx.notify();
+                        return;
+                    }
                 }
                 e.load_blame(&key, cx);
                 // A replaced text stretches the old marks and colours over it, and sends no change event.
@@ -778,7 +809,7 @@ impl Editor {
                         doc.mtime = m;
                         doc.disk = text;
                         doc.conflict = false;
-                        doc.error = None;
+                        doc.problem = None;
                         doc.dirty = doc.text(cx) != doc.disk;
                         e.load_blame(&key, cx);
                         e.mark(&key, cx);
@@ -788,8 +819,11 @@ impl Editor {
                             e.drop_tab(&key, cx);
                         }
                     }
-                    Ok(Saved::Conflict) => doc.conflict = true,
-                    Err(err) => doc.error = Some(err.to_string()),
+                    Ok(Saved::Conflict) => {
+                        doc.conflict = true;
+                        doc.problem = None;
+                    }
+                    Err(err) => doc.problem = Some(Problem::Save(err.to_string())),
                 }
                 e.schedule_keep(cx);
                 cx.notify();
@@ -817,7 +851,7 @@ impl Editor {
             .iter()
             .enumerate()
             .any(|(i, t)| i != self.focused && t.files.iter().any(|f| f == path));
-        if !elsewhere && self.docs.get(path).is_some_and(|d| d.dirty) {
+        if !elsewhere && self.docs.get(path).is_some_and(Doc::unsaved) {
             if !self.closing.iter().any(|p| p == path) {
                 self.closing.push(path.to_owned());
             }
@@ -917,7 +951,7 @@ impl Editor {
             drafts: self
                 .docs
                 .iter()
-                .filter(|(_, d)| d.dirty || (d.draft.is_some() && !d.loaded))
+                .filter(|(_, d)| d.unsaved())
                 .map(|(p, d)| {
                     let draft = Draft {
                         text: d.text(cx),
@@ -1026,6 +1060,10 @@ impl Editor {
             "openLine": self.focused_view().map(|v| v.read(cx).cursor_position().line + 1),
             "dirty": dirty,
             "conflicts": conflicts,
+            "problem": self.shown().and_then(|p| self.docs.get(p)).and_then(|d| match (&d.error, &d.problem) {
+                (Some(e), _) | (None, Some(Problem::Save(e) | Problem::Read(e))) => Some(e),
+                _ => None,
+            }),
             "goTo": self.go_to_open,
             "blame": self.blame_label(self.focused, cx),
             "changeMarks": self.shown().and_then(|p| self.docs.get(p)).map(|d| d.marked),

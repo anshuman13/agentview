@@ -11,9 +11,9 @@ use gpui_kit::component::tooltip::Tooltip;
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
-use super::{CONTEXT, Editor, csv, is_doc};
+use super::{CONTEXT, Editor, Problem, csv, is_doc};
 use crate::diff::{DiffMode, diff_view};
-use crate::theme::{Theme, file_icon, icons, tokens};
+use crate::theme::{Theme, file_icon, icons, kit, tokens};
 
 fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_owned()
@@ -411,11 +411,16 @@ impl Editor {
                 .text_color(c.fg_muted)
                 .child("No file open")
                 .into_any_element(),
-            Some((_, Some(d))) if d.error.is_some() => div()
-                .p(tokens::SPACE_16)
-                .text_color(c.err)
-                .child(d.error.clone().unwrap_or_default())
-                .into_any_element(),
+            Some((p, Some(d))) if d.error.is_some() => {
+                let path = p.to_owned();
+                let retry = kit::button(("open-retry", g), "Retry", &c)
+                    .on_click(cx.listener(move |e, _, _, cx| e.load_again(&path, cx)));
+                let why = d.error.clone().unwrap_or_default();
+                div()
+                    .p(tokens::SPACE_16)
+                    .child(kit::failed(format!("Could not open the file: {why}"), Some(retry), &c))
+                    .into_any_element()
+            }
             Some((_, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => diff_view(
                 ("diff", g),
                 &d.head,
@@ -494,6 +499,24 @@ impl Editor {
                             .on_click(cx.listener(move |e, _, _, cx| e.save(&b, true, false, cx))),
                     )
             });
+        let problem = self.groups[g]
+            .shown()
+            .and_then(|p| Some((p.to_owned(), self.docs.get(p)?.problem.clone()?)))
+            .map(|(path, problem)| {
+                let (text, save) = match problem {
+                    Problem::Save(e) => (format!("Not saved: {e}"), true),
+                    Problem::Read(e) => (format!("Could not read the file again: {e}"), false),
+                };
+                let retry =
+                    kit::button(("problem-retry", g), "Retry", &c).on_click(cx.listener(move |e, _, window, cx| {
+                        if save {
+                            e.save(&path, false, false, cx);
+                        } else {
+                            e.reload(&path, true, window, cx);
+                        }
+                    }));
+                kit::failed(text, Some(retry), &c).flex_none().mx(tokens::SPACE_8)
+            });
         div()
             .id(("group", g))
             .flex()
@@ -514,6 +537,7 @@ impl Editor {
             .child(self.tab_strip(g, cx))
             .children(self.groups[g].shown().map(str::to_owned).map(|p| self.bar(g, &p, cx)))
             .children(conflict)
+            .children(problem)
             .child(div().flex_1().min_h_0().child(body))
             .children(self.blame_label(g, cx).filter(|_| shows_source).map(|label| {
                 div()

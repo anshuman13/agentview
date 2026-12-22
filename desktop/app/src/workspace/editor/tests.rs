@@ -266,3 +266,20 @@ fn markdown_shows_rendered_until_toggled() {
     t.toggle_source("a.md");
     assert!(!t.shows_source("a.md"));
 }
+
+#[test]
+fn a_draft_survives_a_read_that_failed() {
+    let draft = Some(Draft {
+        text: "typed".into(),
+        mtime: None,
+    });
+    let doc = |loaded, error: Option<&str>| super::Doc {
+        draft: draft.clone(),
+        loaded,
+        error: error.map(str::to_owned),
+        ..Default::default()
+    };
+    assert!(doc(false, None).unsaved());
+    assert!(doc(true, Some("Not connected to the server")).unsaved());
+    assert!(!doc(true, None).unsaved());
+}
