@@ -43,7 +43,7 @@ pub fn world_failure(w: &WorldView, now: i64) -> Option<SyncFailure> {
     Some(sync_failure(&who, error, at.unwrap_or(0), now))
 }
 
-// The indexes that rose and fell most today. One index alone is no best and worst, so the second is None then.
+// The indexes that rose and fell most today. One index alone is the worst when it fell, else the best.
 pub fn best_and_worst(rows: &[WorldRow]) -> (Option<&WorldRow>, Option<&WorldRow>) {
     let mut known: Vec<(f64, &WorldRow)> = rows
         .iter()
@@ -51,8 +51,12 @@ pub fn best_and_worst(rows: &[WorldRow]) -> (Option<&WorldRow>, Option<&WorldRow
         .filter_map(|r| Some((r.changes.day?, r)))
         .collect();
     known.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let worst = known.last().filter(|_| known.len() > 1);
-    (known.first().map(|k| k.1), worst.map(|k| k.1))
+    match known.as_slice() {
+        [] => (None, None),
+        [(day, one)] if *day < 0.0 => (None, Some(*one)),
+        [(_, one)] => (Some(*one), None),
+        [first, .., last] => (Some(first.1), Some(last.1)),
+    }
 }
 
 pub fn has_data(r: &WorldRow) -> bool {
@@ -313,7 +317,8 @@ mod tests {
         // From an earlier day.
         rows[3].stale = true;
         assert_eq!(names(&rows), [Some("C".into()), Some("A".into())]);
-        assert_eq!(names(&rows[..2]), [Some("A".into()), None]);
+        assert_eq!(names(&rows[..2]), [None, Some("A".into())]);
+        assert_eq!(names(&rows[1..3]), [Some("C".into()), None]);
         assert_eq!(names(&rows[1..2]), [None, None]);
     }
 

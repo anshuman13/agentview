@@ -41,7 +41,8 @@ opens again.
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and
 Portfolio are then one row with Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
 
-**Markets** starts on the desktop with a line per region (US, Europe, Nordics, Asia, Other): its best and worst index today.
+**Markets** starts on the desktop with a line per region (US, Europe, Nordics, Asia, Other): its best and worst index today
+(one index alone stands under Worst today when it fell, else under Best today).
 A click opens the region's indexes under the lines, another click closes them. Then come Macro, with USD/NOK and EUR/NOK first, and
 folded Biggest companies (heatmap or table), Movers (top 5 up and down of the latest session) and US sectors. Every table has
 Today, 1M, YTD and 1Y; a narrow window leaves out 1M and 1Y. The page ends with the newest "as of", unless a
