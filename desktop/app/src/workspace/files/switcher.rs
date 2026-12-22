@@ -15,6 +15,7 @@ pub struct Switcher {
     files: Vec<String>,
     pub picked: usize,
     input: Entity<InputState>,
+    scroll: ScrollHandle,
     // What had the keys before, given back on Escape.
     back: Option<FocusHandle>,
     _sub: Subscription,
@@ -29,6 +30,7 @@ impl Switcher {
             InputEvent::PressEnter { .. } => s.choose(s.picked, cx),
             InputEvent::Change => {
                 s.picked = 0;
+                s.scroll.scroll_to_item(0);
                 cx.notify();
             }
             _ => {}
@@ -39,6 +41,7 @@ impl Switcher {
             files: vec![],
             picked: 0,
             input,
+            scroll: ScrollHandle::new(),
             back: None,
             _sub: sub,
         }
@@ -47,6 +50,7 @@ impl Switcher {
     pub fn show(&mut self, chat: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.open = true;
         self.picked = 0;
+        self.scroll.scroll_to_item(0);
         self.back = window.focused(cx);
         self.input.update(cx, |i, cx| {
             i.set_value("", window, cx);
@@ -98,6 +102,7 @@ impl Switcher {
             "escape" => self.hide(window, cx),
             _ => return,
         }
+        self.scroll.scroll_to_item(self.picked);
         cx.stop_propagation();
         cx.notify();
     }
@@ -123,6 +128,7 @@ impl Render for Switcher {
                 div()
                     .id(("switcher-row", i))
                     .flex()
+                    .flex_none()
                     .items_center()
                     .gap(tokens::SPACE_8)
                     .h(tokens::H_NAV)
@@ -163,8 +169,10 @@ impl Render for Switcher {
                     .id("switcher-rows")
                     .flex()
                     .flex_col()
+                    .min_h_0()
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
+                    .track_scroll(&self.scroll)
                     .children(rows),
             )
     }
