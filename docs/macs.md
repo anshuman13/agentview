@@ -99,7 +99,7 @@ The Mac the client talks to is marked "In use", and the phone shows how many cha
 the desktop app restarts on it, the phone reconnects. The list comes from the Mac in use; on the desktop a This computer row
 stays when that Mac stops answering, and the phone shows the error with Retry and an address field that also takes a NetBird
 IP. The server probes the other Macs at most every 5 s and answers with its last list while a new probe runs, so a sleeping
-Mac does not hold the list for the probe timeout of 6 s.
+Mac does not hold the list for the probe timeout of 6 s. A peer NetBird is still connecting to is not asked at all.
 
 The desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app)) is a native GPUI app. `bun run app`
 (or `bun run --cwd desktop dev`) builds and opens a dev build; `build` makes a release binary. `cargo` comes from

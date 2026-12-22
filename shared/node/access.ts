@@ -7,7 +7,7 @@ const NETBIRD = ['/opt/homebrew/bin/netbird', '/usr/local/bin/netbird'].find((p)
 const TTL = 15_000;
 const RETRY = 2_000;
 
-type NetbirdPeer = { fqdn: string; netbirdIp?: string; netbirdIpv6?: string };
+type NetbirdPeer = { fqdn: string; status?: string; netbirdIp?: string; netbirdIpv6?: string };
 export type NetbirdStatus = {
   daemonStatus?: string;
   fqdn?: string;

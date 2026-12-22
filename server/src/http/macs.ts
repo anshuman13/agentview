@@ -67,12 +67,16 @@ function findMacs(port: string) {
   return last?.found ?? found;
 }
 
+// A peer NetBird is still connecting to is switched off or gone, and would hold the first list for the full timeout.
+// Lazy peers read Idle and are asked, which wakes them.
+export const reachable = (p: { status?: string }) => p.status !== 'Connecting';
+
 function probeMacs(port: string) {
   return netbirdStatus().then((s) =>
     Promise.all(
-      (s?.peers?.details ?? []).map((p) =>
-        probe(p.fqdn, [p.netbirdIp, p.netbirdIpv6].filter((x): x is string => !!x).map(canon), port),
-      ),
+      (s?.peers?.details ?? [])
+        .filter(reachable)
+        .map((p) => probe(p.fqdn, [p.netbirdIp, p.netbirdIpv6].filter((x): x is string => !!x).map(canon), port)),
     ).then((all) => all.filter((m): m is Found => m !== null)),
   );
 }
