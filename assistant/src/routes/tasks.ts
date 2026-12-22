@@ -106,7 +106,7 @@ export const taskRoutes: Routes = {
   },
 
   // Saves or proposes what a finished chat taught: POST /wiki/learn with { chat, title, profile, events } and
-  // scripted: true for a chat whose messages may be written by an agent or a run.
+  // scripted: false only for a chat whose messages you typed; without it every rule waits for your OK.
   'POST /wiki/learn': async (c) => {
     const data = await body<{
       chat?: unknown;
@@ -126,7 +126,7 @@ export const taskRoutes: Routes = {
       profile: data.profile,
       title: typeof data.title === 'string' ? data.title : '',
       ...(typeof data.folder === 'string' && { folder: data.folder }),
-      scripted: data.scripted === true,
+      scripted: data.scripted !== false,
       events: data.events as ChatEvent[],
     };
     let started = false;
