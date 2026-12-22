@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -43,6 +44,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val WAIT_MS = 10_000L
+private val SUMMARY = listOf("The shops start in", "Train on 8 January")
 
 // Meetings with one that is on and with none, and the page of a live, a coming and an ended meeting.
 @RunWith(RobolectricTestRunner::class)
@@ -77,10 +81,16 @@ class MeetingsScreenshotTest {
         }
     }
 
-    private fun shoot(name: String, t: String) {
+    // Markdown is read off the main thread, so a page with a summary waits for its text.
+    private fun shoot(name: String, t: String, texts: List<String> = emptyList()) {
         shot = name
         theme = t
         rule.waitForIdle()
+        for (text in texts) {
+            rule.waitUntil(WAIT_MS) {
+                rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         captureScreenRoboImage("src/test/screenshots/${name}_$t.png")
     }
 
@@ -106,11 +116,12 @@ class MeetingsScreenshotTest {
         )
         pages.forEach { (name, m) ->
             opened = m
-            for (t in listOf("light", "dark")) shoot(name, t)
+            val texts = if (m == MeetingFixture.ended) SUMMARY else emptyList()
+            for (t in listOf("light", "dark")) shoot(name, t, texts)
         }
         rule.onNodeWithText("Your actions").assertIsDisplayed()
         scale = 1.3f
-        shoot("meeting_large", "dark")
+        shoot("meeting_large", "dark", SUMMARY)
     }
 
     @Composable
