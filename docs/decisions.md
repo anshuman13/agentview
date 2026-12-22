@@ -103,3 +103,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **Android's channel is the notification switch.** The phone's Settings keep no on or off of their own: a switch reads its channel, off deletes the channel and on creates it again with the user's sound, so the app and Android's settings cannot disagree. An app cannot unblock a channel the user blocked in Android, so there the switch opens Android's page (22 Dec 2026).
 
 **What you said is saved to memory at once; everything else asks.** The hub saves a rule live only when it finds your exact words in a message you typed, and proposes it when the rule changes a memory, the words are not yours, or most saved memories were undone lately. Chats cannot propose memories themselves, so there is one way in (22 Dec 2026).
+
+**Shapes from n8n Werk, dark surfaces from the Claude app.** Both apps use Inter, Werk's type sizes, corners, outlines and accents. Werk's own dark greys gave replies under 10:1 contrast and put grey on grey, so dark pages are the Claude app's `#191919` with one raised tone, `#252424`, and pure white text (22 Dec 2026).

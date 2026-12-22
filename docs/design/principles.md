@@ -4,7 +4,7 @@ A desktop tool in the manner of VS Code's workbench, with a phone app beside it:
 chrome. Source Control is the reference for the workbench (see [docs/design-system.md](../design-system.md#worked-example-source-control)).
 
 ## Calm
-- Solid neutral greys, the system font for text and replies, the system monospace for code.
+- Near-black surfaces with white text in dark, Inter for text and replies, the system monospace for code.
 - No borders or boxes where a label or space does the job; instant hover; short motion (see [Motion](motion-usage.md)).
 - Content first: chrome is quiet grey; controls get louder only when they act or are selected.
 

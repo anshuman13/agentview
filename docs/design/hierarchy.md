@@ -5,15 +5,15 @@ Few sizes. Hierarchy comes from weight, case and space first. The sizes are in t
 [Phone](../design-system.md#phone-native-android).
 
 ## Which size where
-- 13px: row labels, fields, menus, running text.
-- 12px: descriptions, buttons, meta lines, shortcuts.
-- 11px: section labels, badges, chart axes.
+- 14px: row labels, fields, menus, running text.
+- 13px: descriptions, buttons, meta lines, shortcuts.
+- 12px: section labels, badges, chart axes.
 - 16px: the title of a workbench page or a chat.
-- 26px bold: the title of a hub page, once.
-- 15px: replies, messages and Markdown documents.
+- 28px medium: the title of a hub page, once.
+- 14px: replies, messages and Markdown documents.
 
 ## Weight and space
-- Regular for text, semibold for titles, section labels and badges.
+- Regular for text, medium for titles, section labels and badges.
 - A row's description is dimmed, not smaller by more than one step; a group starts with a section label, not a bigger size.
 - Views take their sizes from the tokens.
 
@@ -34,7 +34,7 @@ Waiting for the agent's next step · Send now (small, muted)
 ```
 
 ```dont
-Queued, Send now (15px, as large as the message)
+Queued, Send now (14px, as large as the message)
 ```
 
 ## Text colour

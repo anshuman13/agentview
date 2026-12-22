@@ -12,7 +12,7 @@ in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or recei
   which groups flights, trains, hotels and events away from home into trips. A found trip follows the calendar on the next
   Find until you edit it, and a deleted one is not found again (`mergeTrips` in `shared/finance/travel.ts`,
   `POST /api/travel/scan`)
-- **Ask Claude** sends a pre-trip brief to a new chat: getting to the airport, packing and weather, open items. It uses the
+- **Ask the agent** sends a pre-trip brief to a new chat: getting to the airport, packing and weather, open items. It uses the
   Home address, and what is settled is written back with `mcp__agentview__travel`
 - **Receipts** are read by Claude (Haiku, work account, no tools, up to 90 s) for merchant, amount, currency, date and
   category; a field you typed meanwhile wins, and an amount without a currency is NOK. A receipt added from the list is
@@ -35,7 +35,7 @@ Finance shows the world's markets and the Interactive Brokers portfolio in NOK. 
 or in the `finance` tool places, drafts or changes an order. The views are Markets, Portfolio, Watchlist and My finances.
 
 **The eye** hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
-positions and your trade marks, and Ask Claude sends a markets prompt without them. Market data is never hidden. A new
+positions and your trade marks, and Ask the agent sends a markets prompt without them. Market data is never hidden. A new
 device starts hidden. The `finance` agent tool is not affected.
 
 **Markets** has Macro, Indexes by region (US, Europe, Nordics, Asia, Other), then folded Biggest companies (heatmap or

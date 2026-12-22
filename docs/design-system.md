@@ -22,7 +22,7 @@ change or add a colour, edit the JSON and run the command.
 - `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
   `{ "desktop": ..., "phone": ... }` where the apps still differ.
 - `werk`: the n8n Werk colour the role copies, dark / light where they differ. Never adjust such a value; take it again
-  from Werk. See-through colours are stored as they look on Werk's surface.
+  from Werk. The dark surfaces have no `werk`: they are the Claude app's. See-through colours are stored as they look on Werk's surface.
 - `contrast`: text and mark roles, the surfaces they sit on and the lowest ratio, 4.5 for text and 3 for marks. A surface is a
   role (`page`), a see-through role on another (`selected over page`) or a wash (`own 10% over card`, where `own` is the text's
   own colour). A pair is checked in each app that has both roles. A role with `werk` is not checked.
@@ -70,14 +70,14 @@ the Settings choice.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `TEXT_META` | 11px | section labels, badges, captions |
-| `TEXT_SMALL` | 12px | buttons, descriptions, meta lines |
-| `TEXT_BODY` | 13px | row labels, fields, menus, running text |
+| `TEXT_META` | 12px | section labels, badges, captions |
+| `TEXT_SMALL` | 13px | buttons, descriptions, meta lines |
+| `TEXT_BODY` | 14px | row labels, fields, menus, running text |
 | `TEXT_TITLE` | 16px | a workbench page or chat title |
-| `TEXT_READING`, `TEXT_HEADLINE` | 15px | replies and documents; headlines on hub pages |
-| `TEXT_LARGE_TITLE` | 26px | the title of a hub page |
+| `TEXT_READING`, `TEXT_HEADLINE` | 14, 16px | replies and documents; headlines on hub pages |
+| `TEXT_LARGE_TITLE` | 28px | the title of a hub page |
 
-Text uses the system font. Code uses `FONT_CODE` at `code_size()`, the size set in Settings > Editor, not a constant.
+Text is Inter in both apps, weight 400, and 500 for titles and strong text; nothing is bolder. Reply text is pure white in dark. Code uses `FONT_CODE` at `code_size()`, the size set in Settings > Editor, not a constant.
 
 ### Space, size and radius
 
@@ -85,12 +85,14 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `H_TREE` | 22px | tree rows, the status bar |
+| `H_TREE` | 24px | tree rows, the status bar |
 | `H_NAV` | 28px | sidebar rows |
-| `H_CONTROL` | 26px | buttons and fields |
+| `H_CONTROL` | 28px | buttons and fields |
 | `H_HEADER` | 35px | pane headers, tab strips |
 | `ROW_H` | 40px | rows on hub pages |
-| `R_CONTROL`, `R_MENU`, `R_DIALOG` | 4, 6, 8px | controls, menus, dialogs |
+| `R_ROW` | 4px | list rows and the small icon buttons in them |
+| `R_CONTROL`, `R_MENU`, `R_DIALOG` | 8, 8, 12px | buttons and fields, menus, dialogs |
+| `CHAT_W` | 804px | the centred chat column: 772px of text and its padding |
 | `R_CARD`, `R_COMPOSER` | 12, 16px | hub cards, the composer |
 | `SIDEBAR_W` | 300px | the sidebar, 200 to 640px |
 
@@ -121,7 +123,11 @@ The values are in `shared/design/colours.json`, and the Colour page of the Desig
 | Done, waiting, failed | `ok`, `warn`, `err` |
 
 `primary` fills the main button, a done check and a meter. `accent` marks where you are or what you can act on: the open
-tab line, the current diff block, drop lines, links and switches that are on. `accent_soft` is the wash behind a chosen pill or chip. Other colours have a role of their own:
+tab line, the current diff block, drop lines, links and switches that are on. `accent_soft` is the wash behind a chosen pill or chip.
+
+In dark every surface is `#191919` and only one tone lies over it, `#252424`: bubbles, menus and the selected row. Cards, fields and panes
+are set apart by an outline, never by another grey. The open page in the activity bar is a 36px outlined tile with a 3 by 20px marker at the
+window edge. Other colours have a role of their own:
 
 | Tokens | Use |
 | --- | --- |

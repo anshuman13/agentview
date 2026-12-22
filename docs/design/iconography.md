@@ -35,7 +35,7 @@ has the same icon on both clients:
 | --- | --- | --- | --- |
 | Run now, Build | `play` | Delete, Drop | `trash` |
 | Request changes | `request-changes` | Stop | `debug-stop` |
-| Ask Claude, Review with fresh eyes | `sparkle` | Hold | `debug-pause` |
+| Ask the agent, Review with fresh eyes | `sparkle` | Hold | `debug-pause` |
 | Copy | `copy` | Snooze | `clock` |
 | Rename, Edit | `edit` | Tomorrow, Next Monday | `calendar` |
 | Open source, Open link | `link-external` | Move to | `arrow-swap` |

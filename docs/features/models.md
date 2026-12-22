@@ -70,7 +70,7 @@ has a Setup row for it. The list is read when the page opens and after a sign-in
 shown in the apps only, never logged.
 
 A new chat under the `personalRoot` folder starts on
-Personal and any other folder on Work; a reopened chat goes back to the account it was last on. Every Ask Claude question opens a new
+Personal and any other folder on Work; a reopened chat goes back to the account it was last on. Every Ask the agent question opens a new
 chat in its profile's own folder: work ones in `~/.agentview/codex-work`, so they get the Work account and the work wiki and data, and
 personal ones in `~/.agentview/codex-personal`, which counts as personal (`ASK_DIRS` in `shared/workspace/workspace.ts`). When a turn ends on a usage limit, the chat moves to the next
 logged-in account with usage left (the main account, then the second; the third is picked by hand only) and continues where it stopped, and new chats start

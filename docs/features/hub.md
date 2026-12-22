@@ -90,7 +90,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
 Text that ends in ? or starts with what, how, can and the like opens a new chat; anything else becomes a task
 (`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
-guessed profile. Typed text shows the Task or Ask Claude and Work or Personal chips, and a tap switches each; on the
+guessed profile. Typed text shows the Task or Ask the agent and Work or Personal chips, and a tap switches each; on the
 desktop an empty bar shows one recipe: Prep
 next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's
 next or Wrap up my day.
@@ -150,7 +150,7 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
   due date (`date-sheet.json`) and the buttons. Under them are Snooze, Repeat with Skip to the next time, Add subtask, the
   links in the notes with their page titles (`/api/link-title`), and Related last (`taskParts` in `CodexLogic.kt`)
 - Priority, tags, reminders, estimates and time spent are not shown. They still sync, and an edit leaves them as they are
-- Its buttons are Done, or Mine and Not mine on a task to review, the source, Open meeting and Ask Claude. The More menu
+- Its buttons are Done, or Mine and Not mine on a task to review, the source, Open meeting and Ask the agent. The More menu
   has Start a chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), Tidy (the
   hub's parse cleans the title and notes and reads a due time), Copy draft, Move, Not mine on an ask, and Delete
 - "Is this yours?" rows have Mine and Not mine
@@ -265,7 +265,7 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 - An action swipes right for Done and left to Not mine. Its menu has Assign, Snooze, Edit, New Linear issue (opens Linear's
   form in the browser), Copy as message and Delete with Undo
 - More on a meeting has Add an action, Context (earlier meetings, attendees), Unassigned, Others took, Not mine,
-  the Transcript and Ask about this meeting (`meeting-ask-text.json`). Ask Claude and Copy as Markdown are in the header
+  the Transcript and Ask about this meeting (`meeting-ask-text.json`). Ask the agent and Copy as Markdown are in the header
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and has the claims
   that name them
 - It has no log of all decisions, series value or points to raise. A meeting's own decisions are on its page
@@ -373,4 +373,4 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   form (`codex/jobs/RoutineFormUi.kt`): Name, Instructions, Account (Auto runs on the profile's account), Allowed tools
   (`toggle-connector.json`), Repeats, Day, Time and the push switch. Nothing is saved before its button, and only what
   changed is (`job-edit.json`). A one-off or cron schedule shows as Custom and stays unless Repeats is changed. Repo and
-  provider keep pickers of their own on the page. A run has Copy output, Search and Ask Claude (`run-ask.json`)
+  provider keep pickers of their own on the page. A run has Copy output, Search and Ask the agent (`run-ask.json`)
