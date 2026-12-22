@@ -33,7 +33,7 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::*;
 
 use super::files::{fetch, moved_path};
-use crate::diff::{DiffMode, block_starts, inline_changed, inline_rows, split_changed, split_rows};
+use crate::diff::{DiffMode, DiffPane, block_starts, inline_changed, inline_rows, split_changed, split_rows};
 use crate::net::{Api, GitBlame, Saved, has_language};
 use crate::shell::FindInFiles;
 use drafts::{ChatEditor, Draft, HotExit};
@@ -164,7 +164,7 @@ pub struct Editor {
     persist: Option<Task<()>>,
     // Holds the keys while a group shows a diff, which has no input of its own.
     focus: FocusHandle,
-    diff_scroll: [UniformListScrollHandle; 2],
+    diff_panes: [DiffPane; 2],
     // The change block row each group's diff last moved to with F7.
     diff_at: [Option<usize>; 2],
     // The last block stage, unstage or format outcome, shown beside the view toggles.
@@ -199,7 +199,7 @@ impl Editor {
             take_focus: false,
             persist: None,
             focus: cx.focus_handle(),
-            diff_scroll: Default::default(),
+            diff_panes: Default::default(),
             diff_at: [None; 2],
             git_note: None,
             _sub: sub,
@@ -1040,7 +1040,9 @@ impl Editor {
             Some(at) => blocks.iter().rev().copied().find(|&b| b < at).unwrap_or(last),
         };
         self.diff_at[g] = Some(row);
-        self.diff_scroll[g].scroll_to_item(row.saturating_sub(3), ScrollStrategy::Top);
+        self.diff_panes[g]
+            .scroll
+            .scroll_to_item(row.saturating_sub(3), ScrollStrategy::Top);
         cx.notify();
     }
 

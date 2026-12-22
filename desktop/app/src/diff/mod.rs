@@ -7,4 +7,4 @@ mod view;
 
 pub use rules::*;
 pub use stage::{index_block, stage_block, staged_block};
-pub use view::{DiffMode, diff_view};
+pub use view::{DiffMode, DiffPane, diff_view};

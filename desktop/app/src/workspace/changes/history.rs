@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::lanes::{Half, Laid, LaneRow, layout};
-use crate::diff::{DiffMode, diff_view};
+use crate::diff::{DiffMode, DiffPane, diff_view};
 use crate::net::{Api, Compared, GraphCommit, NetResult};
 use crate::theme::{Colors, Theme, tokens};
 use crate::workspace::files::fetch;
@@ -53,7 +53,7 @@ pub struct History {
     mode: DiffMode,
     note: Option<String>,
     scroll: UniformListScrollHandle,
-    diff_scroll: UniformListScrollHandle,
+    diff_pane: DiffPane,
     files_scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
@@ -89,7 +89,7 @@ impl History {
             mode: DiffMode::Inline,
             note: None,
             scroll: UniformListScrollHandle::new(),
-            diff_scroll: UniformListScrollHandle::new(),
+            diff_pane: DiffPane::default(),
             files_scroll: ScrollHandle::new(),
             _subs: subs,
         }
@@ -412,7 +412,7 @@ impl History {
                 div().flex_1().min_h_0().children(
                     self.picked
                         .as_ref()
-                        .map(|p| diff_view("compare-diff", &p.old, &p.new, self.mode, None, &self.diff_scroll, cx)),
+                        .map(|p| diff_view("compare-diff", &p.old, &p.new, self.mode, &self.diff_pane, None, cx)),
                 ),
             )
             .into_any_element()
