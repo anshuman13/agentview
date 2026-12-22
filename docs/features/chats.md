@@ -14,8 +14,8 @@ steps. Each finished task is one call with `done`: one plain sentence saying wha
 "Read the code". Subagents get the same rule; their calls carry the agent id and never change the chat's status line.
 
 The final reply follows one rule for Claude, Codex and OpenRouter (`REPLY_RULES` in `server/src/agent/tools/status.ts`):
-the outcome first, in one sentence that makes sense alone, then only what helps, usually under 80 words and longer when
-the user asks for detail. Subagents and lean build tasks keep their own shorter report rules.
+the outcome or answer first, in one sentence that makes sense without the question, then only what helps, under 80 words
+also for a question about the code, and longer when the user asks for detail. Subagents and lean build tasks keep their own shorter report rules.
 
 The server keeps the running turn's start and streamed output tokens in the session's `turn` field (other providers than
 Claude have the time only). Both clients show them under the transcript with the elapsed time.

@@ -11,9 +11,9 @@ export const STATUS_RULES = [
 // The one rule for the final reply, the same text for every provider. Subagents and lean build tasks have their own.
 export const REPLY_RULES = [
   'Your final reply is read later, often on a phone, and a notification shows only its first line.',
-  'Start with the outcome in one sentence that makes sense alone.',
+  'Start with the outcome or the answer in one full sentence that names its subject, so it makes sense without the question.',
   'Then, only if it helps: what changed in plain words, how you checked it, what is not done or not checked, and what the user must decide.',
-  'Usually under 80 words, no headings, no list of files. Longer when the user asks for detail.',
+  'Under 80 words, also when you answer a question or explain code: leave out side cases and offer them instead. No headings, no list of files. Longer only when the user asks for detail.',
 ].join(' ');
 
 export const statusTool = defineTool({
