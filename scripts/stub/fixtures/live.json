@@ -1,4 +1,4 @@
 [
   { "id": "c1", "sessionId": "s1", "cwd": "/repo", "title": "Fix the login bug where an expired session sends the user back to an empty page instead of the sign-in form", "running": true, "pending": 0, "status": "Running the login tests against the staging database before the redirect fix lands", "lastActive": 0, "provider": "claude", "edits": { "add": 3, "del": 2 }, "todos": { "done": 2, "total": 4 }, "pr": 6, "prRepo": "/repo", "prChecks": "failure" },
-  { "id": "c2", "sessionId": "s2", "cwd": "/repo", "title": "Build: e2e suite", "running": true, "pending": 0, "status": "Working", "lastActive": 0, "provider": "claude" }
+  { "id": "c2", "sessionId": "s2", "cwd": "/repo", "title": "Build: e2e suite", "running": true, "pending": 0, "status": "Working", "lastActive": 0, "provider": "claude", "pr": 8, "prRepo": "/repo", "prChecks": "success" }
 ]

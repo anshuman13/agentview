@@ -73,6 +73,66 @@ function seedChats(count: number) {
   console.log(`wrote ${count} chats to ${project}`);
 }
 
+const DAY = 86_400_000;
+// One of each row a page needs to show its links and Copy buttons: a meeting that starts soon, one that runs and one
+// that ended with decisions, a page with a claim that ended meeting may have changed and a retired one, and Slack chats
+// with a brief.
+function hubRows(now: number): [string, string, number, Record<string, string | number>][] {
+  const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
+  const people = JSON.stringify(['Ada Lovelace', 'Grace Hopper']);
+  const meeting = (title: string, from: number, slug: string) => ({
+    title,
+    starts_at: at(from),
+    ends_at: at(from + 30),
+    people,
+    calendar_url: `https://meet.example.com/${slug}`,
+  });
+  const slack = (name: string, kind: string, days: number) => ({
+    name,
+    kind,
+    url: `https://slack.example.com/archives/${name}`,
+    summary: `The ${name} chat agreed on the next step.`,
+    last_at: now - days * DAY,
+  });
+  return [
+    ['meetings', 'cal:soon', 0, meeting('Rollout sync', 9, 'soon')],
+    ['meetings', 'cal:live', 0, meeting('Store review', -5, 'live')],
+    [
+      'meetings',
+      'cal:past',
+      1,
+      {
+        ...meeting('Rollout sync', -1500, 'past'),
+        summary: 'The rollout grows.',
+        decisions: JSON.stringify(['The rollout starts with twenty percent of the stores']),
+        transcript: 'done',
+        links: JSON.stringify([{ title: 'Transcript', url: 'https://docs.example.com/transcript' }]),
+      },
+    ],
+    ['pages', 'rollout', 9, { title: 'Rollout', section: 'Projects', summary: 'How stores get it.', sort: 1 }],
+    [
+      'facts',
+      'claim-old',
+      9,
+      { text: 'The rollout starts with ten percent of the stores', page_id: 'rollout', at: now - 9 * DAY },
+    ],
+    [
+      'facts',
+      'claim-retired',
+      9,
+      { text: 'Stores sign up by mail', page_id: 'rollout', at: now - 9 * DAY, state: 'retired' },
+    ],
+    ['chats', 'slack-1', 0, slack('rollout', 'channel', 0)],
+    ['chats', 'slack-2', 5, slack('stores', 'channel', 5)],
+    [
+      'briefs',
+      'slack-brief',
+      0,
+      { kind: 'slack', text: 'The rollout chat agreed on twenty percent.', from_at: now - DAY, to_at: now },
+    ],
+  ];
+}
+
 async function seedHub(count: number) {
   const { openDb, nextVersion } = await import('../../assistant/src/core/db.ts');
   const file = path.join(home, '.agentview', 'assistant', 'assistant.db');
@@ -83,6 +143,12 @@ async function seedHub(count: number) {
   db.transaction(() => {
     for (let i = 0; i < count; i++)
       insert.run(uuid(), i % 3 ? 'personal' : 'work', nextVersion(db), Date.now(), sentence(6), paragraph(), 'open');
+    const add = (table: string, id: string, updated: number, row: Record<string, string | number>) => {
+      const fields = { id, profile: 'work', version: nextVersion(db), updated_at: updated, ...row };
+      const names = Object.keys(fields);
+      db.prepare(`INSERT INTO ${table} (${names}) VALUES (${names.map(() => '?')})`).run(...Object.values(fields));
+    };
+    for (const [table, id, daysAgo, row] of hubRows(Date.now())) add(table, id, Date.now() - daysAgo * DAY, row);
   })();
   db.close();
   console.log(`wrote ${count} hub rows to ${file}`);

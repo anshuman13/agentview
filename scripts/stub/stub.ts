@@ -68,11 +68,24 @@ const empty = {
   session: { ...chat.session, id: 'c4', sessionId: null, running: false, context: 0 },
 };
 
+// The second running chat, c2, which made pull request 8.
+const second = {
+  ...empty,
+  status: 'Working',
+  session: { ...chat.session, id: 'c2', sessionId: 's2', running: true, pr: 8 },
+};
+
+function stateOf(id: string | null, long: boolean) {
+  if (id === 'c5' && long) return longChat();
+  return { c2: second, c3: diagram, c4: empty, c6: hostile }[id ?? ''] ?? chat;
+}
+
 function initMessages(id: string | null, long = false) {
   const base = Date.now() - 60_000;
-  const state =
-    id === 'c3' ? diagram : id === 'c6' ? hostile : id === 'c4' ? empty : long && id === 'c5' ? longChat() : chat;
-  const session = IDLE ? { ...state.session, running: false } : state.session;
+  const state = stateOf(id, long);
+  // No cache when idle: its countdown draws once a second, which the idle measurements must not count.
+  const cache = { at: base, ttlMs: 3_600_000, readTokens: 1, writeTokens: 2 };
+  const session = IDLE ? { ...state.session, running: false } : { ...state.session, cache };
   const idle = IDLE ? { status: 'Idle', running: false } : {};
   return [
     { type: 'init', state: { ...state, ...idle, session, events: shift(state.events, base) }, boot: 1 },
@@ -838,6 +851,14 @@ const searchHits = [
   { symbol: 'NVDA', name: 'NVIDIA Corp', conid: 1002, exchange: 'NASDAQ', secType: 'STK' },
 ];
 
+// A weekly buy over 230 weeks, older than the fixture's, so the transaction list needs Show more twice.
+const olderBuys = (now: number) =>
+  Array.from({ length: 230 }, (_, i) => ({
+    ...finance.txns[0],
+    key: `OLD${i}`,
+    date: ymd(now - (90 + i * 7) * 86_400_000),
+  }));
+
 function financePage() {
   const now = Date.now();
   const day = 86_400_000;
@@ -857,6 +878,7 @@ function financePage() {
   return {
     ...finance,
     accounts,
+    txns: [...finance.txns, ...olderBuys(now)],
     holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })),
     snapshots,
     syncing: false,
@@ -1097,6 +1119,23 @@ const GET: Record<string, (u: URL) => unknown> = {
       reviewRequested: false,
       repo: '/repo',
     },
+    {
+      number: 8,
+      title: 'Speed up the e2e suite',
+      author: 'me',
+      branch: 'fast-e2e',
+      draft: false,
+      review: '',
+      checks: 'success',
+      updatedAt: '',
+      url: 'https://github.com/o/r/pull/8',
+      sha: '',
+      additions: 12,
+      deletions: 4,
+      mine: true,
+      reviewRequested: false,
+      repo: '/repo',
+    },
   ],
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
@@ -1139,6 +1178,9 @@ async function recorded(req: Request) {
     return json({ ok: true });
   }
   if (req.method !== 'GET') writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+  // The server answers `view` with that chat's init on the window's own stream.
+  const viewed = u.pathname === '/api/cmd' ? /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1] : null;
+  if (viewed) send(initMessages(viewed)[0]);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   return answer(req);
 }

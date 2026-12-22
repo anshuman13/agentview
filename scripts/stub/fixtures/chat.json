@@ -10,7 +10,8 @@
     "apiKeySource": null,
     "models": [
       { "value": "opus", "displayName": "Opus", "description": "Most capable" },
-      { "value": "sonnet", "displayName": "Sonnet", "description": "Fast" }
+      { "value": "claude-sonnet-5-5", "displayName": "Sonnet 5.5", "description": "Fast" },
+      { "value": "sonnet", "displayName": "Sonnet 5.6", "description": "Fast" }
     ],
     "commands": [{ "name": "review", "description": "Review the diff" }],
     "cache": null,
