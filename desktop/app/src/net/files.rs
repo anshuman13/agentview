@@ -215,3 +215,20 @@ impl Api {
             .map(|_| ())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_files_mtime_goes_back_as_it_came() {
+        for mtime in ["1797917169903.8167", "1797917184225.0015", "1797917184376.2498"] {
+            let f: super::FileText = serde_json::from_str(&format!(r#"{{"mtime":{mtime}}}"#)).unwrap();
+            assert_eq!(f.mtime.unwrap().to_string(), mtime);
+        }
+        // Many of these are one step off with the default parser.
+        for i in 0..2000 {
+            let mtime = 1_797_917_169_903.0 + f64::from(i) * 0.7310313;
+            let read: f64 = serde_json::from_str(&mtime.to_string()).unwrap();
+            assert_eq!(read, mtime);
+        }
+    }
+}

@@ -51,7 +51,8 @@ log = "0.4.35"
 lsp-types = "0.97"
 regex = "1.12"
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
+# Without float_roundtrip a file's mtime can come back one step off, and the next save looks like a conflict.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 ureq = { version = "3.6.0", default-features = false }
 url = "2.5"
 uuid = { version = "1.29.3", features = ["v4"] }
