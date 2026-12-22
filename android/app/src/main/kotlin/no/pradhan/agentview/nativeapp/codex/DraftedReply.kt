@@ -52,6 +52,15 @@ private class ReplyEdit(val field: HeldField, editing: MutableState<Boolean>) {
         editing = false
         error = ""
     }
+
+    fun send(replies: ReplyOps, row: Row, text: String) {
+        busy = true
+        error = ""
+        replies.send(row, text, text.trim() != row.draft.orEmpty().trim()) { ok, failure ->
+            busy = false
+            error = if (ok) "" else failure ?: "Reply not sent"
+        }
+    }
 }
 
 // The reply to an ask: the drafted text on a card with Edit and Send, or Write a reply when there is no draft. Only a
@@ -71,7 +80,7 @@ fun DraftedReply(
     val drafts = replyDrafts(row)
     val shown = drafts.getOrNull(s.pick) ?: drafts.firstOrNull()
     if (shown == null && !s.editing) {
-        WriteReply(row, enabled, modifier) { s.edit("") }
+        WriteReply(row, enabled, { s.edit("") }, modifier)
         return
     }
     val text = if (s.editing) field.typed else shown?.draft.orEmpty()
@@ -80,21 +89,14 @@ fun DraftedReply(
             // The hub writes a holding note when only you can decide.
             ReplyText(s, if (decides(row)) "Holding note" else "Your reply", text, drafts)
         }
-        ReplyButtons(s, row, enabled && !s.busy, text) {
-            s.busy = true
-            s.error = ""
-            replies.send(row, text, text.trim() != row.draft.orEmpty().trim()) { ok, failure ->
-                s.busy = false
-                s.error = if (ok) "" else failure ?: "Reply not sent"
-            }
-        }
+        ReplyButtons(s, row, enabled && !s.busy, text) { s.send(replies, row, text) }
     }
 }
 
 private fun decides(row: Row) = "needs-you" in tagList(row.tags)
 
 @Composable
-private fun WriteReply(row: Row, enabled: Boolean, modifier: Modifier = Modifier, onWrite: () -> Unit) {
+private fun WriteReply(row: Row, enabled: Boolean, onWrite: () -> Unit, modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
     val place = replyPlace(row)
     if (place == ReplyPlace.None) return

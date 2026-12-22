@@ -48,7 +48,14 @@ class HomeListsTest {
         )
         val chats = listOf(LiveChat("old", pending = 1, lastActive = 1), LiveChat("new", pending = 1, lastActive = 2))
         val want = listOf(
-            "new", "old", "drafted-new", "drafted-old", "ask-new", "ask-old", "confirm-new", "confirm-old"
+            "new",
+            "old",
+            "drafted-new",
+            "drafted-old",
+            "ask-new",
+            "ask-old",
+            "confirm-new",
+            "confirm-old"
         )
         assertEquals(want, keys(homeNeeds(chats, items, null, now)))
     }
