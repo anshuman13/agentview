@@ -1,6 +1,7 @@
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::super::memory::groups::{Folder, memory_groups};
 use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
 use super::never_store::never_store;
 use super::rules::{Mentions, approve_all_changes, drift_facts, reject_changes, review_list, stale_facts};
@@ -142,6 +143,29 @@ fn review_batch() {
                 .collect();
             assert_eq!(json!(got), c["changes"], "{}", c["name"]);
         }
+    }
+}
+
+#[test]
+fn memory_groups_in_order() {
+    for c in list(&fixture("memory-groups")) {
+        let facts = rows(&json!({ "profile": "work" }), &c["facts"]);
+        let folders: Vec<Folder> = serde_json::from_value(c["folders"].clone()).unwrap();
+        let g = memory_groups(
+            &facts,
+            &folders,
+            c["query"].as_str().unwrap(),
+            c["now"].as_i64().unwrap(),
+        );
+        let ids = |rows: &[Row]| rows.iter().map(|f| text(f, "id").to_string()).collect::<Vec<_>>();
+        let got = json!({
+            "waiting": ids(&g.waiting),
+            "yours": ids(&g.yours),
+            "stale": ids(&g.stale),
+            "projects": g.projects.iter().map(|f| &f.path).collect::<Vec<_>>(),
+            "retired": ids(&g.retired),
+        });
+        assert_eq!(got, c["expected"], "{}", c["name"]);
     }
 }
 

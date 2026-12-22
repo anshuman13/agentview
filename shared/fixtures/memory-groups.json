@@ -1,0 +1,69 @@
+[
+  {
+    "name": "each memory is in one group: waiting newest first, yours with pinned first, old ones oldest first",
+    "now": 20000000000,
+    "query": "",
+    "facts": [
+      { "id": "new", "at": 19000000000 },
+      { "id": "newer", "at": 19500000000 },
+      { "id": "pinned", "at": 15000000000, "pinned": 16000000000 },
+      { "id": "pinned-newer", "at": 18000000000, "pinned": 1 },
+      { "id": "old", "at": 5000000000 },
+      { "id": "older-pinned", "at": 3000000000, "pinned": 1 },
+      { "id": "old-but-used", "at": 4000000000, "used_at": 19000000000 },
+      { "id": "asked", "at": 1000000000, "state": "proposed" },
+      { "id": "asked-later", "at": 19000000000, "state": "proposed" },
+      { "id": "retired", "at": 12000000000, "state": "retired" },
+      { "id": "retired-later", "at": 13000000000, "state": "retired" },
+      { "id": "rejected", "at": 19000000000, "state": "rejected" },
+      { "id": "deleted", "at": 19000000000, "deleted": true },
+      { "id": "replaced", "at": 18000000000, "superseded_by": "newer" },
+      { "id": "on-a-page", "at": 19000000000, "page_id": "p" },
+      { "id": "asked-on-a-page", "at": 19000000000, "page_id": "p", "state": "proposed" }
+    ],
+    "folders": [
+      { "path": "/w/zebra", "files": [{ "path": "/w/zebra/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] },
+      { "path": "/x/Apple", "files": [{ "path": "/x/Apple/AGENTS.md", "name": "AGENTS.md", "description": "" }] },
+      { "path": "/a/mango", "files": [{ "path": "/a/mango/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] }
+    ],
+    "expected": {
+      "waiting": ["asked-later", "asked"],
+      "yours": ["pinned-newer", "pinned", "newer", "new", "old-but-used"],
+      "stale": ["older-pinned", "old"],
+      "projects": ["/x/Apple", "/a/mango", "/w/zebra"],
+      "retired": ["retired-later", "retired"]
+    }
+  },
+  {
+    "name": "one search covers claims, folders and files",
+    "now": 20000000000,
+    "query": " Rebase  first ",
+    "facts": [
+      { "id": "hit", "text": "First pull, then rebase", "at": 19000000000 },
+      { "id": "half", "text": "Rebase often", "at": 19000000000 },
+      { "id": "waiting", "text": "Rebase the first commit", "at": 19000000000, "state": "proposed" },
+      { "id": "old", "text": "Always rebase first", "at": 1000000000 },
+      { "id": "gone", "text": "rebase first", "at": 1000000000, "state": "retired" }
+    ],
+    "folders": [
+      { "path": "/w/shop", "files": [{ "path": "/m/git.md", "name": "git", "description": "Rebase first, then push" }, { "path": "/w/shop/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] },
+      { "path": "/w/split", "files": [{ "path": "/m/a.md", "name": "rebase", "description": "" }, { "path": "/m/b.md", "name": "first", "description": "" }] },
+      { "path": "/w/first-rebase", "files": [{ "path": "/w/first-rebase/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] }
+    ],
+    "expected": {
+      "waiting": ["waiting"],
+      "yours": ["hit"],
+      "stale": ["old"],
+      "projects": ["/w/first-rebase", "/w/shop"],
+      "retired": ["gone"]
+    }
+  },
+  {
+    "name": "nothing to show leaves every group empty",
+    "now": 20000000000,
+    "query": "",
+    "facts": [],
+    "folders": [],
+    "expected": { "waiting": [], "yours": [], "stale": [], "projects": [], "retired": [] }
+  }
+]

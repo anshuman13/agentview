@@ -8,6 +8,8 @@ pub mod jobs;
 pub mod long;
 pub mod meetings;
 pub mod memo;
+#[cfg_attr(not(test), expect(dead_code, reason = "the Memory page will draw these"))]
+pub mod memory;
 pub mod menu;
 pub mod plan;
 pub mod reveal;

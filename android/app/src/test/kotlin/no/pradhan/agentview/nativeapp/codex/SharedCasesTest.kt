@@ -147,6 +147,8 @@ import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.meetings.unanswered
+import no.pradhan.agentview.nativeapp.codex.memory.MemoryFolder
+import no.pradhan.agentview.nativeapp.codex.memory.memoryGroups
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
@@ -871,6 +873,35 @@ class SharedCasesTest {
                     facts,
                     c.str("profile"),
                     c.getValue("now").jsonPrimitive.long
+                )
+            )
+        }
+    }
+
+    @Test fun memoryGroups() {
+        for (c in cases("memory-groups")) {
+            val facts = c.getValue("facts").jsonArray.map { it.jsonObject }.map { o ->
+                val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()
+                for (k in listOf("text", "at", "used_at", "pinned", "state", "page_id", "superseded_by")) {
+                    o[k]?.let { f[k] = it }
+                }
+                Row("facts", o.str("id"), "work", deleted = "deleted" in o, f = f)
+            }
+            val g = memoryGroups(
+                facts,
+                c.getValue("folders").decode<List<MemoryFolder>>(),
+                c.str("query"),
+                c.getValue("now").jsonPrimitive.long
+            )
+            assertEquals(
+                c.str("name"),
+                c.getValue("expected").decode<Map<String, List<String>>>(),
+                mapOf(
+                    "waiting" to g.waiting.map { it.id },
+                    "yours" to g.yours.map { it.id },
+                    "stale" to g.stale.map { it.id },
+                    "projects" to g.projects.map { it.path },
+                    "retired" to g.retired.map { it.id }
                 )
             )
         }
