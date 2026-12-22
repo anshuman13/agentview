@@ -92,7 +92,7 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         (d.chats().has(url.searchParams.get('chat') ?? '') ? (url.searchParams.get('chat') ?? undefined) : undefined);
       return d.openEvents(req, url, asked ?? current(url)?.id ?? '', Boolean(asked));
     }),
-    'POST /api/cmd': entry(({ req, url, body }) => {
+    'POST /api/cmd': entry(async ({ req, url, body }) => {
       const msg = body as ClientMessage;
       const client = d.streams.get(url.searchParams.get('cid') ?? '');
       if (
@@ -102,7 +102,7 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         msg.type !== 'phone_alarm_result'
       )
         return failed(409, 'No stream for this command');
-      d.handleCommand(
+      const taken = d.handleCommand(
         client ?? {
           send: () => undefined,
           sendRaw: () => undefined,
@@ -115,6 +115,13 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         msg,
         url.searchParams.get('chat') || undefined,
       );
+      try {
+        await taken;
+      } catch (err) {
+        const text = errText(err);
+        // Only a host that is away is worth sending the same again to.
+        return failed(text.startsWith('The agent host') ? 503 : 409, text);
+      }
       return { ok: true };
     }, commandBody),
   };

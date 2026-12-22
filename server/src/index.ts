@@ -387,7 +387,10 @@ function newSession(
     .then((c) => view(client, c), fail);
 }
 
-function handleCommand(client: Client, msg: ClientMessage, target?: string) {
+// What the user typed or answered: the sender keeps it until the agent host has it.
+const ANSWERED = new Set<ClientMessage['type']>(['prompt', 'queue', 'steer', 'answer', 'permission']);
+
+function handleCommand(client: Client, msg: ClientMessage, target?: string): Promise<unknown> | undefined {
   touchDesktop(client);
   const fail = (err: unknown) => client.send({ type: 'error', text: errText(err) });
   switch (msg.type) {
@@ -417,7 +420,9 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string) {
       const id = ('run' in msg ? live.runs.find((r) => r.id === msg.run)?.chatId : undefined) ?? target ?? client.view;
       // No pre-check against live.chats: the host's live broadcast is debounced, so a prompt sent right after a new
       // chat's init would be dropped. The host itself answers "This chat was closed" for an unknown id.
-      host.req({ op: 'cmd', id, msg }).catch(fail);
+      const taken = host.req({ op: 'cmd', id, msg });
+      if (ANSWERED.has(msg.type)) return taken;
+      taken.catch(fail);
     }
   }
 }

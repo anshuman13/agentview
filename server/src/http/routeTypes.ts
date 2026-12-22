@@ -14,7 +14,8 @@ export type RouteDeps = {
   closeByUser: (id: string) => Promise<void>;
   restart: (now: boolean, force: boolean, timeoutMs?: number) => Promise<unknown>;
   streams: { get: (cid: string) => Client | undefined };
-  handleCommand: (client: Client, msg: ClientMessage, target?: string) => void;
+  // A promise for the commands whose sender waits for the agent host's answer.
+  handleCommand: (client: Client, msg: ClientMessage, target?: string) => Promise<unknown> | undefined;
   openEvents: (req: Request, url: URL, chat: string, found?: boolean) => Response;
   attentionSources: (extra?: string[]) => Sources;
   allowedPeer: (addr?: string) => boolean;

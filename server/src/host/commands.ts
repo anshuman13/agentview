@@ -24,6 +24,8 @@ function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
 }
 
 function triesCommand(chat: AgentSession, text: string, id: string | undefined) {
+  // Sent again by a client that did not hear the first one arrive.
+  if (id && chat.log.get(id)) return true;
   const task = parseSubtask(text);
   if (task !== null) {
     subtask(chat, text, task, id ?? randomUUID());
