@@ -128,16 +128,16 @@ impl Finance {
             },
             cx,
         );
-        let body = div()
+        div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
             .children((!series.is_empty()).then(|| chart::chart("fn-returns", &self.chart, series, pct1).percent()))
+            .child(picker)
             .when(own, |d| d.child(note(source, &c).p_0()))
             .when(!missing.is_empty(), |d| {
                 d.child(note(format!("No history for {} yet", missing.join(" and ")), &c).p_0())
-            });
-        kit::group(section("Return", Some(picker.into_any_element()), &c), body)
+            })
     }
 
     // What was realised, what is not yet, the largest drop of the period and the tax on it all. A number that is not
