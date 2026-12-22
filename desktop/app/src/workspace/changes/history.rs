@@ -14,6 +14,7 @@ use crate::diff::{DiffMode, DiffPane, diff_view};
 use crate::net::{Api, Compared, GraphCommit, NetResult};
 use crate::sidebar::parts;
 use crate::theme::{Colors, Theme, tokens};
+use crate::workspace::editor::{code_lang, grammar};
 use crate::workspace::files::fetch;
 
 const PAGE: usize = 200;
@@ -420,13 +421,18 @@ impl History {
                     .border_color(c.border)
                     .children(files),
             )
-            .child(
-                div().flex_1().min_h_0().children(
-                    self.picked
-                        .as_ref()
-                        .map(|p| diff_view("compare-diff", &p.old, &p.new, self.mode, &self.diff_pane, None, cx)),
-                ),
-            )
+            .child(div().flex_1().min_h_0().children(self.picked.as_ref().map(|p| {
+                diff_view(
+                    "compare-diff",
+                    &p.old,
+                    &p.new,
+                    grammar(code_lang(&p.path)),
+                    self.mode,
+                    &self.diff_pane,
+                    None,
+                    cx,
+                )
+            })))
             .into_any_element()
     }
 

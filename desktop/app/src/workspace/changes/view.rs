@@ -14,7 +14,7 @@ use crate::net::GitFile;
 use crate::sidebar::parts;
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, file_icon, icons, kit, tokens};
+use crate::theme::{Theme, file_icon, icons, tokens};
 use crate::workspace::files::OpenFile;
 
 fn icon(name: &str, color: Hsla) -> Svg {
@@ -52,6 +52,8 @@ impl Changes {
     fn title_row(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
         let idle = self.busy.is_none();
+        let amend = self.amend;
+        let has_head = self.status.as_ref().is_some_and(|s| !s.branch.is_empty());
         parts::title("Source control", c)
             .child(div().flex_1())
             .child(
@@ -78,6 +80,15 @@ impl Changes {
                             .item(item("Fetch", |ch, cx| ch.sync("fetch", cx)))
                             .item(item("Pull", |ch, cx| ch.sync("pull", cx)))
                             .item(item("Push", |ch, cx| ch.sync("push", cx)))
+                            .separator()
+                            .item(
+                                item("Amend Last Commit", |ch, cx| {
+                                    ch.amend = !ch.amend;
+                                    cx.notify();
+                                })
+                                .checked(amend)
+                                .disabled(!idle || !has_head),
+                            )
                     }),
             )
     }
@@ -137,23 +148,13 @@ impl Changes {
                             .text_color(c.fg_strong)
                             .child(if branch.is_empty() { "No branch".into() } else { branch }),
                     )
+                    .tip(rules::fetched_text(self.last_fetch, crate::hub::now_ms() as f64))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowHistory))),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis()
-                    .pl(tokens::SPACE_4)
-                    .text_size(tokens::TEXT_META)
-                    .text_color(c.fg_muted)
-                    .child(rules::fetched_text(self.last_fetch, crate::hub::now_ms() as f64)),
-            )
-            .child(sync("scm-fetch", "repo-fetch", "fetch", 0, cx))
-            .child(sync("scm-pull", "repo-pull", "pull", behind, cx))
-            .child(sync("scm-push", "repo-push", "push", ahead, cx))
+            .child(div().flex_1())
+            .children((self.busy == Some("fetch")).then(|| sync("scm-fetch", "repo-fetch", "fetch", 0, cx)))
+            .children((behind > 0).then(|| sync("scm-pull", "repo-pull", "pull", behind, cx)))
+            .children((ahead > 0).then(|| sync("scm-push", "repo-push", "push", ahead, cx)))
     }
 
     fn commit_box(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -203,25 +204,6 @@ impl Changes {
                         .text_color(c.err)
                         .child(format!("{count}/{SUBJECT_MAX}")),
                 )
-            });
-        let has_head = self.status.as_ref().is_some_and(|s| !s.branch.is_empty());
-        let amend = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .h(px(22.))
-            .text_color(c.fg)
-            .child("Amend")
-            .child({
-                let on = self.amend;
-                kit::toggle("scm-amend", on, c)
-                    .when(!has_head, |d| d.opacity(0.4).cursor_default())
-                    .when(has_head, |d| {
-                        d.on_click(cx.listener(|ch, _, _, cx| {
-                            ch.amend = !ch.amend;
-                            cx.notify();
-                        }))
-                    })
             });
         let (fill, ink) = if can_commit {
             (c.primary, c.on_primary)
@@ -284,7 +266,6 @@ impl Changes {
             .pt(tokens::SPACE_4)
             .pb(tokens::SPACE_8)
             .child(message)
-            .child(amend)
             .child(button)
     }
 
@@ -524,7 +505,7 @@ impl Changes {
                             .max_w_full()
                             .overflow_hidden()
                             .text_ellipsis()
-                            .text_color(tint)
+                            .text_color(c.fg)
                             .when(deleted, |d| d.line_through())
                             .child(name.to_owned()),
                     )
@@ -594,8 +575,7 @@ impl Render for Changes {
         if let Some(text) = self.drafted.take() {
             self.message.update(cx, |m, cx| m.set_value(text, window, cx));
         }
-        let branch = self.status.as_ref().map(|s| s.branch.clone()).unwrap_or_default();
-        let placeholder = rules::placeholder(self.amend, &branch);
+        let placeholder = rules::placeholder(self.amend);
         if self.placeholder != placeholder {
             self.placeholder = placeholder.clone();
             self.message
@@ -604,6 +584,9 @@ impl Render for Changes {
         let c = Theme::of(cx).c;
         let staged = self.section(true, &c, cx);
         let changes = self.section(false, &c, cx);
+        // Nothing to commit has no commit box, unless a message was typed or the last commit is amended.
+        let commits =
+            self.amend || !self.text(cx).trim().is_empty() || self.status.as_ref().is_some_and(|s| !s.files.is_empty());
         let empty = self.status.as_ref().is_some_and(|s| s.files.is_empty());
         div()
             .flex()
@@ -612,7 +595,7 @@ impl Render for Changes {
             .text_size(tokens::TEXT_BODY)
             .child(self.title_row(&c, cx))
             .child(self.sync_bar(&c, cx))
-            .child(self.commit_box(&c, cx))
+            .children(commits.then(|| self.commit_box(&c, cx)))
             .children(self.ask_bar(&c, cx))
             .child(
                 div()

@@ -22,10 +22,10 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). A row
   and its group have Stage, Unstage and Discard, which asks first, and the row menu has Open Changes, Open File, the copy
   items and, for untracked files, Add to .gitignore. Long lists show the first rows and Show more
-- **Commit box**: the message, Amend, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message: the
+- **Commit box**, shown while there is something to commit: the message, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message: the
   server reads the staged diff, or the unstaged one with nothing staged, and asks Haiku in one turn for a subject of at most
   50 characters in the style of the last 10 (`history/commitMessage.ts`)
-- **Sync**: Fetch, Pull and Push. Pull only fast-forwards and Push never forces. A git error shows in a banner until it is
+- **Sync**: Pull shows when the branch is behind and Push when it is ahead; Fetch and Amend Last Commit are in the ··· menu. Pull only fast-forwards and Push never forces. A git error shows in a banner until it is
   solved
 - **History**: the History button puts the graph in the main area, 200 commits a page. A commit lists its files and compares
   with its first parent, the first commit with an empty folder; two refs compare directly (two dots) or from their merge
