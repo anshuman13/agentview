@@ -556,7 +556,6 @@ impl Finance {
     }
 
     pub(super) fn markets_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
         let Some(w) = self.world.data.clone() else {
             return match &self.world.error {
                 Some(e) => self.failed(format!("Could not load markets: {e}"), cx),

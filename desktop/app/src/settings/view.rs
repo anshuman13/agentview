@@ -137,7 +137,7 @@ impl Settings {
             setting(
                 "wrap",
                 "Word wrap",
-                "Wrap long lines when a file opens",
+                "Wrap long lines in files and diffs",
                 on_off("st-wrap", p.word_wrap, |p, on| p.word_wrap = on, cx),
                 &c,
             ),
