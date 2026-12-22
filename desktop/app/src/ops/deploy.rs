@@ -13,7 +13,7 @@ use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
 use super::{chat_id, frame, header, mono, row, short, tag};
 use crate::finance::view::{error_line, group, note, section};
 use crate::hub::wiki::index::small;
-use crate::net::Api;
+use crate::net::{Api, NO_ANSWER, NO_SERVER};
 use crate::store::Store;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -83,6 +83,11 @@ pub struct Deploy {
     pub status: Option<DeployStatus>,
     pub error: Option<String>,
     pub loading: bool,
+    // A deploy or rollback is on its way to the server, and why the last one was refused.
+    sending: bool,
+    refused: Option<String>,
+    // Why the running job could not be polled.
+    lost: Option<String>,
     pub job: Option<DeployJob>,
     pub ask: Option<Ask>,
     reference: Entity<InputState>,
@@ -108,6 +113,9 @@ impl Deploy {
             loading: false,
             job: None,
             ask: None,
+            sending: false,
+            refused: None,
+            lost: None,
             reference,
             _subs: subs,
         }
@@ -122,6 +130,7 @@ impl Deploy {
             self.error = None;
             self.ask = None;
             self.job = None;
+            self.lost = None;
         }
         self.loading = true;
         cx.notify();
@@ -141,7 +150,10 @@ impl Deploy {
                         d.error = None;
                     }
                     Err(e) => {
-                        d.status = None;
+                        // The environments shown stay, unless the folder has none.
+                        if no_app(&e) {
+                            d.status = None;
+                        }
                         d.error = Some(e);
                     }
                 }
@@ -166,6 +178,7 @@ impl Deploy {
             self.focus.focus(window, cx);
         }
         self.ask = Some(ask);
+        self.refused = None;
         cx.notify();
     }
 
@@ -185,12 +198,14 @@ impl Deploy {
     }
 
     fn run(&mut self, cx: &mut Context<Self>) {
-        if !self.ready(cx) {
+        if self.sending || !self.ready(cx) {
             return;
         }
-        let (Some(ask), Some(s)) = (self.ask.take(), self.status.clone()) else {
+        let (Some(ask), Some(s)) = (self.ask.clone(), self.status.clone()) else {
             return;
         };
+        self.sending = true;
+        self.refused = None;
         let typed = self.reference.read(cx).value().trim().to_string();
         let (api, chat) = (self.api.clone(), self.chat.clone());
         cx.spawn(async move |this, cx| {
@@ -208,12 +223,16 @@ impl Deploy {
                 })
                 .await;
             let _ = this.update(cx, |d, cx| {
-                let job = got.unwrap_or_else(|e| DeployJob {
-                    lines: vec![e],
-                    done: true,
-                    ..Default::default()
-                });
-                d.track(job, cx);
+                d.sending = false;
+                match got {
+                    Ok(job) => {
+                        d.ask = None;
+                        d.track(job, cx);
+                    }
+                    // The question and the typed branch stay, to send again.
+                    Err(e) => d.refused = Some(e),
+                }
+                cx.notify();
             });
         })
         .detach();
@@ -239,17 +258,8 @@ impl Deploy {
                 let Some(held) = d.job.clone().filter(|j| j.id == id) else {
                     return;
                 };
-                let next = match got {
-                    Ok(j) => match j.error {
-                        Some(e) => DeployJob {
-                            done: true,
-                            lines: [held.lines, vec![e]].concat(),
-                            ..held
-                        },
-                        None => j,
-                    },
-                    Err(_) => held,
-                };
+                let (next, lost) = polled(held, got);
+                d.lost = lost;
                 d.track(next, cx);
             });
         })
@@ -262,6 +272,8 @@ impl Deploy {
             "envs": self.status.as_ref().map(|s| s.envs.iter().map(|e| &e.name).collect::<Vec<_>>()),
             "job": self.job.as_ref().map(|j| json!({ "done": j.done, "ok": j.ok, "lines": j.lines.len() })),
             "asking": self.ask.is_some(),
+            "refused": self.refused,
+            "lost": self.lost,
             "loading": self.loading,
             "error": self.error,
         })
@@ -401,6 +413,11 @@ impl Deploy {
             .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg).child(detail))
             .children(warning(env).map(|w| div().text_size(tokens::TEXT_SMALL).text_color(c.warn).child(w)))
             .when(field, |d| d.child(Input::new(&self.reference)))
+            .children(
+                self.refused
+                    .clone()
+                    .map(|e| div().text_size(tokens::TEXT_SMALL).text_color(c.err).child(e)),
+            )
             .child(
                 div()
                     .flex()
@@ -413,10 +430,10 @@ impl Deploy {
                     )
                     .child(
                         Button::new("dp-ask-run")
-                            .label(action)
+                            .label(if self.sending { "Sending" } else { action })
                             .primary()
                             .xsmall()
-                            .disabled(!self.ready(cx))
+                            .disabled(self.sending || !self.ready(cx))
                             .on_click(cx.listener(|d, _, _, cx| d.run(cx))),
                     ),
             )
@@ -456,8 +473,31 @@ impl Deploy {
             .h(tokens::H_HEADER)
             .child(div().flex_1().text_color(color).child(text))
             .children(meta);
-        group([head, mono(job.lines.join("\n"), &c).whitespace_normal()])
+        let lost = self.lost.clone().map(|e| error_line(format!("{e}, asking again"), &c));
+        group([head].into_iter().chain(lost)).child(mono(job.lines.join("\n"), &c).whitespace_normal())
     }
+}
+
+fn no_app(e: &str) -> bool {
+    e.contains("no deploy app")
+}
+
+// The job after a poll, and why the server could not be asked. Only a server that is away is asked again: one that
+// answers with an error no longer knows the job.
+fn polled(held: DeployJob, got: Result<DeployJob, String>) -> (DeployJob, Option<String>) {
+    let e = match got {
+        Ok(DeployJob { error: Some(e), .. }) => e,
+        Ok(j) => return (j, None),
+        Err(e) if e == NO_SERVER || e == NO_ANSWER => return (held, Some(e)),
+        Err(e) => e,
+    };
+    let lines = [held.lines, vec![e]].concat();
+    let done = DeployJob {
+        done: true,
+        lines,
+        ..held
+    };
+    (done, None)
 }
 
 impl Render for Deploy {
@@ -486,10 +526,11 @@ impl Render for Deploy {
         );
         let mut body = div();
         if let Some(e) = &self.error {
-            body = body.child(if e.contains("no deploy app") {
+            body = body.child(if no_app(e) {
                 note("No deploy app here. This repo has no .deploy/app.yaml", &c)
             } else {
-                error_line(e.clone(), &c)
+                let retry = kit::button("dp-retry", "Retry", &c).on_click(cx.listener(|d, _, _, cx| d.load(cx)));
+                kit::failed(format!("Could not load the environments: {e}"), Some(retry), &c).mb(tokens::SPACE_12)
             });
         }
         if let (Some(ask), Some(st)) = (self.ask.clone(), &s) {
@@ -527,5 +568,24 @@ impl Render for Deploy {
             .on_action(cx.listener(Self::cancel))
             .size_full()
             .child(frame("deploy-scroll", head, None, body, &c))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DeployJob, NO_SERVER, polled};
+
+    #[test]
+    fn a_job_the_server_forgot_ends() {
+        let held = DeployJob {
+            id: "j1".into(),
+            lines: vec!["Started".into()],
+            ..Default::default()
+        };
+        let (job, lost) = polled(held.clone(), Err(NO_SERVER.into()));
+        assert_eq!((job.done, lost.as_deref()), (false, Some(NO_SERVER)));
+        let (job, lost) = polled(held, Err("No such deploy job".into()));
+        assert_eq!((job.done, job.ok, lost), (true, false, None));
+        assert_eq!(job.lines, ["Started", "No such deploy job"]);
     }
 }
