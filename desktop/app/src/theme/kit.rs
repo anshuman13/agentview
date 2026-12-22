@@ -108,16 +108,20 @@ pub(crate) fn round_ends<E: Styled>(mut el: E, first: bool, last: bool) -> E {
     el
 }
 
+pub(crate) fn round_row(row: &mut AnyElement, first: bool, last: bool) {
+    if let Some(row) = row.downcast_mut::<Stateful<Div>>() {
+        let style = std::mem::take(row.style());
+        *row.style() = round_ends(style, first, last);
+    }
+}
+
 // A card of rows with hairline separators starting at `inset`. A row that fills only a part of itself rounds that part
 // with `round_ends`.
 pub fn list(rows: Vec<AnyElement>, inset: Pixels, c: &Colors) -> Div {
     let mut card = card(c);
     let last = rows.len().saturating_sub(1);
     for (i, mut r) in rows.into_iter().enumerate() {
-        if let Some(row) = r.downcast_mut::<Stateful<Div>>() {
-            let style = std::mem::take(row.style());
-            *row.style() = round_ends(style, i == 0, i == last);
-        }
+        round_row(&mut r, i == 0, i == last);
         if i > 0 {
             card = card.child(div().ml(inset).h(px(1.)).bg(c.separator));
         }

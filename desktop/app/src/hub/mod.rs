@@ -4,7 +4,9 @@ pub mod ask;
 pub mod board;
 pub mod home;
 pub mod jobs;
+pub mod long;
 pub mod meetings;
+pub mod memo;
 pub mod plan;
 pub mod reveal;
 pub mod rows;
@@ -46,6 +48,8 @@ pub struct Hub {
     // The name an unreadable old copy was kept under when it opened.
     pub kept: Option<String>,
     pub tables: HashMap<&'static str, Vec<Row>>,
+    // Counts the reads that changed `tables`: what a page computed from the rows holds while this stays.
+    pub rev: u64,
     pub paused: Vec<Value>,
     pub scans: Vec<Value>,
     pub syncing: bool,
@@ -97,6 +101,7 @@ impl Hub {
                 message: "Locked".into(),
                 kept: None,
                 tables: HashMap::new(),
+                rev: 0,
                 paused: Vec::new(),
                 scans: Vec::new(),
                 syncing: false,
@@ -117,6 +122,11 @@ impl Hub {
 
     pub fn api(&self) -> Api {
         self.api.clone()
+    }
+
+    // The key of a value computed from the rows and the clock, which the pages show by the minute.
+    pub fn stamp(&self) -> (u64, i64) {
+        (self.rev, now_ms() / 60_000)
     }
 
     pub fn rows(&self, table: &str) -> &[Row] {
@@ -150,6 +160,7 @@ impl Hub {
                     for ((t, n), rows) in seqs.into_iter().zip(rows) {
                         if hub.seqs.get(t) == Some(&n) {
                             hub.tables.insert(t, rows);
+                            hub.rev += 1;
                         }
                     }
                     cx.notify();

@@ -1,9 +1,10 @@
 // How the Tasks page draws: header, search field and chips, add field, week strip or board, the sections, the bulk
 // bar and the editor sheet.
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Escape, Input};
+use gpui_kit::component::input::{Escape, Input, InputState};
 use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -13,6 +14,7 @@ use super::groups::day_label;
 use super::rules::{check_items, late_days, task_origin};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, toggle_token};
 use super::{Bulk, Kind, Section, Tasks, pickable};
+use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute, when};
 use crate::hub::{now_ms, sheet_alone};
@@ -53,6 +55,25 @@ fn extra(r: &Row) -> Option<String> {
 }
 
 const SHEET_W: Pixels = px(380.);
+
+// One row of the page: a section or one of its tasks by position.
+#[derive(Clone, Copy, Debug)]
+enum Item {
+    Head,
+    Search,
+    Chips,
+    Add,
+    Strip,
+    Week,
+    Label(usize),
+    Task(usize, usize),
+    More(usize),
+    Nothing(&'static str),
+}
+
+fn has_more(s: &Section) -> bool {
+    s.kind == Kind::Day && s.hidden > 0
+}
 
 impl Tasks {
     fn row_el(&self, r: &Row, s: &Section, titles: &HashMap<String, String>, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -119,7 +140,7 @@ impl Tasks {
         };
         let focused = self.cursor.as_deref() == Some(k.as_str());
         kit::row(SharedString::from(format!("task-{k}")), &c)
-            .when(focused, |d| self.reveal.mark(d.bg(c.list_focus_selected)))
+            .when(focused, |d| d.bg(c.list_focus_selected))
             .when(!marks, |d| {
                 let name = if text(r, "status") == "note" { "note" } else { "project" };
                 d.child(kit::icon(name, px(18.), c.fg_muted))
@@ -168,23 +189,24 @@ impl Tasks {
             }))
     }
 
-    fn section_el(&self, s: &Section, titles: &HashMap<String, String>, cx: &mut Context<Self>) -> Div {
+    fn section_head(&self, s: &Section, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let picking = self.picked.is_some();
-        let mut head = kit::section(s.label.clone(), &c);
+        let head = kit::section(s.label.clone(), &c);
         match s.kind {
             Kind::Overdue if !picking => {
                 let rows = s.rows.clone();
-                head = head.child(
+                head.child(
                     Button::new("move-overdue")
                         .label("Move all to today")
                         .ghost()
                         .xsmall()
                         .on_click(cx.listener(move |t, _, _, cx| t.move_overdue(rows.clone(), cx))),
-                );
+                )
             }
-            Kind::Done => {
-                head = head.child(kit::pill(format!("{}", s.hidden), c.fg_muted)).child(
+            Kind::Done => head
+                .child(kit::pill(format!("{}", s.hidden), c.fg_muted))
+                .child(
                     Button::new("done-toggle")
                         .label(if self.done_open { "Hide" } else { "Show" })
                         .ghost()
@@ -193,92 +215,154 @@ impl Tasks {
                             t.done_open = !t.done_open;
                             cx.notify();
                         })),
-                );
-                if self.done_open {
-                    head = head.child(
+                )
+                .when(self.done_open, |d| {
+                    d.child(
                         Button::new("done-clear")
                             .label("Clear")
                             .ghost()
                             .xsmall()
                             .on_click(cx.listener(|t, _, _, cx| t.clear_done(cx))),
-                    );
+                    )
+                }),
+            Kind::Found => head.child(kit::pill(format!("{}", s.rows.len()), c.fg_muted)),
+            _ => head,
+        }
+    }
+
+    fn more_el(&self, s: &Section, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let k = s.key.clone();
+        kit::more_row(
+            SharedString::from(format!("more-{k}")),
+            format!("{} more", s.hidden),
+            &c,
+        )
+        .on_click(cx.listener(move |t, _, _, cx| {
+            t.more.insert(k.clone());
+            cx.notify();
+        }))
+    }
+
+    fn field_el(&self, icon: &str, input: &Entity<InputState>, cx: &App) -> Div {
+        let c = Theme::of(cx).c;
+        kit::field(&c)
+            .child(kit::icon(icon, px(14.), c.fg_muted))
+            .child(div().flex_1().child(Input::new(input).appearance(false)))
+    }
+
+    // The page's rows in order, handed to the list with the row the cursor is on.
+    fn items(&self, sections: &[Section], board: bool, cx: &App) -> Vec<Item> {
+        let mut items = vec![Item::Head];
+        if self.searching {
+            items.extend([Item::Search, Item::Chips]);
+        }
+        if self.adding {
+            items.push(Item::Add);
+        }
+        if board {
+            items.push(Item::Week);
+        } else if !self.searching && self.picked.is_none() {
+            items.push(Item::Strip);
+        }
+        let mut cursor = None;
+        for (i, s) in sections.iter().enumerate() {
+            items.push(Item::Label(i));
+            for (j, r) in s.rows.iter().enumerate() {
+                if self.cursor.as_ref().is_some_and(|c| *c == key(r)) {
+                    cursor = Some(items.len());
                 }
+                items.push(Item::Task(i, j));
             }
-            Kind::Found => head = head.child(kit::pill(format!("{}", s.rows.len()), c.fg_muted)),
-            _ => {}
+            if has_more(s) {
+                items.push(Item::More(i));
+            }
+            if s.kind == Kind::Found && s.rows.is_empty() {
+                items.push(Item::Nothing("No task matches"));
+            }
         }
-        let mut rows: Vec<AnyElement> = s
-            .rows
-            .iter()
-            .map(|r| self.row_el(r, s, titles, cx).into_any_element())
-            .collect();
-        if s.kind == Kind::Day && s.hidden > 0 {
-            let k = s.key.clone();
-            rows.push(
-                kit::more_row(
-                    SharedString::from(format!("more-{k}")),
-                    format!("{} more", s.hidden),
-                    &c,
-                )
-                .on_click(cx.listener(move |t, _, _, cx| {
-                    t.more.insert(k.clone());
-                    cx.notify();
-                }))
-                .into_any_element(),
-            );
+        if !board && !self.searching && sections.iter().all(|s| s.rows.is_empty() && s.kind != Kind::Done) {
+            items.push(Item::Nothing("All clear"));
         }
-        if rows.is_empty() {
-            return match s.kind {
-                Kind::Found => kit::group(head, kit::empty("No task matches", &c)),
-                _ => div().child(head),
-            };
+        let rows = items.iter().map(|item| match item {
+            Item::Label(i) => (format!("label:{}", sections[*i].key), None),
+            Item::Task(i, j) => (key(&sections[*i].rows[*j]), None),
+            Item::More(i) => (format!("more:{}", sections[*i].key), None),
+            Item::Search => ("search".into(), Some(self.search.focus_handle(cx))),
+            Item::Add => ("add".into(), Some(self.add.focus_handle(cx))),
+            other => (format!("{other:?}"), None),
+        });
+        self.list.set(rows.collect(), cursor);
+        items
+    }
+
+    fn item_el(&self, item: Item, sections: &[Section], open: usize, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let gap = px(28.);
+        let card =
+            |row: Stateful<Div>, first, last| card_row(row.into_any_element(), first, last, Some(kit::LEAD_INSET), &c);
+        match item {
+            Item::Head => in_column(self.head_el(open, cx), px(36.)),
+            Item::Search => in_column(self.field_el("search", &self.search, cx), gap),
+            Item::Chips => in_column(self.chips_el(cx), tokens::SPACE_12),
+            Item::Add => in_column(self.field_el("add", &self.add, cx), gap),
+            Item::Strip => in_column(self.strip_el(cx), gap),
+            Item::Week => in_column(self.board_el(cx), gap),
+            Item::Label(i) => in_column(self.section_head(&sections[i], cx), gap),
+            Item::Task(i, j) => {
+                let s = &sections[i];
+                let row = self.row_el(&s.rows[j], s, &self.titles(cx), cx);
+                let last = j + 1 == s.rows.len() && !has_more(s);
+                in_column(card(row, j == 0, last), if j == 0 { tokens::SPACE_8 } else { px(0.) })
+            }
+            Item::More(i) => in_column(card(self.more_el(&sections[i], cx), false, true), px(0.)),
+            Item::Nothing(text) => in_column(kit::empty(text, &c), tokens::SPACE_8),
         }
-        kit::group(head, kit::list(rows, kit::LEAD_INSET, &c))
     }
 
     fn strip_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
-        let cells =
-            self.strip(cx)
-                .into_iter()
-                .enumerate()
-                .map(|(i, (day, tasks, meetings))| {
-                    let label = if i == 0 {
-                        "Today".to_string()
-                    } else {
-                        crate::hub::time::local(day).strftime("%a %-d").to_string()
-                    };
-                    let today = day == day_start(now);
+        let days = self.strip(cx);
+        let cells = days.iter().copied().enumerate().map(|(i, (day, tasks, meetings))| {
+            let label = if i == 0 {
+                "Today".to_string()
+            } else {
+                crate::hub::time::local(day).strftime("%a %-d").to_string()
+            };
+            let today = day == day_start(now);
+            div()
+                .id(("strip", i))
+                .flex_1()
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(2.))
+                .py(tokens::SPACE_8)
+                .rounded(px(9.))
+                .cursor_pointer()
+                .when(today, |d| d.bg(c.accent_soft))
+                .when(!today, |d| d.hover(|d| d.bg(c.card_hover)))
+                .child(
                     div()
-                        .id(("strip", i))
-                        .flex_1()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(px(2.))
-                        .py(tokens::SPACE_8)
-                        .rounded(px(9.))
-                        .cursor_pointer()
-                        .when(today, |d| d.bg(c.accent_soft))
-                        .when(!today, |d| d.hover(|d| d.bg(c.card_hover)))
-                        .child(
-                            div()
-                                .text_size(tokens::TEXT_SMALL)
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(if today { c.accent } else { c.fg })
-                                .child(label),
-                        )
-                        .child(div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(
-                            match (tasks, meetings) {
-                                (0, 0) => "-".to_string(),
-                                (0, m) => format!("{m} mtg"),
-                                (t, 0) => format!("{t} task{}", if t == 1 { "" } else { "s" }),
-                                (t, m) => format!("{t} · {m} mtg"),
-                            },
-                        ))
-                        .on_click(cx.listener(move |t, _, _, cx| t.open_day(day, cx)))
-                });
+                        .text_size(tokens::TEXT_SMALL)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(if today { c.accent } else { c.fg })
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .text_size(tokens::TEXT_META)
+                        .text_color(c.fg_muted)
+                        .child(match (tasks, meetings) {
+                            (0, 0) => "-".to_string(),
+                            (0, m) => format!("{m} mtg"),
+                            (t, 0) => format!("{t} task{}", if t == 1 { "" } else { "s" }),
+                            (t, m) => format!("{t} · {m} mtg"),
+                        }),
+                )
+                .on_click(cx.listener(move |t, _, _, cx| t.open_day(day, cx)))
+        });
         kit::card(&c)
             .flex_row()
             .gap(tokens::SPACE_4)
@@ -289,15 +373,8 @@ impl Tasks {
     fn board_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
-        let b = self.board(cx);
-        let items: HashMap<String, Row> = self
-            .hub
-            .read(cx)
-            .rows("items")
-            .iter()
-            .map(|r| (key(r), r.clone()))
-            .collect();
-        let meetings: HashMap<String, Row> = self.meetings(cx).into_iter().map(|m| (key(&m), m)).collect();
+        let week = self.days(cx);
+        let (b, items, meetings) = (&week.board, &week.items, &week.meetings);
         let columns = b.columns.iter().enumerate().map(|(i, col)| {
             let label = if i == 0 {
                 "Today".to_string()
@@ -448,34 +525,12 @@ impl Tasks {
                     })),
             )
     }
-}
 
-impl Render for Tasks {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn head_el(&self, open: usize, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let titles: HashMap<String, String> = self.meetings(cx).iter().map(|m| (key(m), meeting_title(m))).collect();
-        let board = self.board && !self.searching && self.picked.is_none();
-        let sections = if board { Vec::new() } else { self.sections(cx) };
-        let empty = !board && !self.searching && sections.iter().all(|s| s.rows.is_empty() && s.kind != Kind::Done);
-        let picked_n = self.picked.as_ref().map(|p| {
-            let live: HashSet<String> = self
-                .hub
-                .read(cx)
-                .rows("items")
-                .iter()
-                .filter(|r| pickable(r))
-                .map(key)
-                .collect();
-            p.iter().filter(|k| live.contains(*k)).count()
-        });
-        let section_els: Vec<Div> = sections.iter().map(|s| self.section_el(s, &titles, cx)).collect();
-        let open: usize = sections
-            .iter()
-            .filter(|s| s.kind != Kind::Done && s.kind != Kind::Found)
-            .map(|s| s.rows.len() + if s.kind == Kind::Day { s.hidden } else { 0 })
-            .sum();
+        let board = self.week_shown();
         let sub = (!board && !self.searching).then(|| format!("{open} open"));
-        let head = kit::title_bar("Tasks", sub, &c).when(self.picked.is_none(), |d| {
+        kit::title_bar("Tasks", sub, &c).when(self.picked.is_none(), |d| {
             d.child(
                 kit::action("tasks-search", "Search", "search", &c)
                     .on_click(cx.listener(|t, _, window, cx| t.start_search(window, cx))),
@@ -505,7 +560,36 @@ impl Render for Tasks {
                 }
                 .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))),
             )
+        })
+    }
+
+    // The week takes the place of the sections, but not of results or a selection.
+    fn week_shown(&self) -> bool {
+        self.board && !self.searching && self.picked.is_none()
+    }
+}
+
+impl Render for Tasks {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let board = self.week_shown();
+        let sections = if board { Rc::default() } else { self.sections(cx) };
+        let picked_n = self.picked.as_ref().map(|p| {
+            let live: HashSet<String> = self
+                .hub
+                .read(cx)
+                .rows("items")
+                .iter()
+                .filter(|r| pickable(r))
+                .map(key)
+                .collect();
+            p.iter().filter(|k| live.contains(*k)).count()
         });
+        let open: usize = sections
+            .iter()
+            .filter(|s| s.kind != Kind::Done && s.kind != Kind::Found)
+            .map(|s| s.rows.len() + if s.kind == Kind::Day { s.hidden } else { 0 })
+            .sum();
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("tasks-note-close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
                 t.note = None;
@@ -513,43 +597,18 @@ impl Render for Tasks {
             }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
-        let column = kit::column()
-            .child(head)
-            .when(self.searching, |d| {
-                d.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(tokens::SPACE_12)
-                        .child(
-                            kit::field(&c)
-                                .child(kit::icon("search", px(14.), c.fg_muted))
-                                .child(div().flex_1().child(Input::new(&self.search).appearance(false))),
-                        )
-                        .child(self.chips_el(cx)),
-                )
-            })
-            .when(self.adding, |d| {
-                d.child(
-                    kit::field(&c)
-                        .child(kit::icon("add", px(14.), c.fg_muted))
-                        .child(div().flex_1().child(Input::new(&self.add).appearance(false))),
-                )
-            })
-            .when(!board && !self.searching && self.picked.is_none(), |d| {
-                d.child(self.strip_el(cx))
-            })
-            .when(board, |d| d.child(self.board_el(cx)))
-            .children(section_els)
-            .when(empty, |d| d.child(kit::empty("All clear", &c)));
+        let items = self.items(&sections, board, cx);
+        let rows = self.list.view(cx.processor(move |t, i: usize, _, cx| {
+            let last = i + 1 == items.len();
+            let row = t.item_el(items[i], &sections, open, cx);
+            row.when(last, |d| d.pb(px(48.))).into_any_element()
+        }));
         let list = div()
             .id("task-list")
             .key_context(super::CONTEXT)
             .track_focus(&self.focus)
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.reveal.scroll)
             .on_action(cx.listener(Self::next_row))
             .on_action(cx.listener(Self::prev_row))
             .on_action(cx.listener(Self::open_row))
@@ -560,7 +619,7 @@ impl Render for Tasks {
             .on_action(cx.listener(Self::search_key))
             .on_action(cx.listener(Self::week_key))
             .on_action(cx.listener(Self::cancel_key))
-            .child(column);
+            .child(rows);
         let main = div()
             .flex()
             .flex_col()

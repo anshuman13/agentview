@@ -9,7 +9,8 @@ mod sheet;
 mod tests;
 mod view;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -18,8 +19,10 @@ use gpui_kit::*;
 use hubstore::sync::{Row, new_capture, reopen_patch, text};
 use serde_json::{Map, Value, json};
 
+use super::long::LongList;
+use super::memo::Memo;
 use super::reveal::Reveal;
-use super::rows::{is_block, key, live};
+use super::rows::{is_block, key, live, meeting_title};
 use super::search::rules::is_task;
 use super::time::at_time;
 use super::{Hub, now_ms};
@@ -98,6 +101,16 @@ pub enum Bulk {
     Delete,
 }
 
+// The hub's stamp, the query, whether Done is open and the groups shown in full.
+type Shown = ((u64, i64), Option<String>, bool, HashSet<String>);
+
+// The week's columns with the rows they name.
+struct Week {
+    board: rules::WeekBoard,
+    items: HashMap<String, Row>,
+    meetings: HashMap<String, Row>,
+}
+
 pub struct Tasks {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
@@ -114,8 +127,13 @@ pub struct Tasks {
     note: Option<String>,
     done_open: bool,
     more: HashSet<String>,
-    reveal: Reveal,
+    list: LongList,
     week: Reveal,
+    // What the page computes from all rows, by the hub's stamp and the choices that change it.
+    shown: Memo<Shown, Vec<Section>>,
+    strip: Memo<(u64, i64), Vec<(i64, usize, usize)>>,
+    titles: Memo<u64, HashMap<String, String>>,
+    days: Memo<(u64, i64), Week>,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
     sheet_sub: Option<Subscription>,
@@ -181,8 +199,12 @@ impl Tasks {
             note: None,
             done_open: false,
             more: HashSet::new(),
-            reveal: Reveal::default(),
+            list: LongList::default(),
             week: Reveal::default(),
+            shown: Memo::default(),
+            strip: Memo::default(),
+            titles: Memo::default(),
+            days: Memo::default(),
             room: px(0.),
             sheet_sub: None,
             _subs: subs,
@@ -202,7 +224,17 @@ impl Tasks {
     }
 
     // What the list shows now, in screen order.
-    pub fn sections(&self, cx: &App) -> Vec<Section> {
+    pub fn sections(&self, cx: &App) -> Rc<Vec<Section>> {
+        let key = (
+            self.hub.read(cx).stamp(),
+            self.query(cx),
+            self.done_open,
+            self.more.clone(),
+        );
+        self.shown.get(key, || self.make_sections(cx))
+    }
+
+    fn make_sections(&self, cx: &App) -> Vec<Section> {
         let now = now_ms();
         let items = self.hub.read(cx).rows("items");
         let section = |key: &str, label: &str, kind, rows: Vec<Row>, in_day| Section {
@@ -278,7 +310,35 @@ impl Tasks {
         self.hub.read(cx).rows("items").iter().find(|r| key(r) == k).cloned()
     }
 
-    pub fn board(&self, cx: &App) -> rules::WeekBoard {
+    fn titles(&self, cx: &App) -> Rc<HashMap<String, String>> {
+        self.titles.get(self.hub.read(cx).rev, || {
+            let named = |m: &Row| (key(m), meeting_title(m));
+            self.meetings(cx).iter().map(named).collect()
+        })
+    }
+
+    fn days(&self, cx: &App) -> Rc<Week> {
+        self.days.get(self.hub.read(cx).stamp(), || {
+            let board = self.board(cx);
+            let of = |rows: Vec<Row>, keys: HashSet<&String>| -> HashMap<String, Row> {
+                let named = rows.into_iter().map(|r| (key(&r), r));
+                named.filter(|(k, _)| keys.contains(k)).collect()
+            };
+            Week {
+                items: of(
+                    self.hub.read(cx).rows("items").to_vec(),
+                    board.columns.iter().flat_map(|c| &c.tasks).collect(),
+                ),
+                meetings: of(
+                    self.meetings(cx),
+                    board.columns.iter().flat_map(|c| &c.meetings).collect(),
+                ),
+                board,
+            }
+        })
+    }
+
+    fn board(&self, cx: &App) -> rules::WeekBoard {
         let now = now_ms();
         let s = split(self.hub.read(cx).rows("items"), now);
         let tasks: Vec<DayRow> = s
@@ -296,7 +356,11 @@ impl Tasks {
         week_board(&tasks, &meetings, now)
     }
 
-    pub fn strip(&self, cx: &App) -> Vec<(i64, usize, usize)> {
+    pub fn strip(&self, cx: &App) -> Rc<Vec<(i64, usize, usize)>> {
+        self.strip.get(self.hub.read(cx).stamp(), || self.make_strip(cx))
+    }
+
+    fn make_strip(&self, cx: &App) -> Vec<(i64, usize, usize)> {
         let now = now_ms();
         let s = split(self.hub.read(cx).rows("items"), now);
         let tasks: Vec<DayRow> = s
@@ -390,7 +454,7 @@ impl Tasks {
             Some(i) => (i as isize + by).clamp(0, keys.len() as isize - 1) as usize,
         };
         self.cursor = Some(keys[i].clone());
-        self.reveal.ask();
+        self.list.ask();
         cx.notify();
     }
 
@@ -406,7 +470,7 @@ impl Tasks {
         let (k, keys) = (key(&row), self.keys(cx));
         let i = keys.iter().position(|x| *x == k)?;
         self.cursor = keys.get(i + 1).or(i.checked_sub(1).and_then(|j| keys.get(j))).cloned();
-        self.reveal.ask();
+        self.list.ask();
         Some(row)
     }
 
@@ -465,7 +529,7 @@ impl Tasks {
             return;
         }
         self.adding = true;
-        self.reveal.top();
+        self.list.top();
         self.add.update(cx, |i, cx| {
             i.set_value("", window, cx);
             i.focus(window, cx);
@@ -498,7 +562,7 @@ impl Tasks {
 
     pub fn start_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.searching = true;
-        self.reveal.top();
+        self.list.top();
         self.search.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
@@ -520,7 +584,7 @@ impl Tasks {
     fn open_day(&mut self, day: i64, cx: &mut Context<Self>) {
         self.board = true;
         self.day = Some(day);
-        self.reveal.top();
+        self.list.top();
         self.week.ask();
         cx.notify();
     }
