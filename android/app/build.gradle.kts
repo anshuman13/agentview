@@ -89,6 +89,16 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     }
 }
 
+// Files the unit tests open by path. Gradle cannot see that, and without this reuses the last result when one changes.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        fileTree("../../shared/fixtures"),
+        fileTree("src/main/kotlin"),
+        "../../docs/design-system.md",
+        "../tokens.css",
+    ).withPropertyName("filesReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 composeCompiler { includeComposeMappingFile = false }
 
 detekt {
