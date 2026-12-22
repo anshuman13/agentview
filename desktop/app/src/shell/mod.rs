@@ -189,6 +189,8 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
             appears_transparent: true,
             traffic_light_position: Some(titlebar::LIGHTS),
         }),
+        focus: !system::hidden(),
+        show: !system::hidden(),
         ..Default::default()
     };
     let opened = open_window(options, cx, move |window, cx| {
@@ -206,7 +208,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         let Ok((handle, shell)) = opened.await else {
             return;
         };
-        cx.update(|cx| cx.activate(true));
+        if !system::hidden() {
+            cx.update(|cx| cx.activate(true));
+        }
         // Holds the shell, since a closed window drops its views before the app quits.
         let typed = shell.clone();
         cx.update(|cx| {
@@ -247,6 +251,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
 
 // Brings the window to the front; with `focus` the composer takes the keys (the quick entry key).
 pub fn raise(focus: bool, cx: &mut App) {
+    if system::hidden() {
+        return;
+    }
     cx.activate(true);
     let Some(handle) = cx.windows().into_iter().next() else {
         return;

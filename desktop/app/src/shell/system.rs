@@ -30,10 +30,18 @@ pub fn application() -> Application {
     let real = gpui_kit::platform::current_platform(false);
     let desk = desk_for(std::env::var_os("AGENTVIEW_BRIDGE_PORT"));
     DESK.set(desk.clone());
+    if hidden() {
+        real.set_activation_policy(ActivationPolicy::Accessory);
+    }
     Application::with_platform(match desk {
         Some(desk) => Rc::new(Stand { real, desk }),
         None => real,
     })
+}
+
+// A test copy started with `AGENTVIEW_HIDDEN=1` never shows its window or takes the focus; the bridge draws its frames.
+pub fn hidden() -> bool {
+    std::env::var_os("AGENTVIEW_BRIDGE_PORT").is_some() && std::env::var_os("AGENTVIEW_HIDDEN").is_some()
 }
 
 // None on a normal start, which then runs on the real platform with nothing in between.
