@@ -36,6 +36,17 @@ pub fn estimate_min(title: &str) -> Option<i64> {
     (total > 0).then_some(total)
 }
 
+// The title without its estimate, and the estimate as it is written there: "Write doc ~2h" is "Write doc" and "~2h".
+pub fn split_estimate(title: &str) -> (String, String) {
+    if estimate_min(title).is_none() {
+        return (title.to_string(), String::new());
+    }
+    let written: Vec<&str> = EST_RE.find_iter(title).map(|m| m.as_str()).collect();
+    let rest = EST_RE.replace_all(title, " ").replace("( )", " ");
+    let rest = rest.split_whitespace().collect::<Vec<_>>().join(" ");
+    (rest, written.join(" "))
+}
+
 // The title with its last length moved to the end as the estimate: "write doc 30m" is "write doc ~30m".
 pub fn with_estimate(title: &str) -> String {
     let word = |c: char| c.is_alphanumeric();

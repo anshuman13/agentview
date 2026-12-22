@@ -13,6 +13,7 @@ use hubstore::sync::{Row, num, text};
 
 use super::actions::{self, Bulk, Deed, other_profile, profile_label};
 use super::groups::day_label;
+use super::parts::task_title;
 use super::repeat::is_repeat;
 use super::rules::{check_items, late_days, task_origin};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, toggle_token};
@@ -21,7 +22,7 @@ use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
 use crate::hub::plan::{estimate_min, minutes_text};
-use crate::hub::rows::{deleted, key, shown_title};
+use crate::hub::rows::{deleted, key};
 use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute};
 use crate::hub::{now_ms, sheet_alone};
 use crate::theme::kit::Tip;
@@ -111,7 +112,7 @@ impl Render for Ghost {
 // Lets an open task be dragged to another place or day.
 pub(super) fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
     row.on_drag(TaskDrag(r.clone()), |d, _, _, cx| {
-        let title = shown_title(&d.0);
+        let title = task_title(&d.0);
         cx.new(|_| Ghost(title))
     })
 }
@@ -156,7 +157,7 @@ impl Tasks {
         } else {
             due_text(r, now, s.day.is_some())
         };
-        let title = Some(shown_title(r))
+        let title = Some(task_title(r))
             .filter(|t| !t.is_empty())
             .unwrap_or_else(|| "Untitled".into());
         let hits = if found {

@@ -4,12 +4,13 @@ use gpui_kit::*;
 use hubstore::sync::Row;
 
 use super::groups::day_label;
+use super::parts::task_title;
 use super::rules::late_days;
 use super::view::{dragged, due_text};
 use super::{TaskDrag, Tasks};
 use crate::hub::menu;
 use crate::hub::now_ms;
-use crate::hub::rows::{key, meeting_title, shown_title};
+use crate::hub::rows::{key, meeting_title};
 use crate::hub::time::{at_time, clock};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -65,7 +66,7 @@ impl Tasks {
                     .text_size(tokens::TEXT_SMALL)
                     .cursor_pointer()
                     .hover(|d| d.bg(c.card_hover))
-                    .child(div().line_clamp(4).text_ellipsis().child(shown_title(r)))
+                    .child(div().line_clamp(4).text_ellipsis().child(task_title(r)))
                     .children(late.map(|l| div().text_size(tokens::TEXT_META).text_color(c.err).child(l)))
                     .on_click(cx.listener(move |t, _, window, cx| t.open(&open, window, cx)));
                 menu::on_right_click(&key(r), dragged(card, r), self.menu(r, cx))

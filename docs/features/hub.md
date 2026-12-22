@@ -31,7 +31,7 @@ choice is there when it opens again.
 A field with its own Save or Enter is never written by itself. What was typed in it is kept in the same file when the
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
-page has its own), for Memory's new memory, edit and file edit, and for a new task, a task's new checklist item
+page has its own), for Memory's new memory, edit and file edit, and for a new task, a task's new step
 and a new card's title (one per column and lane). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
 Keep mine, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
 its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
@@ -140,9 +140,16 @@ listed task.
 - ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
   the last one ends it
 - A row opens the sheet on the right. The check in front of the title is Done, or Reopen on a done task; a task to review
-  has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date) and Repeat are one line each and show their choices on
-  a click. An empty description or checklist is a "+" button at the end, and Delete is in the "…" menu. In a narrow page
-  the sheet takes the whole page
+  has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date), Estimate and Repeat are one line each and show their
+  choices on a click. Estimate shows only when the title has one, and Repeat is in the "…" menu, with Delete, until it is
+  set. The note has a frame only while it is typed in. "+ Step" adds a step, and an empty note is "+ Description" at the
+  end. In a narrow page the sheet takes the whole page
+- The note's field has only the text around the steps and the "Repeats:" line, which have their own rows. A save puts what
+  was typed back between them and leaves every other line as it was; text typed right where steps stand goes before them.
+  A "- [ ]" line typed in the note becomes a step (`desktop/app/src/hub/tasks/parts.rs`)
+- An estimate such as "~2h" is not shown in the title in the list, the week or the sheet. The saved title keeps it, at the
+  end once the title or the estimate is edited, and a "~30m" typed in the title replaces it. Home, Search and the command
+  palette show the title as it is saved
 - A task due at 00:00 has only a day and shows no time
 - Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work

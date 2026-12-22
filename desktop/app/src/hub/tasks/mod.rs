@@ -5,6 +5,7 @@
 pub(crate) mod actions;
 mod capture;
 mod groups;
+mod parts;
 pub(crate) mod repeat;
 mod rules;
 pub(crate) mod search;

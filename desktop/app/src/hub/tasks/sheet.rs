@@ -1,6 +1,7 @@
-// The task editor sheet beside the list: the check and the title, Accept and Dismiss for a review task, description, Due
-// and Repeat, which open their choices on a click, and the checklist. Delete is in the menu. Title and notes save when a
-// field loses focus, when the sheet closes and when the app quits.
+// The task editor sheet beside the list: the check and the title, Accept and Dismiss for a review task, the note, Due,
+// Estimate and Repeat, which open their choices on a click, and the steps. Repeat is in the menu until it is set, with
+// Delete. Title and note save when a field loses focus, when the sheet closes and when the app quits; the row's own title
+// and text also hold the estimate, the repeat rule and the steps (`parts.rs`).
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
@@ -11,10 +12,12 @@ use hubstore::sync::{Row, text};
 use serde_json::{Map, Value, json};
 
 use super::actions::{self, Deed, due_patch};
-use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, is_repeat, move_rule, skip_target, with_rule};
+use super::parts::{Sent, has_parts, join_note, join_title, note_of, plain_title, with_minutes};
+use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, move_rule, skip_target, with_rule};
 use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
 use super::when::due_when;
 use crate::held::Field;
+use crate::hub::plan::{estimate_min, minutes_text};
 use crate::hub::rows::key;
 use crate::hub::time::{at_hour, at_time, local, today_at};
 use crate::hub::undo::obj;
@@ -29,8 +32,12 @@ pub struct CloseSheet(pub Option<Deed>);
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Part {
     Due,
+    Estimate,
     Repeat,
 }
+
+// The lengths the Estimate row offers, in minutes.
+const ESTIMATES: [i64; 6] = [15, 30, 60, 120, 240, 480];
 
 pub struct Sheet {
     hub: Entity<Hub>,
@@ -38,8 +45,13 @@ pub struct Sheet {
     title: Field<TextareaState>,
     notes: Field<TextareaState>,
     check: Field<InputState>,
+    // The row's title and text as this sheet wrote them, until the row has them.
+    titles: Sent,
+    texts: Sent,
+    // The note that went into the last of those texts.
+    joined: Option<String>,
     open: Option<Part>,
-    // Whether the description and the checklist field show although there is nothing in them.
+    // Whether the note and the step field show although there is nothing in them.
     notes_open: bool,
     check_open: bool,
     _subs: Vec<Subscription>,
@@ -47,10 +59,25 @@ pub struct Sheet {
 
 impl EventEmitter<CloseSheet> for Sheet {}
 
-// Whether the notes say more than the repeat rule and the checklist, which have their own places.
-fn described(notes: &str) -> bool {
-    let own = |l: &str| l.trim().is_empty() || is_repeat(l) || !check_items(l).is_empty();
-    !notes.lines().all(own)
+// Shows a field's text as the row will have it, once it is saved: without an estimate or steps that were typed. `parts`
+// says it holds those, and then it also changes under the caret.
+fn tidy(
+    field: &mut Field<TextareaState>,
+    row: &str,
+    now: &str,
+    parts: bool,
+    window: &mut Window,
+    cx: &mut Context<Sheet>,
+) {
+    let typing = field.input.focus_handle(cx).is_focused(window) && !parts;
+    if typing || field.text(cx) == now || field.clash(row, cx) {
+        return;
+    }
+    if row == now {
+        field.settle(row, false, window, cx);
+    } else {
+        field.put(now, row, window, cx);
+    }
 }
 
 fn capital(s: &str) -> String {
@@ -80,55 +107,82 @@ impl Sheet {
         });
         let notes = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .auto_grow(2, 16)
+                .auto_grow(1, 16)
                 .placeholder("Description")
         });
-        let check = cx.new(|cx| InputState::new(window, cx).placeholder("Add a checklist item"));
+        let check = cx.new(|cx| InputState::new(window, cx).placeholder("Step"));
         let subs = vec![
-            cx.subscribe(&title, |s, _, ev: &InputEvent, cx| {
+            cx.subscribe_in(&title, window, |s, _, ev: &InputEvent, window, cx| {
                 if matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. }) {
                     s.save(cx);
+                    s.tidy(window, cx);
                 }
             }),
-            cx.subscribe(&notes, |s, _, ev: &InputEvent, cx| {
-                if matches!(ev, InputEvent::Blur) {
-                    s.save(cx);
+            cx.subscribe_in(&notes, window, |s, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Focus => {
+                    s.notes_open = true;
+                    cx.notify();
                 }
+                InputEvent::Blur => {
+                    s.notes_open = false;
+                    s.save(cx);
+                    s.tidy(window, cx);
+                    cx.notify();
+                }
+                _ => {}
             }),
             cx.subscribe_in(&check, window, |s, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => {
-                    let notes = add_check(&s.notes.text(cx), &s.check.text(cx));
+                    let step = s.check.text(cx);
                     s.check.clear(window, cx);
-                    s.set_notes(notes, window, cx);
+                    s.edit_text(|t| add_check(t, &step), window, cx);
                 }
-                InputEvent::Blur => s.check.stash(cx),
+                InputEvent::Focus => {
+                    s.check_open = true;
+                    cx.notify();
+                }
+                InputEvent::Blur => {
+                    s.check.stash(cx);
+                    s.check_open = false;
+                    cx.notify();
+                }
                 _ => {}
             }),
             cx.observe_in(&hub, window, |s, _, window, cx| {
                 if let Some(row) = s.row(cx) {
-                    s.title.follow(text(&row, "title"), window, cx);
-                    s.notes.follow(text(&row, "text"), window, cx);
-                    s.notes_open |= described(&s.notes.text(cx));
+                    let (title, notes) = (text(&row, "title"), text(&row, "text"));
+                    s.titles.settle(title);
+                    s.texts.settle(notes);
+                    if !s.texts.waiting() {
+                        s.joined = None;
+                    }
+                    let (title, notes) = (plain_title(title), note_of(notes));
+                    s.title.follow(&title, window, cx);
+                    s.notes.follow(&notes, window, cx);
+                    if !s.title.typed(&title, cx) && !s.notes.typed(&notes, cx) {
+                        s.tidy(window, cx);
+                    }
                 }
                 cx.notify();
             }),
         ];
         title.update(cx, |i, cx| i.focus(window, cx));
         let (mut title, mut notes, mut check) = (Field::new(title), Field::new(notes), Field::new(check));
-        title.fill(format!("task:{k}:title"), text(row, "title"), window, cx);
-        notes.fill(format!("task:{k}:text"), text(row, "text"), window, cx);
+        title.fill(format!("task:{k}:title"), &plain_title(text(row, "title")), window, cx);
+        notes.fill(format!("task:{k}:note"), &note_of(text(row, "text")), window, cx);
         check.fill(format!("task:{k}:check"), "", window, cx);
-        let notes_open = described(&notes.text(cx));
-        let check_open = !check.text(cx).trim().is_empty();
         Self {
             hub,
             key: k,
             title,
             notes,
             check,
+            titles: Sent::default(),
+            texts: Sent::default(),
+            joined: None,
             open: None,
-            notes_open,
-            check_open,
+            notes_open: false,
+            check_open: false,
             _subs: subs,
         }
     }
@@ -148,13 +202,13 @@ impl Sheet {
         }
     }
 
-    // Escape gives up a checklist item that is being typed; the title and notes are saved.
+    // Escape gives up a step that is being typed; the title and note are saved.
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.check.escape(window, cx);
         self.save(cx);
     }
 
-    // Writes the title and notes that were typed in here, and keeps a checklist item that was not added yet.
+    // Writes the title and notes that were typed in here, and keeps a step that was not added yet.
     pub fn save(&mut self, cx: &mut Context<Self>) {
         self.saved(cx);
     }
@@ -163,14 +217,33 @@ impl Sheet {
     fn saved(&mut self, cx: &mut Context<Self>) -> Option<Row> {
         self.check.stash(cx);
         let mut row = self.row(cx)?;
+        let (old_title, old_text) = (text(&row, "title").to_string(), text(&row, "text").to_string());
+        let now = self.titles.now(&old_title);
+        let write = |t: &str| plain_title(&join_title(&now, t));
+        if self.title.take(&plain_title(&old_title), write, cx).is_some() {
+            let new = join_title(&now, &self.title.text(cx));
+            self.titles.put(&old_title, new);
+        }
+        let now = self.texts.now(&old_text);
+        let typed = self.notes.text(cx);
+        // Steps typed in the note go in once, also when it is saved again before the row has them.
+        let new = if self.texts.waiting() && self.joined.as_ref() == Some(&typed) {
+            now
+        } else {
+            join_note(&now, &typed)
+        };
+        if self.notes.take(&note_of(&old_text), |_| note_of(&new), cx).is_some() {
+            self.texts.put(&old_text, new);
+            self.joined = Some(typed);
+        }
+
         let mut p = Map::new();
-        if let Some(title) = self
-            .title
-            .take(text(&row, "title"), |t| t.trim().replace('\n', " "), cx)
-        {
+        let title = self.titles.now(&old_title);
+        if title != old_title {
             p.insert("title".into(), json!(title));
         }
-        if let Some(notes) = self.notes.take(text(&row, "text"), str::to_string, cx) {
+        let notes = self.texts.now(&old_text);
+        if notes != old_text {
             p.insert("text".into(), if notes.is_empty() { Value::Null } else { json!(notes) });
         }
         if !p.is_empty() {
@@ -180,9 +253,42 @@ impl Sheet {
         Some(row)
     }
 
-    fn set_notes(&mut self, notes: String, window: &mut Window, cx: &mut Context<Self>) {
-        self.notes.input.update(cx, |i, cx| i.set_value(notes, window, cx));
+    fn tidy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(row) = self.row(cx) else { return };
+        let old = text(&row, "title");
+        let now = plain_title(&self.titles.now(old));
+        let parts = estimate_min(&self.title.text(cx)).is_some();
+        tidy(&mut self.title, &plain_title(old), &now, parts, window, cx);
+        let old = text(&row, "text");
+        let now = note_of(&self.texts.now(old));
+        let parts = has_parts(&self.notes.text(cx));
+        tidy(&mut self.notes, &note_of(old), &now, parts, window, cx);
+    }
+
+    // Changes the steps or the rule in the row's text, and saves that with what was typed.
+    fn edit_text(&mut self, change: impl FnOnce(&str) -> String, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(row) = self.row(cx) {
+            let old = text(&row, "text");
+            let new = change(&self.texts.now(old));
+            self.texts.put(old, new);
+        }
         self.save(cx);
+        self.tidy(window, cx);
+        cx.notify();
+    }
+
+    fn estimate(&mut self, minutes: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
+        self.open = None;
+        // A title that is being typed first, as it may hold another estimate.
+        self.save(cx);
+        self.tidy(window, cx);
+        if let Some(row) = self.row(cx) {
+            let old = text(&row, "title");
+            let new = with_minutes(&self.titles.now(old), minutes);
+            self.titles.put(old, new);
+        }
+        self.save(cx);
+        cx.notify();
     }
 
     fn settle(&mut self, notes: bool, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -190,11 +296,12 @@ impl Sheet {
             return;
         };
         if notes {
-            self.notes.settle(text(&row, "text"), mine, window, cx);
+            self.notes.settle(&note_of(text(&row, "text")), mine, window, cx);
         } else {
-            self.title.settle(text(&row, "title"), mine, window, cx);
+            self.title.settle(&plain_title(text(&row, "title")), mine, window, cx);
         }
         self.save(cx);
+        self.tidy(window, cx);
         cx.notify();
     }
 
@@ -226,11 +333,8 @@ impl Sheet {
     fn due(&mut self, at: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
         self.open = None;
         let from = self.row(cx).and_then(|r| at_time(r.get("at"))).map(local);
-        let rule = at.and_then(|at| move_rule(&self.notes.text(cx), from.as_ref(), &local(at)));
-        match rule {
-            Some(notes) => self.set_notes(notes, window, cx),
-            None => self.save(cx),
-        }
+        let moved = |t: &str| at.and_then(|at| move_rule(t, from.as_ref(), &local(at)));
+        self.edit_text(|t| moved(t).unwrap_or_else(|| t.to_string()), window, cx);
         self.patch(due_patch(at, now_ms()), cx);
     }
 
@@ -239,8 +343,7 @@ impl Sheet {
         let Some(row) = self.row(cx) else { return };
         let due = at_time(row.get("at")).map(local);
         let line = cadence_line(c, due.as_ref(), &local(now_ms()));
-        let notes = with_rule(&self.notes.text(cx), line.as_deref());
-        self.set_notes(notes, window, cx);
+        self.edit_text(|t| with_rule(t, line.as_deref()), window, cx);
     }
 
     // What the part is now, at the end of its line; a click shows its choices.
@@ -280,7 +383,7 @@ impl Sheet {
             .into_any_element()
     }
 
-    fn menu_el(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn menu_el(&self, repeats: bool, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
         let icon = |name: &str| Icon::empty().path(icons::path(name));
         Button::new("sheet-more")
@@ -289,6 +392,22 @@ impl Sheet {
             .small()
             .tooltip("More")
             .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                let m = if repeats {
+                    m
+                } else {
+                    let me = me.clone();
+                    m.item(
+                        PopupMenuItem::new("Repeat")
+                            .icon(icon("sync"))
+                            .on_click(move |_, _, cx| {
+                                let _ = me.update(cx, |s, cx| {
+                                    s.open = Some(Part::Repeat);
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                    .separator()
+                };
                 let me = me.clone();
                 m.item(
                     PopupMenuItem::new("Delete")
@@ -308,7 +427,7 @@ impl Sheet {
 }
 
 impl Render for Sheet {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let Some(row) = self.row(cx) else {
             return div().id("task-sheet");
@@ -317,8 +436,11 @@ impl Render for Sheet {
         let status = text(&row, "status").to_string();
         let profile = text(&row, "profile").to_string();
         let at = at_time(row.get("at"));
-        let notes = self.notes.text(cx);
+        let full_title = self.titles.now(text(&row, "title"));
+        // The row's text with the rule and the steps; the field has the note.
+        let notes = self.texts.now(text(&row, "text"));
         let checks = check_items(&notes);
+        let cadence = cadence_of(&notes, at.map(local).as_ref(), &local(now));
         let done = matches!(status.as_str(), "done" | "dismissed");
 
         let state = match status.as_str() {
@@ -339,7 +461,7 @@ impl Render for Sheet {
                     .text_color(c.fg_muted)
                     .child(state),
             )
-            .child(self.menu_el(cx))
+            .child(self.menu_el(cadence != Cadence::Never, cx))
             .child(
                 kit::icon_button("sheet-close", "close", &c)
                     .tip("Close")
@@ -380,7 +502,7 @@ impl Render for Sheet {
             );
         let title_line = self.title.line(
             "sheet-title-line",
-            text(&row, "title"),
+            &plain_title(text(&row, "title")),
             cx.listener(|s, mine, window, cx| s.settle(false, *mine, window, cx)),
             &c,
             cx,
@@ -402,13 +524,21 @@ impl Render for Sheet {
 
         let notes_line = self.notes.line(
             "sheet-notes-line",
-            text(&row, "text"),
+            &note_of(text(&row, "text")),
             cx.listener(|s, mine, window, cx| s.settle(true, *mine, window, cx)),
             &c,
             cx,
         );
-        let notes_shown = self.notes_open || notes_line.is_some() || described(&notes);
-        let description = notes_shown.then(|| div().flex_none().child(Textarea::new(&self.notes.input)));
+        let notes_shown = self.notes_open || notes_line.is_some() || !self.notes.text(cx).trim().is_empty();
+        let framed = self.notes.input.focus_handle(cx).is_focused(window);
+        let description = notes_shown.then(|| {
+            div()
+                .flex_none()
+                // The text starts where the rows do, and stays there when the frame comes.
+                .mx(px(-11.))
+                .when(!framed, |d| d.p(px(1.)))
+                .child(Textarea::new(&self.notes.input).appearance(framed))
+        });
 
         let late = !done && at.is_some_and(|a| late_days(a, now) > 0);
         let due_tone = match at {
@@ -432,20 +562,34 @@ impl Render for Sheet {
             }))
         });
 
-        let cadence = cadence_of(&notes, at.map(local).as_ref(), &local(now));
-        let repeat_text = REPEATS.iter().find(|r| r.0 == cadence).map_or_else(
-            || {
+        let estimate = estimate_min(&full_title);
+        let estimate_row = estimate.map(|m| self.part_el(Part::Estimate, "Estimate", minutes_text(m), c.fg_strong, cx));
+        let estimate_choices = (estimate.is_some() && self.open == Some(Part::Estimate)).then(|| {
+            choices()
+                .children(ESTIMATES.into_iter().enumerate().map(|(i, m)| {
+                    kit::chip(("sheet-estimate", i), minutes_text(m), estimate == Some(m), &c)
+                        .on_click(cx.listener(move |s, _, window, cx| s.estimate(Some(m), window, cx)))
+                }))
+                .child(
+                    kit::chip("sheet-no-estimate", "None", false, &c)
+                        .on_click(cx.listener(|s, _, window, cx| s.estimate(None, window, cx))),
+                )
+        });
+
+        let repeat_text = match cadence {
+            Cadence::Never => String::new(),
+            Cadence::Custom => {
                 let line = notes.trim_start().lines().next().unwrap_or_default();
                 capital(line.trim_start_matches("Repeats:").trim())
-            },
-            |r| r.1.to_string(),
-        );
-        let repeat_tone = if cadence == Cadence::Never {
-            c.fg_muted
-        } else {
-            c.fg_strong
+            }
+            _ => REPEATS
+                .iter()
+                .find(|r| r.0 == cadence)
+                .map_or_else(String::new, |r| r.1.to_string()),
         };
-        let repeat_row = self.part_el(Part::Repeat, "Repeat", repeat_text, repeat_tone, cx);
+        // Without a rule the row is there only while its choices are open, from the menu.
+        let repeat_row = (cadence != Cadence::Never || self.open == Some(Part::Repeat))
+            .then(|| self.part_el(Part::Repeat, "Repeat", repeat_text, c.fg_strong, cx));
         let repeat_choices = (self.open == Some(Part::Repeat)).then(|| {
             let mut now_row = row.clone();
             now_row.insert("text".into(), json!(notes));
@@ -468,10 +612,10 @@ impl Render for Sheet {
                 .children(skip)
         });
 
-        let checks_shown = self.check_open || !checks.is_empty();
-        let check_rows = checks.into_iter().enumerate().map(|(i, ch)| {
+        // A step's line, with its check or the "+" in front.
+        let step_line = |id: ElementId, mark: AnyElement| {
             div()
-                .id(("sheet-check", i))
+                .id(id)
                 .flex()
                 .items_center()
                 .gap(px(10.))
@@ -479,9 +623,24 @@ impl Render for Sheet {
                 .mx(-tokens::SPACE_8)
                 .px(tokens::SPACE_8)
                 .rounded(tokens::R_CONTROL)
+                .child(mark)
+        };
+        let plus = || {
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(18.))
+                .child(kit::icon("add", px(14.), c.fg_muted))
+                .into_any_element()
+        };
+        let has_steps = !checks.is_empty();
+        let adding = self.check_open || !self.check.text(cx).trim().is_empty();
+        let check_rows = checks.into_iter().enumerate().map(|(i, ch)| {
+            step_line(("sheet-check", i).into(), kit::check(ch.done, &c).into_any_element())
                 .cursor_pointer()
                 .hover(|d| d.bg(c.card_hover))
-                .child(kit::check(ch.done, &c))
                 .child(
                     div()
                         .flex_1()
@@ -490,38 +649,44 @@ impl Render for Sheet {
                         .child(ch.label),
                 )
                 .on_click(cx.listener(move |s, _, window, cx| {
-                    let notes = toggle_check(&s.notes.text(cx), i);
-                    s.set_notes(notes, window, cx);
+                    s.edit_text(|t| toggle_check(t, i), window, cx);
                 }))
         });
-        let checklist = checks_shown.then(|| {
+        let add_step = cx.listener(|s, _: &ClickEvent, window, cx| {
+            s.check_open = true;
+            s.check.input.update(cx, |i, cx| i.focus(window, cx));
+            cx.notify();
+        });
+        let (add_line, add_checks) = if adding {
+            // The field's own 8px and the gap make up the line's 10px.
+            let field = Input::new(&self.check.input).appearance(false).small();
+            let field = div().flex_1().min_w_0().ml(-tokens::SPACE_8).child(field);
+            (Some(step_line("sheet-new-check".into(), plus()).child(field)), None)
+        } else if has_steps {
+            let line = step_line("sheet-add-check".into(), plus())
+                .cursor_pointer()
+                .hover(|d| d.bg(c.card_hover))
+                .text_color(c.fg_muted)
+                .child("Step")
+                .on_click(add_step);
+            (Some(line), None)
+        } else {
+            let add = kit::action("sheet-add-check", "Step", "add", &c).on_click(add_step);
+            (None, Some(add))
+        };
+        let steps = (has_steps || adding).then(|| {
             div()
                 .flex()
                 .flex_col()
                 .flex_none()
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .h(px(32.))
-                        .text_color(c.fg_muted)
-                        .child("Checklist"),
-                )
                 .children(check_rows)
-                .child(div().pt(tokens::SPACE_4).child(Input::new(&self.check.input).small()))
+                .children(add_line)
         });
 
         let add_notes = (!notes_shown).then(|| {
             kit::action("sheet-add-notes", "Description", "add", &c).on_click(cx.listener(|s, _, window, cx| {
                 s.notes_open = true;
                 s.notes.input.update(cx, |i, cx| i.focus(window, cx));
-                cx.notify();
-            }))
-        });
-        let add_checks = (!checks_shown).then(|| {
-            kit::action("sheet-add-check", "Checklist", "add", &c).on_click(cx.listener(|s, _, window, cx| {
-                s.check_open = true;
-                s.check.input.update(cx, |i, cx| i.focus(window, cx));
                 cx.notify();
             }))
         });
@@ -555,9 +720,11 @@ impl Render for Sheet {
             .children(notes_line)
             .child(due_row)
             .children(due_choices)
-            .child(repeat_row)
+            .children(estimate_row)
+            .children(estimate_choices)
+            .children(repeat_row)
             .children(repeat_choices)
-            .children(checklist)
+            .children(steps)
             .children(adds)
     }
 }
