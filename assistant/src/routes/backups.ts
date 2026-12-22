@@ -52,8 +52,9 @@ export function hubFiles(roots = ROOTS) {
       file: { path: name, size: data.length, mtime: Date.now() },
     });
   add(roots.state, 'state', (n) => SKIP_DIRS.has(n));
-  for (const n of readdirSync(roots.home))
-    if (n.startsWith('.claude')) add(path.join(roots.home, n, 'projects'), `home/${n}/projects`);
+  for (const d of readdirSync(roots.home, { withFileTypes: true }))
+    if (d.isDirectory() && d.name.startsWith('.claude'))
+      add(path.join(roots.home, d.name, 'projects'), `home/${d.name}/projects`);
   add(path.join(roots.home, '.codex/sessions'), 'home/.codex/sessions');
   add(path.join(roots.home, '.agentview-last.json'), 'home/.agentview-last.json');
   return found;

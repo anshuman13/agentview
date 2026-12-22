@@ -29,6 +29,7 @@ beforeEach(() => {
     '.claude/projects/p/a.jsonl',
     '.claude-alt/projects/p/b.jsonl',
     '.claude/other',
+    '.claude.json',
     '.codex/sessions/c.jsonl',
   ])
     put(n);
