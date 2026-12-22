@@ -229,6 +229,10 @@ stub and start it again on its port. The state shows what a refusal left: the ed
 copy in each energy state and samples frames, CPU, power and idle wakeups for 60 s; `as-is` samples it as it stands. It also
 needs an unlocked screen for the frames.
 
+`bun scripts/stub/buildRun.ts` runs a test build with three tasks and two helpers in about 11 seconds, without the desktop app or an account: the
+server's real build code on a scripted Claude (`scripts/stub/claude.ts`), in a temp home and repo. It prints when each task
+ran and what Stop and a typed "pause" stopped, and fails when a free helper gets no next task or a pause leaves one running.
+
 A Mac cannot reach its own NetBird address, so the Mac you are on is recognised by its address and opens on
 localhost.
 Each Mac can carry a label, set in the desktop app under Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
