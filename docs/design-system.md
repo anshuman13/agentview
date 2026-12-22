@@ -121,7 +121,7 @@ tab line, the current diff block, drop lines, links and switches that are on. `a
 | --- | --- |
 | `running` | the running dot and the working line of a chat |
 | `hue_blue` to `hue_orange` | the eight folder colours, by name |
-| `syn_*`, `bracket1` to `bracket3`, `current_line` | code in the editor; chat code blocks do not follow it yet |
+| `syn_*`, `bracket1` to `bracket3`, `current_line` | code in the editor and in chat code blocks |
 | `ansi0` to `ansi15` | the terminal's 16 colours |
 | `gain`, `loss`, `chart_grid`, `chart1`, `chart6`, `heat_*` | Finance and charts |
 
