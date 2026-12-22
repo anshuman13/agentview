@@ -813,9 +813,9 @@ impl Render for Composer {
             .size(px(26.))
             .ml(px(2.))
             .rounded(tokens::R_CONTROL)
-            .bg(c.list_selected)
+            .bg(c.border)
             .cursor_pointer()
-            .hover(|d| d.bg(c.border))
+            .hover(|d| d.bg(c.border_strong))
             .child(icon(if stops { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
             .on_click(move |_, window, cx| {
                 this.update(cx, |c, cx| {
@@ -841,7 +841,7 @@ impl Render for Composer {
             })
             .child(
                 toolbar(Control::Voice, if listening { "mic-filled" } else { "mic" })
-                    .when(listening, |d| d.bg(c.list_selected))
+                    .when(listening, |d| d.bg(c.border))
                     .on_click(cx.listener(|c, _, window, cx| c.toggle_voice(window, cx))),
             )
             .child(action);
