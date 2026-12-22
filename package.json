@@ -20,7 +20,7 @@
     "hooks": "h=\"$(git rev-parse --git-path hooks)\" && cp scripts/pre-commit scripts/commit-msg scripts/pre-push \"$h\" && chmod +x \"$h\"/pre-commit \"$h\"/commit-msg \"$h\"/pre-push",
     "bump": "scripts/version.sh",
     "prepare": "bun run hooks",
-    "check:rust": "cd desktop && ./env.sh cargo fmt --check && ./env.sh cargo clippy --all-targets -- -D warnings && ./env.sh cargo test && ./env.sh cargo-deny check licenses bans sources"
+    "check:rust": "scripts/prune-target.sh && cd desktop && ./env.sh cargo fmt --check && ./env.sh cargo clippy --all-targets -- -D warnings && ./env.sh cargo test && ./env.sh cargo-deny check licenses bans sources"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

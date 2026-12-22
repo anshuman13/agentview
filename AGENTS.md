@@ -74,6 +74,12 @@ Time matters as much as quality.
 - Before starting helper agents, ask `curl -s 'http://127.0.0.1:7777/api/helpers?agents=<N>'` (N = this chat plus
   running helpers; add `&provider=codex` on Codex) and start at most `helpers` more.
 
+## Disk
+- Remove what you made once it is merged: worktrees, branches, test copies, build output in temp folders. A build's
+  helper worktrees go by themselves after each task (`server/src/session/build/tidy.ts`).
+- A helper that does not change `desktop/` does not compile it: one Rust build output is gigabytes per worktree.
+- `bun run check:rust` clears `desktop/target` above 15 GB.
+
 ## Commits
 - Subject only: imperative, 50 characters or fewer, no trailing period, no body, no trailers. The `commit-msg` hook
   checks it, and the pre-push hook runs `bun run check` (`bun install` installs the hooks).
