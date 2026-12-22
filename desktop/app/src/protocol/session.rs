@@ -138,6 +138,9 @@ pub struct LiveChat {
     pub stalled: bool,
     #[serde(default)]
     pub failed: bool,
+    // A turn ended since the chat was last on a screen, or it was marked as unread.
+    #[serde(default)]
+    pub unseen: bool,
     pub model: Option<String>,
     pub provider: Option<String>,
     pub last: Option<String>,

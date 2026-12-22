@@ -4,12 +4,14 @@ mod changed;
 mod chats;
 mod drafts;
 mod rules;
+mod seen;
 mod sending;
 
 pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, read_list, restore_unsent, write_list};
-pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_held, with_new};
+pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
+pub use seen::Marked;
 
 use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
@@ -50,10 +52,12 @@ pub struct Store {
     hold: Option<Hold>,
     // The user's last command has no answer yet, which shows at once.
     asked: bool,
+    // The session last reported as seen.
+    looked: Option<String>,
     api: Api,
     stream: EventStream,
     _pump: Task<()>,
-    _sight: Subscription,
+    _sight: [Subscription; 2],
 }
 
 impl EventEmitter<Changed> for Store {}
@@ -91,16 +95,18 @@ impl Store {
                 changed: Changed::default(),
                 hold: None,
                 asked: false,
+                looked: None,
                 api,
                 stream,
                 _pump: pump,
-                _sight: wake::on_sight(cx, Self::flush),
+                _sight: [wake::on_sight(cx, Self::flush), wake::on_watch(cx, Self::look_again)],
             }
         })
     }
 
     pub(crate) fn take(&mut self, ev: StreamEvent, cx: &mut Context<Self>) {
         let mut answers = true;
+        let ran = self.chats.session.running == Some(true);
         let changed = match ev {
             StreamEvent::Link(up) => {
                 if up {
@@ -124,6 +130,14 @@ impl Store {
                     }
                     return;
                 }
+                ServerMessage::Seen {
+                    session_id: row,
+                    unseen,
+                    failed,
+                } => {
+                    cx.emit(Marked { row, unseen, failed });
+                    return;
+                }
                 msg => {
                     answers = !matches!(msg, ServerMessage::Append { .. } | ServerMessage::Live { .. });
                     self.chats.apply(msg)
@@ -133,6 +147,9 @@ impl Store {
         // A new_session switches this stream to the new chat, so a reconnect asks for that one.
         if changed.any() && !self.chats.session.id.is_empty() {
             self.stream.set_chat(&self.chats.session.id);
+        }
+        if changed.all || (ran && self.chats.session.running != Some(true)) {
+            self.look(cx);
         }
         let now = answers && changed.any() && std::mem::take(&mut self.asked);
         self.tell(changed, now, cx);

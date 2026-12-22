@@ -58,6 +58,12 @@ pub enum ServerMessage {
     Live {
         chats: Vec<LiveChat>,
     },
+    // A row's marks changed; `session_id` is the row, which may be a closed chat.
+    Seen {
+        session_id: String,
+        unseen: bool,
+        failed: bool,
+    },
     Runs {
         runs: Vec<BuildRun>,
     },

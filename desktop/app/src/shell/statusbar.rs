@@ -13,7 +13,7 @@ use crate::net::{Api, server};
 use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
 use crate::protocol::LiveChat;
-use crate::sidebar::{Page, Sidebar};
+use crate::sidebar::{Page, RowState, Sidebar, row_state};
 use crate::store::{Changed, Store};
 use crate::theme::{Colors, Theme, icons, tokens};
 
@@ -61,17 +61,10 @@ pub fn header_state(c: &LiveChat) -> (String, Tone) {
     ("Idle".into(), Tone::Idle)
 }
 
-// Web's `appCounts` running and waiting buckets over the live chats.
+// How many open chats run and how many need you.
 pub fn run_counts(live: &[LiveChat]) -> (usize, usize) {
-    live.iter().fold((0, 0), |(running, waiting), c| {
-        let needs = c.rest.get("run").and_then(|r| r["needsYou"].as_bool()).unwrap_or(false);
-        match header_state(c).1 {
-            Tone::Needs => (running, waiting + 1),
-            _ if needs => (running, waiting + 1),
-            Tone::Running => (running + 1, waiting),
-            _ => (running, waiting),
-        }
-    })
+    let count = |state| live.iter().filter(|c| row_state(c) == Some(state)).count();
+    (count(RowState::Running), count(RowState::Needs))
 }
 
 // Web's `stripText`: "49% 2h 37m · 18% 6d 13h".

@@ -323,19 +323,3 @@ fn pending_live_and_session_merge() {
     let rows: Vec<_> = c.rows().map(|r| r.id.as_str()).collect();
     assert_eq!(rows, ["n", "a", "b"]);
 }
-
-#[test]
-fn merge_seen_cases() {
-    #[derive(Deserialize)]
-    struct Case {
-        name: String,
-        server: std::collections::HashMap<String, i64>,
-        marks: Vec<SeenMark>,
-        #[serde(rename = "startedAt")]
-        started_at: i64,
-        expected: std::collections::HashMap<String, i64>,
-    }
-    for c in cases::<Case>("merge-seen") {
-        assert_eq!(merge_seen(&c.server, &c.marks, c.started_at), c.expected, "{}", c.name);
-    }
-}

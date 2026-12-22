@@ -19,6 +19,7 @@ fn a_timer_runs_only_while_its_scope_shows() {
         active,
         page: Page::Tasks,
         panel: Some(View::Workspace),
+        chat: false,
         shown: Some(t0),
     };
     let wait = |p: Place, scope| p.wait(scope, Some(t0), MINUTE, now);
@@ -45,6 +46,27 @@ fn a_timer_runs_only_while_its_scope_shows() {
     };
     assert_eq!(again.wait(Scope::Window, Some(t0), MINUTE, now), now_due);
     assert_eq!(again.wait(Scope::Page(Page::Home), Some(t0), MINUTE, now), None);
+}
+
+#[test]
+fn a_chat_is_watched_only_on_screen_in_the_front_window() {
+    let watched = |visible, active, chat| {
+        let page = if chat { Page::Chat } else { Page::Home };
+        let (panel, shown) = (None, None);
+        Place {
+            visible,
+            active,
+            page,
+            panel,
+            chat,
+            shown,
+        }
+        .watches()
+    };
+    assert!(watched(true, true, true));
+    assert!(!watched(true, false, true), "behind another window");
+    assert!(!watched(false, true, true), "hidden");
+    assert!(!watched(true, true, false), "covered by a page");
 }
 
 #[derive(Default)]

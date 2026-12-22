@@ -46,7 +46,7 @@ use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, PAGES, Page, Sidebar};
+use crate::sidebar::{self, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, Store};
 use crate::theme::{Theme, tokens};
@@ -109,6 +109,8 @@ pub struct Shell {
     sketches: Entity<Sketches>,
     palette: Entity<Palette>,
     page: Page,
+    // The transcript is drawn, as `wake` was told.
+    chat_shows: bool,
     focus: FocusHandle,
     quick: QuickEntry,
     dir: PathBuf,
@@ -424,6 +426,7 @@ impl Shell {
             sketches,
             palette,
             page: Page::Chat,
+            chat_shows: false,
             focus: cx.focus_handle(),
             quick,
             dir,
@@ -810,7 +813,8 @@ impl Shell {
             "running": store.chats.session.running == Some(true),
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),
             "page": self.page.name(),
-            "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(|s| format!("{s:?}").to_lowercase()) })).collect::<Vec<_>>(),
+            "rows": store.chats.rows().map(|c| json!({ "id": c.id, "title": c.title, "state": sidebar::row_state(c).map(RowState::name) })).collect::<Vec<_>>(),
+            "sessions": self.sidebar.read(cx).bridge_state(cx),
             "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0.name())).collect::<Vec<_>>(),
             "editor": ws.editor.read(cx).bridge_state(cx),
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
@@ -1053,6 +1057,11 @@ impl Render for Shell {
         };
         // Beside the editor the chat sits as a right panel, as in the desktop app.
         let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace());
+        let shows = self.page == Page::Chat || width.is_some();
+        if self.chat_shows != shows {
+            self.chat_shows = shows;
+            cx.defer(move |cx| wake::showing_chat(shows, cx));
+        }
         let chat = width.map_or(room, px);
         self.transcript.update(cx, |t, _| t.room = chat);
         let beside = width.map(|w| {

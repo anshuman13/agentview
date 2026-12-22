@@ -201,8 +201,7 @@ mod tests {
             title: id.into(),
             cwd: cwd.into(),
             last_modified: at,
-            parent_id: None,
-            spawned_by: None,
+            ..SavedSession::default()
         }
     }
 

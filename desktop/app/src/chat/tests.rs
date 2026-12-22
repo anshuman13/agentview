@@ -259,6 +259,7 @@ fn header_and_composer_read_the_session_as_web() {
         last_modified: 0.,
         parent_id: parent.map(Into::into),
         spawned_by: by.map(Into::into),
+        ..SavedSession::default()
     };
     let saved = vec![
         s("p", "Parent", None, None),

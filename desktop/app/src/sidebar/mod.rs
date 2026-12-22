@@ -7,6 +7,7 @@ mod rules;
 mod workspace;
 
 pub use folders::chat_place;
+use rules::{Mark, NeedsRow};
 pub use rules::{RowState, row_state, step, work_lines};
 
 pub use folders::is_personal;
@@ -20,13 +21,14 @@ use std::time::Duration;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::tooltip::Tooltip;
+use serde_json::{Value, json};
 
 use crate::net::{Binned, SavedSession};
 use crate::ops::pulls::Pulls;
 use crate::protocol::LiveChat;
 use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
-use crate::store::{Changed, Store};
+use crate::store::{Changed, Marked, Store};
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
 use workspace::{WorkspaceEvent, WorkspaceView};
@@ -217,13 +219,15 @@ pub struct Sidebar {
     // An arrow key moved the cursor, so its row scrolls into view when it is drawn.
     reveal: Rc<Cell<bool>>,
     scroll: ScrollHandle,
-    _subs: [Subscription; 3],
+    _subs: [Subscription; 4],
     // Reads the saved chats and the bin, also when a live chat changes what is saved.
     poll: Entity<Every>,
     live: Vec<Saved>,
     now: Now,
     // The ages and days left as last drawn, which change by themselves.
     ages: Vec<String>,
+    // Counts what changed in `saved` since a read of it began, which may not have that change yet.
+    edits: u64,
 }
 
 // What the sidebar shows of the open chat: its id, folder, and whether it is here and the stream is up.
@@ -269,6 +273,15 @@ fn live_of<'a>(live: &[(&str, &'a LiveChat)], session: &str) -> Option<&'a LiveC
     live.iter().find(|(row, _)| *row == session).map(|(_, l)| *l)
 }
 
+struct ChatRow<'a> {
+    chat: &'a SavedSession,
+    live: Option<&'a LiveChat>,
+    // How many chats it started.
+    under: usize,
+    // Another chat started it.
+    started: bool,
+}
+
 impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
@@ -287,8 +300,19 @@ impl Sidebar {
                         s.poll.update(cx, |p, cx| p.due(cx));
                     }
                     let now = Now::of(store.read(cx));
+                    // Marks that changed while the stream was down did not arrive.
+                    if now.3 && !s.now.3 {
+                        s.poll.update(cx, |p, cx| p.due(cx));
+                    }
                     if changed.live || s.now != now {
                         s.now = now;
+                        cx.notify();
+                    }
+                }),
+                cx.subscribe(&store, |s, _, m: &Marked, cx| {
+                    s.edits += 1;
+                    if let Some(c) = s.saved.iter_mut().find(|c| c.session_id == m.row) {
+                        (c.unseen, c.failed) = (m.unseen, m.failed);
                         cx.notify();
                     }
                 }),
@@ -306,6 +330,7 @@ impl Sidebar {
             live: Vec::new(),
             now: Now::default(),
             ages: Vec::new(),
+            edits: 0,
             store,
             focus: cx.focus_handle(),
             page: Page::Chat,
@@ -329,12 +354,15 @@ impl Sidebar {
     }
 
     fn load_saved(&self, cx: &mut Context<Self>) {
-        let api = self.store.read(cx).api();
+        let (api, edits) = (self.store.read(cx).api(), self.edits);
         cx.spawn(async move |this, cx| {
             let (saved, bin) = cx
                 .background_spawn(async move { (api.saved_sessions(), api.bin()) })
                 .await;
             let _ = this.update(cx, |s, cx| {
+                if s.edits != edits {
+                    return s.poll.update(cx, |p, cx| p.due(cx));
+                }
                 if let Ok(v) = saved
                     && s.saved != v
                 {
@@ -376,6 +404,8 @@ impl Sidebar {
         if self.selected(cx) != Some(id) {
             self.opened = Some(id.to_owned());
             self.store.update(cx, |s, cx| s.open(id, cx));
+        } else {
+            self.store.update(cx, |s, cx| s.look(cx));
         }
         cx.notify();
     }
@@ -391,6 +421,42 @@ impl Sidebar {
             Some((projects::root(&self.saved, id), l))
         })
         .collect()
+    }
+
+    // The open and saved chats that need you, failed, finished or run, in the order of `rules::needs_you`.
+    pub fn needs_you(&self, cx: &App) -> Vec<(NeedsRow, RowState)> {
+        let live = self.live_rows(cx);
+        let rows = self.saved.iter().filter(|s| s.parent_id.is_none()).map(|s| {
+            let open = live_of(&live, &s.session_id);
+            NeedsRow {
+                id: open.map_or_else(|| s.session_id.clone(), |c| c.id.clone()),
+                title: s.title.clone(),
+                last_active: open.map_or(s.last_modified, |c| c.last_active as f64),
+                mark: Mark::of(Some(s), open),
+            }
+        });
+        let unsaved = |row: &str| !self.saved.iter().any(|s| s.session_id == row);
+        let new = live.iter().filter(|(row, _)| unsaved(row)).map(|(_, c)| NeedsRow {
+            id: c.id.clone(),
+            title: c.title.clone(),
+            last_active: c.last_active as f64,
+            mark: Mark::of(None, Some(c)),
+        });
+        rules::needs_you(rows.chain(new).collect())
+    }
+
+    pub fn bridge_state(&self, cx: &App) -> Value {
+        let live = self.live_rows(cx);
+        let rows = self.saved.iter().map(|s| {
+            let mark = Mark::of(Some(s), live_of(&live, &s.session_id));
+            json!({ "id": s.session_id, "title": s.title, "state": mark.state.map(RowState::name), "unseen": mark.unseen })
+        });
+        let needs = self.needs_you(cx).into_iter().map(|(r, s)| json!([r.id, s.name()]));
+        json!({
+            "saved": rows.collect::<Vec<_>>(),
+            "needsYou": needs.collect::<Vec<_>>(),
+            "bin": self.bin.iter().map(|b| &b.title).collect::<Vec<_>>(),
+        })
     }
 
     // A saved chat: its live chat when one is open, else the server opens it.
@@ -518,6 +584,12 @@ impl Sidebar {
         !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd))
     }
 
+    // Whether a chat another one started shows under it while folded.
+    fn calls(&self, id: &str, live: &[(&str, &LiveChat)]) -> bool {
+        let saved = self.saved.iter().find(|s| s.session_id == id);
+        Mark::of(saved, live_of(live, id)).calls().is_some()
+    }
+
     // The saved id of the chat the main area shows.
     fn viewing(&self, cx: &App) -> Option<String> {
         let open = self.store.read(cx).chat_id();
@@ -547,7 +619,7 @@ impl Sidebar {
             &projects::groups(&chats),
             |g| self.group_open(g, &q, now, cx),
             &self.unfolded,
-            |id| live_of(&live, id).and_then(row_state).is_some(),
+            |id| self.calls(id, &live),
         );
         let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
         let held = self.cursor.clone().filter(|c| ids.contains(&c.as_str()));
@@ -736,36 +808,35 @@ impl Sidebar {
         list
     }
 
-    fn mark(state: RowState, c: &crate::theme::Colors) -> AnyElement {
+    fn dot(state: RowState, c: &crate::theme::Colors) -> AnyElement {
         let dot = |color| div().size(tokens::SPACE_6).rounded_full().bg(color).into_any_element();
         match state {
             RowState::Running => dot(c.agent),
             RowState::Needs => dot(c.warn),
             RowState::Failed => dot(c.err),
+            RowState::Finished => dot(c.ok),
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn chat_row(
-        &self,
-        chat: &SavedSession,
-        live: Option<&LiveChat>,
-        under: usize,
-        indent: Pixels,
-        viewing: Option<&str>,
-        focused: bool,
-        cx: &Context<Self>,
-    ) -> Stateful<Div> {
+    fn chat_row(&self, row: &ChatRow, viewing: Option<&str>, focused: bool, cx: &Context<Self>) -> AnyElement {
+        let &ChatRow {
+            chat,
+            live,
+            under,
+            started,
+        } = row;
         let c = Theme::of(cx).c;
         let on = viewing == Some(chat.session_id.as_str()) && self.page == Page::Chat;
-        let state = live.and_then(row_state);
+        let mark = Mark::of(Some(chat), live);
+        let state = mark.state;
         let work = live.filter(|_| state == Some(RowState::Running)).map(work_lines);
         let last = live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified);
         let open = self.unfolded.contains(&chat.session_id);
+        let indent = if started { tokens::SPACE_16 } else { px(0.) };
         let id = chat.session_id.clone();
         let fold_id = id.clone();
         let cursor = focused && self.cursor.as_deref() == Some(chat.session_id.as_str());
-        parts::chat_row(
+        let row = parts::chat_row(
             SharedString::from(format!("chat-{id}")),
             px(10.) + indent,
             tokens::SPACE_4,
@@ -807,17 +878,25 @@ impl Sidebar {
                 .flex()
                 .items_center()
                 .flex_none()
-                .children(state.map(|s| Self::mark(s, &c))),
+                .children(state.map(|s| Self::dot(s, &c))),
         )
         .child(
             div()
                 .flex_1()
                 .min_w_0()
-                .child(div().line_clamp(2).text_ellipsis().child(if chat.title.is_empty() {
-                    "New chat".to_string()
-                } else {
-                    chat.title.clone()
-                }))
+                .child(
+                    div()
+                        .line_clamp(2)
+                        .text_ellipsis()
+                        .when(mark.news(), |d| {
+                            d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
+                        })
+                        .child(if chat.title.is_empty() {
+                            "New chat".to_string()
+                        } else {
+                            chat.title.clone()
+                        }),
+                )
                 .children(work.into_iter().flatten().map(|line| {
                     div()
                         .truncate()
@@ -835,12 +914,13 @@ impl Sidebar {
                 .text_size(tokens::TEXT_META)
                 .text_color(c.fg_muted)
                 .child(projects::ago(now() - last)),
-        )
-        .on_click(cx.listener(move |s, _, window, cx| {
+        );
+        row.on_click(cx.listener(move |s, _, window, cx| {
             s.focus.focus(window, cx);
             s.cursor = Some(id.clone());
             s.open_saved(&id, cx);
         }))
+        .into_any_element()
     }
 
     fn sessions_view(&self, focused: bool, cx: &Context<Self>) -> Div {
@@ -860,8 +940,9 @@ impl Sidebar {
                 .flat_map(|r| std::iter::once(r.chat).chain(r.under.iter().copied()));
             let hidden = rows
                 .filter(|_| !open)
-                .filter_map(|s| live_of(&live, &s.session_id).and_then(row_state))
-                .min();
+                .map(|s| Mark::of(Some(s), live_of(&live, &s.session_id)))
+                .collect::<Vec<_>>();
+            let hidden = rules::folded(&hidden);
             let key = g.cwd.to_owned();
             let start = key.clone();
             let group: SharedString = format!("group-{key}").into();
@@ -890,7 +971,7 @@ impl Sidebar {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(g.name.to_owned()),
                     )
-                    .children(hidden.map(|s| Self::mark(s, &c)))
+                    .children(hidden.map(|s| Self::dot(s, &c)))
                     .child(
                         div().invisible().group_hover(group, |s| s.visible()).child(
                             parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
@@ -916,18 +997,22 @@ impl Sidebar {
             for row in &g.rows {
                 let of = |id: &str| live_of(&live, id);
                 let row_live = of(&row.chat.session_id);
-                let under = row.under.len();
-                list = list.child(self.chat_row(row.chat, row_live, under, px(0.), viewing.as_deref(), focused, cx));
-                for u in projects::under(row, &self.unfolded, |id| of(id).and_then(row_state).is_some()) {
-                    list = list.child(self.chat_row(
-                        u,
-                        of(&u.session_id),
-                        0,
-                        tokens::SPACE_16,
-                        viewing.as_deref(),
-                        focused,
-                        cx,
-                    ));
+                let view = viewing.as_deref();
+                let first = ChatRow {
+                    chat: row.chat,
+                    live: row_live,
+                    under: row.under.len(),
+                    started: false,
+                };
+                list = list.child(self.chat_row(&first, view, focused, cx));
+                for u in projects::under(row, &self.unfolded, |id| self.calls(id, &live)) {
+                    let row = ChatRow {
+                        chat: u,
+                        live: of(&u.session_id),
+                        under: 0,
+                        started: true,
+                    };
+                    list = list.child(self.chat_row(&row, view, focused, cx));
                 }
             }
         }
@@ -1093,16 +1178,18 @@ impl Render for Sidebar {
                 .border_r_1()
                 .border_color(c.border)
                 .child(
-                    div()
-                        .id("sidebar-rows")
-                        .flex_1()
-                        .overflow_y_scroll()
-                        .track_scroll(&self.scroll)
-                        .pb(tokens::SPACE_8)
-                        .child(match self.view {
-                            View::Codex => self.codex_view(focused, cx),
-                            _ => self.sessions_view(focused, cx),
-                        }),
+                    div().relative().flex().flex_col().flex_1().min_h_0().child(
+                        div()
+                            .id("sidebar-rows")
+                            .flex_1()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll)
+                            .pb(tokens::SPACE_8)
+                            .child(match self.view {
+                                View::Codex => self.codex_view(focused, cx),
+                                _ => self.sessions_view(focused, cx),
+                            }),
+                    ),
                 )
                 .when(!linked, |d| {
                     d.child(

@@ -30,11 +30,18 @@ pub struct Place {
     active: bool,
     page: Page,
     panel: Option<View>,
+    // The transcript is drawn: on its page or beside the editor.
+    chat: bool,
     // When the window last came into view.
     shown: Option<Instant>,
 }
 
 impl Place {
+    // The open chat is in front of the user, so what it says now counts as seen.
+    fn watches(&self) -> bool {
+        self.visible && self.active && self.chat
+    }
+
     // How long until a timer that last ran at `last` runs: zero is now, None is not while the window is like this.
     // A window that came into view since then is due at once, active or not.
     fn wait(&self, scope: Scope, last: Option<Instant>, period: Duration, now: Instant) -> Option<Duration> {
@@ -71,6 +78,7 @@ fn place(cx: &mut App) -> Entity<Place> {
         active: false,
         page: Page::Chat,
         panel: None,
+        chat: false,
         shown: None,
     });
     cx.set_global(Wake {
@@ -112,6 +120,14 @@ pub fn showing(page: Page, panel: Option<View>, cx: &mut App) {
     set(cx, |p| (p.page, p.panel) = (page, panel));
 }
 
+pub fn showing_chat(on: bool, cx: &mut App) {
+    set(cx, |p| p.chat = on);
+}
+
+pub fn watching(cx: &mut App) -> bool {
+    place(cx).read(cx).watches()
+}
+
 pub fn visible(cx: &mut App) -> bool {
     place(cx).read(cx).visible
 }
@@ -124,6 +140,18 @@ pub fn on_sight<T: 'static>(cx: &mut Context<T>, f: impl Fn(&mut T, &mut Context
         let p = place.read(cx);
         let now = (p.visible, p.active);
         if was.replace(now) != now {
+            f(t, cx);
+        }
+    })
+}
+
+// Runs `f` when the open chat comes in front of the user.
+pub fn on_watch<T: 'static>(cx: &mut Context<T>, f: impl Fn(&mut T, &mut Context<T>) + 'static) -> Subscription {
+    let place = place(cx);
+    let was = std::cell::Cell::new(false);
+    cx.observe(&place, move |t, place, cx| {
+        let now = place.read(cx).watches();
+        if !was.replace(now) && now {
             f(t, cx);
         }
     })

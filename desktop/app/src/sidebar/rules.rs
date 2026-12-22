@@ -1,13 +1,26 @@
 use serde_json::Value;
 
+use crate::net::SavedSession;
 use crate::protocol::LiveChat;
 
-// A row's busy state from `live`, most urgent first.
+// What a chat says in every list, in the order of what needs you, as `needsState` in `shared/chat/needsYou.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RowState {
     Needs,
     Failed,
+    Finished,
     Running,
+}
+
+impl RowState {
+    pub fn name(self) -> &'static str {
+        match self {
+            RowState::Needs => "needs",
+            RowState::Failed => "failed",
+            RowState::Finished => "finished",
+            RowState::Running => "running",
+        }
+    }
 }
 
 pub fn row_state(c: &LiveChat) -> Option<RowState> {
@@ -17,11 +30,82 @@ pub fn row_state(c: &LiveChat) -> Option<RowState> {
         Some(RowState::Needs)
     } else if c.failed {
         Some(RowState::Failed)
-    } else if (c.running || c.agents > 0 || building) && !c.stalled {
-        Some(RowState::Running)
+    } else if c.running || c.agents > 0 || building {
+        (!c.stalled).then_some(RowState::Running)
     } else {
-        None
+        // A paused build that does not need you goes on by itself, so it has not finished.
+        let paused = run.is_some_and(|r| r["kind"] == "build" && r["state"] == "paused");
+        (c.unseen && !paused).then_some(RowState::Finished)
     }
+}
+
+// A row's state and whether it is news to you.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Mark {
+    pub state: Option<RowState>,
+    pub unseen: bool,
+}
+
+impl Mark {
+    // An open chat's own marks win over the saved ones.
+    pub fn of(saved: Option<&SavedSession>, live: Option<&LiveChat>) -> Self {
+        if let Some(c) = live {
+            return Self {
+                state: row_state(c),
+                unseen: c.unseen,
+            };
+        }
+        let failed = saved.filter(|s| s.failed).map(|_| RowState::Failed);
+        let unseen = saved.is_some_and(|s| s.unseen);
+        Self {
+            state: failed.or(unseen.then_some(RowState::Finished)),
+            unseen,
+        }
+    }
+
+    // The state while it asks for attention: a failure you have seen keeps its label but does not.
+    pub fn calls(self) -> Option<RowState> {
+        self.state.filter(|s| *s != RowState::Failed || self.unseen)
+    }
+
+    // A turn ended since you looked.
+    pub fn news(self) -> bool {
+        self.unseen && matches!(self.state, Some(RowState::Failed | RowState::Finished))
+    }
+}
+
+// What a folded project shows of the chats it hides: the most urgent state, a failure you have seen last.
+pub fn folded(marks: &[Mark]) -> Option<RowState> {
+    let calls = marks.iter().filter_map(|m| m.calls()).min();
+    calls.or_else(|| marks.iter().find_map(|m| m.state))
+}
+
+// One row for the list of what needs you.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NeedsRow {
+    // The live chat's id, or the session of a closed one.
+    pub id: String,
+    pub title: String,
+    pub last_active: f64,
+    pub mark: Mark,
+}
+
+// The longest wait first, then the newest failed and finished ones, then running by title, so its rows do not move.
+// The same order as `needsYou` in `shared/chat/needsYou.ts`.
+pub fn needs_you(rows: Vec<NeedsRow>) -> Vec<(NeedsRow, RowState)> {
+    let mut out: Vec<(NeedsRow, RowState)> = rows
+        .into_iter()
+        .filter_map(|r| r.mark.calls().map(|state| (r, state)))
+        .collect();
+    out.sort_by(|(a, state), (b, other)| {
+        let within = match state {
+            RowState::Needs => a.last_active.total_cmp(&b.last_active),
+            RowState::Running => a.title.cmp(&b.title),
+            _ => b.last_active.total_cmp(&a.last_active),
+        };
+        state.cmp(other).then(within).then_with(|| a.id.cmp(&b.id))
+    });
+    out
 }
 
 // What a busy chat is on, one line each: a build's "7 of 18 done", then its running agents, or its status without any.
@@ -87,6 +171,56 @@ mod tests {
         assert_eq!(run("running", false), Some(RowState::Running));
         assert_eq!(run("paused", true), Some(RowState::Needs));
         assert_eq!(run("paused", false), None);
+    }
+
+    #[test]
+    fn needs_you_cases() {
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            chats: Vec<LiveChat>,
+            expected: Vec<(String, String)>,
+            #[serde(default)]
+            states: std::collections::HashMap<String, Option<String>>,
+            folded: Option<String>,
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/needs-you.json");
+        let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases {
+            let row = |chat: &LiveChat| NeedsRow {
+                id: chat.id.clone(),
+                title: chat.title.clone(),
+                last_active: chat.last_active as f64,
+                mark: Mark::of(None, Some(chat)),
+            };
+            let got = needs_you(c.chats.iter().map(row).collect());
+            let got: Vec<(String, String)> = got.into_iter().map(|(r, s)| (r.id, s.name().into())).collect();
+            assert_eq!(got, c.expected, "{}", c.name);
+            for chat in &c.chats {
+                if let Some(state) = c.states.get(&chat.id) {
+                    assert_eq!(row_state(chat).map(RowState::name), state.as_deref(), "{}", c.name);
+                }
+            }
+            let marks: Vec<Mark> = c.chats.iter().map(|c| Mark::of(None, Some(c))).collect();
+            if let Some(state) = c.folded {
+                assert_eq!(folded(&marks).map(RowState::name), Some(state.as_str()), "{}", c.name);
+            }
+        }
+    }
+
+    #[test]
+    fn a_closed_chat_has_its_saved_marks_and_an_open_one_its_own() {
+        let saved = |unseen, failed| SavedSession {
+            unseen,
+            failed,
+            ..SavedSession::default()
+        };
+        let state = |s: &SavedSession| Mark::of(Some(s), None).state;
+        assert_eq!(state(&saved(true, false)), Some(RowState::Finished));
+        assert_eq!(state(&saved(true, true)), Some(RowState::Failed));
+        assert_eq!(state(&saved(false, false)), None);
+        let open = live(r#"{"id":"a"}"#);
+        assert_eq!(Mark::of(Some(&saved(true, true)), Some(&open)), Mark::default());
     }
 
     #[test]

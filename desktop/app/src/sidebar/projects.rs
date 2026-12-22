@@ -120,8 +120,8 @@ mod tests {
             title: id.into(),
             cwd: cwd.into(),
             last_modified: at,
-            parent_id: None,
             spawned_by: by.map(Into::into),
+            ..SavedSession::default()
         }
     }
 

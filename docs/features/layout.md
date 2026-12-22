@@ -14,11 +14,11 @@ bottom, and the terminal opens over it.
 - **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning; Search hub, Slack summary and
   Design system under More. Up and Down move through the pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`)
 - **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New session here, Start a
-  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A row shows running, needs you or failed,
-  and a running one lists its agents (or its status) and a build's "7 of 18 done" under the title. The builds a chat
-  started fold under it; those running or waiting on you show even when folded, and a folded
-  project shows the most urgent state inside it. Up and Down move over the listed rows, Enter opens. The footer has Settings
-  and Help, which opens the palette. There is no row menu yet (rename, pin, mute, mark unread, archive)
+  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A dot shows that a chat needs you, failed,
+  finished or runs, and an unseen failed or finished one has a stronger title. A running one lists its agents (or its
+  status) and a build's "7 of 18 done" under the title. The builds a chat started fold under it; those that run, wait on
+  you or have news show even when folded. A folded project shows the most urgent state inside it, a failure you have seen
+  last. Up and Down move over the listed rows, Enter opens. The footer has Settings and Help, which opens the palette
 - **Workspace view**: Work or Personal, then each repo with its chats and worktrees: New chat here, New chat in this
   folder, the branch chip, 5 chats and then Show all
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
@@ -85,12 +85,14 @@ The rules both clients or the server apply:
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
   you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
   to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
-  A chat is seen when its transcript is on screen: the phone reports the chat on its Chat tab while the app is in front,
-  when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app does not report or show it yet
+  A chat is seen when its transcript is on screen. The phone reports the chat on its Chat tab while the app is in front,
+  when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app reports it in the front
+  window: when the chat opens, when you come back to it with a mark on it, and when a turn ends while you watch
+  (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it
 - **What needs you**, in order: needs you (longest wait first), failed and unseen, finished and unseen (newest first),
   running (by title). A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
   `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's Home, Chats sheet and row states
-  run it (`sessions/NeedsYou.kt`); the desktop does not use it yet
+  run it (`sessions/NeedsYou.kt`), the desktop runs it in `desktop/app/src/sidebar/rules.rs`
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
 - **Search** finds chats by every word of the query across title, saved title, first prompt, summary, branch and repo

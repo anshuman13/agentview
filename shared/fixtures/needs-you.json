@@ -7,7 +7,8 @@
       { "id": "f", "title": "Fail", "lastActive": 10, "failed": true, "unseen": true },
       { "id": "n", "title": "Ask", "lastActive": 70, "pending": 1 }
     ],
-    "expected": [["n", "needs"], ["f", "failed"], ["d", "finished"], ["r", "running"]]
+    "expected": [["n", "needs"], ["f", "failed"], ["d", "finished"], ["r", "running"]],
+    "folded": "needs"
   },
   {
     "name": "the longest wait comes first, the newest finished comes first",
@@ -32,7 +33,8 @@
     "name": "a failed chat you have seen keeps its label but leaves the list",
     "chats": [{ "id": "f", "title": "Fail", "lastActive": 10, "failed": true }],
     "states": { "f": "failed" },
-    "expected": []
+    "expected": [],
+    "folded": "failed"
   },
   {
     "name": "an idle chat you have seen has no state",
@@ -64,5 +66,15 @@
     "chats": [{ "id": "s", "title": "Stalled", "lastActive": 10, "running": true, "stalled": true, "unseen": true }],
     "states": { "s": null },
     "expected": []
+  },
+  {
+    "name": "a failure you have seen hides neither a finished chat nor a running one",
+    "chats": [
+      { "id": "f", "title": "Fail", "lastActive": 90, "failed": true },
+      { "id": "d", "title": "Done", "lastActive": 20, "unseen": true },
+      { "id": "r", "title": "Run", "lastActive": 30, "running": true }
+    ],
+    "expected": [["d", "finished"], ["r", "running"]],
+    "folded": "finished"
   }
 ]
