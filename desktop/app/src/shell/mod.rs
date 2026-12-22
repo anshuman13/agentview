@@ -720,7 +720,7 @@ impl Shell {
             "jobs": self.jobs.read(cx).bridge_state(cx),
             "hubSearch": self.hub_search.read(cx).bridge_state(cx),
             "finance": self.finance.read(cx).bridge_state(),
-            "travel": self.travel.read(cx).bridge_state(),
+            "travel": self.travel.read(cx).bridge_state(cx),
             "deploy": self.deploy.read(cx).bridge_state(),
             "pulls": self.pulls.read(cx).bridge_state(),
             "mcp": self.mcp.read(cx).bridge_state(cx),

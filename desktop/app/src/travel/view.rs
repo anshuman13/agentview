@@ -8,8 +8,9 @@ use gpui_kit::*;
 
 use super::data::{Receipt, Trip};
 use super::rules;
-use super::{CONTEXT, FOLD, Sheet, Travel, today};
+use super::{CONTEXT, FOLD, Sheet, Travel, notes_key, today};
 use crate::finance::page;
+use crate::held::Unsaved;
 use crate::hub::wiki::index::plural;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -442,7 +443,11 @@ impl Travel {
                 "Notes",
                 "note",
                 c.agent,
-                trip.notes.lines().next().unwrap_or("").to_string(),
+                if Unsaved::has(&notes_key(&trip.id), cx) {
+                    "Not saved yet".into()
+                } else {
+                    trip.notes.lines().next().unwrap_or("").to_string()
+                },
             ),
         ]
         .into_iter()
@@ -583,7 +588,16 @@ impl Travel {
         let body = match self.sub {
             Some("Checklist") => self.checklist_el(trip, cx),
             Some("Receipts") => self.receipts_el(&receipts, cx),
-            Some(_) => kit::card(&c).p(tokens::SPACE_12).child(Textarea::new(&self.notes)),
+            Some(_) => kit::card(&c)
+                .p(tokens::SPACE_12)
+                .child(Textarea::new(&self.notes.input))
+                .children(self.notes.line(
+                    "tv-notes-line",
+                    &trip.notes,
+                    cx.listener(|t, mine, window, cx| t.settle_notes(*mine, window, cx)),
+                    &c,
+                    cx,
+                )),
             None => self.overview_el(trip, &receipts, cx),
         };
         div()

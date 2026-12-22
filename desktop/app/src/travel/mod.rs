@@ -7,7 +7,6 @@ pub mod rules;
 mod tests;
 mod view;
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -15,6 +14,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
+use crate::held::{Field, Unsaved};
 use crate::hub::now_ms;
 use crate::hub::time::local;
 use crate::hub::wiki::AskChat;
@@ -61,18 +61,20 @@ pub struct Travel {
     pub sheet: Option<Sheet>,
     // The sheet's save runs; it stays open until the server took it.
     saving: bool,
-    // Notes typed per trip that the server does not have yet.
-    unsaved: HashMap<String, String>,
     pub name: Entity<InputState>,
     pub from: Entity<InputState>,
     pub to: Entity<InputState>,
     pub home: Entity<InputState>,
-    pub notes: Entity<TextareaState>,
+    pub notes: Field<TextareaState>,
     pub note: Option<String>,
     _subs: Vec<Subscription>,
 }
 
 impl EventEmitter<AskChat> for Travel {}
+
+pub fn notes_key(trip: &str) -> String {
+    format!("trip:{trip}:notes")
+}
 
 impl Travel {
     pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -93,7 +95,14 @@ impl Travel {
                 t.save_sheet(cx);
             }
         };
+        let own = cx.entity();
         let subs = vec![
+            // Every load ends in a notify, and a field can only be filled with the window at hand.
+            cx.observe_in(&own, window, |t, _, window, cx| {
+                if let Some(notes) = t.noted().map(|n| n.notes.clone()) {
+                    t.notes.follow(&notes, window, cx);
+                }
+            }),
             cx.subscribe(&name, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
             cx.subscribe(&from, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
             cx.subscribe(&to, move |t, _, ev: &InputEvent, cx| enter(t, ev, cx)),
@@ -121,12 +130,11 @@ impl Travel {
             menu: false,
             sheet: None,
             saving: false,
-            unsaved: HashMap::new(),
             name,
             from,
             to,
             home,
-            notes,
+            notes: Field::new(notes),
             note: None,
             _subs: subs,
         }
@@ -192,9 +200,8 @@ impl Travel {
 
     pub fn open_sub(&mut self, sub: &'static str, window: &mut Window, cx: &mut Context<Self>) {
         if sub == "Notes" {
-            let text = self.trip().map(|t| self.unsaved.get(&t.id).unwrap_or(&t.notes).clone());
-            let text = text.unwrap_or_default();
-            self.notes.update(cx, |n, cx| n.set_value(text, window, cx));
+            let (id, notes) = self.trip().map(|t| (t.id.clone(), t.notes.clone())).unwrap_or_default();
+            self.notes.fill(notes_key(&id), &notes, window, cx);
         }
         self.sub = Some(sub);
         cx.notify();
@@ -351,30 +358,57 @@ impl Travel {
         cx.notify();
     }
 
+    // The trip whose notes the field shows.
+    fn noted(&self) -> Option<&Trip> {
+        self.trip().filter(|t| self.notes.key() == notes_key(&t.id))
+    }
+
+    pub fn settle_notes(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(notes) = self.noted().map(|t| t.notes.clone()) {
+            self.notes.settle(&notes, mine, window, cx);
+            self.save_notes(cx);
+            cx.notify();
+        }
+    }
+
+    // Keeps typed notes that the server does not have in the file, so Notes opened again shows them.
+    pub fn hold_notes(&mut self, cx: &mut Context<Self>) {
+        if let Some(notes) = self.noted().map(|t| t.notes.clone()) {
+            self.notes.hold(&notes, cx);
+        }
+    }
+
     fn save_notes(&mut self, cx: &mut Context<Self>) {
-        let Some(t) = self.trip().filter(|_| self.sub == Some("Notes")).cloned() else {
+        let Some(t) = self.noted().filter(|_| self.sub == Some("Notes")).cloned() else {
             return;
         };
-        let text = self.notes.read(cx).value().to_string();
-        if text == t.notes {
-            self.unsaved.remove(&t.id);
+        let text = self.notes.take(&t.notes, |s| s.trim().to_string(), cx);
+        self.hold_notes(cx);
+        let Some(text) = text else {
             return;
-        }
-        let body = json!({ "id": t.id, "name": t.name, "from": t.from, "to": t.to, "notes": text });
-        // Kept until the server has them, so Notes opened again shows them, also after a failed save.
-        self.unsaved.insert(t.id.clone(), text.clone());
-        let id = t.id;
+        };
+        let (id, base, sent) = (t.id.clone(), self.notes.base().to_string(), text.clone());
         self.run(
-            move |api| api.travel_save(&body),
+            move |api| {
+                // The trips shown can be old: notes changed since are not written over, nor are the name and dates.
+                let now = api.travel()?.trips.into_iter().find(|x| x.id == t.id);
+                let now = now.ok_or("Trip not found")?;
+                if now.notes != base && now.notes != sent {
+                    return Ok(None);
+                }
+                let body = json!({ "id": now.id, "name": now.name, "from": now.from, "to": now.to, "notes": sent });
+                api.travel_save(&body).map(Some)
+            },
             move |t, got, cx| match got {
                 Err(e) => t.say(format!("Notes not saved, they are kept here: {e}"), cx),
-                Ok(saved) => {
-                    if t.unsaved.get(&id) == Some(&text) {
-                        t.unsaved.remove(&id);
-                    }
+                // The load that follows shows the other text.
+                Ok(None) => {}
+                Ok(Some(saved)) => {
+                    Unsaved::landed(&notes_key(&id), &text, cx);
                     if let Some(held) = t.data.as_mut().and_then(|d| d.trips.iter_mut().find(|x| x.id == id)) {
                         held.notes = saved.notes;
                     }
+                    cx.notify();
                 }
             },
             cx,
@@ -420,6 +454,7 @@ impl Travel {
             move |t, got, cx| match got {
                 Err(e) => t.say(format!("Trip not deleted: {e}"), cx),
                 Ok(()) => {
+                    Unsaved::forget(&notes_key(&gone), cx);
                     if t.trip().is_some_and(|shown| shown.id == gone) {
                         t.open = None;
                         t.listed = true;
@@ -464,7 +499,7 @@ impl Travel {
         self.say("Summary copied", cx);
     }
 
-    pub fn bridge_state(&self) -> Value {
+    pub fn bridge_state(&self, cx: &App) -> Value {
         let day = today();
         let (active, archived) = self
             .data
@@ -480,7 +515,8 @@ impl Travel {
             "sheet": self.sheet.as_ref().map(|s| match s { Sheet::Home => "home", Sheet::Trip(None) => "new", Sheet::Trip(Some(_)) => "edit" }),
             "finding": self.finding,
             "error": self.error,
-            "unsavedNotes": self.unsaved.len(),
+            "notes": (self.sub == Some("Notes")).then(|| self.notes.text(cx)),
+            "unsavedNotes": Unsaved::count("trip:", cx),
             "note": self.note,
         })
     }
