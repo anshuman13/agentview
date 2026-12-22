@@ -41,11 +41,11 @@ files and for Markdown files in any work folder, never inside credential folders
   and Python
 - **Diff**: the Diff button at the end of a group's tab strip, or ⌥⌘D, steps the file through the editor, an inline diff
   and a split diff against HEAD (read-only, `desktop/app/src/diff/`). F7 and ⇧F7 jump between changes, also right after a click in Source Control, and Stage, Unstage
-  and Revert act on the block F7 last moved to, the first before that; a blue bar at its left edge marks it. Revert edits the text as one undo step
+  and Revert act on the block F7 last moved to, the first before that; an accent bar at its left edge marks it. Revert edits the text as one undo step
   (`editor/blocks.rs`). An image or binary file has no diff
 - **Markdown** opens rendered or as source, a **CSV** file as a table or text (`editor/csv.rs`), and a spec with its
   Tasks header ([layout.md](layout.md#specs)). Images show as pictures
-- **Change bars** in the gutter mark added lines green, changed ones blue and deleted ones red (`gutter.rs`). A click on
+- **Change bars** in the gutter mark added lines green, changed ones amber and deleted ones red (`gutter.rs`). A click on
   a bar opens a peek under the change with its lines at HEAD and Stage, Unstage, Revert, previous and next; Escape or an
   edit closes it. ⌥F5 and ⇧⌥F5 go to the next and previous change from the caret, and move an open peek along (`peek.rs`)
 - **Blame**: a strip under each group shows who last changed the caret's line ("you, 3d · subject", or "Not committed

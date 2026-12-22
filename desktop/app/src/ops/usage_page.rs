@@ -115,7 +115,7 @@ impl UsagePage {
                 } else if r.pct >= 70.0 {
                     c.warn
                 } else {
-                    c.accent_fill
+                    c.primary
                 };
                 div()
                     .flex()
@@ -228,7 +228,7 @@ impl UsagePage {
                             .h(px(10.))
                             .when(share > 0.0, |d| d.min_w(px(4.)))
                             .rounded_full()
-                            .bg(c.accent_fill)
+                            .bg(c.primary)
                             .w(relative(share)),
                     ),
                 )

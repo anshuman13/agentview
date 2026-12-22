@@ -161,7 +161,7 @@ impl Design {
                         .bg(c.surf_panel),
                     // The sidebar widths do not fit the column.
                     _ if v > LEAD_W => div(),
-                    _ => div().h(px(10.)).w(v).rounded(px(2.)).bg(c.accent_fill),
+                    _ => div().h(px(10.)).w(v).rounded(px(2.)).bg(c.accent),
                 };
                 let lead = div().w(LEAD_W).flex_none().overflow_hidden().child(sample);
                 self.copy_row(

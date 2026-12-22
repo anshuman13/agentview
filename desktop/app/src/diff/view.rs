@@ -101,11 +101,11 @@ fn split_row((l, r): &(Cell, Cell), c: &Colors) -> Div {
         .child(half(r, Mark::Add, c).border_l_1().border_color(c.border))
 }
 
-// A blue bar at the left edge of a row in the block the actions take.
+// An accent bar at the left edge of a row in the block the actions take.
 fn marked(row: Div, on: bool, c: &Colors) -> AnyElement {
     row.relative()
         .when(on, |d| {
-            d.child(div().absolute().left_0().top_0().h_full().w(px(3.)).bg(c.accent_fill))
+            d.child(div().absolute().left_0().top_0().h_full().w(px(3.)).bg(c.accent))
         })
         .into_any_element()
 }

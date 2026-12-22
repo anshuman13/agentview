@@ -228,7 +228,7 @@ pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c
         .child(text.into())
 }
 
-// The round check of a task row; done fills it blue with a tick.
+// The round check of a task row; done fills it with the primary colour and a tick.
 pub fn check(done: bool, c: &Colors) -> Div {
     div()
         .flex()
@@ -239,12 +239,12 @@ pub fn check(done: bool, c: &Colors) -> Div {
         .rounded_full()
         .border(px(1.5))
         .when(done, |d| {
-            d.bg(c.accent_fill)
-                .border_color(c.accent_fill)
-                .child(icon("check", px(12.), c.on_accent))
+            d.bg(c.primary)
+                .border_color(c.primary)
+                .child(icon("check", px(12.), c.on_primary))
         })
         .when(!done, |d| {
-            d.border_color(c.border_strong).hover(|d| d.border_color(c.accent_fill))
+            d.border_color(c.border_strong).hover(|d| d.border_color(c.accent))
         })
 }
 
@@ -348,7 +348,7 @@ pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, 
         )
 }
 
-// The page's one primary action: a blue capsule.
+// The page's one primary action: a filled capsule.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     primary_still(id, label, icon_name, c)
         .cursor_pointer()
@@ -380,11 +380,11 @@ fn primary_still(
         .h(px(28.))
         .px(tokens::SPACE_12)
         .rounded_full()
-        .bg(c.accent_fill)
-        .text_color(c.on_accent)
+        .bg(c.primary)
+        .text_color(c.on_primary)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
-        .child(icon(icon_name, px(14.), c.on_accent))
+        .child(icon(icon_name, px(14.), c.on_primary))
         .child(label.into())
 }
 
@@ -487,7 +487,7 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .cursor_pointer()
         .bg(if on { c.accent } else { c.border_strong })
         .when(on, |d| d.justify_end())
-        .child(div().size(px(16.)).rounded_full().bg(c.on_accent).shadow_sm())
+        .child(div().size(px(16.)).rounded_full().bg(c.on_primary).shadow_sm())
 }
 
 // A segmented control: a recessed track holding `seg_item`s.

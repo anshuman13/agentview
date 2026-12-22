@@ -170,7 +170,7 @@ impl Editor {
         let (label, tint) = match peek.range.kind {
             ChangeKind::Add => ("Added lines", c.ok),
             ChangeKind::Delete => ("Deleted lines", c.err),
-            ChangeKind::Modify => ("Changed lines", c.accent),
+            ChangeKind::Modify => ("Changed lines", c.modified),
         };
         let action = |id: &'static str, label: &'static str, tip: &'static str, a: BlockAction| {
             Button::new(id)

@@ -127,7 +127,7 @@ impl Editor {
                                 .right_0()
                                 .bottom_0()
                                 .h(tokens::SPACE_2)
-                                .bg(c.accent_fill),
+                                .bg(c.accent),
                         )
                     })
                     .child(file_icon::icon(path, false, false))

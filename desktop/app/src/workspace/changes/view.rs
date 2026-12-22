@@ -238,10 +238,10 @@ impl Changes {
                     .h(px(16.))
                     .px(px(2.))
                     .rounded(px(8.))
-                    .bg(if on { c.accent_fill } else { c.border_strong })
+                    .bg(if on { c.primary } else { c.border_strong })
                     .when(on, |d| d.justify_end())
                     .when(!has_head, |d| d.opacity(0.4))
-                    .child(div().size(px(12.)).rounded(px(6.)).bg(c.on_accent))
+                    .child(div().size(px(12.)).rounded(px(6.)).bg(c.on_primary))
                     .when(has_head, |d| {
                         d.cursor_pointer().on_click(cx.listener(|ch, _, _, cx| {
                             ch.amend = !ch.amend;
@@ -250,7 +250,7 @@ impl Changes {
                     })
             });
         let (fill, ink) = if can_commit {
-            (c.accent_fill, c.on_accent)
+            (c.primary, c.on_primary)
         } else {
             (c.list_selected, c.fg_muted)
         };

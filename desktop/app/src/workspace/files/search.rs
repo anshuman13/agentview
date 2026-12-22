@@ -245,9 +245,9 @@ impl Render for Search {
                 .size(px(20.))
                 .rounded(tokens::R_CONTROL)
                 .cursor_pointer()
-                .when(on, |d| d.bg(c.accent).text_color(c.fg_strong))
+                .when(on, |d| d.bg(c.accent).text_color(c.on_primary))
                 .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-                .child(icon(name, if on { c.fg_strong } else { c.fg }))
+                .child(icon(name, if on { c.on_primary } else { c.fg }))
         };
         let flag = |id: &'static str, name: &'static str, on: bool, which: u8, cx: &mut Context<Self>| {
             tool(id, name, on).on_click(cx.listener(move |s, _, _, cx| s.toggle(which, cx)))

@@ -84,12 +84,12 @@ fn loud_row(c: &Colors) -> Div {
     list(
         vec![
             kit::still_row("loud")
-                .bg(c.accent_fill)
-                .text_color(c.on_accent)
+                .bg(c.primary)
+                .text_color(c.on_primary)
                 .font_weight(FontWeight::BOLD)
-                .child(kit::icon("calendar", px(18.), c.on_accent))
+                .child(kit::icon("calendar", px(18.), c.on_primary))
                 .child(div().flex_1().child("WEEKLY REVIEW"))
-                .child(kit::pill("Fri 10:00", c.on_accent))
+                .child(kit::pill("Fri 10:00", c.on_primary))
                 .into_any_element(),
         ],
         c,

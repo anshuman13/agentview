@@ -295,11 +295,11 @@ impl McpPage {
             .icon(codicon("add"))
             .label("Add")
             .primary()
-            .bg(c.accent_fill)
-            .border_color(c.accent_fill)
-            .text_color(c.on_accent)
+            .bg(c.primary)
+            .border_color(c.primary)
+            .text_color(c.on_primary)
             .small()
-            .child(icon("chevron-down", px(14.), c.on_accent))
+            .child(icon("chevron-down", px(14.), c.on_primary))
             .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
                 let me = me.clone();
                 let m = m.item(

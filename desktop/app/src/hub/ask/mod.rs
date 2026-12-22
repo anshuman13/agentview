@@ -244,12 +244,12 @@ impl Render for AskBar {
             .justify_center()
             .size(px(28.))
             .rounded_full()
-            .when(typed, |d| d.bg(c.accent_fill).cursor_pointer())
+            .when(typed, |d| d.bg(c.primary).cursor_pointer())
             .when(!typed, |d| d.bg(c.border))
             .child(kit::icon(
                 "arrow-up",
                 px(15.),
-                if typed { c.on_accent } else { c.fg_muted },
+                if typed { c.on_primary } else { c.fg_muted },
             ))
             .on_click(cx.listener(|a, _, window, cx| a.submit(None, window, cx)));
         // In the bar's own bottom margin, so nothing on the page moves when it comes or goes.

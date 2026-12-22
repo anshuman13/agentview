@@ -109,12 +109,13 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | Secondary text | `fg_muted` | #aaaaaa | #616161 |
 | Hairlines | `border`, `border_strong` | #393a3a, #4a4a4a | #e5e5e5, #cfcfcf |
 | Links and accent text | `accent` | #7aa7f0 | #2b59a8 |
-| Primary fill, text on it | `accent_fill`, `on_accent` | #2f6bd8, #ffffff | #2f6bd8, #ffffff |
+| Primary fill, text on it | `primary`, `on_primary` | #2f6bd8, #ffffff | #2f6bd8, #ffffff |
 | Focus | `focus` | #257de0 | #257de0 |
 | Agents | `agent` | #43c9bd | #43c9bd |
 | Done, waiting, failed | `ok`, `warn`, `err` | #3fb950, #e49c06, #f87f7f | #0a7218, #855703, #a42629 |
 
-`accent_soft` is the wash behind a chosen pill or chip. Other colours have a role of their own:
+`primary` fills the main button, a done check and a meter. `accent` marks where you are or what you can act on: the open
+tab line, the current diff block, drop lines, links and switches that are on. `accent_soft` is the wash behind a chosen pill or chip. Other colours have a role of their own:
 
 | Tokens | Use |
 | --- | --- |

@@ -327,7 +327,7 @@ impl Board {
                 .py(tokens::SPACE_6)
                 .rounded(px(10.))
                 .border_1()
-                .border_color(c.accent_fill)
+                .border_color(c.accent)
                 .bg(c.card)
                 .child(Input::new(&self.add.input).appearance(false))
         });

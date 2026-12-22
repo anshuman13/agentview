@@ -178,9 +178,9 @@ impl Tasks {
                 .border(px(1.5))
                 .border_color(c.border_strong)
                 .when(picked, |d| {
-                    d.bg(c.accent_fill)
-                        .border_color(c.accent_fill)
-                        .child(kit::icon("check", px(12.), c.on_accent))
+                    d.bg(c.primary)
+                        .border_color(c.primary)
+                        .child(kit::icon("check", px(12.), c.on_primary))
                 })
         } else {
             kit::check(done, &c)
@@ -192,7 +192,7 @@ impl Tasks {
             cx.has_active_drag() && *key == s.key && (*i == at || end)
         });
         let line = line.map(|(_, i)| {
-            let line = div().absolute().left_0().right_0().h(px(2.)).bg(c.accent_fill);
+            let line = div().absolute().left_0().right_0().h(px(2.)).bg(c.accent);
             if *i == at { line.top_0() } else { line.bottom_0() }
         });
         let section = s.key.clone();

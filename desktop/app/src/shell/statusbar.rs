@@ -278,7 +278,7 @@ impl Render for StatusBar {
                 .gap(tokens::SPACE_12)
                 .on_click(cx.listener(|s, _, _, cx| s.open(Page::Usage, cx)));
             for (pct, text) in accounts {
-                let fill = if pct >= 95. { c.err } else { c.accent_fill };
+                let fill = if pct >= 95. { c.err } else { c.primary };
                 d = d.child(
                     div()
                         .flex()

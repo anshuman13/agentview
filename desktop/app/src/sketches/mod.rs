@@ -555,7 +555,7 @@ impl Sketches {
                         .px(tokens::SPACE_12)
                         .rounded_full()
                         .bg(c.err)
-                        .text_color(c.on_accent)
+                        .text_color(c.on_primary)
                         .text_size(tokens::TEXT_SMALL)
                         .font_weight(FontWeight::MEDIUM)
                         .cursor_pointer()

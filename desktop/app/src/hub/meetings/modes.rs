@@ -583,7 +583,7 @@ impl Meetings {
         let mut row = icon_line(SharedString::from(id.to_string()), l.icon, l.label.clone(), None, &c);
         if let Some(full) = l.bar {
             let track = div().flex_none().w(BAR_W).h(px(6.)).rounded_full().bg(c.card_hover);
-            row = row.child(track.child(div().h_full().w(relative(full)).rounded_full().bg(c.accent_fill)));
+            row = row.child(track.child(div().h_full().w(relative(full)).rounded_full().bg(c.primary)));
         }
         row = row
             .when(!l.meta.is_empty(), |d| {

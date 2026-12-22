@@ -20,7 +20,7 @@ fn decorations(s: &EditorState, ranges: &[ChangeRange], cx: &App) -> Vec<GutterD
                 ChangeKind::Delete if r.top => (0..0, c.err),
                 ChangeKind::Delete => (text.line_end_offset(from)..text.line_end_offset(from), c.err),
                 ChangeKind::Add => (text.line_start_offset(from)..text.line_end_offset(to), c.ok),
-                ChangeKind::Modify => (text.line_start_offset(from)..text.line_end_offset(to), c.accent),
+                ChangeKind::Modify => (text.line_start_offset(from)..text.line_end_offset(to), c.modified),
             };
             GutterDecoration::new(range).with_color(color)
         })
