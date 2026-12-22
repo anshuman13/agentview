@@ -24,6 +24,8 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 | Enter | Send, or queue while the agent works |
 | ⌘Enter | Stop the turn and send |
 | ⇧Enter | New line |
+| Escape | Stop the turn |
+| Tab | On to the mode, model, Attach, mic and Send; Space or Enter presses |
 | ⌘V | Attach an image from the clipboard |
 | ↑ / ↓ | Codex view: move through the pages. Sessions: move over the listed chats, Enter opens |
 

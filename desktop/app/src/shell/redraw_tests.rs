@@ -227,3 +227,23 @@ fn a_hidden_window_draws_nothing_and_catches_up(cx: &mut TestAppContext) {
     b.root
         .read_with(b.cx, |r, cx| assert_eq!(r.transcript.read(cx).row_count(), 41));
 }
+
+#[gpui_kit::test]
+fn tab_goes_from_the_text_to_each_control(cx: &mut TestAppContext) {
+    let b = Bench::new(cx);
+    let composer = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).composer.clone());
+    let state = |cx: &mut VisualTestContext| cx.update(|window, cx| composer.read(cx).box_state(window, cx));
+    b.cx.update(|window, cx| composer.update(cx, |c, cx| c.focus(window, cx)));
+    b.cx.run_until_parked();
+    assert_eq!(state(b.cx)["focus"], "text");
+    for control in ["mode", "model", "attach", "voice", "send"] {
+        // The kit's own root, which this window lacks, does it from a control.
+        match control {
+            "mode" => b.cx.simulate_keystrokes("tab"),
+            _ => b.cx.update(|window, cx| window.focus_next(cx)),
+        }
+        b.cx.run_until_parked();
+        assert_eq!(state(b.cx)["focus"], control);
+    }
+    assert_eq!(composer.read_with(b.cx, |c, cx| c.text(cx)), "");
+}

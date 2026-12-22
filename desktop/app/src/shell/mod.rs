@@ -732,6 +732,7 @@ impl Shell {
             "atLatest": store.chats.at_latest,
             "transcriptRows": self.transcript.read(cx).row_count(),
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),
+            "box": self.transcript.read(cx).composer.read(cx).box_state(window, cx),
             "failure": store.failure(),
             "voice": self.transcript.read(cx).composer.read(cx).voice_state(),
             "running": store.chats.session.running == Some(true),

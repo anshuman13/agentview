@@ -150,6 +150,14 @@ fn composer_queues_or_stops_while_a_turn_runs() {
 }
 
 #[test]
+fn the_end_button_stops_only_while_the_box_is_empty() {
+    use super::composer::stops;
+    assert!(stops(true, " \n"));
+    assert!(!stops(true, "next"));
+    assert!(!stops(false, ""));
+}
+
+#[test]
 fn text_before_a_step_is_a_note_and_the_last_text_the_reply() {
     let events = vec![
         user("u1"),

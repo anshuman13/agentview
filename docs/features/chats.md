@@ -37,7 +37,9 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Review card**: Keep and Undo per hunk and file, and Keep all
 - **Composer**: Attach, the mic and the permission mode on the left; the model button on the right ("Opus 5.6 Medium"),
   whose menu lists the newest models with what each is for, then Effort and More models. Enter queues while the agent
-  works, ⌘Enter stops and sends, and text sent while a card waits stops the turn. A queued message has Send now. The
+  works, ⌘Enter stops and sends; the end button is Stop while the box is empty and Send once it has text. Tab goes from
+  the text to each control and Space or Enter presses it; after a click, a pick or a closed menu the text has the keys
+  again. Attach is hidden for providers that take no files. Text sent while a card waits stops the turn. A queued message has Send now. The
   line under the box shows the context fill
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the

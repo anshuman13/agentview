@@ -1,6 +1,6 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn.
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Enter, Escape, InputEvent, Paste, Textarea, TextareaState};
+use gpui_kit::component::input::{Enter, Escape, IndentInline, InputEvent, Paste, Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
@@ -39,6 +39,23 @@ pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<Clie
 // A picked or pasted file: its name, mime type, and bytes or why it could not be read.
 type Picked = (String, String, Result<Vec<u8>, String>);
 
+// The button at the end stops a turn while the box is empty; with text it sends or queues it.
+pub fn stops(running: bool, text: &str) -> bool {
+    running && text.trim().is_empty()
+}
+
+// The controls under the text, in the order Tab reaches them.
+#[derive(Clone, Copy)]
+enum Control {
+    Mode,
+    Model,
+    Attach,
+    Voice,
+    Send,
+}
+
+const CONTROLS: [&str; 5] = ["mode", "model", "attach", "voice", "send"];
+
 // The line for the files that were not attached.
 pub fn not_attached(failed: &[(String, String)]) -> Option<String> {
     (!failed.is_empty()).then(|| format!("Not attached: {}", by_reason(failed)))
@@ -62,6 +79,8 @@ pub struct Composer {
     hint: String,
     voice: Option<Voice>,
     note: Option<String>,
+    // What has the keys of each control, by `Control`.
+    keys: [FocusHandle; CONTROLS.len()],
     _subs: Vec<Subscription>,
 }
 
@@ -99,6 +118,7 @@ impl Composer {
             hint: String::new(),
             voice: None,
             note: None,
+            keys: std::array::from_fn(|_| cx.focus_handle()),
         }
     }
 
@@ -190,6 +210,7 @@ impl Composer {
 
     // The attach button: picks files, uploads each and adds its mark.
     fn attach(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus(window, cx);
         let pick = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -283,6 +304,24 @@ impl Composer {
             .as_ref()
             .and_then(|v| v.listening.as_ref())
             .is_some_and(Listening::on)
+    }
+
+    // The settings shown, what the end button does and which control has the keys.
+    pub fn box_state(&self, window: &Window, cx: &App) -> serde_json::Value {
+        let session = &self.store.read(cx).chats.session;
+        let (model, effort) = model_label(session);
+        let focus = if self.input.focus_handle(cx).is_focused(window) {
+            Some("text")
+        } else {
+            (CONTROLS.iter().zip(&self.keys)).find_map(|(name, h)| h.is_focused(window).then_some(*name))
+        };
+        serde_json::json!({
+            "mode": mode_label(session.permission_mode.as_deref()),
+            "model": model,
+            "effort": effort,
+            "action": if stops(self.running(cx), &self.text(cx)) { "stop" } else { "send" },
+            "focus": focus,
+        })
     }
 
     pub fn voice_state(&self) -> serde_json::Value {
@@ -434,7 +473,9 @@ impl Composer {
         let provider = session.provider.clone();
         let mode = session.permission_mode.clone().unwrap_or_else(|| "default".into());
         let store = self.store.clone();
+        let field = self.input.focus_handle(cx);
         Button::new("chat-mode")
+            .track_focus(&self.keys[Control::Mode as usize])
             .ghost()
             .small()
             .text_color(c.fg_muted)
@@ -446,6 +487,8 @@ impl Composer {
             )
             .child(icon("chevron-down", px(14.), c.fg_muted))
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
+                // A closed menu gives the keys back to the text.
+                let m = m.action_context(field.clone());
                 let m = m.min_w(px(180.)).check_side(Side::Right).label("Permission mode");
                 mode_choices(provider.as_deref()).iter().fold(m, |m, v| {
                     let msg = ClientMessage::SetPermissionMode { mode: (*v).into() };
@@ -473,14 +516,17 @@ impl Composer {
         let efforts = level.map(|l| (l, effort_choices(session)));
         let effort = session.effort.clone();
         let store = self.store.clone();
+        let field = self.input.focus_handle(cx);
         Button::new("chat-model")
+            .track_focus(&self.keys[Control::Model as usize])
             .ghost()
             .small()
             .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg).child(name))
             .children(level.map(|l| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(l)))
             .child(icon("chevron-down", px(14.), c.fg_muted))
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |m, window, cx| {
-                let mut m = m.min_w(px(260.)).check_side(Side::Right);
+                let mut m = m.action_context(field.clone());
+                m = m.min_w(px(260.)).check_side(Side::Right);
                 for row in &models {
                     m = m.item(model_item(row, model.as_deref(), &store, c.fg_muted));
                 }
@@ -570,6 +616,8 @@ impl Render for Composer {
             running,
         );
         let context = context_percent(session);
+        let attachments = can(session, "attachments");
+        let stops = stops(running, &self.text(cx));
         if self.hint != hint {
             self.hint = hint.clone();
             self.input.update(cx, |i, cx| i.set_placeholder(hint, window, cx));
@@ -584,9 +632,14 @@ impl Render for Composer {
             (self.note.clone(), c.err)
         };
         let this = cx.entity();
-        let toolbar = |id: &'static str, name: &'static str| {
-            div()
-                .id(id)
+        let key = |d: Stateful<Div>, control: Control| {
+            d.track_focus(&self.keys[control as usize].clone().tab_index(0).tab_stop(true))
+                .border_1()
+                .border_color(transparent_black())
+                .focus_visible(|d| d.border_color(c.accent))
+        };
+        let toolbar = |control: Control, name: &'static str| {
+            key(div().id(CONTROLS[control as usize]), control)
                 .flex()
                 .flex_none()
                 .items_center()
@@ -597,8 +650,7 @@ impl Render for Composer {
                 .hover(|d| d.bg(c.list_hover))
                 .child(icon(name, px(16.), c.fg))
         };
-        let action = div()
-            .id(if running { "stop" } else { "send" })
+        let action = key(div().id("send"), Control::Send)
             .flex()
             .flex_none()
             .items_center()
@@ -609,14 +661,11 @@ impl Render for Composer {
             .bg(c.list_selected)
             .cursor_pointer()
             .hover(|d| d.bg(c.border))
-            .child(icon(if running { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
+            .child(icon(if stops { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
             .on_click(move |_, window, cx| {
                 this.update(cx, |c, cx| {
-                    if running {
-                        c.stop(cx)
-                    } else {
-                        c.submit(false, window, cx)
-                    }
+                    c.focus(window, cx);
+                    if stops { c.stop(cx) } else { c.submit(false, window, cx) }
                 })
             });
         let foot = div()
@@ -630,9 +679,13 @@ impl Render for Composer {
             .child(self.mode_menu(cx))
             .child(div().flex_1())
             .child(self.model_menu(cx))
-            .child(toolbar("attach", "file-add").on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))))
+            .when(attachments, |d| {
+                d.child(
+                    toolbar(Control::Attach, "file-add").on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))),
+                )
+            })
             .child(
-                toolbar("voice", if listening { "mic-filled" } else { "mic" })
+                toolbar(Control::Voice, if listening { "mic-filled" } else { "mic" })
                     .when(listening, |d| d.bg(c.list_selected))
                     .on_click(cx.listener(|c, _, window, cx| c.toggle_voice(window, cx))),
             )
@@ -650,6 +703,11 @@ impl Render for Composer {
             .on_action(cx.listener(|c, _: &Escape, _, cx| c.stop(cx)))
             // The field passes on each Enter that adds no line; left unhandled it would type one.
             .on_action(cx.listener(|c, e: &Enter, window, cx| c.submit(e.secondary, window, cx)))
+            // Tab goes on to the controls; the field would type it.
+            .capture_action(|_: &IndentInline, window, cx| {
+                cx.stop_propagation();
+                window.focus_next(cx);
+            })
             .capture_action(cx.listener(|c, _: &Paste, window, cx| c.paste_image(window, cx)))
             .child(
                 div()
